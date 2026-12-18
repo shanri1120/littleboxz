@@ -1171,6 +1171,10 @@ img.ice{width:1.3em;height:1.3em;vertical-align:-.32em;object-fit:contain;pointe
 .tok .acb.bare{background:none!important;border:none!important;box-shadow:none!important}
 .tok .acb.bare:after,.tok .acb.bare:before{display:none}
 .tok .acb.bare .ac.icn img.ice{width:36px;height:36px;filter:saturate(2) brightness(.72) contrast(1.1) drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 1px 1.5px rgba(0,0,0,.25))}
+/* 第三百二十八輪：活動泡泡一律在頭像上方（靠上緣不再翻到下方；位置不夠時由 fitTok 往下壓一點） */
+#house .tok.tp .acb{top:auto;bottom:35px}#house .tok.emo.tp .acb{bottom:34px}#house .tok.pet.tp .acb{top:auto;bottom:28px}
+#house .tok.tp .acb:after{top:auto;bottom:-4px;border-bottom:0;border-top:4px solid #fff}
+#house.d3 .tok.tp .acb:after{border-top-color:rgba(255,255,255,.8);border-bottom-color:transparent}
 </style>
 </head>
 <body>
@@ -15360,7 +15364,7 @@ function intByAct(label){for(const n in INT_MAP){const e=INT_MAP[n];if(e&&e.h&&e
 // D 輪（她 12-15 20:15～20:27）：興趣分「純興趣」「技能型興趣」。技能型興趣＝喜好上寫「練到的技能」(e.sk)，就是那個技能底下的事；結果事件寫在它身上
 // 新技能（清單第②堆；健身、運動分開（她 12-15 20:32）；運動＝跑步、騎車這種只靠體力耐力的合成一個，球類、游泳這種有技巧的之後各自一個）
 const SK_NEW=[['game','電玩','',['打電動']],['puzzle','解謎','機關',['拼圖','解謎']],['mahjong','麻將','牌戲',['打麻將']],['fitness','健身','練體',['健身']],['sport','運動','強身',['跑步']],['yoga','瑜伽','導引',['瑜伽拉伸']],
-  ['calm','靜心','修心',['冥想','打坐']],['sword','劍術','劍法',['練劍']],['tea','茶藝','茶道',['品茶','對飲論詩']],['makeup','妝扮','梳妝',['護膚保養','打扮穿搭']],['money','理財','算帳',['記帳']],['incense','香道','',['焚香']],['coffee','咖啡沖煮','',['咖啡']]];
+  ['calm','靜心','修心',['冥想','打坐']],['sword','劍術','劍法',['練劍']],['tea','茶藝','茶道',['品茶','對飲論詩']],['makeup','妝扮','梳妝',['打扮穿搭']],['money','理財','算帳',['記帳']],['incense','香道','',['焚香']],['coffee','咖啡沖煮','',['咖啡']]];
 function skByName(n){n=String(n||'').trim();if(!n)return null;const s=SKILLS.find(x=>x.n===n||x.na===n||skKey(x)===n);return s?skKey(s):null;}
 function intAct(e){return e&&(e.h?e.h[0]:(e.a&&e.a.length===1&&ACTS[e.a[0]]?ACTS[e.a[0]].n:null));}
 function skBootD(){if(store.skDV)return;const cS=LEXC.find(x=>x.k==='skills');if(!cS)return;
@@ -17467,7 +17471,10 @@ const px=x=>(x-vr().x)/vr().w*100, py=y=>D3V?(d3y(y)-vr().y*D3.K+d3Top())/(vr().
 /* 靠近地圖邊緣時，把動作氣泡與對話氣泡翻到不會被裁掉的一側 */
 function fitTok(t,x,y,HW,HH){ if(!t||!HW) return;
   const cx=px(x)/100*HW, cy=py(y)/100*HH, pet=t.classList.contains('pet');
-  t.classList.toggle('tp', cy<(pet?54:62));
+  const tz=tzv();t.classList.toggle('tp', cy<(pet?54:62)*tz);
+  // 第三百二十八輪：活動泡泡一律在頭像上方；照實際高度算，真的會超出地圖上緣才往下壓一點（壓到頭像上半，不再翻到下方或放旁邊）
+  {const a=t.querySelector('.acb');if(a){const emo=t.classList.contains('emo'),base=pet?28:emo?34:35,ah=pet?28:34,half=pet?12:14;
+    const over=Math.max(0,((base+ah-half)*tz+2-cy)/tz),v=over>0?Math.max(half,base-over).toFixed(1)+'px':'';if(a.style.bottom!==v)a.style.bottom=v;}}
   const b=t.querySelector('.bub'); if(!b) return;
   const bh=b.offsetHeight,bw=b.offsetWidth;
   b.classList.toggle('dn', cy-26-bh<4);
@@ -20377,8 +20384,12 @@ function copyText(v){
 
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.174.0',APP_DATE='2026.12.19';
+const APP_VER='v0.174.2',APP_DATE='2026.12.19';
 const CHANGELOG=[
+  ['v0.174.4','2026.12.19','新存檔與分享版開局完全照資料庫：舊的一次性整理不再改資料庫內容（分享版不再每次補寵物句子）。'],
+  ['v0.174.3','2026.12.19','護膚保養不再自動歸到技能「妝扮」底下（新存檔也一樣）；妝扮底下只留打扮穿搭。'],
+  ['v0.174.2','2026.12.19','活動圖示一律顯示在頭像上方；靠近地圖上緣時只往下壓一點，不再移到頭像下方或旁邊。'],
+  ['v0.174.1','2026.12.19','角色靠近地圖上緣時，活動圖示改放在頭像旁邊，不再掉到頭像下方。'],
   ['v0.174.0','2026.12.19','背景音樂：單曲循環，玩家切換才換曲；⚙ →「背景音樂」可開關、調整音量、切換曲目。'],
   ['v0.173.3','2026.12.19','睡覺圖示改成字形外一圈白邊，不再有整片白色光暈。'],
   ['v0.173.2','2026.12.19','地圖放大超過 185% 時，頭像與氣泡跟著放大；睡覺圖示不加氣泡底；圖示解析度提高。'],
@@ -25029,7 +25040,11 @@ $('#ed').addEventListener('click',e=>{if(!store||tab!=='bgm')return;const B=bgmC
   const p=e.target.closest('[data-bgmpick]');if(p){bgmPick(p.dataset.bgmpick);const c=$('[data-bgmon]');if(c)c.checked=true;bgmRefresh();}});
 /* ---------- 第七十七輪：使用者的資料庫當內建預設（MY_DB 由 embed_db.py 從 GitHub db.json 換上） ---------- */
 const MY_DB=null;
-function myDbSeed(){if(!MY_DB||!MY_DB.lex)return;const D=JSON.parse(JSON.stringify(MY_DB));store.lex=D.lex;if(D.packs)store.packs=D.packs;if(D.furnv)store.furnv=D.furnv;myDbExtra(D);} // 兩人互動、成套對話（MY_DB.pev）由 pevInit 接
+// 第330輪：資料庫是正本。從資料庫開局（新存檔、分享版每次載入）時，一次性整理資料庫的程式一律當成已經跑過，不再改資料庫內容。
+// 之後新增會改資料庫的一次性程式，旗標要加進這裡，並同一輪把改動寫進 data/my_db.json（tools/db_drift.py 要無偏移）。
+const LEX_MIG_FLAGS=['lexV78','lexV78b','lexV78c','lexV78d','lexV82','lexV83','lexV84','lexV85','lexV93','lexV98','lexV99','lexV100','lexV139','lexV142','lexV153','lexV296','lexV299','skDV','skDV2'];
+function lexMigDone(){LEX_MIG_FLAGS.forEach(k=>{store[k]=1;});}
+function myDbSeed(){if(!MY_DB||!MY_DB.lex)return;const D=JSON.parse(JSON.stringify(MY_DB));store.lex=D.lex;if(D.packs)store.packs=D.packs;if(D.furnv)store.furnv=D.furnv;myDbExtra(D);lexMigDone();} // 兩人互動、成套對話（MY_DB.pev）由 pevInit 接
 // 第一百二十二輪：心情與狀態（moodDef）、語氣說明（toneDef）、語氣規則（toneRule）、副屬性（subAt）也跟著資料庫走；檔案裡沒有的就不動
 function myDbExtra(D){if(!D)return;['moodDef','toneDef','toneRule'].forEach(k=>{if(D[k]&&typeof D[k]==='object')store[k]=JSON.parse(JSON.stringify(D[k]));});
   if(Array.isArray(D.subAt)&&D.subAt.length){store.subAt=JSON.parse(JSON.stringify(D.subAt));store.subAtV=1;}}
@@ -25105,7 +25120,7 @@ function cl142(){if(store.lexV142)return;const KEEP='明天的{我}會感謝現�
 function cl82(){if(store.lexV82)return;const M={'{我}還想再賴五分鐘…':'還想再賴五分鐘…','{我}的枕頭今天特別舒服':'枕頭今天特別舒服'};
   const w=store.lex&&store.lex.wake;if(Array.isArray(w)){for(let i=0;i<w.length;i++){if(typeof w[i]==='string'&&M[w[i]])w[i]=M[w[i]];}}
   store.lexV82=1;save();}
-function cl93(){if(!store.lex)return;Object.entries(PET_ADD93).forEach(([k,v])=>{const a=store.lex[k];if(!Array.isArray(a))return;const c=LEXC.find(x=>x.k===k),L=c&&c.ref();v.forEach(x=>{if(!a.includes(x))a.push(x);if(Array.isArray(L)&&L!==a&&!L.includes(x))L.push(x);});});save();}
+function cl93(){if(store.lexV93)return;store.lexV93=1;if(!store.lex)return;Object.entries(PET_ADD93).forEach(([k,v])=>{const a=store.lex[k];if(!Array.isArray(a))return;const c=LEXC.find(x=>x.k===k),L=c&&c.ref();v.forEach(x=>{if(!a.includes(x))a.push(x);if(Array.isArray(L)&&L!==a&&!L.includes(x))L.push(x);});});save();}
 function cl78d(){if(store.lexV78d)return;const g=INTERESTS.find(x=>x[0]==='生活');
   if(g&&!INTERESTS.some(([,l])=>l.some(x=>x[0]==='散步'))){g[1].push(['散步',{h:['散步','🚶',['living','balcony'],['sofa','seat','floor','balcony'],null],l:['屋子裡繞一圈也算散步','走一走腦袋清楚多了','今天就到這裡吧'],sf:['踏、踏（腳步聲）','呼——']}]);
     rebuildIntMap();LEXC=lexCats();const c=LEXC.find(x=>x.k==='int_生活');if(c){store.lex=store.lex||{};store.lex[c.k]=JSON.parse(JSON.stringify(lexGet(c)));}}
@@ -25264,7 +25279,7 @@ function applyBuiltinDb(src){const D=JSON.parse(JSON.stringify(src||BUILTIN_DB))
   store.lex=D.lex||{};
   if(D.packs){store.packs=D.packs;store.packs.presets=mine;}else{store.packs=null;if(mine.length){packs().presets=mine;}}
   if(D.furnv)store.furnv=D.furnv;else delete store.furnv;
-  if(D.pev&&D.pev.cats)store.pev=D.pev;else delete store.pev;myDbExtra(D);
+  if(D.pev&&D.pev.cats)store.pev=D.pev;else delete store.pev;myDbExtra(D);lexMigDone();
   delete store.seedPending;delete store.seen;delete store.seedVer;}
 function roSaveText(extra){return JSON.stringify(Object.assign({},store,{lex:undefined,furnv:undefined,pev:undefined,moodDef:undefined,toneDef:undefined,toneRule:undefined,subAt:undefined,packs:{presets:(store.packs&&store.packs.presets)||[]}},extra||{}),SER);}
 async function roWrite(S){if(idbOk){if(await idbPut(KEY,S)){try{localStorage.removeItem(KEY);}catch(e){}return true;}return false;}try{localStorage.setItem(KEY,S);return true;}catch(e){return false;}}
