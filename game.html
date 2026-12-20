@@ -29595,8 +29595,8 @@ function pkRowSub(p){const c=packCats(p.id).length,i=packItems(p.id).length,k=pa
 
 /* 第471輪（她 12-20 19:55：設定包頁和編輯卡兩邊都能改）：興趣、技能編輯卡的「風格」欄位。風格＝設定包，可複選，任一個開著就會出現在那個小盒子。
    跟設定包頁同一份資料：興趣 store.packs.item['int:名稱']（沒指定＝跟著分類）；技能 store.packs.sk[代號]（沒指定＝通用）。 */
-function pkStyleHTML(kind,key,cur,own){
-  const L=packs().list.filter(p=>p.id!=='gen'),g=!cur.length||cur.includes('gen');
+function pkStyleHTML(kind,key,cur,own,fine){
+  const L=packs().list.filter(p=>p.id!=='gen'&&(fine||!p.p||cur.includes(p.id))),g=!cur.length||cur.includes('gen');
   return '<div class="tl hqh">風格'+hqBtn('pkstyle')+'</div><div class="cmdg">'+
     '<span class="chip'+(g?' sel':'')+'" data-pkst="'+kind+'|'+esc(key)+'|gen">通用</span>'+
     L.map(p=>'<span class="chip'+(!g&&cur.includes(p.id)?' sel':'')+'" data-pkst="'+kind+'|'+esc(key)+'|'+esc(p.id)+'">'+esc(packPath(p.id))+'</span>').join('')+
@@ -29636,11 +29636,14 @@ function renderPacks(){
     const others=allCats().filter(c=>packOfCat(c.ck)!==id);
     if(others.length)h+='<div class="row" style="margin-top:8px"><label>把分類移到這裡</label><select data-pkadd><option value="">選一個分類…</option>'+others.map(c=>'<option value="'+esc(c.ck)+'">'+esc(c.n)+'（目前在'+esc(packById(packOfCat(c.ck))?packById(packOfCat(c.ck)).n:'通用')+'）</option>').join('')+'</select></div>';
     h+='<div class="hint" style="margin:6px 0 0">之後在這個分類新增的職業或喜好與習慣，會自動屬於這個設定包。</div></div>';
-    const its=packItems(id);
-    h+='<div class="tl">內容（'+its.length+' 項）</div><div class="card"><div class="hint" style="margin-top:0">點一項可以把它單獨改到別的設定包。標 ★ 的是單獨指定過的。</div><div class="cmdg">'+its.map(x=>'<span class="chip'+(pkItemSel===x.ik?' sel':'')+'" data-pkit="'+esc(x.ik)+'">'+(x.own?'★ ':'')+pkLab(x)+'</span>').join('')+'</div>';
-    if(pkItemSel&&its.some(x=>x.ik===pkItemSel)){const own0=packs().item[pkItemSel],own=Array.isArray(own0)?own0[0]:own0;
-      h+='<div class="hint" style="margin:8px 0 0">「'+esc(pkItemSel.slice(4))+'」可複選，任一設定包開啟即顯示。</div>'+pkStyleHTML('item',pkItemSel,itemPacks(pkItemSel),!!packs().item[pkItemSel]);}
-    h+='</div>';
+    const all=packItems(id);
+    // 內容（職業、喜好與習慣）只選大類；節日可以選到細項
+    [['內容',all.filter(x=>x.t!=='holi'),'點一項可單獨改到別的設定包（僅大類）。★＝單獨指定。'],['節日',all.filter(x=>x.t==='holi'),'點一項可單獨改到別的設定包（含子設定包）。★＝單獨指定。']].forEach(([ttl,its,hint])=>{
+      if(ttl==='節日'&&!its.length)return;
+      h+='<div class="tl">'+ttl+'（'+its.length+' 項）</div><div class="card"><div class="hint" style="margin-top:0">'+hint+'</div><div class="cmdg">'+its.map(x=>'<span class="chip'+(pkItemSel===x.ik?' sel':'')+'" data-pkit="'+esc(x.ik)+'">'+(x.own?'★ ':'')+pkLab(x)+'</span>').join('')+'</div>';
+      if(pkItemSel&&its.some(x=>x.ik===pkItemSel)){
+        h+='<div class="hint" style="margin:8px 0 0">「'+esc(pkItemSel.replace(/^[a-z]+:/,''))+'」可複選，任一設定包開啟即顯示。</div>'+pkStyleHTML('item',pkItemSel,itemPacks(pkItemSel),!!packs().item[pkItemSel],ttl==='節日');}
+      h+='</div>';});
     {const ss=packSkills(id);h+='<div class="tl">技能（'+ss.length+'）</div><div class="card">';
       if(gen)h+='<div class="hint" style="margin-top:0">未指定設定包的技能，所有小盒子皆顯示。</div><div class="cmdg">'+(ss.length?ss.map(sk=>'<span class="chip">'+esc(sk.n)+'</span>').join(''):'<span class="hint">無</span>')+'</div>';
       else h+='<div class="hint" style="margin-top:0">點選切換是否屬於此設定包。技能可屬於多個設定包，任一開啟即顯示；未屬於任何設定包＝通用。僅影響小盒子內角色卡的顯示。</div><div class="cmdg">'+SKILLS.map(sk=>{const on=skPacks(sk).includes(id),o=skPacks(sk).filter(x=>x!==id);return '<span class="chip'+(on?' sel':'')+'" data-pksk="'+esc(skKey(sk))+'"'+(o.length?' title="'+esc('另屬：'+o.map(x=>(packById(x)||{n:'通用'}).n).join('、'))+'"':'')+'>'+esc(sk.n)+(sk.na?'<small style="color:var(--sub)">／'+esc(sk.na)+'</small>':'')+'</span>';}).join('')+'</div>';
@@ -36850,8 +36853,9 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 HQ_TXT.pkstyle=['風格','此項目屬於哪些風格（設定包）。可複選，任一風格於小盒子開啟即顯示；選「通用」則所有小盒子皆顯示。與設定包頁是同一份設定，兩邊都能改。未修改時依原本的分類歸屬（技能未選時視為通用）。僅影響小盒子內的顯示與可用項目，不影響角色已選的資料。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.206.6',APP_DATE='2026.12.20';
+const APP_VER='v0.206.7',APP_DATE='2026.12.20';
 const CHANGELOG=[
+  ['v0.206.7','2026.12.20','設定包頁：「內容」與「節日」分開列示；內容的風格選項僅列大類（節日可選到子設定包）。'],
   ['v0.206.6','2026.12.20','樂器：日誌場景檢查加入琵琶、編鐘、豎琴、管風琴（房間沒有該樂器時不會出現演奏句）；「彈曲子給他聽」「聽琴」兩個兩人事件的家具加入琵琶、豎琴、管風琴。'],
   ['v0.206.5','2026.12.20','設定包：家具風格可複選（首選為主風格，其餘備用）；「內容」單項歸屬可複選。技能：名稱分為古風（華夏、朝鮮共用）與歐風；技能設定頁僅顯示已開啟設定包的技能。資料庫編輯卡：長標籤欄位改為標籤在上、輸入欄全寬。'],
   ['v0.206.4','2026.12.20','新增計時狀態「消暑」：天氣炎熱時自行換薄衣、喝冰飲，炎熱累積變慢。下雨外出會撐傘，淋濕後回室內約 12 分鐘自行換衣。「為對方添衣」會讓對方進入「添衣」並減少寒冷。'],
