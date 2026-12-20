@@ -34964,7 +34964,7 @@ function renderEd(){
       h+='<div class="card"><div class="cardhead">'+avHTML(c,30)+'<b>'+esc(c.name)+'</b><button class="btn sm" data-editchar="'+c.id+'">編輯檔案</button><button class="btn sm danger" data-del="c:'+c.id+'">移出</button></div>';
       const J=jobRaw(c),Joff=J&&!jobOn(J);
       h+=resSetRow(c);
-      h+='<div class="row"><label>職業</label><button class="btn jobbtn" data-jobres="'+c.id+'">'+(J?icE(jobEff(J).e,jbn(jobEff(J)))+' '+esc(jobEff(J).n+'・'+SCH[jobEff(J).sch]):'未設定')+' ›</button></div>'+(Joff?'<div class="hint" style="margin:-2px 0 6px">這個職業所屬的設定包沒開，暫時不上班。</div>':'');
+      h+='<div class="row"><label>職業</label><button class="btn jobbtn" data-jobres="'+c.id+'">'+(J?icE(jobEff(jobLive(J)).e,jbn(jobEff(jobLive(J))))+' '+esc(jobEff(jobLive(J)).n+'・'+SCH[jobEff(jobLive(J)).sch]):'未設定')+' ›</button></div>'+(Joff?'<div class="hint" style="margin:-2px 0 6px">這個職業所屬的設定包沒開，暫時不上班。</div>':'');
       h+='</div>';if(0)h+='<div class="row"><label>睡哪間</label>'+sel([['','自動分配']].concat(lay().rooms.filter(rm=>plan().spots.some(p=>p.k==='sleep'&&p.room===rm.id)).map(rm=>[rm.id,rName(rm)])),r.bed||'',k+'bed')+'</div></div>';
     });
     const out=store.lib.filter(c=>!cfg.residents.some(r=>r.id===c.id));
@@ -35770,7 +35770,7 @@ function renderCharEd(){
   let h='<div class="shead"><span style="flex:1;display:flex;align-items:center;gap:6px;min-width:0"><b style="flex:none">編輯 '+esc(c.name)+'</b>'+hqBtn('ce_'+ceTab)+'</span><span class="shbtn"><button class="btn" data-ce="cancel">取消</button><button class="btn ai" data-ce="close">完成</button><button class="btn" data-ce="gear" aria-label="更多"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.6V5.4M12 18.6V21.4M2.6 12H5.4M18.6 12H21.4M5.4 5.4L7.3 7.3M16.7 16.7L18.6 18.6M18.6 5.4L16.7 7.3M7.3 16.7L5.4 18.6"/></svg></i></button></span></div>';
   h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><div class="seg scroll cetabs" style="flex:1;min-width:0;margin:0">'+[['basic','基本'],['habit','生活習慣'],['like','興趣技能'],['likeX','喜惡']].map(([v,n])=>'<span data-cet="'+v+'"'+(ceTab===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div></div>';
   if(ceTab==='basic'){
-    const J0=c.job?jobEff(normJob(c.job)):null,ttl0=c.title||'';
+    const J0=c.job?jobEff(jobLive(normJob(c.job))):null,ttl0=c.title||'';
     h+='<div class="card"><div class="cehead"><button type="button" class="ceav" data-avpop aria-label="換頭像"><span id="cePrev">'+avHTML(c,64)+'</span><i class="ced"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L5.8 15.2L15.5 5.5L18.5 8.5L8.8 18.2ZM13.5 7.5L16.5 10.5"/></svg></i></button>'+
       '<div class="cehr"><div class="cenmw"><input type="text" class="cenm" data-ck="name" value="'+esc(c.name)+'" placeholder="名字" aria-label="名字">'+ceSetBtn(c)+ceGenBtn(c)+'</div><div class="cehrow"><button class="btn sm colbtn" data-colp><span class="coldot" style="--c:'+esc(c.color)+'"></span>'+'代表色 ›</button><label class="cenick"><span>小名</span><input type="text" data-ck="nick" value="'+esc(c.nick||'')+'" placeholder="'+esc(cnGiven(c))+'" maxlength="8" aria-label="小名"></label></div></div></div>';
     h+=ceGenHTML(c);h+=ceSetsHTML(c);
@@ -36048,7 +36048,7 @@ function renderJob(){
   }
   else if(!j) h+='<div class="hint" style="margin-top:10px">自訂職業請到首頁「設定庫 → 職業」新增，再回來選。</div>';
   if(j){
-    const E=jobEff(j);h+='<div class="card" style="margin-top:12px"><div class="cardhead"><span style="font-size:24px">'+icE(E.e,jbn(E))+'</span><b>'+esc(E.n||'（未命名）')+'<br><small style="color:var(--sub);font-weight:400">'+SCH[E.sch]+'・'+LOCS[E.loc]+'</small></b><button class="btn sm danger" data-jb="clear">清除</button></div>';
+    const E=jobEff(jobLive(j));h+='<div class="card" style="margin-top:12px"><div class="cardhead"><span style="font-size:24px">'+icE(E.e,jbn(E))+'</span><b>'+esc(E.n||'（未命名）')+'<br><small style="color:var(--sub);font-weight:400">'+SCH[E.sch]+'・'+LOCS[E.loc]+'</small></b><button class="btn sm danger" data-jb="clear">清除</button></div>';
     h+=jobLvHTML(j);h+=jobUpHTML(j);
     // 第一百零二輪：這裡只選職業，內容（名稱、作息、地點、工作內容、音效、台詞）到設定庫的職業改
     {const acts=String(E.act||'').split('、').map(x=>x.replace(/〔[^〕]*〕/g,'').trim()).filter(Boolean);
@@ -36161,8 +36161,9 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-nset]')||typeof nh==='undefined'||!nh)return;nh.sets=nh.sets||{};nh.sets[t.dataset.nset]=t.value;});
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.204.5',APP_DATE='2026.12.20';
+const APP_VER='v0.204.6',APP_DATE='2026.12.20';
 const CHANGELOG=[
+  ['v0.204.6','2026.12.20','角色編輯的職業欄與選取卡改讀設定庫現在的圖示，換了圖示會立刻跟上。'],
   ['v0.204.5','2026.12.20','設定庫的圖示欄位標示為「圖示（編號或 emoji）」，可直接填編號（如 S006）。'],
   ['v0.204.4','2026.12.20','設定庫的項目可長按標題拖動排序，並新增「移到最後」按鈕。'],
   ['v0.204.3','2026.12.20','元素法師加九種元素（火水風土雷冰木光暗）、咒術法師加三種（符咒、陣法、死靈），做成職業裡的差分。'],
