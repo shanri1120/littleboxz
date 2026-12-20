@@ -35805,8 +35805,8 @@ $('#ed').addEventListener('change',e=>{const rn=e.target.dataset&&e.target.datas
 $('#ed').addEventListener('click',e=>{if(!cfg)return;
   if(e.target.closest('[data-hnamep]')){kgTxtPop({t:'小盒子名稱',v:cfg.name,save:v=>{if(v){cfg.name=v;save();renderEd();}}});return;}
   {const rg=e.target.closest('[data-callreg]');if(rg&&cfg){cfg.callReg=rg.dataset.callreg;save();const y=$('#set').scrollTop;renderEd();$('#set').scrollTop=y;return;}}
-  const g=e.target.closest('[data-sggen],[data-sggsub],[data-sgfic],[data-sgcol]');if(!g)return;const o={gen:genOf(cfg),gsub:cfg.gen?cfg.gsub||'':'',fic:!!cfg.fic,col:cfg.col||''};
-  if(genPickClick(g,o,'sg')){cfg.gen=o.gen;cfg.gsub=o.gsub;cfg.fic=o.fic;cfg.col=o.col;['gsub','fic','col'].forEach(k=>{if(!cfg[k])delete cfg[k];});save();const y=$('#ed').scrollTop;renderEd();$('#ed').scrollTop=y;}});
+  const g=e.target.closest('[data-sggen],[data-sggsub],[data-sgfic],[data-sgcol]');if(!g)return;const o={gen:genOf(cfg),gsub:cfg.gen?cfg.gsub||'':'',fic:!!cfg.fic,col:cfg.col||'',packOff:(cfg.packOff||[]).slice()};
+  if(genPickClick(g,o,'sg')){cfg.packOff=o.packOff;cfg.gen=o.gen;cfg.gsub=o.gsub;cfg.fic=o.fic;cfg.col=o.col;['gsub','fic','col'].forEach(k=>{if(!cfg[k])delete cfg[k];});save();const y=$('#ed').scrollTop;renderEd();$('#ed').scrollTop=y;}});
 $('#ed').addEventListener('input',e=>{
   if(e.target.hasAttribute('data-nmc')){cfg.nmC=e.target.checked;save();render();return;}
   if(e.target.hasAttribute('data-nmp')){cfg.nmP=e.target.checked;save();render();return;}
@@ -36853,8 +36853,9 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 HQ_TXT.pkstyle=['風格','此項目屬於哪些風格（設定包）。可複選，任一風格於小盒子開啟即顯示；選「通用」則所有小盒子皆顯示。與設定包頁是同一份設定，兩邊都能改。未修改時依原本的分類歸屬（技能未選時視為通用）。僅影響小盒子內的顯示與可用項目，不影響角色已選的資料。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.206.8',APP_DATE='2026.12.20';
+const APP_VER='v0.206.9',APP_DATE='2026.12.20';
 const CHANGELOG=[
+  ['v0.206.9','2026.12.20','選風格時自動關掉其他大類：新建小盒子的「背景」會跟著切到同風格；既有小盒子只改大類開關，細項與子包設定保留。'],
   ['v0.206.8','2026.12.20','設定頁、新建小盒子、小盒子設定的「風格」「代表色」改為收合按鈕（標籤＋目前值，並排；點選後展開選項），與內景視窗一致；說明收進說明鍵。'],
   ['v0.206.7','2026.12.20','設定包頁：「內容」與「節日」分開列示；內容的風格選項僅列大類（節日可選到子設定包）。'],
   ['v0.206.6','2026.12.20','樂器：日誌場景檢查加入琵琶、編鐘、豎琴、管風琴（房間沒有該樂器時不會出現演奏句）；「彈曲子給他聽」「聽琴」兩個兩人事件的家具加入琵琶、豎琴、管風琴。'],
@@ -37486,8 +37487,13 @@ function genPickHTML(o,pre){const g=GENRES.find(x=>x.k===o.gen)||GENRES[0];
   h+='<div class="cmdg" style="margin-top:8px"><span class="chip'+(o.fic?' sel':'')+'" data-'+pre+'fic>架空</span></div></div>';
   h+='<div class="bfpop lyfb" data-gpfp="col"'+(GPF.col?'':' style="display:none"')+'><div class="hpal">'+HPAL.map(c=>'<button type="button" class="'+(o.col===c?'on':'')+'" style="background:'+c+'" data-'+pre+'col="'+c+'" aria-label="代表色"></button>').join('')+'</div></div></div>';
   return h;}
+/* 第476輪（她 12-20）：選了風格就自動關掉其他大類。新建小盒子＝背景跟著切到同風格的預設；既有小盒子＝只改大類開關，細項與子包的設定保留 */
+const GEN_BG={modern:'p_modern',cn:'p_cn',kr:'p_kr',eu:'p_eu',fan:'p_eu',sf:'p_sf'};
+const GEN_KEEP={modern:['modern'],cn:['cn'],kr:['kr'],eu:['eu'],fan:['eu'],sf:['sf']};
+function genPackOff(gen,cur){const keep=GEN_KEEP[gen];if(!keep)return cur||[];const tops=packKids(null).map(p=>p.id);
+  return (cur||[]).filter(id=>!tops.includes(id)).concat(tops.filter(id=>!keep.includes(id)));}
 function genPickClick(t,o,pre){const d=t.dataset;
-  if(d[pre+'gen']!==undefined){if(o.gen!==d[pre+'gen']){o.gen=d[pre+'gen'];o.gsub='';}return true;}
+  if(d[pre+'gen']!==undefined){if(o.gen!==d[pre+'gen']){o.gen=d[pre+'gen'];o.gsub='';if(pre==='nh')o.bg=GEN_BG[o.gen]||o.bg;else o.packOff=genPackOff(o.gen,o.packOff);}return true;}
   if(d[pre+'gsub']!==undefined){o.gsub=o.gsub===d[pre+'gsub']?'':d[pre+'gsub'];return true;}
   if(d[pre+'fic']!==undefined){o.fic=!o.fic;return true;}
   if(d[pre+'col']!==undefined){o.col=o.col===d[pre+'col']?'':d[pre+'col'];return true;}
@@ -38515,8 +38521,8 @@ function renderHEdit(){const hh=store.houses.find(x=>x.id===heId);if(!hh)return;
   $('#heditIn').innerHTML='<div class="shead"><b>小盒子設定</b><button class="btn" data-he="close">完成</button></div><div class="card"><div class="row"><label>名稱</label><button type="button" class="btn namebtn" data-he="name">'+esc(hh.name)+'<span class="nbic">'+hmIc('edit')+'</span></button></div><div class="tl" style="margin-top:6px">風格</div>'+genPickHTML(o,'he')+'</div><button class="btn wide" data-he="dup">複製一個（同樣的人和關係，從第 1 天開始）</button><div style="height:8px"></div><button class="btn wide danger" data-he="del">刪除這個小盒子</button><div class="hint">刪除小盒子不會刪掉角色檔案。</div>';}
 $('#heditIn').addEventListener('input',e=>{if(e.target.hasAttribute('data-hename')){const hh=store.houses.find(x=>x.id===heId);hh.name=e.target.value;save();}});
 $('#heditIn').addEventListener('click',e=>{
-  {const g=e.target.closest('[data-hegen],[data-hegsub],[data-hefic],[data-hecol]');if(g){const hh=store.houses.find(x=>x.id===heId);const o={gen:genOf(hh),gsub:hh.gen?hh.gsub||'':'',fic:!!hh.fic,col:hh.col||''};
-    if(genPickClick(g,o,'he')){hh.gen=o.gen;hh.gsub=o.gsub;hh.fic=o.fic;hh.col=o.col;['gsub','fic','col'].forEach(k=>{if(!hh[k])delete hh[k];});save();renderHEdit();}return;}}
+  {const g=e.target.closest('[data-hegen],[data-hegsub],[data-hefic],[data-hecol]');if(g){const hh=store.houses.find(x=>x.id===heId);const o={gen:genOf(hh),gsub:hh.gen?hh.gsub||'':'',fic:!!hh.fic,col:hh.col||'',packOff:(hh.packOff||[]).slice()};
+    if(genPickClick(g,o,'he')){hh.packOff=o.packOff;hh.gen=o.gen;hh.gsub=o.gsub;hh.fic=o.fic;hh.col=o.col;['gsub','fic','col'].forEach(k=>{if(!hh[k])delete hh[k];});save();renderHEdit();}return;}}
   const t=e.target.closest('[data-he]'); if(!t) return;
   const a=t.dataset.he;
   if(a==='name'){const hh=store.houses.find(x=>x.id===heId);kgTxtPop({t:'小盒子名稱',v:hh.name,save:v=>{if(v){hh.name=v;save();renderHEdit();}}});return;}
