@@ -28865,6 +28865,8 @@ function jobFrom(a){return {n:a[0],d:a[1],sch:a[2],loc:a[3],e:a[4],act:a[5],sfx:
 function normJob(j){if(!j)return null;if(typeof j==='string')return j.trim()?{n:j.trim(),d:'',sch:'95',loc:'desk',e:'💼',act:'',sfx:[],txt:[]}:null;j.sfx=j.sfx||[];j.txt=j.txt||[];if(!SCH[j.sch])j.sch='95';if(!LOCS[j.loc])j.loc='desk';
   if(!(j.lv>0&&j.lvd&&typeof j.lvd==='object')){delete j.lv;delete j.lvd;}else{j.lv=j.lv|0;j.lvd.sfx=j.lvd.sfx||[];j.lvd.txt=j.lvd.txt||[];}return j;}
 // 等級（第二十五輪）：角色的 job 只多記 lv（第幾級，沒有＝基本）和 lvd（那一級內容的複本）。算出來的「實際職業」＝基本內容＋該級
+// 查圖示用的名字：等級自己沒設 emoji 時用職業原名（bn），不然等級名對不到圖、會退回 emoji 比對而跑到別的職業的圖
+function jbn(J){return !J?'':(J.lvd&&J.lvd.e)?J.n:(J.bn||J.n);}
 function jobEff(j){const L=j&&j.lv>0&&j.lvd;if(!L)return j;const cat=(a,b)=>a&&b?a+'、'+b:(a||b||'');
   return Object.assign({},j,{bn:j.bn||j.n,n:L.n||j.n,d:L.d||j.d,sch:SCH[L.sch]?L.sch:j.sch,loc:LOCS[L.loc]?L.loc:j.loc,e:L.e||j.e,act:cat(j.act,L.act),sfx:(j.sfx||[]).concat(L.sfx||[]),txt:(j.txt||[]).concat(L.txt||[])});}
 // 第七十二輪：職業圖示跟著名字走——在任何地方改了圖示，同名職業（角色檔案、各小盒子、資料庫）一起換
@@ -31609,7 +31611,7 @@ function startAct(c,ch){
       if(o&&house.coolLog!==day()){house.coolLog=day();log(ac?envT('cool_pair_ac',c,o,null,'{A}一進來就把冷氣調低了一度，{B}抱著手臂：「太冷了啦！」'):envT('cool_pair_fan',c,o,null,'{A}把電風扇轉向自己，{B}馬上又轉了回去'),[c.id,o.id],'sp');}
       else if(Math.random()<.6)log(envT('cool_solo',c,c,{O:L.label},'{A}熱得受不了，{物}'),[c.id]);}
     if(ch.a==='pet'){const pp=ch.pk?cfg.pets.find(q=>q.id===ch.pk):petFor(c),P=pp&&plive[pp.id];if(P){L.petId=pp.id;P.sleep=false;if(!ch.pk)petBondAdd(pp,c.id,rnd(1,2));P.room=r.id;P.x=clamp(L.x+rnd(-12,12),r.x+8,r.x+r.w-8);P.y=clamp(L.y+rnd(8,14),r.y+12,r.y+r.h-8);P.next=Math.max(P.next||0,sim.t+20);}}
-    if(J){L.label=ch.jd||jobPickD(c,J);L.jd=L.label;L.jt=ch.jt||null;L.jE=null;L.jdT=sim.t+ri(35,70);L.emo=J.e;L.emoN=J.n;L.emoNE=J.e;if(ch.target&&live[ch.target]){const T=live[ch.target];L.x=clamp(T.x+14,r.x+10,r.x+r.w-10);L.y=clamp(T.y,r.y+12,r.y+r.h-8);}}
+    if(J){L.label=ch.jd||jobPickD(c,J);L.jd=L.label;L.jt=ch.jt||null;L.jE=null;L.jdT=sim.t+ri(35,70);L.emo=J.e;L.emoN=jbn(J);L.emoNE=J.e;if(ch.target&&live[ch.target]){const T=live[ch.target];L.x=clamp(T.x+14,r.x+10,r.x+r.w-10);L.y=clamp(T.y,r.y+12,r.y+r.h-8);}}
     L.hobPs=null;L.hobPre=null;L.hobB=null;L.hobSetN=undefined;if(ch.a==='custom'&&ch.hob){L.emo=ch.hob.e;L.emoN=ch.hob.name||ch.hob.n||'';L.emoNE=ch.hob.e;L.hobL=ch.hob.l||null;L.hobS=ch.hob.s||null;L.hobPs=ch.hob.ps&&ch.hob.ps.length?ch.hob.ps:null;
       // D-c：先抽好這次的一套（跟被找的人回應、效果同一套），開始時就照它出
       const TB=ch.target&&live[ch.target]?charById(ch.target):null;L.hobB=TB?TB.id:null;if(L.hobPs)L.hobPre=pevPsPick(psWhen(L.hobPs,'st'),c,TB);if(L.hobPre||ch.hob.dfx)habFxApply(c,L.hobPre,ch.hob.dfx,TB);}
@@ -33060,7 +33062,7 @@ function profileHTML(c){
     const ctN=(CTTL.find(x=>x[0]===ct)||CTTL[0]),ctShow=ct?ctN[1]:'-';
     h+='<div class="card pfb"><div class="kgpg">'+kgPf('生日',esc(c.bday||'—'))+kgPf('年齡',ageTxt(c)+agBtn)+
       kgPf('性別',c.sex&&SXN[c.sex]?sxIc(c.sex)+' '+SXN[c.sex]:'—')+kgPf('預設語氣',TN?esc(TN.n):'自動')+
-      kgPf('小名','<span class="coldot" style="--c:'+esc(c.color||'#BDBDBD')+'"></span> '+esc(c.nick||cnGiven(c)))+kgPf('職業',J?icE(J.e,J.n)+' '+esc(J.n):'沒有')+
+      kgPf('小名','<span class="coldot" style="--c:'+esc(c.color||'#BDBDBD')+'"></span> '+esc(c.nick||cnGiven(c)))+kgPf('職業',J?icE(J.e,jbn(J))+' '+esc(J.n):'沒有')+
       '<div class="kgpf"><span>稱號</span><input type="text" data-ctitle="'+c.id+'" value="'+esc(ttl(c))+'" placeholder="不設" maxlength="16" aria-label="稱號"></div>'+
       '<div class="kgpf"><span>叫法'+hqBtn('pf_call')+'</span><button type="button" class="kgpfb" data-cttpick="'+c.id+'" aria-label="別人叫他時"><b>'+esc(ctShow)+'</b></button></div></div></div>';
     h+='<div class="card"><div class="cardhead" style="margin-bottom:6px"><b>屬性</b></div><div class="kgtabs pfsubt">'+[['at','主屬性'],['sub','副屬性'],['fx','加成']].map(([k,n])=>'<button type="button" class="btn'+(pfBSub===k?' ai':'')+'" data-pfsub="b|'+k+'">'+n+'</button>').join('')+(pfBSub==='fx'?hqBtn('pf_atfx'):'')+'</div>'+(pfBSub==='sub'?satCardsHTML(c):pfBSub==='fx'?pfAtFxHTML(c):atCardsHTML(c))+'</div>';
@@ -33167,12 +33169,12 @@ function buildInfo(){
   let cmd='<h3><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5L18.5 13.5L12.6 14.3L15.6 20.2L13 21.4L10 15.5L6 19.5Z"/></svg></i> 指揮</h3>';
   if(sleeping) cmd+='<div class="cmdg"><span class="chip" data-cmd="getup"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13L14.5 15M4.5 6.5L7 4.5M19.5 6.5L17 4.5"/></svg></i> 起床</span></div>';
   else{
-    cmd+='<div class="tl">叫他去做…</div><div class="cmdg">'+cmdActs(c).map(a=>'<span class="chip" data-cmd="act:'+a+'">'+(a==='work'&&jobOf(c)?icE(jobOf(c).e,jobOf(c).n)+' '+esc(jobActs(jobOf(c))[0]||'工作'):icE(actEmo(a))+' '+esc(actName(a)))+'</span>').join('')+hobbies(c).map(hb=>'<span class="chip" data-cmd="custom:'+esc(hb.name)+'">'+icE(hb.e,hb.name)+' '+esc(hb.name)+'</span>').join('')+'</div>';
+    cmd+='<div class="tl">叫他去做…</div><div class="cmdg">'+cmdActs(c).map(a=>'<span class="chip" data-cmd="act:'+a+'">'+(a==='work'&&jobOf(c)?icE(jobOf(c).e,jbn(jobOf(c)))+' '+esc(jobActs(jobOf(c))[0]||'工作'):icE(actEmo(a))+' '+esc(actName(a)))+'</span>').join('')+hobbies(c).map(hb=>'<span class="chip" data-cmd="custom:'+esc(hb.name)+'">'+icE(hb.e,hb.name)+' '+esc(hb.name)+'</span>').join('')+'</div>';
     if(others.length) cmd+='<div class="tl">叫他去找…</div><div class="cmdg">'+others.map(o=>'<span class="chip" data-cmd="find:'+o.id+'">'+(awake(o.id)?'💬 ':'💤 ')+esc(o.name)+'</span>').join('')+'</div>';
     if(others.length&&aiNS) cmd+='<div class="tl"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L13.6 10.4L20 12L13.6 13.6L12 20L10.4 13.6L4 12L10.4 10.4Z"/></svg></i> 讓 AI 寫他和誰的對話</div><div class="cmdg">'+others.filter(o=>awake(o.id)&&live[o.id].act!=='walk').map(o=>'<span class="chip ai" data-cmd="aifind:'+o.id+'"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L13.6 10.4L20 12L13.6 13.6L12 20L10.4 13.6L4 12L10.4 10.4Z"/></svg></i> '+esc(o.name)+'</span>').join('')+'</div>';
     if(cfg.pets.length) cmd+='<div class="cmdg">'+cfg.pets.map(p=>'<span class="chip" data-cmd="callpet:'+p.id+'">'+petIc(p.icon)+' 叫'+esc(p.name)+'過來</span>').join('')+'</div>';
   }
-  const J1=jobOf(c),T1=ttl(c),head=(infoMode==='prof'?'<div class="shead"><b>詳細資料</b>':'<div class="shead">'+avHTML(c,32)+'<b>'+esc(c.name)+(J1?' <small style="color:var(--sub);font-weight:400">'+icE(J1.e,J1.n)+' '+esc(J1.n)+'</small>':'')+'</b>')+'<span class="shbtn"><button class="btn" id="infoCancel">取消</button><button class="btn ai" id="infoClose">完成</button></span></div>'+(infoMode==='prof'?'<div class="cxh pxih"><span class="cxav">'+avHTML(c,60)+'</span><div class="cxi"><div class="cxn"><b>'+esc(c.name)+'</b></div><div class="cxj">'+[J1?icE(J1.e,J1.n)+' '+esc(J1.n):'',T1?'<span class="cxtt">'+esc(T1)+'</span>':''].filter(Boolean).join('<span class="mdsep">・</span>')+'</div></div><button class="gb sm" data-pedit aria-label="編輯角色">'+KGI.edit+'</button></div>':'');
+  const J1=jobOf(c),T1=ttl(c),head=(infoMode==='prof'?'<div class="shead"><b>詳細資料</b>':'<div class="shead">'+avHTML(c,32)+'<b>'+esc(c.name)+(J1?' <small style="color:var(--sub);font-weight:400">'+icE(J1.e,jbn(J1))+' '+esc(J1.n)+'</small>':'')+'</b>')+'<span class="shbtn"><button class="btn" id="infoCancel">取消</button><button class="btn ai" id="infoClose">完成</button></span></div>'+(infoMode==='prof'?'<div class="cxh pxih"><span class="cxav">'+avHTML(c,60)+'</span><div class="cxi"><div class="cxn"><b>'+esc(c.name)+'</b></div><div class="cxj">'+[J1?icE(J1.e,jbn(J1))+' '+esc(J1.n):'',T1?'<span class="cxtt">'+esc(T1)+'</span>':''].filter(Boolean).join('<span class="mdsep">・</span>')+'</div></div><button class="gb sm" data-pedit aria-label="編輯角色">'+KGI.edit+'</button></div>':'');
   $('#infoIn').innerHTML=head+(infoMode==='prof'?profileHTML(c):'<div class="now" id="infoNow"></div>'+cmd.replace('<h3><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5L18.5 13.5L12.6 14.3L15.6 20.2L13 21.4L10 15.5L6 19.5Z"/></svg></i> 指揮</h3>',''));
   $('#infoClose').onclick=()=>{infoSnap=null;closeSheets();};{const ic=$('#infoCancel');if(ic)ic.onclick=infoCancel;}
   infoSleep=sleeping;
@@ -34523,7 +34525,7 @@ function renderEd(){
       h+='<div class="card"><div class="cardhead">'+avHTML(c,30)+'<b>'+esc(c.name)+'</b><button class="btn sm" data-editchar="'+c.id+'">編輯檔案</button><button class="btn sm danger" data-del="c:'+c.id+'">移出</button></div>';
       const J=jobRaw(c),Joff=J&&!jobOn(J);
       h+=resSetRow(c);
-      h+='<div class="row"><label>職業</label><button class="btn jobbtn" data-jobres="'+c.id+'">'+(J?icE(jobEff(J).e,jobEff(J).n)+' '+esc(jobEff(J).n+'・'+SCH[jobEff(J).sch]):'未設定')+' ›</button></div>'+(Joff?'<div class="hint" style="margin:-2px 0 6px">這個職業所屬的設定包沒開，暫時不上班。</div>':'');
+      h+='<div class="row"><label>職業</label><button class="btn jobbtn" data-jobres="'+c.id+'">'+(J?icE(jobEff(J).e,jbn(jobEff(J)))+' '+esc(jobEff(J).n+'・'+SCH[jobEff(J).sch]):'未設定')+' ›</button></div>'+(Joff?'<div class="hint" style="margin:-2px 0 6px">這個職業所屬的設定包沒開，暫時不上班。</div>':'');
       h+='</div>';if(0)h+='<div class="row"><label>睡哪間</label>'+sel([['','自動分配']].concat(lay().rooms.filter(rm=>plan().spots.some(p=>p.k==='sleep'&&p.room===rm.id)).map(rm=>[rm.id,rName(rm)])),r.bed||'',k+'bed')+'</div></div>';
     });
     const out=store.lib.filter(c=>!cfg.residents.some(r=>r.id===c.id));
@@ -35338,7 +35340,7 @@ function renderCharEd(){
       '<div class="cef sxw"><label>性別</label><button type="button" class="btn sm ceb" data-sxpop>'+(c.sex&&SXN[c.sex]?sxIc(c.sex)+' '+SXN[c.sex]:'<span class="sub">不設</span>')+'</button>'+(ceSxOpen?'<div class="sxpop">'+Object.keys(SXI).map(k=>'<button type="button" class="sxo'+(c.sex===k?' on':'')+'" data-sx="'+k+'">'+sxIc(k)+SXN[k]+'</button>').join('')+'<button type="button" class="sxo'+(c.sex?'':' on')+'" data-sx="-">不設</button></div>':'')+'</div>'+
       '<div class="cef sxw tnw"><label>預設語氣</label><button type="button" class="btn sm ceb" data-tnpop>'+(c.tone&&TONE_L.some(t=>t.k===c.tone)?esc(TONE_L.find(t=>t.k===c.tone).n):'<span class="sub">自動</span>')+'</button>'+(ceTnOpen?'<div class="sxpop">'+'<button type="button" class="sxo'+(c.tone?'':' on')+'" data-tn="-">自動</button>'+TONE_L.map(t=>'<button type="button" class="sxo'+(c.tone===t.k?' on':'')+'" data-tn="'+t.k+'">'+esc(t.n)+'</button>').join('')+'</div>':'')+'</div>'+
       '<div class="cef"><label>稱號</label><input type="text" data-ck="title" value="'+esc(ttl0)+'" placeholder="不設" maxlength="16" aria-label="稱號"></div>'+
-      '<div class="cef"><label>職業</label><button class="btn sm ceb" data-cjob>'+(J0?icE(J0.e,J0.n)+' '+esc(J0.n):'<span class="sub">不設</span>')+'</button></div></div>';
+      '<div class="cef"><label>職業</label><button class="btn sm ceb" data-cjob>'+(J0?icE(J0.e,jbn(J0))+' '+esc(J0.n):'<span class="sub">不設</span>')+'</button></div></div>';
     h+='</div>';
     {const inB=ceInBox(c),A0=c.at||{},vv=k=>inB?atN(c,k):(A0[k]!=null&&A0[k]!==''?A0[k]:500);
       h+='<div class="card"><div class="cardhead" style="margin-bottom:6px"><b style="flex:none">屬性</b>'+hqBtn('ce_at')+'<span style="flex:1"></span>'+(inB?'<span class="hint" style="margin:0">'+esc(cfg.name||'這個小盒子')+'</span>':'')+'</div><div class="kgat" style="margin-bottom:0">'+AT_K.map(([k,n])=>{const v=+vv(k),q=AT_Q[atQ(v)];return '<button type="button" class="kac" style="--k:'+q[2]+'" data-ceat="'+k+'"><span class="knm">'+n+'</span><span class="knb">'+v+'</span><span class="ksp">'+q[1]+'</span>'+((k==='look'||k==='iq')?'<span class="klo" aria-label="不會自己成長">'+BF_LOCK+'</span>':'')+'</button>';}).join('')+'</div></div>';}
@@ -35609,7 +35611,7 @@ function renderJob(){
   }
   else if(!j) h+='<div class="hint" style="margin-top:10px">自訂職業請到首頁「設定庫 → 職業」新增，再回來選。</div>';
   if(j){
-    const E=jobEff(j);h+='<div class="card" style="margin-top:12px"><div class="cardhead"><span style="font-size:24px">'+icE(E.e,E.n)+'</span><b>'+esc(E.n||'（未命名）')+'<br><small style="color:var(--sub);font-weight:400">'+SCH[E.sch]+'・'+LOCS[E.loc]+'</small></b><button class="btn sm danger" data-jb="clear">清除</button></div>';
+    const E=jobEff(j);h+='<div class="card" style="margin-top:12px"><div class="cardhead"><span style="font-size:24px">'+icE(E.e,jbn(E))+'</span><b>'+esc(E.n||'（未命名）')+'<br><small style="color:var(--sub);font-weight:400">'+SCH[E.sch]+'・'+LOCS[E.loc]+'</small></b><button class="btn sm danger" data-jb="clear">清除</button></div>';
     h+=jobLvHTML(j);h+=jobUpHTML(j);
     // 第一百零二輪：這裡只選職業，內容（名稱、作息、地點、工作內容、音效、台詞）到設定庫的職業改
     {const acts=String(E.act||'').split('、').map(x=>x.replace(/〔[^〕]*〕/g,'').trim()).filter(Boolean);
@@ -35702,8 +35704,9 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-nset]')||typeof nh==='undefined'||!nh)return;nh.sets=nh.sets||{};nh.sets[t.dataset.nset]=t.value;});
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.201.26',APP_DATE='2026.12.20';
+const APP_VER='v0.201.27',APP_DATE='2026.12.20';
 const CHANGELOG=[
+  ['v0.201.27','2026.12.20','修正：職業的等級沒設 emoji 時，圖示改回用職業原本的圖（之前會跑到共用同一個 emoji 的別的職業圖示）。'],
   ['v0.201.26','2026.12.20','預設職業選擇：小類按鈕縮小（與主屬性、副屬性分頁同尺寸）、不顯示「自訂」分頁；現代的「身分狀態」小類改名「其他」。'],
   ['v0.201.25','2026.12.20','職業分類整理：現代的職業依性質分成 校園、娛樂圈、職場、創作媒體、專業、生活服務、身分狀態（教授、學生、考生歸校園），古風原本沒分類的歸入「通用」；空的「通常」小類移除。只補沒有小類的職業，已自行分好的不動。'],
   ['v0.201.24','2026.12.20','七款大型範本（古風四合院、古風王府、兩班大宅、朝鮮大王宮、日式宅邸、歐風城堡、現代豪宅）改為長約寬的 2 倍，版面加寬、縮短；房間與家具數量不變。內建範本新增「分享版顯示」開關：取消後併入資料庫備份檔，分享版不再列出該範本。'],
@@ -40449,7 +40452,7 @@ let kgCL='';
 function kgCmd(){const c=charById(selId),L=live[selId],p=$('#cmdp');if(!c||!L)return;const others=cfg.chars.filter(o=>o.id!==c.id),sl=L.act==='sleep'||L.act==='nap';p._sl=sl;
   // 第八十輪：睡著的人選單跟醒著一樣（選了就自己起來去做）；找人先選人、再選做什麼
   const G=[];
-  G.push(['do','去做',(sl?['<span class="chip" data-cmd="getup">🌤️ 起床</span>']:[]).concat(cmdActs(c).filter(a=>!(sl&&(a==='sleep'||a==='nap'))).map(a=>'<span class="chip" data-cmd="act:'+a+'">'+(a==='work'&&jobOf(c)?icE(jobOf(c).e,jobOf(c).n)+' '+esc(jobActs(jobOf(c))[0]||'工作'):icE(actEmo(a))+' '+esc(actName(a)))+'</span>')).concat(hobbies(c).map(hb=>'<span class="chip" data-cmd="custom:'+esc(hb.name)+'">'+icE(hb.e,hb.name)+' '+esc(hb.name)+'</span>'))]);
+  G.push(['do','去做',(sl?['<span class="chip" data-cmd="getup">🌤️ 起床</span>']:[]).concat(cmdActs(c).filter(a=>!(sl&&(a==='sleep'||a==='nap'))).map(a=>'<span class="chip" data-cmd="act:'+a+'">'+(a==='work'&&jobOf(c)?icE(jobOf(c).e,jbn(jobOf(c)))+' '+esc(jobActs(jobOf(c))[0]||'工作'):icE(actEmo(a))+' '+esc(actName(a)))+'</span>')).concat(hobbies(c).map(hb=>'<span class="chip" data-cmd="custom:'+esc(hb.name)+'">'+icE(hb.e,hb.name)+' '+esc(hb.name)+'</span>'))]);
   G.push(['find','去找誰',others.map(o=>'<span class="chip" data-cml="p:'+o.id+'">'+(live[o.id]&&live[o.id].act==='walk'?'🚶 ':awake(o.id)?'💬 ':'💤 ')+esc(o.name)+'</span>')]);
   G.push(['pet','找寵物',cfg.pets.filter(q=>plive[q.id]&&!plive[q.id].noHome).map(q=>'<span class="chip" data-cml="pp:'+q.id+'">'+petIc(q.icon)+' '+esc(q.name)+(plive[q.id].out?'（出門了）':plive[q.id].sleep?'（在睡）':'')+'</span>')]);
   let h;
