@@ -36853,8 +36853,9 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 HQ_TXT.pkstyle=['風格','此項目屬於哪些風格（設定包）。可複選，任一風格於小盒子開啟即顯示；選「通用」則所有小盒子皆顯示。與設定包頁是同一份設定，兩邊都能改。未修改時依原本的分類歸屬（技能未選時視為通用）。僅影響小盒子內的顯示與可用項目，不影響角色已選的資料。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.206.9',APP_DATE='2026.12.20';
+const APP_VER='v0.206.10',APP_DATE='2026.12.20';
 const CHANGELOG=[
+  ['v0.206.10','2026.12.20','設定庫的技能卡：「風格」移到名稱之後、事件編輯之前，不用拉到最後。'],
   ['v0.206.9','2026.12.20','選風格時自動關掉其他大類：新建小盒子的「背景」會跟著切到同風格；既有小盒子只改大類開關，細項與子包設定保留。'],
   ['v0.206.8','2026.12.20','設定頁、新建小盒子、小盒子設定的「風格」「代表色」改為收合按鈕（標籤＋目前值，並排；點選後展開選項），與內景視窗一致；說明收進說明鍵。'],
   ['v0.206.7','2026.12.20','設定包頁：「內容」與「節日」分開列示；內容的風格選項僅列大類（節日可選到子設定包）。'],
@@ -40889,6 +40890,7 @@ function renderGeneric(c,v){
   v.forEach((it,i)=>{
     h='';h+='<details class="card lxd'+(c.type==='job'?' lxz':'')+'" data-lpid="'+i+'"><summary>'+(c.type==='job'?jobSumZ(it):G.sum(it))+'</summary>';
     G.fields.forEach(([lab,kind,key,opts])=>{const val=it[key];
+      if(c.type==='skill'&&key==='__ds'&&it.n)h+=pkStyleHTML('sk',skKey(it),skPacks(it)); // 第477輪：風格移到事件編輯前面（原本在最後，要拉很久）
       {const VF=PEV_STY[c.type]&&PEV_STY[c.type].vf;if(VF&&Object.prototype.hasOwnProperty.call(VF,key)){if(VF[key]==='@act')h+=habDHTML(c,i);if(VF[key])h+='<div class="tl">'+((PEV_VF[VF[key]]||{}).lab||(VF[key]==='@mono'?'自言自語':'做這件事時'))+(VF[key]!=='@mono'&&!(PEV_VF[VF[key]]||{}).lab?hqBtn('hact2'):'')+'</div>'+pevSFieldHTML(c,i,VF[key]);return;}}
       if(kind==='text') h+='<div class="row'+(String(lab).length>6?' rowv':'')+'"><label>'+lab+'</label><input type="text" data-gf="'+i+':'+key+'" value="'+esc(val==null?'':val)+'"></div>';
       if(kind==='head') h+='<div class="tl" style="margin-top:12px">'+lab+'</div>';
@@ -40915,7 +40917,6 @@ function renderGeneric(c,v){
     if(c.type==='job') h+='<div class="tl hqh">填寫方式'+hqBtn('jobx')+'</div>';
     if(c.type==='ptag') h+='<div class="hint">碎念和音效用「／」隔開。效果寫法：外向+20、勤快-10、夜貓+30、黏人+15、嘴硬+30、貪吃+20、聊天×1.5、吵架×0.5、語氣溫和（溫和／嘴硬／熱情／冷淡）、怕人多。用頓號隔開。</div>';
     if(c.type==='ctrl'&&CA_TIP[it.k]) h+='<div class="hint">內建效果：'+esc(CA_TIP[it.k])+'</div>';
-    if(c.type==='skill'&&it.n)h+=pkStyleHTML('sk',skKey(it),skPacks(it));
     h+=moveSel(c,i)+ordBtns(i)+'<button class="btn sm danger" data-gdel="'+i+'" style="margin-top:8px">刪除</button></details>';CARDS[i]=h;});
   return c.type==='job'?jobSetHTML()+jobSections(c,v,CARDS):CARDS.join('');
 }
