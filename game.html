@@ -33225,6 +33225,10 @@ const SCN_RULES=[
   [/窗外|窗邊|窗前|窗台|窗戶|窗簾|推開窗|關窗|開窗|窗口/,c=>{const I=scnRoomInfo(c.rid);return !I||I.win||/窗/.test(I.nm);},'沒有窗戶'],
   [/鋼琴|琴鍵/,c=>scnHas(c.rid,/鋼琴/,['piano']),'沒有鋼琴'],
   [/古琴|撫琴|琴弦/,c=>scnHas(c.rid,/古琴|琴/,['guqin','piano']),'沒有琴'],
+  [/琵琶/,c=>scnHas(c.rid,/琵琶/,['pipa']),'沒有琵琶'],
+  [/編鐘/,c=>scnHas(c.rid,/編鐘/,['bianzhong']),'沒有編鐘'],
+  [/豎琴/,c=>scnHas(c.rid,/豎琴/,['harp']),'沒有豎琴'],
+  [/管風琴/,c=>scnHas(c.rid,/管風琴/,['organ']),'沒有管風琴'],
   [/冰箱/,c=>scnHas(c.rid,/冰箱/,['fridge']),'沒有冰箱'],
   [/爐火|灶台|灶前|鍋鏟|炒鍋|鍋子|爐上|開火/,c=>scnHas(c.rid,/爐|灶|鍋/,['cook']),'沒有爐灶'],
   [/烤箱/,c=>scnHas(c.rid,/烤箱|爐/,['cook']),'沒有烤箱'],
@@ -36846,8 +36850,9 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 HQ_TXT.pkstyle=['風格','此項目屬於哪些風格（設定包）。可複選，任一風格於小盒子開啟即顯示；選「通用」則所有小盒子皆顯示。與設定包頁是同一份設定，兩邊都能改。未修改時依原本的分類歸屬（技能未選時視為通用）。僅影響小盒子內的顯示與可用項目，不影響角色已選的資料。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.206.5',APP_DATE='2026.12.20';
+const APP_VER='v0.206.6',APP_DATE='2026.12.20';
 const CHANGELOG=[
+  ['v0.206.6','2026.12.20','樂器：日誌場景檢查加入琵琶、編鐘、豎琴、管風琴（房間沒有該樂器時不會出現演奏句）；「彈曲子給他聽」「聽琴」兩個兩人事件的家具加入琵琶、豎琴、管風琴。'],
   ['v0.206.5','2026.12.20','設定包：家具風格可複選（首選為主風格，其餘備用）；「內容」單項歸屬可複選。技能：名稱分為古風（華夏、朝鮮共用）與歐風；技能設定頁僅顯示已開啟設定包的技能。資料庫編輯卡：長標籤欄位改為標籤在上、輸入欄全寬。'],
   ['v0.206.4','2026.12.20','新增計時狀態「消暑」：天氣炎熱時自行換薄衣、喝冰飲，炎熱累積變慢。下雨外出會撐傘，淋濕後回室內約 12 分鐘自行換衣。「為對方添衣」會讓對方進入「添衣」並減少寒冷。'],
   ['v0.206.3','2026.12.20','角色代表色新增「去除」鈕（改用中性灰）；常用色色票縮小並拿掉色名（點住可看名稱）。'],
@@ -42067,7 +42072,7 @@ $('#ed').addEventListener('input',e=>{const t=e.target;if(t.hasAttribute&&t.hasA
 const MY_DB=null;
 // 第330輪：資料庫是正本。從資料庫開局（新存檔、分享版每次載入）時，一次性整理資料庫的程式一律當成已經跑過，不再改資料庫內容。
 // 之後新增會改資料庫的一次性程式，旗標要加進這裡，並同一輪把改動寫進 data/my_db.json（tools/db_drift.py 要無偏移）。
-const LEX_MIG_FLAGS=['lexV78','lexV78b','lexV78c','lexV78d','lexV82','lexV83','lexV84','lexV85','lexV93','lexV98','lexV99','lexV100','lexV139','lexV142','lexV153','lexV296','lexV299','lexV461','lexV462','lexV463','skDV','skDV2'];
+const LEX_MIG_FLAGS=['lexV78','lexV78b','lexV78c','lexV78d','lexV82','lexV83','lexV84','lexV85','lexV93','lexV98','lexV99','lexV100','lexV139','lexV142','lexV153','lexV296','lexV299','lexV461','lexV462','lexV463','lexV473','skDV','skDV2'];
 function lexMigDone(){LEX_MIG_FLAGS.forEach(k=>{store[k]=1;});}
 function myDbSeed(){if(!MY_DB||!MY_DB.lex)return;const D=JSON.parse(JSON.stringify(MY_DB));store.lex=D.lex;if(D.packs)store.packs=D.packs;if(D.furnv)store.furnv=D.furnv;myDbExtra(D);lexMigDone();} // 兩人互動、成套對話（MY_DB.pev）由 pevInit 接
 // 第一百二十二輪：心情與狀態（moodDef）、語氣說明（toneDef）、語氣規則（toneRule）、副屬性（subAt）也跟著資料庫走；檔案裡沒有的就不動
@@ -42157,6 +42162,10 @@ function cl462(){if(store.lexV462)return;store.lexV462=1;const M=(MY_DB&&MY_DB.l
   try{const sb=store.lex.__subs;if(sb&&Array.isArray(sb.wuxia)){const f=['通用','華夏','朝鮮'],rest=sb.wuxia.filter(x=>!f.includes(x));sb.wuxia=f.concat(rest);}}catch(e){}
   if(ch){const c=LEXC&&LEXC.find(x=>x.k==='job_wuxia');if(c)lexSave(c);}save();}
 /* 第463輪：元素法師（火水風土雷冰木光暗）、咒術法師（符咒、陣法、死靈）的種類做成職業裡的差分（等級列）。存檔裡這兩個職業還沒有等級的才補 */
+// 第473輪（她 12-20）：彈給他聽、聽琴這兩個兩人事件，家具加上琵琶、豎琴、管風琴（編鐘是敲的，不加）。資料庫（data/my_db.json）同步改
+function cl473(){if(store.lexV473)return;store.lexV473=1;const ADD=['琵琶','豎琴','管風琴'];let any=false;
+  (typeof LEXC!=='undefined'?LEXC:[]).filter(c=>c.type==='furnev').forEach(c=>{let ch=false;(lexGet(c)||[]).forEach(it=>{if(it&&Array.isArray(it.f)&&it.f.length===2&&it.f[0]==='鋼琴'&&it.f[1]==='古琴'){ADD.forEach(n=>{if(!it.f.includes(n))it.f.push(n);});ch=true;}});if(ch){lexSave(c);any=true;}});
+  save();}
 function cl463(){if(store.lexV463)return;store.lexV463=1;const M=((MY_DB&&MY_DB.lex)||{}).job_fantasy||[],A=JOBS.fantasy;if(!A||!store.lex||store.lex.job_fantasy===undefined){save();return;}let ch=false;
   ['元素法師','咒術法師'].forEach(n=>{const a=A.find(x=>x&&x[0]===n),d=M.find(x=>x&&x[0]===n);if(a&&d&&!(a[10]||[]).length&&(d[10]||[]).length){a[10]=JSON.parse(JSON.stringify(d[10]));ch=true;}});
   if(ch){const c=LEXC&&LEXC.find(x=>x.k==='job_fantasy');if(c)lexSave(c);}save();}
@@ -42406,7 +42415,7 @@ try{sdIntro();}catch(e){console.warn(e);}
   const EXT_DB=await dbFetch();
   idbOk=await idbOpen();let pre=null,fromLS=false;
   if(idbOk){pre=await idbGet(KEY);if(pre==null){pre=lsGet(KEY);fromLS=pre!=null;}}
-  load(pre); roDb(EXT_DB); revInit(); migrateV4(); setWearDef(); applyFurnNames(); cl85(); lexInit(); cl78(); cl78b(); cl78(CL78C,'lexV78c'); cl78d(); cl82(); cl83(); cl84(); cl426(); cl453(); cl454(); cl460(); cl461(); cl462(); cl463(); cl93(); cl98(); cl99(); cl100(); cl139(); cl142(); try{pevXBoot();}catch(e){console.warn(e);}try{skBootD();}catch(e){console.warn(e);}try{skBootD2();}catch(e){console.warn(e);}try{jobBootD();}catch(e){console.warn(e);} layUnbox(); mdD423(); moodDefApply(); try{mdBehMig();}catch(e){console.warn(e);} skMigBox(); try{nmApply();}catch(e){console.warn(e);} setSpeed(1); showView('home'); renderHome(); save();
+  load(pre); roDb(EXT_DB); revInit(); migrateV4(); setWearDef(); applyFurnNames(); cl85(); lexInit(); cl78(); cl78b(); cl78(CL78C,'lexV78c'); cl78d(); cl82(); cl83(); cl84(); cl426(); cl453(); cl454(); cl460(); cl461(); cl462(); cl463(); cl473(); cl93(); cl98(); cl99(); cl100(); cl139(); cl142(); try{pevXBoot();}catch(e){console.warn(e);}try{skBootD();}catch(e){console.warn(e);}try{skBootD2();}catch(e){console.warn(e);}try{jobBootD();}catch(e){console.warn(e);} layUnbox(); mdD423(); moodDefApply(); try{mdBehMig();}catch(e){console.warn(e);} skMigBox(); try{nmApply();}catch(e){console.warn(e);} setSpeed(1); showView('home'); renderHome(); save();
   window.__khReady=1;
   if(idbOk){
     // 舊存檔第一次搬進 IndexedDB：確認寫進去、讀得回來，才把 localStorage 那份刪掉
