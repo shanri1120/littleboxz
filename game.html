@@ -35722,7 +35722,7 @@ function renderEd(){
     // 第404輪（她 12-20：很多都要收合）：每一區都可收合，預設只展開基本資料
     h+=edFold('base','<b>基本資料</b>','','<div class="row"><label>小盒子名稱</label><button type="button" class="btn namebtn" data-hnamep>'+esc(cfg.name)+'<span class="nbic">'+hmIc('edit')+'</span></button></div>'+
       '<div class="row"><label>開始日期</label><input type="date" data-hstart value="'+esc(cfg.start||'')+'"></div><div class="hint" style="margin:0">第 1 天是哪一天。會影響季節、天氣、節日和生日。</div>',true);
-    {const o={gen:genOf(cfg),gsub:cfg.gen?cfg.gsub||'':'',fic:!!cfg.fic,col:cfg.col||''};h+=edFold('gen','<b>風格</b>',esc(genLabel(cfg)),'<div class="hint">首頁用來分頁。決定職業、節日的是下面的「背景與設定包」。</div>'+genPickHTML(o,'sg'),true);}
+    {const o={gen:genOf(cfg),gsub:cfg.gen?cfg.gsub||'':'',fic:!!cfg.fic,col:cfg.col||''};h+='<div class="card"><div class="tl hqh" style="margin-top:0">風格與代表色'+hqBtn('gensty')+'</div>'+genPickHTML(o,'sg')+'</div>';}
     h+=edFold('bak','<b>備份</b>','','<div class="hint">匯出、匯入和全部清除在首頁的「資料」。</div><button class="btn wide" id="toHome">回首頁</button>',true);
     h+=bgSettingsHTML();
     h+=holiSettingsHTML();
@@ -36853,8 +36853,9 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 HQ_TXT.pkstyle=['風格','此項目屬於哪些風格（設定包）。可複選，任一風格於小盒子開啟即顯示；選「通用」則所有小盒子皆顯示。與設定包頁是同一份設定，兩邊都能改。未修改時依原本的分類歸屬（技能未選時視為通用）。僅影響小盒子內的顯示與可用項目，不影響角色已選的資料。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.206.7',APP_DATE='2026.12.20';
+const APP_VER='v0.206.8',APP_DATE='2026.12.20';
 const CHANGELOG=[
+  ['v0.206.8','2026.12.20','設定頁、新建小盒子、小盒子設定的「風格」「代表色」改為收合按鈕（標籤＋目前值，並排；點選後展開選項），與內景視窗一致；說明收進說明鍵。'],
   ['v0.206.7','2026.12.20','設定包頁：「內容」與「節日」分開列示；內容的風格選項僅列大類（節日可選到子設定包）。'],
   ['v0.206.6','2026.12.20','樂器：日誌場景檢查加入琵琶、編鐘、豎琴、管風琴（房間沒有該樂器時不會出現演奏句）；「彈曲子給他聽」「聽琴」兩個兩人事件的家具加入琵琶、豎琴、管風琴。'],
   ['v0.206.5','2026.12.20','設定包：家具風格可複選（首選為主風格，其餘備用）；「內容」單項歸屬可複選。技能：名稱分為古風（華夏、朝鮮共用）與歐風；技能設定頁僅顯示已開啟設定包的技能。資料庫編輯卡：長標籤欄位改為標籤在上、輸入欄全寬。'],
@@ -37471,16 +37472,19 @@ function lxsFocus(q){const root=$('#lexIn');if(!root||!q)return;const Q=q.toLowe
   el.scrollIntoView({block:'center'});el.classList.add('lxhit');setTimeout(()=>el.classList.remove('lxhit'),2200);
   if(el.tagName==='TEXTAREA'||el.tagName==='INPUT'){const i=String(el.value).toLowerCase().indexOf(Q);try{el.focus({preventScroll:true});el.setSelectionRange(i,i+q.length);}catch(e){}}}
 /* 小盒子的風格、子風格、架空、代表色（新建與設定共用） */
-/* 第471輪（她 12-20 19:49）：子風格、代表色各有收合鈕（狀態只記在這次開啟）；子風格預設展開、代表色預設收合並在標題列顯示目前顏色 */
+/* 第475輪（她 12-20 20:40）：風格、代表色改成「收合按鈕」（標籤＋目前值，跟內景小視窗同一種）；點了才展開選項，狀態只記在這次開啟。
+   展開用顯示切換，不重畫（新建、小盒子設定、設定頁三處共用） */
 const GPF={};
-function gpfOpen(k){return k in GPF?GPF[k]:k==='sub';}
-function gpFold(k,title,sub,body){const op=gpfOpen(k);return '<div class="edf gpf'+(op?' on':'')+'" style="margin-top:8px"><div class="edfh" data-gpf="'+k+'"><span class="edfc"></span><span class="tl" style="margin:0">'+title+'</span>'+(sub?'<span class="edfs">'+sub+'</span>':'')+'</div><div class="edfb"'+(op?'':' style="display:none"')+'>'+body+'</div></div>';}
-document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('[data-gpf]');if(!h)return;e.preventDefault();e.stopPropagation();const k=h.dataset.gpf,f=h.closest('.gpf'),b=f&&f.querySelector('.edfb');if(!b)return;const op=b.style.display==='none';GPF[k]=op;b.style.display=op?'':'none';f.classList.toggle('on',op);},true);
+function gpFb(k,lab,val){return '<div class="cef bfr"><label>'+lab+'</label><button type="button" class="btn sm ceb'+(GPF[k]?' on':'')+'" data-gpfb="'+k+'">'+val+'</button></div>';}
+document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('[data-gpfb]');if(!h)return;e.preventDefault();e.stopPropagation();const k=h.dataset.gpfb,box=h.closest('.gpbox'),pop=box&&box.querySelector('[data-gpfp="'+k+'"]');if(!pop)return;const op=pop.style.display==='none';GPF[k]=op;pop.style.display=op?'':'none';h.classList.toggle('on',op);},true);
 function genPickHTML(o,pre){const g=GENRES.find(x=>x.k===o.gen)||GENRES[0];
-  let h='<div class="cmdg">'+GENRES.map(x=>'<span class="chip'+(o.gen===x.k?' sel':'')+'" data-'+pre+'gen="'+x.k+'">'+x.n+'</span>').join('')+'</div>';
-  if(g.subs.length)h+=gpFold('sub','子風格',esc(o.gsub||'-'),'<div class="hint" style="margin:0 0 6px">可以不選</div><div class="cmdg">'+g.subs.map(s=>'<span class="chip'+(o.gsub===s?' sel':'')+'" data-'+pre+'gsub="'+esc(s)+'">'+esc(s)+'</span>').join('')+'</div>');
-  h+='<div class="cmdg" style="margin-top:8px"><span class="chip'+(o.fic?' sel':'')+'" data-'+pre+'fic>架空</span></div>';
-  h+=gpFold('col','代表色',o.col?'<span style="display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #2b2b2b;vertical-align:-2px;background:'+esc(o.col)+'"></span>':'隨機','<div class="hint" style="margin:0 0 6px">列表上的小方格；不選就隨機</div><div class="hpal">'+HPAL.map(c=>'<button type="button" class="'+(o.col===c?'on':'')+'" style="background:'+c+'" data-'+pre+'col="'+c+'" aria-label="代表色"></button>').join('')+'</div>');
+  const sw=c=>'<span style="display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #2b2b2b;vertical-align:-2px;background:'+esc(c)+'"></span>';
+  const gl=[GEN_N[o.gen]||g.n,o.gsub||'',o.fic?'架空':''].filter(Boolean).join('・');
+  let h='<div class="gpbox"><div class="lyfold">'+gpFb('gen','風格',esc(gl))+gpFb('col','代表色',o.col?sw(o.col):'隨機')+'</div>';
+  h+='<div class="bfpop lyfb" data-gpfp="gen"'+(GPF.gen?'':' style="display:none"')+'><div class="cmdg">'+GENRES.map(x=>'<span class="chip'+(o.gen===x.k?' sel':'')+'" data-'+pre+'gen="'+x.k+'">'+x.n+'</span>').join('')+'</div>';
+  if(g.subs.length)h+='<div class="tl" style="margin-top:8px">子風格</div><div class="cmdg">'+g.subs.map(s=>'<span class="chip'+(o.gsub===s?' sel':'')+'" data-'+pre+'gsub="'+esc(s)+'">'+esc(s)+'</span>').join('')+'</div>';
+  h+='<div class="cmdg" style="margin-top:8px"><span class="chip'+(o.fic?' sel':'')+'" data-'+pre+'fic>架空</span></div></div>';
+  h+='<div class="bfpop lyfb" data-gpfp="col"'+(GPF.col?'':' style="display:none"')+'><div class="hpal">'+HPAL.map(c=>'<button type="button" class="'+(o.col===c?'on':'')+'" style="background:'+c+'" data-'+pre+'col="'+c+'" aria-label="代表色"></button>').join('')+'</div></div></div>';
   return h;}
 function genPickClick(t,o,pre){const d=t.dataset;
   if(d[pre+'gen']!==undefined){if(o.gen!==d[pre+'gen']){o.gen=d[pre+'gen'];o.gsub='';}return true;}
