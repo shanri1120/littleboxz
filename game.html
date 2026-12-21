@@ -32706,7 +32706,7 @@ function atRV(y){y=clamp(y,0,318);for(const [y0,y1,a,b] of AT_RUL)if(y<=y1+1)ret
    每項 [名稱, 數值文字, 顏色類別, 小說明]；數值照目前屬性（含裝備）算，與遊戲裡實際用的函式相同。 */
 function atSg(v){const r=Math.round(v);return r>0?'+'+r:r<0?'−'+Math.abs(r):'0';}
 function atSgC(v,good){const r=Math.round(v);return !r?'efn':(good?r>0:r<0)?'efu':'efd';}
-const AT_DS={look:'影響初識時他人的第一印象。',charm:'影響他人對其好感與心動的增長速度。',body:'影響精力的消耗速度。',iq:'影響技能的成長速度。',know:'影響上班與寫作類技能的成功率。',eq:'影響相處時的拌嘴、和好、安慰與告白。'};
+const AT_DS={look:'初識時的第一印象。',charm:'他人好感與心動的增長速度。',body:'精力的消耗速度。',iq:'技能的成長速度。',know:'上班與寫作類技能的成功率。',eq:'拌嘴、和好、安慰與告白。'};
 const AT_FXT={look:c=>{const v=(atP(c,'look')-50)/10;return [['他人初識好感',atSg(v),atSgC(v,1),'僅於初次相識時計入，對象為新認識的人。']];},
   charm:c=>[['他人好感、心動增長',fxFmt('chm',atChM(c)),fxCls('chm',atChM(c)),'他人與此角色相處時，好感與心動的增長倍率。']],
   body:c=>[['精力消耗速度',fxFmt('en',atEnergy(c)),fxCls('en',atEnergy(c)),'數值低於 ×1 時精力消耗較慢。']],
@@ -32781,16 +32781,16 @@ function skEPop(c,k){const sk=skOf(k);if(!sk)return;let el=$('#skepop');
 const SAT0=[{k:'luck',n:'幸運',t:'num',min:1,max:10,d:5},{k:'phys',n:'體質',t:'num',min:1,max:10,d:5},
   {k:'cre',n:'創造力',t:'num',min:1,max:10,d:5},{k:'exe',n:'執行力',t:'num',min:1,max:10,d:5},{k:'dec',n:'決策力',t:'num',min:1,max:10,d:5}];
 /* 1221-1：說明改書面用語；效果逐項寫此角色的實際數值，公式收進說明鍵 */
-const SAT_FX={phys:'影響體魄的成長速度。',luck:'影響各項行動的成功率。',cre:'影響成品品質：成功時效果較大，作品品質可能上升一階。',exe:'影響做事效率：職業級數進度累積較快，工作時較少被打斷。',dec:'影響應變：失敗時損失較小。'};
+const SAT_FX={phys:'體魄的成長速度。',luck:'各項行動的成功率。',cre:'作品品質提升的機率。',exe:'職業級數進度與工作專注度。',dec:'失敗時的損失幅度。'};
 const SAT_FXR={phys:c=>[['體魄成長速度',fxFmt('skg',satBodyMul(c)),fxCls('skg',satBodyMul(c)),'僅影響體魄的增加速度，不影響減少。']],
   luck:c=>{const v=skLuckP(c);return [['行動成功率',fxFmt('sk',v),fxCls('sk',v),'成功率為正時，部分失敗轉為成功；為負時相反。']];},
-  cre:c=>{const f=satF(c,'cre')*100;return [['大成功效果',fxFmt('sk',f),fxCls('sk',f),'心情、熟練、好感的增加量。成功時為一半。'],['作品品質變動',f>0?'升一階 '+f+'%':f<0?'降一階 '+(-f)+'%':'-',fxCls('sk',f),'作品完成時品質變動一階的機率。']];},
-  exe:c=>{const f=satF(c,'exe')*100;return [['職業級數進度',fxFmt('sk',f),fxCls('sk',f),'每做完一件事增加的進度。'],['工作被打斷',fxFmt('sk',-f),fxCls('sk',f),'工作中被吸引離開、提早去吃飯的機率。']];},
-  dec:c=>{const f=satF(c,'dec')*100;return [['大失敗損失',fxFmt('sk',-f),fxCls('sk',f),'心情、熟練、好感的減少量。失敗時為一半。']];}};
+  cre:c=>{const f=satF(c,'cre')*100;return [['成功時效果',fxFmt('sk',f),fxCls('sk',f),'成功時心情、熟練、好感的增加量；大成功為全額，成功為一半。'],['品質提升機率',f?fxFmt('sk',f):'0%',fxCls('sk',f),'作品完成時，品質提升一階的機率；為負時為下降一階。']];},
+  exe:c=>{const f=satF(c,'exe')*100;return [['職業級數進度',fxFmt('sk',f),fxCls('sk',f),'每做完一件事增加的進度。'],['工作專注度',f?fxFmt('sk',f):'0%',fxCls('sk',f),'工作中離開座位、提早去吃飯的機率隨之降低。']];},
+  dec:c=>{const f=satF(c,'dec')*100;return [['失敗時損失',f?fxFmt('sk',-f):'0%',fxCls('sk',f),'失敗與大失敗時，心情、熟練、好感的減少量。']];}};
 const SAT_FML={phys:'體魄成長速度＝0.8＋0.04×體質：1 為 ×0.84，5 為 ×1，10 為 ×1.2。',luck:'行動成功率＝（幸運−5）×5%：1 為 −20%，10 為 +25%。成功率為正時，部分失敗轉為成功；為負時相反。',
   cre:'加成＝（創造力−5）×2%，上下限 ±10%。大成功時心情、熟練、好感的增加量 ×（1＋加成），成功時加成減半；作品完成時以加成為機率上升一階（低於 5 為下降一階）。',
-  exe:'加成＝（執行力−5）×2%，上下限 ±10%。職業級數進度 ×（1＋加成）；工作中被吸引離開、提早去吃飯的機率 ×（1−加成）。',
-  dec:'加成＝（決策力−5）×2%，上下限 ±10%。大失敗時心情、熟練、好感的減少量 ×（1−加成），失敗時加成減半。'};
+  exe:'加成＝（執行力−5）×2%，上下限 ±10%。職業級數進度 ×（1＋加成）；工作專注度提升：離席、提早去吃飯的機率 ×（1−加成）。',
+  dec:'加成＝（決策力−5）×2%，上下限 ±10%。失敗與大失敗時，心情、熟練、好感的減少量 ×（1−加成）。'};
 const SAT_BUILTIN={luck:1,phys:1,cre:1,exe:1,dec:1};
 function satNorm(D){if(!D.t)D.t='num';if(D.t==='num'){if(D.min==null||D.min===''||isNaN(+D.min))D.min=1;if(D.max==null||D.max===''||isNaN(+D.max))D.max=10;D.min=+D.min;D.max=+D.max;if(D.max<D.min)D.max=D.min;if(D.d==null||D.d===''||isNaN(+D.d))D.d=Math.round((D.min+D.max)/2);D.d=clamp(Math.round(+D.d),D.min,D.max);}return D;}
 function satDefs(){if(!Array.isArray(store&&store.subAt))return SAT0;
@@ -32804,7 +32804,7 @@ function satBodyMul(c){if(!c||!satDefs().some(x=>x.k==='phys'))return 1;return c
 /* 第541輪：創造力、執行力、決策力的加成（−10%～+10%）；項目被刪掉或不是數值類＝0 */
 function satF(c,k){const D=c&&satDefs().find(x=>x.k===k);if(!D||D.t!=='num')return 0;return clamp((satV(c,k)-5)*.02,-.1,.1);}
 // 結果效果倍率：大成功、成功看創造力（成功減半）；失敗、大失敗看決策力（失敗減半）；普通 1
-function satResF(c,g){if(g===0)return 1+satF(c,'cre');if(g===1)return 1+satF(c,'cre')/2;if(g===3)return 1-satF(c,'dec')/2;if(g===4)return 1-satF(c,'dec');return 1;}
+function satResF(c,g){if(g===0)return 1+satF(c,'cre');if(g===1)return 1+satF(c,'cre')/2;if(g===3||g===4)return 1-satF(c,'dec');return 1;}
 // 作品品質：創造力高於 5 以加成為機率升一階，低於 5 降一階（品質 0～5）
 function satQBump(c,q){const f=satF(c,'cre');if(!f)return q;if(Math.random()<Math.abs(f))return clamp(q+(f>0?1:-1),0,5);return q;}
 function satRaw(c,k){const D=satDefs().find(x=>x.k===k);if(!D)return 0;if(D.t!=='num')return spRaw(c,D);if(k==='luck')satLuckMig(c);const b=cfg&&cfg.sat&&cfg.sat[c.id];const v=b&&b[k]!=null&&b[k]!==''?b[k]:D.d;return clamp(Math.round(+v||0),D.min,D.max);}
@@ -35373,9 +35373,9 @@ function pfAtFxHTML(c){const K=clamp((atP(c,'know')-50)/5,-10,10),D=satDefs();le
   if(D.some(x=>x.k==='phys'))h+=pfFxRow('體魄成長速度','體質 '+satV(c,'phys'),'skg',satBodyMul(c));
   if(D.some(x=>x.k==='luck'))h+=pfFxRow('做事成功率（運氣）','幸運 '+satV(c,'luck'),'sk',skLuckP(c));
   {const nm=k=>(D.find(x=>x.k===k)||{}).n,ok=k=>D.some(x=>x.k===k&&x.t==='num');
-    if(ok('cre'))h+=pfFxRow('大成功效果',nm('cre')+' '+satV(c,'cre'),'sk',satF(c,'cre')*100);
+    if(ok('cre'))h+=pfFxRow('成功時效果',nm('cre')+' '+satV(c,'cre'),'sk',satF(c,'cre')*100);
     if(ok('exe'))h+=pfFxRow('職業級數進度',nm('exe')+' '+satV(c,'exe'),'sk',satF(c,'exe')*100);
-    if(ok('dec'))h+=pfFxRow('大失敗損失',nm('dec')+' '+satV(c,'dec'),'sk',satF(c,'dec')*100,fxFmt('sk',-satF(c,'dec')*100));}
+    if(ok('dec'))h+=pfFxRow('失敗時損失',nm('dec')+' '+satV(c,'dec'),'sk',satF(c,'dec')*100,satF(c,'dec')?fxFmt('sk',-satF(c,'dec')*100):'0%');}
   return '<div class="pffx">'+h+'</div>';}
 /* 技能對職業的加成（第一百二十四輪，我定的）：職業會練到的技能（上班時做的事），平均每一階讓上班成功率 +2%（未習 0、極致 +10%）；上班時跟學識的加成疊加 */
 function skJobRel(c){let J=null;try{J=jobOf(c);}catch(e){}if(!J)return [];return SKILLS.filter(s=>skRelJob(c,s));}
@@ -38125,8 +38125,9 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.223.2',APP_DATE='2026.12.21';
+const APP_VER='v0.223.3',APP_DATE='2026.12.21';
 const CHANGELOG=[
+  ['v0.223.3','2026.12.21','主屬性、副屬性的內建說明改為簡短書面用語。決策力改為「失敗時損失」：失敗與大失敗的損失同樣依決策力減少，顯示為減號（−％）；創造力顯示「品質提升機率」；執行力顯示「工作專注度」（＋％），創造力「大成功效果」改稱「成功時效果」，數值為 0 時顯示「0%」。'],
   ['v0.223.2','2026.12.21','設定庫副屬性、特殊屬性的風格可選細分風格（仙門、奇幻、宮廷…）並可複選，項目可用 ↑↓ 調順序。寵物好感度預設展開，尺寸與角色卡需求條相同、條色由淺至深，人與寵物之間以虛線區隔。技能小視窗的「效果、途徑」改書面用語，設定庫技能新增「小視窗的說明文字」、新增「主屬性」頁，可自行填寫效果與途徑說明（通用、古風、歐風各一份，空白＝自動帶出；好讀格式、備份一併帶入）；副屬性內建項目的描述可改寫。裝備頁品質圖例收進說明鍵，說明鍵移至「主副合計」同列。選取角色展開圓環後，再點圓環中心的頭像可打開角色卡（寵物則開寵物資訊卡）。'],
   ['v0.223.1','2026.12.21','角色卡技能分頁改版：職業改成整行一條（職位、級數、薪水、進度），技能小卡壓扁（離下一階的數字改在點開的小視窗看）。薪水的叫法依風格不同（現代月薪、古風月俸、修仙月例、朝鮮祿俸、歐風薪俸），設定庫「職業的共同設定」可自己改。修正：錢包、購物、薪水等金額顯示成 NaN 的問題。'],
   ['v0.223.0','2026.12.21','物品效果新增：條件可寫天氣、季節、心情、狀態、屬性（天氣=下雨：、體魄≥500：）；日誌（使用時多記一行自己寫的句子）、移動（使用後走去指定房間）、關係（把關係階段直接改成指定的，對象為贈予者或全部）。'],
