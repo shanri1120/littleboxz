@@ -32706,13 +32706,16 @@ function atRV(y){y=clamp(y,0,318);for(const [y0,y1,a,b] of AT_RUL)if(y<=y1+1)ret
    每項 [名稱, 數值文字, 顏色類別, 小說明]；數值照目前屬性（含裝備）算，與遊戲裡實際用的函式相同。 */
 function atSg(v){const r=Math.round(v);return r>0?'+'+r:r<0?'−'+Math.abs(r):'0';}
 function atSgC(v,good){const r=Math.round(v);return !r?'efn':(good?r>0:r<0)?'efu':'efd';}
+/* 第558輪：屬性效果各列的名稱可在設定庫「主屬性」自改（store.lbl[鍵]）；空白＝內建名稱。只影響顯示，不影響程式 */
+const LBL_DEF=[['look','他人初識好感'],['chm','他人好感、心動增長'],['en','精力消耗速度'],['skg','技能成長速度'],['skw','上班、寫作類技能成功率'],['bk','拌嘴機率'],['mk','和好機率、安慰效果'],['cf','告白、求婚門檻'],['phys','體魄成長速度'],['luck','行動成功率'],['cre1','成功時效果'],['cre2','作品品質提升'],['exe1','職業級數進度'],['exe2','工作專注度'],['dec','失敗時損失']];
+function LB(k){const d=(LBL_DEF.find(x=>x[0]===k)||[])[1]||k;return ((store&&store.lbl||{})[k]||'').trim()||d;}
 const AT_DS={look:'初識時的第一印象。',charm:'他人好感與心動的增長速度。',body:'精力的消耗速度。',iq:'技能的成長速度。',know:'上班與寫作類技能的成功率。',eq:'拌嘴、和好、安慰與告白。'};
-const AT_FXT={look:c=>{const v=(atP(c,'look')-50)/10;return [['他人初識好感',atSg(v),atSgC(v,1),'僅於初次相識時計入，對象為新認識的人。']];},
-  charm:c=>[['他人好感、心動增長',fxFmt('chm',atChM(c)),fxCls('chm',atChM(c)),'他人與此角色相處時，好感與心動的增長倍率。']],
-  body:c=>[['精力消耗速度',fxFmt('en',atEnergy(c)),fxCls('en',atEnergy(c)),'數值低於 ×1 時精力消耗較慢。']],
-  iq:c=>[['技能成長速度',fxFmt('skg',atIqMul(c)),fxCls('skg',atIqMul(c)),'']],
-  know:c=>{const K=clamp((atP(c,'know')-50)/5,-10,10);return [['上班、寫作類技能成功率',fxFmt('skw',K),fxCls('skw',K),'適用於上班，以及寫作、書法、棋藝等技能。']];},
-  eq:c=>{const t=atEqTh(c);return [['拌嘴機率',fxFmt('bk',atBk(c,c)),fxCls('bk',atBk(c,c)),'依雙方情商的平均值計算；此為對方情商相同時的數值。'],['和好機率、安慰效果',fxFmt('chm',atEqM(c)),fxCls('chm',atEqM(c)),''],['告白、求婚門檻',atSg(-t),atSgC(-t,0),'所需戀愛好感的增減；負值表示門檻降低。']];}};
+const AT_FXT={look:c=>{const v=(atP(c,'look')-50)/10;return [[LB('look'),atSg(v),atSgC(v,1),'僅於初次相識時計入，對象為新認識的人。']];},
+  charm:c=>[[LB('chm'),fxFmt('chm',atChM(c)),fxCls('chm',atChM(c)),'他人與此角色相處時，好感與心動的增長倍率。']],
+  body:c=>[[LB('en'),fxFmt('en',atEnergy(c)),fxCls('en',atEnergy(c)),'數值低於 ×1 時精力消耗較慢。']],
+  iq:c=>[[LB('skg'),fxFmt('skg',atIqMul(c)),fxCls('skg',atIqMul(c)),'']],
+  know:c=>{const K=clamp((atP(c,'know')-50)/5,-10,10);return [[LB('skw'),fxFmt('skw',K),fxCls('skw',K),'適用於上班，以及寫作、書法、棋藝等技能。']];},
+  eq:c=>{const t=atEqTh(c);return [[LB('bk'),fxFmt('bk',atBk(c,c)),fxCls('bk',atBk(c,c)),'依雙方情商的平均值計算；此為對方情商相同時的數值。'],[LB('mk'),fxFmt('chm',atEqM(c)),fxCls('chm',atEqM(c)),''],[LB('cf'),atSg(-t),atSgC(-t,0),'所需戀愛好感的增減；負值表示門檻降低。']];}};
 const AT_FML={look:'他人初識好感＝（外貌÷10−50）÷10，四捨五入：0 為 −5，500 為 0，1000 為 +5。',charm:'好感、心動增長倍率＝0.85＋魅力÷10×0.003：0 為 ×0.85，1000 為 ×1.15。',
   body:'精力消耗速度＝1.2−體魄÷10×0.004：0 為 ×1.2，1000 為 ×0.8。',iq:'技能成長速度＝0.6＋智慧÷10×0.008：0 為 ×0.6，500 為 ×1，1000 為 ×1.4。',
   know:'成功率＝（學識÷10−50）÷5，上下限 ±10%。',eq:'拌嘴機率＝1.3−雙方情商平均÷10×0.006（×0.7～×1.3）。\n和好機率、安慰效果＝0.7＋情商÷10×0.006。\n告白、求婚門檻＝−（情商÷10−50）÷10，四捨五入。'};
@@ -32782,11 +32785,11 @@ const SAT0=[{k:'luck',n:'幸運',t:'num',min:1,max:10,d:5},{k:'phys',n:'體質',
   {k:'cre',n:'創造力',t:'num',min:1,max:10,d:5},{k:'exe',n:'執行力',t:'num',min:1,max:10,d:5},{k:'dec',n:'決策力',t:'num',min:1,max:10,d:5}];
 /* 1221-1：說明改書面用語；效果逐項寫此角色的實際數值，公式收進說明鍵 */
 const SAT_FX={phys:'體魄的成長速度。',luck:'各項行動的成功率。',cre:'作品品質提升的機率。',exe:'職業級數進度與工作專注度。',dec:'失敗時的損失幅度。'};
-const SAT_FXR={phys:c=>[['體魄成長速度',fxFmt('skg',satBodyMul(c)),fxCls('skg',satBodyMul(c)),'僅影響體魄的增加速度，不影響減少。']],
-  luck:c=>{const v=skLuckP(c);return [['行動成功率',fxFmt('sk',v),fxCls('sk',v),'成功率為正時，部分失敗轉為成功；為負時相反。']];},
-  cre:c=>{const f=satF(c,'cre')*100;return [['成功時效果',fxFmt('sk',f),fxCls('sk',f),'成功時心情、熟練、好感的增加量；大成功為全額，成功為一半。'],['品質提升機率',f?fxFmt('sk',f):'0%',fxCls('sk',f),'作品完成時，品質提升一階的機率；為負時為下降一階。']];},
-  exe:c=>{const f=satF(c,'exe')*100;return [['職業級數進度',fxFmt('sk',f),fxCls('sk',f),'每做完一件事增加的進度。'],['工作專注度',f?fxFmt('sk',f):'0%',fxCls('sk',f),'工作中離開座位、提早去吃飯的機率隨之降低。']];},
-  dec:c=>{const f=satF(c,'dec')*100;return [['失敗時損失',f?fxFmt('sk',-f):'0%',fxCls('sk',f),'失敗與大失敗時，心情、熟練、好感的減少量。']];}};
+const SAT_FXR={phys:c=>[[LB('phys'),fxFmt('skg',satBodyMul(c)),fxCls('skg',satBodyMul(c)),'僅影響體魄的增加速度，不影響減少。']],
+  luck:c=>{const v=skLuckP(c);return [[LB('luck'),fxFmt('sk',v),fxCls('sk',v),'成功率為正時，部分失敗轉為成功；為負時相反。']];},
+  cre:c=>{const f=satF(c,'cre')*100;return [[LB('cre1'),fxFmt('sk',f),fxCls('sk',f),'成功時心情、熟練、好感的增加量；大成功為全額，成功為一半。'],[LB('cre2'),f?fxFmt('sk',f):'0%',fxCls('sk',f),'作品完成時，品質提升一階的機率；為負時為下降一階。']];},
+  exe:c=>{const f=satF(c,'exe')*100;return [[LB('exe1'),fxFmt('sk',f),fxCls('sk',f),'每做完一件事增加的進度。'],[LB('exe2'),f?fxFmt('sk',f):'0%',fxCls('sk',f),'工作中離開座位、提早去吃飯的機率隨之降低。']];},
+  dec:c=>{const f=satF(c,'dec')*100;return [[LB('dec'),f?fxFmt('sk',-f):'0%',fxCls('sk',f),'失敗與大失敗時，心情、熟練、好感的減少量。']];}};
 const SAT_FML={phys:'體魄成長速度＝0.8＋0.04×體質：1 為 ×0.84，5 為 ×1，10 為 ×1.2。',luck:'行動成功率＝（幸運−5）×5%：1 為 −20%，10 為 +25%。成功率為正時，部分失敗轉為成功；為負時相反。',
   cre:'加成＝（創造力−5）×2%，上下限 ±10%。大成功時心情、熟練、好感的增加量 ×（1＋加成），成功時加成減半；作品完成時以加成為機率上升一階（低於 5 為下降一階）。',
   exe:'加成＝（執行力−5）×2%，上下限 ±10%。職業級數進度 ×（1＋加成）；工作專注度提升：離席、提早去吃飯的機率 ×（1−加成）。',
@@ -32855,11 +32858,11 @@ function satESync(fromIn){const O=satEO,el=$('#satpop'),D=O&&satDefs().find(x=>x
   if(!fromIn){const i=$('#satpIn');if(i)i.value=v;}}
 /* 設定庫「主屬性」（第558輪，她 12-21）：六項固定，只開放屬性小視窗「效果」「途徑」的說明文字（通用、古風、歐風）；空白欄位顯示目前會帶出的內建文字 */
 function renderAtkLex(){const el=$('#lexIn');$('#lexTitle').textContent='主屬性';$('#lexSub').textContent=AT_K.length+' 項';$('#lexHB').innerHTML=hqBtn('atklex');
-  HQ_TXT.atklex=['主屬性','外貌、魅力、體魄、智慧、學識、情商為固定六項，不能新增、刪除或改名。這裡修改屬性小視窗「效果」與「途徑」的說明文字：通用文字適用所有風格，古風（華夏、朝鮮）與歐風可另寫一份；空白＝使用內建文字。<br>此處不含數值加成（依屬性數值自動計算）。'];
-  el.innerHTML=AT_K.map(([k,n])=>{const o=(store.atx||{})[k]||{};return '<details class="card lxd"><summary>'+esc(n)+'<span class="sub">　'+(['ef','efa','efe','wy','wya','wye'].some(f=>o[f])?'已自訂':'內建')+'</span></summary>'+
+  HQ_TXT.atklex=['主屬性與效果名稱','「效果項目名稱」可改屬性效果各列的名稱。外貌、魅力、體魄、智慧、學識、情商為固定六項，不能新增、刪除或改名。這裡修改屬性小視窗「效果」與「途徑」的說明文字：通用文字適用所有風格，古風（華夏、朝鮮）與歐風可另寫一份；空白＝使用內建文字。<br>此處不含數值加成（依屬性數值自動計算）。'];
+  el.innerHTML='<details class="card lxd"><summary>效果項目名稱<span class="sub">　'+(Object.keys(store.lbl||{}).length?'已自訂':'內建')+'</span></summary><div class="hint" style="margin:6px 0">屬性小視窗與角色資料頁「效果」各列的名稱；空白＝內建名稱，只改顯示。</div>'+LBL_DEF.map(([k,d])=>'<div class="row"><label>'+esc(d)+'</label><input type="text" maxlength="16" data-lbf="'+k+'" value="'+esc((store.lbl||{})[k]||'')+'" placeholder="'+esc(d)+'"></div>').join('')+'</details>'+AT_K.map(([k,n])=>{const o=(store.atx||{})[k]||{};return '<details class="card lxd"><summary>'+esc(n)+'<span class="sub">　'+(['ef','efa','efe','wy','wya','wye'].some(f=>o[f])?'已自訂':'內建')+'</span></summary>'+
     '<div class="tl" style="margin-top:8px">效果</div>'+[['ef','通用'],['efa','古風'],['efe','歐風']].map(([f,l])=>'<div class="row"><label>'+l+'</label><input type="text" maxlength="80" data-atkf="'+k+':'+f+'" value="'+esc(o[f]||'')+'" placeholder="'+esc(f==='ef'?AT_DS[k]:'與通用相同')+'"></div>').join('')+
     '<div class="tl" style="margin-top:8px">途徑</div>'+[['wy','通用'],['wya','古風'],['wye','歐風']].map(([f,l])=>'<div class="row"><label>'+l+'</label><input type="text" maxlength="80" data-atkf="'+k+':'+f+'" value="'+esc(o[f]||'')+'" placeholder="'+esc(f==='wy'?AT_WAY[k]:'與通用相同')+'"></div>').join('')+'</details>';}).join('');}
-function atkLexChange(t){const d=t.dataset&&t.dataset.atkf;if(!d)return;const [k,f]=d.split(':');store.atx=JSON.parse(JSON.stringify(store.atx||{}));const o=store.atx[k]=store.atx[k]||{},v=String(t.value||'').trim();if(v)o[f]=v;else delete o[f];if(!Object.keys(o).length)delete store.atx[k];if(!Object.keys(store.atx).length)delete store.atx;save();}
+function atkLexChange(t){if(t.dataset&&t.dataset.lbf){const k=t.dataset.lbf,v=String(t.value||'').trim();store.lbl=Object.assign({},store.lbl||{});if(v)store.lbl[k]=v;else delete store.lbl[k];if(!Object.keys(store.lbl).length)delete store.lbl;save();return;}const d=t.dataset&&t.dataset.atkf;if(!d)return;const [k,f]=d.split(':');store.atx=JSON.parse(JSON.stringify(store.atx||{}));const o=store.atx[k]=store.atx[k]||{},v=String(t.value||'').trim();if(v)o[f]=v;else delete o[f];if(!Object.keys(o).length)delete store.atx[k];if(!Object.keys(store.atx).length)delete store.atx;save();}
 /* 設定庫「副屬性」：第541輪起與特殊屬性共用同一套編輯頁（spLK 切換清單） */
 function renderSatLex(){spLK='sat';renderSpLex();}
 function satEdit(f){store.subAt=JSON.parse(JSON.stringify(satDefs()));f(store.subAt);save();}
@@ -35368,21 +35371,21 @@ function selectChar(id){{const L0=live[id],LY=lay();if(L0&&flN(LY)>1){const t=to
 /* 第一百二十四輪：詳細資料頁的加成（只算屬性、副屬性、設定，不算當下心情狀態） */
 function pfFxRow(n,src,t,v,txt){return '<div class="kfr"><span class="kfl"><span>'+n+'</span><small>來自：'+src+'</small></span><b class="'+(t?fxCls(t,v):'efn')+'">'+(txt!=null?txt:fxFmt(t,v))+'</b></div>';}
 function pfAtFxHTML(c){const K=clamp((atP(c,'know')-50)/5,-10,10),D=satDefs();let h=
-  pfFxRow('技能成長速度','智慧 '+atN(c,'iq'),'skg',atIqMul(c))+pfFxRow('上班、寫作類成功率','學識 '+atN(c,'know'),'skw',K)+
-  pfFxRow('別人對他的好感、心動','魅力 '+atN(c,'charm'),'chm',atChM(c))+pfFxRow('拌嘴機率','情商 '+atN(c,'eq'),'bk',atBk(c,c))+pfFxRow('精力掉速','體魄 '+atN(c,'body'),'en',atEnergy(c));
-  if(D.some(x=>x.k==='phys'))h+=pfFxRow('體魄成長速度','體質 '+satV(c,'phys'),'skg',satBodyMul(c));
-  if(D.some(x=>x.k==='luck'))h+=pfFxRow('做事成功率（運氣）','幸運 '+satV(c,'luck'),'sk',skLuckP(c));
+  pfFxRow(LB('skg'),'智慧 '+atN(c,'iq'),'skg',atIqMul(c))+pfFxRow(LB('skw'),'學識 '+atN(c,'know'),'skw',K)+
+  pfFxRow(LB('chm'),'魅力 '+atN(c,'charm'),'chm',atChM(c))+pfFxRow(LB('bk'),'情商 '+atN(c,'eq'),'bk',atBk(c,c))+pfFxRow(LB('en'),'體魄 '+atN(c,'body'),'en',atEnergy(c));
+  if(D.some(x=>x.k==='phys'))h+=pfFxRow(LB('phys'),'體質 '+satV(c,'phys'),'skg',satBodyMul(c));
+  if(D.some(x=>x.k==='luck'))h+=pfFxRow(LB('luck'),'幸運 '+satV(c,'luck'),'sk',skLuckP(c));
   {const nm=k=>(D.find(x=>x.k===k)||{}).n,ok=k=>D.some(x=>x.k===k&&x.t==='num');
-    if(ok('cre'))h+=pfFxRow('成功時效果',nm('cre')+' '+satV(c,'cre'),'sk',satF(c,'cre')*100);
-    if(ok('exe'))h+=pfFxRow('職業級數進度',nm('exe')+' '+satV(c,'exe'),'sk',satF(c,'exe')*100);
-    if(ok('dec'))h+=pfFxRow('失敗時損失',nm('dec')+' '+satV(c,'dec'),'sk',satF(c,'dec')*100,satF(c,'dec')?fxFmt('sk',-satF(c,'dec')*100):'0%');}
+    if(ok('cre'))h+=pfFxRow(LB('cre1'),nm('cre')+' '+satV(c,'cre'),'sk',satF(c,'cre')*100);
+    if(ok('exe'))h+=pfFxRow(LB('exe1'),nm('exe')+' '+satV(c,'exe'),'sk',satF(c,'exe')*100);
+    if(ok('dec'))h+=pfFxRow(LB('dec'),nm('dec')+' '+satV(c,'dec'),'sk',satF(c,'dec')*100,satF(c,'dec')?fxFmt('sk',-satF(c,'dec')*100):'0%');}
   return '<div class="pffx">'+h+'</div>';}
 /* 技能對職業的加成（第一百二十四輪，我定的）：職業會練到的技能（上班時做的事），平均每一階讓上班成功率 +2%（未習 0、極致 +10%）；上班時跟學識的加成疊加 */
 function skJobRel(c){let J=null;try{J=jobOf(c);}catch(e){}if(!J)return [];return SKILLS.filter(s=>skRelJob(c,s));}
 function skJobBonus(c){const L=skJobRel(c);if(!L.length)return 0;return Math.round(L.reduce((a,s)=>a+skStage(skPeek(c,s)),0)/L.length*2*10)/10;}
 function pfSkFxHTML(c){const S=skSet(),m=Math.round(S.mul*skMulOf(c)*100)/100,K=clamp((atP(c,'know')-50)/5,-10,10),J=jobOf(c),L=skJobRel(c),jb=skJobBonus(c);let h=
-  pfFxRow('技能成長速度','智慧 '+atN(c,'iq'),'skg',atIqMul(c))+(Math.abs(m-1)>.005?pfFxRow('技能成長速度','成長倍率設定','skg',m):'')+
-  pfFxRow('上班、寫作類成功率','學識 '+atN(c,'know'),'skw',K)+pfFxRow('技能成功率（運氣）',(satDefs().some(x=>x.k==='luck')?'幸運 '+satV(c,'luck'):'個人運氣')+(S.luck?'、小盒子運氣 '+sgn(S.luck)+'%':''),'sk',skLuckOf(c));
+  pfFxRow(LB('skg'),'智慧 '+atN(c,'iq'),'skg',atIqMul(c))+(Math.abs(m-1)>.005?pfFxRow(LB('skg'),'成長倍率設定','skg',m):'')+
+  pfFxRow(LB('skw'),'學識 '+atN(c,'know'),'skw',K)+pfFxRow('技能成功率（運氣）',(satDefs().some(x=>x.k==='luck')?'幸運 '+satV(c,'luck'):'個人運氣')+(S.luck?'、小盒子運氣 '+sgn(S.luck)+'%':''),'sk',skLuckOf(c));
   h+=J?pfFxRow('上班成功率（技能對職業）',L.length?esc(L.map(s=>skName(s)+' '+skStageN(skPeek(c,s))).join('、')):'他的職業沒有對應的技能','skw',jb):pfFxRow('上班成功率（技能對職業）','沒有職業',null,0,'—');
   return '<div class="pffx">'+h+'</div>';}
 function pfLikeHTML(o){const pk=(t,a,k)=>'<div class="lpk '+k+'"><div class="lpkh"><span>'+t+'</span><span class="num">'+a.length+'</span></div><div class="lpbd">'+(a.length?a.map(n=>'<span class="lpl ro"><span>'+esc(n)+'</span></span>').join(''):'<span class="hint">還沒有</span>')+'</div></div>';
@@ -38125,8 +38128,9 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.223.3',APP_DATE='2026.12.21';
+const APP_VER='v0.223.4',APP_DATE='2026.12.21';
 const CHANGELOG=[
+  ['v0.223.4','2026.12.21','設定庫「主屬性」新增「效果項目名稱」：屬性小視窗與角色資料頁「效果」各列的名稱可自行修改（空白＝內建名稱），備份與還原一併帶入。創造力的「品質提升機率」改稱「作品品質提升」。'],
   ['v0.223.3','2026.12.21','主屬性、副屬性的內建說明改為簡短書面用語。決策力改為「失敗時損失」：失敗與大失敗的損失同樣依決策力減少，顯示為減號（−％）；創造力顯示「品質提升機率」；執行力顯示「工作專注度」（＋％），創造力「大成功效果」改稱「成功時效果」，數值為 0 時顯示「0%」。'],
   ['v0.223.2','2026.12.21','設定庫副屬性、特殊屬性的風格可選細分風格（仙門、奇幻、宮廷…）並可複選，項目可用 ↑↓ 調順序。寵物好感度預設展開，尺寸與角色卡需求條相同、條色由淺至深，人與寵物之間以虛線區隔。技能小視窗的「效果、途徑」改書面用語，設定庫技能新增「小視窗的說明文字」、新增「主屬性」頁，可自行填寫效果與途徑說明（通用、古風、歐風各一份，空白＝自動帶出；好讀格式、備份一併帶入）；副屬性內建項目的描述可改寫。裝備頁品質圖例收進說明鍵，說明鍵移至「主副合計」同列。選取角色展開圓環後，再點圓環中心的頭像可打開角色卡（寵物則開寵物資訊卡）。'],
   ['v0.223.1','2026.12.21','角色卡技能分頁改版：職業改成整行一條（職位、級數、薪水、進度），技能小卡壓扁（離下一階的數字改在點開的小視窗看）。薪水的叫法依風格不同（現代月薪、古風月俸、修仙月例、朝鮮祿俸、歐風薪俸），設定庫「職業的共同設定」可自己改。修正：錢包、購物、薪水等金額顯示成 NaN 的問題。'],
@@ -41954,7 +41958,7 @@ function jobMdImport(text){const cats=jobMdParse(text);if(cats.set&&Object.keys(
   cats.forEach(([n,rows,subs])=>{const c=ensureCat('job',n);if(!c)return;lexSet(c,rows);const k=c.k.slice(4);
     store.lex=store.lex||{};store.lex.__subs=store.lex.__subs||{};store.lex.__subs[k]=subs.slice();lexSave(c);afterStruct(c);});
   LEXC=lexCats();save();return cats.length;}
-function dbBackup(){return {type:'khlex',v:1,at:new Date().toISOString(),lex:store.lex||{},packs:store.packs||null,furnv:store.furnv||null,pev:store.pev||null,moodDef:store.moodDef||null,toneDef:store.toneDef||null,toneRule:store.toneRule||null,subAt:store.subAt||null,spAt:store.spAt||null,atx:store.atx||null,layouts:shareLays(),tplHide:(store.tplHide||[]).slice()};} // 第一百二十二輪：備份檔也帶心情與狀態、語氣（說明、規則）、副屬性
+function dbBackup(){return {type:'khlex',v:1,at:new Date().toISOString(),lex:store.lex||{},packs:store.packs||null,furnv:store.furnv||null,pev:store.pev||null,moodDef:store.moodDef||null,toneDef:store.toneDef||null,toneRule:store.toneRule||null,subAt:store.subAt||null,spAt:store.spAt||null,atx:store.atx||null,lbl:store.lbl||null,layouts:shareLays(),tplHide:(store.tplHide||[]).slice()};} // 第一百二十二輪：備份檔也帶心情與狀態、語氣（說明、規則）、副屬性
 function applyDbBackup(d){store.lex=d.lex&&typeof d.lex==='object'?d.lex:{};if(d.pev&&d.pev.cats)store.pev=d.pev;else delete store.pev;if(d.packs)store.packs=d.packs;if(d.furnv)store.furnv=d.furnv;else delete store.furnv;myDbExtra(d);
   save();toast('已匯入資料庫，重新載入中…');setTimeout(()=>location.reload(),700);}
 function serFurnEv(r){return [FEV_K[r.k]||'正面',(r.f||[]).join('／'),(r.ev||[]).join('／'),FEV_LV[r.lv]||'誰都可以',(r.aa||[]).map(a=>FEV_ACT[a]||a).join('、'),r.an||'',r.ae||''].join('｜').replace(/[｜]+$/,'');}
@@ -44936,7 +44940,7 @@ function myDbSeed(){if(!MY_DB||!MY_DB.lex)return;const D=JSON.parse(JSON.stringi
 function myDbExtra(D){if(!D)return;if(!tplPub()){if(Array.isArray(D.tplHide)&&D.tplHide.length)store.tplHide=D.tplHide.slice();else delete store.tplHide;}['moodDef','toneDef','toneRule'].forEach(k=>{if(D[k]&&typeof D[k]==='object')store[k]=JSON.parse(JSON.stringify(D[k]));});
   if(Array.isArray(D.subAt)&&D.subAt.length){store.subAt=JSON.parse(JSON.stringify(D.subAt));store.subAtV=1;}
   if(Array.isArray(D.spAt))store.spAt=JSON.parse(JSON.stringify(D.spAt));
-  if(D.atx&&typeof D.atx==='object')store.atx=JSON.parse(JSON.stringify(D.atx));} // 1221-1：特殊屬性；第558輪：主屬性說明文字
+  if(D.atx&&typeof D.atx==='object')store.atx=JSON.parse(JSON.stringify(D.atx));if(D.lbl&&typeof D.lbl==='object')store.lbl=JSON.parse(JSON.stringify(D.lbl));} // 1221-1：特殊屬性；第558輪：主屬性說明文字
 function myDbDef(){if(!MY_DB||!MY_DB.lex)return;LEXC.forEach(c=>{const v=MY_DB.lex[c.k];if(v!==undefined)LEX_DEF[c.k]=JSON.parse(JSON.stringify(v));});}
 /* ---------- 第七十八輪（15-4、15-5）：特質與喜好整理（使用者打 ✕ 的＝不要了）。資料庫和角色都改一次（store.lexV78） ---------- */
 const CL78={
