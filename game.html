@@ -1735,6 +1735,13 @@ html.pbon,html.pbon body{overflow:hidden}
 /* 第558輪 裝備頁說明鍵放在標題列右側；設定庫說明文字欄 */
 .eqh .hqb{width:22px;height:22px;margin:-4px 0 -4px -2px;flex:none}
 .lxsub.dtx>summary{font-size:13px}
+/* 第558輪：介面用語修改（#utBar 浮動列、#utPop 修改視窗） */
+#utBar{position:fixed;left:50%;bottom:104px;white-space:nowrap;transform:translateX(-50%);z-index:9999;display:none;gap:0;border:2px solid #2b2b2b;border-radius:999px;background:#fff;overflow:hidden;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+#utBar button{border:0;background:transparent;padding:8px 14px;font:inherit;font-size:13px;color:#2b2b2b}#utBar button+button{border-left:1px solid #2b2b2b}#utBar button.on{background:#2b2b2b;color:#fff}
+#utPop{position:fixed;left:50%;top:22%;transform:translateX(-50%);width:min(340px,88vw);z-index:10000;display:none;background:#fff;border:2px solid #2b2b2b;border-radius:12px;padding:12px 14px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+#utPop .utt{font-size:15px;margin-bottom:6px}#utPop .utl,.utv{font-size:12px}#utPop .utl{color:#777;margin-top:6px}#utPop .utv{color:#2b2b2b;word-break:break-all;padding:2px 0}
+#utPop input{width:100%;box-sizing:border-box;margin-top:4px}#utPop .utb{display:flex;gap:8px;margin-top:10px}#utPop .utb .btn{flex:1}
+html.utm.utm *{cursor:crosshair}
 </style>
 </head>
 <body>
@@ -38128,8 +38135,9 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.223.4',APP_DATE='2026.12.21';
+const APP_VER='v0.224.0',APP_DATE='2026.12.21';
 const CHANGELOG=[
+  ['v0.224.0','2026.12.21','新增設定庫「介面用語」：畫面上任何文字都可自行修改。按「開始點選修改」後點選文字即可改寫（含帶數字的用語，以 # 代入數字）；可切換「一般操作」換頁、「結束」離開；已改的用語在該頁列出，可直接改字或還原。備份與還原一併帶入，分享版資料庫也會帶入屬性說明與用語。'],
   ['v0.223.4','2026.12.21','設定庫「主屬性」新增「效果項目名稱」：屬性小視窗與角色資料頁「效果」各列的名稱可自行修改（空白＝內建名稱），備份與還原一併帶入。創造力的「品質提升機率」改稱「作品品質提升」。'],
   ['v0.223.3','2026.12.21','主屬性、副屬性的內建說明改為簡短書面用語。決策力改為「失敗時損失」：失敗與大失敗的損失同樣依決策力減少，顯示為減號（−％）；創造力顯示「品質提升機率」；執行力顯示「工作專注度」（＋％），創造力「大成功效果」改稱「成功時效果」，數值為 0 時顯示「0%」。'],
   ['v0.223.2','2026.12.21','設定庫副屬性、特殊屬性的風格可選細分風格（仙門、奇幻、宮廷…）並可複選，項目可用 ↑↓ 調順序。寵物好感度預設展開，尺寸與角色卡需求條相同、條色由淺至深，人與寵物之間以虛線區隔。技能小視窗的「效果、途徑」改書面用語，設定庫技能新增「小視窗的說明文字」、新增「主屬性」頁，可自行填寫效果與途徑說明（通用、古風、歐風各一份，空白＝自動帶出；好讀格式、備份一併帶入）；副屬性內建項目的描述可改寫。裝備頁品質圖例收進說明鍵，說明鍵移至「主副合計」同列。選取角色展開圓環後，再點圓環中心的頭像可打開角色卡（寵物則開寵物資訊卡）。'],
@@ -38746,7 +38754,7 @@ $('#laysIn').addEventListener('click',e=>{const n=e.target.closest('[data-lyn]')
   const c=e.target.closest('[data-lycp]');if(c){const L=LAYOUTS[c.dataset.lycp];const nid=copyLayout(c.dataset.lycp,{name:L.name+'（複本）'});renderHome();openLaySheet(nid);toast('已複製一份');}});
 function layReturn(id){hmTab='lay';showView('home');renderHome();if(LAYOUTS[id])openLaySheet(id);}
 /* 設定庫：同一頁兩區（設定庫／資料庫），白色方塊一行三格 */
-const LEX_TILES={set:[['k:__packs','layers','設定包'],['k:__furn','sofa','家具與變體'],['g:職業','job','職業'],['g:性格標籤','face','性格標籤'],['g:生活習慣','clock','生活習慣'],['g:興趣','heart','興趣'],['g:喜惡','thumb','喜惡'],['g:節日','cal','節日'],['g:寵物種類','paw','寵物種類'],['g:物品','bag','物品'],['g:身份','link','身份'],['g:稱呼','callic','稱呼'],['g:技能','star','技能'],['k:__atk','heart','主屬性'],['k:__sat','clover','副屬性'],['k:__spat','sprk','特殊屬性'],['k:__mood','face','心情與狀態'],['k:__tone','quote','語氣'],['k:__pevx_up','ring','關係升級']],
+const LEX_TILES={set:[['k:__packs','layers','設定包'],['k:__furn','sofa','家具與變體'],['g:職業','job','職業'],['g:性格標籤','face','性格標籤'],['g:生活習慣','clock','生活習慣'],['g:興趣','heart','興趣'],['g:喜惡','thumb','喜惡'],['g:節日','cal','節日'],['g:寵物種類','paw','寵物種類'],['g:物品','bag','物品'],['g:身份','link','身份'],['g:稱呼','callic','稱呼'],['g:技能','star','技能'],['k:__ut','layers','介面用語'],['k:__atk','heart','主屬性'],['k:__sat','clover','副屬性'],['k:__spat','sprk','特殊屬性'],['k:__mood','face','心情與狀態'],['k:__tone','quote','語氣'],['k:__pevx_up','ring','關係升級']],
   dat:[['k:__pev','two','兩人互動'],['g:單句台詞','quote','單句台詞'],['k:__pevd','chat','成套對話'],['g:日常活動','sun','日常活動'],['g:兩人事件','two','其他兩人事件'],['g:全員事件','grp','全員事件'],['k:__pevx_dir','two','相處'],['k:__pevx_pet','pawb','寵物事件']]};
 Object.assign(HMI,{
  sprk:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5C12.8 8.6 15.4 11.2 20.5 12C15.4 12.8 12.8 15.4 12 20.5C11.2 15.4 8.6 12.8 3.5 12C8.6 11.2 11.2 8.6 12 3.5Z"/><path d="M18.5 4.2V7.4M16.9 5.8H20.1"/></svg>',
@@ -38773,7 +38781,7 @@ Object.assign(HMI,{
  pawb:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6H19V16H10L6 19V16H5Z"/><circle cx="12" cy="11" r="1.6"/></svg>'});
 function lexGrpCats(g){return (LEXC||[]).filter(c=>c.g===g&&!c.hid);}
 function lexTileSub(t){const [k,v]=t.split(/:(.*)/s);
-  if(v==='__packs')return (packs().list.length-1)+' 個設定包';if(v==='__furn')return '換皮對照';if(v==='__mood')return MOOD.length+' 條線';if(v==='__atk')return AT_K.length+' 項';if(v==='__sat')return satDefs().length+' 項';if(v==='__spat')return spDefs().length+' 項';if(v==='__tone')return TONE_L.length+' 個語氣・'+toneRules().length+' 條規則';if(v==='__rev')return rvTileSub();if(v.startsWith('__pevx_')){const k=v.slice(7),L=pevD().cats[k]||[];let e=0;L.forEach(T=>e+=pevEvs(T));return L.length+' 件事・'+e+' 個事件';}
+  if(v==='__packs')return (packs().list.length-1)+' 個設定包';if(v==='__furn')return '換皮對照';if(v==='__mood')return MOOD.length+' 條線';if(v==='__atk')return AT_K.length+' 項';if(v==='__ut')return Object.keys(store.lbl2||{}).length?Object.keys(store.lbl2).length+' 項已改':'全畫面文字';if(v==='__sat')return satDefs().length+' 項';if(v==='__spat')return spDefs().length+' 項';if(v==='__tone')return TONE_L.length+' 個語氣・'+toneRules().length+' 條規則';if(v==='__rev')return rvTileSub();if(v.startsWith('__pevx_')){const k=v.slice(7),L=pevD().cats[k]||[];let e=0;L.forEach(T=>e+=pevEvs(T));return L.length+' 件事・'+e+' 個事件';}
   if(v==='__pev'||v==='__pevd'){const G=pevGrpCats(v==='__pevd'?'dlg':'rel');let n=0,e=0;G.forEach(([k])=>pevD().cats[k].forEach(T=>{n++;e+=pevEvs(T);}));return v==='__pevd'?e+' 段・'+G.length+' 類':n+' 件事・'+G.length+' 類';}
   const cs=lexGrpCats(v),n=cs.reduce((s,c)=>s+lexCount(c),0);return n+' 項'+(cs.length>1?'・'+cs.length+' 類':'');}
 // 第415輪（她 12-20 06:27）：設定庫各區塊可收合（預設展開）；最底下「圖鑑」放外部總表連結（家具總表；之後物品庫也放這裡）。分享版只開「圖鑑」，上面兩區（遊戲實際資料）不開
@@ -40969,6 +40977,7 @@ function renderLex0(){
   if(lexCur==='__furn'){renderFurnV();return;}
   if(lexCur==='__mood'){renderMoodLex();return;}
   if(lexCur==='__atk'){renderAtkLex();return;}
+  if(lexCur==='__ut'){renderUtLex();return;}
   if(lexCur==='__sat'){renderSatLex();return;}
   if(lexCur==='__spat'){spLK='sp';renderSpLex();return;}
   if(lexCur==='__tone'){renderToneLex();return;}
@@ -41102,7 +41111,7 @@ $('#lexIn').addEventListener('change',e=>{const t=e.target,c=lexC();if(!c||c.typ
   const o=t.dataset.old,n=t.value.trim();t.dataset.old=n;if(!o||!n||o===n)return;renameIdent(o,n);});
 function renameIdent(o,n){let k=0;const fix=r=>{if(r&&Array.isArray(r.ids)&&r.ids.includes(o)){r.ids=[...new Set(r.ids.map(x=>x===o?n:x))];k++;}};
   store.houses.forEach(hh=>{Object.values(hh.rel||{}).forEach(fix);});save();if(k)toast('已把 '+k+' 組關係的「'+o+'」改成「'+n+'」');}
-$('#lexIn').addEventListener('change',e=>{if(lexCur==='__pev'){pevLexChange(e.target);return;}if(lexCur==='__atk'){atkLexChange(e.target);return;}if(lexCur==='__sat'){satLexChange(e.target);return;}if(lexCur==='__spat'){spLK='sp';spLexChange(e.target);return;}if(lexCur==='__tone'&&toneLexChange(e.target))return;if(lexCur==='__mood'||lexCur==='__tone'){if(moodLexChange(e.target)&&lexCur==='__mood'){const y=scrollY;renderMoodLex();scrollTo(0,y);}return;}if(lexCur&&lexCur.startsWith('__pack'))packsChange(e.target);if(lexCur==='__furn')fvChange(e.target);});
+$('#lexIn').addEventListener('change',e=>{if(lexCur==='__pev'){pevLexChange(e.target);return;}if(lexCur==='__atk'){atkLexChange(e.target);return;}if(lexCur==='__ut'){utLexChange(e.target);return;}if(lexCur==='__sat'){satLexChange(e.target);return;}if(lexCur==='__spat'){spLK='sp';spLexChange(e.target);return;}if(lexCur==='__tone'&&toneLexChange(e.target))return;if(lexCur==='__mood'||lexCur==='__tone'){if(moodLexChange(e.target)&&lexCur==='__mood'){const y=scrollY;renderMoodLex();scrollTo(0,y);}return;}if(lexCur&&lexCur.startsWith('__pack'))packsChange(e.target);if(lexCur==='__furn')fvChange(e.target);});
 $('#lexBack').onclick=()=>{if(lexCur==='__pev'&&PVN.tid){PVN.tid=null;PVN.arm=null;renderLex();return;}if(lexCur==='__pev')PVN.arm=null;if(lexCur&&lexCur.startsWith('__pack:')){const p=packById(lexCur.slice(7));lexCur=p&&p.p?'__pack:'+p.p:'__packs';pkItemSel=null;renderLex();return;}
   if(lexCur&&!lexCur.startsWith('__g:')&&lexBackTo){lexCur=lexBackTo;lexBackTo=null;renderLex();window.scrollTo(0,lexHomeY);return;}
   lexCur=null;lexBackTo=null;renderLex();};
@@ -41958,7 +41967,7 @@ function jobMdImport(text){const cats=jobMdParse(text);if(cats.set&&Object.keys(
   cats.forEach(([n,rows,subs])=>{const c=ensureCat('job',n);if(!c)return;lexSet(c,rows);const k=c.k.slice(4);
     store.lex=store.lex||{};store.lex.__subs=store.lex.__subs||{};store.lex.__subs[k]=subs.slice();lexSave(c);afterStruct(c);});
   LEXC=lexCats();save();return cats.length;}
-function dbBackup(){return {type:'khlex',v:1,at:new Date().toISOString(),lex:store.lex||{},packs:store.packs||null,furnv:store.furnv||null,pev:store.pev||null,moodDef:store.moodDef||null,toneDef:store.toneDef||null,toneRule:store.toneRule||null,subAt:store.subAt||null,spAt:store.spAt||null,atx:store.atx||null,lbl:store.lbl||null,layouts:shareLays(),tplHide:(store.tplHide||[]).slice()};} // 第一百二十二輪：備份檔也帶心情與狀態、語氣（說明、規則）、副屬性
+function dbBackup(){return {type:'khlex',v:1,at:new Date().toISOString(),lex:store.lex||{},packs:store.packs||null,furnv:store.furnv||null,pev:store.pev||null,moodDef:store.moodDef||null,toneDef:store.toneDef||null,toneRule:store.toneRule||null,subAt:store.subAt||null,spAt:store.spAt||null,atx:store.atx||null,lbl:store.lbl||null,lbl2:store.lbl2||null,layouts:shareLays(),tplHide:(store.tplHide||[]).slice()};} // 第一百二十二輪：備份檔也帶心情與狀態、語氣（說明、規則）、副屬性
 function applyDbBackup(d){store.lex=d.lex&&typeof d.lex==='object'?d.lex:{};if(d.pev&&d.pev.cats)store.pev=d.pev;else delete store.pev;if(d.packs)store.packs=d.packs;if(d.furnv)store.furnv=d.furnv;else delete store.furnv;myDbExtra(d);
   save();toast('已匯入資料庫，重新載入中…');setTimeout(()=>location.reload(),700);}
 function serFurnEv(r){return [FEV_K[r.k]||'正面',(r.f||[]).join('／'),(r.ev||[]).join('／'),FEV_LV[r.lv]||'誰都可以',(r.aa||[]).map(a=>FEV_ACT[a]||a).join('、'),r.an||'',r.ae||''].join('｜').replace(/[｜]+$/,'');}
@@ -44697,6 +44706,48 @@ function pbArtMenu(k,fid){const a=pbArt(k);if(!a)return;const el=itPopEl();
     if(m==='re')pbOpen({mode:'wall',fid,art:k});
     else if(m==='del'){const L=pbArts(),i=L.indexOf(a);if(i>=0)L.splice(i,1);pbArtSync();if(typeof B!=='undefined'&&B){B.sel=fid;const F=bSel();if(F&&F.pic===k){bPush();delete F.pic;bDirty();}}save();try{renderBuild();}catch(e){}}}};
   el.style.display='flex';}
+/* ---------- 第558輪：介面用語（畫面上任何文字都可自行修改）----------
+   store.lbl2＝{正規化原文:自訂文字}。原文中的數字以 # 代表，自訂文字中的 # 依序帶入原本的數字（例：「第 # 級」）。
+   做法：不逐一登記字串，而是在畫面上找出文字節點，原文有對應就換成自訂文字（含之後重畫的畫面）。
+   不處理：輸入框內的值、圖片與畫布上的字、同一段文字內混有變動內容而被拆成多個節點的部分。只改顯示，不影響程式判斷。 */
+const UT={ed:false,on:true,mo:null};
+const UT_NUM=/\d+(?:\.\d+)?/g;
+function utNorm(t){return t.replace(UT_NUM,'#');}
+function utWord(t){return /[^\d\s#%.:+\-−×／/，。、；：（）()]/.test(t);}
+function utTxt(t,m){const s=t.trim();if(!s||!utWord(s))return null;const v=m[utNorm(s)];if(v==null)return null;const ns=s.match(UT_NUM)||[];let i=0;return t.slice(0,t.indexOf(s))+v.replace(/#/g,()=>ns[i++]!=null?ns[i-1]:'')+t.slice(t.indexOf(s)+s.length);}
+function utOk(n){const p=n.parentElement;if(!p)return false;if(/^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|NOSCRIPT)$/.test(p.tagName))return false;return !p.closest('#utPop,#utBar,[contenteditable="true"]');}
+function utOne(n,m){if(!utOk(n))return;if(n.__ur!==undefined&&n.data===n.__ur)return;const o=n.data,r=utTxt(o,m);if(r==null){if(n.__ur!==undefined){delete n.__uo;delete n.__ur;}return;}n.__uo=o;n.__ur=r;n.data=r;}
+function utWalk(root,m){if(!root)return;if(root.nodeType===3){utOne(root,m);return;}if(root.nodeType!==1&&root.nodeType!==11)return;const w=document.createTreeWalker(root,4);let n;while((n=w.nextNode()))utOne(n,m);}
+function utMap(){const m=store&&store.lbl2;return m&&Object.keys(m).length?m:null;}
+function utRefresh(){const w=document.createTreeWalker(document.body,4);let n;const L=[];while((n=w.nextNode()))if(n.__ur!==undefined&&n.data===n.__ur)L.push(n);L.forEach(x=>{x.data=x.__uo;delete x.__uo;delete x.__ur;});const m=utMap();if(m)utWalk(document.body,m);}
+(function(){let q=false;const mo=new MutationObserver(ms=>{const m=utMap();if(!m)return;mo2(ms,m);});function mo2(ms,m){for(const x of ms){if(x.type==='characterData')utOne(x.target,m);else x.addedNodes.forEach(a=>utWalk(a,m));}}
+  mo.observe(document.body,{childList:true,subtree:true,characterData:true});})();
+function utTextAt(x,y){let n=null;try{if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);n=p&&p.offsetNode;}else if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);n=r&&r.startContainer;}}catch(e){}
+  const hit=t=>{if(!t||t.nodeType!==3||!utOk(t)||!utWord(t.data.trim()))return false;const r=document.createRange();r.selectNodeContents(t);return [...r.getClientRects()].some(b=>x>=b.left-8&&x<=b.right+8&&y>=b.top-8&&y<=b.bottom+8);};
+  if(hit(n))return n;const el=document.elementFromPoint(x,y);if(!el)return null;const w=document.createTreeWalker(el,4);let t;while((t=w.nextNode()))if(hit(t))return t;return null;}
+let utCur=null;
+function utOpen(n){utCur=n;const o=n.__uo!=null?n.__uo:n.data,k=utNorm(o.trim()),cu=(store.lbl2||{})[k];let p=$('#utPop');if(!p){p=document.createElement('div');p.id='utPop';document.body.appendChild(p);}
+  p.innerHTML='<div class="utt">修改用語</div><div class="utl">原文</div><div class="utv">'+esc(k)+'</div><div class="utl">自訂'+(k.includes('#')?'（# 代表原有數字）':'')+'</div><input type="text" id="utIn" maxlength="60" value="'+esc(cu!=null?cu:k)+'"><div class="utb"><button type="button" class="btn" data-ut="ok">套用</button><button type="button" class="btn" data-ut="rs"'+(cu==null?' disabled':'')+'>還原</button><button type="button" class="btn" data-ut="no">取消</button></div>';p.style.display='block';setTimeout(()=>{const i=$('#utIn');if(i){i.focus();i.select();}},30);}
+function utSet(k,v){store.lbl2=Object.assign({},store.lbl2||{});v=String(v||'').trim();if(v&&v!==k)store.lbl2[k]=v;else delete store.lbl2[k];if(!Object.keys(store.lbl2).length)delete store.lbl2;save();utRefresh();}
+function utClose(){const p=$('#utPop');if(p)p.style.display='none';utCur=null;}
+function utBar(){let b=$('#utBar');if(!UT.ed){if(b)b.style.display='none';document.documentElement.classList.remove('utm');return;}
+  if(!b){b=document.createElement('div');b.id='utBar';document.body.appendChild(b);}document.documentElement.classList.add('utm');b.style.display='flex';
+  b.innerHTML='<button type="button" data-utb="m" class="'+(UT.on?'on':'')+'">點選修改</button><button type="button" data-utb="o" class="'+(!UT.on?'on':'')+'">一般操作</button><button type="button" data-utb="x">結束</button>';}
+function utStart(){UT.ed=true;UT.on=true;utBar();try{showView('home');}catch(e){}}
+['click','pointerdown','pointerup','mousedown','mouseup','touchstart','touchend'].forEach(ev=>document.addEventListener(ev,e=>{
+  if(!UT.ed)return;const t=e.target;if(!t||!t.closest)return;if(t.closest('#utPop,#utBar'))return;
+  if(!UT.on)return;e.stopPropagation();e.preventDefault();
+  if(ev==='click'){const x=e.clientX,y=e.clientY,n=utTextAt(x,y);if(n)utOpen(n);}},true));
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ut],[data-utb]');if(!b)return;e.stopPropagation();
+  if(b.dataset.utb){const a=b.dataset.utb;if(a==='m'){UT.on=true;}else if(a==='o'){UT.on=false;}else{UT.ed=false;utClose();}utBar();return;}
+  const a=b.dataset.ut;if(a==='no'){utClose();return;}if(!utCur)return;const o=utCur.__uo!=null?utCur.__uo:utCur.data,k=utNorm(o.trim());
+  if(a==='ok')utSet(k,$('#utIn').value);else if(a==='rs')utSet(k,'');utClose();});
+/* 設定庫「介面用語」頁：列出已改的用語，可直接改字或還原；入口按鈕進入點選修改 */
+function renderUtLex(){const el=$('#lexIn');$('#lexTitle').textContent='介面用語';const m=store.lbl2||{},ks=Object.keys(m);$('#lexSub').textContent=ks.length?ks.length+' 項已改':'無';$('#lexHB').innerHTML=hqBtn('utlex');
+  HQ_TXT.utlex=['介面用語','畫面上任何文字都可自行修改，不必等程式更新。按「開始點選修改」後，點選畫面上的文字即可改寫；「一般操作」可暫時切回正常操作換頁，「結束」離開。<br>原文含數字的用語以 # 代表數字（例：「第 # 級」），自訂文字中的 # 會依序帶入原本的數字。<br>只改顯示的文字，不影響程式判斷；輸入框、圖片與畫布上的文字不適用。清除某項即還原內建用語。'];
+  el.innerHTML='<div class="card"><button type="button" class="btn wide" data-utgo="1">開始點選修改</button></div>'+(ks.length?ks.map(k=>'<div class="card"><div class="row"><label>原文</label><div class="utv">'+esc(k)+'</div></div><div class="row"><label>自訂</label><input type="text" maxlength="60" data-utk="'+esc(k)+'" value="'+esc(m[k])+'"><button type="button" class="btn sm" data-utdel="'+esc(k)+'">還原</button></div></div>').join(''):'<div class="hint" style="margin:8px 4px">無</div>');}
+function utLexChange(t){const k=t.dataset&&t.dataset.utk;if(k==null)return;utSet(k,t.value);if(!(store.lbl2||{})[k])renderUtLex();}
+$('#lexIn').addEventListener('click',e=>{if(lexCur!=='__ut')return;const g=e.target.closest('[data-utgo]'),d=e.target.closest('[data-utdel]');if(g){utStart();return;}if(d){utSet(d.dataset.utdel,'');renderUtLex();}});
 /* ---------- 第三百二十五輪：背景音樂（單曲循環，玩家切換才換；音檔放在 bgm/，全部 CC0）；⚙ →「背景音樂」切換曲目（store.bgm） ---------- */
 // 音檔位置：先找同一處的 bgm/（私人版 artifact、本機開啟），找不到再用公開 repo（分享版）。
 const BGM_BASES=['bgm/','https://raw.githubusercontent.com/shanri1120/littleboxz/main/bgm/'];
@@ -44940,7 +44991,7 @@ function myDbSeed(){if(!MY_DB||!MY_DB.lex)return;const D=JSON.parse(JSON.stringi
 function myDbExtra(D){if(!D)return;if(!tplPub()){if(Array.isArray(D.tplHide)&&D.tplHide.length)store.tplHide=D.tplHide.slice();else delete store.tplHide;}['moodDef','toneDef','toneRule'].forEach(k=>{if(D[k]&&typeof D[k]==='object')store[k]=JSON.parse(JSON.stringify(D[k]));});
   if(Array.isArray(D.subAt)&&D.subAt.length){store.subAt=JSON.parse(JSON.stringify(D.subAt));store.subAtV=1;}
   if(Array.isArray(D.spAt))store.spAt=JSON.parse(JSON.stringify(D.spAt));
-  if(D.atx&&typeof D.atx==='object')store.atx=JSON.parse(JSON.stringify(D.atx));if(D.lbl&&typeof D.lbl==='object')store.lbl=JSON.parse(JSON.stringify(D.lbl));} // 1221-1：特殊屬性；第558輪：主屬性說明文字
+  if(D.atx&&typeof D.atx==='object')store.atx=JSON.parse(JSON.stringify(D.atx));if(D.lbl&&typeof D.lbl==='object')store.lbl=JSON.parse(JSON.stringify(D.lbl));if(D.lbl2&&typeof D.lbl2==='object')store.lbl2=JSON.parse(JSON.stringify(D.lbl2));} // 1221-1：特殊屬性；第558輪：主屬性說明文字
 function myDbDef(){if(!MY_DB||!MY_DB.lex)return;LEXC.forEach(c=>{const v=MY_DB.lex[c.k];if(v!==undefined)LEX_DEF[c.k]=JSON.parse(JSON.stringify(v));});}
 /* ---------- 第七十八輪（15-4、15-5）：特質與喜好整理（使用者打 ✕ 的＝不要了）。資料庫和角色都改一次（store.lexV78） ---------- */
 const CL78={
