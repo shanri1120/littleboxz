@@ -1841,10 +1841,10 @@ html.utdb #mask{z-index:46}
 .nt .ntt{min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .nt.stick{border-color:rgba(184,71,58,.55)}.nt.stick .ntdot{background:#b8473a}
 .nt .ntx{flex:none;margin-left:2px;font-size:15px;color:var(--sub);line-height:1}
-/* 第567輪：跑馬燈（放不下的文字來回捲動，取代省略號） */
+/* 第567輪：跑馬燈（取代省略號；第610輪：固定往右捲到底，淡出後從頭開始，不往回捲） */
 .mqon{text-overflow:clip!important;justify-content:flex-start!important}
-.mqi{display:inline-block;white-space:nowrap;will-change:transform;animation:mqmv var(--mqt,4s) ease-in-out infinite alternate}
-@keyframes mqmv{0%,16%{transform:translateX(0)}84%,100%{transform:translateX(var(--mqd,0))}}
+.mqi{display:inline-block;white-space:nowrap;will-change:transform;animation:mqmv var(--mqt,4s) linear infinite}
+@keyframes mqmv{0%{transform:translateX(0);opacity:0}4%{opacity:1}20%{transform:translateX(0)}84%,100%{transform:translateX(var(--mqd,0))}96%{opacity:1}100%{opacity:0}}
 /* 第574輪：圓環選單的物品圖示（手機等）不墊白底 */
 #rgm .rgb .bx img.itimg{background:none;object-fit:contain;border-radius:0}
 /* 第577輪：隨身道具型號（物品卡、物品小視窗、裝備格、裝備小視窗） */
@@ -42268,8 +42268,9 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.236.0',APP_DATE='2026.12.22';
+const APP_VER='v0.236.1',APP_DATE='2026.12.22';
 const CHANGELOG=[
+  ['v0.236.1','2026.12.22','跑馬燈改為固定往右捲動，到底後從頭開始，不再往回捲。地圖上的書架連點兩下的判定時間放寬。修正檔案櫃、班級置物櫃無法開啟書架。'],
   ['v0.236.0','2026.12.22','新增電腦：角色於有電腦的家具上寫作時，開啟桌前畫面，點選螢幕進入系統。Writer 編寫書稿（章節、內容、儲存、完成），Cover 設計封面，Bookshelf 閱讀已完成的書，Paint 開啟畫板，Themes 更換桌布、機身、牆面、桌面、窗簾與圖示名牌。桌前顏色取自房間與家具，窗景跟隨遊戲時間；自宅桌布依目前房屋產生。日記與未擺電腦處的寫作沿用原書稿介面。'],
   ['v0.235.0','2026.12.22','新增工作地塊內景四款：店面、辦公室、教室、練習室，列於內景範本，標籤為「工作地塊」。新增家具 25 件：店面（展示中島、玻璃展示櫃、靠牆商品層架、特價花車、購物籃架、試衣間、立式黑板）、辦公室（四人工作桌組、檔案櫃、接待櫃檯、隔音電話亭、伺服器機櫃、碎紙機）、教室（課桌椅、黑板、講桌、講台、班級置物櫃、公布欄）、練習室（鏡牆、把桿、吉他音箱、電子鍵盤、調音台與監聽喇叭、吸音板）。房間細分新增店鋪、辦公室、會議室、教室、練習室等。內景與家具的影子加深。'],
   ['v0.234.4','2026.12.22','寵物圖示重繪 22 種，改為細線水彩，每種各有頭貼與全身：地圖顯示全身，頭像選單、日誌、按鈕顯示頭貼。'],
@@ -50588,7 +50589,7 @@ function ntSaveErr(t){try{notice('save',t,null,{stick:1,snd:'low'});}catch(e){to
 /* ---------- 跑馬燈 ---------- */
 /* 第567輪（她 12-22）：介面上放不下要省略的文字，一律改成跑馬燈。
    做法：樣式表裡凡是 text-overflow:ellipsis 的選擇器都納入（之後新增的也自動適用）；
-   實際放不下時，把內容包進 .mqi 來回捲動，放得下就還原。多行截斷（line-clamp）不在此列。 */
+   實際放不下時，把內容包進 .mqi 往右捲到底再從頭開始，放得下就還原。多行截斷（line-clamp）不在此列。 */
 let MQ_SEL=null,mqTm=0;
 function mqSel(){if(MQ_SEL!==null)return MQ_SEL;const S=new Set();
   const walk=R=>{for(const r of R){try{if(r.cssRules&&!r.selectorText)walk(r.cssRules);else if(r.style&&r.style.textOverflow==='ellipsis'&&!/line-clamp/.test(r.style.cssText))r.selectorText.split(',').forEach(s=>{s=s.trim();if(s)S.add(s);});}catch(e){}}};
@@ -50601,10 +50602,10 @@ function mqOne(el){if(!el.isConnected)return;if(getComputedStyle(el).whiteSpace!
   const full=el.classList.contains('mqon')?w.scrollWidth:el.scrollWidth,d=full-cw;
   if(d<=1){if(el.classList.contains('mqon'))mqOff(el);return;}
   if(!el.classList.contains('mqon')){const s=document.createElement('span');s.className='mqi';while(el.firstChild)s.appendChild(el.firstChild);el.appendChild(s);el.classList.add('mqon');}
-  const a=-Math.ceil(d+2)+'px',b=(2.4+d/28).toFixed(1)+'s'; // 數值沒變不重設，免得一直觸發重新檢查
+  const a=-Math.ceil(d+2)+'px',b=(3+d/24).toFixed(1)+'s'; // 數值沒變不重設，免得一直觸發重新檢查
   if(el.style.getPropertyValue('--mqd')!==a)el.style.setProperty('--mqd',a);if(el.style.getPropertyValue('--mqt')!==b)el.style.setProperty('--mqt',b);
   // 進度照全域時鐘對齊：畫面每次重畫（換掉元素）也接著原本的位置捲，不會一直從頭開始
-  const W=el.firstElementChild;if(W&&!W.style.animationDelay)W.style.animationDelay=(-((performance.now()/1000)%(2*parseFloat(b)))).toFixed(2)+'s';}
+  const W=el.firstElementChild;if(W&&!W.style.animationDelay)W.style.animationDelay=(-((performance.now()/1000)%parseFloat(b))).toFixed(2)+'s';}
 function mqScan(){mqTm=0;const s=mqSel();if(!s)return;document.querySelectorAll(s).forEach(mqOne);}
 function mqLater(){if(!mqTm)mqTm=setTimeout(mqScan,250);}
 (function(){try{new MutationObserver(R=>{for(const r of R){const t=r.target;if(t&&t.nodeType===1&&t.classList&&t.classList.contains('mqi')&&r.type==='attributes')continue;mqLater();return;}}).observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','style','open']});}catch(e){}
@@ -51963,7 +51964,8 @@ const BKC=(()=>{
 /* 沒有從家具開啟（物品頁進入）：用小盒子裡第一件書架；一件都沒有就照小盒子風格的預設款 */
 function bkFurn(fid){const L=(lay()&&lay()._furn||[]).filter(F=>sameFn(F.k,'shelf'));return L.find(F=>F.id===fid)||L[0]||null;}
 function bkCaseOf(F,st){st=st||curStyle();F=F||{k:'shelf'};const vk=viewKind(F,st),bk=(FURN[vk]&&FURN[vk].base)||vk,k=(DZF[vk]&&DZF[vk].d)||rdPick(bk,st,F)||'r_shelf2',it=DZ_IT[k],p=dzPal(it,F,st);
-  return {d:BKD[k]||'mod',c:{b:p.body||p.wood,k:p.back||p.jade,a:p.acc||p.glow,s:p.scroll||'#E9E4DA'}};}
+  /* 沒有專屬款式的書架（檔案櫃、班級置物櫃、之後的新家具）：款式照風格，缺的顏色由櫃身推算 */const b=hx3(p.body||p.wood)||'#F4F2EE';
+  return {d:BKD[k]||{eu:'eu',anc:st==='kr'?'kr':'cn'}[stBase(st)]||'mod',c:{b,k:hx3(p.back||p.jade||p.in)||BKC.dk(b,.93),a:hx3(p.acc||p.glow||p.door||p.file)||'#9FB6C9',s:hx3(p.scroll)||'#E9E4DA'}};}
 /* ---------- 擺件：照家具設計圖上的東西畫；[寬, 高, 圖] ---------- */
 function bkDeco(K){const {dk,lt}=BKC,{b,k,a,s}=K.c,I='#2B2B2B',G='#C9A86A';
   const R=(x,y,w,h,f,r,o)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+f+'"'+(r?' rx="'+r+'"':'')+(o||'')+'/>',C=(x,y,r,f,o)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'"'+(o||'')+'/>',P=(d,f,o)=>'<path d="'+d+'" fill="'+(f||'none')+'"'+(o||'')+'/>',NS=' stroke="none"',th=c=>' stroke="'+c+'" stroke-width=".8"';
@@ -52094,7 +52096,7 @@ function bwWatch(){if(typeof PCD!=='undefined'&&PCD)return;/* 第609輪：在電
 /* 書架、編寫、閱讀不需要選取角色（她 12-22 10:39：不要強選角色） */
 function bwOn(){return kgCC==='it'&&/^bw/.test(IT.mode);}
 /* 地圖上的書架家具：連點兩下開書架，選取狀態不變（她 12-22 10:39：避免誤觸）。第一下先等 BW_DT 毫秒，沒有第二下才照原本的點擊處理 */
-const BW_DT=350;let bwTp=null;
+const BW_DT=550;/* 第610輪：原 350，手指稍慢就不算連點 */let bwTp=null;
 function bwFurn(cx,cy){const F=(rgFurnAt(cx,cy)||[]).find(G=>sameFn(G.k,'shelf')||plan().spots.some(s=>s.f===G.id)),p=bwTp,ok=F&&sameFn(F.k,'shelf');if(p){clearTimeout(p.t);bwTp=null;}if(!ok)return false;
   if(!p||p.id!==F.id){bwTp={id:F.id,t:setTimeout(()=>{bwTp=null;if(kgOn()&&!kgCC)kgMapTap(cx,cy);},BW_DT)};return true;}
   BWS.fid=F.id;BWS.open='';bwGo('bws');return true;}
