@@ -3626,7 +3626,7 @@ html.pcon .toast{z-index:9999}
 .repim button{position:absolute;top:0;right:0;width:32px;height:32px;padding:0;border:0;border-radius:0 6px 0 6px;background:rgba(43,43,43,.7);color:#fff;font-size:13px;cursor:pointer}
 .repln{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--sub)}
 .reppv{margin:10px 0 0;padding:10px;max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:12px;line-height:1.7;background:rgba(255,255,255,.55);border:1px solid rgba(43,43,43,.2);border-radius:6px}
-.repft{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.repft{display:grid;grid-template-columns:1fr 1fr;gap:8px}.repft .repgo{grid-column:1/-1}.repft .repgo:disabled{opacity:.55}
 </style>
 </head>
 <body>
@@ -3813,6 +3813,8 @@ function repErrAdd(ty,a){try{const m=[...a].map(repErrTx).join(' ').split('\n').
 window.addEventListener('error',e=>{if(e.error||e.message)repErrAdd('錯誤',[e.error||e.message]);});
 window.addEventListener('unhandledrejection',e=>repErrAdd('錯誤',[e.reason]));
 [['error','錯誤'],['warn','警告']].forEach(([k,n])=>{const f=console[k];console[k]=function(){repErrAdd(n,arguments);return f.apply(console,arguments);};});
+/* 問題回報的收件處網址（第639輪）；教學、說明鍵、15x 都會用到，所以放在最先載入的檔 */
+const REP_API='';
 /* ---------- 第三百二十一輪：氣泡與資料圖示（細線水彩寫實版，清透配色，96px WebP）----------
    本檔由 Arts 倉 design-scripts/氣泡圖示正式出圖/make_js.py 產生，不要手改。
    ICON_IMG＝鍵名→圖；ICON_EMO＝emoji（去掉 FE0F）→鍵名；ICON_NAME＝職業、活動名稱→鍵名（同一個 emoji 用在好幾種職業時分得開）。
@@ -3914,7 +3916,7 @@ function idMig(D){if(!D||typeof D!=='object')return D;const lx=D.lex&&typeof D.l
       if(!M[kd][n])M[kd][n]=id;});});}
   if(D.idn&&!lx){Object.keys(D.idn).forEach(k=>{const kd={p:'pt',i:'int',j:'job',h:'holi'}[k[0]],n=D.idn[k];if(!kd||!ID_CU.test(k)||typeof n!=='string'||!LEX_OK||idIx(kd).by.has(k))return;const q=idOf(kd,n);if(q)M[kd][k]=q;else{store.idd=store.idd||{};store.idd[k]=n;}});delete D.idn;}
   const own=kd=>lx&&Object.keys(M[kd]).length,R=(kd,x)=>typeof x!=='string'||!x?x:M[kd][x]||(!own(kd)&&LEX_OK&&idOf(kd,x))||IDC[kd][x]||x;
-  const arr=(kd,a)=>[...new Set(a.map(x=>R(kd,x)))],tx=s=>idTagTx(s,n=>R('pt',n)),CK={ta:'pt',tb:'pt',ia:'int',ib:'int',xa:'int',xb:'int',oa:'int',ob:'int'};
+  const arr=(kd,a)=>[...new Set(a.map(x=>R(kd,x)))],tx=s=>idTagTx(s,n=>R('pt',n)),CK={ta:'pt',tb:'pt',na:'pt',nb:'pt',ia:'int',ib:'int',xa:'int',xb:'int',oa:'int',ob:'int'};
   const walk=(o,d,nt)=>{if(d>40)return;if(Array.isArray(o)){for(let i=0;i<o.length;i++){const v=o[i];if(typeof v==='string'){if(!nt&&v.indexOf('【')>=0)o[i]=tx(v);}else if(v&&typeof v==='object')walk(v,d+1,nt);}return;}
     Object.keys(o).forEach(k=>{const v=o[k];if(CK[k]&&Array.isArray(v)&&v.every(x=>typeof x==='string')){o[k]=arr(CK[k],v);return;}
       if(typeof v==='string'){if(!nt&&v.indexOf('【')>=0)o[k]=tx(v);}else if(v&&typeof v==='object')walk(v,d+1,nt);
@@ -35106,8 +35108,8 @@ function toneTag(c){let t=null;(c.ptags||[]).forEach(p=>{if(PMOD[p]&&PMOD[p].ton
 const MONO_ON=true; // 第一百四十四輪先關掉；第一百四十九輪改好再打開：沒寫【做:…】的句子只在閒著（發呆、陽台、散步）時冒、不貼活動；寫了的只在做那件事時冒
 const MONO_FREE=new Set(['idle','balcony']); // 第一百五十三輪：散步在屋外，自言自語多半是屋裡的事，拿掉
 function monoSay(c){const L=live[c.id];if(!L||walking(L))return;PKR=L.room;
-  const pool=lines(c,'mono')||[],tagd=[],plain=[],exP=[],ak0=PKACT,pa0=PKA;PKACT=actKeys(c);PKA=c;
-  try{const one=(x,pl)=>{const q=ctParse(x);if(q&&q.ac&&q.ac.length){if(ctOK(q))tagd.push(x);}else if(!q||ctOK(q))pl.push(x);};pool.forEach(x=>one(x,plain));monoExtra(c).forEach(x=>one(x,exP));}finally{PKACT=ak0;PKA=pa0;}
+  const pool=lines(c,'mono')||[],tagd=[],plain=[],exP=[],ak0=PKACT,pa0=PKA,pb0=PKB;PKACT=actKeys(c);PKA=c;PKB=null;
+  try{const one=(x,pl)=>{const q=ctParse(x);if(q&&(q.ac&&q.ac.length||ccDoing(q))){if(ctOK(q))tagd.push(x);}else if(!q||ctOK(q))pl.push(x);};pool.forEach(x=>one(x,plain));monoExtra(c).forEach(x=>one(x,exP));}finally{PKACT=ak0;PKA=pa0;PKB=pb0;}
   const free=MONO_FREE.has(L.act)&&!L.target;
   if(tagd.length&&(!free||Math.random()<.5)){const t=fill(ctStrip(tagd[Math.floor(Math.random()*tagd.length)]),c);if(t)talk(c,t);return;}
   if(!free)return;const ex=exP;
@@ -39474,7 +39476,7 @@ function hhRemove(id){const W=plWorld(),h=hhOf(id);if(!h||W.hhs.length<2||hhMem(
 function hhMove(cid,to){const r=cfg.residents.find(x=>x.id===cid),c=HH_ALL.find(x=>x.id===cid),h=hhOf(to);if(!r||!c||!h||!HH_C||r.hh===to)return false;const from=r.hh,R=plReal(cid),at=PL_AT[cid];
   hhDo(from,()=>plDo(PL_HOME,()=>{for(const id in live){const L=live[id];if(id!==cid&&!L.stub&&L.target===cid){L.target=null;L.act='idle';L.go=null;L.until=sim.t;}}
     if(!at)delete live[cid];if(cfg.roomOwn)for(const k in cfg.roomOwn)if(Array.isArray(cfg.roomOwn[k]))cfg.roomOwn[k]=cfg.roomOwn[k].filter(x=>x!==cid);cfg.pets.forEach(p=>{if(p.cling===cid)p.cling='';});delete PL_PLAN[cid];}));
-  r.hh=to;r.bed='';hhBuildC();
+  r.hh=to;r.bed='';r.in=sim.t;hhBuildC();
   hhDo(to,()=>plDo(PL_HOME,()=>{if(!at&&R){live[cid]=R;if(!R.trip){R.target=null;R.custom=null;R.q=[];plHomeNow(c);R.label='剛搬進來';}}}));
   ensureLive();hhDo(to,()=>plDo(PL_HOME,()=>plLog(c.name+'搬進了'+hhN(h),[c])));return true;}
 function hhMoveP(pid,to){const r=cfg.petRes.find(x=>x.id===pid);if(!r||!hhOf(to)||!HH_C||r.hh===to)return false;const from=r.hh,p=petOf(pid);
@@ -40911,7 +40913,7 @@ function pevXPh(lk){if(/^s:/.test(lk)){const S=PEV_STY[lk.slice(2).replace(/:v.*
   if(/^pca_/.test(lk)){const a=(typeof PCA!=='undefined'?PCA:[]).find(x=>'pca_'+x.k===lk)||{};return a.to==='self'?{A:'{寵}',B:'{寵}',solo:1}:{A:'{寵}',B:a.to==='pet'?'{對方}':'{人}'};}
   return {A:'{A}',B:'{B}'};}
 function pevXWho(lk){if(String(lk)==='s:job')return {A:'他',B:'對象'};const vk=(String(lk).match(/:v:(.+)$/)||[])[1];if(vk)return (PEV_VF[vk]||{}).who||{A:'他',B:'被找的人'};if(/^s:(skill|interest)$/.test(String(lk)))return {A:'他',B:'旁人'};const p=pevXPh(lk);if(p.A==='{A}')return {A:'A',B:'B'};return {A:'寵物',B:p.solo?'寵物':p.B==='{對方}'?'對方':'人',solo:p.solo};}
-function pevXCK(cat,lk){if(cat==='s'&&/:v:@(iact|act)$/.test(String(lk||'')))return HAB_CK2;if(cat==='s'&&/:v:@mono$/.test(String(lk||'')))return ['tm','wx','rm','ac','nf'].map(k=>PEV_CKA.find(x=>x[0]===k)).filter(Boolean);if(cat==='s'){const S=PEV_STY[String(lk||'').slice(2).replace(/:v.*$/,'')]||{};return PEV_CK.filter(x=>(S.ab?['tm','rm','st','ta','tb','sy','nf']:['tm','sy','nf']).includes(x[0]));}// 第三百零八輪：關係升級、相處、寵物事件也照系統列條件（播的時候 pevCcEval 判斷）
+function pevXCK(cat,lk){if(cat==='s'&&/:v:@(iact|act)$/.test(String(lk||'')))return HAB_CK2;if(cat==='s'&&/:v:@mono$/.test(String(lk||'')))return MONO_CK.map(k=>PEV_CKA.find(x=>x[0]===k)||[k,CND[k].n,CND[k].ty]);if(cat==='s'){const S=PEV_STY[String(lk||'').slice(2).replace(/:v.*$/,'')]||{};return PEV_CK.filter(x=>(S.ab?['tm','rm','st','ta','tb','sy','nf']:['tm','sy','nf']).includes(x[0]));}// 第三百零八輪：關係升級、相處、寵物事件也照系統列條件（播的時候 pevCcEval 判斷）
   if(cat==='pet'||cat==='pca'){const base=PEV_CK.filter(x=>['tm','sy','nf'].includes(x[0])).concat([['wx','天氣','multi']]);const ph=pevXPh(lk),me=base.concat(PET_SCK);return ph.solo?me:ph.B==='{人}'?me.concat([['pbd','寵物對人的親近度','multi']],PET_PCK):ph.B==='{對方}'?me.concat(PET_QCK):me;}
   return PEV_CK.filter(x=>!['d1','p1','o1','tgt'].includes(x[0]));}
 const PET_PCK=[['tb','人的性格','pick'],['ib','人的興趣','pick'],['mdb','人的心情／狀態','md'],['db','人在做的事','multi'],['jb','人剛做完','pick']];
@@ -41409,7 +41411,7 @@ const cndN=v=>v==null||v===''||isNaN(+v)?null:+v;
 const cndL=X=>X&&live[X.id];
 // 選項：[[值, 顯示, 分組]]；分組只是選單裡的小標題
 function cndOpts(k){const D=CND[k];if(!D||!D.op)return [];let o=[];try{o=D.op()||[];}catch(e){o=[];}const seen=new Set();return o.filter(x=>x&&x[0]!=null&&!seen.has(x[0])&&seen.add(x[0]));}
-const CND_ID={ta:'pt',tb:'pt',ia:'int',ib:'int',xa:'int',xb:'int',oa:'int',ob:'int'};
+const CND_ID={ta:'pt',tb:'pt',na:'pt',nb:'pt',ia:'int',ib:'int',xa:'int',xb:'int',oa:'int',ob:'int'};
 function cndLab(k,v){if(CND_ID[k])return idNm(CND_ID[k],v);const f=cndOpts(k).find(x=>x[0]===v);return f?f[1]:v;}
 function cndTy(k){return (CND[k]||{}).ty||'';}
 function cndFurn(){const out=[];const skip=k=>(typeof ROOF_KINDS!=='undefined'&&ROOF_KINDS.has(k))||(typeof AREA_KINDS!=='undefined'&&AREA_KINDS.has(k)&&/^鋪面/.test((FURN[k]||{}).n||''));
@@ -41472,6 +41474,8 @@ cnd('fm','剛碰面','關係','flag',null,(v,X)=>!X.B||pevFmOK(X.A,X.B,X.r));
 // ---- 性格、興趣、技能、屬性、語氣、心情 ----
 cnd('ta','{A} 的性格','性格','pick',cndTraits,(v,X)=>v.every(t=>hasTrait(X.A,t)),['他的性格','說話的人的性格','A的性格']);
 cnd('tb','{B} 的性格','性格','pick',cndTraits,(v,X)=>!!X.B&&v.every(t=>hasTrait(X.B,t)),['對方的性格','對象的性格','B的性格']);
+cnd('na','{A} 沒有的性格','性格','pick',cndTraits,(v,X)=>!v.some(t=>hasTrait(X.A,t)),['他沒有的性格']);
+cnd('nb','{B} 沒有的性格','性格','pick',cndTraits,(v,X)=>!X.B||!v.some(t=>hasTrait(X.B,t)),['對方沒有的性格','對象沒有的性格']);
 cnd('ia','{A} 的興趣','興趣','pick',cndInts,(v,X)=>v.every(n=>likes(X.A,n)),['他的興趣','A的興趣']);
 cnd('ib','{B} 的興趣','興趣','pick',cndInts,(v,X)=>!!X.B&&v.every(n=>likes(X.B,n)),['對方的興趣','對象的興趣','B的興趣']);
 cnd('xa','{A} 不喜歡的項目','興趣','pick',cndInts,(v,X)=>v.every(n=>dislikes(X.A,n)),['他不喜歡的項目']);
@@ -41498,10 +41502,27 @@ cnd('tog','正在一起做','行動','flag',null,(v,X)=>!!X.B&&cndTog(X.A,X.B));
 cnd('pr','在場的人','情境','multi',()=>CND_PR,(v,X)=>{const L=cndL(X.A);if(!L)return true;return v.includes(cndOthers(X.A,X.B)?'more':'two');},['旁人在場','獨處']);
 cnd('jt','剛一起做完','行動','pick',()=>cndActs(1),(v,X)=>!!X.B&&cndDoneTog(X.A,X.B,v),['剛和{B}一起做完','兩人剛一起做完']);
 // 玩家指揮時，「都沒有」這種避開用的條件放寬（指令選單不會因此少掉）；專門寫給拌嘴、被拒絕、分手之後的內容照樣要對上
-cnd('bk','剛發生過','關係','multi',()=>CND_BK,(v,X)=>!X.B||CND_SRC==='cmd'&&v.includes('no')||v.includes(cndBkSt(X.A,X.B)),['拌嘴','剛拌過嘴','兩人拌嘴']); // 第614輪；第633輪加剛被拒絕、剛分手
+cnd('bk','剛發生過','關係','multi',()=>CND_BK,(v,X)=>!X.B?!X.solo||cndBkAny(X.A,v):CND_SRC==='cmd'&&v.includes('no')||v.includes(cndBkSt(X.A,X.B)),['拌嘴','剛拌過嘴','兩人拌嘴']); // 第614輪；第633輪加剛被拒絕、剛分手
 /* 第633輪（她 12-22：害羞才迴避；程度比較輕的，已確認關係就不用迴避）：旁人在場、兩人之中有人害羞時，親密的不做；輕度的只有還沒確認關係才不做。玩家指揮時不受限 */
 const CND_SHY=[['close','親密（親吻、擁抱、依偎）'],['light','輕度（牽手、靠肩）']];
 cnd('shy','害羞時避開旁人','情境','multi',()=>CND_SHY,(v,X)=>{if(!X.B||CND_SRC==='cmd'||!(ptLv(X.A,'害羞')||ptLv(X.B,'害羞'))||!cndOthers(X.A,X.B))return true;return !v.includes('close')&&!!X.r&&COMMITTED.has(X.r.st);},['害羞時迴避']);
+/* 第639輪（淺淺 12-23 審性格草稿）：家裡的人、同住天數、自言自語用的「身邊沒有別人」「對象正和別人在一起」；沒有的性格見上 */
+const CND_FAM=[['up','還有別人醒著'],['live','還有別人同住'],['out','有人外出未歸']];
+/* 同一家戶、A 與 B 以外的人；醒著、外出以那一戶的住宅計 */
+function cndFam(X,k){const H=hhHome(X.A.id),L=hhMem(hhIdOf(X.A.id)).filter(o=>o.id!==X.A.id&&(!X.B||o.id!==X.B.id));if(k==='live')return L.length>0;
+  return L.some(o=>{const at=plWhere(o.id).pid,R=plReal(o.id);return k==='out'?at!==H:at===H&&!!R&&R.act!=='sleep'&&R.act!=='nap';});}
+cnd('fam','家裡的人','情境','multi',()=>CND_FAM,(v,X)=>!cndIsChar(X.A)||v.some(k=>cndFam(X,k)));
+/* 入住時間 residents[].in（遊戲分鐘），加入、搬家時記錄；沒有紀錄的（建立時就在、舊存檔）從小盒子第一天算 */
+function resIn(id){const r=((cfg&&cfg.residents)||[]).find(x=>x.id===id);return r&&+r.in||0;}
+function cndLived(A,B){return hhIdOf(A.id)!==hhIdOf(B.id)?-1:Math.floor((sim.t-Math.max(resIn(A.id),resIn(B.id)))/1440);}
+cnd('lvd','同住天數至少','關係','num',null,(v,X)=>!X.B||!cndIsChar(X.A)||!cndIsChar(X.B)||cndLived(X.A,X.B)>=+v,['同住天數']);
+cnd('alo','身邊沒有別人','情境','flag',null,(v,X)=>{const L=cndL(X.A);return !L||!cfg.chars.some(o=>o.id!==X.A.id&&(!X.B||o.id!==X.B.id)&&live[o.id]&&!live[o.id].stub&&live[o.id].room===L.room);});
+/* 對象（情侶以上）醒著，和 A 以外的人在同一間房裡一起做事，或其中一方正陪著、找著另一方 */
+function cndPtW(A){return cfg.chars.some(Y=>{const LY=live[Y.id];if(Y.id===A.id||!LY||LY.stub||!awake(Y.id)||walking(LY)||!COMMITTED.has(rel(A.id,Y.id).st))return false;
+  return cfg.chars.some(Z=>{const LZ=live[Z.id];return Z.id!==A.id&&Z.id!==Y.id&&LZ&&!LZ.stub&&LZ.room===LY.room&&awake(Z.id)&&!walking(LZ)&&(LY.target===Z.id||LZ.target===Y.id||cndTog(Y,Z));});});}
+cnd('ptw','情侶以上的對象正和別人在一起','關係','flag',null,(v,X)=>!cndIsChar(X.A)||cndPtW(X.A),['對象正和別人在一起']);
+/* 自言自語沒有對方：和認識的任何一人發生過就算；「都沒有」＝和每個人都沒有 */
+function cndBkAny(A,v){const S=hhKnown(A.id).map(o=>cndBkSt(A,o));return v.some(k=>k==='no'?S.every(s=>s==='no'):S.includes(k));}
 cnd('src','事件來源','來源','multi',()=>CND_SRCL,(v,X)=>{const s=(X.o&&X.o.src)||CND_SRC;return !s||v.includes(s);},['來源']);
 cnd('mla','{A} 這一餐','行動','multi',()=>PEV_MEALST,(v,X)=>v.includes(pevMealSt(X.A)));
 cnd('mlb','{B} 這一餐','行動','multi',()=>PEV_MEALST,(v,X)=>!X.B||v.includes(pevMealSt(X.B)));
@@ -41593,11 +41614,11 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function pevGcBtn(ref,gi,g){return '<button type="button" class="pvtg'+(g&&g.c?' on':'')+'" data-pga="'+esc(ref+'|'+gi+'|c')+'">條件</button>';}
 function pevGcHTML(ref,gi,g,CK){if(!g||!g.c)return '';return '<div class="pvgc">'+pevCondHTML(g.c,ref+'|g'+gi,CK)+'</div>';}
 // 加進各條件清單（兩人互動、成套對話、職業、習慣的事件可選的系統）
-[['sid','身份'],['wx','天氣'],['ia','{A} 的興趣'],['ib','{B} 的興趣'],['skm','{A} 的技能熟練至少'],['skb','{B} 的技能熟練至少'],['atb','{B} 的屬性'],['tna','{A} 的語氣'],['tnb','{B} 的語氣'],['ja','{A} 剛做完'],['jb','{B} 剛做完'],['ac','{A} 正在做的事'],['acb','{B} 正在做的事'],['tog','正在一起做'],['jt','剛一起做完'],['pr','在場的人'],['bk','剛發生過'],['shy','害羞時避開旁人'],['xa','{A} 不喜歡的項目'],['xb','{B} 不喜歡的項目'],['oa','{A} 沒有不喜歡的項目'],['ob','{B} 沒有不喜歡的項目'],['src','事件來源']].forEach(([k,n])=>{if(!PEV_CK.some(x=>x[0]===k))PEV_CK.push([k,n,CND[k].ty]);if(!PEV_CKA.some(x=>x[0]===k))PEV_CKA.push([k,n,CND[k].ty]);});
+[['sid','身份'],['wx','天氣'],['ia','{A} 的興趣'],['ib','{B} 的興趣'],['skm','{A} 的技能熟練至少'],['skb','{B} 的技能熟練至少'],['atb','{B} 的屬性'],['tna','{A} 的語氣'],['tnb','{B} 的語氣'],['ja','{A} 剛做完'],['jb','{B} 剛做完'],['ac','{A} 正在做的事'],['acb','{B} 正在做的事'],['tog','正在一起做'],['jt','剛一起做完'],['pr','在場的人'],['bk','剛發生過'],['shy','害羞時避開旁人'],['xa','{A} 不喜歡的項目'],['xb','{B} 不喜歡的項目'],['oa','{A} 沒有不喜歡的項目'],['ob','{B} 沒有不喜歡的項目'],['src','事件來源'],['fam','家裡的人'],['na','{A} 沒有的性格'],['nb','{B} 沒有的性格'],['lvd','同住天數至少']].forEach(([k,n])=>{if(!PEV_CK.some(x=>x[0]===k))PEV_CK.push([k,n,CND[k].ty]);if(!PEV_CKA.some(x=>x[0]===k))PEV_CKA.push([k,n,CND[k].ty]);});
 {const x=PEV_CKA.find(y=>y[0]==='sid');if(x)x[1]='身份';}
 [PEV_CK,PEV_CKA,HAB_CK1,HAB_CK2,TR_CK].forEach(L=>L.forEach(x=>{if(CND[x[0]]&&CND[x[0]].ty==='pick')x[2]='pick';}));
-[['ia','他的興趣'],['ja','他剛做完'],['xa','他不喜歡的項目'],['xb','對方不喜歡的項目'],['ib','對方的興趣'],['jb','對方剛做完'],['skb','對方的技能熟練至少']].forEach(([k,n])=>{if(!HAB_CK2.some(x=>x[0]===k))HAB_CK2.push([k,n,CND[k].ty]);});
-[['ia','他的興趣'],['xa','他不喜歡的項目'],['ja','他剛做完']].forEach(([k,n])=>{if(!HAB_CK1.some(x=>x[0]===k))HAB_CK1.push([k,n,CND[k].ty]);});
+[['ia','他的興趣'],['ja','他剛做完'],['xa','他不喜歡的項目'],['xb','對方不喜歡的項目'],['ib','對方的興趣'],['jb','對方剛做完'],['skb','對方的技能熟練至少'],['fam','家裡的人'],['na','他沒有的性格'],['nb','對方沒有的性格'],['lvd','同住天數至少']].forEach(([k,n])=>{if(!HAB_CK2.some(x=>x[0]===k))HAB_CK2.push([k,n,CND[k].ty]);});
+[['ia','他的興趣'],['xa','他不喜歡的項目'],['ja','他剛做完'],['fam','家裡的人'],['na','他沒有的性格']].forEach(([k,n])=>{if(!HAB_CK1.some(x=>x[0]===k))HAB_CK1.push([k,n,CND[k].ty]);});
 
 // ---- 關係升級、相處、寵物事件：存檔時轉成整句（pevXLines），條件記在句首標籤「c:編號」，播的時候用真的人判斷 ----
 const PEV_CC=[];const CC_TAGK=['tm','rm','st','ta','tb','sy','d1','p1','o1','tgt'];
@@ -41605,8 +41626,12 @@ function pevCcTag(tag,c,E){const x={};Object.keys(c||{}).forEach(k=>{if(CC_TAGK.
   const gc=((E&&E.g)||[]).filter(g=>g&&g.c&&Object.keys(g.c).length).map(g=>g.c);if(!Object.keys(x).length&&!gc.length)return tag;
   const key=JSON.stringify([x,gc]);let n=PEV_CC.findIndex(o=>o.key===key);if(n<0)n=PEV_CC.push({c:x,gc,key})-1;return tag?tag.replace(/】$/,'｜c:'+n+'】'):'【c:'+n+'】';}
 function pevCcEval(n,A,B){const C=PEV_CC[n];if(!C||!A)return true;let r=null;try{if(B&&cfg&&cndIsChar(A)&&cndIsChar(B))r=rel(A.id,B.id);}catch(e){}
-  const X={A,B:B||null,r,o:{noTgt:1}};return cndOk(C.c,X)&&C.gc.every(c=>cndOk(c,Object.assign({},X)));}
+  const X={A,B:B||null,r,o:{noTgt:1},solo:!B};return cndOk(C.c,X)&&C.gc.every(c=>cndOk(c,Object.assign({},X)));}
 function pevCcPass(s,A,B){const q=ctParse(ctStr(s));if(!q||!q.cc||!q.cc.length)return true;return q.cc.every(n=>pevCcEval(n,A,B));}
+/* 自言自語可用的條件（只有說話的人，沒有對方）；增減這一列即可 */
+const MONO_CK=['tm','wx','rm','sy','nf','fam','alo','md','at','da','ac','ja','mla','bk','ptw'];
+/* 條件寫了正在做的事（大類）的句子：做那件事時才說 */
+function ccDoing(q){return !!(q&&q.cc&&q.cc.some(n=>PEV_CC[n]&&(PEV_CC[n].c.da||[]).length));}
 function pevCcFilt(pool,A,B){return (pool||[]).filter(x=>pevCcPass(x,A,B));}
 
 // ---- 寵物本身（第三百一十二輪，她 12-19 02:15「那寵物本身呢」）：A＝寵物；B＝人（親近度）或另一隻寵物 ----
@@ -41684,7 +41709,7 @@ let tab='chars', dirtyStruct=false, skAsk=null;
 // 第六十八輪：加進小盒子時可以選要帶哪些（職業、稱號、技能）；愛待的地方進小盒子後再設（預設空）
 let addPick=null;
 function addAsk(lc){return !!lc&&(!!lc.job||!!lc.title||skBaseHas(lc));}
-function addRes(id,o){const lc=libChar(id);o=o||{};cfg.residents.push({id,job:o.job&&lc&&lc.job?JSON.parse(JSON.stringify(lc.job)):null,bed:''});
+function addRes(id,o){const lc=libChar(id);o=o||{};cfg.residents.push({id,job:o.job&&lc&&lc.job?JSON.parse(JSON.stringify(lc.job)):null,bed:'',in:sim.t});
   const b={};if(o.sk&&lc&&lc.skBase)for(const k in lc.skBase){if(+lc.skBase[k]>0)b[k]=+lc.skBase[k];}(cfg.sk=cfg.sk||{})[id]=b;
   if(o.ttl&&lc&&lc.title)(cfg.titles=cfg.titles||{})[id]=lc.title;(cfg.favs=cfg.favs||{})[id]=(lc&&lc.fav)||'';
   syncChars();applyCfg();renderEd();}
@@ -41889,11 +41914,11 @@ $('#ed').addEventListener('click',e=>{
   if(t.closest&&bgClick(t))return;
   if(t.closest&&edFoldClick(t))return;
   {const hx=t.closest&&t.closest('[data-holix]');if(hx){const c=hx.dataset.holix;if(holiExp.has(c))holiExp.delete(c);else holiExp.add(c);renderEd();return;}}
-  if(t.id==='addC'){const c=newChar();store.lib.push(c);cfg.residents.push({id:c.id,job:null,bed:''});(cfg.favs=cfg.favs||{})[c.id]='';syncChars();applyCfg();renderEd();openCharEd(c.id,1);return;}
+  if(t.id==='addC'){const c=newChar();store.lib.push(c);cfg.residents.push({id:c.id,job:null,bed:'',in:sim.t});(cfg.favs=cfg.favs||{})[c.id]='';syncChars();applyCfg();renderEd();openCharEd(c.id,1);return;}
   const pk=t.closest&&t.closest('[data-addpk]');if(pk&&addPick){addPick[pk.dataset.addpk]=!addPick[pk.dataset.addpk];renderEd();return;}
   const sa=t.closest&&t.closest('[data-addsk]');if(sa){const [id,bg]=sa.dataset.addsk.split('|');const P=addPick||{};skAsk=null;addPick=null;if(bg!=='x')addRes(id,P);else renderEd();return;}
   const ar=t.closest&&t.closest('[data-addres]'); if(ar&&addAsk(libChar(ar.dataset.addres))){const lc=libChar(ar.dataset.addres);skAsk=ar.dataset.addres;addPick={job:!!lc.job,ttl:!!lc.title,sk:skBaseHas(lc)};renderEd();return;}
-  if(ar){(cfg.sk=cfg.sk||{})[ar.dataset.addres]={};(cfg.favs=cfg.favs||{})[ar.dataset.addres]=(libChar(ar.dataset.addres)||{}).fav||'';cfg.residents.push({id:ar.dataset.addres,job:null,bed:''});syncChars();applyCfg();renderEd();return;}
+  if(ar){(cfg.sk=cfg.sk||{})[ar.dataset.addres]={};(cfg.favs=cfg.favs||{})[ar.dataset.addres]=(libChar(ar.dataset.addres)||{}).fav||'';cfg.residents.push({id:ar.dataset.addres,job:null,bed:'',in:sim.t});syncChars();applyCfg();renderEd();return;}
   if(t.dataset.editchar){openCharEd(t.dataset.editchar);return;}
   const jr=t.closest&&t.closest('[data-jobres]'); if(jr){const rr=cfg.residents.find(x=>x.id===jr.dataset.jobres),cc=charById(rr.id);openJobPicker(()=>rr.job,j=>{rr.job=j;},cc.name+' 在這個小盒子的職業',()=>{renderEd();if(live[rr.id])live[rr.id].until=sim.t;},rr.id);return;}
   if(t.id==='toHome'){leaveHouse();return;}
@@ -41931,6 +41956,7 @@ const HQ_TXT={};
 HQ_TXT.satlex=['副屬性','角色的次要能力，排在主屬性之後；欄位與特殊屬性相同。<br>類型：數值類（範圍內的數字，預設依比例顯示 N～SS 等級章；自建階段時改顯示階段名）、階段類、文字類。<br>內建五項：幸運（行動成功率）、體質（體魄成長速度）、創造力（成品品質）、執行力（效率）、決策力（應變），僅限數值類；成功率只受熟練與幸運影響。<br>創造力、執行力、決策力的加成：（數值−5）×2%，上下限 ±10%。<br>各角色的值於角卡「屬性」分頁點選修改，僅套用於該小盒子。'];
 HQ_TXT.splex=['特殊屬性','依背景設定另加的屬性，例如五行、靈根、境界、戰鬥力。<br>類型：文字類（直接寫值，例：木）、階段類（由低至高列出階段名稱，選其中一階）、數值類（數字，例：戰鬥力）。<br>預設：角色未設定時使用的值；留空＝無值。<br>各角色的值於角色資訊頁「屬性」點選修改，僅套用於該小盒子；角卡只顯示有值的項目。'];
 HQ_TXT.relchg=['關係變化','心動、在一起、吵翻這類轉變會自動記在這裡。'];
+HQ_TXT.monoc=['自言自語','角色獨自說的話，發呆或在陽台時出現。條件空白＝不限。<br>「{A} 在做的事」「正在做的事」：只在做那件事時說。<br>「家裡的人」：同一家戶的其他成員。「身邊沒有別人」：同一個房間內沒有其他人。<br>「剛發生過」：與任何一位認識的人發生過即成立。<br>「情侶以上的對象正和別人在一起」：對象醒著，且與其他人在同一個房間互動。'];
 HQ_TXT.ctac=['正在做的事','選了的話，只有在做那件事時才會抽到這句（名稱裡有這幾個字就算，例：寫「吉他」，彈吉他時也算）。自言自語：沒選的句子只在閒著（發呆、陽台、散步）時冒；選了的只在做那件事時冒。'];
 HQ_TXT.pswhen=['時機','這一套什麼時候用。開始時＝開始做的那一刻；做到一半＝做了一陣子之後偶爾冒；快結束＝快做完時（剩下約兩成時間）冒一次；不限＝開始和做到一半都可以。技能的結果事件：開始時＝開始後幾分鐘記、做到一半＝做到四到六成時記、快結束或不限＝做完時記。'];
 HQ_TXT.pcmd=['指揮','點寵物 → 指揮，或點人 → 找寵物時，選了這一項就從所有勾了它的事裡抽句子（先抽這隻寵物自己的個性區和通用區，都沒有才抽別的區）。「自動發生」選否＝這件事只有指揮時才用（例：要先走到碗前面的「去吃飯」）。'];
@@ -42952,8 +42978,9 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.244.2',APP_DATE='2026.12.23';
+const APP_VER='v0.244.3',APP_DATE='2026.12.23';
 const CHANGELOG=[
+  ['v0.244.3','2026.12.23','事件條件新增「家裡的人」（還有別人醒著、還有別人同住、有人外出未歸）、「沒有的性格」、「同住天數至少」。性格的自言自語可使用完整條件，包含心情、正在做的事、剛做完的事、家裡的人、剛發生過；另有「身邊沒有別人」、「情侶以上的對象正和別人在一起」。修正自言自語的條件在重新整理資料後對到其他句子的問題。'],
   ['v0.244.2','2026.12.23','73 件商品補上描述，其中 45 件補上效果：食物恢復飽足與心情，藥品另有精力或安定心情的效果，飾品、裝備、手機與手札於配戴時計入。效果說明改為自動帶出。設定庫曾自行修改過的物品不受影響，可由「內建內容更新」取得。'],
   ['v0.244.1','2026.12.23','新增「問題回報」：首頁版本號下方，或遊戲內「設定 › 問題回報」。選擇類別並填寫說明，可擷取畫面或附上圖片，自動附帶版本、角色狀態、生活日誌與錯誤記錄，各項可取消並可預覽。內容不會自動傳送，以複製、下載或分享取得後自行傳給作者。新手教學同步更新。'],
   ['v0.244.0','2026.12.23','物品改為多分類。原本的「類別」與「用途」合為「分類」，一件物品可屬於多個分類，並同時列在各分類；「消耗品」改為獨立欄位。各分類的效果分開設定，分為使用時、配戴時、收到時；送禮時可對收禮者產生效果，不消耗的物品使用後保留。設定庫新增「物品分類」：可新增、改名、排序、刪除分類，設定生效時機、按鈕文字與日誌動詞，並批次加入或移出物品；刪除分類時可改派，效果一併移過去。巧克力、禮盒等食物現在可食用。既有存檔的物品自動轉換，轉換前保留一份存檔（資料頁下載）。效果說明的兩個無效範例已更正。'],
@@ -46668,15 +46695,17 @@ const PEV_VF={'@act':{n:'行動',src:h=>({a:h.as||[],s:h.al||[],r:h.rp||[]}),set
   '@iact':{n:'活動',src:h=>({a:h.sf||[],s:h.l||[],r:h.rp||[]}),set:(h,o)=>{h.sf=o.a;h.l=o.s;if(o.r.length||h.rp)h.rp=o.r;}}};
 function pevHost(c,it){return c.type==='interest'&&Array.isArray(it)?(it[1]=it[1]&&typeof it[1]==='object'?it[1]:{}):it;}
 function pevVMig(key,h){const o=PEV_VF[key].src(h),G=[];if(key==='@gtx'){const B={A:[],B:[],X:[]};(o.tx||[]).forEach(x=>{const m=String(x).match(/^\s*([AB])[：:]\s*/);if(m)B[m[1]].push(String(x).slice(m[0].length));else B.X.push(x);});['X','A','B'].forEach(w=>{if(B[w].length)G.push({w,a:[],s:B[w]});});return G.length?[{g:G}]:[];}if((o.a||[]).length||(o.s||[]).length)G.push({w:'A',a:[],f:(o.a||[]).slice(),s:(o.s||[]).slice()});if((o.r||[]).length)G.push({w:'B',a:[],s:o.r.slice()});return G.length?[{g:G}]:[];}
+/* 自言自語播的時候只看句首標籤，所以完整條件也記進標籤（c:編號）；其他欄位播的時候直接看事件的條件 */
+function pevVTag(key,q,E){const t=ctMake(q.tm,q.rm,q.st,q.ta,q.tb,q.ac,q.sy);return key==='@mono'?pevCcTag(t,Object.assign({},q,{ac:null}),E):t;}
 function pevVCompile(key,h,evs){const o={a:[],s:[],r:[],tx:[]},add=(arr,x)=>{if(x&&!arr.includes(x))arr.push(x);};pevVSets(key,h,evs);
   if(key==='@gtx'){(evs||[]).forEach(E=>(E.g||[]).forEach(g=>{const W=g.w==='A'||g.w==='B'?g.w:'X';const L=g.stn?['⟪t:'+(PEV_TT.push({w:W==='B'?'B':'A',by:g.stn})-1)+'⟫']:(g.s||[]).concat(g.a||[]).map(x=>String(x).trim()).filter(Boolean);L.forEach(x=>add(o.tx,(W==='X'?'':W+'：')+x));}));PEV_VF[key].set(h,o);return;}
-  (evs||[]).forEach(E=>{const q=E.c||{},tag=ctMake(q.tm,q.rm,q.st,q.ta,q.tb,q.ac,q.sy);(E.g||[]).forEach(g=>{const W=g.w==='B'?'B':'A';
+  (evs||[]).forEach(E=>{const q=E.c||{},tag=pevVTag(key,q,E);(E.g||[]).forEach(g=>{const W=g.w==='B'?'B':'A';
     const cell=(arr,by)=>by?['⟪t:'+(PEV_TT.push({w:W,by})-1)+'⟫']:(arr||[]).map(x=>String(x).trim()).filter(Boolean);
     if(W==='A'){(g.f||[]).map(x=>String(x).trim()).filter(Boolean).forEach(x=>add(o.a,tag+x));cell(g.s,g.stn).forEach(x=>add(o.s,tag+x));}else{cell(g.s,g.stn).forEach(x=>add(o.r,tag+x));}});});
   PEV_VF[key].set(h,o);}
 // 第一百二十八輪（她 12-15 16:15：要配套）：一個事件＝一套（名字、條件、一組一組）。遊戲抽的時候先抽一個事件、再照組出，不再各抽各的
 function pevVCell(arr,by,w){return by?['⟪t:'+(PEV_TT.push({w:w==='B'?'B':'A',by})-1)+'⟫']:(arr||[]).map(x=>String(x).trim()).filter(Boolean);}
-function pevVSets(key,h,evs){const out=[];(evs||[]).forEach(E=>{const q=E.c||{},tag=ctMake(q.tm,q.rm,q.st,q.ta,q.tb,q.ac,q.sy),n=E.lb||'';
+function pevVSets(key,h,evs){const out=[];(evs||[]).forEach(E=>{const q=E.c||{},tag=pevVTag(key,q,E),n=E.lb||'';
     if(key==='@gtx'){const g=(E.g||[]).map(x=>({w:x.w==='A'||x.w==='B'?x.w:'X',x:pevVCell(x.s,x.stn,x.w).concat(pevVCell(x.a,x.at,x.w))})).filter(x=>x.x.length);if(g.length)out.push({n,tag,g});return;}
     if(key==='@mono'){(E.g||[]).forEach(x=>{const t=pevVCell(x.s,x.stn,'A').concat(pevVCell(x.a,x.at,'A'));if(t.length)out.push({n,tag,s:[],t});});return;}
     const r=[];(E.g||[]).forEach(x=>{if(x.w==='B')r.push(...pevVCell(x.s,x.stn,'B'));});
@@ -46701,7 +46730,8 @@ function habDHTML(c,i){const id='s|'+c.k+'|'+i+'|@do',f=pevSFind(id);if(!f)retur
     '<div class="row"><label>預設效果'+hqBtn('hfx')+'</label><span class="pvfx" style="display:flex;flex-wrap:wrap;gap:4px 10px;flex:1;min-width:0">'+HAB_FXK.map(([k,n])=>'<span style="white-space:nowrap">'+n+' <input type="text" class="pvn" data-ptf="fx.'+k+'" value="'+esc(fx[k]==null?'':fx[k])+'" placeholder="0"></span>').join('')+'</span></div>'+
     '</div>';}
 function ptItem(n){for(const cat in PT_DATA){const t=(PT_DATA[cat]||[]).find(x=>x&&idKey('pt',x)===n);if(t)return t;}return null;}
-function pevSCompileAll(){(LEXC||[]).filter(c=>PEV_STY[c.type]).forEach(c=>{const v=lexGet(c);if(!Array.isArray(v))return;v.forEach(it=>{const h=pevHost(c,it);if(!h||!h.pv)return;pevSfMove(h);Object.keys(h.pv).forEach(k=>{if(PEV_STY[c.type].f.includes(k))try{pevSCompile(c,h,k);}catch(e){}});});});}
+function pevSCompileAll(){(LEXC||[]).filter(c=>PEV_STY[c.type]).forEach(c=>{const v=lexGet(c);if(!Array.isArray(v))return;v.forEach(it=>{const h=pevHost(c,it);if(!h||!h.pv)return;pevSfMove(h);Object.keys(h.pv).forEach(k=>{if(PEV_STY[c.type].f.includes(k))try{pevSCompile(c,h,k);}catch(e){}});});});
+  Object.values(PT_DATA).forEach(L=>(L||[]).forEach(r=>{if(r&&r.n)try{ptCopy(r);}catch(e){}}));}
 // 第一百二十七輪：角色編輯「詳細自設」接進遊戲——他跟別人相處時，約三成機會做這裡寫的事（一行＝一步；{我}＝{A}＝他、{B}＝對方；動作開頭是 {B} 的算對方做）
 function ceEvs(X){return ((X&&X.evs)||[]).map(g=>{const G=[];(g.ln||[]).forEach(l=>{const t=String(l.t||'').trim().replace(/\{我\}/g,'{A}');if(!t)return;
   if(l.k==='s')G.push({w:'A',a:[],s:[t.replace(/^「|」$/g,'')]});else G.push({w:/^\s*\{B\}/.test(t)?'B':'A',a:[t],s:[]});});return G.length?{lb:g.st||'',g:G}:null;}).filter(Boolean);}
@@ -47101,15 +47131,17 @@ function ptDefFill(r){const n=r.n;if(!n)return r;
   if(r.tgt===undefined){const d=PT_HOBS_DEF[n];r.tgt=!!(d&&d[6]&&r.an===d[0]);}
   ['mono','ar','al','as','ev'].forEach(k=>{if(!Array.isArray(r[k]))r[k]=[];});return r;}
 function ptFromDefaults(){PTAGS.forEach(([cat,gs])=>{PT_DATA[cat]=[];gs.forEach(g=>g.forEach((t,i)=>PT_DATA[cat].push(ptDefFill({n:t,opp:g.length>1?g[1-i]:'',fx:fxText(PMOD[t])}))));});}
+// 性格的自言自語、習慣、相處事件抄一份給遊戲用。條件的編號（c:N）每次整理都會重編，整理完要重抄（pevSCompileAll），否則會對到別句的條件
+function ptCopy(r){const k=idKey('pt',r);PMONO[k]=(r.mono||[]).slice();
+  if(r.an){const rooms=(r.ar||[]).length?r.ar:['living'];PT_HOBS[k]=[r.an,r.ae||'✨',rooms,tagsFor(rooms),r.al||[],r.as||[],(r.nd||[]).length?r.nd:null,!!r.tgt,(r.rp||[]).length?r.rp:null];}else delete PT_HOBS[k];
+  if((r.ev||[]).length)PT_EV[k]=r.ev.slice();else delete PT_EV[k];}
 function rebuildPtags(){CATMAP=null;idDirty();const K=r=>idKey('pt',r);
   PTAGS.splice(0,PTAGS.length); for(const k in PMOD) delete PMOD[k]; for(const k in PT_HOBS) delete PT_HOBS[k]; for(const k in PT_EV) delete PT_EV[k]; for(const k in PMONO) delete PMONO[k];
   Object.entries(PT_DATA).forEach(([cat,list])=>{const gs=[],seen=new Set();
     list.forEach(r=>{if(!r.n||seen.has(K(r)))return;const o=r.opp&&list.find(x=>K(x)===r.opp&&x!==r);seen.add(K(r));if(o&&!seen.has(K(o))){seen.add(K(o));gs.push([K(r),K(o)]);}else gs.push([K(r)]);
       const m=parseFx(r.fx);if(Object.keys(m).length)PMOD[K(r)]=m;});
     list.forEach(r=>{const m=parseFx(r.fx);if(r.n&&Object.keys(m).length)PMOD[K(r)]=m;
-      if(!r.n)return; ptDefFill(r); PMONO[K(r)]=r.mono.slice();
-      if(r.an){const rooms=r.ar.length?r.ar:['living'];PT_HOBS[K(r)]=[r.an,r.ae||'✨',rooms,tagsFor(rooms),r.al,r.as,(r.nd||[]).length?r.nd:null,!!r.tgt,(r.rp||[]).length?r.rp:null];}
-      if(r.ev.length)PT_EV[K(r)]=r.ev.slice();});
+      if(!r.n)return; ptDefFill(r); ptCopy(r);});
     PTAGS.push([cat,gs]);});
   PTAGS.forEach(([,gs])=>gs.flat().forEach(t=>{if(!PMONO[t])PMONO[t]=[];}));
 }
@@ -47309,7 +47341,7 @@ function renderGeneric(c,v){
     G.fields.forEach(([lab,kind,key,opts])=>{const val=it[key],h0=h.length;
       if(GP){h+=goodFieldX(i,it,kind,key);if(h.length>h0){GP[key]=h.slice(h0);h=h.slice(0,h0);return;}}
       if(c.type==='skill'&&key==='__ds'&&it.n)h+=pkStyleHTML('sk',skKey(it),skPacks(it)); // 第477輪：風格移到事件編輯前面（原本在最後，要拉很久）
-      {const VF=PEV_STY[c.type]&&PEV_STY[c.type].vf;if(VF&&Object.prototype.hasOwnProperty.call(VF,key)){if(VF[key]==='@act')h+=habDHTML(c,i);if(VF[key])h+='<div class="tl">'+((PEV_VF[VF[key]]||{}).lab||(VF[key]==='@mono'?'自言自語':'做這件事時'))+(VF[key]!=='@mono'&&!(PEV_VF[VF[key]]||{}).lab?hqBtn('hact2'):'')+'</div>'+pevSFieldHTML(c,i,VF[key]);return;}}
+      {const VF=PEV_STY[c.type]&&PEV_STY[c.type].vf;if(VF&&Object.prototype.hasOwnProperty.call(VF,key)){if(VF[key]==='@act')h+=habDHTML(c,i);if(VF[key])h+='<div class="tl">'+((PEV_VF[VF[key]]||{}).lab||(VF[key]==='@mono'?'自言自語':'做這件事時'))+(VF[key]==='@mono'?hqBtn('monoc'):!(PEV_VF[VF[key]]||{}).lab?hqBtn('hact2'):'')+'</div>'+pevSFieldHTML(c,i,VF[key]);return;}}
       if(IDT[c.type]&&(key==='n'||c.type==='job'&&key===0)){h+='<div class="row idr"><label>'+lab+'</label><input type="text" data-gf="'+i+':'+key+'" value="'+esc(val==null?'':val)+'">'+idChip(IDT[c.type],it)+'</div>';return;}
       if(kind==='ido'||kind==='idm')h+=idPickHTML(c,i,it,lab,kind,key,opts);
       if(kind==='text') h+='<div class="row'+(String(lab).length>6?' rowv':'')+'"><label>'+lab+'</label><input type="text" data-gf="'+i+':'+key+'" value="'+esc(val==null?'':val)+'"></div>';
@@ -47945,7 +47977,7 @@ $('#lexIn').addEventListener('click',e=>{const t=e.target.closest('[data-idx]');
 $('#lexIn').addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.ida||!t.value)return;const [i,key]=t.dataset.ida.split('|'),v=t.value;idmSet(i,key,a=>a.concat(v));});
 /* 使用處索引：第一次展開時整份掃一次，設定庫一改就作廢 */
 function iduIx(){if(IDU)return IDU;const M=new Map(),put=(kd,k,g,nm,go)=>{if(!k)return;const q=kd+'|'+idK(kd,k);let L=M.get(q);if(!L)M.set(q,L=[]);if(!L.some(x=>x.g===g&&x.nm===nm))L.push({g,nm,go});};
-  const CK={ta:'pt',tb:'pt',ia:'int',ib:'int',xa:'int',xb:'int',oa:'int',ob:'int'},cond=(o,g,nm,go,d)=>{if(!o||typeof o!=='object'||d>14)return;if(Array.isArray(o)){o.forEach(x=>cond(x,g,nm,go,d+1));return;}for(const k in o){if(k==='ps'||k==='pvh')continue;const v=o[k];if(CK[k]&&Array.isArray(v)){v.forEach(x=>typeof x==='string'&&put(CK[k],x,g,nm,go));}else if(k==='tg'&&v&&v.k==='jn')put('job',v.v,g,nm,go);else if(v&&typeof v==='object')cond(v,g,nm,go,d+1);}};
+  const CK={ta:'pt',tb:'pt',na:'pt',nb:'pt',ia:'int',ib:'int',xa:'int',xb:'int',oa:'int',ob:'int'},cond=(o,g,nm,go,d)=>{if(!o||typeof o!=='object'||d>14)return;if(Array.isArray(o)){o.forEach(x=>cond(x,g,nm,go,d+1));return;}for(const k in o){if(k==='ps'||k==='pvh')continue;const v=o[k];if(CK[k]&&Array.isArray(v)){v.forEach(x=>typeof x==='string'&&put(CK[k],x,g,nm,go));}else if(k==='tg'&&v&&v.k==='jn')put('job',v.v,g,nm,go);else if(v&&typeof v==='object')cond(v,g,nm,go,d+1);}};
   (store.lib||[]).forEach(c=>{const go={t:'ch',id:c.id};(c.ptags||[]).forEach(k=>put('pt',k,'角色',c.name,go));(c.likes||[]).forEach(k=>put('int',k,'角色・喜歡',c.name,go));(c.dislikes||[]).forEach(k=>put('int',k,'角色・不喜歡',c.name,go));if(c.job)put('job',jobK(c.job),'角色',c.name,go);});
   (store.houses||[]).forEach(h=>{(h.residents||[]).forEach(r=>{const c=libChar(r.id);if(r.job&&c)put('job',jobK(r.job),'小盒子',h.name+'・'+c.name,null);});(h.itemOff||[]).forEach(k=>{const m=k.match(/^(pt|int|job|holi):(.*)$/s);if(m)put(m[1],m[2],'小盒子・關閉',h.name,null);});});
   (LEXC||[]).forEach(c=>{if(c.hid)return;let v;try{v=lexGet(c);}catch(e){return;}if(!Array.isArray(v))return;v.forEach((it,i)=>{if(!it||typeof it!=='object')return;const nm=lxsName(it,i),go={t:'lex',k:c.k,i,interest:c.type==='interest'};
@@ -50532,7 +50564,7 @@ const TUT=[
    then:{p:'',prep:()=>{tutCalm();if(!tutShown('#ev'))openSheet('#ev');},it:[[()=>tutQ('#ev [data-ev]'),'活動：全員參與，例如點外賣、電影之夜。','c'],[()=>tutQ('#ev [data-ev="sleepall"]'),'作息：全員就寢或起床。','c'],[()=>tutQ('#ev [data-ev^="wx:"]'),'天氣：立即更換目前的天氣。','c']]}},
   {h:'規則',prep:()=>tutSheet('rules','規則'),it:[[()=>tutCardOf('#set [data-hq="rel"]'),'關係：關係是否變化、是否允許多人戀愛。','c'],[null,'其他規則：吃醋、技能、需求下降速度、稱呼、年齡與通知，向下捲動查看。'],[()=>tutQ('#set [data-hq="rel"]'),'說明鍵：各項規則的影響收在此鍵內。','c']]},
   {h:'存讀檔',prep:()=>tutSheet('slots','存讀檔'),it:[[()=>tutQ('#set [data-sl="save:0"]'),'存入：將目前進度存進該格，共五格，可命名。','c'],[null,'自動備份：讀檔前，或覆蓋存檔前，自動保留一份於最後一格。']]},
-  {h:'問題回報',prep:()=>{tutMap();if(!tutShown('#rep'))repOpen();},it:[['#rep .cmdg','類別：選擇問題的種類。','c'],['#repTx','說明：發生的情況與操作步驟。','c'],['#rep [data-rep="shot"]','圖片：擷取目前畫面，或選擇圖片。','c'],[()=>{const e=tutQ('#rep [data-repi]');return e&&e.parentElement;},'附帶資料：版本、角色狀態、日誌與錯誤記錄，可個別取消。','c'],[null,'送出：以複製、下載或分享取得內容，再自行傳給作者；遊戲不會自動傳送。']]},
+  {h:'問題回報',prep:()=>{tutMap();if(!tutShown('#rep'))repOpen();},it:[['#rep .cmdg','類別：選擇問題的種類。','c'],['#repTx','說明：發生的情況與操作步驟。','c'],['#rep [data-rep="shot"]','圖片：擷取目前畫面，或選擇圖片。','c'],[()=>{const e=tutQ('#rep [data-repi]');return e&&e.parentElement;},'附帶資料：版本、角色狀態、日誌與錯誤記錄，可個別取消。','c'],[null,REP_API?'傳送：將以上內容傳給作者，不需登入。無法連線時，可改用複製或下載。':'送出：以複製、下載或分享取得內容，再自行傳給作者；遊戲不會自動傳送。']]},
   {h:'重看教學',prep:()=>{tutMap();tutMenu('#openSet');},tg:()=>tutMi('教學'),p:'教學到此結束，可於「設定 › 教學」依章節重看。各頁面的說明鍵另有詳細說明。'}]}];
 const TUT_BASIC=[0,1,2],TUT_GAME=[1,2];
 /* 選單是否由某鈕開著；選單項目依開頭文字找（地塊清單的項目後面接人數） */
@@ -53781,12 +53813,13 @@ async function shotGo(full){if(shotGo.on)return;shotGo.on=1;toast('正在產生�
 /* 不能下載時：顯示圖片，長按儲存 */
 function shotShow(b){const F=new FileReader();F.onload=()=>{let el=$('#chshot');if(el)el.remove();el=document.createElement('div');el.id='chshot';el.innerHTML='<img alt="截圖"><p>長按圖片儲存</p><button type="button" class="btn">返回</button>';el.querySelector('img').src=F.result;el.onclick=e=>{if(e.target===el||e.target.closest('button'))el.remove();};document.body.appendChild(el);};F.readAsDataURL(b);}
 /* ---------- 第637輪：問題回報 ----------
-   入口：首頁版本號下方、遊戲內「設定 › 問題回報」。填寫後由玩家自行複製、下載或分享，遊戲不會自動傳送。
+   入口：首頁版本號下方、遊戲內「設定 › 問題回報」。填寫後按「傳送」送到收件處，或自行複製、下載、分享；沒有按下按鈕就不會送出任何資料。
    可編輯的部分：
      REP_KIND 類別：[代號, 名稱]，直接增刪。
      REP_PART 附帶資料：{k 代號, n 名稱, f 產生文字（傳入開啟當下的紀錄 S）, on 是否適用}，增加一筆就會出現在畫面、預覽與回報內容。
      REP_LOGN 日誌則數選項（0＝當日全部）；REP_IMG 圖片張數上限。
-     REP_TO   收件處：[{n 名稱, u 網址}]，有內容時畫面下方出現前往按鈕（表單、討論區、mailto: 皆可）；空＝不顯示。
+     REP_API  收件處的網址，寫在 00a（tools/收件/問題回報收件.gs 部署後得到，結尾為 /exec）；空＝不顯示「傳送」。
+     REP_TO   其他管道：[{n 名稱, u 網址}]，有內容時畫面下方出現前往按鈕（表單、討論區、mailto: 皆可）；空＝不顯示。
    錯誤的來源在 00a。 */
 const REP_KIND=[['ui','畫面顯示'],['op','操作無反應'],['act','角色行為'],['txt','文字與台詞'],['save','存檔'],['slow','速度與當機'],['idea','建議'],['etc','其他']];
 const REP_LOGN=[[30,'30 則'],[100,'100 則'],[0,'當日全部']],REP_IMG=3;
@@ -53802,7 +53835,7 @@ const REP_PART=[
   {k:'err',n:'錯誤記錄',on:S=>S.err.length,f:S=>S.err.map(e=>'['+e.ty+(e.n>1?' ×'+e.n:'')+'] '+repDt(new Date(e.at))+(e.v?' '+e.v:'')+'\n'+e.m).join('\n')}];
 /* 填寫中的內容：關閉後再開仍保留，送出或清除才重來 */
 let REP=null;
-function repNew(){const D=new Date();return {id:'R'+todayStr().slice(2)+'-'+pad2(D.getHours())+pad2(D.getMinutes())+pad2(D.getSeconds()),k:'',tx:'',im:[],off:{},ln:30,pv:false,S:null};}
+function repNew(){const D=new Date();return {id:'R'+todayStr().slice(2)+'-'+pad2(D.getHours())+pad2(D.getMinutes())+pad2(D.getSeconds())+'-'+uid().slice(-4).replace(/[^0-9A-Za-z]/g,'0'),k:'',tx:'',im:[],off:{},ln:30,pv:false,S:null,go:''};}
 function repDt(D){return D.getFullYear()+'.'+pad2(D.getMonth()+1)+'.'+pad2(D.getDate())+' '+pad2(D.getHours())+':'+pad2(D.getMinutes());}
 function repLog(e,nm){if(e.kind==='day')return e.text;const w=(e.ids||[]).concat(e.pets||[]).map(i=>nm[i]||'?').join('、');
   return repTm(e.t)+(e.kind==='cmd'?'［指令］':'')+(w?'〔'+w+'〕':'')+e.text+(e.ctx?'（'+e.ctx+'）':'')+(e.sfx?' 音效'+sfxFmt(e.sfx):'')+(e.say||[]).map(x=>'／「'+x+'」').join('')+(e.rx||[]).map(x=>'／'+x).join('');}
@@ -53818,14 +53851,21 @@ function repSnap(){const hh=cfg||store.houses.find(h=>h.id===store.active)||null
   return {sys,st,nm,log:((hh&&hh.logs)||[]).slice(-1500),err:REP_ERR.slice()};}
 const repParts=()=>REP_PART.filter(p=>!p.on||p.on(REP.S)),repOn=p=>!REP.off[p.k];
 function repText(){const k=REP_KIND.find(x=>x[0]===REP.k);
-  return ['【問題回報】'+REP.id,'類別：'+(k?k[1]:'-'),'說明：'+(REP.tx.trim()||'-')].concat(REP.im.length?['圖片：'+REP.im.length+' 張（收錄於回報檔）']:[]).join('\n')+repParts().filter(repOn).map(p=>'\n\n■ '+p.n+'\n'+p.f(REP.S)).join('')+'\n';}
+  return ['【問題回報】'+REP.id,'類別：'+(k?k[1]:'-'),'說明：'+(REP.tx.trim()||'-')].concat(REP.im.length?['圖片：'+REP.im.length+' 張']:[]).join('\n')+repParts().filter(repOn).map(p=>'\n\n■ '+p.n+'\n'+p.f(REP.S)).join('')+'\n';}
 /* 回報檔：單一網頁檔，文字與圖片都在內，直接開啟即可閱讀 */
 function repFile(){return '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>問題回報 '+REP.id+'</title><style>body{margin:0 auto;max-width:760px;padding:16px;font:14px/1.7 sans-serif;color:#2B2B2B}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}img{display:block;max-width:100%;margin:12px 0;border:1px solid #ccc}</style></head><body><pre>'+esc(repText())+'</pre>'+REP.im.map(u=>'<img alt="" src="'+esc(u)+'">').join('')+'</body></html>';}
+/* 傳送：以純文字型別送出 JSON（不會觸發跨網域預檢）；編號相同者收件處只收一次，失敗後可直接重送 */
+const REP_ERRN={size:'內容過大，請減少圖片或日誌',image:'圖片格式不支援，請移除後重送',full:'今日收件已滿，請改用複製或下載',busy:'收件處忙碌，請稍後重送'};
+function repJpg(u){return new Promise(ok=>{const im=new Image();im.onload=()=>{let k=Math.min(1,1280/Math.max(im.width,im.height)),q=.85,r='';for(let i=0;i<5;i++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);r=c.toDataURL('image/jpeg',q);if(r.length<14e5)break;k*=.8;q=.75;}ok(r);};im.onerror=()=>ok('');im.src=u;});}
+async function repSend(){const R=REP;if(R.go==='ing'||R.go==='ok')return;R.go='ing';repRe();let r='net';const AC=new AbortController(),tm=setTimeout(()=>AC.abort(),60000);
+  try{const k=REP_KIND.find(x=>x[0]===R.k),body=JSON.stringify({app:'littleboxz',id:R.id,kind:k?k[1]:'',text:R.tx.trim(),full:repText(),ver:APP_VER+'・'+(DV_ED?'私人版':'分享版'),imgs:(await Promise.all(R.im.map(repJpg))).filter(Boolean)});
+    const q=await fetch(REP_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,credentials:'omit',referrerPolicy:'no-referrer',signal:AC.signal});r=q.ok?((await q.json())||{}).r||'net':'net';}catch(e){r='net';}finally{clearTimeout(tm);}
+  R.go=r==='ok'?'ok':'';if(REP===R)repRe();toast(r==='ok'?'已傳送':REP_ERRN[r]||'無法傳送，請重試，或改用複製、下載');}
 const repName=()=>'問題回報-'+REP.id+'.html';
 const repShOk=()=>{try{return !window.claude&&!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:[new File(['a'],'a.html',{type:'text/html'})]});}catch(e){return false;}};
-HQ_TXT.rep=['問題回報','回報內容不會自動傳送。填寫後以下列方式取得，再自行傳給作者。<br><br><b>複製文字</b><br>複製說明與附帶資料，不含圖片。<br><br><b>下載回報檔</b><br>說明、附帶資料與圖片合為一個檔案。<br><br><b>擷取畫面</b><br>擷取此視窗後方的畫面，至多 '+REP_IMG+' 張圖片。'];
+HQ_TXT.rep=['問題回報',(REP_API?'<b>傳送</b><br>將說明、圖片與勾選的附帶資料傳給作者，不需登入。按下前不會送出任何資料；無法連線時，請改用以下方式取得內容，再自行傳給作者。':'回報內容不會自動傳送。填寫後以下列方式取得，再自行傳給作者。')+'<br><br><b>複製文字</b><br>複製說明與附帶資料，不含圖片。<br><br><b>下載回報檔</b><br>說明、附帶資料與圖片合為一個檔案。<br><br><b>擷取畫面</b><br>擷取此視窗後方的畫面，至多 '+REP_IMG+' 張圖片。'];
 HQ_TXT.repinc=['附帶資料','協助查明原因的資料，點選可取消。內容為開啟此頁當下的紀錄，可於「預覽」查看全文。<br><br><b>系統資訊</b><br>版本、遊戲時間、小盒子名稱與風格、螢幕尺寸、瀏覽器。<br><br><b>角色狀態</b><br>此小盒子每位角色的名稱、正在做的事、需求、狀態與性格。<br><br><b>生活日誌</b><br>最近的紀錄，含角色名稱與下達的指令。<br><br><b>錯誤記錄</b><br>程式執行時發生的錯誤。<br><br>不包含頭像、存檔與其他小盒子的內容。'];
-function repOpen(){if(!store)return;if(!REP)REP=repNew();REP.S=repSnap();repDraw();openSheet('#rep');$('#rep').scrollTop=0;}
+function repOpen(){if(!store)return;if(!REP||REP.go==='ok')REP=repNew();REP.S=repSnap();repDraw();openSheet('#rep');$('#rep').scrollTop=0;}
 function repChips(L,at,on){return '<div class="cmdg">'+L.map(([k,n])=>'<button type="button" class="chip'+(on(k)?' on':'')+'" aria-pressed="'+!!on(k)+'" '+at+'="'+k+'">'+esc(n)+'</button>').join('')+'</div>';}
 function repDraw(){const P=repParts(),lg=P.find(p=>p.k==='log');
   $('#repIn').innerHTML='<div class="shead"><b>問題回報'+hqBtn('rep')+'</b><button type="button" class="btn" data-rep="x">返回</button></div>'+
@@ -53836,7 +53876,7 @@ function repDraw(){const P=repParts(),lg=P.find(p=>p.k==='log');
     '<div class="card"><div class="tl">附帶資料'+hqBtn('repinc')+'</div>'+repChips(P.map(p=>[p.k,p.n]),'data-repi',k=>!REP.off[k])+
       (lg&&repOn(lg)?'<div class="repln"><span>日誌範圍</span>'+repChips(REP_LOGN,'data-repl',k=>REP.ln===k)+'</div>':'')+
       '<button type="button" class="btn sm" data-rep="pv" aria-expanded="'+REP.pv+'">'+(REP.pv?'收合預覽':'預覽')+'</button>'+(REP.pv?'<pre class="reppv">'+esc(repText())+'</pre>':'')+'</div>'+
-    '<div class="repft"><button type="button" class="btn ai" data-rep="cp">複製文字</button><button type="button" class="btn" data-rep="dl">下載回報檔</button>'+(repShOk()?'<button type="button" class="btn" data-rep="sh">分享</button>':'')+
+    '<div class="repft">'+(REP_API?'<button type="button" class="btn ai repgo" data-rep="go"'+(REP.go?' disabled':'')+'>'+(REP.go==='ing'?'傳送中':REP.go==='ok'?'已傳送':'傳送')+'</button>':'')+'<button type="button" class="btn'+(REP_API?'':' ai')+'" data-rep="cp">複製文字</button><button type="button" class="btn" data-rep="dl">下載回報檔</button>'+(repShOk()?'<button type="button" class="btn" data-rep="sh">分享</button>':'')+
       REP_TO.map((t,i)=>'<button type="button" class="btn" data-repto="'+i+'">'+esc(t.n)+'</button>').join('')+'<button type="button" class="btn" data-rep="clr">清除</button></div>';}
 function repRe(){const y=$('#rep').scrollTop;repDraw();$('#rep').scrollTop=y;}
 function repAdd(u){if(u&&REP&&REP.im.length<REP_IMG)REP.im.push(u);repRe();}
@@ -53857,6 +53897,7 @@ $('#rep').addEventListener('click',e=>{const q=(a)=>{const b=e.target.closest('[
   if(a==='shot'){repShot();return;}
   if(a==='clr'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次清除';setTimeout(()=>{b.dataset.arm='';b.textContent='清除';},3000);return;}const S=REP.S;REP=repNew();REP.S=S;repDraw();$('#rep').scrollTop=0;return;}
   if(!REP.tx.trim()){toast('請填寫說明');$('#repTx').focus();return;}
+  if(a==='go'){repSend();return;}
   if(a==='cp')copyText(repText(),REP.im.length?'已複製，圖片請以回報檔傳送':'');
   else if(a==='dl')dlFile(repName(),repFile(),'text/html');
   else if(a==='sh')navigator.share({title:'問題回報 '+REP.id,files:[new File([repFile()],repName(),{type:'text/html'})]}).catch(x=>{if(!x||x.name!=='AbortError')toast('無法分享，請改用下載');});});
