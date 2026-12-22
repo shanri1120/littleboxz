@@ -3092,6 +3092,7 @@ html.kg #itp.bwgl{background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(
 /* 補 */
 #dvov .cm .uiemp svg{width:100%;height:100%;stroke:none;stroke-width:1}/* 第598輪：不套用線條圖示的黑色描邊，捕夢網羽毛才不會出現黑線 */
 #dvov .cm p,#dvov .cm .bb{text-wrap:pretty}
+#dvov .cm .cmg,#dvov .cm .crw,#dvov .cm .ctk{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}/* 長按操作時不選取文字 */
 #dvov .cv{-webkit-mask-image:linear-gradient(transparent,#000 18px);mask-image:linear-gradient(transparent,#000 18px)}
 #dvov .v3 .cv{-webkit-mask-image:none;mask-image:none}
 #dvov .v2 .cmg.f{margin-top:4px}#dvov .v2 .cdt{padding:2px 0 0}#dvov .v2 .cv{gap:3px}
@@ -39874,8 +39875,9 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.232.5',APP_DATE='2026.12.22';
+const APP_VER='v0.232.6',APP_DATE='2026.12.22';
 const CHANGELOG=[
+  ['v0.232.6','2026.12.22','手機：修正刪除訊息、清除對話紀錄、刪除群組，以及記事、提醒、鬧鐘、套裝的刪除在部分環境無作用；確認改用遊戲內視窗。新增長按對話列刪除對話、長按簡訊刪除簡訊。'],
   ['v0.232.5','2026.12.22','裝備頁：修正選擇物品後按「放入」無作用，隨身、信物、衣物・道具、裝備皆可正常放入。'],
   ['v0.232.4','2026.12.22','手機：未選取期間收到的通訊與簡訊，於選取該角色時補上橫幅提醒；修正通訊空白頁捕夢網圖示的黑色描邊。'],
   ['v0.232.3','2026.12.22','介面編輯器操作改善：拖動與調整改為即時預覽，減少延遲；選取框新增寬、高控制點並顯示尺寸；數值改為滑桿，可長按連續調整；文字、底色、框線可各自設定不透明度，不影響其他內容；編輯視窗改為分頁並貼齊工具列；新增對齊與陰影設定；修正點選後誤觸視窗按鈕、按鈕移出上方列後看不到。'],
@@ -48644,7 +48646,7 @@ function cyFn(d,k){const f=d.cy.fn;return !Array.isArray(f)||!f.length||f.includ
 function cyIcHTML(c,cls){const d=c&&cyOf(c);return d?gIc(d,cls||'ice'):(window.PH?PH.IC.phone:'');}
 /* ---------- 畫面 #dvov ---------- */
 let DV=null; // {id 角色, app 'home'|'shop'|'cv'|'pg'|'form'|'wp'}
-function dvEl(){let el=$('#dvov');if(el)return el;el=document.createElement('div');el.id='dvov';el.style.display='none';document.body.appendChild(el);el.addEventListener('click',dvClick);el.addEventListener('pointerdown',dvDragDown);el.addEventListener('contextmenu',e=>{if(e.target.closest('.ps .ap,.cm .cmg'))e.preventDefault();});return el;}
+function dvEl(){let el=$('#dvov');if(el)return el;el=document.createElement('div');el.id='dvov';el.style.display='none';document.body.appendChild(el);el.addEventListener('click',dvClick);el.addEventListener('pointerdown',dvDragDown);el.addEventListener('contextmenu',e=>{if(e.target.closest('.ps .ap,.cm .cmg,.cm .crw,.cm .ctk'))e.preventDefault();});return el;}
 function dvOpen(id){const c=charById(id);if(!c)return;if(selId!==id)selectChar(id);const d=cyOf(c);if(!d){toast('未裝隨身道具');return;}
   DV={id,app:'home'};save();dvDraw();dvInFx();}
 function dvClose(){const pv=DV&&DV.wpv;DV=null;if(pv)phPicGC();const el=$('#dvov');if(el)dvOutFx(el);if(IT.mode==='shop'&&kgCC!=='it')IT.mode='inv';}
@@ -48962,7 +48964,7 @@ function phWpTab(V){const B=window.BKP,grp=DV.wg||(V.pi?'img':V.bg?(Object.keys(
 function phWpPics(V){const S=new Set();if(V.pi)S.add(V.pi);phSets().forEach(s=>s.pi&&S.add(s.pi));(store.lib||[]).forEach(c=>{const p=c.cyp&&c.cyp.ph&&c.cyp.ph.pi;if(p)S.add(p);});return [...S].filter(phPic);}
 function phSetClick(t,c,d){let x;const L=cyLook(c,d),rd=()=>{DV.keep=1;dvDraw();};
   if(x=t.closest('[data-dvstb]')){DV.stb=x.dataset.dvstb;dvDraw();return true;}
-  if(x=t.closest('[data-dvsx]')){const M=phSets(),i=M.findIndex(s=>s.id===x.dataset.dvsx);if(i>=0&&confirm('移除套裝「'+M[i].n+'」？')){M.splice(i,1);phPicGC(DV.wpv);save();rd();}return true;}
+  if(x=t.closest('[data-dvsx]')){const M=phSets(),i=M.findIndex(s=>s.id===x.dataset.dvsx);if(i>=0)dvAsk('移除套裝','「'+esc(M[i].n)+'」移除後無法復原。',()=>{M.splice(i,1);phPicGC(DV.wpv);save();},'移除');return true;}
   if(x=t.closest('[data-dvst]')){const k=x.dataset.dvst,s=PH_SETS.find(y=>y.k===k)||phSets().find(y=>y.id===k);if(!s)return true;const V=phDraft(L);PH_F.forEach(f=>V[f]=s[f]==null?'':s[f]);V.pos=s.pos?JSON.parse(JSON.stringify(s.pos)):null;V.pc=s.pc||0;rd();return true;}
   if(x=t.closest('[data-dvv]')){const [k,v]=x.dataset.dvv.split(':'),V=phDraft(L);if(k==='dn'&&V.pos&&+v!==V.dn){V.pos=null;V.pc=0;}V[k]=['gc','dn','wr'].includes(k)?+v:v;if(V.pos&&!V.pc)V.pc=L.gc;rd();return true;}
   if(x=t.closest('[data-dvpi]')){const V=phDraft(L);V.pi=x.dataset.dvpi;V.bg='';rd();return true;}
@@ -49177,7 +49179,7 @@ function dvFnClick(e,c,d){const t=e.target;let x;const a=DV.app,rd=()=>{DV.keep=
   if(k==='new'){DV.ed={id:'new'};dvDraw();return true;}
   if(a==='note'){const L=cynOf(c),E=DV.ed;
     if(k==='save'){const v=dvVal('x').trim();if(!v){toast('內容為空');return true;}if(E.id==='new')L.unshift({id:'n'+uid(),t:sim.t,x:v});else{const n=L.find(y=>y.id===E.id);if(n)n.x=v;}save();DV.ed=null;dvDraw();return true;}
-    if(k==='del'){const i=L.findIndex(y=>y.id===E.id);if(i>=0&&confirm('刪除這則記事？')){L.splice(i,1);save();DV.ed=null;dvDraw();}return true;}}
+    if(k==='del'){const i=L.findIndex(y=>y.id===E.id);if(i>=0)dvAsk('刪除記事','刪除後無法復原。',()=>{L.splice(i,1);save();DV.ed=null;});return true;}}
   if(a==='remind'||a==='alarm'||a==='hour'){const L=rmdOf(c),E=DV.ed,kk=a==='remind'?'once':'day';
     if(k==='save'){const old=E.id==='new'?null:L.find(y=>y.id===E.id),clk=E.clk||(old?old.clk:'g'),r=old||{id:'r'+uid(),k:kk};r.clk=clk;r.x=dvVal('x').trim();
       const hm=(v=>{const m=/^(\d{1,2}):(\d{2})/.exec(v||'');return m?(+m[1])*60+(+m[2]):null;})(dvVal('hm'));
@@ -49185,7 +49187,7 @@ function dvFnClick(e,c,d){const t=e.target;let x;const a=DV.app,rd=()=>{DV.keep=
       else if(clk==='r'){const v=Date.parse(dvVal('dt'));if(!v){toast('請設定日期時間');return true;}r.at=v;delete r.hm;}
       else{const dy=Math.max(1,parseInt(dvVal('dy'),10)||1);if(hm==null){toast('請設定時間');return true;}r.at=(dy-1)*1440+hm;delete r.hm;}
       r.on=1;r.last=null;if(kk==='once'&&!rmdFuture(r)){toast('時間已過，請修改時間');return true;}if(!old)L.push(r);rmdSort(L);save();DV.ed=null;dvDraw();return true;}
-    if(k==='del'){const i=L.findIndex(y=>y.id===E.id);if(i>=0&&confirm('刪除這項設定？')){L.splice(i,1);save();DV.ed=null;dvDraw();}return true;}}
+    if(k==='del'){const i=L.findIndex(y=>y.id===E.id);if(i>=0)dvAsk('刪除設定','刪除後無法復原。',()=>{L.splice(i,1);save();DV.ed=null;});return true;}}
   if(a==='letter'){cfg.ltrd=cfg.ltrd||{};
     if(k==='lsave'){const x0=dvVal('x');if(!x0.trim()){delete cfg.ltrd[c.id];}else cfg.ltrd[c.id]={to:dvVal('to'),x:x0};save();toast(x0.trim()?'已存為草稿':'已清除草稿');rd();return true;}
     if(k==='ldel'){delete cfg.ltrd[c.id];save();rd();return true;}
@@ -49324,7 +49326,7 @@ function chMe(c,S){const R=S.dr,M=cfg.chm?chM().filter(m=>m.w===c.id&&m.x):[],l=
     '<button type="button" class="'+(R.on?'':'on')+'" data-ch="avgame"><span>'+chAv(c,44,'')+'</span>遊戲頭像</button></div>'+(R.src?'<label class="cup">'+window.PH.IC.img+'更換圖片<input type="file" accept="image/*" data-chf="av" hidden></label>':'')+
     '<div class="ccp">預覽</div><div class="cpv v2"><div class="cmg ot f l" style="--c:'+esc(c.color)+'"><span class="ava">'+chAv(c,32,u)+'</span><div class="col"><div class="row"><div class="bb">'+esc(l?l.x:'訊息內容')+'</div><span class="mt"><time>'+hhmm(l?l.t:sim.t)+'</time></span></div></div></div></div></div></div>';}
 function chHTML1(c,S){const v=S.v;if(v==='conv')return chConv(c,S);if(v==='new')return chNew(c,S);if(v==='set'&&chBy(S.tid))return chSet(c,S);if(v==='edit'&&chBy(S.tid))return chEdit(c,S);if(v==='me')return chMe(c,S);
-  const a=v==='addr';return '<div class="cm">'+chHd(a?'通訊錄':'通訊',chRb(CHI.pen,'new','','新對話')+(a?'':'<button type="button" class="cme" data-ch="me" aria-label="通訊大頭貼">'+chAv(c,34)+'</button>'))+'<div class="cbd1">'+chSr(S)+'<div id="chres">'+(a?chAddrB(c,S):chListB(c,S))+'</div></div>'+chNav(a?'addr':'list',chUnread(c))+'</div>';}
+  const a=v==='addr';return '<div class="cm">'+chHd(a?'通訊錄':'通訊',hqBtn('cy_chat')+chRb(CHI.pen,'new','','新對話')+(a?'':'<button type="button" class="cme" data-ch="me" aria-label="通訊大頭貼">'+chAv(c,34)+'</button>'))+'<div class="cbd1">'+chSr(S)+'<div id="chres">'+(a?chAddrB(c,S):chListB(c,S))+'</div></div>'+chNav(a?'addr':'list',chUnread(c))+'</div>';}
 function chHTML(c){const S=DV.ch||(DV.ch={v:'list'});return '<div class="phap ap2 dvap">'+dvWash()+chHTML1(c,S)+'</div>';}
 function chAfter(el){const m=el.querySelector('.cv .cmn');if(m){const b=el.querySelector('.cv'),r=m.getBoundingClientRect(),q=b.getBoundingClientRect();if(r.bottom>q.bottom-4)b.scrollTop+=(r.bottom-q.bottom+10);}}
 /* ---- 日期時間換算（遊戲日期 ↔ 分鐘） ---- */
@@ -49336,7 +49338,7 @@ function chClick(e,c){const t=e.target,S=DV.ch||(DV.ch={v:'list'});let x;const r
   if(S.v==='conv'&&S.hold){const m=chM().find(y=>y.id===S.hold);x=t.closest('[data-chk]');if(!x||!m){S.hold=null;S.sh=0;rd();return true;}const k=x.dataset.chk;
     if(k==='shot'){S.sh=1;rd();return true;}if(k==='back'){S.sh=0;rd();return true;}
     if(k==='edit'){S.hold=null;S.v='edit';S.pan=0;S.dr={id:m.id,x:m.x||'',w:m.w,d:chDs(m.t),tm:hhmm(m.t),pi:m.pi||'',st:m.st||''};dvDraw();return true;}
-    if(k==='del'){if(confirm('刪除這則訊息？')){cfg.chm=chM().filter(y=>y.id!==m.id);phPicGC();save();}S.hold=null;rd();return true;}
+    if(k==='del'){S.hold=null;rd();dvAsk('刪除訊息','參與這段對話的手機一併刪除，無法復原。',()=>{cfg.chm=chM().filter(y=>y.id!==m.id);phPicGC();save();});return true;}
     if(k==='sp'||k==='sg'){S.hold=null;S.sh=0;S.pop=0;rd();shotGo(k==='sg');return true;}return true;}
   if(x=t.closest('[data-chh]')){chOpen(x.dataset.chh);return true;}
   if(x=t.closest('[data-cho]')){chOpen(chOne(c.id,x.dataset.cho).id);return true;}
@@ -49360,8 +49362,8 @@ function chClick(e,c){const t=e.target,S=DV.ch||(DV.ch={v:'list'});let x;const r
   if(k==='nt'){S.dr.nt=S.dr.nt?0:1;rd();return true;}
   if(k==='nopi'){S.dr.pi='';rd();return true;}if(k==='nost'){S.dr.st='';rd();return true;}
   if(k==='avimg'){S.dr.on=1;rd();return true;}if(k==='avgame'){S.dr.on=0;rd();return true;}
-  if(k==='clr'){if(confirm('清除這段對話的全部訊息？所有成員的手機都會清除。')){cfg.chm=chM().filter(m=>m.h!==h.id);phPicGC();save();go('conv');}return true;}
-  if(k==='delg'){if(confirm('刪除群組「'+chNm(h,c.id)+'」與全部訊息？')){cfg.chm=chM().filter(m=>m.h!==h.id);cfg.cht=chT().filter(y=>y!==h);phPicGC();save();S.tid=null;go('list');}return true;}
+  if(k==='clr'){dvAsk('清除對話紀錄','全部訊息清除，參與這段對話的手機一併清除，無法復原。',()=>{chClr(h);S.v='conv';S.dr=null;S.pan=0;},'清除');return true;}
+  if(k==='delg'){chDelAsk(c,h);return true;}
   if(k==='ok'){const R=S.dr;
     if(S.v==='me'){if(R.on&&R.src)c.cav=R.src;else delete c.cav;save();go(S.bk||'list');return true;}
     if(S.v==='new'){if(!R.m.length){toast('請選擇對象');return true;}let q;if(R.m.length===1)q=chOne(c.id,R.m[0]);else{q={id:'h'+uid()+uid(),m:[c.id].concat(R.m),g:(R.g||'').trim(),nt:1,t:sim.t};chT().push(q);}save();chOpen(q.id);return true;}
@@ -49371,11 +49373,16 @@ function chClick(e,c){const t=e.target,S=DV.ch||(DV.ch={v:'list'});let x;const r
   return true;}
 function chFocus(){const i=$('#dvov .cib input[data-chv]');if(i){try{i.focus({preventScroll:true});i.setSelectionRange(i.value.length,i.value.length);}catch(e){}}}
 function chSubmit(c){const S=DV.ch,h=S&&chBy(S.tid),v=String(S.val||'').trim();if(!h||!v)return;S.val='';chSend(h,S.as||c.id,{x:v});dvDraw();if(!S.pan)chFocus();}
-/* 長按訊息（約 0.45 秒） */
-function chHoldDown(e){const b=e.target.closest&&e.target.closest('.cm .cv .bb,.cm .cv .cst,.cm .cv .cph');if(!b||!DV||DV.app!=='chat'||(e.pointerType==='mouse'&&e.button!==0))return false;
-  const id=b.closest('[data-chm]').dataset.chm,sx=e.clientX,sy=e.clientY;let on=0;const off=()=>{clearTimeout(tm);document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);},
-    mv=v=>{if(!on&&Math.hypot(v.clientX-sx,v.clientY-sy)>8)off();},up=()=>{off();if(on)dvNoClk=Date.now()+300;},
-    tm=setTimeout(()=>{if(!DV||!DV.ch||DV.ch.v!=='conv')return;on=1;dvNoClk=Date.now()+3000;DV.ch.hold=id;DV.ch.sh=0;DV.ch.pop=0;DV.keep=1;dvDraw();},450);
+/* ---- 刪除（第600輪）：一律用遊戲內的確認視窗。瀏覽器內建的 confirm 在部分環境（Artifact、內嵌瀏覽器）會被擋掉，等於按了沒反應，勿再使用 ---- */
+function dvAsk(t,x,fn,ok){bwAsk(t,x,[['x','取消'],['ok',ok||'刪除','bwdg']],k=>{if(k!=='ok'||!DV)return;fn();DV.keep=1;dvDraw();});}
+function chClr(h){cfg.chm=chM().filter(m=>m.h!==h.id);phPicGC();save();}
+function chDelAsk(c,h){const g=h.g!=null;dvAsk(g?'刪除群組':'刪除對話',(g?'「'+esc(chNm(h,c.id))+'」與全部訊息刪除':'與'+esc(chNm(h,c.id))+'的全部訊息刪除')+'，參與者的手機一併刪除，無法復原。',()=>{if(g)cfg.cht=chT().filter(y=>y!==h);chClr(h);const S=DV.ch;if(S&&S.tid===h.id){S.tid=null;S.v='list';S.dr=null;S.pan=0;}});}
+function smsDelAsk(id){dvAsk('刪除簡訊','無法復原。配送簡訊刪除後，訂單照常進行，有更新時重新通知。',()=>{cfg.sms=smsAll().filter(m=>m.id!==id);save();});}
+/* 長按（約 0.45 秒）：訊息＝編輯、截圖、刪除；對話列、簡訊＝刪除 */
+function chHoldDown(e){const b=e.target.closest&&e.target.closest('.cm .cv .bb,.cm .cv .cst,.cm .cv .cph,.cm #chres [data-chh],.cm [data-smid]');if(!b||!DV||(DV.app!=='chat'&&DV.app!=='sms')||(e.pointerType==='mouse'&&e.button!==0))return false;
+  const hh=b.dataset.chh,sm=b.dataset.smid,id=hh||sm||b.closest('[data-chm]').dataset.chm,sx=e.clientX,sy=e.clientY;let on=0;const off=()=>{clearTimeout(tm);document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);},
+    mv=v=>{if(!on&&Math.hypot(v.clientX-sx,v.clientY-sy)>8)off();},eat=v=>{v.stopPropagation();v.preventDefault();},up=()=>{off();if(on){dvNoClk=Date.now()+300;setTimeout(()=>document.removeEventListener('click',eat,true),300);}},
+    tm=setTimeout(()=>{if(!DV)return;if(hh||sm){on=1;dvNoClk=Date.now()+1500;document.addEventListener('click',eat,true);/* 放開手指的那一下不可關掉剛開的確認視窗 */if(sm)smsDelAsk(sm);else{const c=charById(DV.id),h=chBy(hh);if(c&&h)chDelAsk(c,h);}return;}if(!DV.ch||DV.ch.v!=='conv')return;on=1;dvNoClk=Date.now()+3000;DV.ch.hold=id;DV.ch.sh=0;DV.ch.pop=0;DV.keep=1;dvDraw();},450);
   document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);return true;}
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest||!DV||!DV.ch||!t.closest('#dvov .cm'))return;const S=DV.ch;
   if(t.hasAttribute('data-chv')){S.val=t.value;const b=$('#dvov .cib [data-ch="send"]');if(b)b.classList.toggle('off',!t.value.trim());}
@@ -49385,6 +49392,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.i
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.chf||!DV||!DV.ch)return;const f=t.files&&t.files[0],k=t.dataset.chf,S=DV.ch,id=DV.id;t.value='';if(!f)return;const c=charById(id);if(!c)return;
   if(k==='av'){loadSrc(f,src=>openCrop(src,null,true,u=>{if(!DV||DV.ch!==S||!S.dr)return;S.dr.src=u;S.dr.on=1;DV.keep=1;dvDraw();},{asp:1,out:[240,240],q:.88,t:'調整大頭貼',h:'拖曳移動位置，用下面的滑桿或兩指縮放。框裡看到的就是大頭貼。',top:1}),900);return;}
   loadSrc(f,src=>{if(!DV||DV.ch!==S)return;const p=phPicAdd(src);if(k==='edit'&&S.dr){S.dr.pi=p;DV.keep=1;dvDraw();return;}const h=chBy(S.tid);if(h){chSend(h,S.as||id,{pi:p});dvDraw();}},900);});
+HQ_TXT.cy_chat=['通訊','長按訊息：編輯、截圖、刪除。<br>長按對話列：刪除該段對話；群組則連同群組刪除。<br>清除對話紀錄位於對話右上角的設定。<br><br>同一段對話為參與者共用，刪除後所有參與者的手機皆不再顯示。'];
 HQ_TXT.cy_chnew=['新對話','對象限同一小盒子的角色。選一人為單人對話，選二人以上為群組；本機角色自動加入。同一段對話，參與者的手機都看得到。'];
 /* ---- 角色檔案：通訊大頭貼 ---- */
 function chCavRow(c){return '<div class="cef"><label>通訊大頭貼</label><span class="cavset">'+chAv(c,34)+'<label class="btn sm">'+(c.cav?'更換':'上傳')+'<input type="file" accept="image/*" data-cavf hidden></label>'+(c.cav?'<button type="button" class="btn sm" data-cavx>移除</button>':'')+'</span></div>';}
@@ -49406,14 +49414,14 @@ const odMd=D=>D?D.m+'/'+D.d:'-',OD_ST=['成立','出貨','送達','領取'];
 const odSteps=(o,tg)=>{const n=ordStep(o),D=odDays(o);return OD_ST.map((x,i)=>'<div class="'+(i<=n?'on':'')+(i===n?' nw':'')+'"><i></i><b>'+x+'</b><'+tg+'>'+odMd(D[i])+'</'+tg+'></div>').join('');};
 const odP=o=>'--p:'+[0,33.4,66.7,100][ordStep(o)]+'%';
 function smsCard(c,m){const un=DV.smu&&DV.smu.has(m.id)?' un':'';
-  if(m.k==='pay'){const D=ymd(m.t);return '<div class="ctk pay'+un+'"><div class="h"><span class="czi" style="--s:40px">'+window.PH.IC.ledger+'</span><div><b>'+esc(m.x)+'</b><small>'+D.m+'/'+D.d+' '+hhmm(m.t)+'</small></div><span class="am">+'+Number(m.a||0).toLocaleString('en-US')+'</span></div></div>';}
+  if(m.k==='pay'){const D=ymd(m.t);return '<div class="ctk pay'+un+'" data-smid="'+m.id+'"><div class="h"><span class="czi" style="--s:40px">'+window.PH.IC.ledger+'</span><div><b>'+esc(m.x)+'</b><small>'+D.m+'/'+D.d+' '+hhmm(m.t)+'</small></div><span class="am">+'+Number(m.a||0).toLocaleString('en-US')+'</span></div></div>';}
   const o=ordOf(c).find(x=>x.no===m.no);if(!o)return '';const s=shopBy(o.s)||{n:o.sn,z:o.z,c:o.c},cl=esc(s.c||'#7E9DB8');
-  return '<div class="ctk'+un+'" style="--c:'+cl+'"><div class="h"><span class="czz" style="--s:40px;--c:'+cl+'"><i>'+esc(String(s.z||(s.n||'店')[0]).slice(0,1))+'</i></span><div><b>'+esc(s.n||o.sn||'-')+'</b><small>訂單編號 '+esc(o.no)+'</small></div><em>'+ordStN(o)+'</em></div><div class="pf"></div><div class="cst3" style="'+odP(o)+'">'+odSteps(o,'time')+'</div></div>';}
+  return '<div class="ctk'+un+'" data-smid="'+m.id+'" style="--c:'+cl+'"><div class="h"><span class="czz" style="--s:40px;--c:'+cl+'"><i>'+esc(String(s.z||(s.n||'店')[0]).slice(0,1))+'</i></span><div><b>'+esc(s.n||o.sn||'-')+'</b><small>訂單編號 '+esc(o.no)+'</small></div><em>'+ordStN(o)+'</em></div><div class="pf"></div><div class="cst3" style="'+odP(o)+'">'+odSteps(o,'time')+'</div></div>';}
 function smsHTML(c){const L=smsAll().filter(m=>m.to===c.id),tb=DV.st||'all';if(!DV.smu)DV.smu=new Set();let ch=0;L.forEach(m=>{if(!m.rd){DV.smu.add(m.id);m.rd=1;ch=1;}});if(ch)save();
   const h=L.filter(m=>tb==='all'||(tb==='ord')===(m.k==='ord')).map(m=>smsCard(c,m)).join('');
   return '<div class="phap ap2 dvap">'+dvWash()+'<div class="cm">'+chHd('簡訊',hqBtn('cy_sms'))+'<div class="cbd1"><div class="sg">'+[['all','全部'],['ord','配送'],['pay','帳務']].map(([k,n])=>'<span class="'+(k===tb?'on':'')+'" role="button" data-smt="'+k+'">'+n+'</span>').join('')+'</div>'+(h||uiEmpty('無簡訊',''))+'</div></div></div>';}
 function smsClick(e){const x=e.target.closest('[data-smt]');if(x){DV.st=x.dataset.smt;dvDraw();return true;}return false;}
-HQ_TXT.cy_sms=['簡訊','系統通知，無法回覆。同一張訂單的成立、出貨、送達、領取更新於同一張票，有更新時移至最上方；帳務各為一則。<br>選取中的角色收到出貨、送達、入帳簡訊時，畫面上方出現橫幅。'];
+HQ_TXT.cy_sms=['簡訊','系統通知，無法回覆。同一張訂單的成立、出貨、送達、領取更新於同一張票，有更新時移至最上方；帳務各為一則。<br>長按簡訊可刪除。<br>選取中的角色收到出貨、送達、入帳簡訊時，畫面上方出現橫幅。'];
 HQ_TXT.nt[1]+='<br><br>通訊、簡訊以手機橫幅顯示，約 3 秒後消失，點橫幅開啟該對話或簡訊；只提醒選取中的角色；未選取期間收到的，於選取該角色時補上提醒一次。';
 /* ---------- 手機橫幅 ---------- */
 const PHB={q:[],el:null};
