@@ -4164,7 +4164,7 @@ function fxRules(k){const D=FURN[k]||{},V=fvRaw(),cu=isCustomK(k),A=cu?(V.add||{
   document.getElementById('fxcats').innerHTML=[...new Set(Object.values(FURN).map(x=>x.cat))].map(c=>'<option value="'+esc(c)+'">').join('');
   return h+'</details>';}
 function fxObj(k){const V=furnv();if(isCustomK(k)){V.add=V.add||{};return V.add[k]||null;}V.ed=V.ed||{};return V.ed[k]=V.ed[k]||{};}
-function fxUses(k){let n=0;(store.layouts||[]).forEach(u=>(u.furn||[]).forEach(F=>{if(F.k===k||F.v===k)n++;}));return n;}
+function fxUses(k){let n=0;allLays().forEach(u=>(u.furn||[]).forEach(F=>{if(F.k===k||F.v===k)n++;}));return n;}
 function fxChange(t){const m=t.dataset&&t.dataset.fx;if(!m)return false;const [k,f,sub]=m.split(':'),o=fxObj(k);if(!o||!FURN[k])return true;const D=FURN[k],num=x=>{const v=parseFloat(String(x).replace(/[^\d.]/g,''));return isFinite(v)?v:0;};
   if(f==='style'){const all=Object.keys(STYLE_N);let a=stArr(k).length?stArr(k).slice():all.slice();if(t.checked){if(!a.includes(sub))a.push(sub);}else a=a.filter(x=>x!==sub);
     if(!a.length){toast('至少要勾一個背景');t.checked=true;return true;}o.style=a.length===all.length?[]:all.filter(x=>a.includes(x));}
@@ -32785,6 +32785,28 @@ function wallHang(F,st){try{const vk=viewKind(F,st),bk=(FURN[vk]&&FURN[vk].base)
    每個自訂內景記下範本 base、名稱與家具實例；房間、牆、門窗沿用範本（自己畫房間在階段 4）。
    box：只屬於某個小盒子的擺設（從小盒子裡佈置時產生），不會出現在別的小盒子的選單。 */
 const TPL_IDS=Object.keys(LAYOUTS);
+/* 第606輪（她 12-22 16:31）：私人版可直接編輯內建範本。改動存在 store.tplEd[範本id]（格式同 store.layouts 的一筆，id 不變），regLayouts 蓋到 LAYOUTS 上；
+   TPL0＝程式內建的原樣，「還原」＝刪掉 store.tplEd 那筆。自訂內景一律以 TPL0 為底，不會跟著範本的改動變。
+   備份檔帶 tplEd（dbBackup），分享版開機讀進 TPL_ED，玩家看到的就是改過的範本（玩家不能改）。
+   之後寫「改存檔裡家具」的遷移，要跑 allLays()，不要只跑 store.layouts。 */
+const TPL0=Object.assign({},LAYOUTS),LAY_XK=['ext','extc','exto','xw','xwc','xwc2'];
+let TPL_ED={};
+function tplEdAll(){return (tplPub()?TPL_ED:store&&store.tplEd)||{};}
+function tplEdOf(id){return TPL_IDS.includes(id)&&tplEdAll()[id]||null;}
+function tplCanEd(id){return !tplPub()&&TPL_IDS.includes(id);}
+function allLays(){return (store.layouts||[]).concat(tplPub()?[]:Object.values(store.tplEd||{}));}
+// 開始編輯範本：建立改動的那一筆（已有就沿用）
+function tplEdit(id){if(!tplCanEd(id))return null;const o=tplEdOf(id);if(o)return o;
+  const u={id,base:id,aptW:1,name:TPL0[id].name,furn:JSON.parse(JSON.stringify(furnOf(id)))};(store.tplEd=store.tplEd||{})[id]=u;regLayouts();return u;}
+// 還原成內建（js 有給＝回到那個時候的改動內容）
+function tplBack(id,js){if(js)(store.tplEd=store.tplEd||{})[id]=JSON.parse(js);else if(store.tplEd){delete store.tplEd[id];if(!Object.keys(store.tplEd).length)delete store.tplEd;}regLayouts();}
+// 跟內建完全相同就不留紀錄；TPL_G0＝進房間模式時由範本轉出來、還沒動過的格局
+const TPL_G0={};
+function tplPrune(id){const u=!tplPub()&&tplEdOf(id);if(!u)return;const T=TPL0[id],fu=T._furn||(T._furn=T.items.map((it,i)=>toInst(it,i,id,T.style)));
+  if(u.geo&&TPL_G0[id]&&JSON.stringify(u.geo)===TPL_G0[id]){delete u.geo;regLayouts();}
+  if(!u.geo&&u.name===T.name&&(!u.style||u.style===T.style)&&!LAY_XK.some(k=>u[k]!==undefined)&&tplFJ(u.furn)===tplFJ(fu))tplBack(id);}
+// 家具比對用：畫面換風格時會自動換框（bb＝原框、cb＝換出來的框）；沒被動過的照原框比，不算改動
+function tplFJ(l){return JSON.stringify(l.map(F=>{const o=Object.assign({},F),b=F.bb,c=F.cb;if(b&&c&&['x','y','w','h'].every(k=>Math.abs(F[k]-c[k])<.05))['x','y','w','h'].forEach(k=>{o[k]=b[k];});delete o.bb;delete o.cb;return o;}));}
 /* 第418輪（她 12-20 06:49）：分享版範本。私人版內景勾「分享」（u.share）→ 跟資料庫備份檔一起下載（dbBackup().layouts）；
    分享版開機讀 GitHub db.json，放進 SHARED_LAYS，當範本登記（isTpl＝true，佈置前先複製；複本不跟著範本變）。不存進玩家存檔。 */
 let SHARED_LAYS=[];
@@ -32798,9 +32820,9 @@ function sharedLay(id){return SHARED_LAYS.find(u=>u.id===id)||null;}
 function shareLays(){return (store.layouts||[]).filter(u=>u.share&&!u.box).map(u=>{const o=JSON.parse(JSON.stringify(u));delete o.share;delete o.box;
   const tg=(store.layTags||{})[u.id];if(tg&&tg.length)o.tags=tg.slice();return o;});}
 function regLayouts(){
-  Object.keys(LAYOUTS).forEach(k=>{if(!TPL_IDS.includes(k))delete LAYOUTS[k];});
+  Object.keys(LAYOUTS).forEach(k=>{if(!TPL_IDS.includes(k))delete LAYOUTS[k];});TPL_IDS.forEach(k=>{LAYOUTS[k]=TPL0[k];});
   const mine=new Set((store.layouts||[]).map(u=>u.id));
-  (store.layouts||[]).concat(SHARED_LAYS.filter(u=>!mine.has(u.id))).forEach(u=>{const TB=LAYOUTS[u.base];if(!TB)return;const g=u.geo;
+  Object.entries(tplEdAll()).filter(([k,u])=>TPL_IDS.includes(k)&&u&&Array.isArray(u.furn)).map(x=>x[1]).concat(store.layouts||[],SHARED_LAYS.filter(u=>!mine.has(u.id))).forEach(u=>{const TB=TPL0[u.base];if(!TB)return;const g=u.geo;
     LAYOUTS[u.id]=g?{name:u.name,desc:u.desc||TB.desc,W:(g.nf>1?g.nf*g.W+(g.nf-1)*FGAP:g.W),FW:g.W,nf:g.nf>1?g.nf:1,bf:g.bf>0?g.bf:0,H:g.H,style:u.style||TB.style,rooms:g.rooms,doors:g.doors,windows:g.windows,parts:g.parts,auto:1,items:[],_furn:u.furn,custom:true,base:u.base,box:u.box||null,ext:u.ext,extc:u.extc,xw:u.xw,xwc:u.xwc,xwc2:u.xwc2,exto:u.exto,extd:TB.extd}
       :{name:u.name,desc:u.desc||TB.desc,W:TB.W,FW:TB.FW,nf:TB.nf,bf:TB.bf,H:TB.H,style:u.style||TB.style,rooms:TB.rooms,walls:TB.walls,rails:TB.rails,doors:TB.doors,windows:TB.windows,sp:TB.sp,auto:TB.auto,parts:TB.parts,items:[],_furn:u.furn,custom:true,base:u.base,box:u.box||null,ext:u.ext,extc:u.extc,xw:u.xw,xwc:u.xwc,xwc2:u.xwc2,exto:u.exto,extd:TB.extd};});
   SHARED_LAYS.forEach(u=>{const L=LAYOUTS[u.id];if(L&&!mine.has(u.id))L.shared=true;});
@@ -32890,11 +32912,13 @@ function geoFrom(id){
   return g;
 }
 function isTpl(id){return TPL_IDS.includes(id)||!!(LAYOUTS[id]&&LAYOUTS[id].shared);}
-function userLay(id){return (store.layouts||[]).find(u=>u.id===id);}
+function userLay(id){return (store.layouts||[]).find(u=>u.id===id)||(tplPub()?undefined:tplEdOf(id)||undefined);}
+// 複製內景時一併帶走的外觀與家具風格
+function layXCopy(o,u){if(o)LAY_XK.concat('style').forEach(k=>{if(o[k]!==undefined)u[k]=JSON.parse(JSON.stringify(o[k]));});return u;}
 function copyLayout(id,opt){
   const L=LAYOUTS[id],base=L.custom?L.base:id;opt=opt||{};
   const u={id:'L'+uid(),base,aptW:1,name:opt.name||(L.name+'（自訂）'),desc:L.desc,box:opt.box||null,furn:JSON.parse(JSON.stringify(furnOf(id))).map(F=>Object.assign(F,{id:'f'+uid()}))};
-  const og=(userLay(id)||sharedLay(id)||{}).geo;if(og)u.geo=JSON.parse(JSON.stringify(og));
+  const ou=userLay(id)||sharedLay(id)||tplEdOf(id)||{},og=ou.geo;layXCopy(ou,u);if(og)u.geo=JSON.parse(JSON.stringify(og));
   store.layouts=store.layouts||[];store.layouts.push(u);regLayouts();save();return u.id;
 }
 function layChoices(forBox){return Object.entries(LAYOUTS).filter(([id,l])=>l.rooms.length&&!tplOff(id)&&(!l.box||(forBox&&l.box===forBox)));}
@@ -41535,8 +41559,9 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.234.1',APP_DATE='2026.12.22';
+const APP_VER='v0.234.2',APP_DATE='2026.12.22';
 const CHANGELOG=[
+  ['v0.234.2','2026.12.22','內景範本可直接編輯：家具、房間與門窗、房屋外觀、家具風格與名稱的修改直接套用至範本，不再另建複本；修改過的範本標示「已修改」，可於內景視窗按「還原」恢復為內建內容。修正佈置頁「取消並退出」「還原本次編輯」未還原房屋外觀，以及複製內景、另存新檔未保留家具風格與房屋外觀。點選家具的可點範圍延伸至實際畫面高度，點電視螢幕、櫃身等處皆有反應。寫書：所有類型皆可設定開始與完成日期，封面頁一併顯示。通訊錄移除「本機」標示。'],
   ['v0.234.1','2026.12.22','內景顯示方式預設改為「完整顯示」（已手動切換過者沿用原設定）。範本外觀調整：歐風城堡改用新版歐風外觀，現代豪宅改用深灰磚，Loft 挑高宅改用新版現代外觀，合租大平層改用玻璃屋，現代別墅改用現代農舍。修正浮空靈石的佔地框。'],
   ['v0.234.0','2026.12.22','房屋外觀全面更新：「現代」「歐風」重新設計，新增「修真殿閣」（仙門、鬼境兩種配色），包含外牆、屋簷、台階、圍牆、院門與整棟外觀，樓上量體、圓塔、山牆、重簷與屋頂花園依房屋大小配置，可於「外觀組成」移除。其餘 18 款改為細線與硬邊影，並補上簷影與整棟落影；「北歐黑木屋」山牆缺口修正。範本「仙門宗門」「修士洞府」套用修真殿閣（分別為仙門、鬼境配色）與新庭院零件。新增庭院零件：山門靈碑、引路靈燈、浮空靈石、玉蕊靈樹（仙門、鬼境兩種款式）。古風內景預設以「完整顯示」呈現，切換後依所選方式顯示。佈置頁平面檢視改為細線，並加入受光與影子。'],
   ['v0.233.0','2026.12.22','家具與室內畫面全面更新：線條改為細而深，明暗改為平塗與硬邊影，光源統一自左上，影子落於地面、地毯、桌面與座面；木材、布料、金屬與牆面加入材質細紋；窗戶、門板加入落影。龜背芋與 14 款庭院樹木重新繪製。適用於所有風格的地圖、佈置頁立體檢視、內景預覽與圖鑑；自訂顏色、配色套裝、季節外觀與既有佈置不受影響。'],
@@ -42065,6 +42090,7 @@ $('#home').addEventListener('click',e=>{
 function hmBodyHTML(){return hmTab==='char'?hmCharHTML():hmTab==='pet'?hmPetHTML():hmTab==='lay'?hmLayHTML():hmTab==='lex'?hmLexHTML():hmBoxHTML();}
 HMI.pkg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8L12 4L20 8V16L12 20L4 16ZM4 8L12 12L20 8M12 12V20M8 6L16 10"/></svg>';
 HMI.copy='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="1.5"/><path d="M5 15V6C5 5.4 5.4 5 6 5H15"/></svg>';
+HMI.back0='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L5 11L9 15M5 11H14A5 5 0 0 1 14 21H11"/></svg>';
 HMI.pen='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L5.8 15.2L15.5 5.5L18.5 8.5L8.8 18.2ZM13.5 7.5L16.5 10.5"/></svg>';
 HMI.trash='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7H19M10 7V5H14V7M7 7L8 19H16L17 7"/></svg>';
 HMI.sofa='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11V8C5 7 6 6 7 6H17C18 6 19 7 19 8V11M3 12C3 11 4 10.5 5 11V15H19V11C20 10.5 21 11 21 12V17H3ZM5 17V19M19 17V19"/></svg>';
@@ -42076,10 +42102,10 @@ function layZi(id,l){const hb=layBoxOf(l),n=(hb?hb.name:l.name)||'？',ch=[...St
   return '<span class="lyzi" style="background:'+(hb?hCol(hb):LAY_SC[lst(l)]||'#E3E3E3')+'">'+esc(ch)+'</span>';}
 function layName(l){const hb=layBoxOf(l);return hb?hb.name:l.name;}
 function layCard(id,l){const used=store.houses.filter(h=>h.layout===id),k=layKind(id,l);
-  const sub=k==='box'?'底：'+((LAYOUTS[l.base]||{}).name||'自己畫的'):STYLE_N[lst(l)]+'・'+(used.length?used.length+' 個小盒子':'沒人用')+(k==='mine'&&(userLay(id)||{}).share?'・分享':'')+(k==='tpl'&&!lxRO()&&tplHid(id)?'・分享版不顯示':'');
+  const sub=k==='box'?'底：'+((LAYOUTS[l.base]||{}).name||'自己畫的'):STYLE_N[lst(l)]+'・'+(used.length?used.length+' 個小盒子':'沒人用')+(k==='mine'&&(userLay(id)||{}).share?'・分享':'')+(k==='tpl'&&!lxRO()&&tplEdOf(id)?'・已修改':'')+(k==='tpl'&&!lxRO()&&tplHid(id)?'・分享版不顯示':'');
   return '<button type="button" class="lycard" data-laycard="'+esc(id)+'">'+layZi(id,l)+'<span class="lyct"><b>'+esc(layName(l))+'</b><small>'+esc(sub)+'</small></span></button>';}
 /* 內景的風格與標籤（第一百二十三輪）：標籤存在 store.layTags[內景id]；風格看內景本身（範本固定、自己的可改）；預設按風格看，不把所有範本擠在一起 */
-HQ_TXT.lytph=['分享版顯示','內建範本預設在分享版顯示。取消後，此設定併入資料庫備份檔（設定庫 → 一鍵整理 → 下載備份檔）；備份檔上傳至 GitHub 後，分享版的內景清單、從範本複製、選內景不再列出此範本。<br><br>已使用此範本的小盒子不受影響。私人版照常列出，卡片標示「分享版不顯示」。'];
+HQ_TXT.lytph=['範本','擺家具、房間與門窗、家具風格與名稱的修改直接套用至此範本，使用此範本的小盒子一併變更；已複製的內景不受影響。「還原」恢復為內建內容。修改併入資料庫備份檔，上傳至 GitHub 後於分享版生效。<br><br><b>分享版顯示</b><br>內建範本預設在分享版顯示。取消後，此設定併入資料庫備份檔（設定庫 → 一鍵整理 → 下載備份檔）；備份檔上傳至 GitHub 後，分享版的內景清單、從範本複製、選內景不再列出此範本。<br><br>已使用此範本的小盒子不受影響。私人版照常列出，卡片標示「分享版不顯示」。'];
 HQ_TXT.lyshare=['分享版範本','勾選的內景會併入資料庫備份檔（設定庫 → 一鍵整理 → 下載備份檔）。備份檔上傳至 GitHub 後，分享版開啟時列為範本。<br><br>玩家複製出去的內景不會隨範本變更；直接使用範本的小盒子會顯示最新版本。取消勾選後，分享版不再列出此範本。<br><br>小盒子自己的擺設不能列入。'];
 function layTagsOf(id){const a=((store.layTags||{})[id]||[]).slice(),s=sharedLay(id);if(s&&s.tags)s.tags.forEach(t=>{if(!a.includes(t))a.push(t);});return a;}
 function layAutoTags(id,l){const n=flN(l),o=[];o.push(n>1?['','兩層','三層','四層'][n-1]||n+'層':'單層');if(l.rooms.some(r=>r.t==='pub'))o.push('有公共地');return o;}
@@ -42128,8 +42154,9 @@ function extColHTML(L,es){const o=L.extc||{};return '<div class="lylbl">外觀�
 $('#laysIn').addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.lyexc)return;const u=userLay(LS.id);if(!u)return;u.extc=Object.assign({},u.extc||{},{[t.dataset.lyexc]:t.value});regLayouts();save();renderLaySheet();});
 function renderLaySheet(){const id=LS.id,L=LAYOUTS[id];if(!L){closeSheets();return;}const k=layKind(id,L),n=flN(L),used=store.houses.filter(h=>h.layout===id);
   const inRooms=L.rooms.filter(r=>r.t!=='pub'),pubs=L.rooms.filter(r=>r.t==='pub'),hasPub=(pubs.length&&inRooms.length)||extOn(L);
-  const sub=(k==='tpl'?'範本':k==='box'?'小盒子自己的擺設':'我的內景')+'・'+STYLE_N[lst(L)]+(L.desc?'・'+L.desc:'');
-  const ro=k==='tpl'||(k==='box'&&used.length>0),fo=LS.fo=LS.fo||{};
+  const te=k==='tpl'&&tplCanEd(id),edt=te&&!!tplEdOf(id);
+  const sub=(k==='tpl'?'範本'+(edt?'（已修改）':''):k==='box'?'小盒子自己的擺設':'我的內景')+'・'+STYLE_N[lst(L)]+(L.desc?'・'+L.desc:'');
+  const ro=(k==='tpl'&&!te)||(k==='box'&&used.length>0),fo=LS.fo=LS.fo||{};
   // 排程A（12-20）：改名移到標題列；樓層由低到高；家具風格、標籤、房間收成按鈕（收合狀態只記在這次開啟）；房屋外觀只在佈置頁的外觀分頁
   let h='<div class="lyhd">'+layZi(id,L)+'<span class="lyct"><b>'+esc(layName(L))+'</b><small>'+esc(sub)+'</small></span><button type="button" class="hmed lyx" data-lys="ren"'+(ro?' disabled':'')+' aria-label="改名">'+hmIc('pen')+'</button><button type="button" class="hmed lyx" data-lys="x" aria-label="關閉">'+hmIc('x')+'</button></div>';
   h+='<div class="lyprev">'+layPrevSvg(id,LS.fl,LS.hide).replace('<svg','<svg style="width:100%;height:auto;display:block"')+'</div>';
@@ -42144,17 +42171,17 @@ function renderLaySheet(){const id=LS.id,L=LAYOUTS[id];if(!L){closeSheets();retu
   h+='<div class="lytop"><button type="button" class="lybig dark" data-lyb="furn">'+hmIc('sofa')+'擺家具</button><button type="button" class="lybig" data-lyb="room">'+hmIc('door')+'房間與門窗</button></div>';
   const fb=(key,lab,val,ex)=>'<div class="cef bfr"><label>'+esc(lab)+'</label><button type="button" class="btn sm ceb'+(fo[key]?' on':'')+'" data-lyfo="'+key+'">'+val+'</button>'+(ex||'')+'</div>';
   {const mine=layTagsOf(id),auto=layAutoTags(id,L),pool=[...new Set(layAllTags().concat(mine))],tv=auto.concat(mine);
-    const stB=k==='mine'?'<div class="lychips">'+[['modern'],['eu'],['古風','anc','kr'],['jp'],['sf']].map(g=>{const b=s=>'<button type="button" class="'+(lst(L)===s?'on':'')+'" data-lyst="'+s+'">'+STYLE_SHORT[s]+'</button>';return g.length>1?'<span class="lygbox"><span class="lygrp">'+g[0]+'</span>'+g.slice(1).map(b).join('')+'</span>':b(g[0]);}).join('')+'</div>':'';
+    const stB=k==='mine'||te?'<div class="lychips">'+[['modern'],['eu'],['古風','anc','kr'],['jp'],['sf']].map(g=>{const b=s=>'<button type="button" class="'+(lst(L)===s?'on':'')+'" data-lyst="'+s+'">'+STYLE_SHORT[s]+'</button>';return g.length>1?'<span class="lygbox"><span class="lygrp">'+g[0]+'</span>'+g.slice(1).map(b).join('')+'</span>':b(g[0]);}).join('')+'</div>':'';
     const tgB='<div class="lychips">'+auto.map(t=>'<span>'+esc(t)+'</span>').join('')+pool.map(t=>'<button type="button" class="'+(mine.includes(t)?'on':'')+'" data-lytg="'+esc(t)+'">'+esc(t)+'</button>').join('')+'<button type="button" data-lytg="+">＋ 新標籤</button></div>';
-    h+='<div class="lyfold'+(k==='mine'?'':' one')+'">'+(k==='mine'?fb('st','家具風格',esc(STYLE_N[lst(L)])):'')+fb('tg','標籤',tv.length?esc(tv.join('、')):'-')+'</div>';
-    if(k==='mine'&&fo.st)h+='<div class="bfpop lyfb">'+stB+'</div>';
+    h+='<div class="lyfold'+(k==='mine'||te?'':' one')+'">'+(k==='mine'||te?fb('st','家具風格',esc(STYLE_N[lst(L)])):'')+fb('tg','標籤',tv.length?esc(tv.join('、')):'-')+'</div>';
+    if((k==='mine'||te)&&fo.st)h+='<div class="bfpop lyfb">'+stB+'</div>';
     if(fo.tg)h+='<div class="bfpop lyfb">'+tgB+'</div>';}
   const nB=(()=>{try{return plan(id).spots.filter(p=>p.k==='sleep'&&p.room).length;}catch(e){return 0;}})();
   h+='<div class="lyfold one">'+fb('rm','房間',L.rooms.length+' 間','<small class="lyrst">床位 '+nB+'・樓層 '+n+'</small>')+'</div>';
   if(fo.rm)h+='<div class="bfpop lyfb"><div class="lychips">'+inRooms.map(r=>'<span>'+esc(r.n)+'</span>').join('')+pubs.map(r=>'<span class="pub">'+esc(r.n)+'</span>').join('')+'</div></div>';
   h+='<div class="lylbl">在用的小盒子</div>'+(used.length?'<div class="hmgrid">'+used.map(x=>'<span class="lyused"><i class="hmsq" style="background:'+hCol(x)+'"></i>'+esc(x.name)+'</span>').join('')+'</div>':'<div class="hint" style="margin:0">無</div>');
-  h+='<div class="lynote">'+(k==='tpl'?'範本不會被改到：按下佈置會先複製一份到「我的內景」。':k==='box'?'這是「'+esc(layName(L))+'」自己的擺設，改了只影響這個小盒子。':'改這個內景，使用它的小盒子會一起改變。')+'</div>';
-  h+='<div class="lysm"><button type="button" data-lys="copy">'+hmIc('copy')+'複製</button><button type="button" data-lys="del"'+(ro?' disabled':'')+(LS.del?' class="arm"':'')+'>'+hmIc('trash')+(LS.del?'再按一次':'刪除')+'</button></div>';
+  if(!te)h+='<div class="lynote">'+(k==='tpl'?'範本不會被改到：按下佈置會先複製一份到「我的內景」。':k==='box'?'這是「'+esc(layName(L))+'」自己的擺設，改了只影響這個小盒子。':'改這個內景，使用它的小盒子會一起改變。')+'</div>';
+  h+='<div class="lysm"><button type="button" data-lys="copy">'+hmIc('copy')+'複製</button>'+(te?'<button type="button" data-lys="back"'+(edt?'':' disabled')+(LS.back?' class="arm"':'')+'>'+hmIc('back0')+(LS.back?'再按一次':'還原')+'</button></div>':'<button type="button" data-lys="del"'+(ro?' disabled':'')+(LS.del?' class="arm"':'')+'>'+hmIc('trash')+(LS.del?'再按一次':'刪除')+'</button></div>');
   if(LS.del&&used.length)h+='<div class="hint" style="margin:6px 0 0;text-align:center">使用它的小盒子會改回範本「'+esc((LAYOUTS[userLay(id).base]||{}).name||'')+'」</div>';
   $('#laysIn').innerHTML=h;}
 $('#laysIn').addEventListener('click',e=>{const t=e.target,id=LS.id,L=LAYOUTS[id];if(!L)return;
@@ -42166,15 +42193,16 @@ $('#laysIn').addEventListener('click',e=>{const t=e.target,id=LS.id,L=LAYOUTS[id
   if(t.closest('[data-lyexr]')){const u=userLay(id);if(u){delete u.extc;regLayouts();save();renderLaySheet();}return;}
   if(t.closest('[data-lytph]')){const a=store.tplHide||(store.tplHide=[]),i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);if(!a.length)delete store.tplHide;save();renderLaySheet();renderHome();toast(i>=0?'分享版恢復顯示此範本':'分享版不顯示此範本');return;}
   if(t.closest('[data-lyshare]')){const u=userLay(id);if(u){if(u.share)delete u.share;else u.share=1;save();renderLaySheet();renderHome();toast(u.share?'已列為分享版範本':'已取消分享版範本');}return;}
-  const st=t.closest('[data-lyst]');if(st){const u=userLay(id);if(u&&STYLE_N[st.dataset.lyst]){u.style=st.dataset.lyst;regLayouts();save();renderLaySheet();renderHome();toast('家具風格：'+STYLE_N[u.style]);}return;}
-  const lb=t.closest('[data-lyb]');if(lb){closeSheets();openBuild(isTpl(id)?copyLayout(id):id,'lay',lb.dataset.lyb);return;}
+  const st=t.closest('[data-lyst]');if(st){const u=userLay(id)||tplEdit(id);if(u&&STYLE_N[st.dataset.lyst]){u.style=st.dataset.lyst;regLayouts();tplPrune(id);save();renderLaySheet();renderHome();toast('家具風格：'+STYLE_N[u.style]);}return;}
+  const lb=t.closest('[data-lyb]');if(lb){closeSheets();openBuild(isTpl(id)&&!tplCanEd(id)?copyLayout(id):id,'lay',lb.dataset.lyb);return;}
   const b=t.closest('[data-lys]');if(!b||b.disabled)return;const a=b.dataset.lys;
-  if(a!=='del')LS.del=false;
+  if(a!=='del')LS.del=false;if(a!=='back')LS.back=false;
+  if(a==='back'){if(!tplCanEd(id)||!tplEdOf(id))return;if(!LS.back){LS.back=true;renderLaySheet();return;}LS.back=false;tplBack(id);LS.fl=Math.min(LS.fl,flN(LAYOUTS[id]));save();renderLaySheet();renderHome();toast('已還原為內建範本');return;}
   if(a==='x'){closeSheets();return;}
   if(a==='io'){const m=ioNext(LS.hide==='full'?'full':LS.hide?'in':'out',extOn(LAYOUTS[LS.id]));LS.hide=m==='in'?true:m==='full'?'full':false;renderLaySheet();return;}
   if(a==='copy'){const nid=copyLayout(id,{name:L.name+'（複本）'});renderHome();openLaySheet(nid);toast('已複製一份到「我的內景」');return;}
-  if(a==='ren'){const u=userLay(id);if(!u)return;kgTxtPop({t:'內景名稱',v:u.name,max:30,save:v=>{v=String(v||'').replace(/\n/g,' ').trim();if(!v)return;u.name=v;regLayouts();save();renderLaySheet();renderHome();toast('已改名');}});return;}
-  if(a==='del'){const u=userLay(id);if(!u)return;if(!LS.del){LS.del=true;renderLaySheet();return;}
+  if(a==='ren'){if(!userLay(id)&&!tplCanEd(id))return;kgTxtPop({t:'內景名稱',v:L.name,max:30,save:v=>{v=String(v||'').replace(/\n/g,' ').trim();if(!v)return;const u=userLay(id)||tplEdit(id);if(!u)return;u.name=v;regLayouts();tplPrune(id);save();renderLaySheet();renderHome();toast('已改名');}});return;}
+  if(a==='del'){const u=userLay(id);if(!u||isTpl(id))return;if(!LS.del){LS.del=true;renderLaySheet();return;}
     store.houses.filter(h=>h.layout===id).forEach(h=>{h.layout=u.base;});store.layouts=store.layouts.filter(x=>x!==u);regLayouts();save();closeSheets();renderHome();toast('已刪除');return;}
 });
 function layNewBlank(sty){const anc=isAncSt(sty);
@@ -42489,17 +42517,18 @@ function bPush(){B.undo.push(bState());if(B.undo.length>40)B.undo.shift();B.rb=B
 function bUnpush(){const s=B.undo.pop();if(B.rb){B.redo=B.rb;B.rb=null;}return s;}
 function bSnap(){bPush();}
 function openBuild(id,from,mode){
+  const tpl0=tplCanEd(id)&&tplEdOf(id)?JSON.stringify(tplEdOf(id)):null;if(tplCanEd(id)&&from!=='game')tplEdit(id);
   furnOf(id);const sp0=(from==='game'&&view==='game')?speed:null;if(sp0!==null)setSpeed(0);
   B={id,v3:true,fl:1,sel:null,rsel:null,osel:null,drawArm:false,pop:null,mode:mode||'furn',zoom:B.zoom||1,undo:[],redo:[],from:from||'lay',drag:null,orig:null,pubHide:from==='game'&&!!(cfg&&cfg.pubHide),spd:sp0};
   if(B.mode!=='furn')ensureGeo();
   if(B.mode==='ext'){B.pubHide0=B.pubHide;B.extFull0=!!B.extFull;B.pubHide=false;B.extFull=true;B.pop='ext';}
   B.fl=flG(bL());
-  B.orig=bState();
+  B.orig=bState();B.origE=bExtSt();B.tpl0=tpl0;
   $('#bldTitle').innerHTML='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.2A4.3 4.3 0 0 0 9.8 9.6L4.4 15A1.9 1.9 0 0 0 7.1 17.7L12.5 12.3A4.3 4.3 0 0 0 17.9 7.6L15.4 10.1L13.2 9.4L12.5 7.2Z"/></svg></i> '+esc(bL().name);
   showView('bld');renderBuild();
 }
 function closeBuild(){
-  bDirty();save();
+  bDirty();if(tplCanEd(B.id))tplPrune(B.id);save();
   if(B.from==='game'){showView('game');VF=flG(lay());applyCfg();for(const id in live){live[id].until=sim.t;}render();setSpeed(B.spd!=null?B.spd:1);}
   else{layReturn(B.id);}
 }
@@ -42551,16 +42580,21 @@ function bNudge(F,dx,dy){const ox=F.x,oy=F.y,ok0=!checkPlace(F);F.x=ox+dx*5;F.y=
 /* ---------- 佈置：房間與門窗（階段 4） ---------- */
 function bU(){return userLay(B.id);}
 /* 第一百九十六輪：還在用範本（沒有自己的複製）時，要改外觀先自動複製一份，接著在複製上改；從遊戲進來的換成小盒子用這份 */
-function bOwn(){let u=bU();if(u||!isTpl(B.id))return u;const old=B.id,nm=LAYOUTS[old].name,nid=copyLayout(old,{name:nm+'（自訂）'});
+function bOwn(){let u=bU();if(u||!isTpl(B.id))return u;if(B.from!=='game'&&tplCanEd(B.id))return tplEdit(B.id);const old=B.id,nm=LAYOUTS[old].name,nid=copyLayout(old,{name:nm+'（自訂）'});
   if(B.from==='game'&&cfg&&cfg.layout===old)cfg.layout=nid;
   B.id=nid;furnOf(nid);if(B.mode!=='furn')ensureGeo();B.orig=bState();delete PLAN[old];
   {const t=$('#bldTitle');if(t)t.innerHTML=t.innerHTML.replace(/[^>]*$/,' '+esc(LAYOUTS[nid].name));}
   toast('範本不能直接改，已複製一份「'+LAYOUTS[nid].name+'」');return bU();}
 function bG(){const u=bU();return u&&u.geo||null;}
-function ensureGeo(){const u=bU();if(u&&!u.geo){u.geo=geoFrom(B.id);regLayouts();}return bG();}
+function ensureGeo(){const u=bU();if(u&&!u.geo){u.geo=geoFrom(B.id);if(tplCanEd(B.id))TPL_G0[B.id]=JSON.stringify(u.geo);regLayouts();}return bG();}
 // 第二百三十三輪：抽屜打開時的快照（家具、格局、風格＋房屋外觀），抽屜的「取消」還原用
-function bSnapAll(){const u=bU();return JSON.stringify({b:bState(),e:u?{ext:u.ext,extc:u.extc,exto:u.exto}:null});}
-function bSnapBack(js){const s=JSON.parse(js),u=bU();if(!u)return;bPush();bRestore(s.b);if(s.e)['ext','extc','exto'].forEach(k=>{if(s.e[k]===undefined)delete u[k];else u[k]=s.e[k];});regLayouts();delete PLAN[B.id];}
+function bSnapAll(){const u=bU();return JSON.stringify({b:bState(),e:bExtSt()});}
+function bExtSt(){const u=bU();if(!u)return null;const o={};LAY_XK.forEach(k=>{o[k]=u[k];});return JSON.parse(JSON.stringify(o));}
+function bExtBack(e){const u=bU();if(!u||!e)return;LAY_XK.forEach(k=>{if(e[k]===undefined)delete u[k];else u[k]=JSON.parse(JSON.stringify(e[k]));});regLayouts();delete PLAN[B.id];}
+// 回到進來之前：範本整筆換回（原本沒改過＝內建），其他內景還原家具、格局、風格、外觀
+function bChanged(){return bState()!==B.orig||JSON.stringify(bExtSt())!==JSON.stringify(B.origE);}
+function bOrigBack(){if(tplCanEd(B.id)){tplBack(B.id,B.tpl0);furnOf(B.id);delete PLAN[B.id];}else{bRestore(B.orig);bExtBack(B.origE);}}
+function bSnapBack(js){const s=JSON.parse(js),u=bU();if(!u)return;bPush();bRestore(s.b);bExtBack(s.e);regLayouts();delete PLAN[B.id];}
 function bState(){const u=bU();return JSON.stringify({f:bF(),g:u&&u.geo||null,s:u&&u.style||null});}
 function bRestore(js){const s=JSON.parse(js),u=bU();if(!u)return;u.furn=s.f;if(s.g)u.geo=s.g;else delete u.geo;if('s' in s){if(s.s)u.style=s.s;else delete u.style;}regLayouts();delete PLAN[B.id];}
 function bRoom(){return bL().rooms.find(r=>r.id===B.rsel)||null;}
@@ -43172,7 +43206,7 @@ function bClick(t){
     if(bFM()&&t.closest('#bov')&&!t.closest('[data-bf],[data-bh]')){if(B.sel){if(!bSelOk())return;B.sel=null;renderBuild();}return;}
     if(t.closest('[data-bundo]')){const s=B.undo.pop();if(s){B.redo.push(bState());bRestore(s);if(!bSel())B.sel=null;if(!bRoom())B.rsel=null;if(!bOpen(B.osel))B.osel=null;save();renderBuild();}return;}
     if(t.closest('[data-badd]')){if(!bSelOk())return;openCatalog();return;}
-    if(t.closest('[data-brevert]')){bSnap();bRestore(B.orig);if(B.mode!=='furn')ensureGeo();B.sel=null;B.rsel=null;B.osel=null;save();renderBuild();toast('已還原到這次編輯之前');return;}
+    if(t.closest('[data-brevert]')){bSnap();bRestore(B.orig);bExtBack(B.origE);if(B.mode!=='furn')ensureGeo();B.sel=null;B.rsel=null;B.osel=null;save();renderBuild();toast('已還原到這次編輯之前');return;}
     if(!bFM())return;
     const F=bSel();if(!F)return;const D=FURN[F.k]||{};
     const a=t.closest('[data-bact]');
@@ -43199,7 +43233,7 @@ function bClick(t){
 }
 function saveAsDef(){const L=bL();return (L.box?L.name.replace(/的擺設$/,''):L.name.replace(/（自訂）$|（複本）$/,''))+'（新）';}
 function openSaveMenu(){
-  const changed=bState()!==B.orig,game=B.from==='game';
+  const changed=bChanged(),game=B.from==='game';
   $('#lexsIn').innerHTML='<div class="shead"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4H16L19 7V20H5Z"/><path d="M8 4V9H15V4M8 20V14H16V20"/></svg></i> 保存</b><button class="btn" data-bc="close">繼續編輯</button></div><div class="svm">'+
     '<div class="tl">離開佈置</div>'+
     '<button class="btn wide" data-bsv="exit" style="background:var(--accent);color:#fff;border-color:var(--accent)"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4H16L19 7V20H5Z"/><path d="M8 4V9H15V4M8 20V14H16V20"/></svg></i> 保存並退出</button><div class="hint">'+(game?'回到小盒子，大家照新的擺設找事做。':'回到這個內景的頁面。')+'</div>'+
@@ -43213,9 +43247,9 @@ function openSaveMenu(){
 }
 function doSaveAs(name,how){
   const cur=JSON.parse(JSON.stringify(bF())),L=bL(),cg=bG()?JSON.parse(JSON.stringify(bG())):null;
-  const u={id:'L'+uid(),base:L.custom?L.base:B.id,aptW:1,name:name||saveAsDef(),desc:L.desc,box:null,furn:cur.map(F=>Object.assign(F,{id:'f'+uid()}))};if(cg)u.geo=cg;
+  const u={id:'L'+uid(),base:L.custom?L.base:B.id,aptW:1,name:name||saveAsDef(),desc:L.desc,box:null,furn:cur.map(F=>Object.assign(F,{id:'f'+uid()}))};if(cg)u.geo=cg;layXCopy(bU(),u);
   store.layouts.push(u);
-  if(how==='exit'){if(!isTpl(B.id))bRestore(B.orig);regLayouts();bDirty();save();closeSheets();toast('已存成「'+u.name+'」');
+  if(how==='exit'){if(bU())bOrigBack();regLayouts();bDirty();save();closeSheets();toast('已存成「'+u.name+'」');
     if(B.from==='game')closeBuild();else layReturn(u.id);return;}
   regLayouts();save();closeSheets();renderBuild();toast('已存一份「'+u.name+'」，繼續編輯原本這份');
 }
@@ -43269,7 +43303,7 @@ document.addEventListener('click',e=>{
   const sv=t.closest('[data-bsv]');if(sv){const k=sv.dataset.bsv,nm=(($('#bsaName')||{}).value||'').trim();
     if((k==='exit'||k==='asexit'||k==='copy')&&!bSelOk()){closeSheets();return;}
     if(k==='exit'){closeSheets();closeBuild();return;}
-    if(k==='cancel'){if(bState()!==B.orig&&!sv.dataset.arm){sv.dataset.arm=1;sv.textContent='再按一次：放棄所有修改並退出';return;}bRestore(B.orig);bSelClear();closeSheets();closeBuild();toast('已取消這次的修改');return;}
+    if(k==='cancel'){if(bChanged()&&!sv.dataset.arm){sv.dataset.arm=1;sv.textContent='再按一次：放棄所有修改並退出';return;}bOrigBack();bSelClear();closeSheets();closeBuild();toast('已取消這次的修改');return;}
     if(k==='asexit'||k==='copy'){doSaveAs(nm,k==='asexit'?'exit':'copy');return;}
     if(k==='revert'){closeSheets();bClick(fk('data-brevert',''));return;}
     return;}
@@ -43368,7 +43402,7 @@ function usageHTML(){let tot=0;if(idbOk)tot=saveLen;else try{for(let i=0;i<local
     '<div class="hint">'+(pc>=80?'快滿了：可以先匯出備份，或刪掉不玩的小盒子。':'超過 80% 會提醒。生活日誌每個小盒子只留最近 7 天。')+'</div></div>';}
 // 第六十八輪：資料備份與轉移——全部下載成檔案、單一小盒子（連同住在裡面的角色、寵物、自訂內景）轉移、從檔案導入
 let dtBox=null;
-function boxPack(hh){const lu=(store.layouts||[]).find(u=>u.id===hh.layout)||null;
+function boxPack(hh){let lu=(store.layouts||[]).find(u=>u.id===hh.layout)||null;if(!lu&&tplEdOf(hh.layout)&&!tplPub())lu=Object.assign(JSON.parse(JSON.stringify(tplEdOf(hh.layout))),{id:'L'+uid(),desc:LAYOUTS[hh.layout].desc}); // 用的是改過的範本：帶一份複本出去
   return {type:'box',v:1,at:new Date().toISOString(),house:(()=>{const x=JSON.parse(JSON.stringify(hh,SER));delete x.slots;return x;})(),
     chars:(hh.residents||[]).map(r=>libChar(r.id)).filter(Boolean),pets:(hh.petRes||[]).map(r=>(store.petLib||[]).find(p=>p.id===r.id)).filter(Boolean),layout:lu};}
 function boxUnpack(d){const h=d.house;if(!h||!Array.isArray(h.residents))throw 0;
@@ -45416,7 +45450,7 @@ function jobMdImport(text){const cats=jobMdParse(text);if(cats.set&&Object.keys(
   cats.forEach(([n,rows,subs])=>{const c=ensureCat('job',n);if(!c)return;lexSet(c,rows);const k=c.k.slice(4);
     store.lex=store.lex||{};store.lex.__subs=store.lex.__subs||{};store.lex.__subs[k]=subs.slice();lexSave(c);afterStruct(c);});
   LEXC=lexCats();save();return cats.length;}
-function dbBackup(){return {type:'khlex',v:1,at:new Date().toISOString(),lex:store.lex||{},packs:store.packs||null,furnv:store.furnv||null,pev:store.pev||null,moodDef:store.moodDef||null,toneDef:store.toneDef||null,toneRule:store.toneRule||null,subAt:store.subAt||null,spAt:store.spAt||null,atx:store.atx||null,lbl:store.lbl||null,lbl2:store.lbl2||null,uix:store.uix||null,uiw:store.uiw||null,uimg:store.uimg||null,genCfg:store.genCfg||null,layouts:shareLays(),tplHide:(store.tplHide||[]).slice()};} // 第一百二十二輪：備份檔也帶心情與狀態、語氣（說明、規則）、副屬性
+function dbBackup(){return {type:'khlex',v:1,at:new Date().toISOString(),lex:store.lex||{},packs:store.packs||null,furnv:store.furnv||null,pev:store.pev||null,moodDef:store.moodDef||null,toneDef:store.toneDef||null,toneRule:store.toneRule||null,subAt:store.subAt||null,spAt:store.spAt||null,atx:store.atx||null,lbl:store.lbl||null,lbl2:store.lbl2||null,uix:store.uix||null,uiw:store.uiw||null,uimg:store.uimg||null,genCfg:store.genCfg||null,layouts:shareLays(),tplHide:(store.tplHide||[]).slice(),tplEd:JSON.parse(JSON.stringify(store.tplEd||{}))};} // 第一百二十二輪：備份檔也帶心情與狀態、語氣（說明、規則）、副屬性
 function applyDbBackup(d){store.lex=d.lex&&typeof d.lex==='object'?d.lex:{};if(d.pev&&d.pev.cats)store.pev=d.pev;else delete store.pev;if(d.packs)store.packs=d.packs;if(d.furnv)store.furnv=d.furnv;else delete store.furnv;myDbExtra(d);
   save();toast('已匯入資料庫，重新載入中…');setTimeout(()=>location.reload(),700);}
 function serFurnEv(r){return [FEV_K[r.k]||'正面',(r.f||[]).join('／'),(r.ev||[]).join('／'),FEV_LV[r.lv]||'誰都可以',(r.aa||[]).map(a=>FEV_ACT[a]||a).join('、'),r.an||'',r.ae||''].join('｜').replace(/[｜]+$/,'');}
@@ -45486,7 +45520,7 @@ function openDbExport(){rdPend=null;
   '<div class="card"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8L12 4L16 8M5 14V19H19V14"/></svg></i> 導入</b><div class="hint">選檔案或貼上都可以，會自動認出是哪一種：<b>好讀版</b>、以前的<b>文字檔</b>（有「════」那種）、<b>資料庫備份檔</b>（.json）。好讀版和文字檔：檔案裡出現的分類內容會<b>整個換成</b>檔案裡寫的，沒出現的不動。備份檔會<b>取代整個資料庫</b>。</div>'+
   '<div class="lexbar"><button class="btn sm" data-ps2="rdPick"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H10L12 8H20V18H4Z"/></svg></i> 選檔案</button><input type="file" id="rdFile" accept=".md,.txt,.json,.markdown,text/plain,text/markdown,application/json" style="display:none"></div>'+
   '<textarea id="rdIn" placeholder="或把內容貼在這裡" style="min-height:120px;font-size:12px;margin-top:8px"></textarea><button class="btn sm" data-ps2="rdChk" style="margin-top:6px">檢查貼上的內容</button><div id="rdMsg"></div></div>'+
-  '<div class="card"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4H16L19 7V20H5Z"/><path d="M8 4V9H15V4M8 20V14H16V20"/></svg></i> 資料庫備份檔</b><div class="hint">給程式用的完整備份（含設定包、家具功能、自訂分類），不含角色和小盒子；另含列為分享版範本的內景（'+shareLays().length+' 個）。要換內建預設時用這個。要導回來，在上面「導入」選這個檔就好。</div>'+
+  '<div class="card"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4H16L19 7V20H5Z"/><path d="M8 4V9H15V4M8 20V14H16V20"/></svg></i> 資料庫備份檔</b><div class="hint">給程式用的完整備份（含設定包、家具功能、自訂分類），不含角色和小盒子；另含列為分享版範本的內景（'+shareLays().length+' 個）與修改過的內建範本（'+Object.keys(store.tplEd||{}).length+' 個）。要換內建預設時用這個。要導回來，在上面「導入」選這個檔就好。</div>'+
   '<div class="lexbar"><button class="btn sm" data-ps2="dlDb">'+dlI+' 下載備份檔</button><button class="btn sm" data-ps2="cpDb">複製備份內容</button></div></div>';
   openSheet('#lexs');}
 let rdPend=null;
@@ -47041,10 +47075,12 @@ function rgQLevel(W){const X=W.t==='p'?plive[W.id]:live[W.id],q=rgQ(W),it=[];
   if(X){const lab=W.t==='p'?(X.out?'外出中':X.sleep?'睡覺':'自由活動'):(X.label||actName(X.act));
     const cx=W.t==='p'?!X.out&&!X.noHome:X.act!=='walk'&&X.act!=='idle'&&!X.go;it.push({ic:icE(W.t==='p'?'🐾':(X.emo||actEmo(X.act)),lab),n:lab,cur:1,cx});}
   q.forEach((e,i)=>it.push({ic:icE(e.e,e.n),n:(i+1)+' '+e.n,qi:i}));return {items:it,q:1};}
-/* 點家具：選取中的角色能在這件家具做的事 */
+/* 點家具：選取中的角色能在這件家具做的事
+   第606輪（她 12-22 16:36：點電視螢幕沒反應，要點下面）：可點範圍往上延伸到實際畫出來的高度（螢幕、櫃身、床頭），含掛高與放在桌櫃上的高度 */
+function rgUpH(F,sv,L,FL){let u=Math.min(30,F.h*.8);try{let h=rdFullH(F,sv,L)/D3.K;if(F.wz>0)h+=F.wz/D3.K;const T=topHost(L,F,FL,sv);if(T)h+=T.sup/D3.K;u=Math.max(u,Math.min(70,h));}catch(e){}return u;}
 function rgFurnAt(cx,cy){const hw=houseEl.getBoundingClientRect();if(!hw.width)return null;const V=vr(),fx=(cx-hw.left)/hw.width*100,fy=(cy-hw.top)/hw.height*100;
   const x=V.x+fx/100*V.w;let y;if(D3V){const H=V.h*D3.K+D3.T+d3Top();y=(fy/100*H-d3Top()+V.y*D3.K-D3.T)/D3.K;}else y=V.y+fy/100*V.h;
-  const fl=(plan().furn||[]).filter(F=>F&&F.w&&F.h&&x>=F.x&&x<=F.x+F.w&&y>=F.y-(D3V?Math.min(30,F.h*.8):0)&&y<=F.y+F.h);
+  const L=lay(),sv=curStyle(),FL=plan().furn||[],fl=FL.filter(F=>F&&F.w&&F.h&&x>=F.x&&x<=F.x+F.w&&y<=F.y+F.h&&y>=F.y-(D3V?rgUpH(F,sv,L,FL):0));
   return fl.sort((a,b)=>a.w*a.h-b.w*b.h);}
 function rgFurnActs(c,fid){if(!c)return [];const F=furnById(fid);if(!F)return [];const sp=plan().spots.filter(p=>p.f===F.id),ks=new Set(sp.map(p=>p.k)),out=[];let can=[];try{can=cmdActs(c);}catch(e){}
   const fits=(nd,tg)=>(nd&&nd.some(k=>sameFn(F.k,k)||(F.items||[]).includes(k)))||(tg&&sp.length&&tg.some(k=>ks.has(k)));
@@ -50940,7 +50976,7 @@ const chHdE=(t,ok)=>'<div class="chd ed"><button type="button" class="dvb" data-
 const chBd=n=>n?'<i class="cbd">'+(n>99?'99+':n)+'</i>':'';
 const chSr=S=>'<label class="csr">'+window.PH.IC.srch+'<input type="search" data-chq placeholder="搜尋" value="'+esc(S.q||'')+'"></label>';
 const chNav=(on,n)=>'<div class="cnv">'+[['addr','通訊錄',CHI.addr],['list','對話',window.PH.IC.msg]].map(([k,t,ic])=>'<button type="button" class="'+(k===on?'on':'')+'" data-ch="'+k+'"><span>'+ic+(k==='list'?chBd(n):'')+'</span>'+t+'</button>').join('')+'</div>';
-const chPick=(ids,on,a,s,cls,me)=>'<div class="cwg'+(cls?' '+cls:'')+'">'+ids.map(i=>{const c=chC(i),o=on.includes(i);return '<div class="'+(o?'on':'')+'" role="button" data-'+a+'="'+i+'" style="--c:'+esc(c.color)+'">'+chAv(c,s)+'<b>'+esc(c.name)+'</b>'+(me===undefined?'':'<small>'+(i===me?'本機':'')+'</small>')+(o?'<i>'+CHI.chk+'</i>':'')+'</div>';}).join('')+'</div>';
+const chPick=(ids,on,a,s,cls,me)=>'<div class="cwg'+(cls?' '+cls:'')+'">'+ids.map(i=>{const c=chC(i),o=on.includes(i);return '<div class="'+(o?'on':'')+'" role="button" data-'+a+'="'+i+'" style="--c:'+esc(c.color)+'">'+chAv(c,s)+'<b>'+esc(c.name)+'</b>'+(o?'<i>'+CHI.chk+'</i>':'')+'</div>';}).join('')+'</div>';
 /* ---- 貼圖：分類照圖示編號的字母自動帶入 ---- */
 const CH_SG=[['r','最近',''],['M','心情','happy'],['I','互動','hearts'],['F','飲食','coffee'],['A','活動','gamepad'],['H','居家','candle'],['N','自然','flowers']];
 function chStkL(g){if(g==='r')return (store.chStk||[]).filter(k=>ICON_IMG[k]);return Object.keys(ICON_NO).filter(k=>k[0]===g&&ICON_IMG[ICON_NO[k]]).map(k=>ICON_NO[k]);}
@@ -50951,7 +50987,7 @@ function chHit(S,s){const q=String(S.q||'').trim();return !q||s.includes(q);}
 function chListB(c,S){const L=chOf(c).map(h=>{const M=chMs(h);return {h,l:M[M.length-1],M};}).filter(x=>x.l||x.h.g!=null).sort((a,b)=>(b.l?b.l.t:b.h.t)-(a.l?a.l.t:a.h.t)).filter(x=>chHit(S,chNm(x.h,c.id)+'\n'+(S.q?x.M.map(m=>m.x).join('\n'):'')));
   return L.length?'<div class="cgp">'+L.map(({h,l})=>{const n=chUnr(c,h);return '<div class="crw'+(n?' un':'')+'" role="button" data-chh="'+h.id+'">'+chTAv(h,c.id,48)+'<div class="tx"><b>'+esc(chNm(h,c.id))+(h.g!=null?'<small>'+h.m.length+'</small>':'')+'</b><p>'+(l?(h.g!=null?esc(chC(l.w).name)+'：':'')+esc(chTxt(l)):'-')+'</p></div><div class="rt"><time>'+chWhen(l?l.t:h.t)+'</time>'+chBd(n)+'</div></div>';}).join('')+'</div>':uiEmpty(S.q?'無符合的對話':'無對話','');}
 function chAddrB(c,S){const F=cfg.chars.filter(o=>o.id!==c.id&&chHit(S,o.name)),G=chOf(c).filter(h=>h.g!=null&&chHit(S,chNm(h,c.id))),ic=window.PH.IC.msg;
-  return '<div class="cgp"><div class="crw" role="button" data-ch="me">'+chAv(c,52)+'<div class="tx"><b>'+esc(c.name)+'</b><p>本機</p></div>'+CHI.right+'</div></div><div class="ccp">好友<small>'+F.length+'</small></div>'+
+  return '<div class="cgp"><div class="crw" role="button" data-ch="me">'+chAv(c,52)+'<div class="tx"><b>'+esc(c.name)+'</b></div>'+CHI.right+'</div></div><div class="ccp">好友<small>'+F.length+'</small></div>'+
     (F.length?'<div class="cgp z">'+F.map(o=>'<div class="crw a" role="button" data-cho="'+o.id+'">'+chAv(o,42)+'<div class="tx"><b>'+esc(o.name)+'</b></div>'+ic+'</div>').join('')+'</div>':'<div class="ccp">無</div>')+
     '<div class="ccp">群組<small>'+G.length+'</small></div>'+(G.length?'<div class="cgp z">'+G.map(h=>'<div class="crw a" role="button" data-chh="'+h.id+'">'+chStk(chOther(h,c.id),42)+'<div class="tx"><b>'+esc(chNm(h,c.id))+'<small>'+h.m.length+'</small></b></div>'+ic+'</div>').join('')+'</div>':'<div class="ccp">無</div>');}
 /* ---- 對話 ---- */
@@ -50973,7 +51009,7 @@ function chConv(c,S){const h=chBy(S.tid);if(!h){S.v='list';return chHTML1(c,S);}
 /* ---- 編輯頁：新對話、對話設定、編輯訊息、大頭貼 ---- */
 function chNew(c,S){const R=S.dr,O=cfg.chars.filter(o=>o.id!==c.id).map(o=>o.id),grp=R.m.length>1;
   return '<div class="cm">'+chHdE('新對話','建立')+'<div class="cbd1"><div class="ccp">對象'+hqBtn('cy_chnew')+'</div>'+(O.length?chPick(O,R.m,'chp',56,'p3'):'<div class="ccp">無其他角色</div>')+
-    (grp?'<div class="ccp">群組名稱</div><input type="text" class="cfd" data-chd="g" maxlength="20" value="'+esc(R.g||'')+'" placeholder="未填則列出成員名字"><div class="ccp">成員<small>'+(R.m.length+1)+'</small></div><div class="cgp z">'+[c.id].concat(R.m).map(i=>'<div class="crw s">'+chAv(chC(i),34)+'<div class="tx"><b>'+esc(chC(i).name)+'</b></div><em>'+(i===c.id?'本機':'')+'</em></div>').join('')+'</div>':'')+'</div></div>';}
+    (grp?'<div class="ccp">群組名稱</div><input type="text" class="cfd" data-chd="g" maxlength="20" value="'+esc(R.g||'')+'" placeholder="未填則列出成員名字"><div class="ccp">成員<small>'+(R.m.length+1)+'</small></div><div class="cgp z">'+[c.id].concat(R.m).map(i=>'<div class="crw s">'+chAv(chC(i),34)+'<div class="tx"><b>'+esc(chC(i).name)+'</b></div></div>').join('')+'</div>':'')+'</div></div>';}
 function chSet(c,S){const R=S.dr,h=chBy(S.tid),grp=h.g!=null,O=chOther({m:R.m},c.id);
   return '<div class="cm">'+chHdE('對話設定')+'<div class="cbd1"><div class="cgh"><span class="ro">'+(grp?O.concat(c.id).slice(0,6):O).map(i=>chAv(chC(i),54)).join('')+'</span></div>'+
     (grp?'<div class="ccp">群組名稱</div><input type="text" class="cfd" data-chd="g" maxlength="20" value="'+esc(R.g||'')+'" placeholder="未填則列出成員名字">':'')+
@@ -51058,7 +51094,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.da
   if(k==='av'){loadSrc(f,src=>openCrop(src,null,true,u=>{if(!DV||DV.ch!==S||!S.dr)return;S.dr.src=u;S.dr.on=1;DV.keep=1;dvDraw();},{asp:1,out:[240,240],q:.88,t:'調整大頭貼',h:'拖曳移動位置，用下面的滑桿或兩指縮放。框裡看到的就是大頭貼。',top:1}),900);return;}
   loadSrc(f,src=>{if(!DV||DV.ch!==S)return;const p=phPicAdd(src);if(k==='edit'&&S.dr){S.dr.pi=p;DV.keep=1;dvDraw();return;}const h=chBy(S.tid);if(h){chSend(h,S.as||id,{pi:p});dvDraw();}},900);});
 HQ_TXT.cy_chat=['通訊','長按訊息：編輯、截圖、刪除。<br>長按對話列：刪除該段對話；群組則連同群組刪除。<br>清除對話紀錄位於對話右上角的設定。<br><br>同一段對話為參與者共用，刪除後所有參與者的手機皆不再顯示。'];
-HQ_TXT.cy_chnew=['新對話','對象限同一小盒子的角色。選一人為單人對話，選二人以上為群組；本機角色自動加入。同一段對話，參與者的手機都看得到。'];
+HQ_TXT.cy_chnew=['新對話','對象限同一小盒子的角色。選一人為單人對話，選二人以上為群組；手機持有者自動加入。同一段對話，參與者的手機都看得到。'];
 /* ---- 角色檔案：通訊大頭貼 ---- */
 function chCavRow(c){return '<div class="cef"><label>通訊大頭貼</label><span class="cavset">'+chAv(c,34)+'<label class="btn sm">'+(c.cav?'更換':'上傳')+'<input type="file" accept="image/*" data-cavf hidden></label>'+(c.cav?'<button type="button" class="btn sm" data-cavx>移除</button>':'')+'</span></div>';}
 $('#charedIn').addEventListener('change',e=>{const t=e.target;if(!t.hasAttribute||!t.hasAttribute('data-cavf'))return;const f=t.files&&t.files[0],c=libChar(charEdId);t.value='';if(!f||!c)return;loadSrc(f,src=>openCrop(src,null,true,u=>{c.cav=u;save();renderCharEd();},{asp:1,out:[240,240],q:.88,t:'調整大頭貼'}),900);});
@@ -51201,7 +51237,7 @@ async function shotGo(full){if(shotGo.on)return;shotGo.on=1;toast('正在產生�
 function shotShow(b){const F=new FileReader();F.onload=()=>{let el=$('#chshot');if(el)el.remove();el=document.createElement('div');el.id='chshot';el.innerHTML='<img alt="截圖"><p>長按圖片儲存</p><button type="button" class="btn">返回</button>';el.querySelector('img').src=F.result;el.onclick=e=>{if(e.target===el||e.target.closest('button'))el.remove();};document.body.appendChild(el);};F.readAsDataURL(b);}
 /* ---------- 第586輪：寫書、書架、閱讀（Arts 設計稿/1221：寫書介面、寫書背景、書封花樣、類型書封、信件、書架背景） ----------
    書：cfg.books＝[{k 代號, st 'draft'|'done', t 書名, by 作者（角色 id）, an 自填作者, bn 作者名備份, g 類型, s 風格,
-     bc 底色, tc 字色（auto＝自動）, tv 書名排法 h|v, fm 書型, pk 花樣, ch 章節 [{n,x}], d0 開始日, d1 完成日（書信用）, q 品質, u 用途, l 對應喜好, lib 物品庫代號, ct 建立時間}]。
+     bc 底色, tc 字色（auto＝自動）, tv 書名排法 h|v, fm 書型, pk 花樣, ch 章節 [{n,x}], d0 開始日, d1 完成日（都可自行修改）, q 品質, u 用途, l 對應喜好, lib 物品庫代號, ct 建立時間}]。
    完成的書＝物品（類別 book，goodBy 找不到時問 bwGood）；加入物品庫的書＝GOODS 一項，內容放在 g.bk（分享版也讀得到）。
    編寫中：cfg.bkw＝正在編輯的那一份（跟著存檔）；沒按存檔就離開或關掉網頁，下次由 bwRecover 收回。
    閱讀進度：cfg.bkrd[書][角色]＝{c 章, q 該章第幾頁, rd 已讀章}。
@@ -51273,7 +51309,7 @@ function bwWatch(){if(BW&&(BW.h!==cfg||kgCC!=='it'||!/^bw[wc]$/.test(IT.mode))){
 function bwOn(){return kgCC==='it'&&/^bw/.test(IT.mode);}
 /* 地圖上的書架家具：連點兩下開書架，選取狀態不變（她 12-22 10:39：避免誤觸）。第一下先等 BW_DT 毫秒，沒有第二下才照原本的點擊處理 */
 const BW_DT=350;let bwTp=null;
-function bwFurn(cx,cy){const F=(rgFurnAt(cx,cy)||[])[0],p=bwTp,ok=F&&sameFn(F.k,'shelf');if(p){clearTimeout(p.t);bwTp=null;}if(!ok)return false;
+function bwFurn(cx,cy){const F=(rgFurnAt(cx,cy)||[]).find(G=>sameFn(G.k,'shelf')||plan().spots.some(s=>s.f===G.id)),p=bwTp,ok=F&&sameFn(F.k,'shelf');if(p){clearTimeout(p.t);bwTp=null;}if(!ok)return false;
   if(!p||p.id!==F.id){bwTp={id:F.id,t:setTimeout(()=>{bwTp=null;if(kgOn()&&!kgCC)kgMapTap(cx,cy);},BW_DT)};return true;}
   BWS.fid=F.id;BWS.open='';bwGo('bws');return true;}
 function bwGo(m){IT.mode=m;if(kgCC!=='it'){kgCC='it';kgPanels();}else{itDraw();fitCP();}const p=$('#itp');if(p)p.scrollTop=0;}
@@ -51360,7 +51396,7 @@ function bwPopHTML(b){const f=BW.f,chip=(k,v,n,on)=>'<span class="chip'+(on?' on
   if(f==='d0'||f==='d1')return '<div class="bwpop"><input type="date" data-bwi="'+f+'" value="'+esc(b[f]||'')+'"></div>';
   return '';}
 function bwItemTxt(b){return [ITQ[b.q||0],(b.u||[]).map(u=>ITU[u]||u).join('、'),(b.l||[]).join('、')].filter(Boolean).join('・');}
-function bwItemHTML(b){const on=BW.f==='it',chip=(k,v,n,o)=>'<span class="chip'+(o?' on':'')+'" data-bwv="'+k+':'+esc(v)+'">'+n+'</span>';
+function bwItemHTML(b){if(!PB_LIB)return ''; /* 第606輪：分享版不開放物品資料 */const on=BW.f==='it',chip=(k,v,n,o)=>'<span class="chip'+(o?' on':'')+'" data-bwv="'+k+':'+esc(v)+'">'+n+'</span>';
   let h='<button type="button" class="bwfold'+(on?' on':'')+'" data-bwv="f:it"><span>物品資料</span><small>'+esc(bwItemTxt(b))+'</small>'+KGI.down+'</button>';if(!on)return h;
   h+='<div class="bwpop"><div class="bwdl"><span>品質</span><div class="cmdg">'+ITQ.map((n,i)=>chip('q',i,n,(b.q||0)===i)).join('')+'</div><span>用途</span><div class="cmdg">'+['gift','act','deco'].map(u=>chip('u',u,ITU[u],(b.u||[]).includes(u))).join('')+'</div><span>對應喜好</span><div class="cmdg">'+(b.l||[]).map(n=>'<span class="chip" data-bwv="l-:'+esc(n)+'">'+esc(n)+' ×</span>').join('')+'<select data-bwi="l"><option value="">＋ 加入</option>'+INTERESTS.map(([g,l])=>'<optgroup label="'+esc(g)+'">'+l.filter(([n])=>!(b.l||[]).includes(n)).map(([n])=>'<option>'+esc(n)+'</option>').join('')+'</optgroup>').join('')+'</select></div>';
   if(PB_LIB&&b.st==='done')h+='<span>物品庫</span><div class="cmdg">'+(b.lib?'<span class="chip on">已加入</span>':chip('lib','1','加入物品庫',false))+'</div>';
@@ -51368,7 +51404,7 @@ function bwItemHTML(b){const on=BW.f==='it',chip=(k,v,n,o)=>'<span class="chip'+
 function bwFormHTML(){const b=BW.b,lt=bwIsLt(b),mu=bwMulti(b),fb=(k,lab,v,no)=>'<div class="cef bfr"><label>'+lab+'</label>'+(no?'<span style="font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+v+'</span>':'<button type="button" class="btn sm ceb'+(BW.f===k?' on':'')+'" data-bwv="f:'+k+'">'+v+'</button>')+'</div>',done=b.st==='done';
   let h='<div class="bwp'+(mu?'':' fl')+'">'+bwHead(BW.from==='bws'?'書架':BW.from==='bwi'?'封面':'物品',done?'':bwBtn('draft','存草稿'),'bwform')+
     '<div class="bwfm"><span id="bwcv">'+bwCover(b,84,116,12)+'</span><div class="f"><div class="tl">書名</div><input type="text" maxlength="40" data-bwi="t" placeholder="未命名" value="'+esc(b.t)+'"><div class="lyfold" style="margin-top:10px">'+
-      fb('a','作者',esc(bwAuN(b)),!!BW.job)+fb('g','類型',esc(bwTy(b.g).n),!!BW.lk)+fb('s','風格',esc(bwStN(b.s)))+fb('c','封面',lt?'-':bwColN(b.bc)+'・'+bwFmN(b),lt)+(lt?fb('d0','開始',bwMD(b.d0))+fb('d1','完成',bwMD(b.d1)):'')+'</div></div></div>'+
+      fb('a','作者',esc(bwAuN(b)),!!BW.job)+fb('g','類型',esc(bwTy(b.g).n),!!BW.lk)+fb('s','風格',esc(bwStN(b.s)))+fb('c','封面',lt?'-':bwColN(b.bc)+'・'+bwFmN(b),lt)+fb('d0','開始',bwMD(b.d0))+fb('d1','完成',bwMD(b.d1))+'</div></div></div>'+
     bwPopHTML(b)+bwItemHTML(b);
   if(mu)h+='<div class="bwsec">章節<small>'+b.ch.length+'</small><span class="bwcnt" style="order:2">'+itNum(bwSum(b))+' 字</span></div><div class="bwcl">'+b.ch.map((c,i)=>'<div class="bwch" role="button" data-bwc="'+i+'"><span class="g" data-bwdg="'+i+'">'+BWI.grip+'</span><span class="no">'+(i+1)+'</span><span class="n">'+esc(bwChN(b,i))+'</span><span class="bwcnt">'+itNum(bwLen(c.x))+' 字</span><span class="e">'+KGI.edit+'</span></div>').join('')+'</div><button type="button" class="bwadd" data-bw="chadd">＋ 新增章節</button>';
   else h+='<div class="tl">內文<span class="itsp"></span><span class="bwcnt" id="bwn">'+itNum(bwLen(b.ch[0]&&b.ch[0].x))+' 字</span></div><textarea data-bwi="x" aria-label="內文">'+esc(b.ch[0]&&b.ch[0].x||'')+'</textarea>';
@@ -51418,7 +51454,7 @@ function bwRd(id){const R=cfg.bkrd&&cfg.bkrd[id]&&cfg.bkrd[id][selId||'-'];retur
 function bwRdSet(id,o){cfg.bkrd=cfg.bkrd||{};const M=cfg.bkrd[id]=cfg.bkrd[id]||{};const w=selId||'-';M[w]=Object.assign(M[w]||{rd:[]},o);bwLater();}
 function bwOpen(id,from){const b=bwGet(id);if(!b)return;if(b.st==='draft'){bwEdit(b,{from:from||'bws'});return;}BWR={id,from:from||'bws'};bwGo('bwi');}
 function bwIntroHTML(c){const b=bwGet(BWR.id),lt=bwIsLt(b),mu=bwMulti(b),R=bwRd(b.k),rd=R&&R.rd||[],own=!b.isLib,n=bwHeld(b.k);
-  let h='<div class="bwp">'+bwHead(BWR.from==='inv'?'物品':'書架',(own?bwBtn('edit','編輯'):'')+bwBtn('x','關閉'),'bwintro')+'<div class="bwhero">'+bwCover(b,96,132,13)+'<div class="m"><b>'+esc(b.t||'未命名')+'</b><span class="au">'+bwAuH(b,18)+'<span>著</span></span><span class="bwtg"><i class="bwst done">完成</i><i class="bwst ty">'+esc(bwTy(b.g).n)+'</i>'+(b.s?'<i class="bwst ty">'+esc(bwStN(b.s))+'</i>':'')+itQ(b.q||0)+'</span><span class="bwcnt">'+(mu?b.ch.length+' 章・':'')+itNum(bwSum(b))+' 字・持有 '+n+(lt?'・'+bwMD(b.d1):'')+'</span><span class="bt">'+
+  let h='<div class="bwp">'+bwHead(BWR.from==='inv'?'物品':'書架',(own?bwBtn('edit','編輯'):'')+bwBtn('x','關閉'),'bwintro')+'<div class="bwhero">'+bwCover(b,96,132,13)+'<div class="m"><b>'+esc(b.t||'未命名')+'</b><span class="au">'+bwAuH(b,18)+'<span>著</span></span><span class="bwtg"><i class="bwst done">完成</i><i class="bwst ty">'+esc(bwTy(b.g).n)+'</i>'+(b.s?'<i class="bwst ty">'+esc(bwStN(b.s))+'</i>':'')+itQ(b.q||0)+'</span><span class="bwcnt">'+(mu?b.ch.length+' 章・':'')+itNum(bwSum(b))+' 字・持有 '+n+'</span><span class="bwcnt">開始 '+bwMD(b.d0)+'・完成 '+bwMD(b.d1)+'</span><span class="bt">'+
     (mu?bwBtn('read0','從頭閱讀')+(R&&R.c!=null?bwBtn('read','續讀　'+esc(bwChN(b,Math.min(R.c,b.ch.length-1))),'ai ceb'):''):bwBtn('read0','閱讀','ai'))+'</span></div></div>';
   if(mu)h+='<div class="bwsec">目錄<small>'+b.ch.length+'</small></div><div class="bwtoc">'+b.ch.map((x,i)=>'<button type="button" class="bwch'+(R&&R.c===i?' on':'')+'" data-bwrc="'+i+'"><span class="no">'+(i+1)+'</span><span class="n">'+esc(bwChN(b,i))+'</span><span class="mk">'+(R&&R.c===i&&!rd.includes(i)?'閱讀中':rd.includes(i)?'已讀':'-')+'</span><span class="bwcnt">'+itNum(bwLen(x.x))+' 字</span><span class="e">'+KGI.right+'</span></button>').join('')+'</div>';
   if(lt){const H=cfg.chars.find(q=>invCnt(q,b.k)>0),L=H?invGroups(H,'all').map(g=>goodBy(g.i)).filter(d=>d&&d.bk).map(bwOf).filter(bwIsLt):[];if(L.length>1)h+='<div class="bwsec">同一落<small>'+L.length+'</small></div>'+L.map(x=>bwLtRow(x,x.k===b.k)).join('');}
@@ -51518,7 +51554,7 @@ const LEX_MIG_FLAGS=['lexV78','lexV78b','lexV78c','lexV78d','lexV82','lexV83','l
 function lexMigDone(){LEX_MIG_FLAGS.forEach(k=>{store[k]=1;});}
 function myDbSeed(){if(!MY_DB||!MY_DB.lex)return;const D=JSON.parse(JSON.stringify(MY_DB));store.lex=D.lex;if(D.packs)store.packs=D.packs;if(D.furnv)store.furnv=D.furnv;myDbExtra(D);lexMigDone();} // 兩人互動、成套對話（MY_DB.pev）由 pevInit 接
 // 第一百二十二輪：心情與狀態（moodDef）、語氣說明（toneDef）、語氣規則（toneRule）、副屬性（subAt）也跟著資料庫走；檔案裡沒有的就不動
-function myDbExtra(D){if(!D)return;if(!tplPub()){if(Array.isArray(D.tplHide)&&D.tplHide.length)store.tplHide=D.tplHide.slice();else delete store.tplHide;}['moodDef','toneDef','toneRule'].forEach(k=>{if(D[k]&&typeof D[k]==='object')store[k]=JSON.parse(JSON.stringify(D[k]));});
+function myDbExtra(D){if(!D)return;if(!tplPub()){if(Array.isArray(D.tplHide)&&D.tplHide.length)store.tplHide=D.tplHide.slice();else delete store.tplHide;if(D.tplEd&&typeof D.tplEd==='object')Object.entries(D.tplEd).forEach(([k,u])=>{if(TPL_IDS.includes(k)&&u&&Array.isArray(u.furn))(store.tplEd=store.tplEd||{})[k]=JSON.parse(JSON.stringify(u));});}['moodDef','toneDef','toneRule'].forEach(k=>{if(D[k]&&typeof D[k]==='object')store[k]=JSON.parse(JSON.stringify(D[k]));});
   if(Array.isArray(D.subAt)&&D.subAt.length){store.subAt=JSON.parse(JSON.stringify(D.subAt));store.subAtV=1;}
   if(Array.isArray(D.spAt))store.spAt=JSON.parse(JSON.stringify(D.spAt));
   if(D.atx&&typeof D.atx==='object')store.atx=JSON.parse(JSON.stringify(D.atx));if(D.lbl&&typeof D.lbl==='object')store.lbl=JSON.parse(JSON.stringify(D.lbl));['lbl2','uix','uiw','uimg'].forEach(k=>{if(D[k]&&typeof D[k]==='object')store[k]=JSON.parse(JSON.stringify(D[k]));else if(tplPub())delete store[k];});/* 第583輪：分享版照內建資料，還原過的不殘留 */if(D.genCfg&&typeof D.genCfg==='object')store.genCfg=JSON.parse(JSON.stringify(D.genCfg));genApply();} // 1221-1：特殊屬性；第558輪：主屬性說明文字
@@ -51850,6 +51886,7 @@ function applyBuiltinDb(src){const D=JSON.parse(JSON.stringify(src||BUILTIN_DB))
   if(D.furnv)store.furnv=D.furnv;else delete store.furnv;
   if(D.pev&&D.pev.cats)store.pev=D.pev;else delete store.pev;myDbExtra(D);lexMigDone();
   TPL_HIDE=Array.isArray(D.tplHide)?D.tplHide.filter(x=>typeof x==='string'):[];
+  TPL_ED=D.tplEd&&typeof D.tplEd==='object'?D.tplEd:{};
   SHARED_LAYS=Array.isArray(D.layouts)?D.layouts.filter(u=>u&&u.id&&u.base&&LAYOUTS[u.base]):[];
   store.shBase=store.shBase||{};SHARED_LAYS.forEach(u=>{store.shBase[u.id]=u.base;});regLayouts();
   (store.houses||[]).forEach(h=>{if(!LAYOUTS[h.layout]&&store.shBase[h.layout])h.layout=store.shBase[h.layout];});
