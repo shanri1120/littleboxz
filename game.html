@@ -3614,6 +3614,19 @@ html.pcon .toast{z-index:9999}
 .idug span{background:none;padding-left:0}
 /* 首頁右上：重新載入（僅私人版） */
 .hmmenu{position:relative}.hmmenu .hmrld{position:absolute;top:10px;right:12px;z-index:2}
+/* 第637輪：問題回報（15x） */
+.hmmenu .hmrep{margin-top:10px;padding:4px 8px}
+#rep .card{background:rgba(255,255,255,.6);border:1px solid rgba(43,43,43,.28);box-shadow:none}
+#rep .shead{border-bottom:0;background:linear-gradient(90deg,transparent,rgba(43,43,43,.18) 16%,rgba(43,43,43,.18) 84%,transparent) bottom/100% 1px no-repeat,#fff}
+#rep .tl{display:flex;align-items:center;gap:6px;margin:0 0 8px}#rep .tl small{color:var(--sub);font-size:12px}
+#rep .cmdg{display:flex;flex-wrap:wrap;gap:6px}#rep .chip{margin:0;font-family:inherit;min-height:34px;background:rgba(255,255,255,.55);border-color:rgba(43,43,43,.4)}#rep .chip.on{background:rgba(43,43,43,.86);color:#fff}
+#rep textarea{display:block;width:100%;box-sizing:border-box;margin:0;font-family:inherit;font-size:16px;line-height:1.6;resize:vertical;background:rgba(255,255,255,.55)}
+#rep .btn{box-shadow:none;background:rgba(255,255,255,.55);border:1px solid rgba(43,43,43,.45);min-height:40px;margin:0}#rep .btn.ai{background:rgba(43,43,43,.86)!important}#rep .btn.sm{min-height:34px;margin-top:10px}
+.repim{display:flex;gap:8px;margin-bottom:10px}.repim span{position:relative;flex:0 1 96px;min-width:0}.repim img{display:block;width:100%;height:112px;object-fit:cover;border:1px solid rgba(43,43,43,.28);border-radius:6px}
+.repim button{position:absolute;top:0;right:0;width:32px;height:32px;padding:0;border:0;border-radius:0 6px 0 6px;background:rgba(43,43,43,.7);color:#fff;font-size:13px;cursor:pointer}
+.repln{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--sub)}
+.reppv{margin:10px 0 0;padding:10px;max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:12px;line-height:1.7;background:rgba(255,255,255,.55);border:1px solid rgba(43,43,43,.2);border-radius:6px}
+.repft{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 </head>
 <body>
@@ -3684,6 +3697,7 @@ html.pcon .toast{z-index:9999}
   <div id="flBody"></div>
 </div></div>
 <div class="sheet" id="clog" style="z-index:56"><div class="in" id="clogIn"></div></div>
+<div class="sheet" id="rep" style="z-index:56"><div class="in" id="repIn"></div></div>
 <div class="sheet" id="clist" style="z-index:52"><div class="in" id="clistIn"></div></div>
 <div class="sheet" id="pdet" style="z-index:55"><div class="in" id="pdetIn"></div></div>
 <div id="mask"></div>
@@ -3784,6 +3798,21 @@ const uid=()=>Math.random().toString(36).slice(2,8);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+/* ---------- 第637輪：錯誤記錄（供「問題回報」15x 附帶）----------
+   最先載入，接住未處理的錯誤與 console.error／warn，留最近 REP_ERR_N 種（相同的只累計次數），存在這個瀏覽器，重新載入後仍可回報。不對外傳送。 */
+const REP_ERR_K='littleboxz-err',REP_ERR_N=20;
+let REP_ERR=[];try{const a=JSON.parse(localStorage.getItem(REP_ERR_K)||'[]');if(Array.isArray(a))REP_ERR=a.filter(x=>x&&typeof x.m==='string').slice(-REP_ERR_N);}catch(e){}
+/* 網址只留檔名與行號，不帶路徑 */
+function repErrTx(x){let s='';try{s=x instanceof Error?(x.stack&&x.stack.includes(x.message)?x.stack:x.name+': '+x.message+'\n'+(x.stack||'')):x&&typeof x==='object'?JSON.stringify(x):String(x);}catch(e){s=String(x);}
+  return s.replace(/\b(?:https?|file|blob|data):[^\s)]*?([^\/\s):?#]*)(?:[?#][^\s):]*)?((?::\d+){1,2})?(?=[\s)]|$)/g,(m,f,n)=>(f?decodeURIComponentSafe(f):'頁面')+(n||''));}
+function decodeURIComponentSafe(s){try{return decodeURIComponent(s);}catch(e){return s;}}
+function repErrAdd(ty,a){try{const m=[...a].map(repErrTx).join(' ').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,5).join('\n').slice(0,600);if(!m)return;
+  const o=REP_ERR.find(x=>x.m===m&&x.ty===ty),at=Date.now();if(o){o.n=(o.n||1)+1;o.at=at;REP_ERR.splice(REP_ERR.indexOf(o),1);REP_ERR.push(o);if(o.n>3&&o.n%50)return;}
+  else REP_ERR.push({ty,m,at,n:1,v:typeof repErrAdd.v==='string'?repErrAdd.v:''});
+  if(REP_ERR.length>REP_ERR_N)REP_ERR.splice(0,REP_ERR.length-REP_ERR_N);localStorage.setItem(REP_ERR_K,JSON.stringify(REP_ERR));}catch(e){}}
+window.addEventListener('error',e=>{if(e.error||e.message)repErrAdd('錯誤',[e.error||e.message]);});
+window.addEventListener('unhandledrejection',e=>repErrAdd('錯誤',[e.reason]));
+[['error','錯誤'],['warn','警告']].forEach(([k,n])=>{const f=console[k];console[k]=function(){repErrAdd(n,arguments);return f.apply(console,arguments);};});
 /* ---------- 第三百二十一輪：氣泡與資料圖示（細線水彩寫實版，清透配色，96px WebP）----------
    本檔由 Arts 倉 design-scripts/氣泡圖示正式出圖/make_js.py 產生，不要手改。
    ICON_IMG＝鍵名→圖；ICON_EMO＝emoji（去掉 FE0F）→鍵名；ICON_NAME＝職業、活動名稱→鍵名（同一個 emoji 用在好幾種職業時分得開）。
@@ -39993,7 +40022,7 @@ function applyLogFilter(){[...logEl.children].forEach(d=>{ if(d.classList.contai
 let infoId=null;
 const mask=$('#mask');
 function openSheet(id){mask.style.display='block';const e=$(id);if(e.classList.contains('lcat')){e.classList.remove('lcat');e.style.top='';}e.style.display='block';}
-function closeSheets(){mask.style.display='none';['#info','#set','#ev','#relv','#pair','#chared','#newh','#hedit','#data','#jobp','#colp','#crop','#peted','#pinfo','#memo','#lexs','#flog','#clist','#pdet','#clog','#lays','#ftxs','#fdxd','#tutl'].forEach(id=>{const el=$(id);if(el)el.style.display='none';});infoId=null;kgOnClose();}
+function closeSheets(){mask.style.display='none';['#info','#set','#ev','#relv','#pair','#chared','#newh','#hedit','#data','#jobp','#colp','#crop','#peted','#pinfo','#memo','#lexs','#flog','#clist','#pdet','#clog','#lays','#ftxs','#fdxd','#tutl','#rep'].forEach(id=>{const el=$(id);if(el)el.style.display='none';});infoId=null;kgOnClose();}
 mask.onclick=()=>{ if($('#set').style.display==='block') closeSettings(); else closeSheets(); };
 
 /* ---------- 角色小卡（地圖下方）、操控、角色資料 ---------- */
@@ -42842,9 +42871,9 @@ function removePet(id){
   store.houses.forEach(hh=>{hh.petRes=(hh.petRes||[]).filter(r=>r.id!==id);});
   if(cfg){syncPets();ensureLive();}
 }
-function copyText(v){
+function copyText(v,m){
   const ta=$('#copyBuf');ta.value=v;ta.style.display='block';ta.select();
-  (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(v):Promise.reject()).then(()=>{toast('已複製');ta.style.display='none';}).catch(()=>{toast('已選取，請手動複製');setTimeout(()=>ta.style.display='none',8000);});
+  (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(v):Promise.reject()).then(()=>{toast(m||'已複製');ta.style.display='none';}).catch(()=>{toast('已選取，請手動複製');setTimeout(()=>ta.style.display='none',8000);});
 }
 
 /* ---------- 角色切套（第422輪，她 12-20 08:07） ---------- */
@@ -42923,8 +42952,9 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.244.0',APP_DATE='2026.12.23';
+const APP_VER='v0.244.1',APP_DATE='2026.12.23';
 const CHANGELOG=[
+  ['v0.244.1','2026.12.23','新增「問題回報」：首頁版本號下方，或遊戲內「設定 › 問題回報」。選擇類別並填寫說明，可擷取畫面或附上圖片，自動附帶版本、角色狀態、生活日誌與錯誤記錄，各項可取消並可預覽。內容不會自動傳送，以複製、下載或分享取得後自行傳給作者。新手教學同步更新。'],
   ['v0.244.0','2026.12.23','物品改為多分類。原本的「類別」與「用途」合為「分類」，一件物品可屬於多個分類，並同時列在各分類；「消耗品」改為獨立欄位。各分類的效果分開設定，分為使用時、配戴時、收到時；送禮時可對收禮者產生效果，不消耗的物品使用後保留。設定庫新增「物品分類」：可新增、改名、排序、刪除分類，設定生效時機、按鈕文字與日誌動詞，並批次加入或移出物品；刪除分類時可改派，效果一併移過去。巧克力、禮盒等食物現在可食用。既有存檔的物品自動轉換，轉換前保留一份存檔（資料頁下載）。效果說明的兩個無效範例已更正。'],
   ['v0.243.3','2026.12.23','新手教學依現況全面更新，由六章改為十章。基本操作三章補上主選單、性格與生活習慣、寵物、內景、初始持有、住宅顯示、地塊、角色卡各區與關係頁；選修新增「佈置與內景」「地塊與家戶」「手機與本本」「作品」，並更新物品、裝備、資訊。修正：新小盒子預設完整顯示時看不到角色，教學無法繼續；裝備頁的標示對錯組別。佈置章只作示範，結束後還原原本的內景。教學內容依小盒子的風格與已有的地塊、寵物調整。提示卡改為避開標示處，小螢幕可捲動。'],
   ['v0.243.2','2026.12.23','奇幻風格的職業「服務生」改名為「酒館侍者」，編號與圖示不變。'],
@@ -43416,7 +43446,7 @@ function hmMenuHTML(){const last=store.houses.find(x=>x.id===store.active)||stor
   if(last){const D=hmDay(last);h+='<button type="button" class="hmgo" data-enter="'+last.id+'">'+hmIc('play')+'<span><b>繼續：'+esc(last.name)+'</b><small>DAY '+String(D.d).padStart(2,'0')+'・'+D.tm+'</small></span></button>';}
   h+='<div class="hmtiles">'+tile('box','box','小盒子',store.houses.length+' 個','#DCE6F0')+tile('char','ppl','角色',store.lib.length+' 位','#F3E0D2')+tile('pet','paw','寵物',(store.petLib||[]).length+' 隻','#DCEBE0')+
     tile('lay','plan','內景',Object.keys(LAYOUTS).filter(k=>!tplOff(k)).length+' 種','#E8E2C4')+tile('lex','db','設定庫','台詞・事件','#E4DDEC')+tile('data','dl','資料','存檔・備份','#F1DCE2')+'</div></div>'+
-    '<button type="button" class="hmver" data-hm="log">'+APP_VER+' · '+APP_DATE+'</button></div>';
+    '<button type="button" class="hmver" data-hm="log">'+APP_VER+' · '+APP_DATE+'</button><button type="button" class="hmver hmrep" data-hm="rep">問題回報</button></div>';
   return h;}
 function hmBoxCard(hh){const rs=hh.residents.map(r=>libChar(r.id)).filter(Boolean).map(c=>setView(c,hh)),D=hmDay(hh);
   return '<div class="hmcard" data-enter="'+hh.id+'"><span class="hmcr"><i class="hmsq" style="background:'+hCol(hh)+'"></i><span class="hmnum">DAY '+String(D.d).padStart(2,'0')+'</span></span><b>'+esc(hh.name)+'</b><small>'+esc(genLabel(hh))+'</small>'+
@@ -43471,6 +43501,7 @@ $('#home').addEventListener('click',e=>{
   if(a==='newbox'){openNewH();return;}
   if(a==='sdtap')return;
   if(a==='log'){openChangelog();return;}
+  if(a==='rep'){repOpen();return;}
   if(a==='dbx'){openDbExport();return;}
   if(a==='laynew'){openLayNew();return;}
   if(a==='laycopy'){openLayCopy();return;}
@@ -48187,7 +48218,7 @@ const KG_INFO=[{i:'ppl',n:'角色',f:kgCList},{i:'paw',n:'寵物',f:()=>kgSet('p
 let kgReMenu=null;
 $('#gInfo').onclick=e=>kgMenu(e.currentTarget,KG_INFO.map(it=>Object.assign({},it,{f:()=>{kgReMenu=$('#gInfo');it.f();}})));
 $('#gMore').onclick=e=>kgMenu(e.currentTarget,[{i:'bolt',n:'全屋事件',f:()=>openSheet('#ev')}]);
-$('#openSet').onclick=e=>kgMenu(e.currentTarget,[{i:'box',n:'小盒子',f:()=>kgSet('save','小盒子')},{i:'rule',n:'規則',f:()=>kgSet('rules','規則')},{i:'music',n:'音樂與音效',f:()=>kgSet('bgm','音樂與音效')},{i:'slots',n:'存讀檔',f:()=>kgSet('slots','存讀檔')},{i:'tut',n:'教學',f:()=>tutList()},{i:'out',n:'離開小盒子',last:1,f:leaveHouse}]);
+$('#openSet').onclick=e=>kgMenu(e.currentTarget,[{i:'box',n:'小盒子',f:()=>kgSet('save','小盒子')},{i:'rule',n:'規則',f:()=>kgSet('rules','規則')},{i:'music',n:'音樂與音效',f:()=>kgSet('bgm','音樂與音效')},{i:'slots',n:'存讀檔',f:()=>kgSet('slots','存讀檔')},{i:'tut',n:'教學',f:()=>tutList()},{i:'rep',n:'問題回報',f:()=>repOpen()},{i:'out',n:'離開小盒子',last:1,f:leaveHouse}]);
 /* 地圖下的工具鈕 */
 $('#gzb2').onclick=e=>openZoomPop(e.currentTarget,GZOOM);
 KGI.person='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20C5.8 14.2 18.2 14.2 19 20"/></svg>';
@@ -50381,7 +50412,7 @@ const TUT=[
  /* 第509、514輪（她 12-21）：第一章在首頁走，先帶人認識角色與小盒子，講完讓人自己去建立；第一次進入小盒子時自動接第二、三章。以「會玩遊戲、但沒碰過這款」的人為對象，講該注意、可能沒注意的地方。 */
  {id:1,t:'首頁：角色與小盒子',home:1,s:[
   {h:'歡迎',prep:()=>{tutCeClose();tutNhClose();tutHome('menu');},p:'歡迎來到小盒子。這是一款生活模擬遊戲：每個小盒子是一個獨立的小世界，可自由建立角色、佈置房屋、安排每個人的日常。角色有自己的需求、性格與喜好，會自行生活、彼此相處，關係隨之改變。'},
-  {h:'主選單',prep:()=>tutHome('menu'),it:()=>[['.hmmenu [data-hmt="box"]','小盒子：所有小盒子的清單，由此建立與進入。','c'],['.hmmenu [data-hmt="char"]','角色：建立一次，可放進多個小盒子。','c'],['.hmmenu [data-hmt="pet"]','寵物：與角色相同，建立後放入小盒子。','c'],['.hmmenu [data-hmt="lay"]','內景：房屋格局與家具的範本，亦可自行繪製。','c'],['.hmmenu [data-hmt="lex"]',DV_ED?'設定庫：台詞、事件、物品、技能等內容的資料庫。':'設定庫：分享版暫不開放。','c'],['.hmmenu [data-hmt="data"]','資料：備份、還原與儲存容量。','c']]},
+  {h:'主選單',prep:()=>tutHome('menu'),it:()=>[['.hmmenu [data-hmt="box"]','小盒子：所有小盒子的清單，由此建立與進入。','c'],['.hmmenu [data-hmt="char"]','角色：建立一次，可放進多個小盒子。','c'],['.hmmenu [data-hmt="pet"]','寵物：與角色相同，建立後放入小盒子。','c'],['.hmmenu [data-hmt="lay"]','內景：房屋格局與家具的範本，亦可自行繪製。','c'],['.hmmenu [data-hmt="lex"]',DV_ED?'設定庫：台詞、事件、物品、技能等內容的資料庫。':'設定庫：分享版暫不開放。','c'],['.hmmenu [data-hmt="data"]','資料：備份、還原與儲存容量。','c'],['.hmmenu [data-hm="rep"]','問題回報：回報錯誤或建議。','c']]},
   {h:'先建角色',ty:'click',tg:'.hmmenu [data-hmt="char"]',p:'點選「角色」。',prep:()=>tutHome('menu'),done:()=>hmTab==='char'},
   {h:'角色卡',ty:'click',tg:()=>tutQ('.hmbody .hmch')||tutQ('[data-newchar]'),p:'點選角色卡，開啟角色檔案（沒有角色時點選「新角色」）。',prep:()=>{tutCeClose();tutHome('char');},done:()=>tutCeOn()},
   {h:'套裝',prep:()=>tutCeBasic(),it:[['#charedIn [data-cset="tog"]','套裝：一套＝一組基本欄位，包含頭像、代表色、名字、小名、年齡、稱號、職業與風格，切換時整組更換；生日、性別、性格、喜好與技能不隨套裝改變。適合同一個人在現代、古風等不同世界有不同的樣子。','c'],['#charedIn [data-cgtog]','風格：此套裝適用的小盒子風格。角色放進小盒子時，自動換上風格相符的套裝，亦可在小盒子內另選。','c']]},
@@ -50416,7 +50447,7 @@ const TUT=[
   {h:'佈置',ty:'click',tg:'#gBld',p:'點選「佈置」。',prep:()=>tutMap(),done:()=>tutMenuOn('#gBld'),
    then:{p:'',sp:'#gmenu',prep:()=>tutMenu('#gBld'),it:[[()=>tutMi('自由佈置'),'自由佈置：擺放、移動、旋轉、刪除家具，更改配色、房間與外觀。','l'],[()=>tutMi('換內景'),'換內景：整個更換房屋格局與家具。','l'],[()=>tutMi('房間與床位'),'房間與床位：指定每位角色的床位、房間歸屬與房間名稱。','l'],[()=>tutMi('家戶'),'家戶：家庭成員與各自的住宅。','l'],[()=>tutMi('地塊'),'地塊：住宅以外的場所。','l']]}},
   {h:'設定',ty:'click',tg:'#openSet',p:'點選「設定」。',prep:()=>tutMap(),done:()=>tutMenuOn('#openSet'),
-   then:{p:'',sp:'#gmenu',prep:()=>tutMenu('#openSet'),it:[[()=>tutMi('小盒子'),'小盒子：名稱、開始日期、風格與代表色、備份、節日。','l'],[()=>tutMi('規則'),'規則：關係變化、多人戀愛、吃醋、技能、需求速度、稱呼與通知。','l'],[()=>tutMi('音樂與音效'),'音樂與音效：背景音樂與按鈕音效。','l'],[()=>tutMi('存讀檔'),'存讀檔：五格存檔與一格自動備份。','l'],[()=>tutMi('教學'),'教學：依章節觀看，含選修章節。','l'],[()=>tutMi('離開小盒子'),'離開小盒子：回到首頁，進度自動保存。','l']]}},
+   then:{p:'',sp:'#gmenu',prep:()=>tutMenu('#openSet'),it:[[()=>tutMi('小盒子'),'小盒子：名稱、開始日期、風格與代表色、備份、節日。','l'],[()=>tutMi('規則'),'規則：關係變化、多人戀愛、吃醋、技能、需求速度、稱呼與通知。','l'],[()=>tutMi('音樂與音效'),'音樂與音效：背景音樂與按鈕音效。','l'],[()=>tutMi('存讀檔'),'存讀檔：五格存檔與一格自動備份。','l'],[()=>tutMi('教學'),'教學：依章節觀看，含選修章節。','l'],[()=>tutMi('問題回報'),'問題回報：回報錯誤或建議，自動附帶版本與近期日誌。','l'],[()=>tutMi('離開小盒子'),'離開小盒子：回到首頁，進度自動保存。','l']]}},
   {h:'生活日誌',p:'下方為生活日誌，保留最近 7 天。',prep:()=>{tutMap();kgLog(true);},it:()=>[[()=>tutQ('#log .le:not(.day)'),'紀錄：時間、人物與發生的事。','c'],[()=>tutQ('#log .le .star'),'收藏：點選☆，收進回憶錄，不隨日誌過期刪除。','c'],[()=>tutQ('#filters [data-fpl]')||tutQ('#filters'),tutHasPl()?'範圍與篩選：切換目前地塊或全部地塊，或只列出選定的類別、人物。':'篩選：只列出選定的類別或人物。','c'],['#glFull','完整記錄：全螢幕檢視，依日期分頁，可自行新增或修改。','c']]}]},
  {id:3,t:'操控與角色卡',s:[
   {need:()=>tutNeed(1),im:'pick',h:'選取角色',ty:'click',tg:'#hwrap',p:'點選地圖上的角色頭像，選取該角色（頭像外圈亮起，下方小卡換成該角色）。',prep:()=>{tutMap();tutSee();try{if(selId)unselectChar();}catch(e){}},done:()=>!!selId},
@@ -50500,6 +50531,7 @@ const TUT=[
    then:{p:'',prep:()=>{tutCalm();if(!tutShown('#ev'))openSheet('#ev');},it:[[()=>tutQ('#ev [data-ev]'),'活動：全員參與，例如點外賣、電影之夜。','c'],[()=>tutQ('#ev [data-ev="sleepall"]'),'作息：全員就寢或起床。','c'],[()=>tutQ('#ev [data-ev^="wx:"]'),'天氣：立即更換目前的天氣。','c']]}},
   {h:'規則',prep:()=>tutSheet('rules','規則'),it:[[()=>tutCardOf('#set [data-hq="rel"]'),'關係：關係是否變化、是否允許多人戀愛。','c'],[null,'其他規則：吃醋、技能、需求下降速度、稱呼、年齡與通知，向下捲動查看。'],[()=>tutQ('#set [data-hq="rel"]'),'說明鍵：各項規則的影響收在此鍵內。','c']]},
   {h:'存讀檔',prep:()=>tutSheet('slots','存讀檔'),it:[[()=>tutQ('#set [data-sl="save:0"]'),'存入：將目前進度存進該格，共五格，可命名。','c'],[null,'自動備份：讀檔前，或覆蓋存檔前，自動保留一份於最後一格。']]},
+  {h:'問題回報',prep:()=>{tutMap();if(!tutShown('#rep'))repOpen();},it:[['#rep .cmdg','類別：選擇問題的種類。','c'],['#repTx','說明：發生的情況與操作步驟。','c'],['#rep [data-rep="shot"]','圖片：擷取目前畫面，或選擇圖片。','c'],[()=>{const e=tutQ('#rep [data-repi]');return e&&e.parentElement;},'附帶資料：版本、角色狀態、日誌與錯誤記錄，可個別取消。','c'],[null,'送出：以複製、下載或分享取得內容，再自行傳給作者；遊戲不會自動傳送。']]},
   {h:'重看教學',prep:()=>{tutMap();tutMenu('#openSet');},tg:()=>tutMi('教學'),p:'教學到此結束，可於「設定 › 教學」依章節重看。各頁面的說明鍵另有詳細說明。'}]}];
 const TUT_BASIC=[0,1,2],TUT_GAME=[1,2];
 /* 選單是否由某鈕開著；選單項目依開頭文字找（地塊清單的項目後面接人數） */
@@ -51335,7 +51367,7 @@ const uwEl=()=>UW.src;
 const UW_ACT=[['首頁',[['h_menu','首頁',uwHome('menu')],['h_box','小盒子',uwHome('box')],['h_char','角色',uwHome('char')],['h_pet','寵物',uwHome('pet')],['h_lay','內景',uwHome('lay')],['h_lex','設定庫',uwHome('lex')],['h_data','資料',()=>openData()],['fdx','家具總表',()=>{if(cfg)leaveHouse();openFdx();}],['gdx','物品圖鑑',()=>{if(cfg)leaveHouse();openGdx();}]]],
  ['時間',[['pause','暫停／繼續',()=>$('#gPause').click(),'g'],['s1','一倍速',()=>setSpeed(1),'g'],['s2','兩倍速',()=>setSpeed(2),'g'],['s3','三倍速',()=>setSpeed(3),'g'],['skip','跳到有人醒來',()=>kgSkip(),'g']]],
  ['小盒子',[['bld','自由佈置',()=>kgBoxBuild(),'g'],['lay2','換內景',()=>kgSet('lay2','換內景'),'g'],['rooms','房間與床位',()=>kgSet('rooms','房間與床位'),'g'],['clist','角色清單',()=>kgCList(),'g'],['pets','寵物清單',()=>kgSet('pets','寵物'),'g'],['rel','關係',()=>kgRel(),'g'],['skill','技能',()=>kgSet('skill','技能'),'g'],['log','記錄',()=>kgFull('log'),'g'],['memo','回憶錄',()=>kgFull('memo'),'g'],['ev','全屋事件',()=>openSheet('#ev'),'g'],['zoom','縮放',()=>openZoomPop(uwEl(),GZOOM),'g'],['fl','樓層',()=>$('#gFl').click(),'g'],['pub','屋內屋外',()=>$('#gPub').click(),'g'],['out','離開小盒子',()=>leaveHouse(),'g']]],
- ['設定',[['save','小盒子設定',()=>kgSet('save','小盒子'),'g'],['rules','規則',()=>kgSet('rules','規則'),'g'],['bgm','音樂與音效',()=>kgSet('bgm','音樂與音效'),'g'],['slots','存讀檔',()=>kgSet('slots','存讀檔'),'g'],['tut','教學',()=>tutList(),'g']]],
+ ['設定',[['save','小盒子設定',()=>kgSet('save','小盒子'),'g'],['rules','規則',()=>kgSet('rules','規則'),'g'],['bgm','音樂與音效',()=>kgSet('bgm','音樂與音效'),'g'],['slots','存讀檔',()=>kgSet('slots','存讀檔'),'g'],['tut','教學',()=>tutList(),'g'],['rep','問題回報',()=>repOpen()]]],
  ['指定角色',[['card','角色卡',c=>{kgRow='char';selectChar(c.id);kgCC='exp';kgPanels();},'w'],['info','角色資訊',c=>openInfo(c.id),'w'],['dv','隨身道具',c=>dvOpen(c.id),'w'],['inv','物品',c=>itOpen(c.id,'inv'),'w'],['sel','選取角色',c=>{kgRow='char';selectChar(c.id);},'w']]],
  ['設定庫',[['lex','指定項目',()=>{},'l']]]];
 /* 數值：[代號,名稱,取值,需要]；需要：g＝在小盒子內、w＝一位角色、p＝兩位角色。取值回傳文字，或 {h:HTML}、{v:0～100}（可用進度條） */
@@ -53727,17 +53759,17 @@ function shText(g,T,root){const top=(x,y,p)=>{if(x<0||y<0||x>innerWidth||y>inner
 async function shDraw(g,A,O,sc){const NS='http://www.w3.org/2000/svg',s=document.createElementNS(NS,'svg');s.setAttribute('xmlns',NS);s.setAttribute('width',O.w*sc);s.setAttribute('height',O.h*sc);s.setAttribute('viewBox','0 0 '+O.w+' '+O.h);const f=document.createElementNS(NS,'foreignObject');f.setAttribute('width',O.w);f.setAttribute('height',O.h);const w=document.createElement('div');w.setAttribute('style','position:relative;width:'+O.w+'px;height:'+O.h+'px;overflow:hidden');w.appendChild(A);f.appendChild(w);s.appendChild(f);
   const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('svg'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,''));});if(im.decode)try{await im.decode();}catch(e){}g.drawImage(im,0,0,O.w*sc,O.h*sc);}
 /* full：0 手機、1 遊戲＋手機、'map' 只有遊戲（通訊、社群的「遊戲畫面」） */
-async function shotMake(full){const ov=$('#dvov'),dev=ov&&ov.querySelector('.phdev');if(!dev)throw 0;try{await document.fonts.ready;}catch(e){}
+async function shotMake(full){const ov=$('#dvov'),dev=ov&&ov.querySelector('.phdev');if(!dev&&full!=='map')throw 0;try{await document.fonts.ready;}catch(e){}
   const pe=document.createElement('style');pe.textContent='*{pointer-events:auto!important}svg.bubx,svg.bubx *,svg.frx,svg.frx *,svg.dvx,svg.dvx *{pointer-events:none!important}';document.head.appendChild(pe);const J=[];
   const O=full?{x:0,y:0,w:innerWidth,h:innerHeight}:(r=>({x:r.left-22,y:r.top-14,w:r.width+52,h:r.height+62}))(dev.getBoundingClientRect()),sc=full?Math.min(3,Math.max(2,devicePixelRatio||1)):3;
   const cv=document.createElement('canvas');cv.width=Math.round(O.w*sc);cv.height=Math.round(O.h*sc);const g=cv.getContext('2d');
-  const who=ov.querySelector('.sx .in .who'),dsp=ov.style.display;
+  const who=ov&&ov.querySelector('.sx .in .who'),dsp=ov?ov.style.display:'';
   /* 字先描在各自的透明圖上（要在同一刻量位置），最後依層次疊起來 */
   const lay=(root,skip)=>{const A=shLayer(root,O,skip),c2=document.createElement('canvas');c2.width=cv.width;c2.height=cv.height;const h=c2.getContext('2d');h.scale(sc,sc);h.translate(-O.x,-O.y);shText(h,A.T,root);J.push([A.el,c2]);};
   try{if(who)who.style.display='none';
-    if(full){const bg=getComputedStyle(document.body).backgroundColor;g.fillStyle=/, 0\)$/.test(bg)?'#fff':bg;g.fillRect(0,0,cv.width,cv.height);ov.style.display='none';lay(document.body,e=>e===ov||e.id==='chshot'||e.id==='ntw'||e.classList.contains('ubanA'));ov.style.display=dsp;if(full!=='map')lay(ov);}
+    if(full){const bg=getComputedStyle(document.body).backgroundColor;g.fillStyle=/, 0\)$/.test(bg)?'#fff':bg;g.fillRect(0,0,cv.width,cv.height);if(ov)ov.style.display='none';lay(document.body,e=>e===ov||e.id==='chshot'||e.id==='ntw'||e.classList.contains('ubanA'));if(ov)ov.style.display=dsp;if(full!=='map')lay(ov);}
     else lay(dev);
-  }finally{ov.style.display=dsp;if(who)who.style.display='';pe.remove();}
+  }finally{if(ov)ov.style.display=dsp;if(who)who.style.display='';pe.remove();}
   for(const [a,b] of J){if(a)await shDraw(g,a,O,sc);g.drawImage(b,0,0);}
   return cv;}
 async function shotGo(full){if(shotGo.on)return;shotGo.on=1;toast('正在產生截圖');await new Promise(r=>setTimeout(r,60));let b=null;
@@ -53747,6 +53779,86 @@ async function shotGo(full){if(shotGo.on)return;shotGo.on=1;toast('正在產生�
   shotGo.on=0;if(show)shotShow(b);}
 /* 不能下載時：顯示圖片，長按儲存 */
 function shotShow(b){const F=new FileReader();F.onload=()=>{let el=$('#chshot');if(el)el.remove();el=document.createElement('div');el.id='chshot';el.innerHTML='<img alt="截圖"><p>長按圖片儲存</p><button type="button" class="btn">返回</button>';el.querySelector('img').src=F.result;el.onclick=e=>{if(e.target===el||e.target.closest('button'))el.remove();};document.body.appendChild(el);};F.readAsDataURL(b);}
+/* ---------- 第637輪：問題回報 ----------
+   入口：首頁版本號下方、遊戲內「設定 › 問題回報」。填寫後由玩家自行複製、下載或分享，遊戲不會自動傳送。
+   可編輯的部分：
+     REP_KIND 類別：[代號, 名稱]，直接增刪。
+     REP_PART 附帶資料：{k 代號, n 名稱, f 產生文字（傳入開啟當下的紀錄 S）, on 是否適用}，增加一筆就會出現在畫面、預覽與回報內容。
+     REP_LOGN 日誌則數選項（0＝當日全部）；REP_IMG 圖片張數上限。
+     REP_TO   收件處：[{n 名稱, u 網址}]，有內容時畫面下方出現前往按鈕（表單、討論區、mailto: 皆可）；空＝不顯示。
+   錯誤的來源在 00a。 */
+const REP_KIND=[['ui','畫面顯示'],['op','操作無反應'],['act','角色行為'],['txt','文字與台詞'],['save','存檔'],['slow','速度與當機'],['idea','建議'],['etc','其他']];
+const REP_LOGN=[[30,'30 則'],[100,'100 則'],[0,'當日全部']],REP_IMG=3;
+const REP_TO=[];
+const REP_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5H19V16H12L8 19.5V16H5Z"/><path d="M12 8V11.2M12 13.2V13.3"/></svg>';
+if(typeof KGI==='object')KGI.rep=REP_IC;
+repErrAdd.v=APP_VER;
+const repTm=t=>'第 '+(Math.floor(t/1440)+1)+' 天 '+hhmm(t);
+const REP_PART=[
+  {k:'sys',n:'系統資訊',f:S=>S.sys.map(([a,b])=>a+'：'+b).join('\n')},
+  {k:'st',n:'角色狀態',on:S=>S.st.length,f:S=>S.st.join('\n')},
+  {k:'log',n:'生活日誌',on:S=>S.log.length,f:S=>{const L=S.log,d=L.length?Math.floor(L[L.length-1].t/1440):0;return (REP.ln?L.slice(-REP.ln):L.filter(e=>Math.floor(e.t/1440)===d)).map(e=>repLog(e,S.nm)).join('\n');}},
+  {k:'err',n:'錯誤記錄',on:S=>S.err.length,f:S=>S.err.map(e=>'['+e.ty+(e.n>1?' ×'+e.n:'')+'] '+repDt(new Date(e.at))+(e.v?' '+e.v:'')+'\n'+e.m).join('\n')}];
+/* 填寫中的內容：關閉後再開仍保留，送出或清除才重來 */
+let REP=null;
+function repNew(){const D=new Date();return {id:'R'+todayStr().slice(2)+'-'+pad2(D.getHours())+pad2(D.getMinutes())+pad2(D.getSeconds()),k:'',tx:'',im:[],off:{},ln:30,pv:false,S:null};}
+function repDt(D){return D.getFullYear()+'.'+pad2(D.getMonth()+1)+'.'+pad2(D.getDate())+' '+pad2(D.getHours())+':'+pad2(D.getMinutes());}
+function repLog(e,nm){if(e.kind==='day')return e.text;const w=(e.ids||[]).concat(e.pets||[]).map(i=>nm[i]||'?').join('、');
+  return repTm(e.t)+(e.kind==='cmd'?'［指令］':'')+(w?'〔'+w+'〕':'')+e.text+(e.ctx?'（'+e.ctx+'）':'')+(e.sfx?' 音效'+sfxFmt(e.sfx):'')+(e.say||[]).map(x=>'／「'+x+'」').join('')+(e.rx||[]).map(x=>'／'+x).join('');}
+/* 開啟當下的紀錄：遊戲繼續進行也不會變 */
+function repSnap(){const hh=cfg||store.houses.find(h=>h.id===store.active)||null,nm={},st=[];store.lib.concat(store.petLib||[]).forEach(c=>{nm[c.id]=c.name;});
+  const vw={home:'首頁',game:'小盒子',bld:'佈置',lex:'設定庫'}[view]||view,N=navigator,sc=window.screen||{};
+  const sys=[['版本',APP_VER+'・'+(DV_ED?'私人版':'分享版')+(window.__dbSrc?'・資料庫：'+window.__dbSrc:'')],['時間',repDt(new Date())],['畫面',vw+(view==='home'?'・'+hmTab:'')]];
+  if(hh){sys.push([cfg?'小盒子':'上次的小盒子',hh.name+'・'+genLabel(hh)]);
+    if(cfg)sys.push(['遊戲時間',repTm(sim.t)+'・'+dateLabel()+'・'+WX[curWx()].n+'・'+(speed?speed+' 倍速':'暫停')],['內景',(LAYOUTS[cfg.layout]||{}).name||'-'],['觀看地塊',plOf(PL_VIEW)?plN(PL_VIEW):'住宅'],['顯示範圍',IO_N[ioG()]||'-'],['人數',cfg.chars.length+' 位角色、'+cfg.pets.length+' 隻寵物']);}
+  sys.push(['螢幕',innerWidth+'×'+innerHeight+'（裝置 '+(sc.width||'-')+'×'+(sc.height||'-')+'，像素比 '+(+(window.devicePixelRatio||1).toFixed(2))+'）'],['瀏覽器',N.userAgent],['存檔',(saveLen/1048576).toFixed(2)+' MB・'+(idbOk?'IndexedDB':'localStorage')]);
+  if(cfg)cfg.chars.forEach(c=>{try{const L=live[c.id];if(!L)return;const pt=(c.ptags||[]).map(ptNm).filter(Boolean).join('、'),md=moodList(c).map(x=>x.m.t[x.q-1]).join('、');
+    st.push(c.name+'：'+kgStat(c,L)+(L.n?'；'+NEEDS.map(([k,n])=>n+' '+Math.round(L.n[k])).join('、'):'')+(md?'；'+md:'')+(pt?'；'+pt:''));}catch(e){}});
+  return {sys,st,nm,log:((hh&&hh.logs)||[]).slice(-1500),err:REP_ERR.slice()};}
+const repParts=()=>REP_PART.filter(p=>!p.on||p.on(REP.S)),repOn=p=>!REP.off[p.k];
+function repText(){const k=REP_KIND.find(x=>x[0]===REP.k);
+  return ['【問題回報】'+REP.id,'類別：'+(k?k[1]:'-'),'說明：'+(REP.tx.trim()||'-')].concat(REP.im.length?['圖片：'+REP.im.length+' 張（收錄於回報檔）']:[]).join('\n')+repParts().filter(repOn).map(p=>'\n\n■ '+p.n+'\n'+p.f(REP.S)).join('')+'\n';}
+/* 回報檔：單一網頁檔，文字與圖片都在內，直接開啟即可閱讀 */
+function repFile(){return '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>問題回報 '+REP.id+'</title><style>body{margin:0 auto;max-width:760px;padding:16px;font:14px/1.7 sans-serif;color:#2B2B2B}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}img{display:block;max-width:100%;margin:12px 0;border:1px solid #ccc}</style></head><body><pre>'+esc(repText())+'</pre>'+REP.im.map(u=>'<img alt="" src="'+esc(u)+'">').join('')+'</body></html>';}
+const repName=()=>'問題回報-'+REP.id+'.html';
+const repShOk=()=>{try{return !window.claude&&!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:[new File(['a'],'a.html',{type:'text/html'})]});}catch(e){return false;}};
+HQ_TXT.rep=['問題回報','回報內容不會自動傳送。填寫後以下列方式取得，再自行傳給作者。<br><br><b>複製文字</b><br>複製說明與附帶資料，不含圖片。<br><br><b>下載回報檔</b><br>說明、附帶資料與圖片合為一個檔案。<br><br><b>擷取畫面</b><br>擷取此視窗後方的畫面，至多 '+REP_IMG+' 張圖片。'];
+HQ_TXT.repinc=['附帶資料','協助查明原因的資料，點選可取消。內容為開啟此頁當下的紀錄，可於「預覽」查看全文。<br><br><b>系統資訊</b><br>版本、遊戲時間、小盒子名稱與風格、螢幕尺寸、瀏覽器。<br><br><b>角色狀態</b><br>此小盒子每位角色的名稱、正在做的事、需求、狀態與性格。<br><br><b>生活日誌</b><br>最近的紀錄，含角色名稱與下達的指令。<br><br><b>錯誤記錄</b><br>程式執行時發生的錯誤。<br><br>不包含頭像、存檔與其他小盒子的內容。'];
+function repOpen(){if(!store)return;if(!REP)REP=repNew();REP.S=repSnap();repDraw();openSheet('#rep');$('#rep').scrollTop=0;}
+function repChips(L,at,on){return '<div class="cmdg">'+L.map(([k,n])=>'<button type="button" class="chip'+(on(k)?' on':'')+'" aria-pressed="'+!!on(k)+'" '+at+'="'+k+'">'+esc(n)+'</button>').join('')+'</div>';}
+function repDraw(){const P=repParts(),lg=P.find(p=>p.k==='log');
+  $('#repIn').innerHTML='<div class="shead"><b>問題回報'+hqBtn('rep')+'</b><button type="button" class="btn" data-rep="x">返回</button></div>'+
+    '<div class="card"><div class="tl">類別</div>'+repChips(REP_KIND,'data-repk',k=>REP.k===k)+'</div>'+
+    '<div class="card"><div class="tl">說明</div><textarea id="repTx" rows="5" maxlength="3000" placeholder="發生的情況、操作步驟">'+esc(REP.tx)+'</textarea></div>'+
+    '<div class="card"><div class="tl">圖片<small>'+REP.im.length+'／'+REP_IMG+'</small></div>'+(REP.im.length?'<div class="repim">'+REP.im.map((u,i)=>'<span><img alt="圖片 '+(i+1)+'" src="'+esc(u)+'"><button type="button" data-repd="'+i+'" aria-label="移除圖片 '+(i+1)+'">✕</button></span>').join('')+'</div>':'')+
+      (REP.im.length<REP_IMG?'<div class="dtg"><button type="button" class="btn" data-rep="shot">擷取畫面</button><label class="btn">選擇圖片<input type="file" accept="image/*" multiple data-repf hidden></label></div>':'')+'</div>'+
+    '<div class="card"><div class="tl">附帶資料'+hqBtn('repinc')+'</div>'+repChips(P.map(p=>[p.k,p.n]),'data-repi',k=>!REP.off[k])+
+      (lg&&repOn(lg)?'<div class="repln"><span>日誌範圍</span>'+repChips(REP_LOGN,'data-repl',k=>REP.ln===k)+'</div>':'')+
+      '<button type="button" class="btn sm" data-rep="pv" aria-expanded="'+REP.pv+'">'+(REP.pv?'收合預覽':'預覽')+'</button>'+(REP.pv?'<pre class="reppv">'+esc(repText())+'</pre>':'')+'</div>'+
+    '<div class="repft"><button type="button" class="btn ai" data-rep="cp">複製文字</button><button type="button" class="btn" data-rep="dl">下載回報檔</button>'+(repShOk()?'<button type="button" class="btn" data-rep="sh">分享</button>':'')+
+      REP_TO.map((t,i)=>'<button type="button" class="btn" data-repto="'+i+'">'+esc(t.n)+'</button>').join('')+'<button type="button" class="btn" data-rep="clr">清除</button></div>';}
+function repRe(){const y=$('#rep').scrollTop;repDraw();$('#rep').scrollTop=y;}
+function repAdd(u){if(u&&REP&&REP.im.length<REP_IMG)REP.im.push(u);repRe();}
+async function repShot(){const el=$('#rep'),y=el.scrollTop,T=$('#toast');let u=null;el.style.display='none';mask.style.display='none';if(T)T.style.display='none';await new Promise(r=>setTimeout(r,80));
+  try{const cv=await shotMake('map'),k=Math.min(1,1280/Math.max(cv.width,cv.height)),c=document.createElement('canvas');c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);u=c.toDataURL('image/jpeg',.85);}catch(e){console.warn(e);}
+  openSheet('#rep');repAdd(u);el.scrollTop=y;if(!u)toast('無法產生截圖');}
+$('#rep').addEventListener('input',e=>{if(e.target.id==='repTx'){REP.tx=e.target.value;const p=$('#rep .reppv');if(p)p.textContent=repText();}});
+$('#rep').addEventListener('change',e=>{const t=e.target;if(!t.hasAttribute('data-repf'))return;[...t.files].slice(0,REP_IMG-REP.im.length).forEach(f=>loadSrc(f,repAdd,1280));t.value='';});
+$('#rep').addEventListener('click',e=>{const q=(a)=>{const b=e.target.closest('['+a+']');return b?b.getAttribute(a):null;};let v;
+  if((v=q('data-repk'))!=null){REP.k=REP.k===v?'':v;repRe();return;}
+  if((v=q('data-repi'))!=null){REP.off[v]=!REP.off[v];repRe();return;}
+  if((v=q('data-repl'))!=null){REP.ln=+v;repRe();return;}
+  if((v=q('data-repd'))!=null){REP.im.splice(+v,1);repRe();return;}
+  if((v=q('data-repto'))!=null){window.open(REP_TO[+v].u,'_blank','noopener');return;}
+  const b=e.target.closest('[data-rep]');if(!b)return;const a=b.dataset.rep;
+  if(a==='x'){closeSheets();return;}
+  if(a==='pv'){REP.pv=!REP.pv;repRe();return;}
+  if(a==='shot'){repShot();return;}
+  if(a==='clr'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次清除';setTimeout(()=>{b.dataset.arm='';b.textContent='清除';},3000);return;}const S=REP.S;REP=repNew();REP.S=S;repDraw();$('#rep').scrollTop=0;return;}
+  if(!REP.tx.trim()){toast('請填寫說明');$('#repTx').focus();return;}
+  if(a==='cp')copyText(repText(),REP.im.length?'已複製，圖片請以回報檔傳送':'');
+  else if(a==='dl')dlFile(repName(),repFile(),'text/html');
+  else if(a==='sh')navigator.share({title:'問題回報 '+REP.id,files:[new File([repFile()],repName(),{type:'text/html'})]}).catch(x=>{if(!x||x.name!=='AbortError')toast('無法分享，請改用下載');});});
 /* ---------- 第616輪：手機、本本的資料可手動新增、修改、刪除（只有私人版；DV_ED，她 12-22 22:02） ----------
    入口就在各頁：訂單／採買清單、簡訊、記帳、商店 右上的「＋」或筆；點一張訂單、一則帳務簡訊、一筆記帳即修改。
    手動資料不動錢包、不寫日誌。訂單「固定狀態」（o.hold）＝不隨時間出貨、送達，也不會被角色領走，供查看畫面。 */
