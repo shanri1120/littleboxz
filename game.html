@@ -1922,6 +1922,17 @@ html.kg .pltx{flex:1;min-width:0;display:flex;flex-direction:column}
 html.kg .pltx b{font-weight:400;overflow-wrap:anywhere}
 html.kg .pltx small{color:var(--sub);font-size:12px;overflow-wrap:anywhere}
 html.kg .plbt{flex:none;display:flex;gap:5px}
+/* 第632輪：地圖下方按鈕列順序（角色／寵物、搜尋、住宅、地點）。只用 order 排，不動 DOM 順位；樓層鈕併入住宅鈕、留在 DOM 不顯示 */
+html.kg #gSw{order:1}html.kg #gzb2{order:2}html.kg #gPub{order:3;position:relative}html.kg #gPl{order:4}html.kg #gFl{order:5}
+html.kg #gPub .gflb{position:absolute;right:-5px;bottom:-5px;min-width:18px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(60,60,67,.28);font:normal 9.5px/14px 'Special Elite',monospace;color:var(--ink);text-align:center;white-space:nowrap}
+html.kg .flstrip .flsp{align-self:stretch;height:1px;background:linear-gradient(90deg,transparent,rgba(60,60,67,.3) 14%,rgba(60,60,67,.3) 86%,transparent)}
+/* 第632輪：設定頁「家戶」、角色卡「家戶」列 */
+html.kg .hhrow{padding:4px 0 10px}
+html.kg .hhrow+.hhrow{background:linear-gradient(90deg,transparent,rgba(60,60,67,.18) 12%,rgba(60,60,67,.18) 88%,transparent) top/100% 1px no-repeat}
+html.kg .hhm .chip{display:inline-flex;align-items:center;gap:4px}
+html.kg .hhbt{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+html.kg .hhcur{font-style:normal;font-size:11px;color:var(--sub);margin-left:6px}
+html.kg .plchip b{font-weight:400;overflow:hidden;text-overflow:ellipsis}
 /* ---------- 第568輪：隨身道具（手機、本本）樣式 ----------
    取自 設計稿/1221/手機/ph.css，全部限定在 #dvov（隨身道具畫面）之內，不影響遊戲其他介面。 */
 #dvov{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:calc(10px + env(safe-area-inset-top,0px));background:rgba(43,40,44,.30);overflow:hidden}
@@ -33993,11 +34004,12 @@ function save(){
   if(revNewer()){revStale();return;}
   {const g=revGet();REV=Math.max(REV,g?(+g.r||0):0)+1;revSet({r:REV,w:REV_WID});try{REV_BC&&REV_BC.postMessage({r:REV,w:REV_WID});}catch(e){}}
   try{
-    if(cfg)plDo(PL_HOME,()=>{(cfg.pets||[]).forEach(p=>{const r=(cfg.petRes||[]).find(x=>x.id===p.id);if(r)r.cling=p.cling||'';});
+    if(cfg&&HH_CUR!==hhBaseId()){hhDo(hhBaseId(),save);return;} // 第632輪：存檔時 cfg 最上層一定是目前家戶
+    if(cfg)plDo(PL_HOME,()=>{(HH_C?HH_PALL:cfg.pets||[]).forEach(p=>{const r=(cfg.petRes||[]).find(x=>x.id===p.id);if(r)r.cling=p.cling||'';});
       const needs={}; for(const id in live) needs[id]=live[id].n;
       // 每個人和寵物正在做的事、位置也一起存，下次進來接著演（舊存檔沒有 live 就照舊重新選）
       let lv=null,pl=null;try{lv=JSON.parse(JSON.stringify(plReals(live)));pl=JSON.parse(JSON.stringify(plive));}catch(e){}
-      cfg.sim=plSimOut({t:sim.t,needs,lay:cfg.layout,live:lv,plive:pl,meal:house.meal||null,blackout:house.blackout||0,deliv:house.deliv||null});});
+      cfg.sim=plSimOut({t:sim.t,needs,lay:cfg.layout,live:lv,plive:pl,meal:house.meal||null,blackout:house.blackout||0,deliv:house.deliv||null});hhSimOut();});
     const S=roSaveText();saveLen=S.length;
     if(idbOk){idbPut(KEY,S).then(ok=>{if(!ok&&!save._e){save._e=1;ntSaveErr('存檔失敗，請先到首頁「資料」下載備份');}});}
     else localStorage.setItem(KEY,S);
@@ -34009,7 +34021,7 @@ function save(){
 function SER(k,v){if(k==='chars')return undefined;if(k==='pets'&&this&&Array.isArray(this.petRes))return undefined;return v;}
 function petOf(id){return (store.petLib||[]).find(p=>p.id===id);}
 function housesOfPet(id){return store.houses.filter(h=>(h.petRes||[]).some(r=>r.id===id));}
-function syncPets(){store.petLib=store.petLib||[];cfg.petRes=(cfg.petRes||[]).filter((r,i,a)=>petOf(r.id)&&a.findIndex(x=>x.id===r.id)===i);cfg.pets=cfg.petRes.map(r=>{const p=petOf(r.id);p.cling=r.cling||'';return p;});}
+function syncPets(){store.petLib=store.petLib||[];cfg.petRes=(cfg.petRes||[]).filter((r,i,a)=>petOf(r.id)&&a.findIndex(x=>x.id===r.id)===i);HH_PALL=cfg.petRes.map(r=>{const p=petOf(r.id);p.cling=r.cling||'';return p;});hhBuildP();}
 function migPets(){
   store.petLib=Array.isArray(store.petLib)?store.petLib:[];
   (store.houses||[]).forEach(h=>{h.petRes=Array.isArray(h.petRes)?h.petRes:[];
@@ -34018,7 +34030,7 @@ function migPets(){
       if(!h.petRes.some(r=>r.id===p.id))h.petRes.push({id:p.id,cling:p.cling||''});});
       delete h.pets;}});
   store.petLib.forEach(sanitizePet);}
-function syncChars(){cfg.residents=(cfg.residents||[]).filter(r=>store.lib.some(c=>c.id===r.id));cfg.chars=cfg.residents.map(r=>store.lib.find(c=>c.id===r.id));}
+function syncChars(){cfg.residents=(cfg.residents||[]).filter(r=>store.lib.some(c=>c.id===r.id));HH_ALL=cfg.residents.map(r=>store.lib.find(c=>c.id===r.id));hhBuildC();}
 function resOf(c){return (cfg.residents||[]).find(r=>r.id===c.id)||{};}
 function sanitize(){
   if(cfg.layout==='dorm') cfg.layout='share'; else if(cfg.layout==='villa') cfg.layout='court';
@@ -34035,7 +34047,7 @@ const roomById=id=>lay().rooms.find(r=>r.id===id);
 // 房間名稱：每個小盒子可以另外取名（cfg.roomN，沒有就用內景原本的名字）
 function rName(r){if(!r)return '';const m=cfg&&cfg.roomN;return (m&&m[r.id])||r.n;}
 const roomsOfType=t=>lay().rooms.filter(r=>r.t===t);
-const charById=id=>cfg.chars.find(c=>c.id===id);
+const charById=id=>cfg.chars.find(c=>c.id===id)||(HH_C?HH_ALL.find(c=>c.id===id):undefined); // 第632輪：其他家戶的角色也找得到
 const hourF=()=>(sim.t%1440)/60;
 const day=()=>Math.floor(sim.t/1440)+1;
 const hhmm=t=>{const m=t%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
@@ -35114,7 +35126,7 @@ const KCOL={love:'#e0699a',enemy:'#7B6B8F',friend:'#4fa85a',ex:'#B08A95',plain:'
 function rel(a,b){
   const k=relKey(a,b);
   const fresh=!cfg.rel[k];
-  if(!cfg.rel[k]) cfg.rel[k]={st:'認識',ids:[],tags:[],compat:60,romance:true,mode:'',note:'',events:'',d:{},since:0};
+  if(!cfg.rel[k]) cfg.rel[k]={st:hhCross(a,b)?'陌生':'認識',ids:[],tags:[],compat:60,romance:true,mode:'',note:'',events:'',d:{},since:0};
   const r=cfg.rel[k];
   if(!r.d) r.d={};
   // 第八十九輪：剛認識時，對方外貌影響第一印象（50 不變，每 10 點 ±1）
@@ -35160,7 +35172,7 @@ function migrateRel(){
 }
 function aff(a,b){const e=effD(rel(a,b),a);return e.f+e.l*.5;}
 function modeOf(r){return r.mode||cfg.relMode||'free';}
-function committedElse(a,b){return cfg.chars.some(o=>o.id!==a&&o.id!==b&&cfg.rel[relKey(a,o.id)]&&COMMITTED.has(cfg.rel[relKey(a,o.id)].st));}
+function committedElse(a,b){return (HH_C?HH_ALL:cfg.chars).some(o=>o.id!==a&&o.id!==b&&cfg.rel[relKey(a,o.id)]&&COMMITTED.has(cfg.rel[relKey(a,o.id)].st));}
 function bump(a,b,df,dl){
   const r=rel(a,b),m=modeOf(r); if(m==='fixed') return;
   const d=r.d[a], ok=v=>m==='up'?Math.max(0,v):m==='down'?Math.min(0,v):v;
@@ -35343,14 +35355,14 @@ const LOVE_D=[
 /* 關係圖 */
 function relGraph(focus,mode){
   // 第七十三輪：換成現在的美術風格——墨線頭像＋淺灰偏移影子、細連線、方角小標籤（跟關係卡一樣）
-  const cs=cfg.chars,n=cs.length,W=360,H=n<=2?200:350,cx=W/2,cy=H/2+(n<=2?0:12),R=n<=2?110:126,NR=23,INK='#2B2B2B';
+  const cs=HH_C?HH_ALL:cfg.chars,n=cs.length,W=360,H=n<=2?200:350,cx=W/2,cy=H/2+(n<=2?0:12),R=n<=2?110:126,NR=23,INK='#2B2B2B';
   const pos={};
   cs.forEach((c,i)=>{const an=n<=2?Math.PI*(i?0:1):-Math.PI/2+Math.PI*2*i/n;pos[c.id]=[cx+Math.cos(an)*R,cy+Math.sin(an)*R];});
   const tw=t=>[...t].reduce((a,ch)=>a+(/[\x00-\xff]/.test(ch)?6.4:11),0)+11;
   const tag=(x,y,t,col,bd,dash)=>{const w=tw(t);return '<rect x="'+(x).toFixed(1)+'" y="'+(y-9.5).toFixed(1)+'" width="'+w.toFixed(1)+'" height="19" rx="3" fill="#FFFFFF" stroke="'+bd+'" stroke-width="1.2"'+(dash?' stroke-dasharray="3 2"':'')+'/><text x="'+(x+w/2).toFixed(1)+'" y="'+(y+3.9).toFixed(1)+'" font-size="11" text-anchor="middle" fill="'+col+'">'+esc(t)+'</text>';};
   let lines='',pills='',k=0;
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
-    const a=cs[i],b=cs[j]; if(focus&&focus!==a.id&&focus!==b.id) continue;
+    const a=cs[i],b=cs[j]; if(focus&&focus!==a.id&&focus!==b.id||hhStr(a.id,b.id)) continue;
     const r=rel(a.id,b.id),kind=stKind(r.st),cat=tcat(r.st),col=tcol(r.st),lc=cat==='far'?'#C4C4C4':col;
     const [x1,y1]=pos[a.id],[x2,y2]=pos[b.id],dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
     const sx=x1+ux*(NR+6),sy=y1+uy*(NR+6),ex=x2-ux*(NR+6),ey=y2-uy*(NR+6);
@@ -37679,7 +37691,7 @@ function stMdApply(p){const B=ST_TM_K[p.tm],D=store.moodDef=store.moodDef||{},o=
   if(p.n!=null){if(p.n&&p.n!==B.n)o.n=p.n;else delete o.n;}if(p.fx){if(fxEq(p.fx,B.fx))delete o.fx;else o.fx=p.fx;}if(p.d!=null){if(p.d!==B.d)o.d=p.d;else delete o.d;}
   if(!Object.keys(o).length)delete D['tm_'+p.tm];}
 /* ---------- 模擬 ---------- */
-function ensureLive(){plSync();plDo(PL_HOME,ensureLive0);plSync();} // 第630輪：住宅補人；其他地塊補替身
+function ensureLive(){plSync();hhEach(ensureLive0);plSync();} // 第630輪：住宅補人；其他地塊補替身
 function ensureLive0(){
   const keep={};
   cfg.chars.forEach(c=>{
@@ -38193,7 +38205,7 @@ function durMul(c,ch){const a=ch.a,pt=ptOg(c),dil=TR(c).dil/100;let m=1;
   if(pt.includes('不愛出門')&&['tv','game','phone','read'].includes(a))m*=1.2;
   return clamp(m,.4,2);}
 function arriveCheck(c,r){const Lc=live[c.id];if(cfg.chars.length<2||!Lc||['toilet','shower','sleep','nap','walk','stroll'].includes(Lc.act))return;
-  cfg.chars.forEach(Y=>{const LY=live[Y.id];if(Y.id===c.id||!LY||LY.room!==r.id||!awake(Y.id)||!DROP_ACTS.has(LY.act)||!settled(LY)||(LY.act==='custom'&&LY.target)||sim.t<(LY.cool||0)||ng(c,'clung'))return;
+  cfg.chars.forEach(Y=>{const LY=live[Y.id];if(Y.id===c.id||!LY||LY.room!==r.id||hhStr(c.id,Y.id)||!awake(Y.id)||!DROP_ACTS.has(LY.act)||!settled(LY)||(LY.act==='custom'&&LY.target)||sim.t<(LY.cool||0)||ng(c,'clung'))return;
     if(Lc.target===Y.id||aprOf(c.id)||aprOf(Y.id))return; // 第二百八十八輪：他本來就是來找 Y 的（或兩人之一剛走去找人），Y 不用再「看到他進來湊過去」
     const rr=rel(Y.id,c.id);if(rr&&ENEMY.has(rr.st))return;
     const a=Math.max(aff(Y.id,c.id),ROMANTIC.has(rr.st)?feel(Y.id,c.id).l+20:0),cl=clingOK(Y,c.id)?TR(Y).cling:0;let p=isActor(Y.id,c.id,'黏人')?.35:a>60?Math.min(.35,(a-60)/40*.22):0;if(!p)return;
@@ -38434,6 +38446,7 @@ function interactions(){
     PKR=La.room;
     if(La.act==='shower'||Lb.act==='shower') continue;
     if(sim.t<La.cool||sim.t<Lb.cool) continue;
+    if(HH_C&&hhMeetTry(a,b,La,Lb)) continue; // 第632輪：不同家戶還不認識（07e）
     const r=rel(a.id,b.id), aw=awake(a.id), bw=awake(b.id);
     if(aw&&bw){
       const su=(200-La.n.social-Lb.n.social)/200;
@@ -38556,11 +38569,12 @@ function interact0(a,b,r,forceA){
   LA.cool=LB.cool=sim.t+ri(25,55);
 }
 let lastDay=null;
-function simMinute(){plUse(PL_HOME);try{simMinute0();plMinute();}finally{plUse(PL_VIEW);}}
-function simMinute0(){
-  sim.t++;
+/* 第632輪：目前家戶先走一分鐘（日期、天氣的記錄由它負責），其他家戶各走一分鐘，再走公共地塊 */
+function simMinute(){SIM_IN++;plUse(PL_HOME);try{simMinute0();if(HH_C)hhList().forEach(h=>{if(h.id!==HH_CUR&&hhMem(h.id).length)hhDo(h.id,()=>simMinute0(1));});plMinute();}finally{SIM_IN--;plUse(PL_VIEW);}}
+function simMinute0(bg){
+  if(!bg)sim.t++;
   cfg.chars.forEach(c=>{const L=live[c.id];if(!L)return;if(L.inRm!==L.room){L.inRm=L.room;L.inT=sim.t;}}); // 第二百八十八輪：記進這個房間的時間（場景條件「剛走進來」）
-  if(day()!==lastDay){lastDay=day(); log('— 第 '+lastDay+' 天 —',[],'day');qClearDay();try{jobPayDay(lastDay);}catch(e){console.error(e);}}
+  if(day()!==lastDay){lastDay=day(); if(!bg)log('— 第 '+lastDay+' 天 —',[],'day');qClearDay();try{jobPayDay(lastDay);}catch(e){console.error(e);}}
   if(house.blackout&&sim.t===house.blackout){house.blackout=0;log('💡 來電了',[],'sp');}
   if(house.meal&&(sim.t>house.meal.until||house.meal.left<=0)) house.meal=null;
   cfg.chars.forEach(c=>{if(live[c.id]&&live[c.id].stub)return;PKR=live[c.id]&&live[c.id].room;tickChar(c);moodTick(c);try{stTick(c);}catch(e){if(!window._stErr){window._stErr=1;console.error(e);}}});
@@ -38569,7 +38583,7 @@ function simMinute0(){
   caMinute();
   fuMinute();
   delivMinute();
-  try{rmdMinute();}catch(e){}
+  if(!bg)try{rmdMinute();}catch(e){}
   try{shopMinute();}catch(e){if(!window._shErr){window._shErr=1;console.error(e);}}
   PKR=null;grpMinute();if(sim.t%15===0)grpChat();
   gmMinute();
@@ -38742,7 +38756,7 @@ function scnCtx(ids,o){o=o||{};const X=(ids||[]).map(id=>charById(id)).filter(Bo
 const SCN_IF=/(不要|別|不會|會不會|如果|希望|怕|萬一|要是|說不定|等等|明天|昨天|上次|聽說)[^，。！？]{0,5}$/;
 function scnIf(c,re){const m=c.t.match(re);if(!m)return false;return SCN_IF.test(c.t.slice(0,m.index));} // 假設、願望、說別天的事：不算現在
 // o.pet＝寵物的句子（只看家具、地點、時段、天氣，不看人的姿勢與吃飯）；o.rid＝看哪一間（寵物看寵物所在的房間）
-function scnWhy(text,ids,o){if(SCN_OFF||!cfg||!text)return '';const t=String(text);if(!plHome()&&PL_NOTHERE.test(t))return '不在家裡';const c=scnCtx(ids,o);if(!c)return '';
+function scnWhy(text,ids,o){if(SCN_OFF||!cfg||!text)return '';const t=String(text);if(!plHome()&&PL_NOTHERE.test(t))return '不在家裡';if(HH_C&&ids&&ids.length>1&&hhSayNo(ids[0],ids[1],t))return '不是同一家戶';const c=scnCtx(ids,o);if(!c)return '';
   c.t=t;if(c.X.length>=2&&c.X[0].id===c.X[1].id)return '同一個人';
   if(/^\s*(?:[^「」，。]{0,12}[：:]\s*)?「[^」]*」\s*$/.test(t)||!/[「」]/.test(t)&&o&&o.say)c.rid='*'; // 只是說話（不是動作）：家裡有那樣東西就可以
   {const g=scnGenWhy(t,c);if(g)return g;}
@@ -39070,7 +39084,7 @@ function skySync(force){if(!houseEl)return;const wx=curWx(),h=skyHour(),k=h+'|'+
 
    存檔（cfg.world）：
      {v:1, go:'off|low|mid|high', maps:[{id,n}], hhs:[{id,n,plot}], plots:[{id,n,use,map,pos:[x,y],lay?}]}
-     ．住宅地塊（id 固定 'home'）不記 lay——內景的唯一正本仍是 cfg.layout，舊版程式打得開同一份存檔。
+     ．住宅地塊（第一戶 id 固定 'home'，其他家戶見 07e）不記 lay——內景的唯一正本仍是 cfg.layout，舊版程式打得開同一份存檔。
      ．plots 記「在哪張地圖、哪個位置」（map、pos）；之後做地圖、家戶切換沿用同一份，不用再改格式。
    進行中的狀態（cfg.sim）：live／plive／meal… 照舊＝住宅地塊；多三欄
      pl:{地塊id:{lay,live,house}}（人在別的地塊）、goPlan（今天的外出安排）、goD（安排是哪一天的）。
@@ -39119,7 +39133,7 @@ const PL_USE={
 const PL_ANY=[{n:'四處走走',e:'🚶',sp:['pub','floor'],mv:1,w:.25,d:[10,18],lg:['{A}四處走了走']},{n:'坐著休息',e:'🪑',tg:['seat','eat','sofa'],w:.25,d:[12,22],lg:['{A}找了個位子坐下來休息']}];
 /* 出門頻率：每人每天外出的機率 [平日,假日]；假日＝週六、週日與節日 */
 const PL_GO={off:['關閉',0,0],low:['偏少',.12,.35],mid:['適中',.25,.6],high:['偏多',.5,.9]};
-const PL_HOME='home',PL_WIN=[8.5,19.5];
+let PL_HOME='home';const PL_WIN=[8.5,19.5];
 let PLC={},PL_CUR=PL_HOME,PL_VIEW=PL_HOME,PL_AT={},PL_PLAN={},PL_PD=0;
 
 /* ---------- 地塊資料 ---------- */
@@ -39129,35 +39143,36 @@ function plWorld(h){h=h||cfg;if(!h)return null;let W=h.world;
   if(!W||typeof W!=='object')W=h.world={v:1};
   if(!PL_GO[W.go])W.go='mid';
   if(!Array.isArray(W.maps)||!W.maps.length)W.maps=[{id:'m1',n:'街區'}];
-  if(!Array.isArray(W.plots))W.plots=[{id:PL_HOME,n:PL_USE.home.n,use:'home',map:'m1',pos:[0,0]}].concat(plDefUses(h).map((u,i)=>plMk(u,i+1)));
+  if(!Array.isArray(W.plots))W.plots=[{id:'home',n:PL_USE.home.n,use:'home',map:'m1',pos:[0,0]}].concat(plDefUses(h).map((u,i)=>plMk(u,i+1)));
   W.plots=W.plots.filter((p,i,a)=>p&&p.id&&a.findIndex(q=>q&&q.id===p.id)===i);
-  if(!W.plots.some(p=>p.id===PL_HOME))W.plots.unshift({id:PL_HOME,n:PL_USE.home.n,use:'home',map:W.maps[0].id,pos:[0,0]});
-  W.plots.forEach((p,i)=>{if(p.id===PL_HOME){p.use='home';delete p.lay;}else{if(!PL_USE[p.use]||p.use==='home')p.use='park';if(!LAYOUTS[p.lay]||!LAYOUTS[p.lay].rooms.length)p.lay=PL_USE[p.use].lay;}
+  if(!Array.isArray(W.hhs)||!W.hhs.length)W.hhs=[{id:'hh1',n:'',plot:'home'}];
+  W.hhs.slice().reverse().forEach(x=>{if(!W.plots.some(p=>p.id===x.plot))W.plots.unshift({id:x.plot,n:PL_USE.home.n,use:'home',map:W.maps[0].id,pos:[0,0]});}); // 第632輪：每個家戶一個住宅地塊（07e）
+  W.plots.forEach((p,i)=>{if(W.hhs.some(x=>x.plot===p.id)){p.use='home';delete p.lay;}else{if(!PL_USE[p.use]||p.use==='home')p.use='park';if(!LAYOUTS[p.lay]||!LAYOUTS[p.lay].rooms.length)p.lay=PL_USE[p.use].lay;}
     if(!p.n)p.n=PL_USE[p.use].n;if(!W.maps.some(m=>m.id===p.map))p.map=W.maps[0].id;if(!Array.isArray(p.pos))p.pos=[i,0];});
-  if(!Array.isArray(W.hhs)||!W.hhs.length)W.hhs=[{id:'hh1',n:'',plot:PL_HOME}];
   return W;}
 function plList(){return cfg?plWorld().plots:[];}
 function plOf(id){return plList().find(p=>p.id===id)||null;}
-function plPubs(){return plList().filter(p=>p.id!==PL_HOME);}
-function plN(id){const p=plOf(id);return p?p.n:PL_USE.home.n;}
+function plPubs(){return plList().filter(p=>p.use!=='home');}
+/* 地塊名稱；多個家戶時，住宅沒有另外取名就冠上家戶名 */
+function plN(id){const p=plOf(id);if(!p)return PL_USE.home.n;const h=p.use==='home'&&HH_C&&p.n===PL_USE.home.n&&hhPlot(p.id);return h?hhN(h)+'住宅':p.n;}
 function plUseOf(id){const p=plOf(id);return PL_USE[p?p.use:'home']||PL_USE.home;}
 function plHome(){return PL_CUR===PL_HOME;}
 /* 目前情境的內景 id（住宅＝cfg.layout） */
-function layId(){if(PL_CUR===PL_HOME)return cfg.layout;const p=((cfg.world||{}).plots||[]).find(q=>q.id===PL_CUR);return p&&LAYOUTS[p.lay]?p.lay:cfg.layout;}
+function layId(){if(PL_CUR===PL_HOME)return cfg.layout;const p=((cfg.world||{}).plots||[]).find(q=>q.id===PL_CUR);if(p&&p.use==='home'){const h=hhPlot(p.id),l=h&&hhLay(h);if(LAYOUTS[l])return l;}return p&&LAYOUTS[p.lay]?p.lay:cfg.layout;}
 /* 有沒有小盒子的地塊用到這個內景（住宅、公共地塊都算） */
-function plLayUsed(h,id){return h.layout===id||!!(h.world&&Array.isArray(h.world.plots)&&h.world.plots.some(p=>p&&p.lay===id));}
+function plLayUsed(h,id){return h.layout===id||hhLays(h).includes(id)||!!(h.world&&Array.isArray(h.world.plots)&&h.world.plots.some(p=>p&&p.lay===id));}
 
 /* ---------- 情境切換 ---------- */
 function plCtx(id){if(id===PL_CUR)return {live,plive,house};return PLC[id]||(PLC[id]={live:{},plive:{},house:{meal:null},mot:[]});}
 function plUse(id){if(id===PL_CUR)return;PLC[PL_CUR]={live,plive,house,mot:MOT};const C=plCtx(id);PL_CUR=id;live=C.live;plive=C.plive;house=C.house;MOT=C.mot||[];PKR=null;}
 function plDo(id,f){const v=PL_CUR;plUse(id);try{return f();}finally{plUse(v);}}
 /* 本尊：角色真正在做的事（在哪個地塊都拿得到） */
-function plReal(id){const C=plCtx(PL_AT[id]||PL_HOME);return C.live[id]||null;}
+function plReal(id){const C=plCtx(PL_AT[id]||hhHome(id));return C.live[id]||null;}
 function plAway(L){return !!(L&&(L.stub||L.trip));}
 /* 兩人不在同一個地塊（或有人在途中）：兩人之間約好的後續不觸發 */
 function plAway2(a,b){const A=plWhere(a),B=plWhere(b);return !A.pid||!B.pid||A.pid!==B.pid||A.pid!==PL_CUR;}
 /* 角色目前所在：{pid,go}；pid＝地塊，途中為 null */
-function plWhere(id){const L=plReal(id),T=L&&L.trip;if(!T)return {pid:PL_HOME};return T.st==='at'?{pid:T.to}:{pid:null,to:T.st==='back'?PL_HOME:T.to,back:T.st==='back'};}
+function plWhere(id){const L=plReal(id),T=L&&L.trip,H=hhHome(id);if(!T)return {pid:H};return T.st==='at'?{pid:T.to}:{pid:null,to:T.st==='back'?H:T.to,back:T.st==='back'};}
 function plWhereN(id){const w=plWhere(id);return w.pid?plN(w.pid):w.back?'返回住宅途中':'前往'+plN(w.to)+'途中';}
 function plStub(id,real){const S=Object.create(real),lk=(k,f)=>Object.defineProperty(S,k,{get:f,set(){},enumerable:false,configurable:true});
   lk('stub',()=>1);lk('act',()=>'walk');lk('room',()=>'__out_'+id);lk('label',()=>{const w=plWhere(id);return w.pid?'在'+plN(w.pid):plWhereN(id);});
@@ -39165,14 +39180,14 @@ function plStub(id,real){const S=Object.create(real),lk=(k,f)=>Object.defineProp
 /* 途中的人若被其他流程改成別的動作（換內景、離開佈置），還原成途中；地塊內景改過、所在房間不在了就移到入口 */
 function plFix(){plList().forEach(p=>plDo(p.id,()=>{for(const id in live){const L=live[id],T=L.trip;if(L.stub||!T)continue;
     if(T.st!=='at'){if(L.act!=='walk'||L.until<1e8){L.act='walk';L.until=1e9;L.go=null;L.target=null;L.room='__out_'+id;L.label=T.st==='back'?'返回住宅途中':'前往'+plN(T.to)+'途中';}}
-    else if(p.id!==PL_HOME&&!roomById(L.room)){const q=plGateSpot(0);L.room=q.room;L.x=q.x;L.y=q.y;L.act='idle';L.go=null;L.target=null;L.label='四處看看';L.until=sim.t;}}}));}
-function plSync(){if(!cfg)return;const has=new Set(cfg.chars.map(c=>c.id));
+    else if(p.use!=='home'&&!roomById(L.room)){const q=plGateSpot(0);L.room=q.room;L.x=q.x;L.y=q.y;L.act='idle';L.go=null;L.target=null;L.label='四處看看';L.until=sim.t;}}}));}
+function plSync(){if(!cfg)return;const has=new Set(HH_ALL.map(c=>c.id));
   for(const id in PL_AT)if(!has.has(id)||!plOf(PL_AT[id]))delete PL_AT[id];
   plList().forEach(p=>{const C=plCtx(p.id);for(const id in C.live)if(!has.has(id))delete C.live[id];
-    cfg.chars.forEach(c=>{if((PL_AT[c.id]||PL_HOME)===p.id){return;}const R=plReal(c.id);if(R)C.live[c.id]=plStub(c.id,R);});
-    if(p.id!==PL_HOME){for(const k in C.plive)if(!cfg.pets.some(q=>q.id===k))delete C.plive[k];cfg.pets.forEach(q=>{if(!C.plive[q.id])C.plive[q.id]={room:'__out_'+q.id,x:-999,y:-999,out:1e12,noHome:1,next:1e12,night:-1};});}});plFix();}
+    HH_ALL.forEach(c=>{if((PL_AT[c.id]||hhHome(c.id))===p.id){return;}const R=plReal(c.id);if(R)C.live[c.id]=plStub(c.id,R);});
+    if(p.use!=='home'){for(const k in C.plive)if(!HH_PALL.some(q=>q.id===k))delete C.plive[k];HH_PALL.forEach(q=>{if(!C.plive[q.id])C.plive[q.id]={room:'__out_'+q.id,x:-999,y:-999,out:1e12,noHome:1,next:1e12,night:-1};});}});plFix();}
 /* 角色換地塊：本尊搬過去，其他地塊改放替身 */
-function plMove(id,pid){const R=plReal(id);if(!R)return;delete plCtx(PL_AT[id]||PL_HOME).live[id];if(pid===PL_HOME)delete PL_AT[id];else PL_AT[id]=pid;plCtx(pid).live[id]=R;plSync();
+function plMove(id,pid){const R=plReal(id);if(!R)return;const H=hhHome(id);delete plCtx(PL_AT[id]||H).live[id];if(pid===H)delete PL_AT[id];else PL_AT[id]=pid;plCtx(pid).live[id]=R;plSync();
   const t=toks[id];if(t){t._p=null;delete TRN[id];}}
 
 /* ---------- 存檔、讀檔 ---------- */
@@ -39180,22 +39195,22 @@ function plMove(id,pid){const R=plReal(id);if(!R)return;delete plCtx(PL_AT[id]||
 function plReals(o){const r={};for(const id in o)if(!o[id].stub)r[id]=o[id];return r;}
 function plSimOut(S){const pl={};plPubs().forEach(p=>{const C=plCtx(p.id),R=plReals(C.live);if(Object.keys(R).length)pl[p.id]={lay:p.lay,live:JSON.parse(JSON.stringify(R)),house:{rep:C.house.rep||{}}};});
   if(Object.keys(pl).length)S.pl=pl;if(PL_PD){S.goD=PL_PD;if(Object.keys(PL_PLAN).length)S.goPlan=PL_PLAN;}return S;}
-function plReset(){PLC={};PL_CUR=PL_VIEW=PL_HOME;PL_AT={};PL_PLAN={};PL_PD=0;MOT=[];}
+function plReset(){hhReset();PLC={};PL_CUR=PL_VIEW=PL_HOME;PL_AT={};PL_PLAN={};PL_PD=0;MOT=[];}
 /* 進小盒子：住宅的 live 讀好之後呼叫。內景換過、地塊刪掉、資料不完整的，人放回住宅 */
 function plEnter(S){PLC={};PL_CUR=PL_VIEW=PL_HOME;PL_AT={};MOT=[];plWorld();
-  PL_PD=S.goD||0;PL_PLAN=JSON.parse(JSON.stringify(S.goPlan||{}));
-  const pl=S.pl||{};for(const pid in pl){const p=plOf(pid),D=pl[pid];if(!p||p.id===PL_HOME||!D||D.lay!==p.lay||!D.live)continue;
-    const C=plCtx(pid),L=LAYOUTS[p.lay];for(const id in D.live){const R=D.live[id];if(!cfg.chars.some(c=>c.id===id)||!R||!R.n||!R.trip||!L.rooms.some(r=>r.id===R.room))continue;
-      C.live[id]=JSON.parse(JSON.stringify(R));delete live[id];PL_AT[id]=pid;}
+  PL_PD=S.goD||0;PL_PLAN=JSON.parse(JSON.stringify(S.goPlan||{}));hhSimIn();
+  const pl=S.pl||{};for(const pid in pl){const p=plOf(pid),D=pl[pid];if(!p||p.use==='home'||!D||D.lay!==p.lay||!D.live)continue;
+    const C=plCtx(pid),L=LAYOUTS[p.lay];for(const id in D.live){const R=D.live[id];if(!HH_ALL.some(c=>c.id===id)||!R||!R.n||!R.trip||!L.rooms.some(r=>r.id===R.room))continue;
+      C.live[id]=JSON.parse(JSON.stringify(R));delete plCtx(hhHome(id)).live[id];PL_AT[id]=pid;}
     if(D.house&&D.house.rep)C.house.rep=Object.assign({},D.house.rep);}
   // 途中的人：目的地還在才照舊走，不在就當作在家
-  for(const id in live){const T=live[id].trip;if(T&&(!T.at||T.st==='at'||!plOf(T.to))){delete live[id].trip;live[id].act='idle';live[id].room='';live[id].until=sim.t;}}}
+  hhEach(()=>{for(const id in live){const T=live[id].trip;if(T&&(!T.at||T.st==='at'||!plOf(T.to))){delete live[id].trip;live[id].act='idle';live[id].room='';live[id].until=sim.t;}}});}
 
 /* ---------- 每分鐘 ---------- */
-function plMinute(){const W=plWorld();if(W.plots.length<2)return;
-  plPubs().forEach(p=>{if(!cfg.chars.some(c=>PL_AT[c.id]===p.id))return;plDo(p.id,()=>plTick(p));});
-  cfg.chars.forEach(c=>{const L=live[c.id],T=L&&!L.stub&&L.trip;if(T&&sim.t>=T.at)T.st==='go'?plArrive(c,T):plBack(c,T);});
-  plPlan(W);}
+function plMinute(){const W=plWorld();if(!plPubs().length&&!HH_ALL.some(c=>(plReal(c.id)||{}).trip))return;
+  plPubs().forEach(p=>{if(!HH_ALL.some(c=>PL_AT[c.id]===p.id))return;plDo(p.id,()=>plAll(()=>plTick(p)));}); // 第632輪：公共地塊不分家戶
+  hhEach(()=>{cfg.chars.forEach(c=>{const L=live[c.id],T=L&&!L.stub&&L.trip;if(T&&sim.t>=T.at)T.st==='go'?plArrive(c,T):plBack(c,T);});
+    plPlan(W);});}
 function plTick(p){const cs=cfg.chars.filter(c=>PL_AT[c.id]===p.id),err=e=>{if(!window._plErr){window._plErr=1;console.error(e);}};
   // 該回家的先走（同行的人一起）
   cs.forEach(c=>{const L=live[c.id];if(L.stub)return;const w=plLeaveWhy(c,L,p);if(w)plLeave(c,w);});
@@ -39209,11 +39224,13 @@ function plHoli(t){const w=ymd(t).w;return w===0||w===6||holidaysOf(t).length>0;
 function plPlan(W){const pubs=plPubs().filter(p=>!PL_USE[p.use].cmd);if(W.go==='off'||!pubs.length||!cfg.chars.length)return;const h=hourF(),d=day();
   if(PL_PD!==d&&h>=7){PL_PD=d;PL_PLAN={};const q=PL_GO[W.go][plHoli(sim.t)?2:1];
     cfg.chars.forEach(c=>{const T=TR(c),m=(.7+T.out/100*.6)*(hasTrait(c,'不愛出門')||hasTrait(c,'宅')?.35:1);if(Math.random()>=q*m)return;
-      PL_PLAN[c.id]={t:(d-1)*1440+Math.round(rnd(PL_WIN[0],PL_WIN[1]-1.5)*60),to:pickA(pubs).id};});}
+      PL_PLAN[c.id]={t:(d-1)*1440+Math.round(rnd(PL_WIN[0],PL_WIN[1]-1.5)*60),to:pickA(pubs).id};
+      // 第632輪：四成的機會與其他家戶今天要出門的人同時段、同地塊，不同家戶才容易碰面
+      if(HH_C){const O=[];hhList().forEach(x=>{if(x.id===HH_CUR)return;const M=(HH_RT[x.id]||{}).plan||{};for(const k in M)if(M[k].t>sim.t&&pubs.some(p=>p.id===M[k].to))O.push(M[k]);});if(O.length&&Math.random()<.4){const q2=pickA(O);PL_PLAN[c.id]={t:Math.max(sim.t,q2.t+ri(-20,30)),to:q2.to};}}});}
   for(const id in PL_PLAN){const P=PL_PLAN[id];if(sim.t<P.t)continue;const c=charById(id);if(!c||!plOf(P.to)||h>=PL_WIN[1]||sim.t>P.t+240){delete PL_PLAN[id];continue;}
     if((sim.t-P.t)%5||!plCan(c,P.to))continue;delete PL_PLAN[id];plGo([c].concat(plMates(c,P.to)),P.to);}}
 /* 只在自己家裡說得通的句子，在公共地塊不用 */
-const PL_NOTHERE=/拿進來|家裡|回房|房間|房門|客廳|臥室|浴室|玄關|陽台|鞋子放|拖鞋|睡衣|棉被|被子|被窩|枕頭|床|沙發|洗衣|晾衣|收衣服|冰箱|做飯|煮飯|洗碗|水槽|鍋|整間屋子|遙控器|打掃|吸塵|拖地|洗澡|浴缸|暖桌|電視|外送|包裹|快遞|宵夜/;
+const PL_NOTHERE=/拿進來|家裡|回房|房間|房門|客廳|臥室|浴室|玄關|陽台|鞋子放|拖鞋|睡衣|棉被|被子|被窩|枕頭|床|沙發|洗衣|晾衣|收衣服|冰箱|做飯|煮飯|洗碗|水槽|鍋|整間屋子|遙控器|打掃|吸塵|拖地|洗澡|浴缸|暖桌|電視|外送|包裹|快遞|宵夜|泡腳|毯子|抱枕|靠墊|懶骨頭|暖氣|冷氣|水龍頭|關燈|檯燈|文件|我的筆|喝完湯|吐司|倒了杯水|杯子是誰的/;
 /* 往返的記錄：不受場景條件、重複句的限制 */
 function plLog(t,cs){SCN_OFF++;try{log(t,cs.map(c=>c.id),'',{go:1});}finally{SCN_OFF--;}}
 /* 同時外出的上限：兩人以上時家裡至少留一人（只有兩個人時，假日可以一起出門） */
@@ -39262,7 +39279,7 @@ function plLeave(c,why){const L0=live[c.id],T0=L0.trip||{},pid=PL_CUR,cs=cfg.cha
   cs.sort((a,b)=>(a.id===c.id?0:1)-(b.id===c.id?0:1));
   plLog((cs.length>1&&PL_LV2[why]?PL_LV2[why].replace('{A}',c.name).replace('{G}',plNames(cs.slice(1))):PL_LV[why].replace('{A}',plNames(cs))).replace('{P}',plN(pid)),cs);
   const at=sim.t+plMinN();cs.forEach(o=>{const L=live[o.id];cndDoneMark(o,L);plOnWay(o,L,{to:pid,st:'back',at,g:T0.g||'',cmd:T0.cmd},'返回住宅途中');L.why='回家';});
-  cs.forEach(o=>plMove(o.id,PL_HOME));}
+  cs.forEach(o=>plMove(o.id,hhHome(o.id)));}
 function plHomeNow(c){const L=live[c.id];delete L.trip;const r=roomsOfType('living')[0]||lay().rooms.find(x=>x.t!=='pub')||lay().rooms[0],q=spotIn(r);L.room=r.id;L.x=q.x;L.y=q.y;L.act='idle';L.label='剛回到家';L.emo=null;L.sk='floor';L.st=sim.t;L.until=sim.t+1;const t=toks[c.id];if(t){t._p=null;delete TRN[c.id];}}
 function plBack(c,T){const cs=cfg.chars.filter(o=>{const L=live[o.id];return o.id===c.id||L&&!L.stub&&L.trip&&L.trip.st==='back'&&L.trip.g===T.g&&L.trip.at===T.at;});
   cs.forEach(plHomeNow);plLog(plNames(cs)+'回到家了',cs);}
@@ -39292,11 +39309,11 @@ function plAct(c,only){const L=live[c.id];if(only)return false;if(!L||L.stub)ret
 
 /* ---------- 指揮：前往、返回 ---------- */
 function plSend(id,to){const c=charById(id),L=plReal(id);if(!c||!L)return false;const w=plWhere(id);
-  if(!w.pid){toast(c.name+plWhereN(id));return false;}if(w.pid===to)return false;
+  if(plOf(to)&&plOf(to).use==='home'&&to!==hhHome(id))return false;/* 只回自己的住宅 */if(!w.pid){toast(c.name+plWhereN(id));return false;}if(w.pid===to)return false;
   // 人在公共地塊：回家，或直接轉往下一個地塊（只動被指揮的人，同行的人留下）
-  if(to!==PL_HOME&&plUseOf(to).out&&curWx()==='storm'){toast('雷雨中，無法前往'+plN(to));return false;}
-  if(w.pid!==PL_HOME)return plDo(w.pid,()=>{L.trip.g=id+'@'+sim.t;if(to===PL_HOME){plLeave(c,'cmd');return true;}
-    plLog(c.name+'離開'+plN(w.pid)+'，前往'+plN(to),[c]);plOnWay(c,L,{to,st:'go',at:sim.t+plMinN(),g:L.trip.g,cmd:1},'前往'+plN(to)+'途中');L.why='你指揮的';plMove(id,PL_HOME);return true;});
+  const H=hhHome(id);if(to!==H&&plUseOf(to).out&&curWx()==='storm'){toast('雷雨中，無法前往'+plN(to));return false;}
+  if(w.pid!==H)return plDo(w.pid,()=>{L.trip.g=id+'@'+sim.t;if(to===H){plLeave(c,'cmd');return true;}
+    plLog(c.name+'離開'+plN(w.pid)+'，前往'+plN(to),[c]);plOnWay(c,L,{to,st:'go',at:sim.t+plMinN(),g:L.trip.g,cmd:1},'前往'+plN(to)+'途中');L.why='你指揮的';plMove(id,H);return true;});
   if(L.act==='walk'){toast(c.name+'外出中');return false;}
   return plDo(PL_HOME,()=>{if(!awake(id)){L.act='idle';L.wokeT=sim.t;}plGo([c],to,1);return true;});}
 /* 指揮做這個地塊的事（圓環、去做清單、點家具）；v＝活動名稱，後面可接 @家具id */
@@ -39305,6 +39322,135 @@ function plCmdAct(c,v){const L=live[c.id];if(!L||L.stub||plHome())return false;c
 function plCmdList(fid){const F=fid&&furnById(fid);return plActs().filter(a=>!F||(a.k||[]).some(k=>F.k===k||sameFn(F.k,k))||(a.at||[]).includes(F.k)).map(a=>({ic:icE(a.e,a.n),n:a.n,cmd:'pla:'+a.n+(F?'@'+fid:''),qn:a.n,qe:a.e}));}
 /* 不在目前地塊時的提示字（圓環、頭像） */
 function plOutTx(id){const w=plWhere(id);return !w.pid?plWhereN(id):w.pid!==PL_VIEW?'在'+plN(w.pid):'外出中';}
+/* ---------- 第632輪：家戶切換（程式 2，資料與模擬；介面在 15w） ----------
+   一個小盒子＝一個世界；家戶＝一群角色綁一個住宅地塊，一次操作一個家戶，其他家戶照常模擬。
+
+   存檔（cfg.world）：
+     hh：目前家戶 id；hhs：[{id,n,plot,s?}]。plot＝這戶的住宅地塊（第一戶固定 'home'）。
+     目前家戶的住宅資料（HH_F 那幾欄）與進行中的狀態仍放在 cfg 最上層、cfg.sim，格式與單一家戶時相同；
+     其他家戶的放在自己的 s：{layout,roomN,…,sim:{needs,lay,live,plive,meal,blackout,deliv,goD,goPlan}}。
+     成員：cfg.residents、cfg.petRes 照舊放全部的人，以 r.hh 記屬於哪一戶（只有一戶時不看）。
+     公共地塊的人（cfg.sim.pl）不分家戶，只存一份。
+
+   執行時：hhUse(id) 把那一戶的欄位、住宅地塊（PL_HOME）、成員（cfg.chars／cfg.pets）換上來，
+   原本以「這個小盒子的住宅」寫的模擬不必改寫；hhDo 做完一定換回來，所以平常 cfg 永遠是目前家戶。
+   公共地塊用 plAll：cfg.chars 暫時是全部的角色，不同家戶因此會相遇。 */
+const HH_F=['layout','roomN','roomOwn','petRooms','pw','acT','gifts','snow1','jpay'];
+let HH_CUR='hh1',HH_ALL=[],HH_PALL=[],HH_C=null,HH_P=null,HH_MAP={},HH_RT={};
+var SIM_IN=0;
+
+/* ---------- 資料 ---------- */
+function hhList(){const W=cfg&&cfg.world;return W&&Array.isArray(W.hhs)?W.hhs:[];}
+function hhMany(){return hhList().length>1;}
+function hhOf(id){return hhList().find(h=>h.id===id)||null;}
+function hhBaseId(){const L=hhList(),W=cfg&&cfg.world;return L.length?(L.some(h=>h.id===W.hh)?W.hh:L[0].id):'hh1';}
+/* 模擬中輪到的不是目前家戶（不跳通知、不用 AI、不閃電） */
+function hhBg(){return hhMany()&&HH_CUR!==hhBaseId();}
+/* 角色屬於哪一戶；只有一戶時就是那一戶 */
+function hhIdOf(id){return HH_C&&HH_MAP[id]||HH_CUR;}
+function hhHome(id){const h=HH_C&&HH_MAP[id]&&hhOf(HH_MAP[id]);return h?h.plot:PL_HOME;}
+/* 不是目前家戶的角色 */
+function hhOut(id){return !!(HH_C&&HH_MAP[id]&&HH_MAP[id]!==hhBaseId());}
+function hhCross(a,b){return !!(HH_C&&HH_MAP[a]&&HH_MAP[b]&&HH_MAP[a]!==HH_MAP[b]);}
+/* 不同家戶、還不認識 */
+function hhStr(a,b){if(!hhCross(a,b))return false;const r=cfg.rel[relKey(a,b)];return !r||r.st==='陌生';}
+/* 一個角色認識的人：同住的人＋已經認識的其他家戶角色 */
+function hhKnown(id){return HH_C?HH_ALL.filter(o=>o.id!==id&&!hhStr(id,o.id)):cfg.chars.filter(o=>o.id!==id);}
+/* 目前觀看的地塊會出現的角色：住宅＝這一戶；公共地塊＝全部 */
+function mapChars(){return !HH_C||plHome()?cfg.chars:HH_ALL;}
+/* 目前家戶，加上同在這個公共地塊的其他家戶角色 */
+function hhNear(){return !HH_C||plHome()?cfg.chars:cfg.chars.concat(HH_ALL.filter(o=>hhOut(o.id)&&plWhere(o.id).pid===PL_CUR));}
+const HH_NUM='一二三四五六七八九十';
+function hhN(h){if(!h)return '';if(h.n)return h.n;const i=hhList().indexOf(h);return '家戶'+(HH_NUM[i]||i+1);}
+function hhPlot(h){return hhList().find(x=>x.plot===h)||null;}
+function hhMem(id){return HH_C?HH_C[id]||[]:cfg.chars;}
+function hhPets(id){return HH_C?HH_P[id]||[]:cfg.pets;}
+function hhLay(h){return h.id===HH_CUR?cfg.layout:(h.s||{}).layout;}
+
+/* ---------- 成員 ---------- */
+function hhBuildC(){const L=hhList();HH_MAP={};if(L.length<2){HH_C=null;cfg.chars=HH_ALL;return;}
+  HH_C={};L.forEach(h=>{HH_C[h.id]=[];});cfg.residents.forEach((r,i)=>{if(!HH_C[r.hh])r.hh=HH_CUR;HH_MAP[r.id]=r.hh;HH_C[r.hh].push(HH_ALL[i]);});cfg.chars=HH_C[HH_CUR];}
+function hhBuildP(){const L=hhList();if(L.length<2){HH_P=null;cfg.pets=HH_PALL;return;}
+  HH_P={};L.forEach(h=>{HH_P[h.id]=[];});cfg.petRes.forEach((r,i)=>{if(!HH_P[r.hh])r.hh=HH_CUR;HH_P[r.hh].push(HH_PALL[i]);});cfg.pets=HH_P[HH_CUR];}
+/* 進小盒子時最先呼叫：決定目前家戶與它的住宅地塊 */
+function hhInit(){HH_RT={};HH_C=HH_P=null;HH_MAP={};HH_CUR=hhBaseId();const h=hhOf(HH_CUR);PL_HOME=h&&h.plot||'home';PL_CUR=PL_VIEW=PL_HOME;
+  if(h&&h.s){if(cfg.world.hh!==h.id)hhGet(h);else delete h.s;}/* 目前家戶遺失（資料不完整）：改用第一戶 */
+  if(h&&hhMany())cfg.world.hh=h.id;hhList().forEach(x=>{if(x!==h){x.s=x.s||{};if(!LAYOUTS[x.s.layout]||!LAYOUTS[x.s.layout].rooms.length)x.s.layout='apt';}});}
+function hhReset(){HH_CUR='hh1';HH_ALL=[];HH_PALL=[];HH_C=HH_P=null;HH_MAP={};HH_RT={};PL_HOME='home';}
+
+/* ---------- 切換情境 ---------- */
+function hhPut(h){const s=h.s||(h.s={});HH_F.forEach(k=>{if(cfg[k]!==undefined)s[k]=cfg[k];else delete s[k];});}
+function hhGet(h){const s=h.s||{};HH_F.forEach(k=>{if(s[k]!==undefined)cfg[k]=s[k];else delete cfg[k];});delete h.s;}
+function hhUse(id){if(id===HH_CUR)return;const a=hhOf(HH_CUR),b=hhOf(id);if(!b)return;
+  HH_RT[HH_CUR]={plan:PL_PLAN,pd:PL_PD,wx:wxLast,ld:lastDay};if(a)hhPut(a);hhGet(b);
+  const R=HH_RT[id]||{};PL_PLAN=R.plan||{};PL_PD=R.pd||0;wxLast=R.wx==null?null:R.wx;lastDay=R.ld==null?day():R.ld;
+  HH_CUR=id;PL_HOME=b.plot;cfg.chars=HH_C&&HH_C[id]||[];cfg.pets=HH_P&&HH_P[id]||[];}
+/* 在某一戶的住宅裡做一件事，做完換回原來的家戶、地塊與名單 */
+function hhDo(id,f){if(id===HH_CUR||!hhOf(id))return f();const h0=HH_CUR,p0=PL_CUR,c0=cfg.chars,q0=cfg.pets;hhUse(id);plUse(PL_HOME);
+  try{return f();}finally{hhUse(h0);plUse(p0);cfg.chars=c0;cfg.pets=q0;}}
+/* 每一戶都做一次（目前家戶在前）；都在各自的住宅情境 */
+function hhEach(f){const b=hhBaseId();plDo(PL_HOME,()=>f(HH_CUR));if(HH_C)hhList().slice().forEach(h=>{if(h.id!==b)hhDo(h.id,()=>f(h.id));});}
+/* 公共地塊：名單換成全部的角色與寵物 */
+function plAll(f){if(!HH_C||plHome()||cfg.chars===HH_ALL)return f();const c0=cfg.chars,q0=cfg.pets;cfg.chars=HH_ALL;cfg.pets=HH_PALL;try{return f();}finally{cfg.chars=c0;cfg.pets=q0;}}
+/* 模擬中排的延遲動作（說話泡泡、回話、跟著去做的事）：到時換回排定當下的家戶與地塊再做。
+   蓋住這個檔案範圍內的 setTimeout；不在模擬中時與瀏覽器的相同 */
+function setTimeout(f,ms,...a){if(!SIM_IN||typeof f!=='function'||!cfg)return window.setTimeout(f,ms,...a);const H=HH_CUR,P=PL_CUR,C=cfg;
+  return window.setTimeout(()=>{if(cfg!==C||(H===HH_CUR&&P===PL_CUR&&!HH_C)||!plOf(P)||(HH_C&&!hhOf(H)))return f(...a);
+    SIM_IN++;try{hhDo(H,()=>plDo(P,()=>plAll(()=>f(...a))));}finally{SIM_IN--;}},ms);}
+
+/* ---------- 存檔、讀檔 ---------- */
+/* 存檔前（已在目前家戶的情境）：其他家戶的進行中狀態寫進各自的 s.sim */
+function hhSimOut(){if(!HH_C)return;const b=hhBaseId();hhList().forEach(h=>{if(h.id===b){delete h.s;return;}
+  const C=plCtx(h.plot),R=HH_RT[h.id]||{},s=h.s||(h.s={}),needs={},G=C.house||{};(HH_C[h.id]||[]).forEach(c=>{const L=plReal(c.id);if(L)needs[c.id]=L.n;});
+  s.sim={needs,lay:s.layout,live:JSON.parse(JSON.stringify(plReals(C.live))),plive:JSON.parse(JSON.stringify(C.plive)),meal:G.meal||null,blackout:G.blackout||0,deliv:G.deliv||null};
+  if(R.pd){s.sim.goD=R.pd;if(R.plan&&Object.keys(R.plan).length)s.sim.goPlan=JSON.parse(JSON.stringify(R.plan));}});}
+/* 讀檔：其他家戶的住宅情境 */
+function hhSimIn(){if(!HH_C)return;const b=hhBaseId();hhList().forEach(h=>{if(h.id===b)return;const s=h.s||{},S=s.sim||{},C=plCtx(h.plot);
+  HH_RT[h.id]={plan:JSON.parse(JSON.stringify(S.goPlan||{})),pd:S.goD||0,wx:null,ld:day()};
+  if(S.needs)sim.needs=Object.assign({},S.needs,sim.needs||{});
+  if(S.live&&S.lay===s.layout){C.live=JSON.parse(JSON.stringify(S.live));C.plive=JSON.parse(JSON.stringify(S.plive||{}));C.house={meal:S.meal||null,deliv:S.deliv||null};if(S.blackout)C.house.blackout=S.blackout;}});}
+/* 每一戶用到的內景 id */
+function hhLays(h){return (((h||{}).world||{}).hhs||[]).map(x=>x&&x.s&&x.s.layout).filter(Boolean);}
+/* 第一次新增家戶前的存檔：另存一份，資料頁提供下載 */
+const HH_BK=()=>KEY+'-hhbak';
+function hhBackup(){if(store.hhbk||!idbOk)return;save();store.hhbk=1;try{idbPut(HH_BK(),{t:Date.now(),v:APP_VER,s:JSON.stringify(store,SER)});}catch(e){console.warn(e);}}
+
+/* ---------- 新增、更名、移除、搬家 ---------- */
+function hhAdd(lid,n){const W=plWorld(),H=W.hhs;if(!LAYOUTS[lid])return null;hhBackup();
+  if(H.length<2){W.hh=HH_CUR;cfg.residents.concat(cfg.petRes).forEach(r=>{r.hh=HH_CUR;});}
+  let i=2;while(H.some(h=>h.id==='hh'+i)||W.plots.some(p=>p.id==='home'+i))i++;
+  const h={id:'hh'+i,n:n||'',plot:'home'+i,s:{layout:lid}};H.push(h);W.plots.push({id:h.plot,n:PL_USE.home.n,use:'home',map:W.maps[0].id,pos:[W.plots.length,0]});
+  hhBuildC();hhBuildP();HH_RT[h.id]={plan:{},pd:0,wx:null,ld:day()};ensureLive();save();return h;}
+function hhRemove(id){const W=plWorld(),h=hhOf(id);if(!h||W.hhs.length<2||hhMem(id).length||hhPets(id).length)return false;
+  if(id===hhBaseId())hhSwitch(W.hhs.find(x=>x.id!==id).id);
+  W.hhs=W.hhs.filter(x=>x!==h);W.plots=W.plots.filter(p=>p.id!==h.plot);delete PLC[h.plot];delete HH_RT[id];hhBuildC();hhBuildP();plSync();save();return true;}
+/* 換到另一戶：本人的狀態不變；在家的人直接出現在新家，外出中的人照原行程、回到新家 */
+function hhMove(cid,to){const r=cfg.residents.find(x=>x.id===cid),c=HH_ALL.find(x=>x.id===cid),h=hhOf(to);if(!r||!c||!h||!HH_C||r.hh===to)return false;const from=r.hh,R=plReal(cid),at=PL_AT[cid];
+  hhDo(from,()=>plDo(PL_HOME,()=>{for(const id in live){const L=live[id];if(id!==cid&&!L.stub&&L.target===cid){L.target=null;L.act='idle';L.go=null;L.until=sim.t;}}
+    if(!at)delete live[cid];if(cfg.roomOwn)for(const k in cfg.roomOwn)if(Array.isArray(cfg.roomOwn[k]))cfg.roomOwn[k]=cfg.roomOwn[k].filter(x=>x!==cid);cfg.pets.forEach(p=>{if(p.cling===cid)p.cling='';});delete PL_PLAN[cid];}));
+  r.hh=to;r.bed='';hhBuildC();
+  hhDo(to,()=>plDo(PL_HOME,()=>{if(!at&&R){live[cid]=R;if(!R.trip){R.target=null;R.custom=null;R.q=[];plHomeNow(c);R.label='剛搬進來';}}}));
+  ensureLive();hhDo(to,()=>plDo(PL_HOME,()=>plLog(c.name+'搬進了'+hhN(h),[c])));return true;}
+function hhMoveP(pid,to){const r=cfg.petRes.find(x=>x.id===pid);if(!r||!hhOf(to)||!HH_C||r.hh===to)return false;const from=r.hh,p=petOf(pid);
+  hhDo(from,()=>plDo(PL_HOME,()=>{delete plive[pid];if(cfg.petRooms)delete cfg.petRooms[pid];}));r.hh=to;if(p&&p.cling&&hhIdOf(p.cling)!==to)r.cling=p.cling='';hhBuildP();ensureLive();return true;}
+/* 換某一戶的內景（目前家戶走設定頁「換內景」） */
+function hhSetLay(id,lid){const h=hhOf(id);if(!h||!LAYOUTS[lid])return;hhDo(id,()=>plDo(PL_HOME,()=>{if(cfg.layout===lid)return;cfg.layout=lid;delete cfg.roomN;delete cfg.roomOwn;delete cfg.petRooms;
+  cfg.residents.forEach(r=>{if(r.hh===id&&r.bed&&!roomById(r.bed))r.bed='';});for(const k in live)if(!plAway(live[k])){live[k].until=sim.t;live[k].act='idle';live[k].go=null;}for(const k in plive)delete plive[k];}));ensureLive();save();}
+
+/* ---------- 不同家戶在公共地塊相遇 ---------- */
+/* 可增減句子：{A}＝主動的一方，{B}＝對方；要不靠前情就讀得懂 */
+const HH_MEET=['{A}向{B}點頭致意，兩人聊了幾句，就此認識','{A}和{B}互相打了招呼，交換了名字','{A}主動向{B}搭話，兩人介紹了自己','{A}和{B}聊起這裡的環境，順便問了彼此的名字'];
+function hhMeet(a,b,quiet){const r=rel(a.id,b.id);if(r.st!=='陌生')return;
+  initStatus(a.id,b.id,'認識');[[a,b],[b,a]].forEach(([x,y])=>{r.d[x.id].f+=Math.round((atP(y,'look')-50)/10);});
+  const tx=pickA(HH_MEET).replace('{A}',a.name).replace('{B}',b.name);SCN_OFF++;try{log(tx,[a.id,b.id],'sp rel',{big:true});}finally{SCN_OFF--;}
+  if(!quiet&&(!hhOut(a.id)||!hhOut(b.id)))notice('rel',a.name+'和'+b.name+'相識',hhOut(a.id)?b.id:a.id,{id2:hhOut(a.id)?a.id:b.id});}
+/* 同一處、都醒著：慢慢認識彼此，靠得近時快得多（interactions 呼叫；傳回 true＝這一對這一分鐘處理完） */
+function hhMeetTry(a,b,La,Lb){if(!hhStr(a.id,b.id))return false;if(awake(a.id)&&awake(b.id)&&Math.random()<(nearPair(a,b)?.15:.015)){const T=TR(a).out>=TR(b).out;hhMeet(T?a:b,T?b:a);La.cool=Lb.cool=sim.t+ri(8,20);}return true;}
+/* 不同家戶之間不用的句子（同住才說得通） */
+const HH_NOTSAME=/早餐|午餐|晚餐|泡杯|泡茶|熱可可|室友|同住|同居|住在一起|一起住|我們家|咱們家|家裡|回家|隔壁房|房間|輪到你|倒垃圾|水電|房租|洗碗|家事|今晚吃|宵夜|早點睡|叫你起床|睡過頭/;
+/* 剛認識時說來太親近的句子 */
+const HH_NOTNEW=/等你來|找我玩|陪我|陪你|想你|想我|抱|牽|靠在.{0,4}肩|借我一下/;
+function hhSayNo(a,b,t){if(!hhCross(a,b))return false;if(HH_NOTSAME.test(t))return true;const r=cfg.rel[relKey(a,b)];return HH_NOTNEW.test(t)&&(!r||r.st==='認識'||r.st==='陌生');}
 /* ---------- 畫面 ---------- */
 const houseEl=$('#house');
 let toks={};
@@ -39407,8 +39553,8 @@ function drawHouse(){
   {const b=$('#pubtg');if(b){b.style.display=hasIO()?'':'none';b.className='pubtg'+(cfg.pubHide?' off':'');b.textContent=ioLab(ioG(),ioFullG());b.onclick=togglePub;}}
   const n=document.createElement('div');n.id='night';houseEl.appendChild(n);
   const fx=document.createElement('div');fx.id='wxfx';houseEl.appendChild(fx);WXFX.mount(fx);skyKey='';
-  if(!cfg.chars.length){const e=document.createElement('div');e.className='empty';e.textContent='屋子還空著。按右上角 ⚙ 讓角色搬進來吧。';houseEl.appendChild(e);}
-  cfg.chars.forEach(c=>{
+  if(!mapChars().length){const e=document.createElement('div');e.className='empty';e.textContent='屋子還空著。按右上角 ⚙ 讓角色搬進來吧。';houseEl.appendChild(e);}
+  mapChars().forEach(c=>{
     const t=document.createElement('div'); t.className='tok';
     t.innerHTML='<span class="ic"></span><span class="acb"><span class="ac"></span></span><span class="nm"></span>';
     applyAv(t,c); t.querySelector('.nm').textContent=c.name;
@@ -39466,7 +39612,7 @@ function drawFlTabs(){const ft=$('#fltabs');if(!ft)return;const L=lay(),n=flN(L)
   ft.style.display='';ft.innerHTML=Array.from({length:n},(_,i)=>i+1).map(f=>'<button class="pubtg'+(f===VF?' on':'')+'" data-vf="'+f+'">'+flNm(L,f)+'<small></small></button>').join('');
   ft.onclick=e=>{const b=e.target.closest('[data-vf]');if(!b)return;const f=+b.dataset.vf;if(f!==VF){VF=f;drawHouse();}};}
 function flCounts(){const ft=$('#fltabs'),L=lay(),n=flN(L);if(!ft||n<2)return;const cnt={};
-  cfg.chars.forEach(c=>{const t=toks[c.id],Lv=live[c.id];if(!Lv||Lv.act==='walk')return;const x=t&&t._p?t._p.x:Lv.x,f=flOf(L,x);cnt[f]=(cnt[f]||0)+1;});
+  mapChars().forEach(c=>{const t=toks[c.id],Lv=live[c.id];if(!Lv||Lv.act==='walk')return;const x=t&&t._p?t._p.x:Lv.x,f=flOf(L,x);cnt[f]=(cnt[f]||0)+1;});
   ft.querySelectorAll('[data-vf]').forEach(b=>{const k=cnt[+b.dataset.vf]||0,sm=b.querySelector('small'),tx=k?'·'+k+'人':'';if(sm&&sm.textContent!==tx)sm.textContent=tx;});}
 function hasPub(){return lay().rooms.some(r=>r.t==='pub');}
 // 第一百六十六輪：有公共地或有房屋外觀時，才有「只看屋內／顯示屋外」切換
@@ -39539,7 +39685,7 @@ function houseSz(){const h=$('#house');return h?[h.clientWidth,h.clientHeight]:[
 function tokLT(t,D,HS,r){r*=tzv();let x=px(D.x),y=py(D.y)-pyLift(D);if(HS[0]>0&&HS[1]>0){const mx=r/HS[0]*100,my=r/HS[1]*100;x=clamp(x,mx,100-mx);y=clamp(y,my,100-my);}t.style.left=x+'%';t.style.top=y+'%';}
 function render(){
   const HS=houseSz(),LL=lay(),MF=flN(LL)>1;
-  cfg.chars.forEach(c=>{
+  mapChars().forEach(c=>{
     const t=toks[c.id],L=live[c.id]; if(!t||!L) return;
     const D=tokPos(c.id,t,L.x,L.y),hid=L.act==='walk'||pubHid(L.room)||(MF&&flOf(LL,D.x)!==VF);
     tokLT(t,D,HS,14); t.style.opacity=hid?'0':''; t.style.pointerEvents=hid?'none':''; fitTok(t,D.x,D.y,HS[0],HS[1]);
@@ -39569,7 +39715,7 @@ function render(){
   if(petInfoId&&$('#pinfo').style.display==='block'&&sim.t%10===0) buildPetInfo();
 }
 function bubble(id,text,n){if(text&&String(text).indexOf('《結果:')>=0)text=raStrip(text);if(text&&String(text).indexOf('⟪t:')>=0)text=pevTok(text,charById(id),null);
-  const t=toks[id]; if(!t) return;
+  const t=toks[id]; if(!t||PL_CUR!==PL_VIEW) return; // 第632輪：別的地塊、別的家戶說的話不冒泡泡
   /* 第570輪（她 12-22）：還在走向目的地時不冒氣泡，頭像走到了才冒（同記錄 logBusy 的判斷；最多等 12 秒） */
   {const now=performance.now(),t0=typeof n==='number'&&n>1e3?n:now;if(tokBusy(id)&&now-t0<12000){setTimeout(()=>bubble(id,text,t0),120);return;}}
   const old=t.querySelector('.bub'); if(old) old.remove();
@@ -39736,7 +39882,7 @@ let curPet=null;
 function log(text,ids,kind,opt){if(text&&String(text).indexOf('《結果:')>=0){const s=String(text);text=raStrip(s);try{const I=(ids||[]).map(charById).filter(Boolean);raRunTok(s,I[0],I[1]);}catch(e){}}
   let lcat='';if(typeof kind==='string'&&kind.slice(0,3)==='sp '){lcat=kind.slice(3);kind='sp';}/* 第420輪：日誌系統類別（sk 技能、at 屬性、rel 關係、job 職業、fest 節日生日；其他＝ev） */
   if(text&&String(text).indexOf('⟪t:')>=0){const I=Array.isArray(ids)?ids:[];const A=charById(I[0]),B=charById(I[1]);text=pevTok(text,A,B);if(A)text=text.replace(/\{A\}|\{我\}/g,A.name);if(B)text=text.replace(/\{B\}/g,B.name);}
-  if(logMute)return;
+  if(logMute)return;const wd=HH_C&&!(ids||[]).length&&(lcat==='wx'||lcat==='fest');if(wd&&hhBg())return; // 第632輪：天氣、節日整個小盒子只記一次
   let sf0=null,sayx=null;
   if(typeof text==='string'&&text.indexOf('《音效：')>=0){const q=sfxTake(text);text=q.t;sf0=q.sf;}
   if(typeof text==='string'&&(text.indexOf('⟪s⟫')>=0||text.indexOf('{X}')>=0)){const I=Array.isArray(ids)?ids:[],N=I.map(charById).filter(Boolean);
@@ -39749,7 +39895,7 @@ function log(text,ids,kind,opt){if(text&&String(text).indexOf('《結果:')>=0){
    if(pp&&kind!=='cmd'&&!(opt&&opt.big)){const c0=(ids||[]).map(charById).find(Boolean);if(ids&&ids.length&&!ngOK0(text,ids)||!scnPetOK(text+(sayx?sayx.join(''):''),pp,c0)){if(SCN_STAT.rec)SCN_STAT.bad.push(hhmm(sim.t)+' '+text);return;}}
    else if(ids&&ids.length&&kind!=='cmd'){const s0=SCN_OFF;if(opt&&opt.big)SCN_OFF++;let ok=true;try{ok=ngOK(text+(sayx?sayx.join(''):''),ids);}finally{SCN_OFF=s0;}if(!ok){if(SCN_STAT.rec)SCN_STAT.bad.push(hhmm(sim.t)+' '+text);return;}}} // 大事（記進回憶的）不擋場景；寵物的句子看寵物所在的房間
   if(kind!=='cmd'&&kind!=='day'&&!(opt&&(opt.big||opt.go))&&logRepeat(text,ids))return;
-  const en={id:'e'+uid(),t:sim.t,text,ids:ids||[],kind:kind||'',...(plHome()||kind==='day'?{}:{pl:PL_CUR}),...(lcat?{cat:lcat}:{}),pets:[...new Set((curPet?[curPet]:[]).concat((opt&&opt.pets)||[]))]};
+  const en={id:'e'+uid(),t:sim.t,text,ids:ids||[],kind:kind||'',...(wd?{wd:1}:PL_CUR==='home'||kind==='day'?{}:{pl:PL_CUR}),...(lcat?{cat:lcat}:{}),pets:[...new Set((curPet?[curPet]:[]).concat((opt&&opt.pets)||[]))]};
   if(sayx&&sayx.length){en.rx=sayx.slice();sayx.forEach((x,i)=>{const m=x.match(/^(.+?)[：:]\s*「([\s\S]+)」$/);if(!m)return;const W=(ids||[]).map(charById).find(z=>z&&z.name===m[1]);if(W){setTimeout(()=>{if(cfg&&live[W.id])bubble(W.id,m[2]);},1400+i*1800);goAfter(W,m[2],text+'｜'+sayx.join('｜'),i?sayx[i-1]:text);}});}
   if(!en.pets.length&&cfg&&cfg.pets&&cfg.pets.length&&kind!=='day'){const s0=String(text);en.pets=cfg.pets.filter(p=>p.name&&p.name.length>=2&&s0.includes(p.name)).map(p=>p.id);} // 第八十六輪：句子裡提到寵物就帶寵物頭像
   if(kind==='bk'&&ids&&ids.length>=2&&cfg&&cfg.rel){const r0=cfg.rel[relKey(ids[0],ids[1])];if(r0)r0.bkT=sim.t;} // 第八十六輪：記下最近拌嘴，指揮才有道歉、和好
@@ -39812,7 +39958,7 @@ function renderLogEntry(en){
 }
 function drawFilters(){
   const f=$('#filters');
-  f.innerHTML=(plList().length>1?'<span class="chip plf" data-fpl aria-label="日誌範圍">'+KGI.lot+(plLogAll?'全部地塊':esc(plN(PL_VIEW)))+'</span>':'')+'<span class="chip'+(filter?'':' on')+'" data-f="">全部</span>'+cfg.chars.map(c=>'<span class="chip'+(filter===c.id?' on':'')+'" data-f="'+c.id+'">'+esc(c.name)+'</span>').join('')+cfg.pets.map(p=>'<span class="chip'+(filter===p.id?' on':'')+'" data-f="'+p.id+'">'+petIc(p.icon)+' '+esc(p.name)+'</span>').join('')+(cfg.pets.length>1?'<span class="chip'+(filter==='__pets'?' on':'')+'" data-f="__pets"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="10" r="1.8"/><circle cx="10.5" cy="6.5" r="1.8"/><circle cx="14.5" cy="6.5" r="1.8"/><circle cx="18" cy="10" r="1.8"/><path d="M12 11.5C9 11.5 7 15.5 8 17.5C9 19.5 11 18.5 12 18.5C13 18.5 15 19.5 16 17.5C17 15.5 15 11.5 12 11.5Z"/></svg></i> 所有寵物</span>':'');
+  f.innerHTML=(plList().length>1?'<span class="chip plf" data-fpl aria-label="日誌範圍">'+KGI.lot+(plLogAll?'全部地塊':esc(plN(PL_VIEW)))+'</span>':'')+'<span class="chip'+(filter?'':' on')+'" data-f="">全部</span>'+mapChars().map(c=>'<span class="chip'+(filter===c.id?' on':'')+'" data-f="'+c.id+'">'+esc(c.name)+'</span>').join('')+cfg.pets.map(p=>'<span class="chip'+(filter===p.id?' on':'')+'" data-f="'+p.id+'">'+petIc(p.icon)+' '+esc(p.name)+'</span>').join('')+(cfg.pets.length>1?'<span class="chip'+(filter==='__pets'?' on':'')+'" data-f="__pets"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="10" r="1.8"/><circle cx="10.5" cy="6.5" r="1.8"/><circle cx="14.5" cy="6.5" r="1.8"/><circle cx="18" cy="10" r="1.8"/><path d="M12 11.5C9 11.5 7 15.5 8 17.5C9 19.5 11 18.5 12 18.5C13 18.5 15 19.5 16 17.5C17 15.5 15 11.5 12 11.5Z"/></svg></i> 所有寵物</span>':'');
 }
 $('#filters').onclick=e=>{
   if(e.target.closest('[data-fpl]')){plLogAll=!plLogAll;drawFilters();rebuildLog();return;} // 第630輪：目前地塊／全部地塊
@@ -39820,8 +39966,8 @@ $('#filters').onclick=e=>{
   filter=f; if(selId){selOnly=filter===selId;const cb=$('#ccard [data-cc="only"]');if(cb)cb.checked=selOnly;} drawFilters(); applyLogFilter();
 };
 /* 第630輪：日誌預設只列目前觀看的地塊；切到全部時，別處的事件前面標地塊名稱 */
-function plLogOK(en){return plLogAll||en.kind==='day'||(en.pl||PL_HOME)===PL_VIEW;}
-function plLogTag(en){return plLogAll&&en.pl?'<small class="plt">'+esc(plN(en.pl)===PL_USE.home.n?'其他地塊':plN(en.pl))+'</small>':'';}
+function plLogOK(en){return plLogAll||en.kind==='day'||!!en.wd||(en.pl||'home')===PL_VIEW;}
+function plLogTag(en){return plLogAll&&!en.wd&&en.kind!=='day'&&(en.pl||HH_C)?'<small class="plt">'+esc(plOf(en.pl||'home')?plN(en.pl||'home'):'其他地塊')+'</small>':'';}
 function logPass(cids,pids){if(!filter)return true;if(filter==='__pets')return !cids.length&&pids.length>0;return cids.includes(filter)||pids.includes(filter);}
 function logHL(cids){return !!selId&&!selOnly&&filter!==selId&&cids.includes(selId);}
 function applyLogFilter(){[...logEl.children].forEach(d=>{ if(d.classList.contains('day')) return; const cs=(d.dataset.c||'').split(',').filter(Boolean); d.classList.toggle('hide',!logPass(cs,(d.dataset.p||'').split(',').filter(Boolean))); d.classList.toggle('hl',logHL(cs)); });}
@@ -39861,7 +40007,7 @@ function pfSkFxHTML(c){const S=skSet(),m=Math.round(S.mul*skMulOf(c)*100)/100,K=
 function pfLikeHTML(o){const pk=(t,a,k)=>'<div class="lpk '+k+'"><div class="lpkh"><span>'+t+'</span><span class="num">'+a.length+'</span></div><div class="lpbd">'+(a.length?a.map(n=>'<span class="lpl ro"><span>'+esc(intNm(n))+'</span></span>').join(''):'<span class="hint">還沒有</span>')+'</div></div>';
   return '<div class="lpks" style="margin-top:8px">'+pk('喜歡',o.lk,'lk')+pk('不喜歡',o.dk,'dk')+'</div>';}
 function profileHTML(c){
-  const J=jobOf(c),bed=roomById(bedOf(c).id),others=cfg.chars.filter(o=>o.id!==c.id);
+  const J=jobOf(c),bed=roomById(bedOf(c).id),others=hhKnown(c.id);
   let h='<div class="ptabs">'+[['basic','基本'],['skill','興趣技能'],['rel','關係'],['log','日誌']].map(([k,n])=>'<button class="btn sm'+(profTab===k?' on':'')+'" data-ptab="'+k+'">'+n+'</button>').join('')+'</div>';
   if(profTab==='basic'){
     // 第一百二十四輪（她 12-15）：照搬角色編輯頁，但名字、小名、生日、年齡、性別、預設語氣、職業只顯示；能改的只有這個小盒子自己的稱號、叫法、凍齡
@@ -39974,7 +40120,7 @@ function cmdActs(c){
 }
 function buildInfo(){
   const c=charById(infoId),L=live[infoId]; if(!c||!L){closeSheets();return;}
-  const others=cfg.chars.filter(o=>o.id!==c.id);
+  const others=hhNear().filter(o=>o.id!==c.id);
   const rels=others.map(o=>'<div class="rl" data-rl="'+o.id+'">'+avHTML(o,22)+''+esc(o.name)+'<span class="rlab"></span><em></em></div>').join('')||'<div class="hint">目前沒有其他人。</div>';
   const sleeping=L.act==='sleep'||L.act==='nap';
   let cmd='<h3><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5L18.5 13.5L12.6 14.3L15.6 20.2L13 21.4L10 15.5L6 19.5Z"/></svg></i> 指揮</h3>';
@@ -40076,7 +40222,11 @@ function infoClick(e){
   render(); buildInfo(); save();
 }
 /* 第482輪：指揮的實際動作抽成 cmdDo（指揮面板、環形選單、行程共用） */
-function cmdDo(c,cmd){const L=live[c.id];if(!c||!L)return false;
+function cmdDo(c,cmd){if(!HH_C)return cmdDo0(c,cmd);
+  // 第632輪：只指揮目前家戶的角色；對象是還不認識的其他家戶角色，先互相認識
+  if(!SIM_IN&&c&&hhOut(c.id)){toast('其他家戶的角色，切換家戶後可指揮');return false;}
+  return plAll(()=>{const o=c&&HH_ALL.find(x=>x.id!==c.id&&String(cmd).split(/[:|@]/).includes(x.id));if(o&&live[o.id]&&!live[o.id].stub&&hhStr(c.id,o.id))hhMeet(c,o);return cmdDo0(c,cmd);});}
+function cmdDo0(c,cmd){const L=live[c.id];if(!c||!L)return false;
   const [k,v]=String(cmd).split(/:(.*)/s);
   if(k==='pla')return plCmdAct(c,v);
   if(k==='trip'){const r=plSend(c.id,v);if(r){save();render();}return r;}
@@ -41395,14 +41545,14 @@ const PEV_CC=[];const CC_TAGK=['tm','rm','st','ta','tb','sy','d1','p1','o1','tgt
 function pevCcTag(tag,c,E){const x={};Object.keys(c||{}).forEach(k=>{if(CC_TAGK.includes(k))return;const v=c[k];if(v==null||v===''||Array.isArray(v)&&!v.length)return;x[k]=v;});
   const gc=((E&&E.g)||[]).filter(g=>g&&g.c&&Object.keys(g.c).length).map(g=>g.c);if(!Object.keys(x).length&&!gc.length)return tag;
   const key=JSON.stringify([x,gc]);let n=PEV_CC.findIndex(o=>o.key===key);if(n<0)n=PEV_CC.push({c:x,gc,key})-1;return tag?tag.replace(/】$/,'｜c:'+n+'】'):'【c:'+n+'】';}
-function pevCcEval(n,A,B){const C=PEV_CC[n];if(!C||!A)return true;let r=null;try{if(B&&cfg&&cfg.chars.some(x=>x.id===A.id)&&cfg.chars.some(x=>x.id===B.id))r=rel(A.id,B.id);}catch(e){}
+function pevCcEval(n,A,B){const C=PEV_CC[n];if(!C||!A)return true;let r=null;try{if(B&&cfg&&cndIsChar(A)&&cndIsChar(B))r=rel(A.id,B.id);}catch(e){}
   const X={A,B:B||null,r,o:{noTgt:1}};return cndOk(C.c,X)&&C.gc.every(c=>cndOk(c,Object.assign({},X)));}
 function pevCcPass(s,A,B){const q=ctParse(ctStr(s));if(!q||!q.cc||!q.cc.length)return true;return q.cc.every(n=>pevCcEval(n,A,B));}
 function pevCcFilt(pool,A,B){return (pool||[]).filter(x=>pevCcPass(x,A,B));}
 
 // ---- 寵物本身（第三百一十二輪，她 12-19 02:15「那寵物本身呢」）：A＝寵物；B＝人（親近度）或另一隻寵物 ----
 const cndIsPet=o=>!!(o&&cfg&&(cfg.pets||[]).some(x=>x.id===o.id));
-const cndIsChar=o=>!!(o&&cfg&&cfg.chars.some(x=>x.id===o.id));
+const cndIsChar=o=>!!(o&&cfg&&(HH_C?HH_ALL:cfg.chars).some(x=>x.id===o.id));
 function cndPetKinds(){const out=Object.keys(PET_KINDS).filter(k=>k!=='custom').map(k=>[PET_KINDS[k].n,PET_KINDS[k].n]);((cfg&&cfg.pets)||[]).forEach(p=>{const n=kindName(p);if(n&&!out.some(x=>x[0]===n))out.push([n,n]);});return out;}
 function cndPetTags(){return PPAIR.map(x=>[[x[1],x[1],'個性天秤'],[x[2],x[2],'個性天秤']]).flat().filter(x=>!['高冷','黏人'].includes(x[0])).concat(PSING.map(t=>[t,t,'個性標籤']));}
 cnd('pk','寵物的種類','寵物','pick',cndPetKinds,(v,X)=>!cndIsPet(X.A)||v.includes(kindName(X.A)));
@@ -41524,14 +41674,15 @@ function renderEd(){
     h+='<div class="hint">熟練度：未習 0、入門 100、進階 300、熟練 500、精通 700、極致 900。點技能可以改數值。每做一次成功、普通、失敗 +20～30，大成功、大失敗 +40～50。熟練度每個小盒子各自算；角色本來就會的技能在首頁「編輯角色 → 技能」設定。要新增技能或改句子，去資料庫「技能」。</div>';
   }
   if(tab==='rel'){
-    if(cfg.chars.length<2){h+='<div class="hint">至少要兩位角色才有關係可以設定。</div>';}
+    const RC=HH_C?HH_ALL:cfg.chars; // 第632輪：不同家戶之間也可以設定關係
+    if(RC.length<2){h+='<div class="hint">至少要兩位角色才有關係可以設定。</div>';}
     else{
       h+='<div class="card"><div class="tl" style="margin-top:0">點連線上的標籤可以設定那一對；點頭像只看他的關係。</div><div class="seg" data-gmode>'+[['rel','關係'],['id','身份'],['all','都顯示']].map(([v,n])=>'<span data-gm="'+v+'"'+(gMode===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div><div class="graph" data-graph>'+relGraph(gFocus,gMode)+'</div>';
       h+='<div class="tl">一鍵設定（套用到所有人）</div><div class="cmdg">'+Object.keys(PRESETS).map(p=>'<span class="chip" data-preset="'+p+'">'+p+'</span>').join('')+'</div></div>';
       h+='<div class="card"><div class="hqh"><b>所有人的關係會不會變</b>'+hqBtn('rel')+'</div><div class="seg" style="margin-top:8px">'+[['free','自由變化'],['up','只會變好'],['down','只會變差'],['fixed','不會變']].map(([v,n])=>'<span data-relmode="'+v+'"'+(cfg.relMode===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div>';
       h+='<label class="tg"><input type="checkbox" data-multilove'+(cfg.multiLove?' checked':'')+'><span></span>允許多人戀愛</label></div>';
       h+='<div class="card" style="padding:4px 12px">';
-      for(let i=0;i<cfg.chars.length;i++)for(let j=i+1;j<cfg.chars.length;j++){const a=cfg.chars[i],b=cfg.chars[j],r=rel(a.id,b.id);
+      for(let i=0;i<RC.length;i++)for(let j=i+1;j<RC.length;j++){const a=RC[i],b=RC[j],r=rel(a.id,b.id);
         h+='<div class="prow" data-pair="'+relKey(a.id,b.id)+'"><b>'+esc(a.name)+' × '+esc(b.name)+'</b><span class="prt">'+relTags(r,tagList(a.id,b.id))+'</span><span class="arr">›</span></div>';}
       h+='</div>';
     }
@@ -41570,6 +41721,7 @@ function renderEd(){
     h+=holiSettingsHTML();
   }
   if(tab==='plots')h+=plEdHTML();
+  if(tab==='hhs')h+=hhEdHTML();
   if(tab==='rules'){h+=kgRules();
     h+='<div class="card">'+(hasPub()?'<div class="hqh"><b>地圖上的名字</b>'+hqBtn('map')+'</div>':'<b>地圖上的名字</b>')+'<label class="tg" style="margin-top:8px"><input type="checkbox" data-nmc'+(cfg.nmC!==false?' checked':'')+'><span></span>顯示角色名字</label><label class="tg"><input type="checkbox" data-nmp'+(cfg.nmP?' checked':'')+'><span></span>顯示寵物名字</label>'+(hasPub()?'<label class="tg"><input type="checkbox" data-pubv'+(cfg.pubHide?'':' checked')+'><span></span>顯示房子外面（公共地）</label>':'')+'</div>';
     {const W=socW();h+='<div class="card"><div class="hqh"><b>選地方時的社交傾向</b>'+hqBtn('soc')+'</div>'+
@@ -41582,7 +41734,7 @@ function renderEd(){
   }
   if(tab==='slots')h+=slotsHTML();
   if(tab==='bgm')h+=bgmPageHTML();
-  if(tab==='rel'&&cfg.chars.length>=2)h='<button class="btn wide" data-kgrelv style="margin-bottom:10px">看好感度</button>'+h;
+  if(tab==='rel'&&(HH_C?HH_ALL:cfg.chars).length>=2)h='<button class="btn wide" data-kgrelv style="margin-bottom:10px">看好感度</button>'+h;
   ed.innerHTML=h;
 }
 /* ---------- 第一百三十六輪：存讀檔（每個小盒子 5 格手動存檔＋最後一格自動備份；⚙ → 存讀檔） ----------
@@ -41710,9 +41862,9 @@ $('#ed').addEventListener('click',e=>{
   const ro=t.closest&&t.closest('[data-rown]');if(ro){const [rid,v]=ro.dataset.rown.split(':');cfg.roomOwn=cfg.roomOwn||{};
     if(v==='auto')delete cfg.roomOwn[rid];else if(v==='pub')cfg.roomOwn[rid]=[];else{const a=Array.isArray(cfg.roomOwn[rid])?cfg.roomOwn[rid].slice():[];const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);cfg.roomOwn[rid]=a;}
     for(const id in live)live[id].until=Math.min(live[id].until,sim.t+5);renderEd();save();return;}
-  if(t.dataset.lay){const lid=t.dataset.lay;layPrev(lid,lid===cfg.layout?null:()=>{cfg.layout=lid;cfg.residents.forEach(r=>{if(r.bed&&!roomById(r.bed))r.bed='';});for(const id in live){live[id].until=sim.t;live[id].act='idle';}plive={};applyCfg();renderEd();});return;}
+  if(t.dataset.lay){const lid=t.dataset.lay;layPrev(lid,lid===cfg.layout?null:()=>{cfg.layout=lid;cfg.residents.forEach(r=>{if(hhIdOf(r.id)===HH_CUR&&r.bed&&!roomById(r.bed))r.bed='';});for(const id in live){if(live[id].stub)continue;live[id].until=sim.t;live[id].act='idle';}plive={};applyCfg();renderEd();});return;}
 });
-function applyCfg(){sanitize();ensureLive();drawHouse();drawFilters();save();}
+function applyCfg(){sanitize();ensureLive();drawHouse();drawFilters();if(view==='game'&&!selId)buildCard();save();}
 let TOAST_MUTE=0; // 第565輪：事件結果代為下指令時不跳「沒有空位」這類提示
 function toast(s){if(TOAST_MUTE)return;const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1800);}
 // 第九十九輪：說明收成小小的 ⓘ，點開才跳小視窗（角色編輯、佈置共用）
@@ -42190,7 +42342,7 @@ $('#ed').addEventListener('click',e=>{const t=e.target.closest('[data-skr],[data
   else{const [id,k]=t.dataset.skr.split('|'),c=store.lib.find(x=>x.id===id);if(c){const AD=skBM('skAdj',c),OR=skBM('skOrig',c);if(AD[k]){skBox(c)[k]=OR[k]!=null?OR[k]:0;delete AD[k];delete OR[k];}}}
   save();renderEd();});
 /* 主畫面的關係視窗 */
-$('#openRel').onclick=()=>{ if(cfg.chars.length<2){toast('至少要兩位角色');return;} renderRelv(); openSheet('#relv'); };
+$('#openRel').onclick=()=>{ if((HH_C?HH_ALL:cfg.chars).length<2){toast('至少要兩位角色');return;} renderRelv(); openSheet('#relv'); };
 $('#closeRelv').onclick=closeSheets;
 $('#relTabs').onclick=e=>{const t=e.target.dataset.rt;if(!t)return;rtab=t;[...$('#relTabs').children].forEach(x=>x.classList.toggle('on',x.dataset.rt===t));renderRelv();};
 function renderRelv(){
@@ -42200,10 +42352,10 @@ function renderRelv(){
     h+='<div class="graph">'+relGraph(gFocus,gMode)+'</div><div class="hint">點頭像只看他的關係，點連線上的標籤可以修改那一對。</div>';
     h+='<div class="glg">'+['friend','love','ex','kin','hate','far','etc'].map(k=>'<span><i style="border-color:'+(k==='far'?'#C4C4C4':TCAT[k])+(k==='ex'?';border-top-style:dashed':'')+'"></i>'+TCAT_N[k]+'</span>').join('')+'</div>';
   } else {
-    if(!hSel||!charById(hSel)) hSel=cfg.chars[0].id;
+    if(!hSel||!charById(hSel)) hSel=(cfg.chars[0]||HH_ALL[0]).id;
     const c=charById(hSel);
-    h+='<div class="rsel">'+cfg.chars.map(o=>'<button type="button" class="'+(o.id===hSel?'on':'')+'" data-hs="'+o.id+'">'+avHTML(o,22)+esc(o.name)+'</button>').join('')+'</div>';
-    const ot=cfg.chars.filter(o=>o.id!==c.id);
+    h+='<div class="rsel">'+(hhOut(hSel)?cfg.chars.concat(c):cfg.chars).map(o=>'<button type="button" class="'+(o.id===hSel?'on':'')+'" data-hs="'+o.id+'">'+avHTML(o,22)+esc(o.name)+'</button>').join('')+'</div>';
+    const ot=hhKnown(c.id);
     h+='<div class="seg2">'+[['ring','距離圈'],['list','關係卡']].map(([k,n])=>'<button type="button" class="'+(relV===k?'on':'')+'" data-relv="'+k+'">'+n+'</button>').join('')+'</div>';
     h+=relV==='ring'?relRingHTML(c,ot):relCardsHTML(c,ot);
   }
@@ -42312,7 +42464,7 @@ function persChips(c,rm,f){const inS=cat=>!f||(ptSec(cat)===HABIT_SEC)===(f===1)
   singles.forEach(v=>{if(pt.includes(v))out.push(one('#9C8FC4','data-prm="'+esc(v)+'"',ptNm(v)));});
   (f===1?[]:pt.filter(v=>!allT.has(v))).forEach(v=>out.push(one('#9C8FC4','data-prm="'+esc(v)+'"',ptNm(v))));
   return out;}
-function ceInBox(c){return view==='game'&&!!cfg&&!!c&&(cfg.chars||[]).some(x=>x.id===c.id);}
+function ceInBox(c){return view==='game'&&!!cfg&&!!c&&(HH_C?HH_ALL:cfg.chars||[]).some(x=>x.id===c.id);}
 /* 編輯角色頁依風格過濾：在小盒子內＝看該小盒子開的設定包；在角色庫＝看角色自己的風格（charGens，沒設風格就不過濾）。ids＝項目所屬設定包 */
 function ceStyOk(c,ids){if(!ids||!ids.length||ids.includes('gen'))return true;const inB=ceInBox(c);if(inB&&!ids.some(id=>packOnIn(cfg,id)))return false;const gs=inB?(c.gens||[]).filter(g=>GEN_N[g]):charGens(c);if(!gs.length)return true;
   const top=id=>{let p=packById(id),n=0;while(p&&p.p&&n++<8)p=packById(p.p);return p?p.id:id;};
@@ -42741,8 +42893,9 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.242.1',APP_DATE='2026.12.23';
+const APP_VER='v0.243.0',APP_DATE='2026.12.23';
 const CHANGELOG=[
+  ['v0.243.0','2026.12.23','新增家戶：一個小盒子可包含多個家戶，各有住宅與成員，於「地塊」選單或「佈置 › 家戶」切換、新增、移入成員。未操作的家戶照常生活，事件記入日誌。不同家戶的角色在公共地塊相遇後相識，可發展關係，亦可於關係設定直接指定。第一次新增家戶前自動保留一份存檔，於首頁「資料」下載。地圖下方按鈕調整順序，樓層併入住宅鈕。新手教學的購物改為從手機、本本進入。'],
   ['v0.242.1','2026.12.23','介面編輯器：層級清單列出同層項目，點選後維持開啟，可連續改選；範圍新增「同項目」（此區塊內的同一種元件）；所有元件皆有「內容」與「放置」頁，可套用樣式、指定點選時的功能、在區塊內新增元件，並調整順序、對齊、層次與捲動時固定；編輯視窗可收合；含多個欄位的區塊不再以第一個欄位為名稱。角色編輯頁：通訊大頭貼移至套裝名稱旁，僅風格為現代時顯示，移除收於更換視窗內。'],
   ['v0.242.0','2026.12.23','新增地塊：一個小盒子可包含多個地塊，地圖下方「地塊」鈕切換觀看。新增公共地塊公園、咖啡廳（古風為園林、茶樓），角色依外出頻率自行前往，也可由圓環「前往」指定。角色卡顯示所在地塊；日誌可切換目前地塊或全部地塊；公共地塊的內景可佈置、更換、新增、移除。更新前的存檔自動保留一份，於首頁「資料」下載。'],
   ['v0.241.0','2026.12.23','設定庫的性格、習慣、興趣、喜惡、職業、節日各有固定編號，其他位置只記錄編號，修改名稱後各處同步更新。項目卡新增編號與「使用處」清單，點選可前往。對立、可轉職成、指定職業改為選單。文字匯入遇到不認得的名稱時標示行號。'],
@@ -43413,7 +43566,7 @@ $('#laysIn').addEventListener('click',e=>{const t=e.target,id=LS.id,L=LAYOUTS[id
   if(a==='copy'){const nid=copyLayout(id,{name:L.name+'（複本）'});renderHome();openLaySheet(nid);toast('已複製一份到「我的內景」');return;}
   if(a==='ren'){if(!userLay(id)&&!tplCanEd(id))return;kgTxtPop({t:'內景名稱',v:L.name,max:30,save:v=>{v=String(v||'').replace(/\n/g,' ').trim();if(!v)return;const u=userLay(id)||tplEdit(id);if(!u)return;u.name=v;regLayouts();tplPrune(id);save();renderLaySheet();renderHome();toast('已改名');}});return;}
   if(a==='del'){const u=userLay(id);if(!u||isTpl(id))return;if(!LS.del){LS.del=true;renderLaySheet();return;}
-    store.houses.filter(h=>h.layout===id).forEach(h=>{h.layout=u.base;});store.houses.forEach(h=>{if(h.world)(h.world.plots||[]).forEach(p=>{if(p.lay===id)p.lay=u.base;});});store.layouts=store.layouts.filter(x=>x!==u);regLayouts();save();closeSheets();renderHome();toast('已刪除');return;}
+    store.houses.filter(h=>h.layout===id).forEach(h=>{h.layout=u.base;});store.houses.forEach(h=>{if(h.world)(h.world.hhs||[]).forEach(x=>{if(x.s&&x.s.layout===id)x.s.layout=u.base;});if(h.world)(h.world.plots||[]).forEach(p=>{if(p.lay===id)p.lay=u.base;});});store.layouts=store.layouts.filter(x=>x!==u);regLayouts();save();closeSheets();renderHome();toast('已刪除');return;}
 });
 function layNewBlank(sty){const anc=isAncSt(sty);
   const u={id:'L'+uid(),base:anc?'court':'apt',style:STYLE_N[sty]?sty:undefined,name:'新內景',desc:'自己畫的內景',box:null,furn:[],geo:{W:400,H:460,rooms:[],doors:[],windows:[],parts:[]}};
@@ -44062,7 +44215,7 @@ function geoClick(t){const L=bL(),g=bG();
     const wl=t.closest('[data-rwall]');if(wl){bPush();if(wl.dataset.rwall)R.wm=wl.dataset.rwall;else delete R.wm;bDirty();save();renderBuild();return true;}
     const of=t.closest('[data-rof]');if(of){bPush();if(of.dataset.rof)R.of=of.dataset.rof;else delete R.of;save();renderBuild();return true;}
     const a=t.closest('[data-ract]');if(a){const k=a.dataset.ract;if(k==='none'){B.rsel=null;renderBuild();return true;}
-      if(k==='del'){if(L.rooms.length<=1&&store.houses.some(x=>x.layout===B.id)){toast('有小盒子在用這個內景，至少要留一個房間');return true;}
+      if(k==='del'){if(L.rooms.length<=1&&store.houses.some(x=>x.layout===B.id||hhLays(x).includes(B.id))){toast('有小盒子在用這個內景，至少要留一個房間');return true;}
         if(!a.dataset.arm){a.dataset.arm=1;a.textContent='再按一次刪除（裡面的家具也會拿掉）';return true;}
         bPush();const fl2=bF().filter(F=>!(F.x>=R.x-1&&F.y>=R.y-1&&F.x+F.w<=R.x+R.w+1&&F.y+F.h<=R.y+R.h+1));bU().furn=fl2;g.rooms.splice(g.rooms.indexOf(R),1);
         g.rooms.forEach(r=>{if(r.of===R.id)delete r.of;});regLayouts();B.rsel=null;bGeoDone('已刪除');return true;}}
@@ -44599,7 +44752,7 @@ $('#heditIn').addEventListener('click',e=>{
   if(a==='name'){const hh=store.houses.find(x=>x.id===heId);kgTxtPop({t:'小盒子名稱',v:hh.name,save:v=>{if(v){hh.name=v;save();renderHEdit();}}});return;}
   if(a==='cur'){const hh=store.houses.find(x=>x.id===heId);kgNumPop({t:'貨幣進位',info:'每一階貨幣換下一階所需的數量，各階統一。預設 10,000。只影響顯示與進位；錢包與價格以最小單位記，數字不變。',v:itStep(hh),min:10,max:1000000,rmax:100000,step:10,save:v=>{v=Math.round(v);if(v===10000)delete hh.curStep;else hh.curStep=v;save();renderHEdit();}});return;}
   if(a==='close'){closeSheets();renderHome();return;}
-  if(a==='dup'){const src=store.houses.find(x=>x.id===heId);const cp=JSON.parse(JSON.stringify(src,SER));Object.assign(cp,{id:'h'+uid(),name:src.name+'（複製）',sim:{t:570},logs:[],created:Date.now()});delete cp.slots;store.houses.push(cp);save();closeSheets();renderHome();toast('已複製');return;}
+  if(a==='dup'){const src=store.houses.find(x=>x.id===heId);const cp=JSON.parse(JSON.stringify(src,SER));Object.assign(cp,{id:'h'+uid(),name:src.name+'（複製）',sim:{t:570},logs:[],created:Date.now()});delete cp.slots;((cp.world||{}).hhs||[]).forEach(x=>{if(x.s)delete x.s.sim;});store.houses.push(cp);save();closeSheets();renderHome();toast('已複製');return;}
   if(a==='del'){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='再按一次確認刪除';setTimeout(()=>{t.dataset.arm='';t.textContent='刪除這個小盒子';},3000);return;}
     store.houses=store.houses.filter(x=>x.id!==heId);save();closeSheets();renderHome();toast('已刪除');}
 });
@@ -44616,14 +44769,14 @@ function usageHTML(){let tot=0;if(idbOk)tot=saveLen;else try{for(let i=0;i<local
 let dtBox=null;
 function boxPack(hh){let lu=(store.layouts||[]).find(u=>u.id===hh.layout)||null;if(!lu&&tplEdOf(hh.layout)&&!tplPub())lu=Object.assign(JSON.parse(JSON.stringify(tplEdOf(hh.layout))),{id:'L'+uid(),desc:LAYOUTS[hh.layout].desc}); // 用的是改過的範本：帶一份複本出去
   const B={type:'box',v:1,at:new Date().toISOString(),house:(()=>{const x=JSON.parse(JSON.stringify(hh,SER));delete x.slots;return x;})(),
-    pls:((hh.world||{}).plots||[]).map(p=>p.lay&&(store.layouts||[]).find(u=>u.id===p.lay)).filter(Boolean),chars:(hh.residents||[]).map(r=>libChar(r.id)).filter(Boolean),pets:(hh.petRes||[]).map(r=>(store.petLib||[]).find(p=>p.id===r.id)).filter(Boolean),layout:lu};B.idn=idnOf(B);return B;}
+    pls:[...new Set(((hh.world||{}).plots||[]).map(p=>p.lay).concat(hhLays(hh)))].map(id=>id&&(store.layouts||[]).find(u=>u.id===id)).filter(Boolean),chars:(hh.residents||[]).map(r=>libChar(r.id)).filter(Boolean),pets:(hh.petRes||[]).map(r=>(store.petLib||[]).find(p=>p.id===r.id)).filter(Boolean),layout:lu};B.idn=idnOf(B);return B;}
 function boxUnpack(d){const h=d.house;if(!h||!Array.isArray(h.residents))throw 0;
   let nc=0,np=0;(d.chars||[]).forEach(c=>{if(!c||!c.id||libChar(c.id))return;sanitizeChar(c);store.lib.push(c);nc++;});
   store.petLib=store.petLib||[];(d.pets||[]).forEach(p=>{if(!p||!p.id||store.petLib.some(x=>x.id===p.id))return;sanitizePet(p);store.petLib.push(p);np++;});
   h.id='h'+uid();
   if(d.layout){const u=JSON.parse(JSON.stringify(d.layout));store.layouts=store.layouts||[];if(store.layouts.some(x=>x.id===u.id))u.id='u'+uid();if(u.box)u.box=h.id;store.layouts.push(u);h.layout=u.id;regLayouts();}
   else if(!LAYOUTS[h.layout])h.layout='apt';
-  (Array.isArray(d.pls)?d.pls:[]).forEach(x=>{if(!x||!x.id)return;const u=JSON.parse(JSON.stringify(x)),old=u.id;store.layouts=store.layouts||[];if(store.layouts.some(y=>y.id===u.id))u.id='u'+uid();u.box=null;store.layouts.push(u);((h.world||{}).plots||[]).forEach(p=>{if(p.lay===old)p.lay=u.id;});if(h.sim&&h.sim.pl)for(const k in h.sim.pl)if(h.sim.pl[k].lay===old)h.sim.pl[k].lay=u.id;regLayouts();}); // 第630輪：公共地塊自己改過的內景
+  (Array.isArray(d.pls)?d.pls:[]).forEach(x=>{if(!x||!x.id)return;const u=JSON.parse(JSON.stringify(x)),old=u.id;store.layouts=store.layouts||[];if(store.layouts.some(y=>y.id===u.id))u.id='u'+uid();u.box=null;store.layouts.push(u);((h.world||{}).plots||[]).forEach(p=>{if(p.lay===old)p.lay=u.id;});((h.world||{}).hhs||[]).forEach(x=>{if(!x.s)return;if(x.s.layout===old)x.s.layout=u.id;if(x.s.sim&&x.s.sim.lay===old)x.s.sim.lay=u.id;});if(h.sim&&h.sim.pl)for(const k in h.sim.pl)if(h.sim.pl[k].lay===old)h.sim.pl[k].lay=u.id;regLayouts();}); // 第630輪：公共地塊自己改過的內景
   if(store.houses.some(x=>x.name===h.name))h.name=h.name+'（匯入）';store.houses.push(h);return [nc,np];}
 function doImport(txt,t){
   try{const d=JSON.parse(txt);if(d&&['box','char'].includes(d.type)||d&&d.chars&&!d.lib)idMig(nmTsun(d));
@@ -44665,13 +44818,13 @@ $('#dataIn').addEventListener('click',e=>{
 function showView(v){genApply();uxApply();setTimeout(uwSync,0);view=v;document.documentElement.classList.toggle('kg',v==='game'||v==='bld'||v==='home'||v==='lex');document.documentElement.classList.toggle('vhome',v==='home');document.documentElement.classList.toggle('vbld',v==='bld');document.documentElement.classList.toggle('vlex',v==='lex');$('#home').style.display=v==='home'?'block':'none';$('#game').style.display=v==='game'?'block':'none';$('#lexv').style.display=v==='lex'?'block':'none';$('#bldv').style.display=v==='bld'?'block':'none';window.scrollTo(0,0);}
 function enterHouse(id){
   const hh=store.houses.find(x=>x.id===id); if(!hh) return;
-  cfg=hh; setWearHouse(hh); syncChars(); syncPets(); sanitize(); VF=flG(lay());
+  cfg=hh; hhInit(); setWearHouse(hh); syncChars(); syncPets(); sanitize(); VF=flG(lay());
   const S0=hh.sim||{};
   sim={t:S0.t||570,needs:S0.needs};
   live={};plive={};house={meal:null};
   if(S0.live&&S0.lay===hh.layout){try{live=JSON.parse(JSON.stringify(S0.live));plive=JSON.parse(JSON.stringify(S0.plive||{}));house.meal=S0.meal||null;house.deliv=S0.deliv||null;if(S0.blackout)house.blackout=S0.blackout;}catch(e){live={};plive={};}}
   plBackup(hh);plEnter(S0); // 第630輪：地塊（07d）
-  const resumed=new Set(Object.keys(live).concat(Object.keys(PL_AT)));
+  const resumed=new Set(Object.keys(PL_AT));hhEach(()=>Object.keys(live).forEach(k=>resumed.add(k)));
   filter='';logEl.innerHTML='';wxLast=null;const ht0=$('#htitle');if(ht0)delete ht0.dataset.set;
   showView('game');
   ensureLive();
@@ -44679,9 +44832,9 @@ function enterHouse(id){
   lastDay=day();
   drawHouse();drawFilters();$('#htitle').textContent=cfg.name;
   if(!(cfg.logs||[]).length){log('— 第 '+day()+' 天 —',[],'day');log(cfg.chars.length?'大家都在家。今天會發生什麼呢？':'屋子還空著。按右上角 ⚙ 讓角色搬進來吧。',[]);}
-  cfg.chars.forEach(c=>{const L=live[c.id];
+  hhEach(()=>cfg.chars.forEach(c=>{const L=live[c.id];
     if(plAway(L))return;
-    if(!resumed.has(c.id)||(L.target&&!live[L.target]&&!plive[L.target])||!isFinite(L.x)||!isFinite(L.y)||(()=>{const rr=roomById(L.room);return !rr||L.x<rr.x-2||L.x>rr.x+rr.w+2||L.y<rr.y-2||L.y>rr.y+rr.h+2;})()){L.until=sim.t;if(L.target&&!live[L.target]){L.target=null;if(L.act==='follow'||L.act==='with')L.act='idle';}}});
+    if(!resumed.has(c.id)||(L.target&&!live[L.target]&&!plive[L.target])||!isFinite(L.x)||!isFinite(L.y)||(()=>{const rr=roomById(L.room);return !rr||L.x<rr.x-2||L.x>rr.x+rr.w+2||L.y<rr.y-2||L.y>rr.y+rr.h+2;})()){L.until=sim.t;if(L.target&&!live[L.target]){L.target=null;if(L.act==='follow'||L.act==='with')L.act='idle';}}}));
   store.active=id; save();kgInit();
   // 第三百三十七輪：框跟著風格變，換風格後重疊的家具只提示、不移動
   try{const L=lay(),n=fbOverlaps(L,furnOf(cfg.layout)).size;if(n)toast('家具重疊 '+n+' 件，請至佈置調整');}catch(e){}
@@ -45375,14 +45528,14 @@ function worldMinute(){
   });
 }
 // 第401輪：巨雷＝紫色大閃電＋整片淡紫暈開（取代白閃）
-function flashFx(){WXFX.bolt(true);}
+function flashFx(){if(hhBg()||PL_CUR!==PL_HOME)return;WXFX.bolt(true);}
 function dateLabel(){const D=ymd(sim.t);return D.m+'/'+D.d+'（'+'日一二三四五六'[D.w]+'）';}
 
 /* ---------- AI 即時對話 ---------- */
 let aiNS=null, aiBusy=false, aiCool=0, aiReady=false;
 (function grab(n){try{if(window.claude&&window.claude.use){window.claude.use('sample').then(ns=>{aiNS=ns;}).catch(()=>{});return;}}catch(e){} if(n<20)setTimeout(()=>grab(n+1),500);})(0);
 function aiMode(){return (cfg&&cfg.ai&&cfg.ai.mode)||'off';}
-function aiOn(){return !!aiNS&&aiMode()!=='off';}
+function aiOn(){return !!aiNS&&aiMode()!=='off'&&!hhBg();}
 function charBrief(c,other){
   const T=TR(c),J=jobOf(c),r=other?rel(c.id,other.id):null;
   const sl=k=>ownLines(c.lines[k]).slice(0,3);
@@ -47957,9 +48110,8 @@ function kgWash(){const el=$('#gwash');if(!el||!sim)return;const h=Math.floor(((
 let kgLastSpd=1;
 function kgPauseIc(){const b=$('#gPause');if(!b)return;const ic=speed===0?'play':'pause';if(b.dataset.ic!==ic){b.dataset.ic=ic;b.innerHTML=KGI[ic];b.setAttribute('aria-label',speed===0?'繼續':'暫停');b.classList.toggle('on',speed===0);}}
 $('#gPause').onclick=()=>{if(speed>0){kgLastSpd=speed;setSpeed(0);}else setSpeed(kgLastSpd||1);kgTime(WX[curWx()]);};
-function kgTools(){const p=$('#gPub'),f=$('#gFl');if(!p||!cfg)return;kgSwIc();const hp=hasIO();p.style.display=hp?'':'none';
-  const nx=ioG(),ic=nx==='out'?'tree':nx==='full'?'roof':'home';if(p.dataset.ic!==ic){p.dataset.ic=ic;p.innerHTML=KGI[ic];p.setAttribute('aria-label',IO_N[nx]+'，點了切換');}
-  const n=flN(lay());f.style.display=n>1?'':'none';if(n>1){const tx=flNm(lay(),VF);if(f.dataset.vf!==tx){f.dataset.vf=tx;f.innerHTML='<span class="gfl">'+esc(tx)+'</span>';f.setAttribute('aria-label','樓層：'+tx+'，點了切換');}}
+function kgTools(){const p=$('#gPub'),f=$('#gFl');if(!p||!cfg)return;kgSwIc();const hp=hasIO(),n=flN(lay());p.style.display=hp||n>1?'':'none';f.style.display='none'; // 第632輪：樓層併入住宅鈕；原本的樓層鈕留在 DOM（介面編輯器以順位認元件）
+  const nx=ioG(),ic=hp?(nx==='out'?'tree':nx==='full'?'roof':'home'):'home',fl=n>1?flNm(lay(),VF):'',key=ic+'|'+fl;if(p.dataset.ic!==key){p.dataset.ic=key;p.innerHTML=KGI[ic]+(fl?'<i class="gflb">'+esc(fl)+'</i>':'');p.setAttribute('aria-label',[hp?IO_N[nx]:'',fl?'樓層：'+fl:''].filter(Boolean).join('、')+'，點了切換');}
   const z=$('#gzb2');if(z)z.classList.toggle('on',GZ>1.001);}
 /* 浮空選單 */
 function kgMenu(btn,items,tight){const m=$('#gmenu');m.classList.toggle('tight',!!tight);if(m.style.display!=='none'&&m._btn===btn){kgMenuClose();return;}kgMenuClose();
@@ -47993,16 +48145,18 @@ let kgRow='char';
 function kgSwIc(){const b=$('#gSw');if(!b||!cfg)return;if(!cfg.pets.length)kgRow='char';b.style.display=cfg.pets.length?'':'none';const ic=kgRow==='pet'?'person':'paw';
   if(b.dataset.ic!==ic){b.dataset.ic=ic;b.innerHTML=KGI[ic];b.setAttribute('aria-label',kgRow==='pet'?'換成角色選擇卡':'換成寵物選擇卡');}}
 $('#gSw').onclick=()=>{kgRow=kgRow==='pet'?'char':'pet';if(selId)unselectChar();else buildCard();};
-$('#gPub').onclick=()=>{togglePub();kgTools();};
-function kgFlCnt(){const L=lay(),cnt={};cfg.chars.forEach(c=>{const t=toks[c.id],Lv=live[c.id];if(!Lv||Lv.act==='walk')return;const x=t&&t._p?t._p.x:Lv.x,f=flOf(L,x);cnt[f]=(cnt[f]||0)+1;});return cnt;}
+/* 住宅鈕：只有顯示範圍或只有樓層可換時直接換下一個；兩者都有時開清單 */
+$('#gPub').onclick=()=>{const hp=hasIO(),n=flN(lay());if(hp&&n>1){const st=$('#flstrip');if(st.style.display==='flex')st.style.display='none';else kgFlStrip();return;}if(n>1){$('#gFl').click();return;}togglePub();kgTools();};
+function kgIoSet(m){for(let i=0;i<3&&ioG()!==m;i++)togglePub();}
+function kgFlCnt(){const L=lay(),cnt={};mapChars().forEach(c=>{const t=toks[c.id],Lv=live[c.id];if(!Lv||Lv.act==='walk')return;const x=t&&t._p?t._p.x:Lv.x,f=flOf(L,x);cnt[f]=(cnt[f]||0)+1;});return cnt;}
 let kgFlT=null;
 function kgFlStrip(){const L=lay(),n=flN(L),st=$('#flstrip');if(n<2){st.style.display='none';return;}const cnt=kgFlCnt();
-  st.innerHTML=Array.from({length:n},(_,i)=>n-i).map(f=>'<button class="pubtg'+(f===VF?' on':'')+'" data-kgvf="'+f+'">'+esc(flNm(L,f))+'<small>'+(cnt[f]||0)+'人</small></button>').join('');
+  st.innerHTML=Array.from({length:n},(_,i)=>n-i).map(f=>'<button class="pubtg'+(f===VF?' on':'')+'" data-kgvf="'+f+'">'+esc(flNm(L,f))+'<small>'+(cnt[f]||0)+'人</small></button>').join('')+(hasIO()?'<i class="flsp"></i>'+['in','out'].concat(ioFullG()?['full']:[]).map(m=>'<button class="pubtg'+(m===ioG()?' on':'')+'" data-kgio="'+m+'">'+IO_N[m]+'</button>').join(''):'');
   st.style.display='flex';const r=$('.drow').getBoundingClientRect();st.style.right=Math.max(8,window.innerWidth-r.right)+'px';st.style.top=(r.top-st.offsetHeight-8)+'px';
   clearTimeout(kgFlT);kgFlT=setTimeout(()=>{st.style.display='none';},5000);}
 $('#gFl').onclick=()=>{const L=lay(),n=flN(L);if(n<2)return;VF=VF>=n?1:VF+1;drawHouse();render();kgTools();kgFlStrip();};
-$('#flstrip').addEventListener('click',e=>{const b=e.target.closest('[data-kgvf]');if(!b)return;const f=+b.dataset.kgvf;if(f!==VF){VF=f;drawHouse();render();kgTools();}kgFlStrip();});
-document.addEventListener('pointerdown',e=>{if(e.target.closest('#flstrip,#gFl'))return;const st=$('#flstrip');if(st)st.style.display='none';},true);
+$('#flstrip').addEventListener('click',e=>{const q=e.target.closest('[data-kgio]');if(q){kgIoSet(q.dataset.kgio);kgTools();kgFlStrip();return;}const b=e.target.closest('[data-kgvf]');if(!b)return;const f=+b.dataset.kgvf;if(f!==VF){VF=f;drawHouse();render();kgTools();}kgFlStrip();});
+document.addEventListener('pointerdown',e=>{if(e.target.closest('#flstrip,#gFl,#gPub'))return;const st=$('#flstrip');if(st)st.style.display='none';},true);
 houseEl.addEventListener('click',e=>{if(e.target.closest('.tok'))return;if(kgCC){kgCC='';kgPanels();return;}
   kgMapTap(e.clientX,e.clientY);});
 function kgMapTap(x,y){
@@ -48013,7 +48167,7 @@ function kgMapTap(x,y){
   {const none=!selId&&!selPet,dv=(rgFurnAt(x,y)||[]).find(F=>bwIsShelf(F)||(none&&isDev(F)));if(dv){rgOpen({t:'f',id:dv.id},{t:'fpw',fid:dv.id},[x,y]);return;}}
   if(selId||selPet)unselectChar();}
 /* 角色卡 */
-function unselectChar(){selId=null;selPet=null;selOnly=false;kgCC='';selRefresh();if(filter&&cfg&&cfg.chars.some(c=>c.id===filter)){filter='';drawFilters();}buildCard();applyLogFilter();}
+function unselectChar(){selId=null;selPet=null;selOnly=false;kgCC='';selRefresh();if(filter&&cfg&&(HH_C?HH_ALL:cfg.chars).some(c=>c.id===filter)){filter='';drawFilters();}buildCard();applyLogFilter();}
 function kgStat(c,L){if(L.stub||L.trip&&L.trip.st!=='at')return plStat(c);const room=roomById(L.room);return nowLab(room,L.label)+(pubHid(L.room)?(cfg.pubHide?'（在屋外）':'（在屋內）'):'');}
 function buildCard(){
   const el=$('#ccard');if(!el)return;el.className='ccard';el.style.display='';
@@ -48054,7 +48208,7 @@ function kgExp(){const c=charById(selId),L=live[selId],p=$('#ccexp');if(!c||!L)r
     '<div class="cxlog" data-cc="log"><div class="cxlt">最近的日誌</div>'+(lg.length?lg.map(e=>'<div class="cxl"><span class="tm">'+hhmm(e.t)+'</span><span>'+icLead(e.text)+'</span></div>').join(''):uiEmpty('尚無紀錄','sm'))+'</div>';
   p.scrollTop=sc;fillCard();}
 let kgCL='';
-function kgCmd(){const c=charById(selId),L=live[selId],p=$('#cmdp');if(!c||!L)return;const others=cfg.chars.filter(o=>o.id!==c.id),sl=L.act==='sleep'||L.act==='nap';p._sl=sl;
+function kgCmd(){const c=charById(selId),L=live[selId],p=$('#cmdp');if(!c||!L)return;const others=hhNear().filter(o=>o.id!==c.id),sl=L.act==='sleep'||L.act==='nap';p._sl=sl;
   // 第八十輪：睡著的人選單跟醒著一樣（選了就自己起來去做）；找人先選人、再選做什麼
   const G=[];
   G.push(['do','去做',(sl?['<span class="chip" data-cmd="getup">🌤️ 起床</span>']:[]).concat(cmdActs(c).filter(a=>!(sl&&(a==='sleep'||a==='nap'))).map(a=>'<span class="chip" data-cmd="act:'+a+'">'+(a==='work'&&jobOf(c)?icE(jobOf(c).e,jbn(jobOf(c)))+' '+esc(jobActs(jobOf(c))[0]||'工作'):icE(actEmo(a))+' '+esc(actName(a)))+'</span>')).concat(plHome()?[]:plCmdList().map(x=>'<span class="chip" data-cmd="'+x.cmd+'">'+x.ic+' '+esc(x.n)+'</span>')).concat((plHome()?hobbies(c):[]).map(hb=>'<span class="chip" data-cmd="custom:'+esc(hb.name)+'">'+icE(hb.e,hb.name)+' '+esc(hb.name)+'</span>'))]);
@@ -48113,6 +48267,7 @@ function kgCCClick(e){
   if(!b){if(e.currentTarget.id==='ccard'&&selId){const id=selId;if(e.target.closest('.ccav')){kgCC='';kgPanels();if(live[id]&&live[id].act==='walk'){mapFocus(id);toast(charById(id).name+plOutTx(id));}else rgOpenFor(id);}
     else{kgCC=kgCC==='exp'?'':'exp';kgCL='';kgPanels();mapFocus(id);}}return;}
   const k=b.dataset.cc;
+  if(k==='hh'){hhMovePop('c',selId);return;}
   if(k==='plot'){plChipClick(b);return;}
   if(k==='why'){whyPop(b);return;}
   if(k==='md'){const c=charById(selId);if(c)mdPop(c);return;}
@@ -48231,7 +48386,7 @@ $('#infoIn').addEventListener('change',e=>{const id=e.target.dataset&&e.target.d
 $('#ed').addEventListener('click',e=>{if(e.target.closest('[data-kgrelv]')){closeSheets();rtab='hearts';[...document.querySelectorAll('#relTabs [data-rt]')].forEach(s=>s.classList.toggle('on',s.dataset.rt==='hearts'));renderRelv();openSheet('#relv');}});
 
 /* 關係：好感度頁為主（底部抽屜），兩人詳細頁 */
-function kgRel(id){if(cfg.chars.length<2){toast('至少要兩位角色');return;}rtab='hearts';if(id)hSel=id;[...document.querySelectorAll('#relTabs [data-rt]')].forEach(x=>x.classList.toggle('on',x.dataset.rt===rtab));renderRelv();openSheet('#relv');}
+function kgRel(id){if((HH_C?HH_ALL:cfg.chars).length<2){toast('至少要兩位角色');return;}rtab='hearts';if(id)hSel=id;[...document.querySelectorAll('#relTabs [data-rt]')].forEach(x=>x.classList.toggle('on',x.dataset.rt===rtab));renderRelv();openSheet('#relv');}
 $('#relvIn').addEventListener('click',e=>{const hc=e.target.closest('.hcard[data-pair]');if(hc){e.stopPropagation();kgPair(hc.dataset.pair);return;}
   if(e.target.closest('[data-kgrset]')){e.stopPropagation();closeSheets();kgSet('rel','關係設定');}},true);
 let kgPK=null;
@@ -48288,7 +48443,7 @@ function rgCats(c){const L=live[c.id],sl=L&&(L.act==='sleep'||L.act==='nap');let
 const RG_STG=[['恩愛','結婚','訂婚','情侶'],null,['曖昧','單戀'],['知己','好友','朋友'],['認識','陌生'],['不和','討厭','死對頭']];
 function rgStage(r){if(RG_STG[0].includes(r.st))return 0;if(caKin(r))return 1;for(let i=2;i<RG_STG.length;i++)if(RG_STG[i].includes(r.st))return i;return 4;}
 function rgFindList(meC,meP){const out=[];
-  const cs=cfg.chars.filter(o=>!meC||o.id!==meC.id).map(o=>{let g=4,v=0;if(meC){const r=rel(meC.id,o.id),d=effD(r,meC.id);g=rgStage(r);v=d.f+d.l;}else if(meP)v=petBond(meP,o.id);return {o,g,v};});
+  const cs=hhNear().filter(o=>!meC||o.id!==meC.id).map(o=>{let g=4,v=0;if(meC){const r=rel(meC.id,o.id),d=effD(r,meC.id);g=rgStage(r);v=d.f+d.l;}else if(meP)v=petBond(meP,o.id);return {o,g,v};});
   cs.sort((a,b)=>a.g-b.g||b.v-a.v).forEach(({o})=>{const Lo=live[o.id];out.push({ic:avHTML(o,40),n:o.name,big:1,dim:!Lo||Lo.act==='walk'||!awake(o.id),go:meC?{t:'inter',id:o.id}:{t:'pchar',id:o.id}});});
   const ps=cfg.pets.filter(q=>!meP||q.id!==meP.id).map(q=>({q,v:meC?petBond(q,meC.id):0}));
   ps.sort((a,b)=>b.v-a.v).forEach(({q})=>{const Q=plive[q.id];out.push({ic:petAvHTML(q,40),n:q.name,big:1,dim:!Q||Q.out||Q.sleep||Q.noHome,go:meC?{t:'pinter',id:q.id}:{t:'ppet',id:q.id}});});
@@ -48298,6 +48453,7 @@ function rgQ(who){const X=who.t==='p'?plive[who.id]:live[who.id];if(!X)return []
 const RG_SHOP_RING=false;
 function rgLevel(lv){const W=RG.who,c=W.t==='c'&&charById(W.id),p=W.t==='p'&&cfg.pets.find(x=>x.id===W.id);
   if(c){const L=live[c.id];if(!L)return {items:[]};
+    if(hhOut(c.id))return {cen:'av',items:[{ic:KGI.home,n:'切換家戶',noq:1,fn:()=>hhSwitch(hhIdOf(c.id),c.id)}],note:hhN(hhOf(hhIdOf(c.id)))}; // 第632輪：其他家戶的角色
     if(lv.t==='root'){const q=rgQ(W),J=typeof joinFor==='function'?joinFor(c):null,dv=cyOf(c);return {cen:'av',max:RG_MAX+(J?1:0)+(dv?1:0)+(plList().length>1&&plHome()?1:0),items:(J?[{ic:icE(J.e,J.n),n:'加入…',join:J,noq:1,hl:1}]:[]).concat(dv?[{ic:gIc(dv,'ice'),n:cyName(dv),dv:1,noq:1}]:[]).concat([{ic:icE('💤','睡覺'),n:'日常',go:{t:'cat',k:'daily'}},{ic:icE('📺','看電視'),n:'休閒',go:{t:'cat',k:'leis'}},{ic:icE('🎨','興趣'),n:'興趣',go:{t:'cat',k:'hob'}},
       {ic:jobOf(c)?icE(jobOf(c).e,jbn(jobOf(c))):icE('💼','工作'),n:'工作',go:{t:'cat',k:'work'}},{ic:icE('📖','看書'),n:'培養',go:{t:'cat',k:'grow'}},{ic:KGI.ppl,n:'找…',go:{t:'find'}},
       {ic:itIc(itS().bag)||KGI.bag,n:'物品',go:{t:'items'}},{ic:KGI.list,n:'行程'+(q.length?' '+q.length:''),go:{t:'queue'}}]).filter(x=>plHome()||!(x.go&&['hob','work','grow'].includes(x.go.k))).concat(plList().length>1?[{ic:KGI.lot,n:'前往',go:{t:'plots'}}]:[])};}
@@ -48341,7 +48497,7 @@ function rgFurnAt(cx,cy){const hw=houseEl.getBoundingClientRect();if(!hw.width)r
   const x=V.x+fx/100*V.w;let y;if(D3V){const H=V.h*D3.K+D3.T+d3Top();y=(fy/100*H-d3Top()+V.y*D3.K-D3.T)/D3.K;}else y=V.y+fy/100*V.h;
   const L=lay(),sv=curStyle(),FL=plan().furn||[],fl=FL.filter(F=>F&&F.w&&F.h&&x>=F.x&&x<=F.x+F.w&&y<=F.y+F.h&&y>=F.y-(D3V?rgUpH(F,sv,L,FL):0));
   return fl.sort((a,b)=>a.w*a.h-b.w*b.h);}
-function rgFurnActs(c,fid){if(!c)return [];const F=furnById(fid);if(!F)return [];if(!plHome())return plCmdList(fid);const sp=plan().spots.filter(p=>p.f===F.id),ks=new Set(sp.map(p=>p.k)),out=[];let can=[];try{can=cmdActs(c);}catch(e){}
+function rgFurnActs(c,fid){if(!c||hhOut(c.id))return [];const F=furnById(fid);if(!F)return [];if(!plHome())return plCmdList(fid);const sp=plan().spots.filter(p=>p.f===F.id),ks=new Set(sp.map(p=>p.k)),out=[];let can=[];try{can=cmdActs(c);}catch(e){}
   const fits=(nd,tg)=>(nd&&nd.some(k=>sameFn(F.k,k)||(F.items||[]).includes(k)))||(tg&&sp.length&&tg.some(k=>ks.has(k)));
   // 第537輪：冷暖家具＝取暖／乘涼＋開關
   if(isDev(F)){const w=devWarm(F),a=w?'warmup':'cooloff';if(can.includes(a)&&devUsable(F)){const it=rgActIt(c,a);it.cmd+='@'+F.id;out.push(it);}out.push(rgPwIt(F));if(sameFn(F.k,'aircon'))out.push(rgAcIt(F));}
@@ -48423,6 +48579,7 @@ function rgRun(it){const W=RG.who;
   if(it.act){const F=furnById(it.act);if(!F)return;rgClose();kgNumPop({t:devName(F)+'・溫度',info:'16～30 度，預設 26。調得越低退熱越快；20 度以下待久了會覺得冷。',col:'#8FB8D8',v:acT(F),min:AC_MIN,max:AC_MAX,step:1,save:v=>{acSet(F,v);save();}});return;}
   if(it.shelf){rgClose();bwFurnOpen(it.shelf);return;}
   if(it.pw){const F=furnById(it.pw);if(!F)return;const on=!(cfg.pw&&cfg.pw[F.id]);if(on&&!devUsable(F)){rgTip(RG.its.indexOf(it),'停電中，無法開啟');return;}devSet(F,on,null);rgClose();render();save();return;}
+  if(it.fn){rgClose();it.fn();return;}
   if(it.go){rgPush(it.go);return;}
   if(it.free&&W.t==='c'){const c=charById(W.id);rgClose();if(c){it.free.open(c,{fid:it.fid,via:it.via});save();}return;}
   if(it.join&&W.t==='c'){const c=charById(W.id);rgClose();if(c)it.join.J.open(c,it.join.n);return;}
@@ -48477,7 +48634,7 @@ function selPetSet(id){selPet=id;selRefresh();}
 function tokTap(kind,id,t){
   if(kind==='c'){const Lc=live[id];
     if(selId===id){if(Lc&&Lc.act==='walk'){toast(charById(id).name+plOutTx(id));return;}rgOpen({t:'c',id:selId},{t:'root'},t);return;}
-    if(selId&&live[selId]){if(live[selId].act==='walk')return selectChar(id);rgOpen({t:'c',id:selId},{t:'inter',id},t);return;}
+    if(selId&&live[selId]){if(live[selId].act==='walk'||hhOut(selId))return selectChar(id);rgOpen({t:'c',id:selId},{t:'inter',id},t);return;}
     if(selPet){rgOpen({t:'p',id:selPet},{t:'pchar',id},t);return;}
     selectChar(id);return;}
   if(kind==='p'){
@@ -48507,42 +48664,44 @@ HQ_TXT.plots=['地塊','一個小盒子可包含多個地塊，一次觀看一�
 HQ_TXT.plgo=['外出頻率','每位角色每日自行前往公共地塊的機率，假日（週六、週日、節日）較高；依性格調整。<br>兩人以上時，家中至少留一人；僅兩人時，假日可一同外出。<br>工作、用餐、睡眠時間，以及身體不適、天氣不佳時不外出。<br>「關閉」：僅在指定前往時外出。'];
 HQ_TXT.pllog=['日誌範圍','「目前地塊」：僅列出目前觀看地塊的事件；「全部地塊」：列出所有地塊，事件前標示地塊名稱。'];
 let plLogAll=false;
-function plCount(pid){return cfg.chars.filter(c=>plWhere(c.id).pid===pid).length;}
+function plCount(pid){return HH_ALL.filter(c=>plWhere(c.id).pid===pid).length;}
 function plIcon(p){return (PL_USE[p.use]||PL_USE.home).i;}
 /* 換到另一個地塊觀看 */
-function plView(pid){if(!cfg||!plOf(pid)||pid===PL_VIEW)return;try{rgClose();}catch(e){}kgMenuClose();plUse(pid);PL_VIEW=pid;VF=flG(lay());for(const k in TRN)delete TRN[k];
+function plView(pid){if(!cfg||!plOf(pid)||pid===PL_VIEW)return;if(pid!==PL_HOME&&plOf(pid).use==='home'){const h=hhPlot(pid);if(h)hhSwitch(h.id);return;}/* 別戶的住宅＝切換家戶（15w） */if(pid===PL_HOME&&selId&&hhOut(selId))unselectChar();if(filter&&hhOut(filter))filter='';try{rgClose();}catch(e){}kgMenuClose();plUse(pid);PL_VIEW=pid;VF=flG(lay());for(const k in TRN)delete TRN[k];
   plSync();drawHouse();drawFilters();rebuildLog();kgFit();kgTools();render();if(selId){fillCard();}}
-function plMenu(btn){const L=plList();kgMenu(btn,L.map(p=>{const n=plCount(p.id);return {i:plIcon(p),n:p.n+(n?'・'+n+' 人':'')+(p.id===PL_VIEW?'（目前）':''),f:()=>plView(p.id)};}).concat([{i:'rule',n:'地塊設定',last:1,f:()=>kgSet('plots','地塊')}]));}
+/* 住宅在前、公共地塊在後 */
+function plSorted(){const L=plList();return L.filter(p=>p.use==='home').concat(L.filter(p=>p.use!=='home'));}
+function plMenu(btn){const L=plSorted();kgMenu(btn,L.map(p=>{const n=plCount(p.id);return {i:plIcon(p),n:plN(p.id)+(n?'・'+n+' 人':'')+(p.id===PL_VIEW?'（目前）':''),f:()=>plView(p.id)};}).concat([{i:'ppl',n:'家戶',last:1,f:()=>kgSet('hhs','家戶')},{i:'rule',n:'地塊設定',f:()=>kgSet('plots','地塊')}]));}
 $('#gPl').innerHTML=KGI.lot;$('#gPl').onclick=e=>plMenu(e.currentTarget);
 function plTools(){const b=$('#gPl');if(!b||!cfg)return;const m=plList().length>1;b.style.display=m?'':'none';b.classList.toggle('on',!plHome());const tx='地塊：'+plN(PL_VIEW)+'，點了切換';if(b.getAttribute('aria-label')!==tx)b.setAttribute('aria-label',tx);
-  const t=$('#plTag');if(t){const on=m&&!plHome(),n=on?plCount(PL_VIEW):0,s=on?plN(PL_VIEW)+'・'+(n?n+' 人':'無人'):'';if(t.textContent!==s)t.textContent=s;t.style.display=on?'':'none';}}
+  const t=$('#plTag');if(t){const on=m&&(!plHome()||hhMany()),n=on?plCount(PL_VIEW):0,s=on?plN(PL_VIEW)+'・'+(n?n+' 人':'無人'):'';if(t.textContent!==s)t.textContent=s;t.style.display=on?'':'none';}}
 /* 角色卡：收合時，人在別的地塊就把狀態列標成可點（點了過去）；展開時多一列「所在地塊」（別的地塊＝點了過去；同一個地塊＝指定前往） */
-function plRow(id){return plList().length<2?'':'<div class="plcx"><span>所在地塊</span>'+plChip(id)+'</div>';}
+function plRow(id){return (HH_C?'<div class="plcx"><span>家戶</span><button type="button" class="plchip" data-cc="hh" aria-label="所屬家戶">'+KGI.home+'<b>'+esc(hhN(hhOf(hhIdOf(id))))+'</b></button></div>':'')+(plList().length<2?'':'<div class="plcx"><span>所在地塊</span>'+plChip(id)+'</div>');}
 function plChip(id){const w=plWhere(id);return '<button type="button" class="plchip'+(w.pid===PL_VIEW?'':' far')+'" data-cc="plot" aria-label="所在地塊">'+KGI.lot+'<span>'+esc(w.pid?plN(w.pid):'途中')+'</span></button>';}
 function plChipSync(){if(!selId)return;const w=plWhere(selId),nw=$('#ccNow'),far=!!w.pid&&w.pid!==PL_VIEW;if(nw&&nw.classList.contains('far')!==far){nw.classList.toggle('far',far);if(far){nw.dataset.cc='plot';nw.setAttribute('role','button');}else{delete nw.dataset.cc;nw.removeAttribute('role');}}
-  const s=w.pid?plN(w.pid):'途中';document.querySelectorAll('.plchip').forEach(b=>{const t=b.querySelector('span');if(t.textContent!==s)t.textContent=s;b.classList.toggle('far',w.pid!==PL_VIEW);});}
+  const s=w.pid?plN(w.pid):'途中';document.querySelectorAll('.plchip[data-cc="plot"]').forEach(b=>{const t=b.querySelector('span');if(t.textContent!==s)t.textContent=s;b.classList.toggle('far',w.pid!==PL_VIEW);});}
 function plStat(c){const w=plWhere(c.id),R=plReal(c.id);if(!w.pid)return w.back?'返回住宅途中':'前往'+plN(w.to)+'途中';return '在'+plN(w.pid)+(R&&R.label?'，'+(R.go?'走動中':R.label):'');}
 function plChipClick(b){const id=selId,w=plWhere(id);if(!w.pid){toast(charById(id).name+plWhereN(id));return;}if(w.pid!==PL_VIEW){plView(w.pid);mapFocus(id);return;}
   kgMenu(b,plGoList(id).map(x=>({i:x.i,n:x.n,f:()=>{if(plSend(id,x.id)){save();render();}}})));}
-function plGoList(id){const w=plWhere(id);if(!w.pid)return [];return plList().filter(p=>p.id!==w.pid).map(p=>({id:p.id,i:plIcon(p),n:(p.id===PL_HOME?'返回':'前往')+p.n}));}
+function plGoList(id){const w=plWhere(id);if(!w.pid)return [];const H=hhHome(id);return plList().filter(p=>p.id!==w.pid&&(p.use!=='home'||p.id===H)).map(p=>({id:p.id,i:plIcon(p),n:p.id===H?'返回'+PL_USE.home.n:'前往'+p.n}));}
 /* 佈置、換內景：看著哪個地塊就改哪個 */
-function plBuild(){const p=plOf(PL_VIEW);if(!p||p.id===PL_HOME)return kgBoxBuild();if(isTpl(p.lay)){p.lay=copyLayout(p.lay,{name:p.n+'（自訂）'});}closeSettings();openBuild(p.lay,'game');}
+function plBuild(){const p=plOf(PL_VIEW);if(!p||p.use==='home')return kgBoxBuild();if(isTpl(p.lay)){p.lay=copyLayout(p.lay,{name:p.n+'（自訂）'});}closeSettings();openBuild(p.lay,'game');}
 function plLays(p){return Object.entries(LAYOUTS).filter(([id,l])=>l.rooms.length&&!tplOff(id)&&!l.box&&(p.use==='work'?l.plot==='work':l.plot==='pub'));}
 function plLayPick(pid){const p=plOf(pid);if(!p)return;kgPickPop({t:'內景',sub:p.n,v:p.lay,opts:plLays(p).map(([id,l])=>[id,l.name]),save:v=>{if(v===p.lay)return;p.lay=v;delete PLAN[v];plAfter(pid);}});}
 /* 地塊內景或清單改過：人的位置重排、畫面重畫 */
 function plAfter(pid){plSync();if(PL_VIEW===pid)VF=flG(lay());drawHouse();drawFilters();plTools();save();if($('#set').style.display==='block')renderEd();}
-function plBldItems(){return plHome()?[{i:'sofa',n:'自由佈置',f:kgBoxBuild},{i:'plan',n:'換內景',f:()=>kgSet('lay2','換內景')},{i:'door',n:'房間與床位',f:()=>kgSet('rooms','房間與床位')},{i:'lot',n:'地塊',f:()=>kgSet('plots','地塊')}]:
+function plBldItems(){return plHome()?[{i:'sofa',n:'自由佈置',f:kgBoxBuild},{i:'plan',n:'換內景',f:()=>kgSet('lay2','換內景')},{i:'door',n:'房間與床位',f:()=>kgSet('rooms','房間與床位')},{i:'ppl',n:'家戶',f:()=>kgSet('hhs','家戶')},{i:'lot',n:'地塊',f:()=>kgSet('plots','地塊')}]:
   [{i:'sofa',n:'自由佈置',f:plBuild},{i:'plan',n:'換內景',f:()=>plLayPick(PL_VIEW)},{i:'lot',n:'地塊',f:()=>kgSet('plots','地塊')}];}
 /* 設定頁「地塊」 */
 function plEdHTML(){const W=plWorld();
   return '<div class="card"><div class="hqh"><b>外出頻率</b>'+hqBtn('plgo')+'</div><div class="seg" style="margin-top:8px">'+Object.entries(PL_GO).map(([k,v])=>'<span data-plgo="'+k+'"'+(W.go===k?' class="on"':'')+'>'+v[0]+'</span>').join('')+'</div></div>'+
-    '<div class="card"><div class="hqh"><b>地塊</b>'+hqBtn('plots')+'</div>'+W.plots.map(p=>{const hm=p.id===PL_HOME,l=LAYOUTS[hm?cfg.layout:p.lay],n=plCount(p.id);
-      return '<div class="plrow"><span class="plic">'+KGI[plIcon(p)]+'</span><div class="pltx"><b>'+esc(p.n)+'</b><small>'+esc([hm?'':PL_USE[p.use].n!==p.n?PL_USE[p.use].n:'',l?l.name:'-',n?n+' 人':'無人'].filter(Boolean).join('・'))+'</small></div><span class="plbt"><button class="btn sm" data-pled="n:'+p.id+'">改名</button>'+(hm?'':'<button class="btn sm" data-pled="l:'+p.id+'">內景</button><button class="btn sm" data-pled="x:'+p.id+'">移除</button>')+'</span></div>';}).join('')+
+    '<div class="card"><div class="hqh"><b>地塊</b>'+hqBtn('plots')+'</div>'+plSorted().map(p=>{const hm=p.use==='home',H=hm&&hhPlot(p.id),l=LAYOUTS[hm?H&&hhLay(H):p.lay],n=plCount(p.id);
+      return '<div class="plrow"><span class="plic">'+KGI[plIcon(p)]+'</span><div class="pltx"><b>'+esc(plN(p.id))+'</b><small>'+esc([hm?'':PL_USE[p.use].n!==p.n?PL_USE[p.use].n:'',l?l.name:'-',n?n+' 人':'無人'].filter(Boolean).join('・'))+'</small></div><span class="plbt"><button class="btn sm" data-pled="n:'+p.id+'">改名</button>'+(hm?'':'<button class="btn sm" data-pled="l:'+p.id+'">內景</button><button class="btn sm" data-pled="x:'+p.id+'">移除</button>')+'</span></div>';}).join('')+
     '<button class="btn wide" data-pled="add:" style="margin-top:10px">＋ 新增地塊</button></div>';}
 function plAdd(use){const W=plWorld();let i=1,id='p_'+use;while(W.plots.some(p=>p.id===id))id='p_'+use+(++i);const p=plMk(use,W.plots.length);p.id=id;if(i>1)p.n+=' '+i;W.plots.push(p);plAfter(id);}
-function plRemove(pid){const W=plWorld(),p=plOf(pid);if(!p||pid===PL_HOME)return;if(cfg.chars.some(c=>{const w=plWhere(c.id);return w.pid===pid||w.to===pid;})){toast('有角色在此地塊，待返回後再移除');return;}
-  bwAsk('移除地塊','移除「'+esc(p.n)+'」。內景保留於內景清單，日誌保留。',[['x','取消'],['ok','移除','ai']],k=>{if(k!=='ok')return;if(PL_VIEW===pid)plView(PL_HOME);W.plots=W.plots.filter(q=>q.id!==pid);delete PLC[pid];for(const k2 in PL_PLAN)if(PL_PLAN[k2].to===pid)delete PL_PLAN[k2];plAfter(PL_HOME);});}
-$('#ed').addEventListener('click',e=>{if(!cfg)return;const g=e.target.closest('[data-plgo]');if(g){const W=plWorld();W.go=g.dataset.plgo;PL_PD=0;PL_PLAN={};save();renderEd();return;}
+function plRemove(pid){const W=plWorld(),p=plOf(pid);if(!p||p.use==='home')return;if(HH_ALL.some(c=>{const w=plWhere(c.id);return w.pid===pid||w.to===pid;})){toast('有角色在此地塊，待返回後再移除');return;}
+  bwAsk('移除地塊','移除「'+esc(p.n)+'」。內景保留於內景清單，日誌保留。',[['x','取消'],['ok','移除','ai']],k=>{if(k!=='ok')return;if(PL_VIEW===pid)plView(PL_HOME);W.plots=W.plots.filter(q=>q.id!==pid);delete PLC[pid];[PL_PLAN].concat(Object.values(HH_RT).map(r=>r.plan)).forEach(M=>{for(const k2 in M||{})if(M[k2].to===pid)delete M[k2];});plAfter(PL_HOME);});}
+$('#ed').addEventListener('click',e=>{if(!cfg)return;const g=e.target.closest('[data-plgo]');if(g){const W=plWorld();W.go=g.dataset.plgo;PL_PD=0;PL_PLAN={};Object.values(HH_RT).forEach(r=>{r.pd=0;r.plan={};});save();renderEd();return;}
   const b=e.target.closest('[data-pled]');if(!b)return;const [k,id]=b.dataset.pled.split(':'),p=plOf(id);
   if(k==='add'){kgPickPop({t:'新增地塊',sub:'選擇用途',v:'',opts:Object.entries(PL_USE).filter(([u])=>u!=='home').map(([u,U])=>[u,U.n]),save:u=>plAdd(u)});return;}
   if(!p)return;if(k==='n')kgTxtPop({t:'地塊名稱',v:p.n,save:v=>{p.n=v||PL_USE[p.use].n;plAfter(id);}});if(k==='l')plLayPick(id);if(k==='x')plRemove(id);});
@@ -48551,6 +48710,40 @@ const PL_BK=()=>KEY+'-plotbak';
 function plBackup(h){if(h.world||store.plbk||!idbOk)return;store.plbk=1;try{idbPut(PL_BK(),{t:Date.now(),v:APP_VER,s:JSON.stringify(store,SER)});}catch(e){console.warn(e);}}
 {const _o=openData;openData=function(){_o.apply(this,arguments);if(!idbOk)return;idbGet(PL_BK()).then(b=>{const q=$('#dataIn');if(!b||!b.s||!q||q.querySelector('[data-plbk]'))return;const d=new Date(b.t),el=document.createElement('div');el.className='card';
   el.innerHTML='<b>地塊更新前的存檔</b><div class="hint">加入地塊之前的完整存檔（'+(d.getMonth()+1)+'/'+d.getDate()+'），自動保留一份。</div><button class="btn" data-plbk>下載</button>';el.querySelector('button').onclick=()=>dlFile('小盒子備份-地塊更新前.json',b.s,'application/json');q.appendChild(el);});};}
+/* ---------- 第632輪：家戶介面（資料與模擬在 07e） ---------- */
+HQ_TXT.hhs=['家戶','一個小盒子可包含多個家戶，每個家戶有自己的住宅與成員，一次操作一個。<br><br>「切換」：改為操作該家戶，畫面前往其住宅。未操作的家戶照常生活，事件記入日誌，不跳通知。<br><br>不同家戶的角色在公共地塊相遇後相識，之後可發展關係；關係亦可於「關係設定」直接指定。<br><br>點選成員可更換所屬家戶，角色的狀態、物品、關係不變。無成員的家戶可移除。'];
+/* 切換家戶：畫面到那一戶的住宅；keep＝切換後要選取的角色 */
+function hhSwitch(id,keep){const h=hhOf(id);if(!cfg||!h)return;if(id===hhBaseId()){plView(h.plot);return;}
+  try{rgClose();}catch(e){}kgMenuClose();if(selId||selPet)unselectChar();
+  hhUse(id);cfg.world.hh=id;plUse(PL_HOME);PL_VIEW=PL_HOME;filter='';kgRow='char';VF=flG(lay());for(const k in TRN)delete TRN[k];
+  plSync();drawHouse();drawFilters();rebuildLog();kgFit();kgTools();render();buildCard();save();
+  if(keep&&!hhOut(keep)){const w=plWhere(keep);if(w.pid&&w.pid!==PL_VIEW)plView(w.pid);selectChar(keep);mapFocus(keep);}}
+/* 住宅地塊用得到的內景（不含公共、工作地塊用的），依風格排在一起 */
+function hhLayOpts(){const cur=lst(LAYOUTS[cfg.layout]);return layChoices(cfg.id).filter(([id,l])=>l.plot!=='work').sort((a,b)=>(lst(a[1])===cur?0:1)-(lst(b[1])===cur?0:1)).map(([id,l])=>[id,l.name]);}
+/* 設定頁「家戶」 */
+function hhEdHTML(){const L=plWorld().hhs,b=hhBaseId(),many=L.length>1,bt=(k,id,n,c)=>'<button class="btn sm'+(c||'')+'" data-hhed="'+k+':'+id+'">'+n+'</button>';
+  return '<div class="card"><div class="hqh"><b>家戶</b>'+hqBtn('hhs')+'</div>'+L.map(h=>{const C=hhMem(h.id),P=hhPets(h.id),l=LAYOUTS[hhLay(h)],on=h.id===b;
+    return '<div class="hhrow'+(on?' on':'')+'"><div class="plrow"><span class="plic">'+KGI.home+'</span><div class="pltx"><b>'+esc(hhN(h))+(on&&many?'<i class="hhcur">目前</i>':'')+'</b><small>'+esc((l?l.name:'-')+'・'+C.length+' 人'+(P.length?'・寵物 '+P.length:''))+'</small></div><span class="plbt">'+(on?'':bt('go',h.id,'切換',' ai'))+'</span></div>'+
+      '<div class="cmdg hhm">'+C.map(c=>'<span class="chip" role="button" data-hhed="c:'+c.id+'">'+avHTML(c,20)+' '+esc(c.name)+'</span>').join('')+P.map(p=>'<span class="chip" role="button" data-hhed="p:'+p.id+'">'+petIc(p.icon)+' '+esc(p.name)+'</span>').join('')+(C.length+P.length?'':'<span class="hint" style="margin:0">無成員</span>')+'</div>'+
+      '<div class="hhbt">'+bt('n',h.id,'改名')+bt('l',h.id,'內景')+(many?bt('in',h.id,'移入成員'):'')+(many&&!C.length&&!P.length?bt('x',h.id,'移除'):'')+'</div></div>';}).join('')+
+    '<button class="btn wide" data-hhed="add:" style="margin-top:10px">＋ 新增家戶</button></div>';}
+function hhAfter(){drawHouse();drawFilters();kgTools();buildCard();render();save();if($('#set').style.display==='block')renderEd();}
+/* 換一位角色（或寵物）的家戶 */
+function hhMovePop(kind,id){if(!HH_C){toast('僅有一個家戶，請先新增家戶');return;}const o=kind==='c'?charById(id):petOf(id),r=(kind==='c'?cfg.residents:cfg.petRes).find(x=>x.id===id);if(!o||!r)return;
+  kgPickPop({t:'所屬家戶',sub:o.name,v:r.hh,opts:hhList().map(h=>[h.id,hhN(h)]),save:v=>{if(v===r.hh)return;if(selId===id)unselectChar();if(kind==='c')hhMove(id,v);else hhMoveP(id,v);hhAfter();}});}
+$('#ed').addEventListener('click',e=>{const q=cfg&&e.target.closest('[data-hhed]');if(!q)return;const [k,id]=q.dataset.hhed.split(':'),h=hhOf(id);
+  if(k==='add'){kgPickPop({t:'新增家戶',sub:'選擇住宅內景',v:cfg.layout,opts:hhLayOpts(),save:v=>{const x=hhAdd(v);if(x){hhAfter();toast('已新增「'+hhN(x)+'」');}}});return;}
+  if(k==='c'||k==='p'){hhMovePop(k,id);return;}
+  if(!h)return;
+  if(k==='go'){hhSwitch(id);renderEd();return;}
+  if(k==='n'){kgTxtPop({t:'家戶名稱',v:h.n||'',ph:hhN(h),max:12,save:v=>{h.n=(v||'').trim();hhAfter();rebuildLog();}});return;}
+  if(k==='l'){if(id===hhBaseId()){kgSet('lay2','換內景');return;}kgPickPop({t:'內景',sub:hhN(h),v:hhLay(h),opts:hhLayOpts(),save:v=>{hhSetLay(id,v);hhAfter();}});return;}
+  if(k==='in'){const O=HH_ALL.filter(c=>hhIdOf(c.id)!==id).map(c=>['c:'+c.id,c.name]).concat(HH_PALL.filter(p=>!hhPets(id).includes(p)).map(p=>['p:'+p.id,p.name]));if(!O.length){toast('無其他成員可移入');return;}
+    kgPickPop({t:'移入成員',sub:hhN(h),multi:1,v:[],opts:O,save:v=>{(v||[]).forEach(x=>{const [a,y]=x.split(/:(.*)/s);if(selId===y)unselectChar();if(a==='c')hhMove(y,id);else hhMoveP(y,id);});hhAfter();}});return;}
+  if(k==='x')bwAsk('移除家戶','移除「'+esc(hhN(h))+'」與其住宅地塊。內景保留於內景清單，日誌保留。',[['x','取消'],['ok','移除','ai']],a=>{if(a==='ok'&&hhRemove(id))hhAfter();});});
+/* 首頁「資料」：新增家戶前的存檔 */
+{const _o=openData;openData=function(){_o.apply(this,arguments);if(!idbOk)return;idbGet(HH_BK()).then(b=>{const q=$('#dataIn');if(!b||!b.s||!q||q.querySelector('[data-hhbk]'))return;const d=new Date(b.t),el=document.createElement('div');el.className='card';
+  el.innerHTML='<b>新增家戶前的存檔</b><div class="hint">第一次新增家戶之前的完整存檔（'+(d.getMonth()+1)+'/'+d.getDate()+'），自動保留一份。</div><button class="btn" data-hhbk>下載</button>';el.querySelector('button').onclick=()=>dlFile('小盒子備份-新增家戶前.json',b.s,'application/json');q.appendChild(el);});};}
 /* ---------- 第491輪：物品與購物（她 12-20 23:37） ----------
    物品頁：角色卡「物品」圓鈕進入，高度同角色卡；只列這個角色擁有的物品。卡片窄、一列放多張；點卡片＝半透明小視窗看詳情。
      排序、來源收進收合按鈕（取得順序／名稱／數量／品質；全部／購買／取得／受贈）。
@@ -49826,7 +50019,7 @@ function shopMinute(){if(!cfg||!cfg.ord)return;let bell=0,bell1=null,chg=0;const
     const due=W.some(o=>sim.t-(o.ta||o.at)>=18*60),pr=walking(LV)?0:LV.act==='idle'?.25:settled(LV)&&!['cook','eat'].includes(LV.act)&&!(LV.act==='custom'&&EAT_CLS.has(LV.hk))?.04:0;if(!due&&!(Math.random()<pr))return;
     const got=[];W.forEach(o=>{o.g.forEach(([i,n])=>{if(goodBy(i)){invAdd(c,i,n,'buy');got.push([i,n]);}});o.st='done';o.tp=sim.t;smsOrd(c,o,'領取');});chg=1;
     log(envT('pkg_pick',c,c,{O:shItemsTxt(got)||'-'},anc?'{A}到門口收下了送來的{物}':'{A}到門口領了包裹：{物}'),[c.id],'cmd');bubble(c.id,'📦');});
-  if(bell){shopBell(anc);if(bell1)notice('arr',anc?'有東西送上門了':'包裹已送達',bell1);/* 第591輪：有手機的角色只跳簡訊橫幅 */}
+  if(bell&&!hhBg()){shopBell(anc);if(bell1)notice('arr',anc?'有東西送上門了':'包裹已送達',bell1);/* 第591輪：有手機的角色只跳簡訊橫幅 */}
   if((bell||chg)&&kgCC==='it')itDraw();}
 /* ---------- 畫面（#itp 購物模式） ---------- */
 const SHI={rcpt:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5H18V20.5L15 18.5L12 20.5L9 18.5L6 20.5Z"/><path d="M9 8H15M9 11.5H15M9 15H12.5"/></svg>',
@@ -49980,6 +50173,7 @@ const tutMi=n=>[...document.querySelectorAll('#gmenu .fmi')].find(b=>b.textConte
 function tutChar(){if(!cfg||!cfg.chars.length)return null;if(selId&&live[selId])return selId;
   const c=cfg.chars.find(o=>live[o.id]&&live[o.id].act!=='walk')||cfg.chars[0];try{selPet=null;selectChar(c.id);}catch(e){}return selId;}
 function tutCalm(){try{kgMenuClose();}catch(e){}const sp=tutQ('#spdpop');if(sp)sp.style.display='none';try{if(RG)rgClose();}catch(e){}}
+function tutDvClose(){try{if(DV)dvClose();}catch(e){}}
 function tutPanel(k){if(kgCC!==k){kgCC=k;kgPanels();}}
 function tutExp(tab){tutCalm();if(!tutChar())return;if(tab&&kgTab!==tab){kgTab=tab;if(kgCC==='exp')kgExp();}tutPanel('exp');}
 function tutRing(lv){if(!tutChar())return;const top=RG&&RG.stack[RG.stack.length-1];
@@ -50025,7 +50219,7 @@ const TUT=[
   {no:'2-5',need:()=>tutNeed(1),h:'角色列',prep:()=>{tutCalm();try{if(selId)unselectChar();selPet=null;kgRow='char';buildCard();}catch(e){}},it:[[()=>tutQ('#ccard .ccall'),'角色列：本小盒子的所有角色。點選頭像，地圖移到該角色並選取，人多、地圖大時用來找人。','c'],['#gSw','切換：角色列與寵物列互換（有寵物時才出現）。','c']]},
   {no:'2-6',h:'縮放',ty:'click',tg:'#gzb2',p:'地圖可用兩指縮放、拖曳移動，也可用放大鏡。點選放大鏡。',prep:()=>{tutCalm();const z=tutQ('#zpop');if(z)z.style.display='none';},done:()=>tutVis(tutQ('#zpop')),
    then:{p:'',sp:'#zpop',prep:()=>{const z=tutQ('#zpop');if(z&&z.style.display==='none')tutQ('#gzb2').click();},it:[['#zrange','比例：拖曳調整地圖大小。','c'],['#zfit','恢復：回到原大小。','c'],['#znm','名牌：分別開關房間、角色、寵物的名牌。地圖擠時可關掉。','c']]}},
-  {no:'2-7',h:'屋內／屋外',tg:'#gPub',prep:()=>{const z=tutQ('#zpop');if(z)z.style.display='none';tutCalm();},p:'這顆按鈕依序切換三種顯示：只看屋內＝只顯示房屋內部；顯示屋外＝加上院子與周圍；完整顯示＝再加上房屋外觀與屋頂。角色在院子活動時記得切到屋外才看得到。'},
+  {no:'2-7',h:'住宅顯示',tg:'#gPub',prep:()=>{const z=tutQ('#zpop');if(z)z.style.display='none';tutCalm();},p:'這顆按鈕切換三種顯示：只看屋內＝只顯示房屋內部；顯示屋外＝加上院子與周圍；完整顯示＝再加上房屋外觀與屋頂。住宅有多個樓層時，樓層也在此切換。角色在院子活動時須切到屋外才看得到。'},
   {no:'2-8',h:'佈置',ty:'click',tg:'#gBld',p:'點選「佈置」。',prep:()=>{tutCalm();tutPanel('');},done:()=>tutVis(tutQ('#gmenu'))&&tutQ('#gmenu')._btn===tutQ('#gBld'),
    then:{p:'',sp:'#gmenu',prep:()=>tutMenu('#gBld'),it:[[()=>tutMi('自由佈置'),'自由佈置：擺放、移動、旋轉、刪除家具，並可更改配色。','l'],[()=>tutMi('換內景'),'換內景：改用其他內景，整個更換房屋格局與家具。','l'],[()=>tutMi('房間與床位'),'房間與床位：設定各房間的用途，指定每位角色睡哪張床。','l']]}},
   {no:'2-9',h:'設定',ty:'click',tg:'#openSet',p:'規則與存檔都在設定裡。點選「設定」。',prep:()=>{tutCalm();tutPanel('');},done:()=>tutVis(tutQ('#gmenu'))&&tutQ('#gmenu')._btn===tutQ('#openSet'),
@@ -50049,8 +50243,9 @@ const TUT=[
  {n:'第四章',t:'物品與貨幣',opt:1,s:[
   {no:'4-1',h:'開啟物品頁',ty:'click',tg:'#ccexp [data-cc="items"]',p:'每位角色各有物品與錢包。點選小卡上的「物品」。',prep:()=>tutExp(),done:()=>kgCC==='it'},
   {no:'4-2',h:'物品頁',p:'只列出此角色擁有的物品。點選物品，查看詳情與持有數量。',prep:()=>{tutCalm();if(kgCC!=='it'&&tutChar())itOpen(selId,'inv');},it:[['#igov .wa','錢包：依風格分階，滿一定數量進位，比例於「小盒子設定」修改。現代為零錢、鈔票，古風為文錢、銀兩、金錠，修真為靈石，歐風為銅幣、銀幣、金幣。點選金額可修改。','c'],['#igov [data-ig="so"]','排序與來源：依取得順序、名稱、數量或品質排列；可只顯示購買、取得、受贈或創作的物品。','c'],[()=>{const a=document.querySelectorAll('#igov .i3tab');return a.length?[...a]:null;},'分類：依物品類別分頁。寫書、書架位於分類「作品」。','c'],['#igov [data-ig="get"]','取得：不花費金錢，直接加入物品。','c'],['#igov [data-hq="itinv"]','說明：本頁的詳細說明。','c']]},
-  {no:'4-3',h:'購物',p:'物品的另一個入口在操作圓環。',prep:()=>{tutPanel('');tutRing({t:'items'});},it:[['#rgm [data-rgi="0"]','物品：開啟此角色的物品頁。','c'],['#rgm [data-rgi="1"]','購物：開啟商店，商品依小盒子風格而定；古風、歐風稱「採買」。買下的物品只歸此角色，自錢包扣款並記入日誌。','c']],sp:'#rgm .rgwrap .rgtrack',spx:['#rgm .rgb']},
-  {no:'4-4',h:'送禮',p:'物品要交給他人，須另外送禮。',prep:()=>{tutPanel('');if(!tutChar())return;const o=cfg.chars.find(x=>x.id!==selId);const top=RG&&RG.stack[RG.stack.length-1];if(!o||(top&&top.t==='inter'))return;try{if(RG)rgClose();}catch(e){}rgOpen({t:'c',id:selId},{t:'inter',id:o.id},toks[o.id]||toks[selId]);},
+  {no:'4-3',h:'購物',ty:'click',tg:()=>tutChar()&&cyOf(charById(selId))?tutQ('#ccexp [data-cc="dv"]'):null,p:'購物在角色的手機裡（古風、歐風為本本），未裝隨身道具的角色不能購物。點選角色卡的「手機」。',prep:()=>{tutDvClose();try{closeSheets();}catch(e){}tutExp();},done:()=>!!DV},
+  {no:'4-4',h:'商店',prep:()=>{if(!DV&&tutChar()&&cyOf(charById(selId)))dvOpen(selId);if(DV&&DV.app!=='shop'){DV.app='shop';IT.sv='home';dvDraw();}},it:[["#dvov [data-shs]",'商店：依小盒子風格列出，各店商品與送達天數不同。點選商店看商品，點選商品可直接購買或加入購物車；古風、歐風為「記下」。','c'],['#dvov [data-sh="ord"]','訂單（古風、歐風為清單）：查看配送狀態。購買時自此角色的錢包扣款；送達後角色自行領取，領取後才會出現在物品頁。','c'],['#dvov [data-sh="cart"]','購物車：現代專用，可合併多間商店一起結帳。','c']],sp:'#dvov .phdev,#dvov .nbdev'},
+  {no:'4-5',h:'送禮',p:'物品要交給他人，須另外送禮。',prep:()=>{tutDvClose();tutPanel('');if(!tutChar())return;const o=cfg.chars.find(x=>x.id!==selId);const top=RG&&RG.stack[RG.stack.length-1];if(!o||(top&&top.t==='inter'))return;try{if(RG)rgClose();}catch(e){}rgOpen({t:'c',id:selId},{t:'inter',id:o.id},toks[o.id]||toks[selId]);},
    it:[[()=>tutRg('送禮'),'送禮：對他人開啟圓環後點選「送禮」。','c'],[null,'選擇物品：列出自己持有、可送人的物品，並選擇數量。'],[null,'送出：角色走到對方身旁交付。符合對方喜好則好感上升，送到不喜歡的則下降；品質越高，影響越大。']],sp:'#rgm .rgwrap .rgtrack',spx:['#rgm .rgb']}]},
  {n:'第五章',t:'裝備',opt:1,s:[
   {no:'5-1',h:'開啟裝備頁',ty:'click',tg:'#ccexp [data-kgtab="eq"]',p:'物品可穿戴在身上，穿戴中的加成計入屬性。點選小卡的「裝備」分頁。',prep:()=>tutExp('at'),done:()=>kgCC==='exp'&&kgTab==='eq'},
@@ -50092,7 +50287,7 @@ function tutOv(){let o=tutQ('#tutov');if(o)return o;o=document.createElement('di
 const tutIsHome=i=>!!(TUT[i]&&TUT[i].home);
 function tutStart(seq){if(tutIsHome(seq[0])?view!=='home':(!cfg||view!=='game'))return;tutCalm();TUR={seq:seq.slice(),ci:0,si:0,ph:0};if(!tutIsHome(seq[0])&&typeof speed!=='undefined'){TUR.sp0=speed;try{setSpeed(0);}catch(e){}} /* 第514輪：遊戲內教學期間暫停，畫面停住當圖講 */tutStep();
   clearInterval(tutStart._t);tutStart._t=setInterval(tutTick,160);}
-function tutStop(){clearInterval(tutStart._t);clearTimeout(tutStep._t);const sp0=TUR&&TUR.sp0;TUR=null;if(sp0!=null&&view==='game'){try{setSpeed(sp0);}catch(e){}}try{tutNhClose();}catch(e){}const o=tutQ('#tutov');if(o)o.remove();try{tutCalm();if(kgLogOpen)kgLog(false);}catch(e){}save();try{if(view==='home')renderHome();}catch(e){}}
+function tutStop(){clearInterval(tutStart._t);clearTimeout(tutStep._t);const sp0=TUR&&TUR.sp0;TUR=null;tutDvClose();if(sp0!=null&&view==='game'){try{setSpeed(sp0);}catch(e){}}try{tutNhClose();}catch(e){}const o=tutQ('#tutov');if(o)o.remove();try{tutCalm();if(kgLogOpen)kgLog(false);}catch(e){}save();try{if(view==='home')renderHome();}catch(e){}}
 function tutCur(){if(!TUR)return null;const C=TUT[TUR.seq[TUR.ci]];const S=C&&C.s[TUR.si];if(!S)return null;return TUR.ph&&S.then?Object.assign({},S,S.then,{ty:'multi',tg:null}):S;}
 function tutStep(){const S=tutCur();if(!S){tutStop();return;}const o=tutOv();o.innerHTML='';o.className='';TUR.mode='';TUR.adv=0;TUR.nul=0;const tok=TUR.tok=(TUR.tok||0)+1;
   try{S.prep&&S.prep();}catch(e){}
@@ -51325,6 +51520,7 @@ function ntBox(){let w=document.getElementById('ntw');if(!w){w=document.createEl
 function ntQuiet(k){if(k==='save'||k==='rmdr')return false;if(!cfg||view!=='game')return true;if(NT.bulk||performance.now()<NT.hold)return true;return false;}
 function notice(k,text,id,o){o=o||{};const C=NT_CN[k];if(!C||!text)return;
   if(o.log&&cfg){try{log(o.log===true?text:o.log,id?[id]:[],'sp');}catch(e){}}
+  if(hhBg()||id&&k!=='rmd'&&k!=='rmdr'&&hhOut(id))return; // 第632輪：只通知目前家戶
   if(!ntCatOn(k)||ntQuiet(k))return;
   const N={k,text:String(text),id:id||null,stick:!!o.stick,snd:o.snd!==undefined?o.snd:C[2],id2:o.id2||null};
   if(NT.on.some(x=>x.text===N.text)||NT.q.some(x=>x.text===N.text))return; // 同一句不重複
@@ -52527,7 +52723,7 @@ function ltrDraft(c){cfg.ltrd=cfg.ltrd||{};return cfg.ltrd[c.id]||null;}
 function dvLetter(c,d){const nb=1,tab=DV.lt||'in',E=DV.ed;
   if(E&&E.rd){const l=ltrAll().find(x=>x.id===E.rd);if(!l){DV.ed=null;return dvLetter(c,d);}if(l.to===c.id&&!l.rd){l.rd=1;save();}const f=charById(l.f),o=charById(l.to);
     return dvFrame(c,d,'書信','<div class="dvlt"><div class="hd">'+(l.f===c.id?'致 '+esc(o?o.name:'-'):esc(f?f.name:'-')+' 來信')+'</div><div class="bd">'+esc(l.x).replace(/\n/g,'<br>')+'</div><div class="ft">'+dvDate(l.t,nb)+'</div></div>');}
-  const others=cfg.chars.filter(o=>o.id!==c.id);
+  const others=hhKnown(c.id);
   if(tab==='w'){const D=ltrDraft(c)||{to:others[0]?others[0].id:'',x:''};
     return dvFrame(c,d,'書信','<div class="dvfr">'+(DV_ED?'<label class="dvfl"><span>寄信人'+edo()+'</span><select data-dvin="fr">'+cfg.chars.map(o=>'<option value="'+o.id+'"'+(o.id===c.id?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>':'')+'<label class="dvfl"><span>收信人</span><select data-dvin="to">'+(others.length?(DV_ED?others.concat(c):others).map(o=>'<option value="'+o.id+'"'+(o.id===D.to?' selected':'')+'>'+esc(o.name)+'</option>').join(''):'<option value="">無</option>')+'</select></label>'+
       '<textarea class="dvta lt" data-dvin="x" rows="10" maxlength="2000" placeholder="內容">'+esc(D.x||'')+'</textarea></div><div class="dvbr">'+dvBtn('ldel','清除','dl')+'<span class="sp"></span>'+dvBtn('lsave','存為草稿')+dvBtn('lsend','寄出','ai')+'</div>',dvLtTabs(c));}
@@ -52591,7 +52787,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest||!t.clo
 /* ---------- 提醒、鬧鐘的到時檢查 ---------- */
 function rmdSort(L){L.sort((a,b)=>(a.k==='day'?a.hm:a.at)-(b.k==='day'?b.hm:b.at));}
 function rmdFuture(r){return r.k==='day'||(r.clk==='r'?r.at>Date.now():r.at>sim.t);}
-function rmdFire(H,cid,r){const c=(H.chars||[]).find(x=>x.id===cid),st0=hStyle(H),lab=r.k==='once'?'提醒':(st0==='modern'||st0==='mod'?'鬧鐘':'報時');
+function rmdFire(H,cid,r){const c=(H===cfg&&HH_C?HH_ALL:H.chars||[]).find(x=>x.id===cid),st0=hStyle(H),lab=r.k==='once'?'提醒':(st0==='modern'||st0==='mod'?'鬧鐘':'報時');
   const txt=lab+'・'+(r.k==='day'?dvHm(r.hm):r.clk==='r'?rmdWhen(r).replace(/・現實時間$/,''):dvHm(r.at))+(r.x?'：'+r.x:'');
   try{if(H===cfg&&DV&&DV.id===cid&&!DV.ed&&['remind','alarm','hour'].includes(DV.app)){DV.keep=1;dvDraw();}}catch(e){}
   try{notice(r.clk==='r'?'rmdr':'rmd',(c?c.name+'　':'')+txt,H===cfg&&c?c.id:null,{stick:1});}catch(e){}}
@@ -52698,7 +52894,7 @@ function chHit(S,s){const q=String(S.q||'').trim();return !q||s.includes(q);}
 function chBirth(c){return !!c.bday&&birthdaysOf(sim.t).includes(c);}
 const chSg=o=>{const s=cpG(o).sg;return s?'<p>'+esc(s)+'</p>':'';};/* 無簽名時不留空行，名字置中 */
 function chFrRow(c,o){return '<div class="fr" role="button" data-chpf="'+o.id+'">'+chFav(o,42)+'<div><b>'+sxNq(chNk(c.id,o.id))+'</b>'+chSg(o)+'</div>'+(chBirth(o)?'<em class="bt">'+SI.cake+'今日</em>':'')+'</div>';}
-function chFriB(c,S){const F=cfg.chars.filter(o=>o.id!==c.id&&chHit(S,chNk(c.id,o.id)+'\n'+o.name)),G=chOf(c).filter(h=>h.g!=null&&chHit(S,chNm(h,c.id)));
+function chFriB(c,S){const F=hhKnown(c.id).filter(o=>chHit(S,chNk(c.id,o.id)+'\n'+o.name)),G=chOf(c).filter(h=>h.g!=null&&chHit(S,chNm(h,c.id)));
   return (S.q?'':'<div class="fr me1" role="button" data-chpf="'+c.id+'">'+chFav(c,52)+'<div><b>'+sxNq(chDn(c))+'</b>'+chSg(c)+'</div>'+sxIb('pen','data-ch="pfe"','編輯檔案','sm')+'</div><hr class="hl1">')+
     '<h4>好友<small>'+F.length+'</small></h4>'+(F.length?F.map(o=>chFrRow(c,o)).join(''):'<p class="non">無</p>')+'<hr class="hl1"><h4>群組<small>'+G.length+'</small></h4>'+
     (G.length?G.map(h=>'<div class="fr" role="button" data-chh="'+h.id+'">'+chStk(chOther(h,c.id),42)+'<div><b>'+sxNq(chNm(h,c.id))+'<small>'+h.m.length+'</small></b><p>'+esc(chOther(h,c.id).concat(c.id).map(i=>chNk(c.id,i)).join('、'))+'</p></div></div>').join(''):'<p class="non">無</p>');}
@@ -52774,12 +52970,12 @@ function chConv(c,S){const h=chBy(S.tid);if(!h){S.v='list';return chHTML1(c,S);}
     (S.so?'<div class="srw">'+sxSrch(S)+'</div>':'')+(h.an?'<div class="an'+(S.ao?' op':'')+'" role="button" data-ch="ann">'+SI.horn+'<span>'+esc(h.an.x)+'</span>'+SI.dn+(S.ao?'<button type="button" class="btx" data-ch="annx">移除公告</button>':'')+'</div>':'')+
     '<div class="by cb cbt" id="chcv">'+chBub(c,h,S)+'</div>'+chInb(c,h,S)+(S.pop?sxSheet('傳送身分',sxPick([c.id].concat(O),[S.as||c.id],'chw',c.id),'data-ch'):'')+(S.hold?chHold(c,h,S):''));}
 /* ---- 編輯頁：新對話、聊天室設定、照片與貼圖、編輯訊息 ---- */
-function chNew(c,S){const R=S.dr,O=cfg.chars.filter(o=>o.id!==c.id).map(o=>o.id),grp=R.m.length>1;
+function chNew(c,S){const R=S.dr,O=hhKnown(c.id).map(o=>o.id),grp=R.m.length>1;
   return sxPg('ch ed',chHdE('新對話','建立',!R.m.length)+sxBy('<h4>對象'+hqBtn('cy_chnew')+'</h4>'+(O.length?sxPick(O,R.m,'chp',c.id):'<p class="non">無其他角色</p>')+(grp?'<label class="fd"><small>群組名稱</small><input type="text" data-sxd="g" maxlength="20" value="'+esc(R.g||'')+'" placeholder="未填則列出成員名字"></label><h4>成員<small>'+(R.m.length+1)+'</small></h4>':'')));}
 function chSet(c,S){const R=S.dr,h=chBy(S.tid),grp=h.g!=null,O=R.m.filter(i=>i!==c.id),cols=O.concat(c.id).slice(0,3).map(i=>chCol(chC(i))),D=ymd(h.t),n=chMs(h).filter(m=>m.pi||m.st).length;
   return sxPg('ch ed',chHdE('聊天室設定')+sxBy('<div class="cs">'+chTAv({g:h.g,m:R.m},c.id,58)+'<div><b>'+esc(chNm(h,c.id))+'</b><small>'+D.m+'/'+D.d+' 建立</small></div></div>'+
     (grp?'<label class="fd"><small>群組名稱</small><input type="text" data-sxd="g" maxlength="20" value="'+esc(R.g||'')+'" placeholder="未填則列出成員名字"></label>':O.length?'<label class="fd"><small>備註名稱</small><input type="text" data-sxd="nk" maxlength="20" value="'+esc(R.nk||'')+'" placeholder="'+esc(chDn(chC(O[0])))+'"></label>':'')+
-    '<h4>聊天室背景</h4>'+sxBgs(R.bg,cols,'chbg',1,'bg')+(grp?'<div class="rw" role="button" data-ch="mem"><span>成員</span><b class="cvl">'+R.m.length+' 人</b></div>'+(R.pk?sxPick([...new Set(h.m.concat(cfg.chars.map(o=>o.id)))].filter(i=>i!==c.id),R.m,'chp',c.id):''):'')+
+    '<h4>聊天室背景</h4>'+sxBgs(R.bg,cols,'chbg',1,'bg')+(grp?'<div class="rw" role="button" data-ch="mem"><span>成員</span><b class="cvl">'+R.m.length+' 人</b></div>'+(R.pk?sxPick([...new Set(h.m.concat(hhKnown(c.id).map(o=>o.id)))].filter(i=>i!==c.id),R.m,'chp',c.id):''):'')+
     '<div class="rw"><span>置頂</span>'+sxSw(R.pn,'data-ch="pn"','置頂')+'</div><div class="rw"><span>訊息提醒</span>'+sxSw(R.nt,'data-ch="nt"','訊息提醒')+'</div><div class="rw" role="button" data-ch="med"><span>照片與貼圖</span><b>'+n+'</b>'+SI.right+'</div>'+
     '<button type="button" class="dl" data-ch="clr">'+SI.trash+'清除對話紀錄</button><button type="button" class="dl" data-ch="delg">'+SI.trash+(grp?'刪除群組':'刪除對話')+'</button>'));}
 function chMed(c,S){const L=chMs(chBy(S.tid)).filter(m=>phPicSrc(m.pi)||ICON_IMG[m.st]).reverse();return sxPg('ch ed','<div class="hc1 pl">'+sxIb('back','data-ch="medx"','返回')+'<h3>照片與貼圖</h3></div>'+sxBy(L.length?'<div class="g3">'+L.map(m=>phPicSrc(m.pi)?sxIm(m.pi):'<span class="im sti"><img src="'+ICON_IMG[m.st]+'" alt=""></span>').join('')+'</div>':uiEmpty('無照片與貼圖','')));}
@@ -53008,8 +53204,8 @@ function odEu(L){const W=ODW,{hw,hln,dot,box,rn}=W;W.seed(23);let pd=null;return
 const fdL=k=>Array.isArray(cfg[k])?cfg[k]:(cfg[k]=[]);
 const fdBy=id=>fdL('fdp').find(p=>p.id===id);
 const fdAc=c=>c.fdc&&c.fdc.ac||chDn(c);
-const fdFol=i=>{const f=cfg.fdf&&cfg.fdf[i];return (f||cfg.chars.map(c=>c.id)).filter(x=>x!==i);};
-const fdFans=i=>cfg.chars.filter(c=>c.id!==i&&fdFol(c.id).includes(i)).map(c=>c.id);
+const fdFol=i=>{const f=cfg.fdf&&cfg.fdf[i];return (f||hhKnown(i).map(c=>c.id)).filter(x=>x!==i);};
+const fdFans=i=>(HH_C?HH_ALL:cfg.chars).filter(c=>c.id!==i&&fdFol(c.id).includes(i)).map(c=>c.id);
 const fdPosts=i=>fdL('fdp').filter(p=>p.w===i).sort((a,b)=>b.t-a.t);
 /* 觀看對象：公開、追蹤者、僅自己 */
 const FD_SC=[['all','公開'],['fo','追蹤者'],['me','僅自己']];
@@ -53046,7 +53242,7 @@ function fdPost(p,me,by){const c=chC(p.w),K=fdCm(p),lk=(p.lk||[]),n=fdN(p.lk,p.l
 function fdHome(c,S){const F=fdFol(c.id),L=[];fdL('fdp').forEach(p=>{if(!fdSee(p,c.id)||p.t>sim.t)return;if(p.w===c.id||F.includes(p.w))L.push([p]);else{const r=(p.rp||[]).find(i=>F.includes(i));if(r)L.push([p,r]);}});L.sort((a,b)=>b[0].t-a[0].t);const N=S.lim||20;
   return sxPg('fe',sxBy('<div class="tt f">'+sxIb('back','data-dv="home"','返回')+'<span class="wm"><span class="lgb" style="--s:31px;--a:'+SX.LG.feed.c[0]+';--b:'+SX.LG.feed.c[1]+';--d:'+SX.LG.feed.c[2]+'">'+SX.sv(SX.LG.feed.L)+'</span>社群</span>'+hqBtn('cy_feed')+sxIb('pen','data-fd="edp"','編輯個人檔案')+(smsOnChat(c)?sxIb('tk','data-fd="chat"','通訊'):'')+'</div>'+fdStos(c)+(L.length?L.slice(0,N).map(([p,r])=>fdPost(p,c.id,r)).join('')+(L.length>N?'<button type="button" class="btx mor" data-fd="more">更多貼文</button>':''):'<div class="po">'+uiEmpty('無貼文','')+'</div>'),'nb')+fdNav(c,'home'));}
 /* ---- 搜尋 ---- */
-function fdFind(c,S){const q=String(S.q||'').trim(),A=cfg.chars.filter(o=>o.id!==c.id&&(!q||(fdAc(o)+'\n'+chNk(c.id,o.id)+'\n'+o.name).includes(q))),L=fdL('fdp').filter(p=>fdSee(p,c.id)&&p.t<=sim.t&&(!q||[p.x,p.lc,p.wd&&p.wd.x].join('\n').includes(q))).sort((a,b)=>b.t-a.t).slice(0,60);
+function fdFind(c,S){const q=String(S.q||'').trim(),A=hhKnown(c.id).filter(o=>(!q||(fdAc(o)+'\n'+chNk(c.id,o.id)+'\n'+o.name).includes(q))),L=fdL('fdp').filter(p=>fdSee(p,c.id)&&p.t<=sim.t&&(!q||[p.x,p.lc,p.wd&&p.wd.x].join('\n').includes(q))).sort((a,b)=>b.t-a.t).slice(0,60);
   return '<h4>帳號<small>'+A.length+'</small></h4>'+(A.length?A.map(o=>fdUser(c,o)).join(''):'<p class="non">無</p>')+'<h4>貼文<small>'+L.length+'</small></h4>'+(L.length?'<div class="g3 f">'+L.map(fdThumb).join('')+'</div>':'<p class="non">無</p>');}
 const fdFb=(c,o)=>{const on=fdFol(c.id).includes(o.id);return '<button type="button" class="btx'+(on?'':' k')+'" data-fdf="'+o.id+'">'+(on?'追蹤中':'追蹤')+'</button>';};
 const fdUser=(c,o)=>'<div class="nt1">'+fdAv(o,42)+'<p role="button" data-fdu="'+o.id+'"><b>'+esc(fdAc(o))+'</b><br><span class="sb">'+esc(chNk(c.id,o.id))+'</span></p>'+fdFb(c,o)+'</div>';
@@ -54053,7 +54249,7 @@ function igCard(c){const d=goodBy(IT.sel),get=IT.mode==='get',g=invGroups(c,'all
   const step=mx=>{IT.gn=clamp(IT.gn||1,1,mx);return '<span class="st"><button type="button" data-ig="-"'+(IT.gn<=1?' disabled':'')+' aria-label="減少">−</button><b>'+IT.gn+'</b><button type="button" data-ig="+"'+(IT.gn>=mx?' disabled':'')+' aria-label="增加">＋</button></span>';};
   const top='<div class="dh"><span class="di">'+(d.bk?gIc(d,'iphi'):gIc(d,'big'))+'</span><div class="dn"><b>'+esc(d.n)+'</b><small><em style="color:'+IG_QT[q]+'">'+ITQ[q]+'</em>'+itCat(d)+(d.bk?'・'+esc(bwTy(d.bk.g).n):'')+(d.u||[]).map(u=>'・'+(ITU[u]||esc(u))).join('')+(cyMd(d)?'・'+esc(cyMdTxt(d)):'')+'</small><div class="nm"><span><small>'+(get||IT.sub==='gift'?'數量':'持有')+'</small>'+(get?step(99):IT.sub==='gift'?step(Math.min(99,n)):'<button type="button" class="ct" data-ig="cnt">'+n+'</button>')+'</span><span><small>價格</small>'+moneyHTML(gP(d))+'</span></div></div></div>';
   let mid='',btn='';
-  if(IT.sub==='gift'){const O=cfg.chars.filter(o=>o.id!==c.id);if(!O.some(o=>o.id===IT.to))IT.to=O.length?O[0].id:'';mid='<div class="who">'+(O.length?O.map(o=>'<button type="button" class="'+(o.id===IT.to?'on':'')+'" data-igto="'+o.id+'">'+avHTML(o,34)+'<span>'+esc(o.name)+'</span></button>').join(''):'<p>無其他角色</p>')+'</div>';btn=bt('sub','返回')+(O.length?bt('gok','贈送',1):'');}
+  if(IT.sub==='gift'){const O=hhNear().filter(o=>o.id!==c.id);if(!O.some(o=>o.id===IT.to))IT.to=O.length?O[0].id:'';mid='<div class="who">'+(O.length?O.map(o=>'<button type="button" class="'+(o.id===IT.to?'on':'')+'" data-igto="'+o.id+'">'+avHTML(o,34)+'<span>'+esc(o.name)+'</span></button>').join(''):'<p>無其他角色</p>')+'</div>';btn=bt('sub','返回')+(O.length?bt('gok','贈送',1):'');}
   else if(IT.sub==='eq'){const S=(d.sl||[]).filter(k=>!eqWhy(c,d,k));mid='<div class="sl">'+S.map(k=>'<button type="button" class="on0" data-igsl="'+k+'">'+esc(ITSL[k])+'</button>').join('')+'</div>';btn=bt('sub','返回');}
   else if(IT.sub==='pen'){mid='<div class="pg0">'+bwPenGrid(cfg.bkpen&&cfg.bkpen[d.k]||'','data-ig',bwPenOf(bwPst()))+'</div>';btn=bt('sub','返回');}
   else{const F=itDsTxt(d)||itFxAll(d.fx).map(itFxPart).filter(Boolean).join('、'),pk=d.bk&&!bwInLib(d)?bwPen(d.k):null,wear=(d.sl||[]).length;
