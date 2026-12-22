@@ -42268,8 +42268,9 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.236.1',APP_DATE='2026.12.22';
+const APP_VER='v0.236.2',APP_DATE='2026.12.22';
 const CHANGELOG=[
+  ['v0.236.2','2026.12.22','地圖上的書架改為與其他家具相同：點一下開啟圓環，選擇「書架」。取消連點兩下。'],
   ['v0.236.1','2026.12.22','跑馬燈改為固定往右捲動，到底後從頭開始，不再往回捲。地圖上的書架連點兩下的判定時間放寬。修正檔案櫃、班級置物櫃無法開啟書架。'],
   ['v0.236.0','2026.12.22','新增電腦：角色於有電腦的家具上寫作時，開啟桌前畫面，點選螢幕進入系統。Writer 編寫書稿（章節、內容、儲存、完成），Cover 設計封面，Bookshelf 閱讀已完成的書，Paint 開啟畫板，Themes 更換桌布、機身、牆面、桌面、窗簾與圖示名牌。桌前顏色取自房間與家具，窗景跟隨遊戲時間；自宅桌布依目前房屋產生。日記與未擺電腦處的寫作沿用原書稿介面。'],
   ['v0.235.0','2026.12.22','新增工作地塊內景四款：店面、辦公室、教室、練習室，列於內景範本，標籤為「工作地塊」。新增家具 25 件：店面（展示中島、玻璃展示櫃、靠牆商品層架、特價花車、購物籃架、試衣間、立式黑板）、辦公室（四人工作桌組、檔案櫃、接待櫃檯、隔音電話亭、伺服器機櫃、碎紙機）、教室（課桌椅、黑板、講桌、講台、班級置物櫃、公布欄）、練習室（鏡牆、把桿、吉他音箱、電子鍵盤、調音台與監聽喇叭、吸音板）。房間細分新增店鋪、辦公室、會議室、教室、練習室等。內景與家具的影子加深。'],
@@ -47461,14 +47462,13 @@ $('#gFl').onclick=()=>{const L=lay(),n=flN(L);if(n<2)return;VF=VF>=n?1:VF+1;draw
 $('#flstrip').addEventListener('click',e=>{const b=e.target.closest('[data-kgvf]');if(!b)return;const f=+b.dataset.kgvf;if(f!==VF){VF=f;drawHouse();render();kgTools();}kgFlStrip();});
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#flstrip,#gFl'))return;const st=$('#flstrip');if(st)st.style.display='none';},true);
 houseEl.addEventListener('click',e=>{if(e.target.closest('.tok'))return;if(kgCC){kgCC='';kgPanels();return;}
-  if(bwFurn(e.clientX,e.clientY))return; // 第588輪：連點兩下書架家具＝開書架；只點一下照原本處理（稍後執行）
   kgMapTap(e.clientX,e.clientY);});
 function kgMapTap(x,y){
   /* 第482輪：選取角色後點家具＝那件家具能做的事；沒有選取時點家具沒有反應 */
   if(selId&&live[selId]&&live[selId].act!=='walk'){const hit=(rgFurnAt(x,y)||[]).find(F=>rgFurnActs(charById(selId),F.id).length);
     if(hit){rgOpen({t:'c',id:selId},{t:'furn',fid:hit.id},[x,y]);return;}}
-  /* 第537輪：沒有選取角色時，點冷暖家具＝開關 */
-  if(!selId&&!selPet){const dv=(rgFurnAt(x,y)||[]).find(isDev);if(dv){rgOpen({t:'f',id:dv.id},{t:'fpw',fid:dv.id},[x,y]);return;}}
+  /* 第537輪：沒有選取角色時，點冷暖家具＝開關；第611輪：書架不論有沒有選取都能開 */
+  {const none=!selId&&!selPet,dv=(rgFurnAt(x,y)||[]).find(F=>bwIsShelf(F)||(none&&isDev(F)));if(dv){rgOpen({t:'f',id:dv.id},{t:'fpw',fid:dv.id},[x,y]);return;}}
   if(selId||selPet)unselectChar();}
 /* 角色卡 */
 function unselectChar(){selId=null;selPet=null;selOnly=false;kgCC='';selRefresh();if(filter&&cfg&&cfg.chars.some(c=>c.id===filter)){filter='';drawFilters();}buildCard();applyLogFilter();}
@@ -47783,7 +47783,7 @@ function rgLevel(lv){const W=RG.who,c=W.t==='c'&&charById(W.id),p=W.t==='p'&&cfg
     if(lv.t==='queue')return rgQLevel(W);
   }
   if(lv.t==='furn')return {items:rgFurnActs(c,lv.fid),cen:'close'};
-  if(lv.t==='fpw'){const F=furnById(lv.fid);return {items:F?[rgPwIt(F)].concat(sameFn(F.k,'aircon')?[rgAcIt(F)]:[]):[],cen:'close'};}
+  if(lv.t==='fpw'){const F=furnById(lv.fid);if(bwIsShelf(F))return {items:[rgShIt(F)],cen:'close'};return {items:F?[rgPwIt(F)].concat(sameFn(F.k,'aircon')?[rgAcIt(F)]:[]):[],cen:'close'};}
   return {items:[]};}
 function rgQLevel(W){const X=W.t==='p'?plive[W.id]:live[W.id],q=rgQ(W),it=[];
   if(X){const lab=W.t==='p'?(X.out?'外出中':X.sleep?'睡覺':'自由活動'):(X.label||actName(X.act));
@@ -47800,6 +47800,7 @@ function rgFurnActs(c,fid){if(!c)return [];const F=furnById(fid);if(!F)return []
   const fits=(nd,tg)=>(nd&&nd.some(k=>sameFn(F.k,k)||(F.items||[]).includes(k)))||(tg&&sp.length&&tg.some(k=>ks.has(k)));
   // 第537輪：冷暖家具＝取暖／乘涼＋開關
   if(isDev(F)){const w=devWarm(F),a=w?'warmup':'cooloff';if(can.includes(a)&&devUsable(F)){const it=rgActIt(c,a);it.cmd+='@'+F.id;out.push(it);}out.push(rgPwIt(F));if(sameFn(F.k,'aircon'))out.push(rgAcIt(F));}
+  if(bwIsShelf(F))out.push(rgShIt(F));
   can.filter(a=>a!=='idle'&&a!=='stroll'&&a!=='pet'&&a!=='warmup'&&a!=='cooloff').forEach(a=>{if(fits(needOf(a),sp.length?TAGS[a]:null)){const it=rgActIt(c,a);it.cmd+='@'+F.id;out.push(it);}});
   hobbies(c).forEach(h=>{if(fits(h.nd?namesToKinds(h.nd):null,sp.length?h.t:null)){const it=rgHobIt(c,h);it.cmd+='@'+F.id;out.push(it);}});
   // 第589輪：筆記本＝寫作、寫日記，電腦＝寫作；實際走到擺著它的桌子（沒有就同房間最近的書桌點位）
@@ -47809,6 +47810,7 @@ function rgFurnActs(c,fid){if(!c)return [];const F=furnById(fid);if(!F)return []
 function rgDeskOf(F){const P=plan(),x=F.x+F.w/2,y=F.y+F.h/2,D=P.furn.filter(d=>d&&d.id!==F.id&&P.spots.some(p=>p.f===d.id&&p.k==='desk')),on=D.find(d=>x>=d.x-2&&x<=d.x+d.w+2&&y>=d.y-2&&y<=d.y+d.h+2);if(on)return on;
   const rm=furnRoom(F);return D.filter(d=>furnRoom(d)===rm).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y))[0]||null;}
 /* 第537輪：冷暖家具開關鈕（選不選角色都能點；玩家開關不記日誌） */
+function rgShIt(F){return {ic:icImg('books','ice'),n:'書架',shelf:F.id,noq:1};}
 function rgPwIt(F){const on=!!(cfg.pw&&cfg.pw[F.id]),u=devUsable(F),e=devWarm(F)?'🔥':'❄️';return {ic:icE(e,devName(F)),n:on?'關閉':'開啟',pw:F.id,noq:1,dim:!u&&!on,hl:on};}
 function rgAcIt(F){return {ic:icE('🌡️','溫度'),n:'溫度 '+acT(F)+'°',act:F.id,noq:1};}
 /* 「自由創作…」接在對應的興趣後面（畫畫後面＝畫畫的自由創作；之後寫作、寫日記同理） */
@@ -47874,6 +47876,7 @@ function rgRun(it){const W=RG.who;
   if(it.soon){toast((it.n||'此功能')+'尚未開放');return;}
   if(it.med&&W.t==='c'){const c=charById(W.id);const w=c&&medWhy(c);if(w){rgTip(RG.its.indexOf(it),w);return;}if(c&&medTake(c,it.med)){rgClose();render();save();}return;}
   if(it.act){const F=furnById(it.act);if(!F)return;rgClose();kgNumPop({t:devName(F)+'・溫度',info:'16～30 度，預設 26。調得越低退熱越快；20 度以下待久了會覺得冷。',col:'#8FB8D8',v:acT(F),min:AC_MIN,max:AC_MAX,step:1,save:v=>{acSet(F,v);save();}});return;}
+  if(it.shelf){rgClose();bwFurnOpen(it.shelf);return;}
   if(it.pw){const F=furnById(it.pw);if(!F)return;const on=!(cfg.pw&&cfg.pw[F.id]);if(on&&!devUsable(F)){rgTip(RG.its.indexOf(it),'停電中，無法開啟');return;}devSet(F,on,null);rgClose();render();save();return;}
   if(it.go){rgPush(it.go);return;}
   if(it.free&&W.t==='c'){const c=charById(W.id);rgClose();if(c){it.free.open(c,{fid:it.fid,via:it.via});save();}return;}
@@ -52095,11 +52098,9 @@ function bwEnd(){if(!BW)return;const W=BW;BW=null;if(W.h===cfg&&W.sp)setSpeed(W.
 function bwWatch(){if(typeof PCD!=='undefined'&&PCD)return;/* 第609輪：在電腦裡編寫 */if(BW&&(BW.h!==cfg||kgCC!=='it'||!/^bw[wc]$/.test(IT.mode))){bwEnd();if(cfg)bwRecover();}bwBub(null);if(kgCC!=='it')BWS.fid='';}
 /* 書架、編寫、閱讀不需要選取角色（她 12-22 10:39：不要強選角色） */
 function bwOn(){return kgCC==='it'&&/^bw/.test(IT.mode);}
-/* 地圖上的書架家具：連點兩下開書架，選取狀態不變（她 12-22 10:39：避免誤觸）。第一下先等 BW_DT 毫秒，沒有第二下才照原本的點擊處理 */
-const BW_DT=550;/* 第610輪：原 350，手指稍慢就不算連點 */let bwTp=null;
-function bwFurn(cx,cy){const F=(rgFurnAt(cx,cy)||[]).find(G=>sameFn(G.k,'shelf')||plan().spots.some(s=>s.f===G.id)),p=bwTp,ok=F&&sameFn(F.k,'shelf');if(p){clearTimeout(p.t);bwTp=null;}if(!ok)return false;
-  if(!p||p.id!==F.id){bwTp={id:F.id,t:setTimeout(()=>{bwTp=null;if(kgOn()&&!kgCC)kgMapTap(cx,cy);},BW_DT)};return true;}
-  BWS.fid=F.id;BWS.open='';bwGo('bws');return true;}
+/* 地圖上的書架家具：同其他家具，點一下開圓環，選「書架」（她 12-22 20:29） */
+function bwIsShelf(F){return !!F&&sameFn(F.k,'shelf');}
+function bwFurnOpen(fid){BWS.fid=fid;BWS.open='';bwGo('bws');}
 function bwGo(m){if(PCD){pcGo(m);return;}IT.mode=m;if(kgCC!=='it'){kgCC='it';kgPanels();}else{itDraw();fitCP();}const p=$('#itp');if(p)p.scrollTop=0;}
 function bwBlank(c,ty){const g=ty||'novel';return {k:'bk'+uid(),st:'draft',t:'',by:c?c.id:'',an:'',g,s:'',bc:BW_COL[0][0],tc:'auto',tv:'h',fm:'',pk:'',ch:[{n:'',x:''}],d0:bwDay(),d1:'',q:0,u:['gift','act'],l:INT_MAP['看書']?['看書']:[],ct:sim.t};}
 function bwEdit(b,o){o=o||{};if(BW)bwEnd();bwRecover();const nb=bwCopy(b);BW=Object.assign({b:nb,from:'inv',f:'',ci:0,sp:typeof speed!=='undefined'?speed:0,h:cfg},o);BW.s0=JSON.stringify(nb);cfg.bkw=nb;if(BW.sp)setSpeed(0);bwGo('bww');}
@@ -52144,10 +52145,8 @@ function bwBtn(k,n,c){return '<button type="button" class="btn sm'+(c?' '+c:'')+
 /* ---------- 書架 ---------- */
 const BWS={st:'all',g:'all',s:'all',open:'',fid:''}; // fid 從哪件書架家具開啟
 const BW_HS=[78,72,80,74,78,70,76];
-HQ_TXT.bwshelf=['書架','列出此小盒子所有角色持有的書，每位角色一層；最後一層為草稿。點書脊開啟封面與目錄，點草稿繼續編寫。連點兩下地圖上的書架家具亦可開啟；書架的款式與顏色依該件家具顯示。書信疊為一落，點選後展開清單。'];
+HQ_TXT.bwshelf=['書架','列出此小盒子所有角色持有的書，每位角色一層；最後一層為草稿。點書脊開啟封面與目錄，點草稿繼續編寫。點選地圖上的書架家具亦可開啟；書架的款式與顏色依該件家具顯示。書信疊為一落，點選後展開清單。'];
 function bwLtRow(b,on){return '<button type="button" class="bwlt'+(on?' on':'')+'" data-bwo="'+b.k+'"><img src="'+ICON_IMG.letter+'" alt=""><span class="t">'+esc(b.t||'未命名')+'</span><span class="w">'+bwMD(b.d1)+'</span><span class="k">'+esc(bwAuN(b))+'</span></button>';}
-/* 從家具開啟且有選取角色：保留原本「在這件家具做的事」 */
-function bwActBar(){const c=selId&&BWS.fid&&charById(selId),L=c&&live[c.id];if(!L||L.act==='walk'||!rgFurnActs(c,BWS.fid).length)return '';return '<div class="itbar">'+itWho(c)+bwBtn('act','在此活動')+'</div>';}
 function bwShelfHTML(){bwRecover();const K=bkNew(bkFurn(BWS.fid),undefined,Math.min(innerWidth,560)-46),F=BWS,ok=(b,dr)=>(F.st==='all'||F.st===(dr?'draft':'done'))&&(F.g==='all'||(b&&b.g===F.g))&&(F.s==='all'||(b&&(b.s||'')===F.s));
   const row=(id,tag,B,LT,dr,add)=>{let it=B.map((x,i)=>['<button type="button" class="bwsb'+((x.b?x.b.t||'':x.d.n).length>4?' sm':'')+'" '+(x.b?'data-bwo="'+x.b.k+'"':'data-bwg="'+esc(id+':'+x.d.k)+'"')+'>'+(x.b?bwSpine(x.b,BW_HS[i%7],dr):BKP.spine({t:x.d.n,bc:'#8FA88A',pk:'',fm:'',tc:'auto'},BW_HS[i%7]))+'</button>',1]);
     if(LT.length)it.push(['<button type="button" class="bwsb" data-bwp="'+esc(id)+'" aria-label="書信">'+bwPile(LT.length,dr)+'</button>',2.2]);
@@ -52160,7 +52159,7 @@ function bwShelfHTML(){bwRecover();const K=bkNew(bkFurn(BWS.fid),undefined,Math.
   if(F.st!=='done'){const D=bwAll().filter(b=>b.st==='draft'&&ok(b,1)),B=D.filter(b=>!bwIsLt(b)).map(b=>({b})),T=D.filter(bwIsLt);h+=row('#',tag(null,'草稿',B.length,T.length),B,T,1,1);}
   const fl=(k,lab,cur,O)=>[gpFb('bwf'+k,lab,esc((O.find(x=>x[0]===cur)||O[0])[1])),'<div class="bfpop lyfb" data-gpfp="bwf'+k+'"'+(GPF['bwf'+k]?'':' style="display:none"')+'><div class="cmdg">'+O.map(([v,n])=>'<span class="chip'+(v===cur?' on':'')+'" data-bwf="'+k+':'+v+'">'+esc(n)+'</span>').join('')+'</div></div>'];
   const X=[fl('st','狀態',F.st,[['all','全部'],['done','完成'],['draft','草稿']]),fl('g','類型',F.g,[['all','全部']].concat(bwTys().map(x=>[x.k,x.n]))),fl('s','風格',F.s,[['all','全部']].concat(bwSts().map(x=>[x.k,x.n])))];
-  return '<div class="bwp"><div class="ith"><span class="itti">'+icImg('books','itti')+'<b>書架</b></span><span class="itsp"></span>'+hqBtn('bwshelf')+bwBtn('new','寫書')+(selId?bwBtn('inv','物品'):'')+bwBtn('x','關閉')+'</div>'+bwActBar()+
+  return '<div class="bwp"><div class="ith"><span class="itti">'+icImg('books','itti')+'<b>書架</b></span><span class="itsp"></span>'+hqBtn('bwshelf')+bwBtn('new','寫書')+(selId?bwBtn('inv','物品'):'')+bwBtn('x','關閉')+'</div>'+
     '<div class="gpbox"><div class="bwfs">'+X.map(x=>x[0]).join('')+'</div>'+X.map(x=>x[1]).join('')+'</div>'+bkCase(K,h)+'</div>';}
 /* ---------- 編寫 ---------- */
 HQ_TXT.bwform=['編寫','類型決定版面：分章類型列出章節，可拖曳左側把手排序；單頁類型直接輸入內文。切換類型時，各章合併為一段，或將內文轉為第一章。<br>封面：書型長按可預覽。書型帶有書衣時，可疊加重複類花樣。書信以信件圖示為封面。<br>「存草稿」保留至書架的草稿；「完成」後成為物品，收進作者的物品（自填作者則收進目前選取的角色，未選取時於完成視窗指定）。編寫期間遊戲暫停。未存檔即離開時，內容自動保留為草稿。'];
@@ -52283,7 +52282,6 @@ function bwClick(t,c){let x;
   return true;}
 function bwCmd(k,c){const b=BW&&BW.b;
   if(k==='x'){itClose();return;}
-  if(k==='act'){const fid=BWS.fid,id=selId;itClose();rgOpen({t:'c',id},{t:'furn',fid},[innerWidth/2,innerHeight/2]);return;}
   if(k==='inv'){IT.cat='all';bwGo('inv');return;}
   if(k==='new'){bwEdit(bwBlank(c),{nw:1,from:'bws'});return;}
   if(k==='back'){
