@@ -3090,7 +3090,7 @@ html.kg #itp.bwgl{background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(
 #dvov .cst3 .nw i{background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
 #dvov .cst3 b{font-size:13.5px;margin-top:6px;line-height:1.3}
 /* 補 */
-#dvov .cm .uiemp svg{width:100%;height:100%}
+#dvov .cm .uiemp svg{width:100%;height:100%;stroke:none;stroke-width:1}/* 第598輪：不套用線條圖示的黑色描邊，捕夢網羽毛才不會出現黑線 */
 #dvov .cm p,#dvov .cm .bb{text-wrap:pretty}
 #dvov .cv{-webkit-mask-image:linear-gradient(transparent,#000 18px);mask-image:linear-gradient(transparent,#000 18px)}
 #dvov .v3 .cv{-webkit-mask-image:none;mask-image:none}
@@ -39874,8 +39874,10 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.232.3',APP_DATE='2026.12.22';
+const APP_VER='v0.232.5',APP_DATE='2026.12.22';
 const CHANGELOG=[
+  ['v0.232.5','2026.12.22','裝備頁：修正選擇物品後按「放入」無作用，隨身、信物、衣物・道具、裝備皆可正常放入。'],
+  ['v0.232.4','2026.12.22','手機：未選取期間收到的通訊與簡訊，於選取該角色時補上橫幅提醒；修正通訊空白頁捕夢網圖示的黑色描邊。'],
   ['v0.232.3','2026.12.22','介面編輯器操作改善：拖動與調整改為即時預覽，減少延遲；選取框新增寬、高控制點並顯示尺寸；數值改為滑桿，可長按連續調整；文字、底色、框線可各自設定不透明度，不影響其他內容；編輯視窗改為分頁並貼齊工具列；新增對齊與陰影設定；修正點選後誤觸視窗按鈕、按鈕移出上方列後看不到。'],
   ['v0.232.2','2026.12.22','本本翻頁：修正翻動不順、紙頁停留於裝訂側；陰影方向統一為右下。'],
   ['v0.232.1','2026.12.22','手機與本本：機身加入側鍵、厚度與落影；開啟時由下方取出，關閉時收起；本本換頁為紙頁翻動。操作圓環：展開與收合動畫，可沿圓圈拖動轉動，超過一圈時拖動或點選頁碼翻頁。'],
@@ -46065,7 +46067,7 @@ function eqClick(c,x){if(!c)return;const k=x.dataset.eq;
   if(k[0]==='g'){const g=k.slice(1);EQS=EQS&&EQS.id===c.id&&EQS.g===g?null:{id:c.id,g,pick:null,slot:''};kgRef();return;}
   if(!EQS)return;
   if(k==='cx'){EQS=null;kgRef();return;}
-  if(k[0]==='p'){EQS.pick=k.slice(1);EQS.slot='';kgRef();return;}
+  if(k!=='put'&&k[0]==='p'){EQS.pick=k.slice(1);EQS.slot='';kgRef();return;}
   if(k[0]==='s'){EQS.slot=k.slice(1);kgRef();return;}
   if(k==='put'){if(EQS.pick&&EQS.slot&&eqWear(c,EQS.pick,EQS.slot)){const d=goodBy(EQS.pick);EQS=null;save();toast('已放入'+(d?d.n:''));}else toast('無法放入');kgRef();}}
 /* 屬性小視窗、加成分頁：裝備帶來的屬性加成 */
@@ -49229,7 +49231,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.hasAttribute||
      訊息 cfg.chm＝[{id 代號, h 對話, w 傳送者, x 內容, t 遊戲時間, pi 附件（照片代號，store.phPics）, st 貼圖（圖示鍵名）, rd 已讀成員[]}]，陣列順序＝時間順序。
      同一段對話，參與者的手機都看得到；對方手機開啟過該對話才算已讀；不寫進生活日誌。大頭貼 c.cav（沒上傳＝遊戲頭像）。
    簡訊：系統通知 cfg.sms＝[{id, to 收件角色, k ord 訂單|pay 帳務, s 店家, no 訂單編號, x 內容, a 金額, t 遊戲時間, rd 是否已讀}]；同一張訂單只有一則，更新時移到最上方。
-   橫幅：只提醒目前選中的角色，手機沒開也會跳；類別開關在 ⚙ › 規則「畫面提醒」。
+   橫幅：只提醒目前選中的角色，手機沒開也會跳；沒選中時收到的，選取該角色時補跳一次（訊息 nb＝已提醒的角色[]、簡訊 nb＝1）；類別開關在 ⚙ › 規則「畫面提醒」。
    DV.ch＝{v 畫面 list|addr|conv|new|set|edit|me, tid 對話, as 傳送身分, val 輸入中, pop 選身分, pan 貼圖, sg 貼圖分類, hold 長按的訊息, sh 截圖第二層, dr 編輯草稿, q 搜尋} */
 const CHI=(()=>{const sv=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';return {
   pen:sv('<path d="M4 20H8L18.5 9.5L14.5 5.5L4 16Z"/><path d="M12.5 7.5L16.5 11.5"/>'),send:sv('<path d="M4.5 12L19.5 5L15.5 19.5L11.5 13Z"/><path d="M11.5 13L19.5 5"/>'),
@@ -49253,7 +49255,7 @@ function chOther(h,me){return h.m.filter(i=>i!==me);}
 function chNm(h,me){return h.g!=null?(h.g||h.m.map(i=>chC(i).name).join('、')):chC(chOther(h,me)[0]).name;}
 function chSort(){chM().sort((a,b)=>a.t-b.t);}
 function chOne(a,b){let h=chT().find(x=>x.g==null&&x.m.length===2&&x.m.includes(a)&&x.m.includes(b));if(!h){h={id:'h'+uid()+uid(),m:[a,b],nt:1,t:sim.t};chT().push(h);}return h;}
-function chSend(h,w,o){const me=DV?DV.id:null,m=Object.assign({id:'m'+uid()+uid(),h:h.id,w,x:'',t:sim.t,rd:[]},o);if(me&&me!==w&&h.m.includes(me)&&DV.app==='chat'&&DV.ch&&DV.ch.tid===h.id)m.rd.push(me);chM().push(m);chSort();save();chBan(h,m);return m;}
+function chSend(h,w,o){const me=DV?DV.id:null,m=Object.assign({id:'m'+uid()+uid(),h:h.id,w,x:'',t:sim.t,rd:[]},o);if(me&&me!==w&&h.m.includes(me)&&DV.app==='chat'&&DV.ch&&DV.ch.tid===h.id)m.rd.push(me);chM().push(m);chSort();chBan(h,m);save();return m;}
 function chTxt(m){return m.x?m.x:m.pi?'照片':m.st?'貼圖':'-';}
 function chWhen(t){const a=Math.floor(sim.t/1440),b=Math.floor(t/1440),D=ymd(t);return a===b?hhmm(t):a-b===1?'昨天':D.m+'/'+D.d;}
 function chDay(t){const D=ymd(t);return D.m+'/'+D.d+'（'+'日一二三四五六'[D.w]+'）';}
@@ -49392,7 +49394,7 @@ $('#charedIn').addEventListener('click',e=>{if(!e.target.closest('[data-cavx]'))
 function smsAll(){return Array.isArray(cfg.sms)?cfg.sms:(cfg.sms=[]);}
 function smsOn(c){const d=c&&cyOf(c);return !!(d&&d.cy.t==='ph'&&cyFn(d,'sms'));}
 function smsUnread(c){return cfg&&cfg.sms?cfg.sms.filter(m=>m.to===c.id&&!m.rd).length:0;}
-function smsPut(c,o,ban){const L=smsAll(),i=o.k==='ord'?L.findIndex(m=>m.to===c.id&&m.no===o.no):-1,m=Object.assign(i>=0?L.splice(i,1)[0]:{id:'s'+uid()+uid(),to:c.id},o,{t:sim.t});L.unshift(m);
+function smsPut(c,o,ban){const L=smsAll(),i=o.k==='ord'?L.findIndex(m=>m.to===c.id&&m.no===o.no):-1,m=Object.assign(i>=0?L.splice(i,1)[0]:{id:'s'+uid()+uid(),to:c.id},o,{t:sim.t});delete m.nb;L.unshift(m);
   let n=0;cfg.sms=L.filter(x=>x.to!==c.id||++n<=120);if(ban)smsBan(c,m);if(DV&&DV.id===c.id&&DV.app==='sms'){DV.keep=1;dvDraw();}return m;}
 /* 訂單狀態更新；角色沒有手機（本本）時不收簡訊，傳回 false */
 function smsOrd(c,o,st){if(!smsOn(c))return false;const s=shopBy(o.s)||{},D=ymd(o.at),x={成立:'訂單已成立，預計 '+D.m+'/'+D.d+' 送達。',出貨:'商品已出貨，預計 '+D.m+'/'+D.d+' 送達。',送達:'訂購的商品已送達，請至門口領取。',領取:'商品已領取。'}[st];
@@ -49412,7 +49414,7 @@ function smsHTML(c){const L=smsAll().filter(m=>m.to===c.id),tb=DV.st||'all';if(!
   return '<div class="phap ap2 dvap">'+dvWash()+'<div class="cm">'+chHd('簡訊',hqBtn('cy_sms'))+'<div class="cbd1"><div class="sg">'+[['all','全部'],['ord','配送'],['pay','帳務']].map(([k,n])=>'<span class="'+(k===tb?'on':'')+'" role="button" data-smt="'+k+'">'+n+'</span>').join('')+'</div>'+(h||uiEmpty('無簡訊',''))+'</div></div></div>';}
 function smsClick(e){const x=e.target.closest('[data-smt]');if(x){DV.st=x.dataset.smt;dvDraw();return true;}return false;}
 HQ_TXT.cy_sms=['簡訊','系統通知，無法回覆。同一張訂單的成立、出貨、送達、領取更新於同一張票，有更新時移至最上方；帳務各為一則。<br>選取中的角色收到出貨、送達、入帳簡訊時，畫面上方出現橫幅。'];
-HQ_TXT.nt[1]+='<br><br>通訊、簡訊以手機橫幅顯示，約 3 秒後消失，點橫幅開啟該對話或簡訊；只提醒選取中的角色。';
+HQ_TXT.nt[1]+='<br><br>通訊、簡訊以手機橫幅顯示，約 3 秒後消失，點橫幅開啟該對話或簡訊；只提醒選取中的角色；未選取期間收到的，於選取該角色時補上提醒一次。';
 /* ---------- 手機橫幅 ---------- */
 const PHB={q:[],el:null};
 function phBan(o){if(!cfg||selId!==o.id||!ntCatOn(o.k)||ntQuiet(o.k))return;PHB.q.push(o);if(PHB.q.length>5)PHB.q.shift();if(!PHB.el)phBanNext();}
@@ -49421,9 +49423,16 @@ function phBanNext(){const o=PHB.q.shift();if(!o)return;if(!cfg||selId!==o.id||v
   document.body.appendChild(el);PHB.el=el;let dn=0;const off=()=>{if(dn)return;dn=1;clearTimeout(tm);el.classList.add('out');setTimeout(()=>{el.remove();PHB.el=null;phBanNext();},250);},tm=setTimeout(off,3200);
   el.onclick=()=>{off();if(!charById(o.id))return;if(!DV||DV.id!==o.id)dvOpen(o.id);if(!DV)return;DV.wpv=null;DV.ed=null;if(o.k==='chat'&&chBy(o.h)){DV.app='chat';chOpen(o.h);}else{DV.app='sms';DV.st=null;DV.smu=null;dvDraw();}};
   try{if(o.snd!==null)ntSnd({k:o.k,snd:'soft'});}catch(e){}}
-function chBan(h,m){const c=charById(selId);if(!c||m.w===c.id||!h.m.includes(c.id)||h.nt===0||(m.rd||[]).includes(c.id)||!smsOnChat(c))return;const w=chC(m.w);phBan({k:'chat',id:c.id,h:h.id,av:chAv(w,38),n:h.g!=null?chNm(h,c.id):w.name,x:(h.g!=null?w.name+'：':'')+chTxt(m),t:m.t});}
+function chBan(h,m){const c=charById(selId);if(!c||m.w===c.id||!h.m.includes(c.id)||h.nt===0||(m.rd||[]).includes(c.id)||!smsOnChat(c))return;const w=chC(m.w);if(ntCatOn('chat')&&!ntQuiet('chat'))(m.nb=m.nb||[]).push(c.id);phBan({k:'chat',id:c.id,h:h.id,av:chAv(w,38),n:h.g!=null?chNm(h,c.id):w.name,x:(h.g!=null?w.name+'：':'')+chTxt(m),t:m.t});}
 function smsOnChat(c){const d=cyOf(c);return !!(d&&d.cy.t==='ph'&&cyFn(d,'chat'));}
-function smsBan(c,m){if(DV&&DV.id===c.id&&DV.app==='sms')return;const s=m.k==='ord'?(shopBy(m.s)||{}):{};phBan({k:'sms',id:c.id,av:'<span class="ri" style="--ac:'+(m.k==='pay'?'#EBD9A6':'#BFDCCB')+'">'+window.PH.IC[m.k==='pay'?'ledger':'box']+'</span>',n:m.k==='pay'?'銀行':s.n||'-',x:m.k==='pay'?m.x+' '+moneyTxt(m.a):m.x,t:m.t,snd:/已送達/.test(m.x)?null:undefined});}
+function smsBan(c,m){if(selId===c.id&&ntCatOn('sms')&&!ntQuiet('sms'))m.nb=1;if(DV&&DV.id===c.id&&DV.app==='sms')return;const s=m.k==='ord'?(shopBy(m.s)||{}):{};phBan({k:'sms',id:c.id,av:'<span class="ri" style="--ac:'+(m.k==='pay'?'#EBD9A6':'#BFDCCB')+'">'+window.PH.IC[m.k==='pay'?'ledger':'box']+'</span>',n:m.k==='pay'?'銀行':s.n||'-',x:m.k==='pay'?m.x+' '+moneyTxt(m.a):m.x,t:m.t,snd:/已送達/.test(m.x)?null:undefined});}
+/* 補跳：選取角色時，把他還沒看、也還沒提醒過的補上。通訊一段對話一則（最新的，附則數）；簡訊的配送、帳務各取最新一則 */
+function phBanPend(){if(!cfg||!selId||view!=='game'||uxHold()||(!cfg.chm&&!cfg.sms))return;const c=charById(selId);if(!c)return;let ch=0;
+  if(cfg.chm&&ntCatOn('chat')&&!ntQuiet('chat')&&smsOnChat(c))chOf(c).forEach(h=>{if(h.nt===0)return;const M=chMs(h).filter(m=>m.w!==c.id&&!(m.rd||[]).includes(c.id)),N=M.filter(m=>!(m.nb||[]).includes(c.id));if(!N.length)return;
+    const m=N[N.length-1],w=chC(m.w);N.forEach(x=>(x.nb=x.nb||[]).push(c.id));ch=1;phBan({k:'chat',id:c.id,h:h.id,av:chAv(w,38),n:h.g!=null?chNm(h,c.id):w.name,x:(h.g!=null?w.name+'：':'')+chTxt(m)+(M.length>1?'（'+M.length+' 則未讀）':''),t:m.t});});
+  if(cfg.sms&&ntCatOn('sms')&&!ntQuiet('sms')&&smsOn(c)){const N=cfg.sms.filter(m=>m.to===c.id&&!m.rd&&!m.nb);if(N.length){['ord','pay'].forEach(k=>{const m=N.find(x=>x.k===k&&(k==='pay'||/已出貨|已送達/.test(x.x)));if(m)smsBan(c,m);});N.forEach(m=>{m.nb=1;});ch=1;}}
+  if(ch)save();}
+setInterval(()=>{try{phBanPend();}catch(e){}},600);
 /* ---------- 訂單：網購票券（O1）、手札直書（O2）、手帳橫書（O3） ---------- */
 function odTicket(o){const s=shopBy(o.s)||{n:o.sn,z:o.z,c:o.c},n=o.g.reduce((a,x)=>a+x[1],0),dn=o.st==='done',D=odDays(o);
   return '<div class="odt '+o.st+'" style="--c:'+esc(s.c||'#7E9DB8')+'"><div class="h">'+dvZz(s)+'<div><b>'+esc(s.n||o.sn||'-')+'</b><small>訂單編號 '+esc(o.no)+'</small></div><em class="'+o.st+'">'+ordStN(o)+'</em></div>'+
