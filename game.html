@@ -43314,8 +43314,9 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.249.6.1',APP_DATE='2026.12.23';
+const APP_VER='v0.249.6.2',APP_DATE='2026.12.23';
 const CHANGELOG=[
+  ['v0.249.6.2','2026.12.23','首頁間距隨畫面高度伸縮：手機瀏覽器顯示網址列時剛好一頁，全螢幕時平均拉開。各元件的大小不變。'],
   ['v0.249.6.1','2026.12.23','手機主畫面底部的應用程式列回到原位，時間、日期與圖示恢復顯示；通訊、設定等畫面的排版一併恢復：原因是世界地圖的樣式影響到同名的手機元件，現已限定於地圖內。'],
   ['v0.249.6','2026.12.23','首頁「新手教學」橫幅回到定案位置，不再被下方的方塊遮住。介面編輯器的「導出與導入」新增「上傳到分享版」，介面設定可自行更新，不必發布整份資料庫。'],
   ['v0.249.5','2026.12.23','介面編輯器：所有元件皆可還原初始與刪除，刪除的元件可於「已刪除」找回；文字新增底線設定（線型、粗細、間距）。首頁的「重新載入」與「問題回報」、角色編輯頁移動過的欄位，在不同大小的螢幕上維持相同排版。「繼續」圖示的外觀設定適用於所有小盒子。「問題回報」移除底線。角色編輯頁的生日、年齡、性別、預設語氣不再移出畫面。有新版本時，首頁的「重新載入」開啟最新版本（僅編輯者）。'],
@@ -52076,8 +52077,18 @@ function uxAnTake(e){if(!uxAnEl(e)){const s=uxSel(e),u=(store.uix||{})[s],r=u&&u
 /* 「繼續」鍵的設定原本綁定某一個小盒子，改為任何小盒子都適用 */
 const UX_GO=/button\.hmgo\[data-enter="[^"]*"\]/;
 function uxFixGo(){const m=store&&store.uix;if(!m||!Object.keys(m).some(s=>UX_GO.test(s)))return;const o={};Object.keys(m).forEach(s=>{const k=s.replace(UX_GO,'button.hmgo');if(k===s||!m[k])o[k]=m[s];});store.uix=o;}
-function uxApply(){uxFixGo();uxFixCef();uxFixTut();uxCss({});const m=(store&&store.uix)||{},A=uxAnMap(m);if(Object.keys(A).length)uxCss(A);}
+function uxApply(){uxFixGo();uxFixCef();uxFixTut();uxCss({});hmFit();const m=(store&&store.uix)||{},A=uxAnMap(m);if(Object.keys(A).length)uxCss(A);}
+/* 首頁主選單的間距隨畫面高度伸縮（第670輪），不寫死位移。以手機瀏覽器扣掉網址列的 360×645 為準；全螢幕時較高。
+   一、先排成 645 高的樣子：放不下時收橫幅與「繼續」之間（以看到的位置計，至少留 14px），再收「繼續」與方塊之間（最多 14px）。
+   二、畫面更高時，多出的高度平均加到標誌上方、標誌與內容之間、橫幅與「繼續」之間、「繼續」與方塊之間、版本號上方，每處最多 40px。元件大小一律不變 */
+const HM_H=645;
+function hmFit(){const m=document.querySelector('#home .hmmenu'),q=m&&m.querySelector('.hmmain');if(!q)return;const b=m.querySelector('.hmtut'),g=m.querySelector('.hmgo:not(.hmtut)'),px=(e,k)=>parseFloat(getComputedStyle(e).getPropertyValue(k))||0,set=(e,k,v)=>e.style.setProperty(k,v+'px','important');
+  m.style.removeProperty('padding-top');q.style.removeProperty('margin-top');if(g)['margin-top','margin-bottom'].forEach(k=>g.style.removeProperty(k));if(!uxVis(m))return;
+  const H=innerHeight,B=b&&g&&uxVis(b)&&uxVis(g);let need=m.offsetHeight-px(m.querySelector('.hmver'),'margin-top');/* 版本號上方是自動間距，扣掉才是內容本身的高度 */
+  const n=need-Math.min(H,HM_H);if(n>0&&B){const a=Math.max(0,Math.min(n,g.getBoundingClientRect().top-b.getBoundingClientRect().bottom-14)),c=Math.min(n-a,14),t=px(g,'margin-top'),e=px(g,'margin-bottom');if(a)set(g,'margin-top',t-a);if(c)set(g,'margin-bottom',e-c);need-=a+c;}
+  const G=[[m,'padding-top'],[q,'margin-top']].concat(g?[[g,'margin-bottom']]:[],B?[[g,'margin-top']]:[]),s=Math.min(40,Math.max(0,H-Math.max(need,HM_H))/(G.length+1));if(s>=1)G.map(([e,k])=>[e,k,px(e,k)+s]).forEach(x=>set(...x));}
 addEventListener('resize',()=>{if(view==='home'&&hmTab==='menu')uxApply();});
+/* 字型較晚載入時，文字高度會改變，重算一次位置（第670輪） */if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>{if(view==='home'&&hmTab==='menu'&&!UX.lv)uxApply();});
 function uxCss(A){const m=(store&&store.uix)||{},ed=UX.on,out=Object.keys(m).sort((a,b)=>uxAllR(m[b])-uxAllR(m[a])).map(s=>uxRule(s+[':not(#_#_#_)',':not(#_#_)',':not(#_)'][uxAllR(m[s])]/* 蓋過遊戲原本的 !important；僅此項蓋過同項目，同項目蓋過同類 */,A[s]?Object.assign({},m[s].p,{x:A[s][0],y:A[s][1]}):m[s].p||{},ed)).filter(Boolean).join('\n');
   if(out===uxSig)return;uxSig=out;let e=document.getElementById('uixCss');if(!e){e=document.createElement('style');e.id='uixCss';document.head.appendChild(e);}e.textContent=out;}
 /* ---- 選擇器：優先用固定代號（id、data-*），沒有才用順位 ---- */
