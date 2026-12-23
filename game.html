@@ -3614,6 +3614,11 @@ html.pcon .toast{z-index:9999}
 .idug span{background:none;padding-left:0}
 /* 首頁右上：重新載入（僅私人版） */
 .hmmenu{position:relative}.hmmenu .hmrld{position:absolute;top:10px;right:12px;z-index:2}
+/* 第644輪：性格擇一組 */
+.oneg{padding:10px 0;background:linear-gradient(90deg,transparent,rgba(43,43,43,.1) 16%,rgba(43,43,43,.1) 84%,transparent) top/100% 1px no-repeat}
+.oneg .row{margin:0 0 6px}.oneg .row input{min-width:0;flex:1}.oneg .cmdg{align-items:center}.oneg .cmdg select{width:auto;flex:none;max-width:104px}
+.pone{margin-top:8px;padding:7px 9px 9px;border-radius:9px;background:rgba(43,43,43,.035)}.pone>small,.oneg small{font-size:12px;color:var(--sub)}.pone>small i{font-style:normal;margin-left:6px;padding:1px 6px;border-radius:999px;background:rgba(43,43,43,.07)}
+.pone .pcb i{border-radius:50%}.ponn{grid-column:1/-1;font-size:11.5px;color:var(--sub);line-height:1.4}
 /* 第637輪：問題回報（15x） */
 .hmmenu .hmrep{margin-top:10px;padding:4px 8px}
 #rep .card{background:rgba(255,255,255,.6);border:1px solid rgba(43,43,43,.28);box-shadow:none}
@@ -42633,6 +42638,8 @@ function renderCharEd(){
     const pt=c.ptags||[],ps=c.pstr||{},pairs=[],singles=[];
     const ptV=n=>cePtOn(c,n);/* 小盒子內：只列符合該小盒子風格的性格與習慣 */
     PTAGS.filter(([cat])=>inS(cat)).forEach(([cat,gs0])=>{const gs=gs0.filter(g=>g.some(ptV)),pr=gs.filter(g=>g.length>1);if(pr.length)pairs.push([cat,pr]);gs.filter(g=>g.length===1).forEach(g=>singles.push(g[0]));});
+    // 第644輪：同一擇一組、都是打勾式的，另外排在一起
+    const pcb=t=>'<button type="button" class="pcb'+(pt.includes(t)?' on':'')+'" data-pt="'+esc(t)+'"><i></i>'+esc(ptNm(t))+'</button>',ones=[...ptOnes()].map(([n,ks])=>[n,singles.filter(t=>ks.includes(t))]).filter(x=>x[1].length>1),rest=singles.filter(t=>!ones.some(x=>x[1].includes(t)));
     // 第七十一輪：數值細調拿掉；「內向↔外向」「小鳥胃↔貪吃」變成天秤（直接寫 traits：10／30／50／70／90）
     const TRX=PTRX;
     const trPos=k=>{const v=c.traits[k];return v<=20?0:v<=40?1:v<60?2:v<80?3:4;};
@@ -42646,10 +42653,10 @@ function renderCharEd(){
     pairs.forEach(([cat,pr])=>{h+='<div class="tl">'+esc(cat)+'</div>';
       (TRX[cat]||[]).filter(([,L])=>!PMONO[idK('pt',L)]).forEach(([k,L,R])=>{const pos=trPos(k);h+='<div class="pax"><span>'+esc(L)+'</span>'+cells(pos,q=>'data-ptr="'+k+'|'+(q===pos?2:q)+'"',L,R)+'<span class="r">'+esc(R)+'</span></div>';});
       pr.forEach(([L,R])=>{const pos=pt.includes(L)?(ps[L]===1?1:0):pt.includes(R)?(ps[R]===1?3:4):2;
-        h+='<div class="pax"><span>'+esc(ptNm(L))+'</span>'+cells(pos,q=>'data-pax="'+esc(L)+'|'+esc(R)+'|'+q+'"',ptNm(L),ptNm(R))+'<span class="r">'+esc(ptNm(R))+'</span></div>';
+        h+='<div class="pax"><span>'+esc(ptNm(L))+'</span>'+cells(pos,q=>'data-pax="'+esc(L)+'|'+esc(R)+'|'+q+'"',ptNm(L),ptNm(R))+'<span class="r">'+esc(ptNm(R))+'</span>'+ptOneNote(L,R,ptV)+'</div>';
         if(L===idK('pt','依賴')&&pos<2)h+='<div class="clt"><span>黏誰</span>'+[['friend','只黏朋友','cb'],['all','兩種都黏','cp'],['love','只黏戀人','cr']].map(([v,n,k])=>'<span class="chip '+k+((v==='all'?(c.clingTo!=='love'&&c.clingTo!=='friend'):c.clingTo===v)?' sel':'')+'" data-cclt="'+v+'">'+n+'</span>').join('')+'</div>';});});
     h+='</div>';
-    if(singles.length)h+='<div class="card"><div class="cardhead" style="margin-bottom:4px"><b>'+(HB?'習慣':'特質')+'</b><span class="hint" style="margin:0">沒有對立面的，打勾就好</span></div><div class="pck">'+singles.map(t=>'<button type="button" class="pcb'+(pt.includes(t)?' on':'')+'" data-pt="'+esc(t)+'"><i></i>'+esc(ptNm(t))+'</button>').join('')+'</div></div>';
+    if(singles.length)h+='<div class="card"><div class="cardhead" style="margin-bottom:4px"><b>'+(HB?'習慣':'特質')+'</b><span class="hint" style="margin:0">沒有對立面的，打勾就好</span></div><div class="pck">'+rest.map(pcb).join('')+'</div>'+ptOneBox(ones,pcb)+'</div>';
   }
   if(ceTab==='basic'){
     const cg=c.gens||[],auto=charGens(c),tags=[...new Set(store.lib.flatMap(x=>x.tags||[]))],my=c.tags||[];
@@ -42826,14 +42833,14 @@ $('#charedIn').addEventListener('click',e=>{{const sx=e.target.closest&&e.target
   if(t.hasAttribute('data-cjob')){openJobPicker(()=>c.job,j=>{c.job=j;},'預設職業',keep);return;}
   if(t.dataset.pax){const [L,R,k0]=t.dataset.pax.split('|'),k=+k0,again=t.classList.contains('on');let pt=(c.ptags||[]).filter(x=>x!==L&&x!==R);
     c.pstr=c.pstr||{};delete c.pstr[L];delete c.pstr[R];
-    if(k!==2&&!again){const v=k<2?L:R;pt.push(v);if(k===1||k===3)c.pstr[v]=1;}/* 再點一次同一格＝回到中間 */
+    if(k!==2&&!again){const v=k<2?L:R;pt=ptOneDrop(c,pt,v);pt.push(v);if(k===1||k===3)c.pstr[v]=1;}/* 再點一次同一格＝回到中間 */
     if(!Object.keys(c.pstr).length)delete c.pstr;c.ptags=pt;keep();return;}
   if(t.dataset.ptr){const [k,q]=t.dataset.ptr.split('|');c.traits[k]=[10,30,50,70,90][+q];keep();return;}
   if(t.dataset.prm){const v=t.dataset.prm;c.ptags=(c.ptags||[]).filter(x=>x!==v);if(c.pstr){delete c.pstr[v];if(!Object.keys(c.pstr).length)delete c.pstr;}keep();return;}
   if(t.dataset.pt){const v=t.dataset.pt;let pt=c.ptags||[];
     if(pt.includes(v)) pt=pt.filter(x=>x!==v);
     else{
-      PTAGS.forEach(([,gs])=>gs.forEach(g=>{if(g.includes(v))pt=pt.filter(x=>!g.includes(x));}));pt.push(v);}
+      PTAGS.forEach(([,gs])=>gs.forEach(g=>{if(g.includes(v))pt=pt.filter(x=>!g.includes(x));}));pt=ptOneDrop(c,pt,v);pt.push(v);}
     c.ptags=pt;keep();return;}
   if(t.dataset.lcat){ceLikeCat=t.dataset.lcat;renderCharEd();return;}
   if(t.dataset.lks){const [v,to]=t.dataset.lks.split('|'),same=x=>x===v||ceSw(c,x)===v;c.likes=(c.likes||[]).filter(x=>!same(x));c.dislikes=(c.dislikes||[]).filter(x=>!same(x));
@@ -43021,8 +43028,9 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.244.7',APP_DATE='2026.12.23';
+const APP_VER='v0.244.8',APP_DATE='2026.12.23';
 const CHANGELOG=[
+  ['v0.244.8','2026.12.23','性格新增「擇一組」：意思相近的性格編為一組，每個角色只能選其中一個，選取時自動取消同組其他性格。分組於設定庫的性格頁編輯，與「對立」分開標示。修正性格的文字匯出後，部分自言自語無法正確匯回。'],
   ['v0.244.7','2026.12.23','性格「理性」「脆弱」「善忘」各補上爭執、吵架之後的互動，共 4 段。'],
   ['v0.244.6','2026.12.23','衝突分為拌嘴、爭執、吵架三級。拌嘴不扣好感，也不需和好；爭執會影響心情，部分會和好，其餘過幾小時氣消；吵架會冷戰，交情好的必定和好。成套對話與負面互動可在設定庫設定程度，條件新增「衝突程度」。'],
   ['v0.244.5','2026.12.23','問題回報新增「傳送」：說明、圖片與勾選的附帶資料可直接傳給作者，不需登入，也不離開畫面。無法連線時可重試，或改用複製、下載。'],
@@ -45988,6 +45996,7 @@ function renderLex0(){
   let h=lexSibHTML(c)+'<div class="hint">'+esc(c.d)+(c.ph?'。可用代入字：'+esc(c.ph):'')+'</div>'+(GKIND[c.type]?'<div class="lxacts lxcat"><button class="btn sm" data-rencat><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L5.8 15.2L15.5 5.5L18.5 8.5L8.8 18.2ZM13.5 7.5L16.5 10.5"/></svg></i> 改名</button> <button class="btn sm" data-catmv="u">↑ 分類上移</button> <button class="btn sm" data-catmv="d">↓ 分類下移</button> <button class="btn sm danger" data-delcat>刪除這個分類</button></div>':'');
   if(c.type==='job'){const ss=jobSubs(c.k.slice(4));
     h+='<details class="card lxd lxz lxsc"><summary><span class="lxzz">類</span><span class="lxzt"><b>小類（'+ss.length+'）</b><small>'+(ss.length?esc(ss.join('・')):'還沒有小類，選職業時先點分類、再點小類')+'</small></span><svg class="lxcv" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10L12 15L17 10"/></svg></summary>'+ss.map((s,i)=>'<div class="lxrow"><input type="text" data-jsr="'+i+'" value="'+esc(s)+'"><button class="xb" data-jsd="'+i+'"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></svg></i></button></div>').join('')+'<div class="lxrow"><input type="text" id="jsnew" placeholder="新小類名稱"><button class="btn sm" data-jsa="1">＋ 新增</button></div><div class="hint" style="margin:6px 0 0">刪掉小類，裡面的職業會回到「未分類」，不會被刪。每個職業要放哪個小類，在下面那個職業裡選。</div></details>';}
+  if(c.type==='ptag')h+=ptOneHTML();
   h+='<div class="lexbar"><button class="btn sm lxhide" data-lx="add">＋ 新增</button><button class="btn sm lxhide" data-lx="paste"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5H6V20H18V5H15.5M9 3H15V7H9Z"/></svg></i> 一鍵貼上</button><button class="btn sm ai" data-lx="ai"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L13.6 10.4L20 12L13.6 13.6L12 20L10.4 13.6L4 12L10.4 10.4Z"/></svg></i> AI 生成</button><button class="btn sm" data-lx="reset">↺ 還原預設</button>'+(STRUCT.includes(c.type)?'<button class="btn sm'+(lxSelOn?' ai':'')+'" data-lx="sel"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5H19V19H5Z"/><path d="M8.5 12L11 14.5L15.5 9.5"/></svg></i> 多選'+(lxSelOn?'中':'')+'</button>':'')+'</div>';
   if(c.type==='line'){
     h+=lxgOn(c)?lexLineGrouped(c,v):'<div class="card" style="padding:4px 10px">'+v.map((s,i)=>lexLineRow(c,s,i)).join('')+(v.length?'':'<div class="hint">（空的）</div>')+'</div>';
@@ -46251,7 +46260,7 @@ function keepSpec(type,o,it){
   if(type==='petkind'||type==='skill'||type==='ctrl'||type==='gcat'){if(o&&it&&o.k)it.k=o.k;return;}
   if(IDT[type]&&o&&it&&!idGet(IDT[type],it)&&idGet(IDT[type],o))idSet(IDT[type],it,idGet(IDT[type],o)); // 第628輪：同名項目沿用原本的編號
   if(type==='job'){if(Array.isArray(o)&&Array.isArray(it)){if(!it[11]&&o[11])jobMerge(o,it);if(!it[8]&&o[8])it[8]=o[8];if(!(it[9]||[]).length&&(o[9]||[]).length)it[9]=o[9].slice();if(!(it[10]||[]).length&&(o[10]||[]).length)it[10]=JSON.parse(JSON.stringify(o[10]));if(!it[12]&&o[12])it[12]=JSON.parse(JSON.stringify(o[12]));}return;}
-  if(type==='ptag'){if(o&&it&&typeof o==='object'&&typeof it==='object')['dc','dfx'].forEach(q=>{if(o[q]!=null&&it[q]==null)it[q]=JSON.parse(JSON.stringify(o[q]));});return;}
+  if(type==='ptag'){if(o&&it&&typeof o==='object'&&typeof it==='object')['dc','dfx','one'].forEach(q=>{if(o[q]!=null&&it[q]==null)it[q]=JSON.parse(JSON.stringify(o[q]));});return;}
   if(type!=='interest'||!Array.isArray(o)||!Array.isArray(it)||!o[1]||!it[1])return;['x','s','k','dc','dfx'].forEach(q=>{if(o[1][q]!=null&&it[1][q]==null)it[1][q]=o[1][q];});
   const a=o[1].h,b=it[1].h;if(a&&b&&a[3]&&[...a[2]].sort().join()===[...b[2]].sort().join())b[3]=a[3].slice();}
 function rmName(r){return r==='balcony'?'陽台':RTYPE[r]||r;}
@@ -46262,7 +46271,7 @@ function serItem(type,it){const J=a=>(a||[]).join('、'),S=a=>(a||[]).join('／'
     if(kd==='plain')return n;
     const arr=[n,e.h[0],e.h[1],e.h[2].map(rmName).join('、'),e.h[4]?TM[e.h[4]]:'',S(e.l),S(e.sf),S(e.nd),e.tgt?'找人':'',S(e.rp),e.sk&&skOf(e.sk)?skOf(e.sk).n:''];while(arr.length>7&&!arr[arr.length-1])arr.pop();return arr.join('｜');}
   if(type==='holi')return [it.n,it.e,it.d,{ev:'全員',love:'情侶',show:'只顯示'}[it.k]||'全員',HOLI_RM[it.rm]||'',it.at||'',S(it.ev)].join('｜');
-  if(type==='ptag'){ptDefFill(it);return [it.n,it.opp?ptNm(it.opp):'',it.fx,S(it.mono),it.an,it.ae,(it.ar||[]).map(rmName).join('、'),S(it.al),S(it.as),S(it.ev)].concat((it.nd||[]).length||it.tgt||(it.rp||[]).length?[S(it.nd)]:[]).concat(it.tgt||(it.rp||[]).length?[it.tgt?'找人':'']:[]).concat((it.rp||[]).length?[S(it.rp)]:[]).join('｜');}
+  if(type==='ptag'){ptDefFill(it);const A=[it.n,it.opp?ptNm(it.opp):'',it.fx,S(it.mono),it.an,it.ae,(it.ar||[]).map(rmName).join('、'),S(it.al),S(it.as),S(it.ev)].concat((it.nd||[]).length||it.tgt||(it.rp||[]).length?[S(it.nd)]:[]).concat(it.tgt||(it.rp||[]).length?[it.tgt?'找人':'']:[]).concat((it.rp||[]).length?[S(it.rp)]:[]);if(oneNm(it.one))A.push('擇一組：'+oneNm(it.one));return A.join('｜');}
   if(type==='ident')return it.n||'';
   return '';}
 function serRtx(r){const S=a=>(a||[]).join('／');return [RTX_K[r.k]||r.k,r.m?RTX_M[r.m]||r.m:'不分',rtxWhoName(r.who),S(r.lb),r.e||'',S(r.lg)].join('｜');}
@@ -47218,8 +47227,8 @@ const GF={
     fields:[['名稱','text',0],['說明','text',1],['作息','select',2,SCH],['工作地點','select',3,LOCS],['氣泡 emoji','text',4],['小類','select',8,jobSubOpts],['可轉職成','idm',9,'job'],['等級','jlv',10],['在做的事','jds',11]],
     blank:()=>['新職業','','95','desk','💼','工作',[],[],'',[]]},
   ident:{sum:r=>esc(r.n||'（未命名）'),fields:[['名稱','text','n']],blank:()=>({n:'新身份'})},
-  ptag:{sum:r=>esc(r.n||'（未命名）')+(r.opp?'<span class="sub"> ⊗ '+esc(ptNm(r.opp))+'</span>':'')+'<span class="sub">　'+esc([r.fx,r.an?(r.ae||'')+r.an:'',(r.mono||[]).length?'碎念'+r.mono.length:'',(r.ev||[]).length?'事件'+r.ev.length:'',r.an&&r.tgt?'找人':''].filter(Boolean).join('・')||'（空）')+'</span>',
-    fields:[['名稱','text','n'],['對立','ido','opp','pt'],['效果','text','fx'],['碎念','slash','mono'],['—— 自己會去做的事（不要就留空）','head'],['活動','text','an'],['emoji','text','ae'],['在哪裡做','chips','ar',RTYPE],['碎念','slash','al'],['音效','slash','as'],['需要的家具（／隔開，有任一件才會做）','slash','nd'],['需要對象','bool','tgt',['要找人一起（沒人就不做）','自己做']],['對方的反應（找人時，被找上的人回的話；／隔開）','slash','rp'],['—— 和別人相處時的事件','head'],['','lines','ev']],
+  ptag:{sum:r=>esc(r.n||'（未命名）')+(r.opp?'<span class="sub"> ⊗ '+esc(ptNm(r.opp))+'</span>':'')+(oneNm(r.one)?'<span class="sub"> 擇一・'+esc(oneNm(r.one))+'</span>':'')+'<span class="sub">　'+esc([r.fx,r.an?(r.ae||'')+r.an:'',(r.mono||[]).length?'碎念'+r.mono.length:'',(r.ev||[]).length?'事件'+r.ev.length:'',r.an&&r.tgt?'找人':''].filter(Boolean).join('・')||'（空）')+'</span>',
+    fields:[['名稱','text','n'],['對立','ido','opp','pt'],['擇一組','one','one'],['效果','text','fx'],['碎念','slash','mono'],['—— 自己會去做的事（不要就留空）','head'],['活動','text','an'],['emoji','text','ae'],['在哪裡做','chips','ar',RTYPE],['碎念','slash','al'],['音效','slash','as'],['需要的家具（／隔開，有任一件才會做）','slash','nd'],['需要對象','bool','tgt',['要找人一起（沒人就不做）','自己做']],['對方的反應（找人時，被找上的人回的話；／隔開）','slash','rp'],['—— 和別人相處時的事件','head'],['','lines','ev']],
     blank:()=>({n:'新性格',opp:'',fx:'',mono:[],an:'',ae:'',ar:[],al:[],as:[],ev:[],nd:[],rp:[]})},
   holi:{sum:r=>icE(r.e||'',r.n)+' '+esc(r.n||'（未命名）')+'<span class="sub">　'+esc((r.d||'？')+'・'+(HOLI_KIND[r.k]||''))+'</span>',
     fields:[['名稱','text','n'],['圖示（編號或 emoji）','text','e'],['日期','text','d'],['怎麼過','select','k',HOLI_KIND],['在哪裡','select','rm',Object.assign({'':'（不指定）'},HOLI_RM)],['時間','text','at'],['—— 當天的事件（一行一個；情侶事件可用 {A}{B}）','head'],['','lines','ev']],
@@ -47390,6 +47399,7 @@ function renderGeneric(c,v){
       if(c.type==='skill'&&key==='__ds'&&it.n)h+=pkStyleHTML('sk',skKey(it),skPacks(it)); // 第477輪：風格移到事件編輯前面（原本在最後，要拉很久）
       {const VF=PEV_STY[c.type]&&PEV_STY[c.type].vf;if(VF&&Object.prototype.hasOwnProperty.call(VF,key)){if(VF[key]==='@act')h+=habDHTML(c,i);if(VF[key])h+='<div class="tl">'+((PEV_VF[VF[key]]||{}).lab||(VF[key]==='@mono'?'自言自語':'做這件事時'))+(VF[key]==='@mono'?hqBtn('monoc'):!(PEV_VF[VF[key]]||{}).lab?hqBtn('hact2'):'')+'</div>'+pevSFieldHTML(c,i,VF[key]);return;}}
       if(IDT[c.type]&&(key==='n'||c.type==='job'&&key===0)){h+='<div class="row idr"><label>'+lab+'</label><input type="text" data-gf="'+i+':'+key+'" value="'+esc(val==null?'':val)+'">'+idChip(IDT[c.type],it)+'</div>';return;}
+      if(kind==='one')h+='<div class="row"><label>'+lab+'</label><select data-gf="'+i+':one"><option value="">無</option>'+[...ptOnes().keys()].map(n=>'<option'+(n===oneNm(val)?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>';
       if(kind==='ido'||kind==='idm')h+=idPickHTML(c,i,it,lab,kind,key,opts);
       if(kind==='text') h+='<div class="row'+(String(lab).length>6?' rowv':'')+'"><label>'+lab+'</label><input type="text" data-gf="'+i+':'+key+'" value="'+esc(val==null?'':val)+'"></div>';
       if(kind==='head') h+='<div class="tl" style="margin-top:12px">'+lab+'</div>';
@@ -47636,7 +47646,7 @@ $('#lexIn').addEventListener('input',e=>{
   else if(t.dataset.ja){const [i,k,f]=t.dataset.ja.split(':'),it=v[+i],L=jobActList({act:it[5]}),A=L[+k];if(!A)return;
     if(f==='n')A.n=t.value.trim()||'新的事';else{const q=+f.slice(1),g=A.sets[q];if(!g)return;g[f[0]]=slash(t.value);}
     it[5]=jobActStr(L);}
-  else if(t.dataset.gf){const [i,k]=t.dataset.gf.split(':');v[+i][isNaN(+k)?k:+k]=t.value;}
+  else if(t.dataset.gf){const [i,k]=t.dataset.gf.split(':');if(k==='one'&&c.type==='ptag'){const K=idKey('pt',v[+i]);ptOneSet((x,q)=>q===K?t.value:undefined);return;}v[+i][isNaN(+k)?k:+k]=t.value;}
   else if(t.dataset.gl){const [i,k]=t.dataset.gl.split(':');v[+i][isNaN(+k)?k:+k]=t.value.split(/[、,，]/).map(x=>x.trim()).filter(Boolean);}
   else if(t.dataset.gmv){const to=LEXC.find(x=>x.k===t.value);if(!to||to.k===c.k)return;const tn=to.n;if(moveItems(c,[+t.dataset.gmv],t.value)){renderLex();toast('已移到「'+tn+'」');}return;}
   else if(t.dataset.gs){const [i,k]=t.dataset.gs.split(':');v[+i][k]=slash(t.value);}
@@ -47673,7 +47683,7 @@ function genFmt(c){
   if(c.type==='ctrl') return '一行一個：<b>名稱｜emoji｜分類｜地圖標籤｜友情至少、友情最多、戀愛至少、戀愛最多｜關係階段、階段｜友情影響｜戀愛影響｜句子／句子</b><br>・分類：友情／戀愛／讓關係變差／其他／對方睡著時<br>・條件不限就留空，例如「30、、、」＝友情至少 30<br>・影響寫 +1～2、-2～-1 或 0';
   if(c.type==='job') return '<b>可以直接貼好讀版</b>（從「#### 職業名」那行開始，可以貼好幾個；寫法看「設定庫 → 一鍵整理 → 好讀版」導出的檔案）：事、對象、條件、結果事件都在裡面。<br>舊的一行一個寫法也還讀得懂（同名的事會保留原本的對象、條件和結果事件）：<b>名稱｜說明｜作息｜工作地點｜emoji｜在做的事｜共通音效／音效｜共通台詞／台詞｜小類｜可轉職成／職業</b>（最後兩格可省略；多句用「／」或「、」隔開；在做的事可寫多件，用「、」隔開，工作時會輪流做）<br>某件事要有自己的音效、台詞，寫成 <b>練舞〔音效；台詞〕〔音效；台詞〕</b>：一個〔〕是一組（音效和台詞配成一對，開始做時抽一組）；只要台詞寫 <b>〔；台詞〕</b>，一組裡用「／」寫多個就從那組再挑。<br>等級寫在職業那行的下面，一級一行、開頭用「＞」：<b>＞等級名｜這級多的事｜音效／音效｜台詞／台詞｜作息｜工作地點｜說明｜emoji</b>（名稱以外都可省略；事、音效、台詞會加在基本內容上，作息、地點、說明、emoji 沒寫就沿用基本的；同一個職業可寫很多級，沒寫等級行就沒有等級）<br>作息填：早睡早起／朝九晚五／夜貓子／作息不固定；地點填：書桌／客廳空地／廚房／窗邊／陽台／任意。後面可省略。';
   if(c.type==='interest') return '一行一個，三種寫法：<br>・<b>名稱｜活動名稱｜emoji｜地點、地點｜時段</b>：會變成他自己去做的活動。地點填客廳／廚房／餐廳／臥室／浴室／書房／陽台，時段填白天／晚上（可省略）。<br>　後面還可以接兩格：<b>｜碎念／碎念｜音效／音效</b>（用「／」隔開，句子裡不要用頓號或逗號），他做這件事時就會冒出這些話和聲音。<br>　最後還可以接一格：<b>｜需要的家具</b>，例如 <b>｜鋼琴</b> 或 <b>｜電視／電腦</b>，家裡有任一件他才會去做。<br>　要找人一起做的（例如撒嬌），再接一格 <b>｜找人</b>（不需要家具就留空：<b>｜｜找人</b>），家裡沒有合適的人就不會做。再接一格可以寫<b>對方的反應</b>：<b>｜找人｜幹嘛啦／好啦好啦，過來</b>（用「／」隔開，對方被找上時隨機回一句，{對方} 代表來找他的人）。<br>・<b>名稱｜加成：看電視、打電動</b>：喜歡的話會更常做這些內建活動。<br>・只寫<b>名稱</b>：只是喜好與習慣。';
-  if(c.type==='ptag') return '一行一個，共十二格，後面的可以省略：<br><b>名稱｜對立｜效果｜碎念／碎念｜活動名稱｜emoji｜地點、地點｜做時碎念／碎念｜音效／音效｜事件／事件｜需要的家具／家具｜找人｜對方的反應／反應</b>（「找人」＝活動要找人一起，沒人就不做；對方的反應＝被找上的人回的話；事件後面可以接〔反應〕）<br>・效果：外向+20、語氣熱情（寫法見每一項裡的說明）<br>・活動：這個性格的人會自己去做的事，地點填客廳／廚房／餐廳／臥室／浴室／書房／陽台<br>・事件：和別人相處時發生的事，用 {A} 代表他、{B} 代表對方<br>・需要的家具：家裡有任一件，他才會去做那個活動，例如 鏡子 或 電視／電腦<br>・「／」隔開多句，句子裡不要用「｜」或「／」。不需要的格子留空，例如 <b>開朗｜陰沉｜外向+20｜今天真好｜｜｜｜｜｜{A}拉著{B}出門散步</b>';
+  if(c.type==='ptag') return '一行一個，共十三格，後面的可以省略：<br><b>名稱｜對立｜效果｜碎念／碎念｜活動名稱｜emoji｜地點、地點｜做時碎念／碎念｜音效／音效｜事件／事件｜需要的家具／家具｜找人｜對方的反應／反應</b>（要編入擇一組時，在最後加一格「擇一組：組名」；「找人」＝活動要找人一起，沒人就不做；對方的反應＝被找上的人回的話；事件後面可以接〔反應〕）<br>・效果：外向+20、語氣熱情（寫法見每一項裡的說明）<br>・活動：這個性格的人會自己去做的事，地點填客廳／廚房／餐廳／臥室／浴室／書房／陽台<br>・事件：和別人相處時發生的事，用 {A} 代表他、{B} 代表對方<br>・需要的家具：家裡有任一件，他才會去做那個活動，例如 鏡子 或 電視／電腦<br>・「／」隔開多句，句子裡不要用「｜」或「／」。不需要的格子留空，例如 <b>開朗｜陰沉｜外向+20｜今天真好｜｜｜｜｜｜{A}拉著{B}出門散步</b>';
   if(c.type==='holi') return '一行一個：<b>名稱｜emoji｜日期｜怎麼過｜地點｜時間｜事件／事件</b><br>・日期：02-14 或 農曆08-15<br>・怎麼過：全員／情侶／只顯示<br>・地點：客廳／餐廳／廚房／陽台（情侶事件留空）<br>・時間：19:00<br>・事件用「／」隔開；情侶事件可以用 {A}{B} 代表兩人';
   if(c.type==='furnev') return '一行一筆：<b>類型｜家具／家具｜句子／句子｜誰之間｜在做的事、…｜一起做的事｜emoji</b>（後面三格可省略）<br>・類型：正面／一起做／拌嘴<br>・誰之間：誰都可以／好友以上／親密的人<br>・在做的事：{A} 在做這些事時才會發生，例如 看電視、吃飯（留空＝不限）<br>・{A} 是正在用家具的人，{B} 是另一個。例如 <b>一起做｜沙發／電視｜{B}擠到{A}旁邊一起看｜｜看電視｜一起看電視｜📺</b><br>・句子後面可以接〔反應〕，多句用「／」：<b>{A}幫{B}夾菜〔{B}：「謝謝！」／{B}：「我自己會夾啦」〕</b>，每次隨機抽一句寫在事件下面';
   if(c.type==='rtx') return '一行一筆：<b>種類｜相處方式｜角色｜標籤／標籤｜emoji｜記錄句／記錄句</b><br>・種類：'+Object.values(RTX_K).join('、')+'<br>・相處方式：不分、黏人、崇拜、互相照顧、鬥嘴、默契、服從、客氣、戀人、一般、彆扭<br>・角色：通用，或角色名字（只給他用）<br>・{A} 主動的人、{B} 對方、{R} 房間。例如 <b>黏著／找人｜黏人｜通用｜黏著{B}撒嬌｜｜{A}跑去{R}黏著{B}撒嬌／{A}從後面抱住{B}</b>';
@@ -47691,7 +47701,7 @@ function slash(s){return String(s||'').split(/[／\/]/).map(x=>x.trim()).filter(
 // 跟 slash 一樣，但〔〕裡的「／」不切（事件句子的反應）
 function slashB(s){const out=[];let cur='',d=0;for(const ch of String(s||'')){if(ch==='〔')d++;else if(ch==='〕')d=Math.max(0,d-1);if((ch==='／'||ch==='/')&&!d){out.push(cur);cur='';}else cur+=ch;}out.push(cur);return out.map(x=>x.trim()).filter(Boolean);}
 function parseGeneric(c,txt){
-  const ls=txt.split('\n').map(x=>x.trim()).filter(x=>x&&!x.startsWith('//')),sp=l=>l.split(/[｜|]/).map(x=>x.trim()),lst=s=>String(s||'').split(/[、,，]/).map(x=>x.trim()).filter(Boolean);
+  const ls=txt.split('\n').map(x=>x.trim()).filter(x=>x&&!x.startsWith('//')),sp=l=>l.split(/[｜|](?![^【】]*】)/).map(x=>x.trim()),lst=s=>String(s||'').split(/[、,，]/).map(x=>x.trim()).filter(Boolean);
   const jl=x=>{x=String(x||'');return x.split(/[／\/]/.test(x)?/[／\/]/:/、/).map(y=>y.trim()).filter(Boolean);};
   if(c.type==='ident') return ls.map(l=>sp(l)[0]).filter(Boolean).map(n=>({n}));
   if(c.type==='ctrl') return ls.map(l=>{const p=sp(l);if(!p[0])return null;const q=String(p[4]||'').split(/[、,，]/).map(x=>x.trim());return {k:'u'+uid(),n:p[0],e:p[1]||'✨',g:rev(CA_G,p[2])||'fr',lb:p[3]||'',f:q[0]||'',fm:q[1]||'',l:q[2]||'',lm:q[3]||'',st:lst(p[5]).filter(x=>CT_ST.includes(x)),df:p[6]||'0',dl:p[7]||'0',ev:slashB(p[8]||'').filter(Boolean)};}).filter(Boolean);
@@ -47707,7 +47717,7 @@ function parseGeneric(c,txt){
     const rooms=lst(p[3]).map(x=>RTYPE_R[x]||(RTYPE[x]?x:null)).filter(Boolean),r2=rooms.length?rooms:['living'];
     const tm=p[4]==='白天'?'day':p[4]==='晚上'?'night':undefined;
     const ob={h:[p[1],p[2]||'✨',r2,tagsFor(r2),tm]};const hl=slash(p[5]),hs=slash(p[6]),hn=slash(p[7]);if(hl.length)ob.l=hl;if(hs.length)ob.sf=hs;if(hn.length)ob.nd=hn;if(/^找人/.test(p[8]||''))ob.tgt=1;const hr=slash(p[9]);if(hr.length)ob.rp=hr;const sk=skByName(p[10]);if(sk)ob.sk=sk;return [p[0],ob];}).filter(Boolean);
-  if(c.type==='ptag') return ls.map(l=>{const p=sp(l);if(!p[0])return null;const rooms=lst(p[6]).map(x=>RTYPE_R[x]||(RTYPE[x]?x:null)).filter(Boolean);return {n:p[0],opp:p[1]||'',fx:p[2]||'',mono:slash(p[3]),an:p[4]||'',ae:p[5]||'',ar:rooms,al:slash(p[7]),as:slash(p[8]),ev:slashB(p[9]),nd:slash(p[10]),tgt:/^找人/.test(p[11]||''),rp:slash(p[12])};}).filter(Boolean);
+  if(c.type==='ptag') return ls.map(l=>{const p=sp(l);if(!p[0])return null;const rooms=lst(p[6]).map(x=>RTYPE_R[x]||(RTYPE[x]?x:null)).filter(Boolean);return {n:p[0],opp:p[1]||'',fx:p[2]||'',mono:slash(p[3]),an:p[4]||'',ae:p[5]||'',ar:rooms,al:slash(p[7]),as:slash(p[8]),ev:slashB(p[9]),nd:slash(p[10]),tgt:/^找人/.test(p[11]||''),rp:slash(p[12]),one:p.filter(x=>/^擇一組[：:]/.test(x)).map(x=>oneNm(x.slice(4)))[0]||undefined};}).filter(Boolean);
   if(c.type==='holi') return ls.map(l=>{const p=sp(l);if(!p[0])return null;const kk=/情/.test(p[3]||'')?'love':/只|顯示/.test(p[3]||'')?'show':'ev';return {n:p[0],e:p[1]||'🎉',d:p[2]||'01-01',k:kk,rm:rev(HOLI_RM,p[4])||(kk==='ev'?'living':''),at:p[5]||(kk==='love'?'20:00':'19:00'),ev:slash(p[6])};}).filter(Boolean);
   if(c.type==='rtx') return ls.map(l=>{const p=sp(l);const k=rev(RTX_K,p[0])||(/和好/.test(p[0]||'')?'mkup':/餓/.test(p[0]||'')?'care_food':/累/.test(p[0]||'')?'care_tired':/心情|難過/.test(p[0]||'')?'care_sad':/黏|找人/.test(p[0]||'')?'follow':null);if(!k)return null;
     const m0=(p[1]||'').replace(/（.*$/,''),m=!m0||m0==='不分'?'':(rev(RTX_M,m0)||(m0==='戀人'?'love':m0==='一般'?'def':m0==='傲嬌'?'tsun':''));
@@ -47761,7 +47771,7 @@ function fromAI(c,it){
 function jobPayAI(it,row){const o={};if(jobNum(it.pay)!=null)o.pay=+it.pay;if(jobNum(it.mx)!=null)o.mx=+it.mx;if(Object.keys(o).length)row[12]=o;return row;}
   if(c.type==='job') return jobPayAI(it,jobFromAI(it,[String(it.n||''),String(it.d||''),SCH[it.sch]?it.sch:'95',LOCS[it.loc]?it.loc:'desk',String(it.e||'💼'),String(it.act||'工作'),(it.sfx||[]).map(String),(it.txt||[]).map(String),String(it.sub||''),(Array.isArray(it.next)?it.next:[]).map(String).filter(Boolean)].concat((()=>{const A=x=>Array.isArray(x)?x.map(String):[];const lv=(Array.isArray(it.lv)?it.lv:[]).filter(x=>x&&x.n).map(x=>({n:String(x.n),act:String(x.act||''),sfx:A(x.sfx),txt:A(x.txt),sch:SCH[x.sch]?x.sch:'',loc:LOCS[x.loc]?x.loc:'',d:String(x.d||''),e:String(x.e||''),...(jobNum(x.pay)!=null?{pay:+x.pay}:{}),...(jobNum(x.mx)!=null?{mx:+x.mx}:{})}));return lv.length?[lv]:[];})())));
   if(c.type==='interest'){const r=(it.rooms||[]).filter(x=>RTYPE[x]);const r2=r.length?r:['living'];const ob={h:[String(it.act||it.n||''),String(it.e||'✨'),r2,tagsFor(r2),it.tm==='day'||it.tm==='night'?it.tm:undefined]};if(Array.isArray(it.lines)&&it.lines.length)ob.l=it.lines.map(String);if(Array.isArray(it.sfx)&&it.sfx.length)ob.sf=it.sfx.map(String);if(Array.isArray(it.nd)&&it.nd.length)ob.nd=it.nd.map(String);if(it.tgt===true)ob.tgt=1;if(Array.isArray(it.rp)&&it.rp.length)ob.rp=it.rp.map(String);return [String(it.n||''),ob];}
-  if(c.type==='ptag'){const A=x=>Array.isArray(x)?x.map(String):[];return {n:String(it.n||''),opp:String(it.opp||''),fx:String(it.fx||''),mono:A(it.mono),an:String(it.an||''),ae:String(it.ae||''),ar:A(it.ar).filter(x=>RTYPE[x]),al:A(it.al),as:A(it.as),ev:A(it.ev),nd:A(it.nd),tgt:it.tgt===true,rp:A(it.rp)};}
+  if(c.type==='ptag'){const A=x=>Array.isArray(x)?x.map(String):[];return {n:String(it.n||''),opp:String(it.opp||''),one:oneNm(it.one)||undefined,fx:String(it.fx||''),mono:A(it.mono),an:String(it.an||''),ae:String(it.ae||''),ar:A(it.ar).filter(x=>RTYPE[x]),al:A(it.al),as:A(it.as),ev:A(it.ev),nd:A(it.nd),tgt:it.tgt===true,rp:A(it.rp)};}
   if(c.type==='holi'){const k=HOLI_KIND[it.k]?it.k:'ev';return {n:String(it.n||''),e:String(it.e||'🎉'),d:String(it.d||'01-01'),k,rm:HOLI_RM[it.rm]?it.rm:'',at:String(it.at||'19:00'),ev:Array.isArray(it.ev)?it.ev.map(String):[]};}
   if(c.type==='furnev'){const A=x=>Array.isArray(x)?x.map(String):[];return {f:A(it.f),k:FEV_K[it.k]?it.k:'pos',lv:FEV_LV[it.lv]?it.lv:'any',aa:A(it.aa).filter(x=>FEV_ACT[x]),an:String(it.an||''),ae:String(it.ae||''),ev:A(it.ev)};}
   if(c.type==='rtx'){const A=x=>Array.isArray(x)?x.map(String):[];const k=RTX_K[it.k]?it.k:(rev(RTX_K,it.k)||'');const m=RTX_M[it.m]!=null?it.m:'';const wn=String(it.who||'');const w=wn?((store.lib||[]).find(x=>x.name===wn||x.id===wn)||{}).id||'':'';return {k,m:m||'',who:w,e:String(it.e||''),lb:A(it.lb),lg:A(it.lg)};}
@@ -48028,7 +48038,7 @@ function iduIx(){if(IDU)return IDU;const M=new Map(),put=(kd,k,g,nm,go)=>{if(!k)
   (store.lib||[]).forEach(c=>{const go={t:'ch',id:c.id};(c.ptags||[]).forEach(k=>put('pt',k,'角色',c.name,go));(c.likes||[]).forEach(k=>put('int',k,'角色・喜歡',c.name,go));(c.dislikes||[]).forEach(k=>put('int',k,'角色・不喜歡',c.name,go));if(c.job)put('job',jobK(c.job),'角色',c.name,go);});
   (store.houses||[]).forEach(h=>{(h.residents||[]).forEach(r=>{const c=libChar(r.id);if(r.job&&c)put('job',jobK(r.job),'小盒子',h.name+'・'+c.name,null);});(h.itemOff||[]).forEach(k=>{const m=k.match(/^(pt|int|job|holi):(.*)$/s);if(m)put(m[1],m[2],'小盒子・關閉',h.name,null);});});
   (LEXC||[]).forEach(c=>{if(c.hid)return;let v;try{v=lexGet(c);}catch(e){return;}if(!Array.isArray(v))return;v.forEach((it,i)=>{if(!it||typeof it!=='object')return;const nm=lxsName(it,i),go={t:'lex',k:c.k,i,interest:c.type==='interest'};
-    if(c.type==='ptag'&&it.opp)put('pt',it.opp,'對立',nm,go);if(c.type==='job')(it[9]||[]).forEach(k=>put('job',k,'可轉職成',nm,go));
+    if(c.type==='ptag'&&it.opp)put('pt',it.opp,'對立',nm,go);if(c.type==='ptag'&&it.one)ptOneOf(idKey('pt',it)).forEach(k=>put('pt',k,'同組擇一',nm,go));if(c.type==='job')(it[9]||[]).forEach(k=>put('job',k,'可轉職成',nm,go));
     if(c.type==='good'){(it.l||[]).forEach(k=>put('int',k,'物品・對應喜好',nm,go));(it.shi||[]).forEach(k=>put('int',k,'物品・上架條件',nm,go));(it.shh||[]).forEach(k=>put('holi',k,'物品・上架條件',nm,go));}
     cond(it,c.g===c.n?c.g:c.g+'・'+c.n,nm,go,0);});});
   try{const C=pevD().cats;PEV_CATS.forEach(([k,n])=>(C[k]||[]).forEach(T=>{const g=pevGrpOf(k);cond([T.c,T.sh],(g==='dlg'?'成套對話':g==='oth'?'其他事件':'兩人互動')+'・'+(PEV_CN[k]||n),T.n||'-',{t:'pev',k,id:T.id,g},0);}));}catch(e){console.warn(e);}
@@ -48048,6 +48058,35 @@ $('#lexIn').addEventListener('click',e=>{const t=e.target.closest('[data-iduo]')
 /* 編號更新前的原檔（idBoot 另存的那份）：資料頁提供下載 */
 {const _o=openData;openData=function(){_o.apply(this,arguments);if(!idbOk)return;idbGet(ID_BK()).then(b=>{const q=$('#dataIn');if(!b||!b.s||!q||q.querySelector('[data-idbk]'))return;const d=new Date(b.t),el=document.createElement('div');el.className='card';
   el.innerHTML='<b>編號更新前的存檔</b><div class="hint">設定庫改為編號之前的完整存檔（'+(d.getMonth()+1)+'/'+d.getDate()+'），自動保留一份。</div><button class="btn" data-idbk>下載</button>';el.querySelector('button').onclick=()=>dlFile('小盒子備份-編號更新前.json',b.s,'application/json');q.appendChild(el);});};}
+/* ---------- 第644輪：性格「擇一組」。
+   相近的性格編成一組，每個角色在一組內最多選一個；選了其中一個，同組其他的自動取消。與「對立」（opp，兩兩相反、顯示成天秤）分開。
+   資料：性格項目的 one＝組名，同名即同一組，一個性格只屬於一組；可跨分類。程式不寫死任何一組，全部在設定庫編輯。 ---------- */
+const oneNm=s=>String(s==null?'':s).replace(/[｜\n]/g,'').trim().slice(0,12);
+function ptOnes(){const M=new Map();Object.values(PT_DATA).forEach(L=>(L||[]).forEach(it=>{const n=it&&it.n&&oneNm(it.one);if(!n)return;if(!M.has(n))M.set(n,[]);M.get(n).push(idKey('pt',it));}));return M;}
+/* 與這個性格同組的其他性格 */
+function ptOneOf(k){const it=ptItem(k),n=it&&oneNm(it.one);return n?(ptOnes().get(n)||[]).filter(x=>x!==k):[];}
+/* 角色選了 v：把同組其他的從 pt 拿掉（偏向的紀錄一併清掉），回傳新的清單 */
+function ptOneDrop(c,pt,v){const o=ptOneOf(v),x=pt.filter(k=>o.includes(k));if(!x.length)return pt;
+  if(c.pstr)x.forEach(k=>delete c.pstr[k]);toast('已選「'+ptNm(v)+'」，取消「'+x.map(ptNm).join('、')+'」');return pt.filter(k=>!o.includes(k));}
+
+/* 編輯角色：特質裡同組的排在一起；天秤上的在該列下方註明 */
+function ptOneBox(gs,btn){return gs.map(([n,ks])=>'<div class="pone"><small>'+esc(n)+'<i>擇一</i></small><div class="pck">'+ks.map(btn).join('')+'</div></div>').join('');}
+function ptOneNote(L,R,vis){const a=[L,R].map(k=>{const o=ptOneOf(k).filter(x=>x!==L&&x!==R&&vis(x));return o.length?ptNm(k)+'與'+o.map(ptNm).join('、')+'擇一':'';}).filter(Boolean);return a.length?'<small class="ponn">'+esc(a.join('；'))+'</small>':'';}
+
+/* 設定庫：性格各分類頁最上方的「擇一組」 */
+HQ_TXT.ptone=['擇一組','將意思相近的性格編為一組，每個角色在一組內只能選一個。選取其中一個時，同組其他性格自動取消。<br><br>「對立」用於意思相反的兩個性格，顯示為天秤；「擇一組」用於意思相近、不相反的性格。兩者可並用。<br><br>一個性格只能屬於一組，加入新的組時會離開原本的組。解散一組不會刪除性格。角色原本已同時選取的同組性格予以保留，下次選取其中一個時才會取消其他。'];
+
+function ptOneHTML(){const G=[...ptOnes()];
+  return '<details class="card lxd lxz lxsc onec"><summary><span class="lxzz">擇</span><span class="lxzt"><b>擇一組（'+G.length+'）</b><small>'+(G.length?esc(G.map(([n,ks])=>n+'：'+ks.map(ptNm).join('／')).join('　')):'相近的性格，每個角色只能選一個')+'</small></span>'+hqBtn('ptone')+'<svg class="lxcv" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10L12 15L17 10"/></svg></summary>'+
+    G.map(([n,ks])=>'<div class="oneg"><div class="row"><input type="text" data-onen="'+esc(n)+'" value="'+esc(n)+'" maxlength="12" aria-label="組名"><button type="button" class="btn sm" data-oned="'+esc(n)+'">解散</button></div><div class="cmdg">'+ks.map(k=>'<span class="chip sel" role="button" data-onex="'+esc(k)+'">'+esc(ptNm(k))+' ×</span>').join('')+'<select data-onea="'+esc(n)+'" aria-label="加入性格">'+idOptHTML('pt','',ks).replace('>無<','>＋ 加入<')+'</select></div>'+(ks.length<2?'<div class="hint" style="margin:6px 0 0">至少兩個性格才會生效。</div>':'')+'</div>').join('')+
+    '<div class="oneg"><div class="row"><label>新增一組</label><select data-onea="" aria-label="新增一組">'+idOptHTML('pt','',G.flatMap(x=>x[1])).replace('>無<','>選擇第一個性格<')+'</select></div></div></details>';}
+/* fn(項目, 編號) 回傳新的組名（回傳 undefined＝不動）；只存有變動的分類 */
+function ptOneSet(fn){const ch=new Set();Object.entries(PT_DATA).forEach(([cat,L])=>(L||[]).forEach(it=>{if(!it||!it.n)return;const v=fn(it,idKey('pt',it));if(v===undefined||oneNm(v)===oneNm(it.one))return;if(oneNm(v))it.one=oneNm(v);else delete it.one;ch.add('pt_'+cat);}));
+  LEXC.filter(c=>ch.has(c.k)).forEach(lexSave);renderLex();}
+function ptOneRen(a,b){if(!ptOnes().has(a))return;b=oneNm(b);if(!b||b===a){renderLex();return;}if(ptOnes().has(b)){toast('已有同名的擇一組');renderLex();return;}ptOneSet(it=>oneNm(it.one)===a?b:undefined);}
+function ptOneAdd(n,k){if(!n){const M=ptOnes();let i=M.size+1;while(M.has('擇一組'+i))i++;n='擇一組'+i;}const it=ptItem(k),o=it&&oneNm(it.one);ptOneSet((x,q)=>q===k?n:undefined);if(o&&o!==n)toast('「'+ptNm(k)+'」已由「'+o+'」移至「'+n+'」');}
+$('#lexIn').addEventListener('click',e=>{const t=e.target.closest('[data-onex],[data-oned]');if(!t)return;const d=t.dataset;ptOneSet((it,k)=>(d.onex?k===d.onex:oneNm(it.one)===d.oned)?'':undefined);});
+$('#lexIn').addEventListener('change',e=>{const d=e.target.dataset;if(!d)return;if(d.onen!=null)ptOneRen(d.onen,e.target.value);else if(d.onea!=null&&e.target.value)ptOneAdd(d.onea,e.target.value);});
 /* ---------- 圖鑑（第417輪，她 12-20 06:50）：設定庫「圖鑑」區的家具總表，改成遊戲內頁面 ----------
    原本是 claude.ai 上的 artifact「小盒子家具總表」（design-scripts/家具總表出圖/ 拍成圖），分享版在 Netlify 嵌不進來。
    現在直接用遊戲自己的畫法即時畫縮圖（捲到才畫，畫過的留著），遊戲更新圖鑑就跟著更新；私人版、分享版共用。
@@ -50497,7 +50536,7 @@ const TUT=[
   {h:'角色卡',ty:'click',tg:()=>tutQ('.hmbody .hmch')||tutQ('[data-newchar]'),p:'點選角色卡，開啟角色檔案（沒有角色時點選「新角色」）。',prep:()=>{tutCeClose();tutHome('char');},done:()=>tutCeOn()},
   {h:'套裝',prep:()=>tutCeBasic(),it:[['#charedIn [data-cset="tog"]','套裝：一套＝一組基本欄位，包含頭像、代表色、名字、小名、年齡、稱號、職業與風格，切換時整組更換；生日、性別、性格、喜好與技能不隨套裝改變。適合同一個人在現代、古風等不同世界有不同的樣子。','c'],['#charedIn [data-cgtog]','風格：此套裝適用的小盒子風格。角色放進小盒子時，自動換上風格相符的套裝，亦可在小盒子內另選。','c']]},
   {h:'名字與稱號',prep:()=>tutCeBasic(),it:[['#charedIn [data-ck="nick"]','小名：熟人之間的叫法，空白時依名字自動產生。','c'],['#charedIn [data-tnpop]','預設語氣：說話的口吻；自動＝依性格決定。','c'],['#charedIn [data-ck="title"]','稱號：顯示於遊戲內的角色小卡，各小盒子可另改。','c']]},
-  {h:'屬性與性格',prep:()=>tutCeAt(),it:[[tutQA('#charedIn .klr[data-ceat]'),'屬性：外貌、體魄等的起始值，之後隨生活增減。','c'],[tutFirst('#charedIn .pd[data-pax]',5),'性格：兩端為相反的性格，越靠外側越明顯，中間為都不是。性格影響角色自行安排的事、對話與相處。','c']]},
+  {h:'屬性與性格',prep:()=>tutCeAt(),it:[[tutQA('#charedIn .klr[data-ceat]'),'屬性：外貌、體魄等的起始值，之後隨生活增減。','c'],[tutFirst('#charedIn .pd[data-pax]',5),()=>'性格：兩端為相反的性格，越靠外側越明顯，中間為都不是。'+([...ptOnes().values()].some(x=>x.length>1)?'標示「擇一」的相近性格只能選其中一個。':'')+'性格影響角色自行安排的事、對話與相處。','c']]},
   {h:'其他分頁',ty:'click',tg:'#charedIn [data-cet="habit"]',p:'點選「生活習慣」。',prep:()=>tutCeBasic(),done:()=>ceTab==='habit',
    then:{p:'',prep:()=>{const e=tutQ('#chared');if(e)e.scrollTop=0;},it:[['#charedIn [data-cet="habit"]','生活習慣：早鳥或夜貓子、勤勞或懶散、食量等，影響作息。','c'],['#charedIn [data-cet="like"]','興趣技能：喜歡與不喜歡的活動，以及技能的起始等級；喜歡的事會更常去做。','c'],['#charedIn [data-cet="likeX"]','喜惡：對飲食、相處方式、天氣、環境等的喜惡，影響心情與送禮的結果。','c']]}},
   {h:'關閉檔案',ty:'click',tg:'#charedIn [data-ce="close"]',p:'角色之間的稱呼依小盒子的稱呼習慣與兩人關係自動決定，不在此設定。點選「完成」。',prep:()=>{},done:()=>!tutCeOn()},
