@@ -45055,8 +45055,11 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.6.25',APP_DATE='2026.12.24';
+const APP_VER='v0.250.6.27',APP_DATE='2026.12.24';
 const CHANGELOG=[
+  ['v0.250.6.27','2026.12.24','新手教學移除畫面比例拉桿的說明。'],
+  ['v0.259.5','2026.12.24','新手教學移除畫面比例拉桿的說明。'],
+  ['v0.250.6.26','2026.12.24','編輯關係的「稱呼」恢復上下位設定。'],
   ['v0.250.6.25','2026.12.24','住宅畫面縮小時最多到鋪滿畫面，不再露出屋外的院子與街道。'],
   ['v0.259.4','2026.12.24','住宅畫面縮小時最多到鋪滿畫面，不再露出屋外的院子與街道。'],
   ['v0.250.6.24','2026.12.24','關係圖的標籤自動避開頭像、名字與其他標籤。'],
@@ -52723,12 +52726,13 @@ function nxIdHTML(P,A,B){const X='<svg viewBox="0 0 24 24" aria-hidden="true"><p
   if(P.note)L.push('<div class="rdr"><b>'+esc(P.note)+'</b><span class="rds"></span><button type="button" class="rdi" data-rldn aria-label="移除">'+X+'</button></div>');
   return L.length?'<div class="rdl">'+L.join('')+'</div>':'';}
 
-/* 四個小視窗的內容：沒有標題，取消、確定在右下 */
-function nxRelPopHTML(){const P=rlPD,[A,B]=pairChars(pairKey),chip=(on,at,t)=>'<span class="chip'+(on?' sel':'')+'" '+at+'>'+t+'</span>',row=(l,b)=>'<div class="rdg"><div class="tl">'+l+'</div><div class="cmdg">'+b+'</div></div>';let h='';
+/* 四個小視窗的內容：沒有標題，取消、確定在右下。上下位在「稱呼」對任何一對都能設（淺淺 12-24 要求保留），「身份」的互換是同一個設定 */
+function nxRelPopHTML(){const P=rlPD,[A,B]=pairChars(pairKey),chip=(on,at,t)=>'<span class="chip'+(on?' sel':'')+'" '+at+'>'+t+'</span>',row=(l,b)=>'<div class="rdg"><div class="tl">'+l+'</div><div class="cmdg">'+b+'</div></div>',
+    ag=(()=>{const a=ageNow(A),b=ageNow(B);return a!=null&&b!=null&&a!==b?(a>b?A:B).name:'';})();let h='';
   if(P.kind==='st')h=raxHTML();
   else if(P.kind==='id'){h=nxIdHTML(P,A,B);const G={};IDENTS.concat(P.ids.filter(x=>!IDENTS.includes(x))).forEach(t=>{(G[tcat(t)]=G[tcat(t)]||[]).push(t);});G.etc=G.etc||[];
     ['kin','friend','love','far','etc'].forEach(k=>{if(G[k])h+=row(TCAT_N[k],G[k].map(t=>chip(P.ids.includes(t),'data-rli="'+esc(t)+'"',esc(t))).join('')+(k==='etc'?chip(!!P.note,'data-rlnote',P.note?esc(P.note):'＋ 自訂'):''));});}
-  else if(P.kind==='call')h='<div class="rdc">'+[[A,B],[B,A]].map(([x,y])=>'<label for="rdc_'+x.id+'">'+esc(x.name)+' → '+esc(y.name)+'</label><input type="text" id="rdc_'+x.id+'" data-rdc="'+x.id+'" maxlength="10" autocomplete="off" value="'+esc(P.call[x.id]||'')+'" placeholder="'+esc(callDef(x,y))+'">').join('')+'</div>';
+  else if(P.kind==='call')h='<div class="rdc">'+[[A,B],[B,A]].map(([x,y])=>'<label for="rdc_'+x.id+'">'+esc(x.name)+' → '+esc(y.name)+'</label><input type="text" id="rdc_'+x.id+'" data-rdc="'+x.id+'" maxlength="10" autocomplete="off" value="'+esc(P.call[x.id]||'')+'" placeholder="'+esc(callDef(x,y))+'">').join('')+'</div><div class="rdd">'+row('上下位',chip(!P.up,'data-rlu=""','依年齡'+(ag?'（'+esc(ag)+'）':''))+[A,B].map(c=>chip(P.up===c.id,'data-rlu="'+c.id+'"',esc(c.name))).join(''))+'</div>';
   else{h='<div class="cmdg">'+MANNERS.map(t=>chip(P.tags.includes(t),'data-rlt="'+t+'"',TAG_SHOW[t]||t)).join('')+'</div>';const [a,b]=pairKey.split('|').map(charById);
     const D=Object.keys(DIR_TAGS).filter(t=>P.tags.includes(t));if(D.length)h+='<div class="rdd">'+D.map(t=>{const d=P.tagDir[t]||'both';return row(TAG_SHOW[t]||t,[['ab',a.name+' → '+b.name],['ba',b.name+' → '+a.name],['both',dirBoth(t)]].map(([v,n])=>chip(d===v,'data-rld="'+t+':'+v+'"',esc(n))).join(''));}).join('')+'</div>';}
   return '<div class="rlbox rln">'+h+'<div class="skpbtn"><button class="btn" data-rlq="x">取消</button><button class="btn ai" data-rlq="ok">確定</button></div></div>';}
@@ -53882,7 +53886,7 @@ const TUT=[
   {h:'功能按鈕',prep:()=>tutMap(),it:()=>[['#gPause','暫停或繼續：不必開啟速度選項。'],['#gBld','佈置：家具、內景、房間與門戶。'],['#gInfo','資訊：角色、寵物、關係與記錄。'],['#gMore','更多：全屋事件、指南、問題回報與介面自訂。'],['#openSet','設定：存讀檔、規則與音樂。'],['#nxFs','全螢幕：觸控裝置點一下畫面即進入；此鈕可結束或再次進入。']].filter(x=>x[0]!=='#nxFs'||nxFsOk())},
   {need:()=>tutNeed(1),im:'row',h:'角色列',prep:()=>{tutMap();try{if(selId)unselectChar();selPet=null;kgRow='char';buildCard();if(NX_ON){NXG.pp=true;nxAvs();}}catch(e){}},it:()=>[[()=>tutQ(NX_ON?'#nxAv .ccall':'#ccard .ccall'),'角色列：點選右側的角色鈕展開，列出此小盒子的所有角色，外出者變暗。點選頭像，畫面移到該角色並選取。長按後拖曳可調整順序。','c'],['#gSw','切換：角色列與寵物列互換。','c']].filter(x=>x[0]!=='#gSw'||cfg&&cfg.pets.length)},
   {h:'縮放',ty:'click',tg:'#gzb2',p:'地圖可用兩指縮放、拖曳移動。點選放大鏡。',prep:()=>tutMap(),done:()=>tutVis(tutQ('#zpop')),
-   then:{p:'',sp:'#zpop',prep:()=>{const z=tutQ('#zpop');if(z&&z.style.display==='none')tutQ('#gzb2').click();},it:()=>[['#zrange','比例：拖曳調整，100% 至 600%。','c'],['#zfit','全圖：回到顯示整張地圖的大小。'+(NX_ON?'已是全圖時改為「鋪滿」，放大至鋪滿畫面。':''),'c'],['#znm','名牌：分別開關房間、角色、寵物的名牌。','c']].concat(tutVis(tutQ('#nxFs'))?[['#nxFs','全螢幕：隱藏瀏覽器的網址列；再次點選即結束。','c']]:[])}},
+   then:{p:'',sp:'#zpop',prep:()=>{const z=tutQ('#zpop');if(z&&z.style.display==='none')tutQ('#gzb2').click();},it:()=>[['#zfit','全圖：回到顯示整張地圖的大小。'+(NX_ON?'已是全圖時改為「鋪滿」，放大至鋪滿畫面。':''),'c'],['#znm','名牌：分別開關房間、角色、寵物的名牌。','c']].concat(tutVis(tutQ('#nxFs'))?[['#nxFs','全螢幕：隱藏瀏覽器的網址列；再次點選即結束。','c']]:[])}},
   {h:'世界地圖',on:()=>tutVis(tutQ('#gPl')),ty:'click',tg:'#gPl',p:'小盒子除了住宅，另有公園、咖啡廳等地塊，都在地圖上。點選地圖鈕。',prep:()=>tutMap(),done:()=>tutMenuOn('#gPl'),
    then:{p:'',sp:'#gmenu',prep:()=>tutMenu('#gPl'),it:[[()=>tutMi('門戶'),'門戶：成員與各自的住宅。','l'],[()=>tutMi('地圖'),'地圖：查看各地塊與角色位置，並切換觀看的地塊。','l'],[()=>tutMi('設定'),'設定：外出頻率、出門上班、地塊的名稱與內景。','l']]}},
   {h:'佈置',ty:'click',tg:'#gBld',p:'點選「佈置」。',prep:()=>tutMap(),done:()=>tutMenuOn('#gBld'),
