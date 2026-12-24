@@ -4662,8 +4662,10 @@ html.nx.kg .nxskr summary{cursor:pointer;margin:10px 0 6px;font-size:12px;color:
 .ltpl .ltbox .lta{mix-blend-mode:plus-lighter}
 .ltpl .ltbox .lts{mix-blend-mode:screen}
 .ltpl .ltl{position:absolute;inset:0;pointer-events:none}
-/* 紙紋：整個場景共用一層，固定在螢幕上；雨雪（4）之上、角色與名牌（21 起）之下 */
-#ltpp{position:absolute;inset:0;z-index:5;pointer-events:none;background-size:128px 128px}
+/* 紙紋：加亮、減暗兩層，蓋住整個場景，固定在螢幕上；雨雪（4）之上、角色與名牌（21 起）之下 */
+#ltpp,#ltpq{position:absolute;inset:0;z-index:5;pointer-events:none;background-size:128px 128px}
+#ltpp{mix-blend-mode:plus-lighter}
+#ltpq{mix-blend-mode:difference}
 /* ---------- 房屋周圍的院子與街道（程式在 07h、07h2；只在住宅畫面，#hwrap 有 yd 類別時） ---------- */
 #hyd{grid-area:1/1/4/4;position:relative;isolation:isolate;pointer-events:none;display:grid;will-change:transform}
 #hyd>.yim{position:absolute;inset:0;overflow:hidden}#hyd>.yim>img{position:absolute;max-width:none}
@@ -36856,6 +36858,25 @@ const LOVE_D=[
 ];
 
 /* 關係圖 */
+// 標籤排位：沿連線找不蓋住頭像、名字、其他標籤的位置；放不下時分行，再不行才稍微偏離連線
+function relPlace(labs,solid,W,H){
+  const GH=19,G=3,over=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0])+1.5)*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1])+1.5);
+  const shapes=w=>{const m=w.length,list=[[m]];if(m>1){for(let c=1;c<m;c++)list.push([c,m-c]);if(m>2)list.push(w.map(()=>1));}
+    return list.map(rows=>{const rel=[];let q=0;rows.forEach((len,r)=>{const ws=w.slice(q,q+len),tot=ws.reduce((a,v)=>a+v,0)+(len-1)*G;let x=-tot/2;const y=(r-(rows.length-1)/2)*(GH+2);ws.forEach(v=>{rel.push([x,y-GH/2,x+v,y+GH/2]);x+=v+G;});q+=len;});return {rel,n:rows.length};});};
+  const done=labs.map(()=>null);
+  const best=i=>{const o=labs[i],dx=o.ex-o.sx,dy=o.ey-o.sy,L=Math.hypot(dx,dy)||1,others=done.filter((v,j)=>v&&j!==i).flat();let bc=1e18,br=null;
+    for(const sh of shapes(o.w))for(const off of [0,-13,13,-24,24])for(let d=0;d<=12;d++)for(const sg of d?[-1,1]:[1]){
+      const t=.5+sg*d*.03,base=d*2+Math.abs(off)*3+(sh.n-1)*10;if(base>=bc)continue;
+      let px=o.sx+dx*t-dy/L*off,py=o.sy+dy*t+dx/L*off;
+      const xs=sh.rel.map(r=>r[0]),xe=sh.rel.map(r=>r[2]);px=Math.min(Math.max(px,2-Math.min(...xs)),W-2-Math.max(...xe));
+      const rs=sh.rel.map(r=>[r[0]+px,r[1]+py,r[2]+px,r[3]+py]);let c=base;
+      for(const r of rs){if(r[1]<0||r[3]>H)c+=1e5;for(const s of solid)c+=over(r,s)*100;for(const s of others)c+=over(r,s)*60;if(c>=bc)break;}
+      if(c<bc){bc=c;br=rs;}}
+    return br;};
+  const order=labs.map((o,i)=>i).sort((a,b)=>labs[b].w.reduce((s,v)=>s+v,0)-labs[a].w.reduce((s,v)=>s+v,0));
+  for(let pass=0;pass<4;pass++)order.forEach(i=>{done[i]=best(i);});
+  return done;
+}
 function relGraph(focus,mode,full){
   // 第七十三輪：換成現在的美術風格——墨線頭像＋淺灰偏移影子、細連線、方角小標籤（跟關係卡一樣）
   const cs=HH_C?HH_ALL:cfg.chars,n=cs.length,W=360,H=full||(n<=2?200:350),cx=W/2,cy=H/2+(n<=2?0:full?7:12),R=n<=2?110:126,RY=full?Math.max(110,H/2-52):R,NR=23,INK='#2B2B2B';
@@ -36863,7 +36884,7 @@ function relGraph(focus,mode,full){
   cs.forEach((c,i)=>{const an=n<=2?Math.PI*(i?0:1):-Math.PI/2+Math.PI*2*i/n;pos[c.id]=[cx+Math.cos(an)*R,cy+Math.sin(an)*RY];});
   const tw=t=>[...t].reduce((a,ch)=>a+(/[\x00-\xff]/.test(ch)?6.4:11),0)+11;
   const tag=(x,y,t,col,bd,dash)=>{const w=tw(t);return '<rect x="'+(x).toFixed(1)+'" y="'+(y-9.5).toFixed(1)+'" width="'+w.toFixed(1)+'" height="19" rx="3" fill="#FFFFFF" stroke="'+bd+'" stroke-width="1.2"'+(dash?' stroke-dasharray="3 2"':'')+'/><text x="'+(x+w/2).toFixed(1)+'" y="'+(y+3.9).toFixed(1)+'" font-size="11" text-anchor="middle" fill="'+col+'">'+esc(t)+'</text>';};
-  let lines='',pills='',k=0;
+  let lines='',pills='';const labs=[];
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
     const a=cs[i],b=cs[j]; if(focus&&focus!==a.id&&focus!==b.id||hhStr(a.id,b.id)) continue;
     const r=rel(a.id,b.id),kind=stKind(r.st),cat=tcat(r.st),col=tcol(r.st),lc=cat==='far'?'#C4C4C4':col;
@@ -36877,15 +36898,16 @@ function relGraph(focus,mode,full){
     if(mode!=='id')parts.push([r.st,col,col]);
     if(mode!=='rel')idl.forEach(t=>{const c2=tcol(t);parts.push([t,c2,c2]);});
     if(!parts.length) continue;
-    const t=.5+(n>3?((k++%3)-1)*.09:0), px=sx+(ex-sx)*t, py=sy+(ey-sy)*t,tot=parts.reduce((s2,p)=>s2+tw(p[0]),0)+(parts.length-1)*3;
-    let x0=px-tot/2,g='';parts.forEach(p=>{g+=tag(x0,py,p[0],p[1],p[2]);x0+=tw(p[0])+3;});
-    pills+='<g class="pill" data-pair="'+relKey(a.id,b.id)+'" style="cursor:pointer">'+g+'</g>';
+    labs.push({key:relKey(a.id,b.id),parts,w:parts.map(p=>tw(p[0])),sx,sy,ex,ey});
   }
+  const nameY=y=>y<cy-20?y-NR-8:y+NR+16;
+  const solid=[];cs.forEach(c=>{const [x,y]=pos[c.id],w=[...c.name].reduce((s2,ch)=>s2+(/[\x00-\xff]/.test(ch)?7:12),0),ny=nameY(y);solid.push([x-NR-2,y-NR-2,x+NR+4,y+NR+4],[x-w/2,ny-11,x+w/2,ny+3]);});
+  relPlace(labs,solid,W,H+14).forEach((rs,i)=>{const o=labs[i];pills+='<g class="pill" data-pair="'+o.key+'" style="cursor:pointer">'+o.parts.map((p,m)=>tag(rs[m][0],(rs[m][1]+rs[m][3])/2,p[0],p[1],p[2])).join('')+'</g>';});
   let nodes='';
   cs.forEach(c=>{const [x,y]=pos[c.id],dim=focus&&focus!==c.id&&!rel(focus,c.id),on=focus===c.id;
     nodes+='<g class="node" data-node="'+c.id+'" style="cursor:pointer"'+(dim?' opacity=".35"':'')+'><circle cx="'+(x+2)+'" cy="'+(y+2)+'" r="'+NR+'" fill="#D1D1D1"/>'+avSvg(c,x,y,NR,INK,on?2.6:1.2)+
       (on?'<circle cx="'+x+'" cy="'+y+'" r="'+(NR+4.5)+'" fill="none" stroke="'+INK+'" stroke-width="1" stroke-dasharray="2.5 2.5"/>':'')+
-      '<text x="'+x+'" y="'+(y<cy-20?y-NR-8:y+NR+16)+'" font-size="12" text-anchor="middle" fill="'+INK+'">'+esc(c.name)+'</text></g>';});
+      '<text x="'+x+'" y="'+nameY(y)+'" font-size="12" text-anchor="middle" fill="'+INK+'">'+esc(c.name)+'</text></g>';});
   const mk=Object.entries(TCAT).map(([k2,c])=>'<marker id="ar-'+k2+'" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M2 1.5L8 5L2 8.5" fill="none" stroke="'+(k2==='far'?'#AFAFAF':c)+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>').join('');
   return '<svg viewBox="0 0 '+W+' '+(H+14)+'" width="100%" xmlns="http://www.w3.org/2000/svg"><defs>'+mk+'</defs>'+lines+nodes+pills+'</svg>';
 }
@@ -40691,7 +40713,7 @@ Object.assign(SIMN,{lt:{n:'光影',s:'日照、葉影、投影、夜間燈光',h
   ['隨時刻移動',[['lt.mv','啟用','b',1],['lt.rs','日出','n',5.5,3,10,'時'],['lt.st','日落','n',18.75,14,22,'時'],['lt.sl','影子長度','n',100,0,300,'%'],['lt.k1','清晨日照','c','#FFE0C4'],['lt.k2','上午日照','c','#FFF0D6'],['lt.k3','下午日照','c','#FFF1D2'],['lt.k4','傍晚日照','c','#FFDDB0'],['lt.k5','日落日照','c','#FFC9A2'],['lt.a1','清晨色調','c','#F1ECF3'],['lt.a4','傍晚色調','c','#FBF0EC'],['lt.a5','日落色調','c','#F0DFE6'],['lt.mn','月光濃度','n',55,0,200,'%'],['lt.stp','更新間隔','n',5,1,60,'分']]]]}});
 /* 時刻表（樣張 太陽.js 的 KEY）：[分鐘, 整體乘色, 日照乘色, 日照濃度, 影子濃度, 夜色]；鍵名的顏色取自設定。日出 330、日落 1125 為基準，設定改動時整段跟著伸縮 */
 const LT_GAP=2500,LT_KEY=[[0,'#FFFFFF','#C9D6F5',.30,.30,1],[285,'#FFFFFF','#C9D6F5',.24,.24,1],[330,'#E4E2F2','#FFD9CC',0,0,.55],[375,'lt.a1','lt.k1',.62,.40,.12],[450,'#FAF8FA','lt.k2',.90,.58,0],[570,'#FFFFFF','lt.suc',1,.66,0],[840,'#FFFFFF','lt.suc',1,.66,0],[960,'#FFFCF8','lt.k3',.96,.62,0],[1050,'lt.a4','lt.k4',.84,.52,.04],[1100,'lt.a5','lt.k5',.55,.34,.22],[1125,'#E6D8E6','#FFC4A8',0,0,.42],[1200,'#FFFFFF','#C9D6F5',.16,.20,.95],[1440,'#FFFFFF','#C9D6F5',.30,.30,1]];
-const LT={key:'',lk:'',leaf:null,tile:'',tk:'',gen:0,n:0,at:-1e9,fc:null,wk:undefined,use:new Map()};
+const LT={key:'',lk:'',leaf:null,tile:null,gn:null,tk:'',gen:0,n:0,at:-1e9,fc:null,wk:undefined,use:new Map()};
 const ltOn=()=>NX_ON&&D3V&&!!simV('lt.on'),ltNight=()=>{const h=hourF();return h>=19||h<5;};
 const ltRGB=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 /* 目前時刻的光：dir 影子方向（[1,1]＝原本位移）、lit 日照乘色、lk 日照濃度、sk 影子濃度倍率、nt 夜色、am 整體乘色 */
@@ -40707,11 +40729,24 @@ function ltNoise(n,cell,seed,oc){const o=new Float32Array(n*n);let a=1,s=seed;fo
   let v=0;for(const x of o)v+=x*x;v=Math.sqrt(v/o.length)||1;for(let i=0;i<o.length;i++)o[i]/=v;return o;}
 /* 葉影：斑點花紋，一塊＝85 單位（樣張 34 像素一格＝5.3 單位） */
 function ltLeaf(){if(LT.leaf)return LT.leaf;const n=256,N=ltNoise(n,16,101,3),c=ltCv(n,n),x=c.getContext('2d'),d=x.createImageData(n,n);for(let i=0;i<n*n;i++)d.data[i*4+3]=clamp((N[i]-.5)*2.2+.5,0,1)*255;x.putImageData(d,0,0);return LT.leaf=c;}
-/* 紙紋與顆粒：亮的地方疊白、暗的地方疊黑，濃度即為增減的幅度 */
-function ltPaper(){const p=simV('lt.pp')/100,g=simV('lt.gr')/100,k=p+'|'+g;if(LT.tk===k)return LT.tile;LT.tk=k;if(!p&&!g)return LT.tile='';const n=256,A=ltNoise(n,1.7,21,1),B=ltNoise(n,2,7,1),c=ltCv(n,n),x=c.getContext('2d'),d=x.createImageData(n,n);
-  for(let i=0;i<n*n;i++){const e=A[(i+n+1)%(n*n)]-A[i],v=clamp(e/2.6,-1,1)*p+clamp(B[i]/5,-.5,.5)*g,j=i*4;d.data[j]=d.data[j+1]=d.data[j+2]=v>0?255:0;d.data[j+3]=Math.round(Math.abs(v)*255);}x.putImageData(d,0,0);return LT.tile=c.toDataURL();}
-/* 紙紋層：一張圖磚蓋住整個場景（房屋、屋頂、院子、街道、公共地塊），固定在螢幕上；在角色、氣泡、介面之下。與房屋圖分開，不隨拖動、縮放重算 */
-function ltPaperOn(){let e=$('#ltpp');const t=ltOn()?ltPaper():'';if(!t){if(e)e.remove();return;}if(!e){e=document.createElement('div');e.id='ltpp';e.setAttribute('aria-hidden','true');$('#hwrap').after(e);}if(e._t!==t){e._t=t;e.style.backgroundImage='url('+t+')';}}
+/* 紙紋與顆粒：照定案樣張「辛　細線淡彩＋日照」（Arts 設計稿/1223/最終畫風比較/畫風.py 的 noise、PAPER、grain、s8）的公式，畫成四邊相接的圖磚。
+   cells 為每層一格的大小，第 i 層的幅度 .55 的 i 次方；輸出標準差 .2、範圍 ±.5。放大用三次內插（a＝-.75，格數多 3 格，同 cv2.resize 的用法） */
+function ltCubic(n,cells,seed){const o=new Float32Array(n*n);let s=seed,a=1;const w=[0,0,0,0];
+  for(const c of cells){const m=Math.round(n/c)+3,g=new Float32Array(m*m),t=new Float32Array(m*n);for(let i=0;i<m*m;i++){s=(s*16807)%2147483647;g[i]=s/2147483647;}
+    for(let p=0;p<2;p++)for(let x=0;x<n;x++){const u=(x+.5)*m/n-.5,b=Math.floor(u),f=u-b,k=1-f;w[0]=((-.75*(f+1)+3.75)*(f+1)-6)*(f+1)+3;w[1]=(1.25*f-2.25)*f*f+1;w[2]=(1.25*k-2.25)*k*k+1;w[3]=1-w[0]-w[1]-w[2];
+      for(let q=0;q<4;q++){const r=(b-1+q+m)%m,v=w[q];if(p)for(let y=0;y<n;y++)o[x*n+y]+=a*v*t[r*n+y];else for(let y=0;y<m;y++)t[y*n+x]+=v*g[y*m+r];}}a*=.55;}
+  let e=0,d=0;for(const v of o)e+=v;e/=n*n;for(const v of o)d+=(v-e)**2;d=Math.sqrt(d/(n*n))*5;for(let i=0;i<n*n;i++)o[i]=clamp((o[i]-e)/d,-.5,.5);return o;}
+/* 紙的凹凸：雜訊柔化（1.1）後取斜向的起伏（Sobel 1,1），以三倍標準差為上限，範圍 ±1 */
+function ltEmboss(n){const N=ltCubic(n,[2.6,1.3,1],21),k=[];let z=0;for(let i=-4;i<=4;i++)z+=k[i+4]=Math.exp(-i*i/2.42);let a=N;
+  for(let p=0;p<2;p++){const b=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let v=0;for(let i=-4;i<=4;i++)v+=k[i+4]*(p?a[(y+i+n)%n*n+x]:a[y*n+(x+i+n)%n]);b[y*n+x]=v/z;}a=b;}
+  const o=new Float32Array(n*n);let d=0;for(let y=0;y<n;y++){const u=(y+n-1)%n*n,v=(y+1)%n*n;for(let x=0;x<n;x++){const l=(x+n-1)%n,r=(x+1)%n,q=a[u+l]-a[u+r]-a[v+l]+a[v+r];o[y*n+x]=q;d+=q*q;}}d=Math.sqrt(d/(n*n))*3;for(let i=0;i<n*n;i++)o[i]=clamp(o[i]/d,-1,1);return o;}
+/* 樣張是直接加減亮度（不論底色深淺），所以分兩張：加亮、減暗。回傳 [加亮, 減暗] */
+function ltPaper(){const p=simV('lt.pp')/100,g=simV('lt.gr')/100,k=p+'|'+g;if(LT.tk===k)return LT.tile;LT.tk=k;if(!p&&!g)return LT.tile=null;const n=384,G=LT.gn||(LT.gn=[ltEmboss(n),ltCubic(n,[1.4,1],7)]);
+  return LT.tile=[1,-1].map(q=>{const c=ltCv(n,n),x=cvCpu(c),d=x.createImageData(n,n);for(let i=0;i<n*n;i++){const j=i*4;d.data[j]=d.data[j+1]=d.data[j+2]=Math.round(Math.max(0,q*(G[0][i]*p+G[1][i]*g))*255);d.data[j+3]=255;}x.putImageData(d,0,0);return c.toDataURL();});}
+/* 紙紋層：蓋住整個場景（房屋、屋頂、院子、街道、公共地塊），固定在螢幕上；在角色、氣泡、介面之下。與房屋圖分開，不隨拖動、縮放重算。
+   樣張的夜晚是連同紙紋一起乘上夜色，所以夜間依夜色的亮度減弱（n＝夜色 0～1） */
+function ltPaperOn(n){const t=ltOn()?ltPaper():null;['ltpp','ltpq'].forEach((id,i)=>{let e=$('#'+id);if(!t){if(e)e.remove();return;}if(!e){e=document.createElement('div');e.id=id;e.setAttribute('aria-hidden','true');$('#hwrap').after(e);}
+  if(e._t!==t[i]){e._t=t[i];e.style.backgroundImage='url('+t[i]+')';}if(n!=null){const c=ltRGB(simV('lt.n1')).concat(ltRGB(simV('lt.n2')));e.style.opacity=(1-n*(1-c.reduce((a,b)=>a+b)/1530)).toFixed(3);}});}
 /* 房屋重畫後呼叫：改投影顏色、建立圖層。src＝未處理的 SVG 字串，用來取得傢俱與牆的範圍 */
 function ltMount(pl,src,V,TM){LT.key=LT.lk='';LT.el=null;for(const m of [...LT.use.keys()])if(!m.isConnected)ltFree(m);const g=++LT.gen,sv=pl.querySelector('svg');ltPaperOn();if(!ltOn()||!sv)return;const sc=simV('lt.shc'),so=simV('lt.sh')/100,mv=!!simV('lt.mv'),q0=plan3q(ioExt(ioG()));
   pl.querySelectorAll('.gshd').forEach(e=>{e.querySelectorAll('[fill="#474F70"]').forEach(x=>x.setAttribute('fill',sc));e.querySelectorAll('g[opacity][clip-path]').forEach(x=>{if(x.querySelector('[fill="'+sc+'"]')){x.setAttribute('opacity',so);x.style.mixBlendMode='multiply';}
@@ -40803,7 +40838,7 @@ function ltStep(X,S){X.S=S;const n=X.n=++LT.n,p=k=>simV(k)/100,J={dir:S.dir,lit:
 function ltShow(X,n,L){const S=X.S;Promise.all(L.map(([i,k,o,b])=>ltPic(b,k,o).then(m=>[i,m]))).then(I=>{if(X.n!==n||!X.box.isConnected){I.forEach(q=>ltFree(q[1]));return;}
     const B=X.box.children;for(const i of [1,3])ltSwap(B[i],I.filter(q=>q[0]===i).map(q=>q[1]));const am=X.sun?S.am:[255,255,255],t=am.some(v=>v<254);B[0].style.backgroundColor=t?'rgb('+am.map(Math.round).join()+')':'';B[0].classList.toggle('on',t);B[3].classList.add('on');X.nt=S.nt;ltDim(X);});}
 /* 夜色濃度：直接調圖層的不透明度，不必重畫 */
-function ltDim(X){const B=X.box.children[2],n=X.nt||0;B.classList.toggle('on',n>.004);[...B.children].forEach(m=>{m.style.opacity=(m.classList.contains('lts')?simV('lt.lo')/100:1)*n;});}
+function ltDim(X){const B=X.box.children[2],n=X.nt||0;ltPaperOn(n);B.classList.toggle('on',n>.004);[...B.children].forEach(m=>{m.style.opacity=(m.classList.contains('lts')?simV('lt.lo')/100:1)*n;});}
 /* 夜間：深藍相乘，亮燈處改乘燈光色，外圈加一點暖色。燈的位置＝實際的燈具，亮不亮照遊戲規則（lampSync） */
 function ltNt(X,on){const w=Math.round(X.V.w),h=Math.round(X.V.h*D3.K+D3.T+X.TM),m=ltCv(w,h),x=m.getContext('2d'),K=D3.K,R=ltRooms(X),n=X.F.length,stp=flW(X.L)+FGAP,g0=v=>'rgb('+[v,v,v].map(t=>Math.round(clamp(t,0,1)*255)).join()+')';
   const lamp=(x,px,py,r,clip)=>{x.save();if(clip){x.beginPath();x.rect(...clip);x.clip();}x.translate(px,py);x.scale(1,.82);const g=x.createRadialGradient(0,0,0,0,0,r*1.7);for(let i=0;i<=12;i++){const t=i/12*1.7;g.addColorStop(i/12,g0(i===12?0:Math.exp(-t*t*1.7)));}x.fillStyle=g;x.fillRect(-r*1.7,-r*1.7,r*3.4,r*3.4);x.restore();};
@@ -45020,8 +45055,10 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.6.22',APP_DATE='2026.12.24';
+const APP_VER='v0.250.6.24',APP_DATE='2026.12.24';
 const CHANGELOG=[
+  ['v0.250.6.24','2026.12.24','關係圖的標籤自動避開頭像、名字與其他標籤。'],
+  ['v0.250.6.23','2026.12.24','紙紋改用定案畫風的紋路。'],
   ['v0.250.6.22','2026.12.24','物品與書架更換新版介面。物品：改為下方面板，上方保留畫面；寬版包包襯於清單後方，各風格款式擺法不同；贈送改為「前往贈送」，途中顯示對象與物品並可取消。書架：更換標題列、篩選與展開框，夜間另有深色款。開啟角色卡與物品時，角色置中於面板上方。'],
   ['v0.250.6.21','2026.12.24','紙紋的範圍擴及院子、街道、屋頂與公共地塊，濃度不變。'],
   ['v0.250.6.20','2026.12.24','介面改版：操作圓環、角色卡、角色與寵物清單、編輯角色與寵物、詳細資料、選擇職業、寵物資訊、關係頁、記錄與回憶錄換成新外觀。角色與寵物合為同一視窗，由上方切換；喜惡改為破心與愛心點選；關係階段改為拖動圓點選擇；回憶錄以卡片呈現，底圖隨時刻與季節變化；取消與完成固定於標題列。修正夜間關係圖的標籤文字看不清。修正房屋圖偶爾破圖，家具出現橫條與色塊。於樓上時，看得到的樓下恢復影子、日照與夜間燈光。雨、雪天縮小畫面後，不再停在空白處。'],
