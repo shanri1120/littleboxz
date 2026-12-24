@@ -41719,7 +41719,7 @@ const GZOOM={wrap:()=>$('#hwrap'),get:()=>GZ,set:z=>{GZ=z;applyGZ();render();},b
   // 第N輪（效能）：兩指縮放中只用 CSS 放大鏡預覽（不重排版、不重畫整張 SVG），手放開才真的縮放一次
   // 手指一碰到就先把地圖升成獨立圖層（實測預覽每格 90→34ms）；全部手指離開再還原
   pvWarm(on){if(this._pv)return;houseEl.style.willChange=on?'transform':'';const y=$('#hyd');if(y)y.style.willChange=houseEl.style.willChange;},
-  pvMove(z,cx,cy){const w=$('#hwrap');if(!w)return;z=clamp(z,1,ZMAX);let P=this._pv;if(!P){const r=houseEl.getBoundingClientRect();P=this._pv={z0:GZ,cx0:cx,cy0:cy,ox:cx-r.left,oy:cy-r.top};houseEl.style.transformOrigin=P.ox+'px '+P.oy+'px';}
+  pvMove(z,cx,cy){const w=$('#hwrap');if(!w)return;z=clamp(z,nxZmin(),ZMAX);let P=this._pv;if(!P){const r=houseEl.getBoundingClientRect();P=this._pv={z0:GZ,cx0:cx,cy0:cy,ox:cx-r.left,oy:cy-r.top};houseEl.style.transformOrigin=P.ox+'px '+P.oy+'px';}
     P.z=z;P.cx=cx;P.cy=cy;houseEl.style.transform='translate('+(cx-P.cx0)+'px,'+(cy-P.cy0)+'px) scale('+(z/P.z0)+')';ydPv(P,houseEl.style.transform);},
   pvEnd(){const P=this._pv;this._pv=null;if(!P)return;houseEl.style.transform='';houseEl.style.transformOrigin='';ydPv(null);zoomTo(this,P.z,P.cx0,P.cy0);const w=$('#hwrap');if(w){w.scrollLeft-=P.cx-P.cx0;w.scrollTop-=P.cy-P.cy0;}}};
 function houseSz(){const h=$('#house');return h?[h.clientWidth,h.clientHeight]:[0,0];}
@@ -45055,8 +45055,11 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.6.24',APP_DATE='2026.12.24';
+const APP_VER='v0.250.6.26',APP_DATE='2026.12.24';
 const CHANGELOG=[
+  ['v0.250.6.26','2026.12.24','編輯關係的「稱呼」恢復上下位設定。'],
+  ['v0.250.6.25','2026.12.24','住宅畫面縮小時最多到鋪滿畫面，不再露出屋外的院子與街道。'],
+  ['v0.259.4','2026.12.24','住宅畫面縮小時最多到鋪滿畫面，不再露出屋外的院子與街道。'],
   ['v0.250.6.24','2026.12.24','關係圖的標籤自動避開頭像、名字與其他標籤。'],
   ['v0.250.6.23','2026.12.24','紙紋改用定案畫風的紋路。'],
   ['v0.250.6.22','2026.12.24','物品與書架更換新版介面。物品：改為下方面板，上方保留畫面；寬版包包襯於清單後方，各風格款式擺法不同；贈送改為「前往贈送」，途中顯示對象與物品並可取消。書架：更換標題列、篩選與展開框，夜間另有深色款。開啟角色卡與物品時，角色置中於面板上方。'],
@@ -45934,7 +45937,7 @@ const RT_NAME={pub:'公共地',hall:'通用空間',living:'客廳',kitchen:'廚�
 /* ---------- 地圖縮放（雙指、放大鏡拉桿；佈置頁與小盒子共用） ---------- */
 // 第470輪：最大倍率 4→6（她 12-20：拉到最大還是有點小）
 const ZMAX=6;
-function zoomTo(Z,z,cx,cy){const w=Z.wrap();z=clamp(Math.round(z*100)/100,1,ZMAX);if(!w){Z.set(z);return;}
+function zoomTo(Z,z,cx,cy){const w=Z.wrap();z=clamp(Math.round(z*100)/100,Z===GZOOM?nxZmin():1,ZMAX);if(!w){Z.set(z);return;}
   if(NX_ON&&Z===GZOOM)nxZoom(z,cx,cy);else{
   const r=w.getBoundingClientRect();if(cx==null){cx=r.left+r.width/2;cy=r.top+Math.min(r.height,window.innerHeight-r.top)/2;}
   const ax=cx-r.left,ay=cy-r.top,rx=(w.scrollLeft+ax)/w.scrollWidth,ry=(w.scrollTop+ay)/w.scrollHeight;
@@ -45974,7 +45977,7 @@ $('#znm').addEventListener('click',e=>{const b=e.target.closest('[data-nmt]');if
   else if(cfg){if(k==='c')cfg.nmC=cfg.nmC===false?true:false;else cfg.nmP=!cfg.nmP;const he=document.getElementById('house');if(he){he.classList.toggle('nocnm',cfg.nmC===false);he.classList.toggle('pnm',!!cfg.nmP);}}
   save();$('#znm').innerHTML=nmRow($('#zpop')._Z);});
 function openZoomPop(btn,Z){const zp=$('#zpop');if(zp.style.display!=='none'&&zp._Z===Z){zp.style.display='none';return;}
-  zp._Z=Z;$('#znm').innerHTML=nmRow(Z);zp.style.display='flex';$('#zrange').value=Math.round(Z.get()*100);$('#zval').textContent=Math.round(Z.get()*100)+'%';zfitLb(Z);
+  zp._Z=Z;$('#znm').innerHTML=nmRow(Z);zp.style.display='flex';$('#zrange').min=Z===GZOOM?Math.round(nxZmin()*100):100;$('#zrange').value=Math.round(Z.get()*100);$('#zval').textContent=Math.round(Z.get()*100)+'%';zfitLb(Z);
   const r=btn.getBoundingClientRect(),pw=zp.offsetWidth,ph=zp.offsetHeight;let x=Math.min(Math.max(8,r.left),window.innerWidth-pw-8),y=r.bottom+6;if(y+ph>window.innerHeight-8)y=r.top-ph-6;if(NX_ON&&Z===GZOOM){x=r.right+7;y=r.top;}zp.style.left=x+'px';zp.style.top=y+'px';}
 $('#zrange').addEventListener('input',e=>{const zp=$('#zpop');if(zp._Z)zoomTo(zp._Z,Number(e.target.value)/100);});
 $('#zfit').onclick=()=>{const zp=$('#zpop'),Z=zp._Z;if(Z&&zfitCov(Z)){NXG.auto=true;Z.set(NXG.cov);kgTools();}else if(Z)zoomTo(Z,1);zp.style.display='none';};
@@ -52508,13 +52511,15 @@ function nxInit(){
 /* ---- 房屋：100%＝整張圖放得進介面之間；進入時放大到鋪滿畫面，可拖曳 ---- */
 function nxFit(){const w=$('#hwrap');if(!w||view!=='game')return;ydWx0();const vw=w.clientWidth||innerWidth,vh=w.clientHeight||innerHeight,ar=Number(houseEl.dataset.ar)||1.15,B=Math.round(vh*NXM.log[1])+NXM.nav,free=vh-NXM.top-B;
   const wd=Math.max(160,Math.min(vw-16,free/ar));NXG.cov=Math.max(1,Math.min(ZMAX,Math.max(vw/wd,vh/(wd*ar))));
-  if(NXG.auto)GZ=NXG.cov;
-  const W=Math.round(wd*GZ),H=Math.round(W*ar),mx=Math.max(NXM.side,Math.floor((vw-W)/2)),ex=Math.max(0,Math.floor((free-H)/2)),st=houseEl.style;
+  const lk=nxZmin()>1;if(NXG.auto||GZ<nxZmin())GZ=NXG.cov;
+  const W=Math.round(wd*GZ),H=Math.round(W*ar),mx=Math.max(lk?0:NXM.side,Math.floor((vw-W)/2)),ex=Math.max(0,Math.floor((free-H)/2)),st=houseEl.style;
   if(W+2*NXM.side<=vw||W<=vw-2){w.style.setProperty('--nxl',Math.floor((vw-W)/2)+'px');}else w.style.setProperty('--nxl',mx+'px');
   w.style.setProperty('--nxt',NXM.top+ex+'px');w.style.setProperty('--nxb',B+ex+'px');
   st.width=W+'px';st.paddingTop=H+'px';st.setProperty('--tz',tzv().toFixed(3));w.style.width='';w.style.maxHeight='';
   if(NXG.auto){w.scrollLeft=(w.scrollWidth-vw)/2;w.scrollTop=NXM.top+ex;}
   ydGeo(W,wd,vw,vh,W+2*NXM.side<=vw||W<=vw-2?Math.floor((vw-W)/2):mx,NXM.top+ex);nxMini();}
+/* 住宅的縮放下限＝鋪滿畫面，不露出屋外的院子、街道（淺淺 12-24）；其他地塊與舊版面維持 100% */
+function nxZmin(){return NX_ON&&view==='game'&&PL_VIEW===PL_HOME?NXG.cov:1;}
 /* 記錄與功能列以外、看得到的範圍的中線 */
 function nxMidY(){const g=$('#gdock'),x=kgCC==='exp'?$('#ccexp'):kgCC==='it'?$('#igov .igp'):null;if(x&&x.offsetHeight)return (12+x.getBoundingClientRect().top)/2;/* 角色卡展開時：面板上方的正中 */return (NXM.top+(g?g.getBoundingClientRect().top:innerHeight))/2;}
 /* 移到角色後，房屋上緣盡量貼齊畫面上緣，不在時間卡後方留空白（角色會被時間卡蓋住時除外） */
@@ -52719,12 +52724,13 @@ function nxIdHTML(P,A,B){const X='<svg viewBox="0 0 24 24" aria-hidden="true"><p
   if(P.note)L.push('<div class="rdr"><b>'+esc(P.note)+'</b><span class="rds"></span><button type="button" class="rdi" data-rldn aria-label="移除">'+X+'</button></div>');
   return L.length?'<div class="rdl">'+L.join('')+'</div>':'';}
 
-/* 四個小視窗的內容：沒有標題，取消、確定在右下 */
-function nxRelPopHTML(){const P=rlPD,[A,B]=pairChars(pairKey),chip=(on,at,t)=>'<span class="chip'+(on?' sel':'')+'" '+at+'>'+t+'</span>',row=(l,b)=>'<div class="rdg"><div class="tl">'+l+'</div><div class="cmdg">'+b+'</div></div>';let h='';
+/* 四個小視窗的內容：沒有標題，取消、確定在右下。上下位在「稱呼」對任何一對都能設（淺淺 12-24 要求保留），「身份」的互換是同一個設定 */
+function nxRelPopHTML(){const P=rlPD,[A,B]=pairChars(pairKey),chip=(on,at,t)=>'<span class="chip'+(on?' sel':'')+'" '+at+'>'+t+'</span>',row=(l,b)=>'<div class="rdg"><div class="tl">'+l+'</div><div class="cmdg">'+b+'</div></div>',
+    ag=(()=>{const a=ageNow(A),b=ageNow(B);return a!=null&&b!=null&&a!==b?(a>b?A:B).name:'';})();let h='';
   if(P.kind==='st')h=raxHTML();
   else if(P.kind==='id'){h=nxIdHTML(P,A,B);const G={};IDENTS.concat(P.ids.filter(x=>!IDENTS.includes(x))).forEach(t=>{(G[tcat(t)]=G[tcat(t)]||[]).push(t);});G.etc=G.etc||[];
     ['kin','friend','love','far','etc'].forEach(k=>{if(G[k])h+=row(TCAT_N[k],G[k].map(t=>chip(P.ids.includes(t),'data-rli="'+esc(t)+'"',esc(t))).join('')+(k==='etc'?chip(!!P.note,'data-rlnote',P.note?esc(P.note):'＋ 自訂'):''));});}
-  else if(P.kind==='call')h='<div class="rdc">'+[[A,B],[B,A]].map(([x,y])=>'<label for="rdc_'+x.id+'">'+esc(x.name)+' → '+esc(y.name)+'</label><input type="text" id="rdc_'+x.id+'" data-rdc="'+x.id+'" maxlength="10" autocomplete="off" value="'+esc(P.call[x.id]||'')+'" placeholder="'+esc(callDef(x,y))+'">').join('')+'</div>';
+  else if(P.kind==='call')h='<div class="rdc">'+[[A,B],[B,A]].map(([x,y])=>'<label for="rdc_'+x.id+'">'+esc(x.name)+' → '+esc(y.name)+'</label><input type="text" id="rdc_'+x.id+'" data-rdc="'+x.id+'" maxlength="10" autocomplete="off" value="'+esc(P.call[x.id]||'')+'" placeholder="'+esc(callDef(x,y))+'">').join('')+'</div><div class="rdd">'+row('上下位',chip(!P.up,'data-rlu=""','依年齡'+(ag?'（'+esc(ag)+'）':''))+[A,B].map(c=>chip(P.up===c.id,'data-rlu="'+c.id+'"',esc(c.name))).join(''))+'</div>';
   else{h='<div class="cmdg">'+MANNERS.map(t=>chip(P.tags.includes(t),'data-rlt="'+t+'"',TAG_SHOW[t]||t)).join('')+'</div>';const [a,b]=pairKey.split('|').map(charById);
     const D=Object.keys(DIR_TAGS).filter(t=>P.tags.includes(t));if(D.length)h+='<div class="rdd">'+D.map(t=>{const d=P.tagDir[t]||'both';return row(TAG_SHOW[t]||t,[['ab',a.name+' → '+b.name],['ba',b.name+' → '+a.name],['both',dirBoth(t)]].map(([v,n])=>chip(d===v,'data-rld="'+t+':'+v+'"',esc(n))).join(''));}).join('')+'</div>';}
   return '<div class="rlbox rln">'+h+'<div class="skpbtn"><button class="btn" data-rlq="x">取消</button><button class="btn ai" data-rlq="ok">確定</button></div></div>';}
