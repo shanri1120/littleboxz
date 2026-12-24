@@ -450,6 +450,8 @@ summary{font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
 
 /* 第二百九十九輪：還走在半路（沒到點位）不顯示活動氣泡；散步、跑、追這種本來就在動的照樣顯示 */
 #house .tok.walk:not(.mvok):not(.pet) .acb{opacity:0}
+/* 第739輪：邊走邊做的事與寵物，走到之前也不顯示 */
+#house .tok.noar .acb{opacity:0;transition:none}
 
 /* 效能：拖曳、縮放地圖時暫停地圖裡的小動畫（煙、燈閃、雲…），手放開再播 */
 .gest .plan *,.gest #wxfx *{animation-play-state:paused!important}
@@ -6964,7 +6966,7 @@ function fbOverlaps(L,FL){const ok=G=>!AREA_KINDS.has(G.k)&&!DECO_KINDS.has(G.k)
   for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if((a.floor||1)!==(b.floor||1))continue;if(BASE_KINDS.has(a.k)!==BASE_KINDS.has(b.k))continue;
     if(typeof roofOn==='function'&&L&&(roofOn(L,a)||roofOn(L,b)))continue;const A2=solidR(a),B2=solidR(b);if(A2.x<B2.x+B2.w-.5&&B2.x<A2.x+A2.w-.5&&A2.y<B2.y+B2.h-.5&&B2.y<A2.y+A2.h-.5){ids.add(a.id);ids.add(b.id);}}return ids;}
 /* 第二百八十輪：抬高的點位（上下舖的上舖）：頭像在 2.5D 往上抬 z（08 的 tokLT） */
-const UPZ=new Map();function upzKey(x,y){return Math.round(x*2)+'|'+Math.round(y*2);}function upZ(x,y){return UPZ.get(upzKey(x,y))||0;}
+const UPZ=new Map();function upzKey(x,y){return Math.round(x*2)+'|'+Math.round(y*2);}function upZ(x,y){let P=null;try{P=plan();}catch(e){}if(!P)return UPZ.get(upzKey(x,y))||0;if(!P._upz){P._upz=new Map();P.spots.forEach(p=>{if(p.z)P._upz.set(upzKey(p.x,p.y),p.z);});}return P._upz.get(upzKey(x,y))||0;}/* 第739輪：只看目前這個內景的點位。以前所有內景共用一張表，別的內景同一座標的高度會蓋過來 */
 function buildPlan(id,sv){
   // 第一百六十三輪：sv＝小盒子真正的風格（選外觀用，朝鮮 kr）；st＝畫法用的風格（朝鮮照古風畫）
   const L=LAYOUTS[id];sv=sv||lst(L);const st=stBase(sv);varFit(furnOf(id),sv,L);const P=PAL[st]||PAL.modern, spots=[], stairs=[]; let s='', bedN=0, sofaN=0;
@@ -40738,6 +40740,7 @@ function simMinute0(bg){
   cfg.pets.forEach(p=>{curPet=p.id;PKR=plive[p.id]&&plive[p.id].room;tickPet(p);curPet=null;});
   PKR=null;worldMinute();
   if(sim.t%60===0){const cs=cfg.chars;for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++)evolve(cs[i].id,cs[j].id);}
+  posFix();
 }
 
 /* ---------- 第一百六十九輪：句子的場景條件＋描述的動作頭像真的動＋走路三種速度（她 12-17 23:13～23:17） ----------
@@ -41400,11 +41403,20 @@ function ltStep(X,S){X.S=S;const n=X.n=++LT.n,p=k=>simV(k)/100,J={dir:S.dir,lit:
   if(!X.M)X.M=ltData(X);const L=ltDraw(X.M,J,ltCv);Promise.all(L.map(q=>new Promise(ok=>{setTimeout(ok,300,q);/* 轉圖檔太久就直接用畫布 */try{q[3].toBlob(b=>ok([q[0],q[1],q[2],b||q[3]]));}catch(e){ok(q);}}))).then(L=>ltShow(X,n,L));}
 /* 全部的圖載入好才一次替換，不會閃；期間若有更新的一批就作廢 */
 function ltShow(X,n,L){const S=X.S;Promise.all(L.map(([i,k,o,b])=>ltPic(b,k,o).then(m=>[i,m]))).then(I=>{if(X.n!==n||!X.box.isConnected){I.forEach(q=>ltFree(q[1]));return;}
-    const B=X.box.children;for(const i of [1,3])ltSwap(B[i],I.filter(q=>q[0]===i).map(q=>q[1]));const am=X.sun?S.am:ltAm(S),t=am.some(v=>v<254);B[0].style.backgroundColor=t?'rgb('+am.map(Math.round).join()+')':'';B[0].classList.toggle('on',t);B[3].classList.add('on');X.nt=S.nt;ltDim(X);ltHeir(X);});}
+    const B=X.box.children;for(const i of [1,3])ltSwap(B[i],I.filter(q=>q[0]===i).map(q=>q[1]));const am=X.sun?S.am:ltAm(S),t=am.some(v=>v<254);B[3].classList.add('on');ltTone(X,{am,nt:S.nt,sun:X.sun?1:0,C:ltOut()});ltHeir(X);});}
+/* 整體色調、夜色與院子的色調由前一批漸變到這一批，1 秒；每批相隔數秒，直接換會像閃一下。第一批直接套用 */
+function ltTone(X,to){const A=X.cur,g=X.tg=(X.tg||0)+1,put=c=>{X.cur=c;const b=X.box.children[0],t=c.am.some(v=>v<254);b.style.backgroundColor=t?'rgb('+c.am.map(Math.round).join()+')':'';b.classList.toggle('on',t);X.nt=c.nt;LTC.sun=c.sun;ltNtPaint(X,performance.now());const y=$('#hyd');if(!X.old&&y&&YD.tn&&c.C&&y.classList.contains('lit'))ydTone(y.style,c.C,...YD.tn);};
+  if(!A||!A.C||!to.C){put(to);return;}put(A);let u=0,l=performance.now();const m=(a,b,k)=>a+(b-a)*k,L=(a,b,k)=>a.map((v,i)=>m(v,b[i],k)),f=n=>{if(X.tg!==g||!X.box.isConnected)return;u=Math.min(1,u+Math.min(90,Math.max(0,n-l))/1000);l=n;const k=ltEase(u);
+    put(u<1?{sun:m(A.sun,to.sun,k),am:L(A.am,to.am,k),nt:m(A.nt,to.nt,k),C:{up:L(A.C.up,to.C.up,k),dn:L(A.C.dn,to.C.dn,k),add:m(A.C.add,to.C.add,k)}}:to);if(u<1)requestAnimationFrame(f);};requestAnimationFrame(f);}
+/* 院子用的色調：退回原本作法時，用正在漸變的值，房屋與院子才會一起變 */
+const ltOutY=()=>{const X=LT.el,c=X&&!ltgOk()&&(X.old&&X.from||X.cur);return c&&c.C||ltOut();};
+/* 重畫前畫面上的色調，讓新的一份從這裡接著變（退回原本作法時才需要；07g2 有自己的時鐘） */
+function ltToneNow(){const X=LT.el;if(!X||!X.S||ltgOk())return null;return X.old&&X.from||X.cur||{am:X.box.children[0].style.backgroundColor?ltRGBs(X.box.children[0].style.backgroundColor):[255,255,255],nt:X.nt||0,sun:LTC.sun==null?X.sun?1:0:LTC.sun,C:ltOut()};}
+const ltRGBs=s=>s.match(/[\d.]+/g).slice(0,3).map(Number);
 /* 夜色濃度：直接調圖層的不透明度，不必重畫 */
 function ltDim(X){const B=X.box.children[2],t=X.nt||0,n=X.lm?1:t/* 白天點燈時，濃度已畫在圖裡 */;ltPaperOn(t);B.classList.toggle('on',n>.004);[...B.children].forEach(m=>{m.style.opacity=(m.classList.contains('lts')?simV('lt.lo')/100:1)*n;});}
 /* 雨雪的白天點燈：停電、完整顯示時沒有 */
-const ltLm=X=>(!X.sun||ltgOk()&&LTC.sun<1/* 轉晴的過渡中 */)&&!X.full&&!!simV('lt.df')&&!!simV('lt.dl')&&!ltDead();
+const ltLm=X=>(!X.sun||LTC.sun!=null&&LTC.sun<1/* 轉晴的過渡中 */)&&!X.full&&!!simV('lt.df')&&!!simV('lt.dl')&&!ltDead();
 /* 夜間：深藍相乘，亮燈處改乘燈光色，外圈加一點暖色。燈的位置＝實際的燈具，亮不亮照遊戲規則（lampSync） */
 function ltNt(X,on){const w=Math.round(X.V.w),h=Math.round(X.V.h*D3.K+D3.T+X.TM),m=ltCv(w,h),x=m.getContext('2d'),K=D3.K,R=ltRooms(X),n=X.F.length,stp=flW(X.L)+FGAP,lm=ltLm(X),nt=X.S.nt,g0=v=>'rgb('+Math.round(clamp(v,0,1)*255)+',0,0)'/* 紅＝燈光；藍＝室內範圍（白天點燈用） */;
   const lamp=(x,px,py,r,clip)=>{x.save();if(clip){x.beginPath();x.rect(...clip);x.clip();}x.translate(px,py);x.scale(1,.82);const g=x.createRadialGradient(0,0,0,0,0,r*1.7);for(let i=0;i<=12;i++){const t=i/12*1.7;g.addColorStop(i/12,g0(i===12?0:Math.exp(-t*t*1.7)));}x.fillStyle=g;x.fillRect(-r*1.7,-r*1.7,r*3.4,r*3.4);x.restore();};
@@ -41421,13 +41433,12 @@ function ltNt(X,on){const w=Math.round(X.V.w),h=Math.round(X.V.h*D3.K+D3.T+X.TM)
   const Q=x.getImageData(0,0,w,h).data,A=ltRGB(simV('lt.n1')),B=ltRGB(simV('lt.n2')),C=ltRGB(simV('lt.lac')),G=ltRGB(simV('lt.loc')),la=simV('lt.la')/100,DY=ltRGB(simV('lt.dlc')),pic=(lm,nt)=>{const m=ltCv(w,h),x=m.getContext('2d'),d=x.createImageData(w,h),D=d.data,e=ltCv(w,h),y=e.getContext('2d'),s=y.createImageData(w,h),S=s.data;
     for(let j=0,i=0;j<h;j++){const t=j/h;for(let k=0;k<w;k++,i+=4){const v=Math.min(1,Q[i]/255*1.05),f=v*la,I=lm?Q[i+2]/255:1;for(let q=0;q<3;q++){let n=A[q]+(B[q]-A[q])*t;S[i+q]=G[q];if(lm){const y=n+(C[q]-n)*f,z=DY[q]+(n-DY[q])*nt,o=255+(y-255)*nt;D[i+q]=o+(z+(C[q]-z)*f-o)*I;}else D[i+q]=n+(C[q]-n)*f;}S[i+3]=v*255*(lm?I+(1-I)*nt:1);D[i+3]=255;}}
     x.putImageData(d,0,0);y.putImageData(s,0,0);m.className='ltm';e.className='lts';return [m,e];};
-  if(ltgOk()){ltNtPut(X,{n:pic(false,1),d:lm?pic(true,0):null});return;}
-  X.lm=lm;ltSwap(X.box.children[2],pic(lm,nt));ltDim(X);}/* 直接放畫布：toBlob 會等瀏覽器閒置，忙碌時夜色會晚數秒才出現 */
+  ltNtPut(X,{n:pic(false,1),d:lm?pic(true,0):null});}/* 直接放畫布：toBlob 會等瀏覽器閒置，忙碌時夜色會晚數秒才出現。由舊圖漸變到新圖在 07g2（退回原本作法時也用） */
 /* 每次更新畫面時呼叫；時刻、天氣、亮燈沒變就不做事。回傳是否由光影處理夜色 */
 function ltSync(on){const X=LT.el;if(!X||!X.box.isConnected||!ltOn())return false;const S=ltNow(),sun=ltClear(S),dc=Object.keys(DCL).filter(k=>DCL[k]),dk=dc.join(),lr=S.nt>0&&(S.moon||!sun)?[...on].sort().join():'',k=S.k+'|'+sun+'|'+ltDead()+'|'+dk+'|'+lr,n=performance.now();
   if(ltgOk()){/* 連續移動（07g2） */X.sun=sun;X.on=new Set(on);if(dk!==X.dk){X.dk=dk;X.dc=new Set(dc);}ltGo();}
   else if(k!==LT.key&&(sun!==X.sun||dk!==X.dk||n-LT.at>=LT_GAP||!X.S)){LT.key=k;LT.at=n;X.on=new Set(on);X.sun=sun;X.dk=dk;X.dc=new Set(dc);ltStep(X,S);}
-  const G=ltgOk(),lm=ltLm(X);if(Math.max(X.S.nt,G?S.nt:0)>0||lm){const l=(lm?'d'+(G?'':X.S.nt.toFixed(2))+'|':'')+[...on].sort().join()+'|'+[...houseEl.querySelectorAll('.lglow')].map(e=>+e.classList.contains('on')).join('');if(l!==LT.lk){LT.lk=l;ltNt(X,on);}}else if(X.lm&&!G){X.lm=false;LT.lk='';ltDim(X);}
+  const G=ltgOk(),lm=ltLm(X);if(Math.max(X.S.nt,G?S.nt:0)>0||lm){const l=(lm?'d|':'')+[...on].sort().join()+'|'+[...houseEl.querySelectorAll('.lglow')].map(e=>+e.classList.contains('on')).join('');if(l!==LT.lk){LT.lk=l;ltNt(X,on);}}
   return (G?S:X.S).nt>=.5||!!S.moon&&sun||!!simV('lt.df')&&!sun;}
 /* 屋外沒有影子的地面目前的整體色調，給畫在房屋圖以外的東西用（例：周圍的院子、街道），才會與房屋一致。
    up、dn＝畫面上緣、下緣的倍率 [紅,綠,藍]（1 為原色，可大於 1），add＝另外加亮 0～1，k＝狀態碼（沒變就不必重算）；光影沒有啟用時回傳 null */
@@ -41436,13 +41447,13 @@ function ltOut(){if(!ltOn()||!sim)return null;const X=LT.el,S=X&&X.S||ltNow(),su
 function ltRedo(){if(houseEl&&view==='game'&&cfg)drawHouse();}
 /* 房屋重畫時沿用原本的光影，等新的畫好才一次換上；否則夜裡會先亮成白天再變暗。
    old＝重畫前的圖層，same＝是不是同一個畫面。換樓層、換屋內外時影子的位置不同，只沿用整體色調與夜色；07g2 當場就畫好，不必沿用 */
-function ltHold(pl,old,same){const X=LT.el;if(!old||!X||X.box.parentNode!==pl||!same&&ltgOk())return;if(!same)[1,3].forEach(i=>old.children[i].replaceChildren());
-  X.old=old;X.box.classList.add('wait');pl.insertBefore(old,X.box);const f=()=>{if(X.old&&X.box.isConnected)X.nt!=null?ltHeir(X,true):setTimeout(f,1000);};setTimeout(f,4000);}
+function ltHold(pl,old,same,from){const X=LT.el;if(!old||!X||X.box.parentNode!==pl||!same&&ltgOk())return;if(!same)[1,3].forEach(i=>old.children[i].replaceChildren());
+  X.old=old;X.from=from;X.box.classList.add('wait');pl.insertBefore(old,X.box);const f=()=>{if(X.old&&X.box.isConnected)X.nt!=null?ltHeir(X,true):setTimeout(f,1000);};setTimeout(f,4000);}
 /* 新的光影（含傢俱的影子）畫好了：換上，移除舊的。傢俱的影子最多等 4 秒；光影本身還沒畫好就繼續用舊的，否則手機忙碌時會整間變成沒有光影 */
-function ltHeir(X,now){if(!X.old||X.fw&&!now)return;X.old.remove();X.old=null;X.box.classList.remove('wait');}
+function ltHeir(X,now){if(!X.old||X.fw&&!now)return;X.old.remove();X.old=null;X.box.classList.remove('wait');const a=X.from,b=X.cur;X.from=null;if(a&&b){X.cur=a;ltTone(X,b);}}
 /* 只換光影的作法（07g2 太慢時改回原本的），房屋圖不必重畫、重烤 */
-function ltRemount(){const pl=houseEl&&houseEl.querySelector('.plan');if(!pl||!pl._lt||!pl.isConnected||view!=='game'||!cfg)return;const old=pl.querySelector('.ltbox'),nm=pl.querySelector('.ltl');pl.querySelectorAll('.hjw').forEach(e=>e.remove());
-  if(old)old.remove();ltMount(pl,...pl._lt);if(nm)pl.appendChild(nm);/* 房名在最上層 */ltHold(pl,old,true);render();}
+function ltRemount(){const pl=houseEl&&houseEl.querySelector('.plan');if(!pl||!pl._lt||!pl.isConnected||view!=='game'||!cfg)return;const old=pl.querySelector('.ltbox:not(.wait)'),fr=ltToneNow(),nm=pl.querySelector('.ltl');pl.querySelectorAll('.hjw').forEach(e=>e.remove());
+  pl.querySelectorAll('.ltbox').forEach(e=>e.remove());ltMount(pl,...pl._lt);if(nm)pl.appendChild(nm);/* 房名在最上層 */ltHold(pl,old,true,fr);render();}
 /* ---------- 光影連續移動（接在 07g 光影之後；濃淡、顏色、方向全部沿用 07g 的設定與時刻表） ----------
    底稿：Arts 設計稿/1224/光影連續/光影連續.js（淺淺 12-24 14:18 看過對照後同意）；另加上：暫停時停在原處、連續跳時間不閃、影子形狀只切一次、依顯示晶片的實際速度降精細度、用到才啟動。
    原本每 5 遊戲分鐘才換一批圖、且現實至少隔 2.5 秒，所以一格一格跳。這裡改為：
@@ -41542,7 +41553,8 @@ function ltgDraw(X,S,u,f){const G=LTG,gl=G.gl,t0=performance.now(),p=k=>simV(k)/
 function ltgPoll(n){const G=LTG,gl=G.gl;if(!G.sy||gl.getSyncParameter(G.sy,gl.SYNC_STATUS)!==gl.SIGNALED)return;gl.deleteSync(G.sy);G.sy=null;if(G.q>3){G.sl.push(n-G.st);if(G.sl.length>6)G.sl.shift();}}
 
 /* ---------- 光的時鐘 ---------- */
-const LTC={h:null,t:0,a:0,b:0,s:0,at:0,d:525,A:null,tn:0,dd:null,raf:0,sun:null,sw:0,j:0,last:0,key:null};
+/* v＝光自己的時間：平時與實際時間相同；瀏覽器忙碌而漏格時，每格最多往前 lim 毫秒，忙完後接著慢慢走，不會整片突然變暗或變亮 */
+const LTC={v:0,rl:0,go:1,h:null,t:0,a:0,b:0,s:0,at:0,d:525,A:null,tn:0,dd:null,raf:0,sun:null,sw:0,j:0,last:0,key:null};
 const ltHeld=()=>!SPD[speed]||uxHold();/* 遊戲暫停中 */
 /* 回傳 [時刻, 跳時間的淡出淡入 0～1]。走在前後兩次遊戲時間之間，不會超前。暫停時停在原處，繼續後從原處接著走；暫停中改時刻仍會過渡過去 */
 function ltClk(n){const C=LTC,T=sim.t+spdAcc,hd=ltHeld();if(C.h!==house){Object.assign(C,{h:house,t:T,a:T,b:T,s:n,at:n,j:0,tn:0,sun:null,dd:null});}
@@ -41556,13 +41568,13 @@ function ltJump(n,T){const C=LTC,X=LT.el,u=C.j?(n-C.j)/700:1;if(u>=.5){C.from=C.
 const ltEase=u=>u*u*(3-2*u);
 /* 時刻 t（可為小數）的光；跳時間時色調也一起過渡，不突然變暗或變亮 */
 function ltAt(n){const [t,f]=ltClk(n),C=LTC,S=ltNow(t);if(C.tn){const v=(n-C.tn)/700;if(v>=1)C.tn=0;else{const u=ltEase(Math.max(0,v)),B=ltNow(C.j?C.b:t),m=(a,b)=>a+(b-a)*u;S.nt=m(C.A.nt,B.nt);S.am=C.A.am.map((q,i)=>m(q,B.am[i]));}}S.f=f;return S;}
-function ltFrame(n){const X=LT.el,C=LTC;C.raf=0;if(!X||!X.box.isConnected||!ltOn()||!ltgOk()||view!=='game'||document.hidden)return;ltgPoll(n);if(n-C.last<Math.max(30,Math.min(200,LTG.avg*3))&&X.S){C.raf=requestAnimationFrame(ltFrame);return;}
-  const S=ltAt(n),w=X.sun?1:0;const dw=ltDead()?1:0;if(C.sun===null)C.sun=w;if(C.dd===null||C.sun===1&&w)C.dd=dw;const dt=Math.min(250,n-C.last),go_=(a,b)=>b>a?Math.min(b,a+dt/1200):Math.max(b,a-dt/1200);C.last=n;C.sun=go_(C.sun,w);C.dd=go_(C.dd,dw);const u=ltEase(C.sun),zu=X.zk!=null&&n-X.zt<830,zc=S.nt>0&&(S.moon||u<1)&&X.zk!=null&&X.zk!==[...X.on||[]].sort().join(),
+function ltFrame(n){const X=LT.el,C=LTC;C.raf=0;if(!X||!X.box.isConnected||!ltOn()||!ltgOk()||view!=='game'||document.hidden)return;ltgPoll(n);const gap=Math.max(30,Math.min(200,LTG.avg*3)),lim=Math.max(90,gap*1.3);if(n-C.last<gap&&X.S){C.raf=requestAnimationFrame(ltFrame);return;}
+  C.v+=C.go?n-C.rl:Math.min(n-C.rl,lim);C.go=0;C.rl=n;const S=ltAt(C.v),w=X.sun?1:0;const dw=ltDead()?1:0;if(C.sun===null)C.sun=w;if(C.dd===null||C.sun===1&&w)C.dd=dw;const dt=Math.min(lim,n-C.last),go_=(a,b)=>b>a?Math.min(b,a+dt/1200):Math.max(b,a-dt/1200);C.last=n;C.sun=go_(C.sun,w);C.dd=go_(C.dd,dw);const u=ltEase(C.sun),zu=X.zk!=null&&n-X.zt<830,zc=S.nt>0&&(S.moon||u<1)&&X.zk!=null&&X.zk!==[...X.on||[]].sort().join(),
     k=[S.dir[0]*45,S.dir[1]*45,S.lk*u*S.f*90,S.sk*S.f*60,S.nt*120,u*60,C.dd*60,S.moon*9,...S.lit.map(v=>v/3),...S.am.map(v=>v/3)],q=X.k,go=!q||zu||zc||X.ld!==(X.furn?2:1)||X.gk!==X.dk||k.some((v,i)=>Math.abs(v-q[i])>.22);S.u=u;
   if(go){X.k=k;X.S=S;ltgDraw(X,S,u,S.f);const am=S.am.map((v,i)=>Math.round(ltAm(S)[i]+(v-ltAm(S)[i])*u)),c='rgb('+am.join()+')',B=X.box.children[0];if(X.am!==c){X.am=c;B.style.backgroundColor=c;B.classList.toggle('on',am.some(v=>v<255));}X.nt=S.nt;ltNtPaint(X,n);if(X.old&&!X.fw)ltHeir(X);const e=S.nt>=.4;if(e!==X.yn){X.yn=e;ydSync();}ydLight();}
   if(C.t<C.b-1e-6&&!ltHeld()||C.j||C.tn||C.sun!==w||C.dd!==dw||zu||zc)C.raf=requestAnimationFrame(ltFrame);}
 /* 每次更新畫面時由 ltSync 呼叫；已在走就不重複 */
-function ltGo(){if(!LT.el.S){LTC.last=0;ltFrame(performance.now());}else if(!LTC.raf)LTC.raf=requestAnimationFrame(ltFrame);}
+function ltGo(){if(!LT.el.S){LTC.last=0;ltFrame(performance.now());}else if(!LTC.raf){LTC.go=1;LTC.raf=requestAnimationFrame(ltFrame);}}
 /* 切到背景時停在過渡途中，回來要接完（暫停中不會有下一次更新） */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='game'&&ltgOk()&&LT.el.S)ltGo();});
 /* 夜色與白天點燈。L.n＝入夜後的圖，L.d＝雨雪白天點燈的圖（沒有就是 null），各為 [相乘, 外圈]。
@@ -41685,8 +41697,8 @@ function ydGeo(w,w1,vw,vh,x,y){if(!YD.geo||YD.geo.vw!==vw)YD.vh=0;YD.vh=Math.max
 function ydSync(){const W=$('#hwrap'),on=ydOn();W.classList.toggle('yd',on);let y=$('#hyd');if(!on){if(y)y.remove();YD.key='';ydWx();return;}
   const G=YD.geo;if(!G||!houseEl.querySelector('.plan'))return;if(!y){y=document.createElement('div');y.id='hyd';y.setAttribute('aria-hidden','true');W.prepend(y);YD.key='';}
   const V=vr(),K=D3V?D3.K:1,T=D3V?D3.T:0,TM=d3Top(),y0=V.y*K-TM,H=V.h*K+T+TM,f=v=>v*K+T-y0,walk=ydBand(V,f,r=>r.id==='pub_walk'||['stone','cobble'].includes(r.f)),road=ydBand(V,f,r=>r.f==='road'),
-    season=seasonOf(ymd(sim.t).m),C=ltOut(),lit=!!C&&!!LT.el&&LT.el.box.isConnected,dark=!!(house.blackout&&sim.t<house.blackout),night=lit?(LT.el.S.nt>=.4&&!dark?.28:0):YD.n,
-    k=[G.w,G.w1,G.vw,YD.vh,V.x,V.w,H,TM,walk,road,season,night,lit?[YD.n,simV('lt.gs'),ltgOk()?'':[C.k,C.up,C.dn,C.add]]:''].join('|');
+    season=seasonOf(ymd(sim.t).m),C=ltOutY(),lit=!!C&&!!LT.el&&LT.el.box.isConnected,dark=!!(house.blackout&&sim.t<house.blackout),night=lit?(LT.el.S.nt>=.4&&!dark?.28:0):YD.n,
+    k=[G.w,G.w1,G.vw,YD.vh,V.x,V.w,H,TM,walk,road,season,night,lit?[YD.n,simV('lt.gs')]:''].join('|');
   if(k!==YD.key){YD.key=k;const o={wrap:y,W:V.w,H,hw:G.w1,vw:G.vw,vh:YD.vh,walk,road,season,night,dpr:devicePixelRatio||1};
     y.style.minWidth=G.vw+'px';KGYARD.sync(o);/* 先以 100% 的大小畫好，之後縮放只改位置，不重畫 */if(G.w!==G.w1){o.hw=G.w;KGYARD.sync(o);}ydImg(y);
     /* 裁掉圖外圍 10 單位的灰邊與街道的框線 */const st=houseEl.style,ys=y.style,ix=(1080/V.w).toFixed(3)+'%',iy=(1080*K/H).toFixed(3)+'%';st.setProperty('--ydx',ix);st.setProperty('--ydy',iy);st.setProperty('--ydt',TM?'0%':iy);
@@ -41695,7 +41707,7 @@ function ydSync(){const W=$('#hwrap'),on=ydOn();W.classList.toggle('yd',on);let 
 /* 畫布改放圖片：圖片與色調同在一層，拖動時不必重新混合；換好後清空畫布，省記憶體 */
 function ydImg(y){const cv=y.querySelector('.kgyard>canvas'),b=y.querySelector('.yim')||y.insertBefore(Object.assign(document.createElement('div'),{className:'yim'}),y.firstChild),fit=m=>{for(const k of ['left','top','width','height'])m.style[k]=cv.style[k];};
   [...b.children].forEach(fit);if(cv.width<2)return;const g=YD.g=(YD.g||0)+1;y.classList.remove('im');
-  try{cv.toBlob(q=>{if(!q||g!==YD.g)return;const m=new Image(),u=URL.createObjectURL(q),end=()=>URL.revokeObjectURL(u);m.alt='';m.draggable=false;m.onload=()=>{end();if(g!==YD.g||!y.isConnected)return;fit(m);b.replaceChildren(m);y.classList.add('im');cv.width=cv.height=1;};m.onerror=end;m.src=u;});}catch(e){console.warn('yd',e);}}
+  try{cv.toBlob(q=>{if(!q||g!==YD.g)return;const m=new Image(),u=URL.createObjectURL(q),end=()=>URL.revokeObjectURL(u);m.alt='';m.draggable=false;m.decoding='sync';/* 先解碼好才換上，院子不會空一格 */const put=()=>{end();if(g!==YD.g||!y.isConnected)return;fit(m);b.replaceChildren(m);y.classList.add('im');cv.width=cv.height=1;};m.onerror=end;m.onload=()=>m.decode().then(put,put);m.src=u;});}catch(e){console.warn('yd',e);}}
 /* 光影的色調（ltOut 的倍率）拆成兩層：變暗用相乘，變亮用加亮。街道全亮，草地依「草地日照」，同 ltDay */
 function ydTone(st,C,h,B){const px=v=>'calc(var(--nxt) + '+v.toFixed(1)+'px)',mul=c=>'rgb('+c.map(v=>Math.round(255*clamp(v,0,1))).join()+')',up=C.up.map((v,i)=>Math.max(0,1-1/Math.max(1,v,C.dn[i]))),g=simV('lt.gs')/100,
     band=(c,m)=>{const lo='rgba('+c+','+(g*m).toFixed(4)+')',hi='rgba('+c+','+m.toFixed(4)+')',a=B.length?px(Math.min(...B.map(b=>b[0]))):'',z=B.length?px(Math.max(...B.map(b=>b[1]))):'';return 'linear-gradient('+(B.length?[lo+' '+a,hi+' '+a,hi+' '+z,lo+' '+z]:[lo,lo]).join()+')';};
@@ -42366,6 +42378,58 @@ function jwSet(row,k,v){const O=row[12]&&typeof row[12]==='object'?row[12]:(row[
   else if(k==='wk'){if(v===(D.wk||''))delete O.wk;else O.wk=v;}
   else{const d=((JW_OUT0[row[13]]||[])[k==='om'?0:1]||[]).join('\n');if(!v||v===d)delete O[k];else O[k]=v;}
   if(!Object.keys(O).length){if(row.length>13)row[12]=null;else delete row[12];}}
+/* ---------- 位置對齊（第739輪） ----------
+   淺淺 12-24：角色的點位和傢俱對不上，修過又出現。
+   以前每次只修一種活動；「站在別人旁邊、隨機站、邊做邊移動」約 30 處各自算位置，都沒看傢俱。
+   這裡是唯一的把關：不管位置從哪裡算出來，畫面更新前都檢查一次。新增會移動角色的功能不必另外處理。
+   規則：
+     1 正在點位上：記著的種類（L.sk）改成那個點位的種類。
+     2 記著坐著、躺著，但那裡沒有這種點位：同一間房 60 以內有空的同種點位就過去，沒有就算站著。
+     3 站進傢俱裡：那件傢俱有空的座位就坐下；沒有、或正在走動的，移到同一間房最近的空地。
+   只改 L.x、L.y、L.sk，不寫新的存檔欄位，不用亂數。位置沒變就不重算（PFX）。寵物見 posFixPet。 */
+const PFX=new WeakMap(),PF_SIT=new Set(['sofa','seat','eat','desk']);
+function pfSolid(P){return P._sol||(P._sol=(P.furn||[]).filter(F=>typeof F.x==='number'&&F.w>=6&&F.h>=6&&!AREA_KINDS.has(F.k)&&!DECO_KINDS.has(F.k)&&!OVH_KINDS.has(F.k)&&!NAV_FREE.has(F.k)&&!NAV_BRIDGE.has(F.k)&&F.k!=='pond').map(F=>{const q=solidR(F);let z=0;try{z=D3V?clamp(d3H(F)/D3.K,0,14):0;}catch(e){}return {id:F.id,x0:q.x,y0:q.y-z,x1:q.x+q.w,y1:q.y+q.h};/* z：傢俱有高度，畫面上頂面往北抬；站在正後方看起來就像踩在上面，所以一起算 */}));}
+function pfIn(S,x,y,a,n){return S.find(q=>x>q.x0-a&&x<q.x1+a&&y>q.y0-(n==null?a:n)&&y<q.y1+a);}
+/* 最近的空地：由近到遠一圈一圈找。先找頭像完全不蓋到傢俱的（頭像半徑約 9，北側另加名牌），附近沒有再放寬 */
+function pfFree(S,r,x,y,id){for(const [a,n,m] of [[9,16,45],[4,8,60],[1,1,90]])for(let d=3;d<=m;d+=3)for(let i=0;i<24;i++){const g=i*Math.PI/12,u=Math.round((x+Math.sin(g)*d)*10)/10,v=Math.round((y+Math.cos(g)*d)*10)/10;
+    if(u<r.x+8||u>r.x+r.w-8||v<r.y+12||v>r.y+r.h-6||pfIn(S,u,v,a,n)||taken(u,v,id))continue;return {x:u,y:v};}return null;}
+function posFix(){if(!cfg)return;let P;try{P=plan();}catch(e){return;}
+  cfg.chars.forEach(c=>{const L=live[c.id];if(!L||L.stub||L.act==='walk'||typeof L.x!=='number')return;
+    const k=[L.x,L.y,L.room,L.sk,L.act,L.st,L.go?1:0].join('|'),o=PFX.get(L);if(o&&o.P===P&&o.k===k)return;
+    const r=roomById(L.room);if(r)posFix1(c,L,P,r);
+    PFX.set(L,{P,k:[L.x,L.y,L.room,L.sk,L.act,L.st,L.go?1:0].join('|')});});
+  (cfg.pets||[]).forEach(p=>{const Q=plive[p.id];if(!Q||Q.out||Q.noHome||typeof Q.x!=='number')return;const k=()=>[Q.x,Q.y,Q.room,Q.sleep?1:0].join('|'),o=PFX.get(Q);if(o&&o.P===P&&o.k===k())return;
+    const r=roomById(Q.room);PZ.delete(p.id);if(r)posFixPet(p,Q,P,r);PFX.set(Q,{P,k:k()});});}
+/* 寵物（淺淺 12-24：睡在窩的下緣）：原因是位置取窩的「地面中心」再隨機偏一點，沒有算窩畫出來的高度，每種體型都一樣偏下，和體型大小無關。
+   1 在窩、貓跳台、鳥籠、魚缸裡：放正中間，並抬到畫面上看得到的位置（PZ_H，和圖的高度對過）。同一個窩有兩隻時左右分開。魚照舊游動，只抬高。
+   2 跳上沙發、椅子、床：坐在沒有人的點位上；都有人時靠在那個人旁邊（椅子不夠大，改到地上）。
+   3 停在桌子、櫃子的範圍裡：照舊停上去，抬到桌面、櫃頂（PZ_TOP；高度和桌上擺飾用同一套，衣櫃、書架這類高的用畫出來的頂端）。
+     沒有平的頂面可以站的（盆栽、燈、浴缸、爐灶）才移到旁邊的空地。去討食的蹲在腳邊（PZ_FT），不上桌。
+   PZ＝這隻現在抬多高（tokPos 帶給 pyLift） */
+const PZ=new Map(),PZ_H={petbed:7,petcave:5,petsofa:5,cattower:15,birdcage:30,aquarium:28,litter:3},PZ_R={tank:1.33,jar:1.6,cage:1.3},PZ_FT=new Map(),
+  /* 桌櫃的頂面：1＝桌面高度（和桌上擺飾同一套），2＝畫出來的頂端，其他數字＝逐件對過圖的高度。沒列到但名稱是桌、櫃、几、案的，用畫出來的頂端 */
+  PZ_TOP=Object.assign({},...'table roundtable stonetable desk tvstand tv tvcab counter island kotatsu chesstable pooltable pingpong foosball grandpiano register wkdisptable wkglasscase wkschooldesk wklectern wkkeyboard puzzletable kidstable workbench alchemy secretary baxian huaan yuan soban fuzhuo guildtable tavernbar ovaltable'.split(' ').map(k=>({[k]:1})),...'cabinet wardrobe shelf fridge washer dryer nightstand shoerack sideboard winecab safe piano tvwall walkin wkfilecab wkcubbies broomcab kidshelf goodsshelf gameshelf bogu ichungjang curio cupboard chest5 dishcab yujian qiangui mungap banadaji gyeongdae seoan xiangji jiantai toybin consoletbl bathcab patioset wkreception'.split(' ').map(k=>({[k]:2})),{ctable:9,sink:20,dresser:18,altar:22,shuan:25,wkteamdesk:22});
+function pzTopK(F){return PZ_TOP[d3Kind(F)]||(/(桌|櫃|几|案)$/.test((FURN[F.k]||{}).n||'')?2:0);}
+function pzTop(F){const m=pzTopK(F);if(!m)return 0;const L=lay(),sv=(plan().p3||{}).sv;return m===2&&rdFullH(F,sv,L)||rdTopH(F,sv,L)||(m>2?m:d3H(F));}
+function posFixPet(p,Q,P,r){const set=(x,y,z)=>{Q.x=x;Q.y=y;if(z)PZ.set(p.id,{x,y,z});},hz=F=>{const k=PZ_H[F.k]?F.k:Object.keys(PZ_H).find(q=>sameFn(F.k,q));if(k!=='aquarium'&&k!=='birdcage')return PZ_H[k]||0;let i=null;try{i=DZ_IT[rdPick(k,P.p3.sv,F)];}catch(e){}return i&&i.h?Math.round((P.p3.sv==='kr'&&i.hK||i.h)*(k==='birdcage'?PZ_R.cage:i.h>=17?PZ_R.tank:PZ_R.jar)):PZ_H[k];},/* 魚缸、鳥籠各風格、各尺寸高矮不同，照設計圖的高度算 */
+    N=(P.furn||[]).find(F=>hz(F)&&Q.x>F.x-1&&Q.x<F.x+F.w+1&&Q.y>F.y-1&&Q.y<F.y+F.h+1);
+  if(N){if(sameFn(N.k,'aquarium')){set(Q.x,Q.y,hz(N));return;}const cx=N.x+N.w/2,cy=N.y+N.h/2,two=cfg.pets.some(q=>{const O=plive[q.id];return q.id!==p.id&&O&&!O.out&&PZ.has(q.id)&&Math.abs(O.x-cx)<1&&Math.abs(O.y-cy)<1;});set(two?cx+7:cx,cy,hz(N));return;}
+  if(petTank(p))return;
+  const F=pfIn(pfSolid(P),Q.x,Q.y,-1);if(!F)return;
+  const S=P.spots.filter(q=>q.f===F.id&&(PF_SIT.has(q.k)||q.k==='sleep')).sort((a,b)=>Math.hypot(a.x-Q.x,a.y-Q.y)-Math.hypot(b.x-Q.x,b.y-Q.y)),busy=q=>taken(q.x,q.y,null)||cfg.pets.some(o=>{const O=plive[o.id];return o.id!==p.id&&O&&!O.out&&Math.abs(O.x-q.x)<6&&Math.abs(O.y-q.y)<6;}),nr=S.filter(q=>S[0].k==='sofa'||S[0].k==='sleep'||Math.hypot(q.x-Q.x,q.y-Q.y)<13||!pzTopK(P.furn.find(g=>g.id===F.id))),f=nr.find(q=>!busy(q));
+  if(f){set(f.x,f.y,f.z||0);return;}
+  if(S.length&&/^(sofa|sleep)$/.test(S[0].k)){const q=S[0],G=P.furn.find(g=>g.id===F.id);set(clamp(q.x+(Q.x<q.x?-9:9),G.x+4,G.x+G.w-4),clamp(q.y+8,G.y+4,G.y+G.h-4),q.z||0);return;}
+  const G=P.furn.find(g=>g.id===F.id),h=PZ_FT.get(p.id)===Q.x+'|'+Q.y?0:pzTop(G);
+  if(h){const mx=Math.min(G.w/2,S.length?G.w*.3:7),my=Math.min(G.h/2,S.length?G.h*.3:5);set(clamp(Q.x,G.x+mx,G.x+G.w-mx),clamp(Q.y,G.y+my,G.y+G.h-my),h);return;}
+  const q=pfFree(pfSolid(P),r,Q.x,Q.y,null);if(q)set(q.x,q.y,0);}
+function posFix1(c,L,P,r){const at=P.spots.filter(p=>Math.abs(p.x-L.x)<1.2&&Math.abs(p.y-L.y)<1.2),go=!!L.go,mv=go||L.mv||L.run||L.act==='clean'||MOT.some(m=>m.id===c.id);
+  if(at.length){if(!go&&TOK_ANC.has(L.sk)&&!at.some(p=>p.k===L.sk))L.sk=at[0].k;return;}
+  if(L.act==='shower'||L.bathW)return; // 兩個人一起洗：站在同一個浴缸、淋浴間裡
+  const near=(f,m)=>{let b=null,bd=m;P.spots.forEach(p=>{if(p.room!==r.id||!f(p))return;const d=Math.hypot(p.x-L.x,p.y-L.y);if(d<bd&&!taken(p.x,p.y,c.id)&&!bedOfOther(p,c)){bd=d;b=p;}});return b;},put=p=>{L.x=p.x;L.y=p.y;if(!go)L.sk=p.k;};
+  if(!go&&TOK_ANC.has(L.sk)){const p=near(q=>q.k===L.sk,60);if(p){put(p);return;}L.sk='floor';}
+  const S=pfSolid(P),F=pfIn(S,L.x,L.y,-1);if(!F)return;
+  if(!mv){const p=near(q=>q.f===F.id&&PF_SIT.has(q.k),60);if(p){put(p);return;}}
+  const q=pfFree(S,r,L.x,L.y,c.id);if(q){L.x=q.x;L.y=q.y;}}
 /* ---------- 畫面 ---------- */
 const houseEl=$('#house');
 let toks={};
@@ -42429,6 +42493,13 @@ const BK={DYN:'.lglow,.lunlit,.bcurt,.dzsmk,.fst1,.dzwf,.zmd,.dzfl,[data-door],.
     const P=(x,y)=>new DOMPoint(x,y).matrixTransform(m),U=(x,y)=>new DOMPoint(x,y).matrixTransform(iv),sn=v=>Math.round(v*d)/d;
     [...cp.children].forEach((rc,i)=>{const r=R[i];if(!r)return;const a=P(r[0],r[1]),b=P(r[0]+r[2],r[1]+r[3]),A=U(sn(Math.min(a.x,b.x)),sn(Math.min(a.y,b.y))),B=U(sn(Math.max(a.x,b.x)),sn(Math.max(a.y,b.y)));
       rc.setAttribute('x',A.x.toFixed(3));rc.setAttribute('y',A.y.toFixed(3));rc.setAttribute('width',Math.max(0,B.x-A.x).toFixed(3));rc.setAttribute('height',Math.max(0,B.y-A.y).toFixed(3));});},
+  // 最近看過、已烤好的房屋圖留著（目前這張以外最多兩張）：來回換樓層、切換屋內外時整份放回去，不必重畫整張線條圖再重烤（手機上要數秒，期間畫面停住、變化跟不上）
+  // key＝決定房屋圖內容的全部資料，不同就當作沒有。燈、門、床簾、電視、天空由各 *Sync 依現況更新；門（doorSync 只記變化）放回前先全部打開
+  OLD:[],MAX:(navigator.deviceMemory||8)>3?2:0,
+  keep(pl){const sv=pl&&pl.querySelector('svg.bk'),im=pl&&pl.querySelector('.bkimg');if(!sv||!im||!pl._key||!BK.MAX)return;sv.querySelectorAll('[data-door].shut').forEach(d=>d.classList.remove('shut'));
+    BK.OLD=BK.OLD.filter(o=>o.key!==pl._key||BK.free(o));BK.OLD.push({key:pl._key,sv,im,u:BK.u,sky:pl.querySelector('.bksky'),nm:pl.querySelector('.ltl')});BK.u=null;while(BK.OLD.length>BK.MAX+1)BK.free(BK.OLD.shift());},
+  free(o){if(o.u)URL.revokeObjectURL(o.u);},
+  take(key){const i=BK.OLD.findIndex(o=>o.key.length===key.length&&o.key.every((v,j)=>v===key[j])),o=i<0?null:BK.OLD.splice(i,1)[0];while(BK.OLD.length>BK.MAX)BK.free(BK.OLD.shift());return o;},
   bake(pl){const sv=pl&&pl.querySelector('svg:not(.bksky)');if(!sv||!sv.isConnected)return;const g=++BK.gen,w=pl.clientWidth,h=pl.clientHeight;if(!w||!h)return;
     const t0=performance.now();BK.busy=g;
     // 分兩段做（量範圍、再產生圖），中間讓出主執行緒，手指操作不會一次卡太久
@@ -42456,25 +42527,27 @@ const BK={DYN:'.lglow,.lunlit,.bcurt,.dzsmk,.fst1,.dzwf,.zmd,.dzfl,[data-door],.
     if(!cv){BK.bake(pl);return;}const s=BK.px(pl.clientWidth,pl.clientHeight),r=(cv.naturalWidth||cv.width||0)/Math.max(1,pl.clientWidth);if(r<s*.85||r>s*1.8)BK.bake(pl);},350);}};
 window.addEventListener('resize',()=>{if(typeof houseEl!=='undefined'&&houseEl)BK.zoomed();});
 function drawHouse(){
-  /* 新的光影畫好之前先沿用原本的（ltHold） */const P0_=houseEl.querySelector('.plan'),lt0=P0_&&P0_.querySelector('.ltbox:not(.wait)'),vk0=P0_&&P0_._vk;
-  houseEl.innerHTML=''; toks={};VR=null;DCL={};houseEl.classList.add('fresh');
+  /* 新的光影畫好之前先沿用原本的（ltHold） */const P0_=houseEl.querySelector('.plan'),lt0=P0_&&P0_.querySelector('.ltbox:not(.wait)'),vk0=P0_&&P0_._vk,lt1=lt0&&ltToneNow();
+  BK.keep(P0_);houseEl.innerHTML=''; toks={};VR=null;DCL={};houseEl.classList.add('fresh');
   const L=lay(),V=vr();drawFlTabs();
   const d3=D3V=d3On();houseEl.classList.toggle('d3',d3);
   const TM=d3Top();houseEl.dataset.ar=d3?(V.h*D3.K+D3.T+TM)/V.w:V.h/V.w;applyGZ();
-  const pl=document.createElement('div'); pl.className='plan'; const src=d3?plan3(null,null,ioExt(ioG())):plan().svg;pl.innerHTML=d3?hjSVG(src,L):src; houseEl.appendChild(pl);
+  const pl=document.createElement('div'); pl.className='plan'; const src=d3?plan3(null,null,ioExt(ioG())):plan().svg;const h3=d3?hjSVG(src,L):src,dn=d3&&flN(L)>1&&VF>1?plan3b(null,null,ioExt(ioG())):'',
+    key=pl._key=[cfg.id+'/'+PL_CUR,h3,dn||'',JSON.stringify([V.x,V.y,V.w,V.h,VF,TM,cfg.roomN||0,devicePixelRatio,ltOn()?['shc','sh','mv'].map(k=>simV('lt.'+k)):0])],old=BK.take(key);
+  if(old)pl.append(...[old.sky,old.im,old.sv].filter(Boolean));else pl.innerHTML=h3; houseEl.appendChild(pl);
   // 第六十二輪：樓上沒有地板的地方看得到下一層（淡淡的；各層在平面上是左右並排，所以把整張圖往右挪一層的寬度墊在底下）
   // 第六十六輪：一路往下看到一樓（越下面的樓層蓋越多層紗，越淡）；紗比以前透明
-  if(d3&&flN(L)>1&&VF>1){const sv=pl.querySelector('svg'),P0=plan(),S3B=plan3b(null,null,ioExt(ioG()));if(sv&&S3B){let u='';const veil='<rect class="d3dn" x="'+V.x+'" y="'+(V.y*D3.K)+'" width="'+V.w+'" height="'+(V.h*D3.K+D3.T)+'" fill="#F6F6F6" opacity=".36"/>';
+  if(!old&&dn){const sv=pl.querySelector('svg'),P0=plan(),S3B=dn;if(sv&&S3B){let u='';const veil='<rect class="d3dn" x="'+V.x+'" y="'+(V.y*D3.K)+'" width="'+V.w+'" height="'+(V.h*D3.K+D3.T)+'" fill="#F6F6F6" opacity=".36"/>';
     for(let i=VF-1;i>=1;i--)u+='<g class="d3dn" transform="translate('+(i*(flW(L)+FGAP))+' 0)">'+S3B+'</g>'+veil;
     // 第八十九輪（17-4）：兩層邊緣不一樣時，樓下露出來的牆頂要看得到（不被紗蓋淡），樓上整層往下投一點影子，跟樓下分開
     if(P0.svg3cap)u+='<g class="d3dn" opacity=".75" transform="translate('+(flW(L)+FGAP)+' 0)">'+P0.svg3cap+'</g>';
     {const K=D3.K,sd=L.rooms.filter(r=>r.t!=='pub'&&flOf(L,r.x+1)===VF).map(r=>'<rect x="'+(r.x+4)+'" y="'+(r.y+3/K)+'" width="'+r.w+'" height="'+(r.h+2/K)+'" rx="2"/>').join('');
       if(sd)u+='<g class="d3dn" fill="#3A3A40" opacity=".16" transform="translate(0 '+D3.T+') scale(1 '+K+')">'+sd+'</g>';}
-    sv.insertAdjacentHTML('afterbegin',hjSVG(u));}}
-  {const sv=pl.querySelector('svg');if(sv)sv.setAttribute('viewBox',d3?V.x+' '+(V.y*D3.K-TM)+' '+V.w+' '+(V.h*D3.K+D3.T+TM):V.x+' '+V.y+' '+V.w+' '+V.h);
+    sv.insertAdjacentHTML('afterbegin',hjSVG(u));/* 天空墊在樓下的下面，與烤成圖片後相同（BK.split） */const k=sv.querySelector('.d3skyall');if(k&&k.parentNode===sv)sv.prepend(k);}}
+  if(!old){const sv=pl.querySelector('svg');if(sv)sv.setAttribute('viewBox',d3?V.x+' '+(V.y*D3.K-TM)+' '+V.w+' '+(V.h*D3.K+D3.T+TM):V.x+' '+V.y+' '+V.w+' '+V.h);
    const rn=cfg.roomN||{};for(const id in rn){const g=pl.querySelector('[data-rl="'+CSS.escape(id)+'"]'),r=roomById(id);if(!g||!r)continue;const tx=g.querySelector('text'),tw=rlW(rn[id]);if(tx){tx.textContent=rn[id];tx.setAttribute('x',r.x+RLX+tw/2);}g.querySelectorAll('rect').forEach(rc=>rc.setAttribute('width',tw));}}
   pl._vk=[cfg.id+'/'+PL_CUR,VF,ioG(),V.x,V.y,V.w,V.h].join();
-  if(d3){pl._lt=[src,V,TM];ltMount(pl,src,V,TM);if(lt0&&vk0&&vk0.split(',')[0]===pl._vk.split(',')[0])ltHold(pl,lt0,vk0===pl._vk);cldEye(pl);}else ltPaperOn();
+  if(d3){pl._lt=[src,V,TM];ltMount(pl,src,V,TM);if(old&&old.nm)pl.appendChild(old.nm);if(lt0&&vk0&&vk0.split(',')[0]===pl._vk.split(',')[0])ltHold(pl,lt0,vk0===pl._vk,lt1);cldEye(pl);}else ltPaperOn();
   {const b=$('#pubtg');if(b){b.style.display=hasIO()?'':'none';b.className='pubtg'+(cfg.pubHide?' off':'');b.textContent=ioLab(ioG(),ioFullG());b.onclick=togglePub;}}
   const n=document.createElement('div');n.id='night';houseEl.appendChild(n);
   const fx=document.createElement('div');fx.id='wxfx';houseEl.appendChild(fx);WXFX.mount(fx);skyKey='';
@@ -42491,7 +42564,7 @@ function drawHouse(){
     houseEl.appendChild(t); toks[p.id]=t;
   });
   render();
-  {const pl=houseEl.querySelector('.plan');if(pl)requestAnimationFrame(()=>BK.bake(pl));}
+  if(old){BK.gen++;BK.busy=0;BK.u=old.u;BK.zoomed();if(NX_ON)nxMini();}else requestAnimationFrame(()=>BK.bake(pl));
   requestAnimationFrame(()=>requestAnimationFrame(()=>houseEl.classList.remove('fresh')));
 }
 /* 天空捲到畫面外時雲就停住，捲回來接著動 */
@@ -42520,7 +42593,8 @@ function stairPath(L,a,b){const S=plan().stairs||[],out=[];let p={x:a.x,y:a.y},f
 const TRN={};
 function legMs(){return speed>=3?500:speed===2?900:speed<1&&speed>0?1800:1400;}
 // 頭像實際顯示的位置：照路線（門、走廊、樓梯，繞開大家具）走過去。只是畫面，不影響角色在做什麼（第四十輪，第 14 項）
-function tokPos(id,t,x,y){const L=lay(),nv=navOf(),MF=flN(L)>1;
+function tokPos(id,t,x,y){const d=tokPos0(id,t,x,y),z=PZ.get(id);return z&&Math.abs(d.x-z.x)<.6&&Math.abs(d.y-z.y)<.6?{x:d.x,y:d.y,j:d.j,lz:z.z}:d;}
+function tokPos0(id,t,x,y){const L=lay(),nv=navOf(),MF=flN(L)>1;
   if(!nv&&!MF){delete TRN[id];t._p=null;t.classList.remove('walk');return {x,y};}
   const now=performance.now();let tr=TRN[id];
   // 目的地換了：從現在走到的地方接著走，不會跳
@@ -42537,7 +42611,7 @@ function walkLoop(){if(walkRAF)return;const step=n=>{walkRAF=0;if(view!=='game'|
   const LL=lay(),MF=flN(LL)>1;
   Object.keys(TRN).forEach(id=>{const t=toks[id];if(!t){delete TRN[id];return;}const C=live[id],Pt=plive[id];if(!C&&!Pt){delete TRN[id];return;}
     const D=tokPos(id,t,(C||Pt).x,(C||Pt).y),hid=C?(C.act==='walk'||pubHid(C.room)||(MF&&flOf(LL,D.x)!==VF)):(Pt.out||(MF&&flOf(LL,D.x)!==VF)||(ioG()==='full'&&extIndoor(roomAt(LL,Pt.x,Pt.y))));
-    t.style.left=px(D.x)+'%';t.style.top=(py(D.y)-pyLift(D))+'%';t.style.opacity=hid?'0':'';t.style.pointerEvents=hid?'none':'';});
+    t.style.left=px(D.x)+'%';t.style.top=(py(D.y)-pyLift(D))+'%';t.style.opacity=hid?'0':'';t.style.pointerEvents=hid?'none':'';tokArr(id,t);});
   if(Object.keys(TRN).length)walkRAF=requestAnimationFrame(step);};walkRAF=requestAnimationFrame(step);}
 function drawFlTabs(){const ft=$('#fltabs');if(!ft)return;const L=lay(),n=flN(L);if(n<2){ft.style.display='none';ft.innerHTML='';return;}
   ft.style.display='';ft.innerHTML=Array.from({length:n},(_,i)=>i+1).map(f=>'<button class="pubtg'+(f===VF?' on':'')+'" data-vf="'+f+'">'+flNm(L,f)+'<small></small></button>').join('');
@@ -42570,7 +42644,7 @@ let D3V=false;// 目前地圖是不是 2.5D（drawHouse 決定）
 // 第二百輪：完整顯示時上面多留一段（屋頂、煙囪比畫布上緣高）；頭像位置 py 跟著算
 const D3_TOP=60;function d3Top(){return D3V&&ioG()==='full'?D3_TOP:0;}
 // 第二百八十輪：站在抬高點位上（上舖）的頭像往上抬
-function pyLift(D){if(!D3V)return 0;const z=upZ(D.x,D.y);return z?z/(vr().h*D3.K+D3.T+d3Top())*100:0;}
+function pyLift(D){if(!D3V)return 0;const z=D.lz||upZ(D.x,D.y);return z?z/(vr().h*D3.K+D3.T+d3Top())*100:0;}
 const px=x=>(x-vr().x)/vr().w*100, py=y=>D3V?(d3y(y)-vr().y*D3.K+d3Top())/(vr().h*D3.K+D3.T+d3Top())*100:(y-vr().y)/vr().h*100;
 /* 靠近地圖邊緣時，把動作氣泡與對話氣泡翻到不會被裁掉的一側 */
 function fitTok(t,x,y,HW,HH){ if(!t||!HW) return;
@@ -42596,7 +42670,7 @@ function tokSep(HS){if(!HS||!HS[0])return;const N=[];
     for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j];let ex=b.x+b.dx-a.x-a.dx,ey=b.y+b.dy-a.y-a.dy,e=Math.hypot(ex,ey);const m=(a.r+b.r)*.85;if(e>=m)continue;
       /* 第440輪（她 12-20：一個人睡單人床還睡在床邊）：躺在床上、坐在座位上的人不被推開——旁邊站著的人讓開；兩個都在座位上（雙人床兩個枕頭、相鄰座位）照點位不推，只有疊在同一點才推 */
       if(a.pet===b.pet&&a.anc&&b.anc&&e>=6)continue;
-      if(e<.5){ex=(j%2?1:-1);ey=.5;e=Math.hypot(ex,ey);}const k=(m-e)/e,wa=a.pet!==b.pet?(a.pet?1:0):a.anc===b.anc?.5:a.anc?0:1;
+      if(e<.5){ex=(j%2?1:-1);ey=.5;e=Math.hypot(ex,ey);}const k=(m-e)/e,wa=a.pet!==b.pet?(a.anc!==b.anc?(a.anc?0:1):a.pet?1:0):/* 第739輪：窩裡、座位上的寵物不被站著的人推開，由人讓開 */a.anc===b.anc?.5:a.anc?0:1;
       a.dx-=ex*k*wa;a.dy-=ey*k*wa;b.dx+=ex*k*(1-wa);b.dy+=ey*k*(1-wa);mv=1;}
     if(!mv)break;}
   N.forEach(n=>{const on=Math.abs(n.dx)+Math.abs(n.dy)>.6,x=on?Math.round(n.dx)+'px':'',y=on?Math.round(n.dy)+'px':'';if(n.t.style.getPropertyValue('--dx')!==x){if(x)n.t.style.setProperty('--dx',x);else n.t.style.removeProperty('--dx');}if(n.t.style.getPropertyValue('--dy')!==y){if(y)n.t.style.setProperty('--dy',y);else n.t.style.removeProperty('--dy');}});}
@@ -42615,19 +42689,31 @@ const GZOOM={wrap:()=>$('#hwrap'),get:()=>GZ,set:z=>{GZ=z;applyGZ();render();},b
 function houseSz(){const h=$('#house');return h?[h.clientWidth,h.clientHeight]:[0,0];}
 // 第六十八輪：頭像不要被地圖邊緣切掉（名牌被切到沒關係）
 function tokLT(t,D,HS,r){r*=tzv();let x=px(D.x),y=py(D.y)-pyLift(D);if(HS[0]>0&&HS[1]>0){const mx=r/HS[0]*100,my=r/HS[1]*100;x=clamp(x,mx,100-mx);y=clamp(y,my,100-my);}t.style.left=x+'%';t.style.top=y+'%';}
+/* 第739輪（淺淺 12-24：還沒走到，頭上的圖示就先出現）：這件事走到了沒。
+   一般活動＝頭像停在位置上；散步、打掃、跑步這類邊走邊做的＝進到那個房間就算開始，之後走動照樣顯示。
+   還沒走到時（class noar）頭上的圖示隱藏、內容也先不換（以前會先閃一下新圖示），睡著的樣子也等躺下才出現 */
+const ARR=new Map();
+function tokKey(id){const L=live[id];return L?L.act+'|'+L.st:'';}
+function tokBefore(id,peek){const L=live[id],t=toks[id];if(!L||!t||view!=='game')return false;if(L.go)return tokBusy(id);const k=tokKey(id);if(ARR.get(id)===k)return false;
+  if(tokBusy(id)){if(!(L.mv||L.run||L.act==='stroll')||!t._p)return true;const r=roomAt(lay(),t._p.x,t._p.y);if(!r||r.id!==L.room)return true;}
+  if(!peek)ARR.set(id,k);return false;}
+function tokArr(id,t,all){const L=live[id],P=L?null:plive[id];if(!L&&!P)return;const no=L?!!L.go||tokBefore(id):!!TRN[id],was=t.classList.contains('noar');t.classList.toggle('noar',no);if(no||!all&&!was)return;
+  t.classList.toggle('zz',L?L.act==='sleep'||L.act==='nap':!!P.sleep);if(L)setAc(t.querySelector('.ac'),L.emo||actEmo(L.act),L.emo&&L.emoNE===L.emo?L.emoN:'');else setAc(t.querySelector('.ac'),P.sleep?'💤':'');}
+/* 對話、音效、記錄最多等多久：還在走去做這件事的路上等到走到（途中改去別處也繼續等），上限 30 秒；其他 12 秒 */
+function tokMax(id){return tokBefore(id,1)?30000:12000;}
 function render(){
+  posFix();
   const HS=houseSz(),LL=lay(),MF=flN(LL)>1;
   mapChars().forEach(c=>{
     const t=toks[c.id],L=live[c.id]; if(!t||!L) return;
     const D=tokPos(c.id,t,L.x,L.y),hid=L.act==='walk'||pubHid(L.room)||(MF&&flOf(LL,D.x)!==VF);
     tokLT(t,D,HS,14); t.style.opacity=hid?'0':''; t.style.pointerEvents=hid?'none':''; fitTok(t,D.x,D.y,HS[0],HS[1]);
-    setAc(t.querySelector('.ac'),L.emo||actEmo(L.act),L.emo&&L.emoNE===L.emo?L.emoN:'');
-    t.classList.toggle('zz',L.act==='sleep'||L.act==='nap');t.classList.toggle('anc',!hid&&!TRN[c.id]&&(L.act==='sleep'||L.act==='nap'||TOK_ANC.has(L.sk)));t.classList.toggle('sel',c.id===selId);t.classList.toggle('mvok',!!(L.mv||L.run||['stroll','walk'].includes(L.act)||MOT.some(m=>m.id===c.id)));
+    t.classList.toggle('anc',!hid&&!TRN[c.id]&&(L.act==='sleep'||L.act==='nap'||TOK_ANC.has(L.sk)));t.classList.toggle('sel',c.id===selId);t.classList.toggle('mvok',!!(L.mv||L.run||['stroll','walk'].includes(L.act)||MOT.some(m=>m.id===c.id)));tokArr(c.id,t,1);
   });
   houseEl.classList.toggle('nocnm',cfg.nmC===false);houseEl.classList.toggle('pnm',!!cfg.nmP);
   // 寵物和人待在一起時，往旁邊挪一點、疊在上面，不然會被人的頭像蓋住
   const nearN={};
-  cfg.pets.forEach(p=>{const t=toks[p.id],P=plive[p.id];if(!t||!P)return;t.classList.toggle('sel',p.id===selPet);const D=tokPos(p.id,t,P.x,P.y),ph=P.out||P.noHome||(MF&&flOf(LL,D.x)!==VF)||(ioG()==='full'&&extIndoor(roomAt(LL,P.x,P.y)));tokLT(t,D,HS,(parseFloat(t.style.width)||24)/2);t.style.opacity=ph?'0':'';t.style.pointerEvents=ph?'none':'';fitTok(t,D.x,D.y,HS[0],HS[1]);t.classList.toggle('zz',!!P.sleep);setAc(t.querySelector('.ac'),P.sleep?'💤':'');
+  cfg.pets.forEach(p=>{const t=toks[p.id],P=plive[p.id];if(!t||!P)return;t.classList.toggle('sel',p.id===selPet);const D=tokPos(p.id,t,P.x,P.y),ph=P.out||P.noHome||(MF&&flOf(LL,D.x)!==VF)||(ioG()==='full'&&extIndoor(roomAt(LL,P.x,P.y)));tokLT(t,D,HS,(parseFloat(t.style.width)||24)/2);t.style.opacity=ph?'0':'';t.style.pointerEvents=ph?'none':'';fitTok(t,D.x,D.y,HS[0],HS[1]);t.classList.toggle('anc',!ph&&!TRN[p.id]&&PZ.has(p.id));tokArr(p.id,t,1);
 });
   const h=hourF();
   let o=0; if(h>=19&&h<21) o=(h-19)/2*.28; else if(h>=21||h<5) o=.28; else if(h>=5&&h<7) o=(7-h)/2*.28;
@@ -42645,10 +42731,12 @@ function render(){
   if(selId) fillCard();
   if(petInfoId&&$('#pinfo').style.display==='block'&&sim.t%10===0) buildPetInfo();
 }
-function bubble(id,text,n){if(text&&String(text).indexOf('《結果:')>=0)text=raStrip(text);if(text&&String(text).indexOf('⟪t:')>=0)text=pevTok(text,charById(id),null);
+function bubble(id,text,n,k){if(text&&String(text).indexOf('《結果:')>=0)text=raStrip(text);if(text&&String(text).indexOf('⟪t:')>=0)text=pevTok(text,charById(id),null);
   const t=toks[id]; if(!t||PL_CUR!==PL_VIEW) return; // 第632輪：別的地塊、別的家戶說的話不冒泡泡
   /* 第570輪（她 12-22）：還在走向目的地時不冒氣泡，頭像走到了才冒（同記錄 logBusy 的判斷；最多等 12 秒） */
-  {const now=performance.now(),t0=typeof n==='number'&&n>1e3?n:now;if(tokBusy(id)&&now-t0<12000){setTimeout(()=>bubble(id,text,t0),120);return;}}
+  /* 第739輪：先等這一輪模擬算完再判斷（快速時一次算十分鐘，說完話才改位置的會漏掉）。k＝說話當時在做的事：說完就去做別的事的，當場說 */
+  if(!(typeof n==='number'&&n>1e3)){const q=tokBusy(id)||logHeld(id)?'':tokKey(id);queueMicrotask(()=>bubble(id,text,performance.now(),q));return;}
+  if(!(k&&k!==tokKey(id))&&(tokBusy(id)||logHeld(id))&&performance.now()-n<tokMax(id)){setTimeout(()=>bubble(id,text,n),120);return;}
   const old=t.querySelector('.bub'); if(old) old.remove();
   const b=document.createElement('div'); b.className='bub'; {const h=icOnly(text);if(h!=null){b.innerHTML=h;b.classList.add('icb');}else b.textContent=text;}
   if(NX_ON)houseEl.querySelectorAll('.bub').forEach(x=>x.classList.add('old'));
@@ -42676,7 +42764,7 @@ function talk(c,t,o){if(!t||!cfg)return;t=pevTok(t,c,null).replace(/\{A\}|\{我\
   // 第二百九十一輪（A5：做一件事兩小時裡同一句「來，再一次」記了五次）：同一個人 2 小時內說過的同一句只冒氣泡，不再記
   {const M=house.saidM&&house.saidM.t===sim.t?house.saidM:(house.saidM={t:sim.t,s:{}});if(M.s[t]&&M.s[t]!==c.id)return;M.s[t]=c.id;} // 同一分鐘兩個人說一模一樣的話（下雪時兩人都說「好漂亮……」）：第二個人只冒氣泡
   if(L){const S=L.saidT||(L.saidT={}),t0=S[t];if(t0!=null&&sim.t-t0>=0&&sim.t-t0<120)return;S[t]=sim.t;L.lsay={t,at:sim.t};const ks=Object.keys(S);if(ks.length>60)ks.forEach(q=>{if(sim.t-S[q]>=120)delete S[q];});}
-  if(!(o&&o.ctx)&&en&&!en.kind&&(en.ids||[]).includes(c.id)&&!(en.pets&&en.pets.length)&&sim.t-L.st<=3&&(en.say||[]).length<3&&ngOK(t,[c.id])){
+  if(!(o&&o.ctx)&&en&&!en.kind&&(en.ids||[]).includes(c.id)&&!(en.pets&&en.pets.length)&&sim.t-L.st<=3&&(en.say||[]).length<3&&logTail(en)&&ngOK(t,[c.id])){
     (en.say=en.say||[]).push(t); refreshLogEntry(en); return;}
   // 緊接在這個人自己的事件後面（同一分鐘、最新一則）說的話：併進那一則（例如「做好了飯」＋「餐具都拿好了嗎？」）
   const lst=cfg&&cfg.logs?cfg.logs[cfg.logs.length-1]:null;
@@ -42686,8 +42774,11 @@ function talk(c,t,o){if(!t||!cfg)return;t=pevTok(t,c,null).replace(/\{A\}|\{我\
   if(L&&(L.act==='sleep'||L.act==='nap')&&!(o&&(o.ctx||o.pets)))return; // 第二百九十一輪（A4：〔正在睡覺〕「要去夢裡充電了……」）：睡前那句沒接上上床那則時，不再單獨記成睡著的人在說話
   const lab=o&&o.ctx?o.ctx:o&&o.noCtx?'':L&&L.act&&L.act!=='with'?(L.label||actName(L.act,L.custom)):'';
   log(c.name+'：「'+t+'」',[c.id],'',Object.assign(lab?{ctx:lab}:{},o&&o.pets?{pets:o.pets}:{}));}
-function sfx(id,text){
+function sfx(id,text,w){
   const t=toks[id]; if(!t) return;
+  /* 第739輪：音效和對話一樣，走到了才出現；等的時候已經改做別的事就不出現（記錄裡照樣有） */
+if(!w){const q=tokBusy(id)||logHeld(id)?'':tokKey(id);queueMicrotask(()=>sfx(id,text,{t0:performance.now(),k:q,s:tokKey(id)}));return;}
+  if(!(w.k&&w.k!==tokKey(id))){if(w.s!==tokKey(id))return;if((tokBusy(id)||logHeld(id))&&performance.now()-w.t0<tokMax(id)){setTimeout(()=>sfx(id,text,{t0:w.t0,s:w.s}),120);return;}}
   const b=document.createElement('div'); b.className='sfx'; b.textContent=text; t.appendChild(b);
   setTimeout(()=>b.remove(),2200);
 }
@@ -42858,17 +42949,32 @@ function drawLogDays(){let el=$('#flDays');if(!el){el=document.createElement('di
 function leAddBtn(){let el=$('#leAdd');if(!el){el=document.createElement('div');el.id='leAdd';el.className='leadd';el.innerHTML='<span class="nxd hint" style="margin:0">點一則可以修改</span><button class="btn sm" type="button">＋ 新增一則</button>';el.querySelector('button').onclick=()=>openLogEd(null);}return el;}
 function logDayReset(){if(logDay!=null){logDay=null;rebuildLog();}const el=$('#flDays');if(el)el.remove();const a=$('#leAdd');if(a)a.remove();}
 /* 第569輪（她 12-22）：角色、寵物還在走向目的地時，記錄先不出現；畫面上確實走到了才跳出來（時間改成走到的那一刻）。
-   等的條件：這則牽涉的角色或寵物頭像還在路線上（TRN），或頭像位置還沒到模擬位置。最多等 12 秒；不在遊戲畫面時不等。 */
+   等的條件：這則牽涉的角色或寵物頭像還在路線上（TRN），或頭像位置還沒到模擬位置。最多等 12 秒；不在遊戲畫面時不等。
+   第679輪（淺淺 12-24：「你騙我？」比捉弄先出現）：先發生的先出現。前面還有一則在等、而且牽涉到同一個人時，後面的也跟著等（logWho），回話不會搶在事情前面；對話氣泡同樣等（logHeld）。 */
 const LOGW=new Map();let logWT=0;
 function tokBusy(id){if(view!=='game'||!cfg)return false;const tr=TRN[id];if(tr&&performance.now()-tr.t0<tr.T*1000)return true;
   const t=toks[id],P=(live&&live[id])||(plive&&plive[id]);if(!t||!P||!t._p||t.style.opacity==='0')return false;return Math.hypot(t._p.x-P.x,t._p.y-P.y)>2;}
 function logBusy(en){return (en.ids||[]).concat(en.pets||[]).some(tokBusy);}
-function logShow(en){if(!en||en.kind==='cmd'||en.kind==='day'||!((en.ids||[]).length||(en.pets||[]).length)){renderLogEntry(en);return;}
+function logShow(en){if(!en||en.kind==='cmd'||!LOGW.size&&(en.kind==='day'||!((en.ids||[]).length||(en.pets||[]).length))){renderLogEntry(en);return;}
+  /* 第739輪：事情做完才記、記完馬上離開的，當時人就在那裡，不用等他走到下一個地方（以前「做好了」會排到別人開動之後） */
+  const I=en.ids||[];if(I.length&&!logBusy(en)&&!I.some(i=>live[i]&&live[i].go))LOGN.set(en.id,I.map(i=>live[i]&&live[i].st));
   LOGW.set(en.id,performance.now());logWTick();}
-function logRelease(en){LOGW.delete(en.id);if(!cfg)return;const L=cfg.logs||[],i=L.indexOf(en);
-  if(i>=0&&sim.t>en.t){en.t=sim.t;if(i<L.length-1){L.splice(i,1);L.push(en);}}renderLogEntry(en);}
-function logWTick(){if(logWT)return;logWT=requestAnimationFrame(()=>{logWT=0;if(!LOGW.size)return;const now=performance.now(),L=(cfg&&cfg.logs)||[];
-  [...LOGW.keys()].forEach(id=>{const en=L.find(e=>e.id===id);if(!en){LOGW.delete(id);return;}if(now-LOGW.get(id)>12000||!logBusy(en))logRelease(en);});
+const LOGN=new Map();function logLeft(en){const S=LOGN.get(en.id);return !!S&&(en.ids||[]).every((i,n)=>{const L=live[i];return !L||!tokBusy(i)||L.go&&L.goSt===en.t&&L.st!==S[n];});}
+function logWho(en){const W=(en.ids||[]).concat(en.pets||[]),m=en.ctx&&cfg&&String(en.ctx).match(/^對(.+?)說$/),Y=m&&(cfg.chars.find(x=>x.name===m[1])||(cfg.pets||[]).find(x=>x.name===m[1]));return Y&&!W.includes(Y.id)?W.concat(Y.id):W;}
+/* 這個人牽涉的事還在等人走到 */
+/* 第739輪（記錄順序）：這則之後還沒有牽涉同一個人的其他記錄，才可以把話接在它下面；已經有了就另記一則，回話不會跑到原因前面 */
+function logTail(en){const L=(cfg&&cfg.logs)||[],W=logWho(en);for(let i=L.length-1;i>=0;i--){const e=L[i];if(e===en)return true;if(e.kind!=='cmd'&&e.kind!=='day'&&logWho(e).some(x=>W.includes(x)))return false;}return true;}
+function logHeld(id){if(!LOGW.size||!cfg)return false;return (cfg.logs||[]).slice(-60).some(e=>LOGW.has(e.id)&&logWho(e).includes(id)&&logBusy(e));}
+/* 每次檢查：沒等過的照原本的時間與位置出現；等過的（或牽涉到等過的人）移到最後、時間改成現在。
+   還在等的也移到它們後面，途中存檔不會顛倒。LOGH＝等過的 */
+const LOGH=new Set();
+function logWTick(){if(logWT)return;logWT=requestAnimationFrame(()=>{logWT=0;if(!LOGW.size)return;const now=performance.now(),L=(cfg&&cfg.logs)||[],M=new Map(),hold=new Set(),was=new Set(),now1=[],late=[],rest=[];
+  for(let i=L.length-1;i>=0&&M.size<LOGW.size;i--)if(LOGW.has(L[i].id))M.set(L[i].id,L[i]);
+  [...LOGW.keys()].forEach(id=>{const en=M.get(id);if(!en){LOGW.delete(id);LOGH.delete(id);return;}const W=logWho(en);
+    if(W.some(x=>hold.has(x))||!(LOGH.has(id)?0:logLeft(en))&&now-LOGW.get(id)<=Math.max(...W.map(tokMax),12000)&&logBusy(en)){W.forEach(x=>hold.add(x));LOGH.add(id);rest.push(en);return;}
+    if(LOGH.has(id)||W.some(x=>was.has(x))){W.forEach(x=>was.add(x));late.push(en);}else now1.push(en);LOGW.delete(id);LOGH.delete(id);LOGN.delete(id);});
+  if(late.length){const mv=late.concat(rest),S=new Set(mv);for(let i=L.length-1,n=S.size;i>=0&&n;i--)if(S.has(L[i])){L.splice(i,1);n--;}mv.forEach(e=>{if(sim.t>e.t)e.t=sim.t;L.push(e);});}
+  now1.concat(late).forEach(renderLogEntry);
   if(LOGW.size)setTimeout(logWTick,120);});}
 function renderLogEntry(en){
   const text=en.text,ids=en.ids,kind=en.kind;
@@ -45962,8 +46068,10 @@ HQ_TXT.newh=()=>['風格與代表色',noHoli('風格為必選，首頁依風格�
 HQ_TXT.hstart=()=>['開始日期',noHoli('第 1 天的日期，影響季節、天氣、節日與生日。')];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.6.46',APP_DATE='2026.12.24';
+const APP_VER='v0.250.6.48',APP_DATE='2026.12.24';
 const CHANGELOG=[
+  ['v0.250.6.48','2026.12.24','修正角色與寵物的位置和家具對不上：角色不再站進家具裡，寵物會待在窩的正中間，停在桌子、櫃子上時對準頂面。頭上的圖示、對話與音效改為走到才出現。修正記錄的先後順序。'],
+  ['v0.250.6.47','2026.12.24','修正手機忙碌時畫面突然變亮或變暗，日出日落的明暗改為漸變。換回看過的樓層、切換屋內外時更快顯示。修正挑高宅二樓剛切換時的破圖。'],
   ['v0.250.6.46','2026.12.24','改善發熱與圖示卡頓：減少雲、頭上圖示、雨雪與走動的重畫次數，動作與外觀不變。修正換樓層與夜間重畫時的閃動。'],
   ['v0.250.6.45','2026.12.24','房屋與傢俱的線條更細、更乾淨。'],
   ['v0.250.6.44','2026.12.24','主畫面按鈕重新排序：左側為地圖、屋內外、樓層、縮放，右側為全螢幕、暫停、角色列。角色列展開時不再與按鈕重疊，其他按鈕留在原位。縮放鈕只在縮放過畫面時變色。'],
@@ -48136,7 +48244,7 @@ function petFurnSpot(p,mode){const cat=p.kind==='cat'||/貓/.test(kindName(p)),b
   if(has.cage.length&&Math.random()<.4)return at(pickA(has.cage),'cage');
   const r=Math.random();
   if(has.tower.length&&r<.22)return at(pickA(has.tower),'tower');
-  if(has.bowl.length&&r>=.22&&r<.34){const F=pickA(has.bowl);return at(F,'bowl',F.h*.6);}
+  if(has.bowl.length&&r>=.22&&r<.34){const F=pickA(has.bowl);return at(F,'bowl',F.h/2+6)/* 第739輪：站在食碗前面，不蓋住碗 */;}
   if(has.litter.length&&r>=.34&&r<.38)return at(pickA(has.litter),'litter');
   if(has.bed.length&&r>=.38&&r<.48)return at(pickA(has.bed),'bed');
   return null;}
@@ -48239,7 +48347,7 @@ function tickPet0(p){
   const eater=p.ptags.includes('貪吃')&&cfg.chars.find(c=>live[c.id].act==='eat');
   const follow=p.cl==='clingy'?.7:p.cl==='normal'?.45:.15;
   let r;
-  if(eater&&P.begged!==house.meal&&petRoomOK(p,live[eater.id].room)&&Math.random()<.7){const L=live[eater.id];r=roomById(L.room);P.room=r.id;P.x=clamp(L.x+rnd(-12,12),r.x+8,r.x+r.w-8);P.y=clamp(L.y+12,r.y+12,r.y+r.h-8);P.begged=house.meal;log(p.name+'蹲在'+eater.name+'腳邊討食',[eater.id]);return;}
+  if(eater&&P.begged!==house.meal&&petRoomOK(p,live[eater.id].room)&&Math.random()<.7){const L=live[eater.id];r=roomById(L.room);P.room=r.id;P.x=clamp(L.x+rnd(-12,12),r.x+8,r.x+r.w-8);P.y=clamp(L.y+12,r.y+12,r.y+r.h-8);P.begged=house.meal;PZ_FT.set(p.id,P.x+'|'+P.y);/* 第739輪：蹲在腳邊，不上桌 */log(p.name+'蹲在'+eater.name+'腳邊討食',[eater.id]);return;}
   const anyAwake=cfg.chars.filter(c=>awake(c.id)&&live[c.id].act!=='walk'&&!(petShy(p)&&petBond(p,c.id)<20));
   const who=tgt&&awake(tgt)&&live[tgt].act!=='walk'?tgt:(anyAwake.length&&Math.random()<.5?wPick(anyAwake,c=>5+petBond(p,c.id)).id:null);
   let fol=follow;if(who){const b=petBond(p,who);if(b>=80)fol=Math.max(fol,.7);else if(b>=50)fol=Math.max(fol,.45);else if(b<20&&p.cl==='cold')fol*=.5;}
