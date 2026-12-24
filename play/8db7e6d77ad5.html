@@ -2042,6 +2042,7 @@ body:has(#wmap[style*="block"]) :is(#itpop,#pkpop){background:rgba(20,30,50,.18)
 #wmap .adr{display:flex;flex-direction:column;overflow:hidden}#wmap .adr .bt{flex:none}
 #wmap .adl{overflow:auto;display:grid;gap:10px;margin-top:4px;min-height:0}#wmap .adl>div{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}#wmap .adl label{min-height:38px}#wmap .adl label>span:first-child{width:36px}#wmap .adl>div:first-child label{grid-column:1/-1}
 #wmap .adl input{flex:1;width:0;min-width:0;height:32px;border:0;background:none;font:inherit;font-size:15px;color:inherit;padding:0;outline-offset:-2px}#wmap .adl>div:first-child input{font-weight:500}
+#wmap .adl>p{margin:6px 0 -6px;font-size:13px;opacity:.7}#wmap .adl>.fd{grid-template-columns:1fr}#wmap .fd>div{display:grid;grid-template-columns:40px 1fr 68px;column-gap:6px;align-items:center;min-height:38px}#wmap .fd span{font-size:12px}#wmap .adl .cv label>span:first-child{width:44px;font-size:12px}#wmap .adl .cv input{font-size:14px}#wmap .adl .fd input{width:100%;font-size:13px;font-weight:400}
 :where(#wmap) .tmgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}#wmap .tmcard{flex-direction:column;align-items:stretch;gap:4px;padding-bottom:4px;min-width:0}:where(#wmap) .tmini{display:flex;align-items:flex-end;justify-content:center;position:relative;height:100px;padding-bottom:14px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--ln);background-size:400px;background-position:42% 34%}:where(#wmap) .tmini.scroll{align-items:center;justify-content:flex-end;padding:0 34px 0 0}:where(#wmap) .tmcard.on .tmini{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ac)}:where(#wmap) .tmcard>b{font-size:14px;padding-top:3px}
 :where(#wmap) .wmld{position:absolute;left:50%;top:66px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:6px 14px;border-radius:15px;background:rgba(255,255,255,.78);font-size:13px;text-align:center;pointer-events:none;z-index:6}:where(#wmap) .wmld[hidden]{display:none}
 @media(max-width:340px){#wmap .tt{padding:0 12px;gap:7px}#wmap .bt button{font-size:14px}}
@@ -40956,22 +40957,33 @@ function skySync(force){if(!houseEl)return;const wx=curWx(),h=skyHour(),k=h+'|'+
    日間：室內冷色 → 日照與葉影（有投影處不加）。夜間（19 時至 5 時，同介面夜間）：日照全關，深藍加燈光。投影改色、紙紋日夜皆有。
    隨時刻移動：照 Arts 專案交接/給程式/光影隨時間.md 與樣張 太陽.js、繪製.js。影子由 build3 記下的形狀（plan3q）依時刻重算；每 5 遊戲分鐘一次，現實至少隔 LT_GAP 毫秒。關閉「lt.mv」＝固定日夜兩版。
    作法：圖層放在 .plan 內（房屋之上、角色與文字之下），畫成低解析度畫布，以混合模式疊上；房屋重畫、開關燈時才重算，平時不耗效能。
+   月光（淺淺 12-24 選「淡月光」）：日落到日出（ltNow 的 moon），與日照同一套窗格、方向，由淺入深；停電的晴夜照常，雨雪夜沒有。
+   無日照（淺淺 12-24 選窗邊柔光、貼地柔影，並加白天點燈）：雨雪、停電時代替原本的 #night 灰幕。點燈只改畫面，亮不亮照 lampSync，停電不亮。
    數值登記於 05b 的 SIMN.lt（規則頁編輯）；窗光的位置與形狀照設計稿 場景底.js。NX_ON 關閉時不套用，恢復原本的夜幕。 */
 Object.assign(SIMN,{lt:{n:'光影',s:'日照、葉影、投影、夜間燈光',hq:'simlt',g:[
-  ['共用',[['lt.on','啟用','b',1],['lt.sh','投影濃度','n',66,0,100,'%'],['lt.shc','投影顏色','c','#7580AB'],['lt.pp','紙紋','n',2.2,0,20,'%'],['lt.gr','顆粒','n',4.5,0,20,'%']]],
+  ['共用',[['lt.on','啟用','b',1],['lt.sh','投影濃度','n',66,0,100,'%'],['lt.shc','投影顏色','c','#7580AB'],['lt.pp','紙紋','n',3.3,0,20,'%'],['lt.gr','顆粒','n',6.8,0,20,'%']]],
   ['日間',[['lt.cl','室內冷色濃度','n',34,0,100,'%'],['lt.clc','室內冷色','c','#B4BEDA'],['lt.up','日照提亮','n',10,0,50,'%'],['lt.ad','日照加亮','n',3.5,0,30,'%'],['lt.suc','日照顏色','c','#FFFAEE'],['lt.lf','葉影濃度','n',80,0,100,'%'],['lt.gs','草地日照','n',35,0,100,'%'],['lt.len','窗光長度','n',48,0,200,'']]],
   ['夜間',[['lt.n1','夜色（上）','c','#5C6A9E'],['lt.n2','夜色（下）','c','#46548A'],['lt.la','燈光濃度','n',88,0,100,'%'],['lt.lac','燈光顏色','c','#FFE3B4'],['lt.lo','燈光外圈濃度','n',10,0,100,'%'],['lt.loc','燈光外圈顏色','c','#FFC97E'],['lt.rm','亮燈房間的基本亮度','n',34,0,100,'%'],['lt.r1','室內燈光範圍','n',70,5,300,''],['lt.r2','室外燈光範圍','n',40,5,300,'']]],
-  ['隨時刻移動',[['lt.mv','啟用','b',1],['lt.rs','日出','n',5.5,3,10,'時'],['lt.st','日落','n',18.75,14,22,'時'],['lt.sl','影子長度','n',100,0,300,'%'],['lt.k1','清晨日照','c','#FFE0C4'],['lt.k2','上午日照','c','#FFF0D6'],['lt.k3','下午日照','c','#FFF1D2'],['lt.k4','傍晚日照','c','#FFDDB0'],['lt.k5','日落日照','c','#FFC9A2'],['lt.a1','清晨色調','c','#F1ECF3'],['lt.a4','傍晚色調','c','#FBF0EC'],['lt.a5','日落色調','c','#F0DFE6'],['lt.mn','月光濃度','n',55,0,200,'%'],['lt.stp','更新間隔','n',5,1,60,'分']]]]}});
+  ['月光',[['lt.mn','月光濃度','n',150,0,300,'%'],['lt.mnc','月光顏色','c','#CDDFFF'],['lt.mnl','窗光長度（與日間相比）','n',150,0,300,'%'],['lt.mnf','葉影濃度','n',55,0,100,'%'],['lt.mnd','朝下的玻璃門，月光濃度','n',50,0,100,'%'],['lt.mnr','亮燈房間，月光減弱','n',65,0,100,'%']]],
+  ['無日照（雨雪、停電）',[['lt.df','啟用','b',1],['lt.dam','整體色調','c','#F0F3FA'],['lt.dcl','室內冷色濃度','n',30,0,100,'%'],['lt.dsk','窗邊柔光顏色','c','#FBFBF8'],['lt.dup','窗邊柔光濃度','n',20,0,100,'%'],['lt.dln','窗邊柔光範圍','n',96,10,300,''],['lt.dns','夜間窗邊柔光顏色','c','#A9BEEA'],['lt.dnm','夜間窗邊柔光濃度','n',27,0,100,'%'],['lt.dao','貼地柔影濃度','n',60,0,100,'%'],['lt.dl','白天點燈','b',1],['lt.dlc','白天點燈，未受燈光處的顏色','c','#D3DAEA'],['lt.dbc','停電，室內顏色','c','#76819F'],['lt.dbl','停電，室內顏色濃度','n',90,0,100,'%']]],
+  ['隨時刻移動',[['lt.mv','啟用','b',1],['lt.rs','日出','n',5.5,3,10,'時'],['lt.st','日落','n',18.75,14,22,'時'],['lt.sl','影子長度','n',100,0,300,'%'],['lt.k1','清晨日照','c','#FFE0C4'],['lt.k2','上午日照','c','#FFF0D6'],['lt.k3','下午日照','c','#FFF1D2'],['lt.k4','傍晚日照','c','#FFDDB0'],['lt.k5','日落日照','c','#FFC9A2'],['lt.a1','清晨色調','c','#F1ECF3'],['lt.a4','傍晚色調','c','#FBF0EC'],['lt.a5','日落色調','c','#F0DFE6'],['lt.stp','更新間隔','n',5,1,60,'分']]]]}});
 /* 時刻表（樣張 太陽.js 的 KEY）：[分鐘, 整體乘色, 日照乘色, 日照濃度, 影子濃度, 夜色]；鍵名的顏色取自設定。日出 330、日落 1125 為基準，設定改動時整段跟著伸縮 */
 const LT_GAP=2500,LT_KEY=[[0,'#FFFFFF','#C9D6F5',.30,.30,1],[285,'#FFFFFF','#C9D6F5',.24,.24,1],[330,'#E4E2F2','#FFD9CC',0,0,.55],[375,'lt.a1','lt.k1',.62,.40,.12],[450,'#FAF8FA','lt.k2',.90,.58,0],[570,'#FFFFFF','lt.suc',1,.66,0],[840,'#FFFFFF','lt.suc',1,.66,0],[960,'#FFFCF8','lt.k3',.96,.62,0],[1050,'lt.a4','lt.k4',.84,.52,.04],[1100,'lt.a5','lt.k5',.55,.34,.22],[1125,'#E6D8E6','#FFC4A8',0,0,.42],[1200,'#FFFFFF','#C9D6F5',.16,.20,.95],[1440,'#FFFFFF','#C9D6F5',.30,.30,1]];
 const LT={key:'',lk:'',leaf:null,tile:null,gn:null,tk:'',gen:0,n:0,at:-1e9,fc:null,wk:undefined,use:new Map()};
 const ltOn=()=>NX_ON&&D3V&&!!simV('lt.on'),ltNight=()=>{const h=hourF();return h>=19||h<5;};
 const ltRGB=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 /* 目前時刻的光：dir 影子方向（[1,1]＝原本位移）、lit 日照乘色、lk 日照濃度、sk 影子濃度倍率、nt 夜色、am 整體乘色 */
-function ltNow(){if(!simV('lt.mv')){const n=ltNight();return {k:'f'+n,mv:0,dir:[1,1],lit:ltRGB(simV('lt.suc')),lk:n?0:1,sk:1,nt:n?1:0,am:[255,255,255]};}
-  const st=simV('lt.stp'),q=Math.floor(sim.t/st)*st,m=((q%1440)+1440)%1440,A=simV('lt.rs')*60,B=simV('lt.st')*60,day=m>=A&&m<=B,u=day?(m-A)/(B-A):((m-B+1440)%1440)/(1440-B+A),t=day?330+u*795:(1125+u*645)%1440,p=day?u:.12+.66*u;
+function ltNow(t0){if(!simV('lt.mv')){const n=ltNight();return {k:'f'+n,mv:0,moon:0,dir:[1,1],lit:ltRGB(simV('lt.suc')),lk:n?0:1,sk:1,nt:n?1:0,am:[255,255,255]};}
+  const st=simV('lt.stp'),q=t0==null?Math.floor(sim.t/st)*st:t0,m=((q%1440)+1440)%1440,A=simV('lt.rs')*60,B=simV('lt.st')*60,day=m>=A&&m<=B,u=day?(m-A)/(B-A):((m-B+1440)%1440)/(1440-B+A),t=day?330+u*795:(1125+u*645)%1440,p=day?u:.12+.66*u;
   let i=0;while(LT_KEY[i+1][0]<t)i++;const a=LT_KEY[i],b=LT_KEY[i+1],k=(t-a[0])/(b[0]-a[0]),c=v=>ltRGB(v[0]==='#'?v:simV(v)),mix=j=>{if(typeof a[j]==='number')return a[j]+(b[j]-a[j])*k;const y=c(b[j]);return c(a[j]).map((v,n)=>v+(y[n]-v)*k);};
-  const s=Math.max(.42,Math.sin(Math.PI*p)),l=simV('lt.sl')/100;return {k:'m'+m,mv:1,dir:[Math.cos(Math.PI*p)*1.3/s*l,(.52+.62*(1-s))*l],lit:mix(2),lk:mix(3),sk:mix(4)/.66,nt:mix(5),am:mix(1)};}
+  const s=Math.max(.42,Math.sin(Math.PI*p)),l=simV('lt.sl')/100;return {k:'m'+m,mv:1,moon:day?0:1/* 日落、日出時日照與月光的濃度都是 0，在這一刻換來源不會跳 */,dir:[Math.cos(Math.PI*p)*1.3/s*l,(.52+.62*(1-s))*l],lit:mix(2),lk:mix(3),sk:mix(4)/.66,nt:mix(5),am:mix(1)};}
+/* 現在有沒有日照或月光：雨雪沒有；停電時白天不算日照，月光照常 */
+function ltClear(S){const w=curWx();return (w==='sun'||w==='cloud')&&(!!S.moon||!ltDead());}
+const ltDead=()=>!!(house&&house.blackout&&sim.t<house.blackout);
+/* 無日照時的整體色調，入夜漸漸退去 */
+const ltAm=S=>simV('lt.df')?ltRGB(simV('lt.dam')).map(v=>v+(255-v)*S.nt):[255,255,255];
+/* 月光的倍率（紅、綠、藍）：顏色只取色相，亮度由濃度決定 */
+const ltMoon=()=>{const c=ltRGB(simV('lt.mnc')),m=(c[0]+c[1]+c[2])/3||1;return c.map(v=>v/m*simV('lt.mn')/100);};
 /* 畫布一律用一般記憶體畫（cvCpu，見 08 的 BK），不佔手機的顯示晶片 */
 function ltCv(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));cvCpu(c);return c;}
 /* 平滑雜訊（四邊相接）：n 邊長、cell 一格大小、固定種子 */
@@ -41012,7 +41024,7 @@ function ltMount(pl,src,V,TM){LT.key=LT.lk='';LT.el=null;for(const m of [...LT.u
   const wh=s=>s.replace(/ (fill|stroke)="(?!none)[^"]*"/g,' $1="#fff"').replace(/ (?:fill-)?opacity="[^"]*"/g,''),body='<style>.dcl,.lglow,.d3cl,[data-rl]{display:none}</style><g fill="#fff">'+wh(src.slice(b,src.lastIndexOf('</svg>')))+'</g></svg>';
   Promise.all(vb.map(v=>F.m.get(v)||new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+v+'" width="'+Math.round(X.W)+'" height="'+Math.round(X.H)+'">'+body],{type:'image/svg+xml'}));
     im.onload=()=>{URL.revokeObjectURL(u);if(F!==LT.fc)return;const c=ltCv(X.W,X.H);c.getContext('2d').drawImage(im,0,0,c.width,c.height);F.m.set(v,c);ok(c);};im.onerror=()=>{URL.revokeObjectURL(u);no(u);};im.src=u;})))
-    .then(c=>{if(g!==LT.gen)return;X.furn=c;X.sent=0;X.M=null;LT.lk='';if(X.S){ltStep(X,X.S);ltSync(lampSync());}},()=>{});}
+    .then(c=>{if(g!==LT.gen)return;X.furn=c;X.sent=0;X.M=null;LT.lk='';if(X.S){if(!ltgOk())ltStep(X,X.S);ltSync(lampSync());}},()=>{});}
 /* 圖檔或畫布 → 可放上畫面的元素。decoding='sync'＋先解碼：瀏覽器不會先畫一格空白，避免整層夜色偶爾沒出現 */
 function ltPic(b,k,o){const f=m=>{m.className=k;if(o!=null)m.style.opacity=o.toFixed(3);return m;};if(!(b instanceof Blob))return Promise.resolve(f(b));const m=new Image(),u=URL.createObjectURL(b);m.alt='';m.draggable=false;m.decoding='sync';m.src=u;LT.use.set(m,u);return m.decode().then(()=>f(m),()=>f(m));}
 /* 換上新的一批；舊圖離開畫面後才釋放 */
@@ -41023,16 +41035,23 @@ function ltSet(x,X,V){const k=x.canvas.width/V.w;x.setTransform(k,0,0,k,-V.x*k,-
 /* 室內範圍（含牆面）；完整顯示時看不到屋內 */
 function ltRooms(X){if(X.full)return [];const L=X.L,K=D3.K,o=(x,y)=>!ltIn(roomAt(L,x,y));return L.rooms.filter(ltIn).map(r=>{const up=o(r.x+r.w/2,r.y-4)?D3.WH+6*K:0;return {r,b:[r.x-3,d3y(r.y)-up,r.w+6,r.h*K+up+1.5],i:[r.x,d3y(r.y),r.w,r.h*K]};});}
 /* 窗光，固定日夜時：上牆的窗往右下照進來，左牆的窗往右照進來；中間留窗框。右、下兩面沒有直射光（光自左上） */
-function ltWins(X,S){if(X.full)return [];const L=X.L,K=D3.K,len=simV('lt.len'),out=[];if(!len)return out;if(S.mv)return ltSuns(X,S,len/48);(L.windows||[]).forEach(w=>{const h=w.d==='h',m=w.len/2,r=h?roomAt(L,w.x+m,w.y+4):roomAt(L,w.x+4,w.y+m),b=h?roomAt(L,w.x+m,w.y-4):roomAt(L,w.x-4,w.y+m);if(!ltIn(r)||ltIn(b))return;const P=[];
+function ltWins(X,S){if(X.full)return [];const L=X.L,K=D3.K,len=simV('lt.len'),out=[];if(!len)return out;if(S.mv)return ltSuns(X,S,len/48*(S.moon?simV('lt.mnl')/100:1));(L.windows||[]).forEach(w=>{const h=w.d==='h',m=w.len/2,r=h?roomAt(L,w.x+m,w.y+4):roomAt(L,w.x+4,w.y+m),b=h?roomAt(L,w.x+m,w.y-4):roomAt(L,w.x-4,w.y+m);if(!ltIn(r)||ltIn(b))return;const P=[];
     if(h){const p=(w.len-3)/2,y=d3y(w.y)+14,s=.375;for(const a of [w.x+4,w.x+7+p])P.push([[a,y],[a+p,y],[a+p+len*s,y+len],[a+len*s,y+len]]);}
     else{const p=(w.len*K-3)/2,x=w.x+2,l=len*1.56,s=.35;for(const a of [d3y(w.y)+14,d3y(w.y)+17+p])P.push([[x,a],[x+l,a+l*s],[x+l,a+l*s+p],[x,a+p]]);}
     out.push({r,P});});return out;}
 /* 窗光，隨時刻（樣張 繪製.js 的 suns）：窗在牆上高 4～15、16～29，沿光的方向投到地面。上窗全天有光，左窗只在上午、右窗只在下午 */
-function ltSuns(X,S,k){const L=X.L,out=[],vx=1.19*S.dir[0]*k,vy=1.26*S.dir[1]*k,In=(x,y)=>{const r=roomAt(L,x,y);return ltIn(r)?r:null;};(L.windows||[]).forEach(w=>{const h=w.d==='h',m=w.len/2;let r,s=0;
+function ltSuns(X,S,k){const L=X.L,out=[],vx=1.19*S.dir[0]*k,vy=1.26*S.dir[1]*k,In=(x,y)=>{const r=roomAt(L,x,y);return ltIn(r)?r:null;};(L.windows||[]).concat(S.moon?(L.doors||[]).filter(d=>d.slide):[]).forEach(w=>{const h=w.d==='h',m=w.len/2;let r,s=0;
     if(h){r=In(w.x+m,w.y+4);if(!r||In(w.x+m,w.y-4))return;}else{const a=In(w.x+4,w.y+m),b=In(w.x-4,w.y+m);if(!a===!b)return;r=a||b;s=a?1:-1;if(S.dir[0]*s<=.02)return;}
     const n=w.len>70?3:2,b=1.6,u=(w.len-b*(n-1))/n,P=[];for(let i=0;i<n;i++)for(const [z0,z1] of [[4,15],[16,29]]){const a=(h?w.x:w.y)+i*(u+b),e=a+u,f=(q,z)=>h?[q+vx*z,d3y(w.y+vy*z)]:[w.x+vx*z,d3y(q+vy*z*.55)];P.push([f(a,z0),f(e,z0),f(e,z1),f(a,z1)]);}
-    out.push({r,P});});return out;}
-/* ---- 以下到 ltDraw 為止也會原樣送進背景執行緒，只能用參數與彼此，不可用遊戲的變數 ---- */
+    out.push({r,P});});
+  /* 朝下的玻璃門（陽台）：月光不會直射，只有一片較短、較淡的窗格光 */
+  const a=S.moon?simV('lt.mnd')/100:0,u=S.dir[0]*.55;if(a)(L.doors||[]).filter(d=>d.slide&&d.d==='h').forEach(w=>{const m=w.len/2,r=In(w.x+m,w.y-4);if(!r||In(w.x+m,w.y+4))return;
+    const n=w.len>70?3:2,b=1.6,l=(w.len-b*(n-1))/n,P=[];for(let i=0;i<n;i++)for(const [z0,z1] of [[4,13],[14,26]]){const x=w.x+i*(l+b),f=(q,z)=>[q+u*z,d3y(w.y-z)];P.push([f(x,z0),f(x+l,z0),f(x+l,z1),f(x,z1)]);}out.push({r,P,a});});
+  return out;}
+/* 無日照時，窗邊柔光的位置與範圍：[裁切的房間, 中心 x, y, 橫、直半徑] */
+function ltSoft(X){if(X.full)return [];const L=X.L,K=D3.K,l=simV('lt.dln'),R=ltRooms(X),out=[];(L.windows||[]).forEach(w=>{const h=w.d==='h',m=w.len/2;for(const q of [-1,1]){const at=k=>h?roomAt(L,w.x+m,w.y+4*k):roomAt(L,w.x+4*k,w.y+m),r=at(q);if(!ltIn(r)||ltIn(at(-q)))continue;
+  out.push([R.find(o=>o.r===r).b,h?w.x+m:w.x,d3y(h?w.y:w.y+m),h?m+l*.55:l,h?l*K:(m+l*.5)*K]);}});return out;}
+/* ---- 以下到 ltDiff 為止也會原樣送進背景執行緒，只能用參數與彼此，不可用遊戲的變數 ---- */
 /* 影子的形狀沿光的方向掃過的範圍 → 路徑字串（座標同平面圖） */
 function ltPoly(P){let A=0;for(let i=0;i<P.length;i++){const q=P[(i+1)%P.length];A+=P[i][0]*q[1]-q[0]*P[i][1];}if(Math.abs(A)<.04)return '';if(A<0)P=P.slice().reverse();let d='';for(let i=0;i<P.length;i++)d+=(i?'L':'M')+Math.round(P[i][0]*10)/10+' '+Math.round(P[i][1]*10)/10;return d+'Z';}
 function ltSweep(o,D){if(o.e){const [x,y,a,b]=o.e,E=o.E,ox=(E[0]-x)*D[0],oy=(E[1]-y)*D[1];let d='';for(let i=0;i<=8;i++){const u=i/8,A=a+(E[2]-a)*u,B=b+(E[3]-b)*u,P=[];for(let j=0;j<16;j++)P.push([x+ox*u+A*Math.cos(j*.3927),y+oy*u+B*Math.sin(j*.3927)]);d+=ltPoly(P);}return d;}
@@ -41057,20 +41076,33 @@ function ltDraw1(M,S,mk){const c=mk(M.W,M.H),x=c.getContext('2d'),K=M.K,V=M.V,v=
   if(M.full&&M.furn){x.save();x.beginPath();x.rect(V.x,-1e3,V.w,1e3+M.T);x.clip();x.setTransform(1,0,0,1,0,0);x.drawImage(M.furn,0,0);x.restore();}/* 完整顯示：高過天空下緣的屋頂也受光 */
   M.gr.forEach(r=>{x.clearRect(r[0],y_(r[1]),r[2],r[3]*K);x.globalAlpha=v.gs*dn;x.fillRect(r[0],y_(r[1]),r[2],r[3]*K);});x.globalAlpha=1;
   M.in.forEach(b=>x.clearRect(...b));
-  S.wins.forEach(([r,P])=>{x.save();x.beginPath();x.rect(r[0],y_(r[1]),r[2],r[3]*K);x.clip();x.beginPath();P.forEach(p=>{let A=0;for(let i=0;i<4;i++){const q=p[(i+1)%4];A+=p[i][0]*q[1]-q[0]*p[i][1];}(A<0?p.slice().reverse():p).forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();});x.fill();x.restore();});
+  S.wins.forEach(([r,P])=>{x.save();x.globalAlpha=r[4];x.beginPath();x.rect(r[0],y_(r[1]),r[2],r[3]*K);x.clip();x.beginPath();P.forEach(p=>{let A=0;for(let i=0;i<4;i++){const q=p[(i+1)%4];A+=p[i][0]*q[1]-q[0]*p[i][1];}(A<0?p.slice().reverse():p).forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();});x.fill();x.restore();});
   x.globalCompositeOperation='destination-out';
   if(M.lf.length){const p=x.createPattern(M.leaf,'repeat');x.save();x.beginPath();M.lf.forEach(b=>x.rect(...b));x.clip();x.globalAlpha=v.lf;x.fillStyle=p;const u=S.mv?[S.dir[0]*7.5,S.dir[1]*7.5]:[0,0],q=85/256;x.translate(u[0],u[1]);x.scale(q,q);x.fillRect((V.x-60)/q,-200/q,(V.w+120)/q,(V.h*K+600)/q);x.restore();}
   if(M.furn){const o=ltGround(M,mk,S.dir,S.mv,S.dc);x.setTransform(1,0,0,1,0,0);x.drawImage(o,0,0);
     if(S.mv){const k=v.sh*S.sk,z=.24*Math.max(0,1-k/.4);if(k>.004)out.push([1,'ltm',k,tone(o,v.shc),1]);
       /* 貼地淡影：影子淡到幾乎沒有時才出現，傢俱不會浮起 */if(z>.004)out.push([1,'ltm',z,tone(ltGround(M,mk,[.25,.44],1,S.dc),v.shc),2]);}}
+  if(S.moon&&S.lamp.length){/* 亮燈的房間以燈光為主，月光減弱 */base(x);x.globalAlpha=v.mnr;S.lamp.forEach(b=>x.fillRect(...b));x.globalAlpha=1;x.setTransform(1,0,0,1,0,0);}
   const tint=(col,b)=>{const o=mk(M.W,M.H),y=o.getContext('2d');y.drawImage(c,0,0);if(b&&M.full&&M.furn){/* 完整顯示：淺色屋頂本來就亮，提亮減為三成，瓦片線條才看得到 */y.globalCompositeOperation='destination-out';y.globalAlpha=.7;y.drawImage(M.furn,0,0,o.width,o.height);}return tone(o,'rgb('+col.map(v=>Math.round(Math.max(0,Math.min(1,v))*255)).join()+')');};
   if(S.sun&&nt<1&&M.in.length){const o=mk(M.W,M.H),z=o.getContext('2d');base(z);z.fillStyle=v.clc;z.beginPath();M.in.forEach(b=>z.rect(...b));z.fill();z.setTransform(1,0,0,1,0,0);z.globalCompositeOperation='destination-out';z.globalAlpha=lk;z.drawImage(c,0,0);out.push([1,'ltm',v.cl*(1-nt),o,3]);}
   /* 日照與月光＝乘以倍率 F：小於 1 的部分用 multiply，大於 1 的用 color-dodge（a÷(1−b)，b＝1−1÷F） */
-  if(lk){const F=S.lit.map(q=>1+(v.up*q/255-1)*lk*(1-nt)+(S.mv?v.mn*lk*nt:0));if(F.some(q=>q<.996))out.push([3,'ltm',1,tint(F.map(q=>Math.min(1,q))),4]);if(F.some(q=>q>1.004))out.push([3,'ltg',1,tint(F.map(q=>q>1?1-1/q:0),1),5]);const a=v.ad*lk*(1-nt);if(a>.002)out.push([3,'lta',a,tint([1,1,1],1),6]);}
+  if(lk){const F=S.lit.map((q,i)=>1+(v.up*q/255-1)*lk*(1-nt)+(S.mv?v.mn[i]*lk*nt:0));if(F.some(q=>q<.996))out.push([3,'ltm',1,tint(F.map(q=>Math.min(1,q))),4]);if(F.some(q=>q>1.004))out.push([3,'ltg',1,tint(F.map(q=>q>1?1-1/q:0),1),5]);const a=v.ad*lk*(1-nt);if(a>.002)out.push([3,'lta',a,tint([1,1,1],1),6]);}
+  if(S.dif)ltDiff(M,S,mk,out,base,tone);
   return out;}
+/* 窗邊柔光的範圍；al(房間方塊)＝這間的強度 */
+function ltDifG(M,W,mk,base,al){const g=mk(M.W,M.H),y=g.getContext('2d');base(y);
+  for(const [b,cx,cy,rx,ry] of W){y.save();y.globalAlpha=al(b);y.beginPath();y.rect(...b);y.clip();y.translate(cx,cy);y.scale(rx,ry);const q=y.createRadialGradient(0,0,0,0,0,1);for(let i=0;i<=8;i++){const t=i/8;q.addColorStop(t,'rgba(255,255,255,'+(.95*Math.pow(1-t*t,1.6)).toFixed(3)+')');}y.fillStyle=q;y.fillRect(-1,-1,2,2);y.restore();}
+  /* 斑駁：讓光像水彩暈開，不是平滑漸層 */y.globalCompositeOperation='destination-out';y.globalAlpha=.34;y.save();y.scale(1.15,.8);y.fillStyle=y.createPattern(M.leaf,'repeat');y.fillRect(-2000,-2000,5000,5000);y.restore();return g;}
+/* 貼地柔影的範圍：傢俱與牆的輪廓縮小再放大，成為柔邊，再扣掉傢俱本身 */
+function ltDifA(M,mk){const shr=(f,n)=>{const c=mk(M.W/n,M.H/n),q=c.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(f,0,0,c.width,c.height);return c;},a=shr(shr(M.furn,7),14),o=mk(M.W,M.H),z=o.getContext('2d');z.imageSmoothingQuality='high';z.drawImage(a,0,0,o.width,o.height);z.globalCompositeOperation='destination-out';z.drawImage(M.furn,0,0,o.width,o.height);return o;}
+/* 無日照（雨雪、停電）：窗邊柔光（離窗越遠越冷）與貼地柔影，加進 out */
+function ltDiff(M,S,mk,out,base,tone){const D=S.dif,nt=S.nt,v=S.v,g=ltDifG(M,D.w,mk,base,b=>S.lamp.some(q=>q[0]===b[0]&&q[1]===b[1])?1-v.mnr*nt:1);
+  if(nt<1&&M.in.length){const o=mk(M.W,M.H),z=o.getContext('2d');base(z);z.fillStyle=D.clc;z.beginPath();M.in.forEach(b=>z.rect(...b));z.fill();z.setTransform(1,0,0,1,0,0);z.globalCompositeOperation='destination-out';z.globalAlpha=D.dead?.7:1;z.drawImage(g,0,0);out.push([1,'ltm',D.cl*(1-nt),o,3]);}
+  if(D.ao&&M.furn)out.push([1,'ltm',D.ao*(1-.5*nt),tone(ltDifA(M,mk),v.shc),2.5]);
+  if(D.w.length&&D.c.some(q=>q>1))out.push([3,'ltg',1,tone(g,'rgb('+D.c.map(Math.round).join()+')'),5]);}
 /* ---- 背景執行緒：畫圖層與轉圖檔都在這裡做，遊戲不會停頓。不支援時改在主執行緒畫 ---- */
 function ltWorker(){if(LT.wk!==undefined)return LT.wk;LT.wk=null;try{if(typeof OffscreenCanvas==='undefined'||!new OffscreenCanvas(1,1).getContext('2d')||!OffscreenCanvas.prototype.convertToBlob)return null;
-    const src=[d2Hull,ltPoly,ltSweep,ltGround,ltDraw1,ltCov,ltDraw].map(String).join('\n')+'\nlet M=null,G=0;const mk=(w,h)=>{const c=new OffscreenCanvas(Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));c.getContext("2d",{willReadFrequently:true});return c;};onmessage=async e=>{const d=e.data;if(d.M){M=d.M;G=d.g;}if(d.g!==G||!d.S)return;try{const L=ltDraw(M,d.S,mk);postMessage({n:d.n,L:await Promise.all(L.map(async q=>[q[0],q[1],q[2],await q[3].convertToBlob()]))});}catch(x){postMessage({n:d.n,err:String(x)});}};';
+    const src=[d2Hull,ltPoly,ltSweep,ltGround,ltDifG,ltDifA,ltDiff,ltDraw1,ltCov,ltDraw].map(String).join('\n')+'\nlet M=null,G=0;const mk=(w,h)=>{const c=new OffscreenCanvas(Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));c.getContext("2d",{willReadFrequently:true});return c;};onmessage=async e=>{const d=e.data;if(d.M){M=d.M;G=d.g;}if(d.g!==G||!d.S)return;try{const L=ltDraw(M,d.S,mk);postMessage({n:d.n,L:await Promise.all(L.map(async q=>[q[0],q[1],q[2],await q[3].convertToBlob()]))});}catch(x){postMessage({n:d.n,err:String(x)});}};';
     const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=new Worker(u),off=()=>{LT.wk=null;w.terminate();const X=LT.el;if(X&&X.S){X.sent=0;ltStep(X,X.S);}};w.onerror=off;
     w.onmessage=e=>{const X=LT.el,d=e.data;if(!X||d.n!==X.n)return;if(d.err){console.warn('lt',d.err);off();return;}ltShow(X,d.n,d.L.map(([i,k,o,b])=>[i,k,o,b]));};LT.wk=w;}catch(e){LT.wk=null;}return LT.wk;}
 /* 各房間（含牆面）蓋住下面樓層的範圍 */
@@ -41079,42 +41111,190 @@ const ltRc=X=>X.L.rooms.map(r=>{const u=ltIn(r)?D3.WH:0;return [r.x-3,d3y(r.y)-u
 function ltData(X){const L=X.L,K=D3.K,IN=(x,y)=>ltIn(roomAt(L,x,y)),R=ltRooms(X);(X.Q||[]).forEach(o=>{if(!o.e&&!o.p){o.p=[];d2Sweep(o.s,.01,.01,o.p);o.s=null;}if(o.w){const [h,c,a,b]=o.w,m=(a+b)/2;o.ow=h?!IN(m,c-4)||!IN(m,c+4):!IN(c-4,m)||!IN(c+4,m);}});
   return {W:X.W,H:X.H,F:X.F,rc:ltRc(X),K,T:D3.T,TM:X.TM,full:X.full,Q:X.Q||[],R:L.rooms.map(r=>({id:r.id,x:r.x,y:r.y,w:r.w,h:r.h,in:!!ltIn(r)})),in:R.map(o=>o.b),
     gr:L.rooms.filter(r=>!ltIn(r)&&r.f==='grass').concat((plan().furn||[]).filter(F=>F.k==='grass')).map(r=>[r.x,r.y,r.w,r.h]),lf:R.map(o=>o.b).concat(L.rooms.filter(r=>r.t==='balcony'&&!r.yard).map(r=>[r.x,d3y(r.y),r.w,r.h*K])),leaf:ltLeaf(),furn:X.furn,nf:!X.furn};}
+/* 日落前、日出後，夜色裡還留著的一點光（第710輪原本的月光濃度，不隨月光設定改變，日間才不受影響） */
+const LT_DUSK=[.55,.55,.55];
+/* 無日照時的設定值；顏色由日到夜漸變 */
+function ltDifS(X,S){return {...ltDifC(S,ltDead()),w:ltSoft(X)};}
+function ltDifC(S,d){const p=k=>simV(k)/100,a=ltRGB(simV('lt.dsk')),b=ltRGB(simV('lt.dns')),u=p('lt.dup')*(d?.8:1),m=p('lt.dnm');return {dead:d,ao:p('lt.dao'),clc:simV(d?'lt.dbc':'lt.clc'),cl:p(d?'lt.dbl':'lt.dcl'),c:a.map((v,i)=>v*u*(1-S.nt)+b[i]*m*S.nt)};}
 /* 套用一個時刻：影子、日照、色調、夜色一起換 */
-function ltStep(X,S){X.S=S;const n=X.n=++LT.n,p=k=>simV(k)/100,J={dir:S.dir,lit:S.lit,sk:S.sk,nt:S.nt,mv:S.mv&&X.mv,sun:X.sun,lk:X.sun?S.lk:0,dc:[...X.dc],wins:ltWins(X,S).map(({r,P})=>[[r.x,r.y,r.w,r.h],P]),
-    v:{gs:p('lt.gs'),lf:p('lt.lf'),sh:p('lt.sh'),shc:simV('lt.shc'),clc:simV('lt.clc'),cl:p('lt.cl'),up:1+p('lt.up'),ad:p('lt.ad'),mn:p('lt.mn')}},w=ltWorker();
+function ltStep(X,S){X.S=S;const n=X.n=++LT.n,p=k=>simV(k)/100,J={dir:S.dir,lit:S.lit,sk:S.sk,nt:S.nt,mv:S.mv&&X.mv,sun:X.sun,lk:X.sun?S.lk:0,moon:S.moon,lamp:S.nt>0&&(S.moon||!X.sun)?ltRooms(X).filter(o=>(X.on||new Set()).has(o.r.id)).map(o=>o.b):[],dif:!X.sun&&simV('lt.df')?ltDifS(X,S):0,dc:[...X.dc],wins:(X.sun?ltWins(X,S):[]).map(({r,P,a})=>[[r.x,r.y,r.w,r.h,a||1],P]),
+    v:{gs:p('lt.gs'),lf:p(S.moon?'lt.mnf':'lt.lf'),sh:p('lt.sh'),shc:simV('lt.shc'),clc:simV('lt.clc'),cl:p('lt.cl'),up:1+p('lt.up'),ad:p('lt.ad'),mn:S.moon?ltMoon():LT_DUSK,mnr:p('lt.mnr')}},w=ltWorker();
   X.J=J;if(w){const go=(M,t)=>w.postMessage({g:X.g,n:X.n,S:X.J,M},t||[]);if(X.sent===2)go();if(X.sent)return;X.sent=1;const M=ltData(X);/* 固定的資料只送一次；送達前的時刻以最後一個為準 */
     Promise.all([M.leaf,...M.furn||[]].map(c=>createImageBitmap(c))).then(([a,...b])=>{M.leaf=a;M.furn=b.length?b:null;if(LT.el!==X)return;if(M.nf!==!X.furn){X.sent=0;ltStep(X,X.S);return;}X.sent=2;go(M,[a,...b]);},()=>{LT.wk=null;ltStep(X,X.S);});return;}
   if(!X.M)X.M=ltData(X);const L=ltDraw(X.M,J,ltCv);Promise.all(L.map(q=>new Promise(ok=>{setTimeout(ok,300,q);/* 轉圖檔太久就直接用畫布 */try{q[3].toBlob(b=>ok([q[0],q[1],q[2],b||q[3]]));}catch(e){ok(q);}}))).then(L=>ltShow(X,n,L));}
 /* 全部的圖載入好才一次替換，不會閃；期間若有更新的一批就作廢 */
 function ltShow(X,n,L){const S=X.S;Promise.all(L.map(([i,k,o,b])=>ltPic(b,k,o).then(m=>[i,m]))).then(I=>{if(X.n!==n||!X.box.isConnected){I.forEach(q=>ltFree(q[1]));return;}
-    const B=X.box.children;for(const i of [1,3])ltSwap(B[i],I.filter(q=>q[0]===i).map(q=>q[1]));const am=X.sun?S.am:[255,255,255],t=am.some(v=>v<254);B[0].style.backgroundColor=t?'rgb('+am.map(Math.round).join()+')':'';B[0].classList.toggle('on',t);B[3].classList.add('on');X.nt=S.nt;ltDim(X);});}
+    const B=X.box.children;for(const i of [1,3])ltSwap(B[i],I.filter(q=>q[0]===i).map(q=>q[1]));const am=X.sun?S.am:ltAm(S),t=am.some(v=>v<254);B[0].style.backgroundColor=t?'rgb('+am.map(Math.round).join()+')':'';B[0].classList.toggle('on',t);B[3].classList.add('on');X.nt=S.nt;ltDim(X);});}
 /* 夜色濃度：直接調圖層的不透明度，不必重畫 */
-function ltDim(X){const B=X.box.children[2],n=X.nt||0;ltPaperOn(n);B.classList.toggle('on',n>.004);[...B.children].forEach(m=>{m.style.opacity=(m.classList.contains('lts')?simV('lt.lo')/100:1)*n;});}
+function ltDim(X){const B=X.box.children[2],t=X.nt||0,n=X.lm?1:t/* 白天點燈時，濃度已畫在圖裡 */;ltPaperOn(t);B.classList.toggle('on',n>.004);[...B.children].forEach(m=>{m.style.opacity=(m.classList.contains('lts')?simV('lt.lo')/100:1)*n;});}
+/* 雨雪的白天點燈：停電、完整顯示時沒有 */
+const ltLm=X=>(!X.sun||ltgOk()&&LTC.sun<1/* 轉晴的過渡中 */)&&!X.full&&!!simV('lt.df')&&!!simV('lt.dl')&&!ltDead();
 /* 夜間：深藍相乘，亮燈處改乘燈光色，外圈加一點暖色。燈的位置＝實際的燈具，亮不亮照遊戲規則（lampSync） */
-function ltNt(X,on){const w=Math.round(X.V.w),h=Math.round(X.V.h*D3.K+D3.T+X.TM),m=ltCv(w,h),x=m.getContext('2d'),K=D3.K,R=ltRooms(X),n=X.F.length,stp=flW(X.L)+FGAP,g0=v=>'rgb('+[v,v,v].map(t=>Math.round(clamp(t,0,1)*255)).join()+')';
+function ltNt(X,on){const w=Math.round(X.V.w),h=Math.round(X.V.h*D3.K+D3.T+X.TM),m=ltCv(w,h),x=m.getContext('2d'),K=D3.K,R=ltRooms(X),n=X.F.length,stp=flW(X.L)+FGAP,lm=ltLm(X),nt=X.S.nt,g0=v=>'rgb('+Math.round(clamp(v,0,1)*255)+',0,0)'/* 紅＝燈光；藍＝室內範圍（白天點燈用） */;
   const lamp=(x,px,py,r,clip)=>{x.save();if(clip){x.beginPath();x.rect(...clip);x.clip();}x.translate(px,py);x.scale(1,.82);const g=x.createRadialGradient(0,0,0,0,0,r*1.7);for(let i=0;i<=12;i++){const t=i/12*1.7;g.addColorStop(i/12,g0(i===12?0:Math.exp(-t*t*1.7)));}x.fillStyle=g;x.fillRect(-r*1.7,-r*1.7,r*3.4,r*3.4);x.restore();};
   /* 燈具在畫面上的位置（樓下那幾張墊底的圖也有）；d＝在第幾個樓層，座標換回該層 */
   const B0=X.box.parentNode.getBoundingClientRect(),z=X.V.w/B0.width,LG=[],has=new Set();
   houseEl.querySelectorAll('.lglow.on').forEach(e=>{const lx=+e.dataset.lx,r=roomAt(X.L,lx,+e.dataset.ly),o=R.find(v=>v.r===r),b=e.getBoundingClientRect(),d=n>1?VF-flOf(X.L,lx):0;if(X.full&&ltIn(r)||!b.width||d<0||d>=n)return;const px=X.V.x+(b.left+b.width/2-B0.left)*z-d*stp;if(n>1&&Math.abs(px-lx)>stp/2)return;if(o)has.add(o.r.id);LG.push([d,px,X.V.y*K-X.TM+(b.top+b.height/2-B0.top)*z,o]);});
   const M=n>1?{F:X.F,K,TM:X.TM,full:X.full,furn:X.furn,rc:ltRc(X)}:null;
-  for(let d=n-1;d>=0;d--){const c=d<n-1?ltCv(w,h):m,y=c.getContext('2d');y.fillStyle='#000';y.fillRect(0,0,w,h);ltSet(y,X,X.F[d]);y.globalCompositeOperation='lighten';
+  for(let d=n-1;d>=0;d--){const c=d<n-1?ltCv(w,h):m,y=c.getContext('2d');y.fillStyle='#000';y.fillRect(0,0,w,h);ltSet(y,X,X.F[d]);y.globalCompositeOperation='lighten';if(lm){y.fillStyle='#00f';R.forEach(o=>y.fillRect(...o.b));}
     R.forEach(o=>{if(on.has(o.r.id)){y.fillStyle=g0(simV('lt.rm')/100);y.fillRect(...o.b);}});
     LG.forEach(([q,px,py,o])=>{if(q===d)lamp(y,px,py,simV(o?'lt.r1':'lt.r2'),o&&o.b);});
     R.forEach(o=>{if(on.has(o.r.id)&&!has.has(o.r.id))lamp(y,o.i[0]+o.i[2]/2,o.i[1]+o.i[3]/2,simV('lt.r1'),o.b);});/* 亮燈但沒有燈具的房間：頂燈 */
     if(c!==m){y.setTransform(1,0,0,1,0,0);y.globalCompositeOperation='destination-in';y.drawImage(ltCov(M,d,ltCv,w,h),0,0);x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.drawImage(c,0,0);}}
-  const d=x.getImageData(0,0,w,h),D=d.data,A=ltRGB(simV('lt.n1')),B=ltRGB(simV('lt.n2')),C=ltRGB(simV('lt.lac')),G=ltRGB(simV('lt.loc')),la=simV('lt.la')/100,e=ltCv(w,h),y=e.getContext('2d'),s=y.createImageData(w,h),S=s.data;
-  for(let j=0,i=0;j<h;j++){const t=j/h;for(let k=0;k<w;k++,i+=4){const v=Math.min(1,D[i]/255*1.05),f=v*la;for(let q=0;q<3;q++){const n=A[q]+(B[q]-A[q])*t;S[i+q]=G[q];D[i+q]=n+(C[q]-n)*f;}S[i+3]=v*255;D[i+3]=255;}}
-  x.putImageData(d,0,0);y.putImageData(s,0,0);m.className='ltm';e.className='lts';ltSwap(X.box.children[2],[m,e]);ltDim(X);}/* 直接放畫布：toBlob 會等瀏覽器閒置，忙碌時夜色會晚數秒才出現 */
+  /* 白天點燈與夜色都隨 nt 直線變化，07g2 只要兩端各一張（0、1），中間以疊合得出，不必重算 */
+  const Q=x.getImageData(0,0,w,h).data,A=ltRGB(simV('lt.n1')),B=ltRGB(simV('lt.n2')),C=ltRGB(simV('lt.lac')),G=ltRGB(simV('lt.loc')),la=simV('lt.la')/100,DY=ltRGB(simV('lt.dlc')),pic=(lm,nt)=>{const m=ltCv(w,h),x=m.getContext('2d'),d=x.createImageData(w,h),D=d.data,e=ltCv(w,h),y=e.getContext('2d'),s=y.createImageData(w,h),S=s.data;
+    for(let j=0,i=0;j<h;j++){const t=j/h;for(let k=0;k<w;k++,i+=4){const v=Math.min(1,Q[i]/255*1.05),f=v*la,I=lm?Q[i+2]/255:1;for(let q=0;q<3;q++){let n=A[q]+(B[q]-A[q])*t;S[i+q]=G[q];if(lm){const y=n+(C[q]-n)*f,z=DY[q]+(n-DY[q])*nt,o=255+(y-255)*nt;D[i+q]=o+(z+(C[q]-z)*f-o)*I;}else D[i+q]=n+(C[q]-n)*f;}S[i+3]=v*255*(lm?I+(1-I)*nt:1);D[i+3]=255;}}
+    x.putImageData(d,0,0);y.putImageData(s,0,0);m.className='ltm';e.className='lts';return [m,e];};
+  if(ltgOk()){ltNtPut(X,{n:pic(false,1),d:lm?pic(true,0):null});return;}
+  X.lm=lm;ltSwap(X.box.children[2],pic(lm,nt));ltDim(X);}/* 直接放畫布：toBlob 會等瀏覽器閒置，忙碌時夜色會晚數秒才出現 */
 /* 每次更新畫面時呼叫；時刻、天氣、亮燈沒變就不做事。回傳是否由光影處理夜色 */
-function ltSync(on){const X=LT.el;if(!X||!X.box.isConnected||!ltOn())return false;const w=curWx(),S=ltNow(),sun=(w==='sun'||w==='cloud')&&!(house.blackout&&sim.t<house.blackout),dc=Object.keys(DCL).filter(k=>DCL[k]),dk=dc.join(),k=S.k+'|'+sun+'|'+dk,n=performance.now();
-  if(k!==LT.key&&(sun!==X.sun||dk!==X.dk||n-LT.at>=LT_GAP||!X.S)){LT.key=k;LT.at=n;X.sun=sun;X.dk=dk;X.dc=new Set(dc);ltStep(X,S);}
-  if(X.S.nt>0){const l=[...on].sort().join()+'|'+[...houseEl.querySelectorAll('.lglow')].map(e=>+e.classList.contains('on')).join('');if(l!==LT.lk){LT.lk=l;ltNt(X,on);}}
-  return X.S.nt>=.5;}
+function ltSync(on){const X=LT.el;if(!X||!X.box.isConnected||!ltOn())return false;const S=ltNow(),sun=ltClear(S),dc=Object.keys(DCL).filter(k=>DCL[k]),dk=dc.join(),lr=S.nt>0&&(S.moon||!sun)?[...on].sort().join():'',k=S.k+'|'+sun+'|'+ltDead()+'|'+dk+'|'+lr,n=performance.now();
+  if(ltgOk()){/* 連續移動（07g2） */X.sun=sun;X.on=new Set(on);if(dk!==X.dk){X.dk=dk;X.dc=new Set(dc);}ltGo();}
+  else if(k!==LT.key&&(sun!==X.sun||dk!==X.dk||n-LT.at>=LT_GAP||!X.S)){LT.key=k;LT.at=n;X.on=new Set(on);X.sun=sun;X.dk=dk;X.dc=new Set(dc);ltStep(X,S);}
+  const G=ltgOk(),lm=ltLm(X);if(Math.max(X.S.nt,G?S.nt:0)>0||lm){const l=(lm?'d'+(G?'':X.S.nt.toFixed(2))+'|':'')+[...on].sort().join()+'|'+[...houseEl.querySelectorAll('.lglow')].map(e=>+e.classList.contains('on')).join('');if(l!==LT.lk){LT.lk=l;ltNt(X,on);}}else if(X.lm&&!G){X.lm=false;LT.lk='';ltDim(X);}
+  return (G?S:X.S).nt>=.5||!!S.moon&&sun||!!simV('lt.df')&&!sun;}
 /* 屋外沒有影子的地面目前的整體色調，給畫在房屋圖以外的東西用（例：周圍的院子、街道），才會與房屋一致。
    up、dn＝畫面上緣、下緣的倍率 [紅,綠,藍]（1 為原色，可大於 1），add＝另外加亮 0～1，k＝狀態碼（沒變就不必重算）；光影沒有啟用時回傳 null */
-function ltOut(){if(!ltOn()||!sim)return null;const X=LT.el,S=X&&X.S||ltNow(),w=curWx(),sun=(w==='sun'||w==='cloud')&&!(house&&house.blackout&&sim.t<house.blackout),nt=S.nt,lk=sun?S.lk:0,u=1+simV('lt.up')/100,mn=S.mv?simV('lt.mn')/100:0,g=1-.55*nt,A=ltRGB(simV('lt.n1')),B=ltRGB(simV('lt.n2'));
-  const f=N=>[0,1,2].map(i=>(sun?S.am[i]/255:1)*(1+((u*S.lit[i]/255-1)*lk*(1-nt)+mn*lk*nt)*g)*(1-nt+nt*N[i]/255));return {up:f(A),dn:f(B),add:simV('lt.ad')/100*lk*(1-nt),k:S.k+'|'+sun};}
+function ltOut(){if(!ltOn()||!sim)return null;const X=LT.el,S=X&&X.S||ltNow(),sun=ltClear(S),nt=S.nt,su=S.u==null?+sun:S.u,lk=S.lk*su*(S.f==null?1:S.f),u=1+simV('lt.up')/100,mn=S.mv?S.moon?ltMoon():LT_DUSK:[0,0,0],am=ltAm(S).map((v,i)=>v+(S.am[i]-v)*su),g=1-.55*nt,A=ltRGB(simV('lt.n1')),B=ltRGB(simV('lt.n2'));
+  const f=N=>[0,1,2].map(i=>am[i]/255*(1+((u*S.lit[i]/255-1)*lk*(1-nt)+mn[i]*lk*nt)*g)*(1-nt+nt*N[i]/255));return {up:f(A),dn:f(B),add:simV('lt.ad')/100*lk*(1-nt),k:S.k+'|'+sun};}
 function ltRedo(){if(houseEl&&view==='game'&&cfg)drawHouse();}
+/* ---------- 光影連續移動（接在 07g 光影之後；濃淡、顏色、方向全部沿用 07g 的設定與時刻表） ----------
+   底稿：Arts 設計稿/1224/光影連續/光影連續.js（淺淺 12-24 14:18 看過對照後同意）；另加上：暫停時停在原處、連續跳時間不閃、影子形狀只切一次、依顯示晶片的實際速度降精細度、用到才啟動。
+   原本每 5 遊戲分鐘才換一批圖、且現實至少隔 2.5 秒，所以一格一格跳。這裡改為：
+   1. 光有自己的時鐘（ltClk），在前後兩次遊戲時間之間等速走，每格都是連續的時刻。
+   2. 影子、窗光、日照由顯示晶片（WebGL2）每格直接算，輸出三張：相乘 M、加亮 D、另外加亮 A；公式與 ltDraw1 相同。
+   3. 變化小於肉眼可見就不畫（一倍速約每秒數次，三倍速每秒至多 30 次）；遊戲暫停、畫面外、分頁隱藏時完全停。
+   4. 跳時間（讀檔、略過睡眠、進屋）：影子與日照淡出、換位置、淡入，共 .7 秒；天氣轉換 1.2 秒；開關燈 .8 秒（同燈具本身）。
+   5. 月光、雨雪與停電的柔光（ltDiff）、亮燈房間的減弱，同一套公式也在這裡；夜色與白天點燈由 ltNtPaint 疊合。
+   不支援 WebGL2 或離屏畫布時 LTG 為 null，沿用 07g 原本的做法。改 ltDraw1 的公式時，這裡的 CP 要一起改。 */
+let LTG;/* 未定＝還沒啟動；第一次進小盒子才建立 */
+function ltgMake(){try{
+  if(typeof OffscreenCanvas==='undefined'||!document.createElement('canvas').getContext('bitmaprenderer'))return null;
+  const cv=new OffscreenCanvas(4,4),gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,premultipliedAlpha:false,powerPreference:'low-power'});if(!gl||!cv.transferToImageBitmap)return null;
+  /* 沒有顯示晶片、改用軟體模擬的裝置沿用原本做法；測試時設 __ltgSoft 略過 */{const e=gl.getExtension('WEBGL_debug_renderer_info');if(!window.__ltgSoft&&/swiftshader|llvmpipe|softpipe|basic render/i.test(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):''))return null;}
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o;},
+    prog=(v,f,U)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};U.split(' ').forEach(n=>u[n]=gl.getUniformLocation(p,n));return {p,u};};
+  /* 形狀：a＝平面座標 xy 與跟著光走的位移 zw；t＝縮放與平移（結果為 0～1，左上為原點） */
+  const SP=prog('in vec4 a;uniform vec2 d;uniform vec4 t;void main(){vec2 q=(a.xy+a.zw*d)*t.xy+t.zw;gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,0.,1.);}','uniform float al;out vec4 o;void main(){o=vec4(al);}','d t al');
+  /* 合成：B＝固定底（紅：屋外受光、綠：葉影範圍、藍：室內）；N＝傢俱與牆；C＝這層樓看得到的範圍；S＝影子（紅）、貼地淡影（綠）、窗光（藍）；L＝葉影；E＝窗邊柔光（紅）、貼地柔影（綠）；Z＝亮燈的房間（紅：變動前、綠：變動後）
+     g＝無日照的 [室內冷色, 貼地柔影, 冷色受柔光抵銷, 柔光減弱]；ml＝[月光減弱, 亮燈過渡] */
+  const CP=prog('in vec4 a;out vec2 q;void main(){q=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a.xy,0.,1.);}',
+   `in vec2 q;out vec4 o;uniform sampler2D B,N,C,S,L,E,Z;uniform int md,full,hasN;uniform vec4 vw,k,e;uniform vec2 lu;uniform vec3 shc,clc,F,gc,gF;uniform vec4 g_;uniform vec2 ml;
+    void main(){vec3 b=texture(B,q).rgb,s=texture(S,vec2(q.x,1.-q.y)).rgb;float n=hasN==1?texture(N,q).r:0.,w=texture(C,q).r*e.w,g=1.-n;s.rg*=g*float(hasN);
+     float W=s.b,c=W+b.r*e.x*(1.-W);c*=1.-texture(L,(vw.xy+q*vw.zw-lu)/85.).r*e.y*b.g;c*=1.-s.r;vec2 z=texture(Z,q).rg,y=texture(E,q).rg;float lp=mix(z.r,z.g,ml.y);c*=1.-lp*ml.x;y.r*=1.-lp*g_.w;           // c＝受日照的程度
+     if(md==0){vec3 m=mix(vec3(1.),shc,k.x*s.r*w)*mix(vec3(1.),shc,k.y*s.g*w)*mix(vec3(1.),clc,k.z*b.b*(1.-e.z*c)*w)*mix(vec3(1.),min(F,1.),c*w)*mix(vec3(1.),gc,g_.x*b.b*(1.-g_.z*y.r)*w)*mix(vec3(1.),shc,g_.y*y.g*w);o=vec4(m,1.);return;}
+     float h=full==1?c*(1.-.7*n):c;if(md==1){o=vec4(1.-1./(mix(vec3(1.),max(F,1.),h*w)*mix(vec3(1.),gF,y.r*w)),1.);return;}o=vec4(vec3(k.w*h*w),1.);}`,'B N C S L E Z md full hasN vw k e lu shc clc F gc gF g_ ml');
+  gl.useProgram(CP.p);['B','N','C','S','L','E','Z'].forEach((n,i)=>gl.uniform1i(CP.u[n],i));
+  const buf=(d,m)=>{const b=gl.createBuffer(),v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);if(d)gl.bufferData(gl.ARRAY_BUFFER,d,m||gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);return {b,v};},
+    tri=buf(new Float32Array([-1,-1,0,0,3,-1,0,0,-1,3,0,0])),win=buf(),
+    tex=(im,f,fm,rep)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,t);const w=rep?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);if(im)gl.texImage2D(gl.TEXTURE_2D,0,f,fm,gl.UNSIGNED_BYTE,im);return t;};
+  const G={gl,cv,fbo:gl.createFramebuffer(),ms:gl.createFramebuffer(),rb:gl.createRenderbuffer(),mask:tex(null),leaf:null,W:0,H:0,X:null,one:tex(null),nil:tex(null),frames:0,cost:0,avg:0,sc:1,q:0,sy:null,sl:[]};
+  gl.bindTexture(gl.TEXTURE_2D,G.one);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1,1,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array([255]));gl.bindTexture(gl.TEXTURE_2D,G.nil);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0]));
+  /* 手機切到背景時晶片資料可能被收回：重建一份；連續失敗就退回原本的做法 */
+  cv.addEventListener('webglcontextlost',()=>{if(LTG!==G)return;LTG=(ltgMake.n=(ltgMake.n||0)+1)>5?null:ltgMake();const X=LT.el;if(X){X.vb=X.S=X.k=null;X.ld=0;LT.key='';if(view==='game'&&cfg)render();}});
+  G.size=(W,H)=>{if(G.W===W&&G.H===H)return;G.W=cv.width=W;G.H=cv.height=H;gl.bindRenderbuffer(gl.RENDERBUFFER,G.rb);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,Math.min(4,gl.getParameter(gl.MAX_SAMPLES)),gl.RGBA8,W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,G.ms);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,G.rb);
+    gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,G.mask);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,G.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,G.mask,0);};
+  Object.assign(G,{SP,CP,tri,win,tex,buf});return G;}catch(e){console.warn('ltg',e);return null;}}
+const ltgOk=()=>!!LT.el&&!!LT.el.mv&&!!simV('lt.mv')&&!!(LTG===undefined?LTG=ltgMake():LTG);
+/* 不規則形切成三角形（剪耳法） */
+function ltEar(P){let A=0;const n=P.length;for(let i=0;i<n;i++){const q=P[(i+1)%n];A+=P[i][0]*q[1]-q[0]*P[i][1];}const I=[...P.keys()];if(A<0)I.reverse();const o=[],cr=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);let g=0;
+  while(I.length>3&&g<I.length){let hit=0;for(let i=0;i<I.length;i++){const m=I.length,a=P[I[(i+m-1)%m]],b=P[I[i]],c=P[I[(i+1)%m]],z=cr(a,b,c);if(z<0)continue;if(z>1e-9&&I.some(j=>{const p=P[j];return p!==a&&p!==b&&p!==c&&cr(a,b,p)>1e-9&&cr(b,c,p)>1e-9&&cr(c,a,p)>1e-9;}))continue;if(z>1e-9)o.push(a,b,c);I.splice(i,1);hit=1;break;}if(!hit)break;g=0;}
+  if(I.length>=3)for(let i=1;i<I.length-1;i++)o.push(P[I[0]],P[I[i]],P[I[i+1]]);return o;}
+/* 一件影子 → 三角形，頂點 [x,y,隨光位移 x,y]（同 ltSweep 掃過的範圍） */
+function ltTris(o,out){const v=(p,s,D)=>out.push(p[0],p[1],s?D[0]:0,s?D[1]:0);
+  if(o.e){const [x,y,a,b]=o.e,E=o.E;for(let i=0;i<=8;i++){const u=i/8,A=a+(E[2]-a)*u,B=b+(E[3]-b)*u,D=[(E[0]-x)*u,(E[1]-y)*u],p=j=>[x+A*Math.cos(j*.3927),y+B*Math.sin(j*.3927)];for(let j=1;j<15;j++){v(p(0),1,D);v(p(j),1,D);v(p(j+1),1,D);}}return;}
+  for(const [t,p] of o.p||[]){const T=[];if(t==='h')for(let i=1;i<p.length-1;i++)T.push(p[0],p[i],p[i+1]);else T.push(...ltEar(p));if(!o.hang)T.forEach(q=>v(q,0,o.d));T.forEach(q=>v(q,1,o.d));if(o.hang)continue;
+    for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];v(a,0,o.d);v(b,0,o.d);v(b,1,o.d);v(a,0,o.d);v(b,1,o.d);v(a,1,o.d);}}}
+/* 每間房要畫哪些影子；開關門時重排 */
+function ltgGeo(X,M){const gl=LTG.gl,own={},wide=[],dat=[];let len=0;X.rs=[];X.gk=X.dk;if(!X.furn)return;/* 傢俱範圍還沒載好時不畫影子 */
+  for(const q of M.Q)q.r!=='*'?(own[q.r]=own[q.r]||[]).push(q):X.dc.has(q.dk)||wide.push(q);
+  const bx=q=>q._b||(q._b=(()=>{const P=q.p.flatMap(p=>p[1]),x=P.map(p=>p[0]),y=P.map(p=>p[1]),m=Math.max(...q.d.map(Math.abs))*3.2*simV('lt.sl')/100+2;return [Math.min(...x)-m,Math.min(...y)-m,Math.max(...x)+m,Math.max(...y)+m];})());
+  const add=q=>{const T=q._t||(q._t=(o=>{ltTris(q,o);return Float32Array.from(o);})([]));dat.push(T);len+=T.length;};/* 形狀只切一次，開關門、切樓層時直接取用 */
+  for(const r of M.R){const a=len/4;(own[r.id]||[]).forEach(q=>add(q));wide.forEach(q=>{const b=bx(q);if(!(q.ow&&r.in)&&b[0]<r.x+r.w&&b[2]>r.x&&b[1]<r.y+r.h&&b[3]>r.y)add(q);});const n=len/4-a;if(n)X.rs.push([r,a,n]);}
+  gl.bindVertexArray(X.vb.v);gl.bindBuffer(gl.ARRAY_BUFFER,X.vb.b);const D=new Float32Array(len);let o=0;for(const T of dat){D.set(T,o);o+=T.length;}gl.bufferData(gl.ARRAY_BUFFER,D,gl.STATIC_DRAW);}
+function ltgFree(X){if(!X||!X.vb)return;const gl=LTG.gl;X.ft.forEach(t=>Object.values(t).forEach(q=>q!==LTG.one&&q!==LTG.nil&&gl.deleteTexture(q)));gl.deleteBuffer(X.vb.b);gl.deleteVertexArray(X.vb.v);X.vb=null;}
+/* 房屋重畫後第一次：固定的資料送進顯示晶片，之後每格只送時刻 */
+function ltgLoad(X){const G=LTG,gl=G.gl;ltgFree(G.X);G.X=X;const M=X.M=ltData(X),W=Math.round(M.W*G.sc),H=Math.round(M.H*G.sc);G.size(W,H);if(!G.leaf){/* 葉影圖只有透明度、顏色是黑的；先塗成白色，紅色通道才讀得到 */const c=ltCp(M.leaf),x=c.getContext('2d');x.globalCompositeOperation='source-in';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);G.leaf=G.tex(c,gl.R8,gl.RED,true);}X.vb=G.buf();let top=null;
+  X.ft=M.F.map((V,i)=>{const c=ltCv(W,H),x=c.getContext('2d'),k=W/V.w,K=M.K,N=M.furn&&M.furn[i],base=()=>x.setTransform(k,0,0,k,-V.x*k,-(V.y*K-M.TM)*k),y_=y=>M.T+y*K;x.fillStyle='#000';x.fillRect(0,0,W,H);base();x.fillStyle='#f00';x.fillRect(V.x,M.T,V.w,V.h*K+V.y*K);
+    if(M.full&&N){const t=ltCv(W,H),z=t.getContext('2d');z.fillStyle='#f00';z.fillRect(0,0,W,H);z.globalCompositeOperation='destination-in';z.drawImage(N,0,0,W,H);x.save();x.beginPath();x.rect(V.x,-1e3,V.w,1e3+M.T);x.clip();x.setTransform(1,0,0,1,0,0);x.drawImage(t,0,0);x.restore();}
+    base();x.fillStyle='rgb('+Math.round(simV('lt.gs')*2.55)+',0,0)';M.gr.forEach(r=>x.fillRect(r[0],y_(r[1]),r[2],r[3]*K));x.fillStyle='#000';M.in.forEach(b=>x.fillRect(...b));x.globalCompositeOperation='lighter';x.fillStyle='#0f0';M.lf.forEach(b=>x.fillRect(...b));x.fillStyle='#00f';M.in.forEach(b=>x.fillRect(...b));
+    const f={B:G.tex(c,gl.RGB8,gl.RGB),N:N?G.tex(N,gl.R8,gl.RED):G.one,C:G.one,E:G.nil,Z:G.nil},n=M.F.length;
+    if(n>1){const o=i<n-1?ltCov(M,i,ltCv,W,H):null,m=ltCv(W,H),z=m.getContext('2d');if(o)z.drawImage(o,0,0);else{z.fillStyle='#fff';z.fillRect(0,0,W,H);}if(top){z.globalCompositeOperation='destination-out';z.drawImage(top,0,0);}f.C=G.tex(m,gl.R8,gl.RED);if(o){if(top)o.getContext('2d').drawImage(top,0,0);top=o;}}return f;});
+  X.out=[['ltm',1],['ltg',3],['lta',3]].map(([k,b])=>{const c=document.createElement('canvas');c.className=k;c.width=W;c.height=H;c._x=c.getContext('bitmaprenderer');return [c,b];});ltgGeo(X,M);X.ld=M.furn?2:1;X.shn=0;X.ed=0;X.zk=null;}
+/* 用到才做：窗邊柔光與貼地柔影的範圍（雨雪、停電），隨房屋固定不變 */
+const ltgBase=(X,V)=>x=>{const k=x.canvas.width/V.w;x.setTransform(k,0,0,k,-V.x*k,-(V.y*X.M.K-X.M.TM)*k);};
+function ltgSoft(X){const G=LTG,gl=G.gl,M=X.M,W=ltSoft(X);X.ed=1;X.ft.forEach((f,i)=>{const m={...M,W:G.W,H:G.H,V:M.F[i],furn:M.furn&&M.furn[i]},c=ltCv(G.W,G.H),x=c.getContext('2d'),put=(o,col)=>{const y=o.getContext('2d');y.setTransform(1,0,0,1,0,0);y.globalAlpha=1;y.globalCompositeOperation='source-in';y.fillStyle=col;y.fillRect(0,0,o.width,o.height);x.globalCompositeOperation='lighter';x.drawImage(o,0,0,G.W,G.H);};
+    x.fillStyle='#000';x.fillRect(0,0,G.W,G.H);put(ltDifG(m,W,ltCv,ltgBase(X,m.V),()=>1),'#f00');if(m.furn&&simV('lt.dao'))put(ltDifA({...m,W:M.W,H:M.H},ltCv)/* 柔邊的寬度與圖的大小有關，一律用原本的大小 */,'#0f0');if(f.E!==G.nil)gl.deleteTexture(f.E);f.E=G.tex(c,gl.RGB8,gl.RGB);});}
+/* 亮燈的房間：開關燈時由舊的濃度過渡到新的，.8 秒 */
+function ltgLamp(X,n){const G=LTG,gl=G.gl,on=X.on||new Set(),k=[...on].sort().join();if(X.zk===k)return;const u=X.zk==null?1:Math.min(1,(n-X.zt)/800),A={},R=ltRooms(X);
+  R.forEach(({r})=>{const N=on.has(r.id)?1:0,o=X.zr&&X.zr[r.id];A[r.id]=X.zk==null||!o?[N,N]:[o[0]+(o[1]-o[0])*ltEase(u),N];});X.zr=A;X.zt=n;X.zk=k;
+  X.ft.forEach((f,i)=>{const c=ltCv(G.W,G.H),x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,G.W,G.H);ltgBase(X,X.M.F[i])(x);x.globalCompositeOperation='lighten';R.forEach(o=>{const a=A[o.r.id];if(a[0]||a[1]){x.fillStyle='rgb('+Math.round(a[0]*255)+','+Math.round(a[1]*255)+',0)';x.fillRect(...o.b);}});if(f.Z!==G.nil)gl.deleteTexture(f.Z);f.Z=G.tex(c,gl.RGB8,gl.RGB);});}
+/* 無日照的設定值，停電與否之間以 q（0～1）過渡 */
+function ltgDif(S,q){const a=ltDifC(S,false),b=q>0?ltDifC(S,true):a,m=(x,y)=>x+(y-x)*q,A=ltRGB(a.clc),B=ltRGB(b.clc);return {cl:m(a.cl,b.cl),ao:a.ao,z:m(1,b.dead?.7:1),clc:A.map((v,i)=>m(v,B[i])/255),c:a.c.map((v,i)=>m(v,b.c[i])/255)};}
+/* 畫一格。S＝時刻的光，u＝日照的有無 0～1（天氣），f＝跳時間時的淡出淡入 0～1 */
+function ltgDraw(X,S,u,f){const G=LTG,gl=G.gl,t0=performance.now(),p=k=>simV(k)/100,want=X.furn?2:1;if(G.X!==X||X.ld!==want)ltgLoad(X);if(X.gk!==X.dk)ltgGeo(X,X.M);const n0=performance.now(),d=simV('lt.df')?1-u:0,lz=S.nt>0&&(S.moon||d>0);if(d>0&&!X.ed)ltgSoft(X);if(lz)ltgLamp(X,n0);
+  const M=X.M,W=G.W,H=G.H,nt=S.nt,lk=S.lk*u*f,mn=S.moon?ltMoon():LT_DUSK,mr=p('lt.mnr'),D=d>0?ltgDif(S,LTC.dd):null,sk=p('lt.sh')*S.sk*f,z=.24*Math.max(0,1-sk/.4),Fv=S.lit.map((q,i)=>1+((1+p('lt.up'))*q/255-1)*lk*(1-nt)+mn[i]*lk*nt),c3=c=>ltRGB(c).map(v=>v/255),WN=lk?ltWins(X,S):[],wd=[];
+  WN.forEach(({P})=>P.forEach(q=>[0,1,2,0,2,3].forEach(i=>wd.push(q[i][0],q[i][1],0,0))));if(wd.length){gl.bindVertexArray(G.win.v);gl.bindBuffer(gl.ARRAY_BUFFER,G.win.b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(wd),gl.DYNAMIC_DRAW);}
+  gl.viewport(0,0,W,H);const pass=[];for(let i=0;i<M.F.length;i++)pass.push(i);
+  const mask=i=>{const V=M.F[i],vh=H/(W/V.w),y0=V.y*M.K-M.TM,cut=(x,y,w,h)=>{const a=Math.max(0,Math.round((x-V.x)*W/V.w)),b=Math.min(W,Math.round((x+w-V.x)*W/V.w)),c=Math.max(0,Math.round((M.T+y*M.K-y0)*H/vh)),d=Math.min(H,Math.round((M.T+(y+h)*M.K-y0)*H/vh));if(b<=a||d<=c)return 0;gl.scissor(a,H-d,b-a,d-c);return 1;};
+    gl.bindFramebuffer(gl.FRAMEBUFFER,G.ms);gl.disable(gl.BLEND);gl.colorMask(true,true,true,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(G.SP.p);gl.uniform1f(G.SP.u.al,1);gl.enable(gl.SCISSOR_TEST);
+    if(X.furn){gl.uniform4f(G.SP.u.t,1/V.w,M.K/vh,-V.x/V.w,(M.T-y0)/vh);gl.bindVertexArray(X.vb.v);for(const [r,a,n] of X.rs){if(!cut(r.x,r.y,r.w,r.h))continue;gl.colorMask(true,false,false,false);gl.uniform2f(G.SP.u.d,S.dir[0],S.dir[1]);gl.drawArrays(gl.TRIANGLES,a,n);if(z>.004){gl.colorMask(false,true,false,false);gl.uniform2f(G.SP.u.d,.25,.44);gl.drawArrays(gl.TRIANGLES,a,n);}}}
+    if(wd.length){gl.colorMask(false,false,true,false);gl.uniform4f(G.SP.u.t,1/V.w,1/vh,-V.x/V.w,-y0/vh);gl.uniform2f(G.SP.u.d,0,0);gl.bindVertexArray(G.win.v);gl.enable(gl.BLEND);gl.blendEquation(gl.MAX);let a=0;for(const {r,P,a:al} of WN){const n=P.length*6;gl.uniform1f(G.SP.u.al,al||1);if(cut(r.x,r.y,r.w,r.h))gl.drawArrays(gl.TRIANGLES,a,n);a+=n;}gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND);}
+    gl.colorMask(true,true,true,true);gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,G.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,G.fbo);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(G.CP.p);const U=G.CP.u,T=[X.ft[i].B,X.ft[i].N,X.ft[i].C,G.mask,G.leaf,X.ft[i].E,lz?X.ft[i].Z:G.nil];T.forEach((t,j)=>{gl.activeTexture(gl.TEXTURE0+j);gl.bindTexture(gl.TEXTURE_2D,t);});
+    gl.uniform1i(U.full,M.full?1:0);gl.uniform1i(U.hasN,X.furn?1:0);gl.uniform4f(U.vw,V.x,y0,V.w,vh);gl.uniform4f(U.k,sk,z,p('lt.cl')*(1-nt)*u,p('lt.ad')*lk*(1-nt));gl.uniform4f(U.e,1-.55*nt,p(S.moon?'lt.mnf':'lt.lf'),lk,.64**i);gl.uniform2f(U.ml,S.moon?mr:0,X.zk==null?1:ltEase(Math.min(1,(n0-X.zt)/800)));if(D){gl.uniform4f(U.g_,D.cl*(1-nt)*d,D.ao*(1-.5*nt)*d,D.z,mr*nt);gl.uniform3fv(U.gc,D.clc);gl.uniform3fv(U.gF,D.c.map(c=>1+(1/(1-c)-1)*d));}else{gl.uniform4f(U.g_,0,0,0,0);gl.uniform3f(U.gc,1,1,1);gl.uniform3f(U.gF,1,1,1);}gl.uniform2f(U.lu,S.dir[0]*7.5,S.dir[1]*7.5);gl.uniform3fv(U.shc,c3(simV('lt.shc')));gl.uniform3fv(U.clc,c3(simV('lt.clc')));gl.uniform3fv(U.F,Fv);gl.bindVertexArray(G.tri.v);};
+  const one=M.F.length<2;if(one)mask(0);
+  X.out.forEach(([c],md)=>{const need=md===0||lk*(md===2?1-nt:1)>.002||md===1&&d>.002;if(!need){c.style.visibility='hidden';return;}c.style.visibility='';gl.bindFramebuffer(gl.FRAMEBUFFER,null);const b=md?0:1;gl.clearColor(b,b,b,1);gl.clear(gl.COLOR_BUFFER_BIT);
+    for(const i of pass){if(!one)mask(i);if(one)gl.disable(gl.BLEND);else{gl.enable(gl.BLEND);md?gl.blendFunc(gl.ONE,gl.ONE):gl.blendFunc(gl.DST_COLOR,gl.ZERO);}gl.uniform1i(G.CP.u.md,md);gl.drawArrays(gl.TRIANGLES,0,3);}
+    c._x.transferFromImageBitmap(G.cv.transferToImageBitmap());});
+  if(!X.shn){X.shn=1;[1,3].forEach(i=>X.box.children[i].replaceChildren());X.out.forEach(([c,b])=>{const B=X.box.children[b];B.appendChild(c);B.classList.add('on');});}
+  G.frames++;G.cost=performance.now()-t0;if(!G.sy){G.sy=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);G.st=t0;gl.flush();}
+  /* 依裝置快慢調整：剛載入的那幾格不算；程式平均超過 12 毫秒，或顯示晶片連續 6 格都要 50 毫秒以上，就把光影圖縮成七成（最多兩次） */
+  if(++G.q>3)G.avg=G.avg?G.avg*.8+G.cost*.2:G.cost;if(G.q>10&&G.sc>.5&&(G.avg>12||G.sl.length>5&&Math.min(...G.sl)>50)){G.sc*=.7;G.q=G.avg=0;G.sl=[];X.ld=0;}
+  /* 縮了兩次仍然太慢：改回原本的做法，不勉強 */else if(G.q>10&&G.sc<=.5&&!window.__ltgSoft&&(G.avg>25||G.sl.length>5&&Math.min(...G.sl)>90)){LTG=null;setTimeout(ltRedo,0);}}
+/* 顯示晶片畫完上一格了沒；取最近 6 格的最小值，遊戲本身的忙碌不會被當成晶片慢 */
+function ltgPoll(n){const G=LTG,gl=G.gl;if(!G.sy||gl.getSyncParameter(G.sy,gl.SYNC_STATUS)!==gl.SIGNALED)return;gl.deleteSync(G.sy);G.sy=null;if(G.q>3){G.sl.push(n-G.st);if(G.sl.length>6)G.sl.shift();}}
+
+/* ---------- 光的時鐘 ---------- */
+const LTC={h:null,t:0,a:0,b:0,s:0,at:0,d:525,A:null,tn:0,dd:null,raf:0,sun:null,sw:0,j:0,last:0,key:null};
+const ltHeld=()=>!SPD[speed]||uxHold();/* 遊戲暫停中 */
+/* 回傳 [時刻, 跳時間的淡出淡入 0～1]。走在前後兩次遊戲時間之間，不會超前。暫停時停在原處，繼續後從原處接著走；暫停中改時刻仍會過渡過去 */
+function ltClk(n){const C=LTC,T=sim.t+spdAcc,hd=ltHeld();if(C.h!==house){Object.assign(C,{h:house,t:T,a:T,b:T,s:n,at:n,j:0,tn:0,sun:null,dd:null});}
+  if(T!==C.b){const d=T-C.b;if(d<0||d>Math.max(30,(SPD[speed]||0)*3)||hd&&T-C.t>21)ltJump(n,T);
+    else{if(!C.j)C.a=C.t;C.d=Math.max(500,Math.min(1200,n-C.at))*1.05;C.b=T;C.s=C.at=n;}}
+  if(hd&&!C.j){C.a=C.t;C.s=C.at=n;return [C.t,1];}
+  const g=C.a+(C.b-C.a)*Math.min(1,(n-C.s)/C.d);if(C.j){const u=(n-C.j)/700;if(u<.5){C.t=C.from;return [C.from,1-ltEase(Math.max(0,u*2))];}C.t=g;if(u<1)return [g,ltEase(u*2-1)];C.j=0;}
+  C.t=g;return [g,1];}
+/* 跳時間：影子淡出、換位置、淡入。過渡途中又跳一次時，從目前的濃淡接下去，不會閃 */
+function ltJump(n,T){const C=LTC,X=LT.el,u=C.j?(n-C.j)/700:1;if(u>=.5){C.from=C.t;C.j=u<1?n-(1-u)*700:n;}C.a=C.b=T;C.s=C.at=n;C.A=X&&X.S?{nt:X.S.nt,am:X.S.am}:null;C.tn=C.A?n:0;}
+const ltEase=u=>u*u*(3-2*u);
+/* 時刻 t（可為小數）的光；跳時間時色調也一起過渡，不突然變暗或變亮 */
+function ltAt(n){const [t,f]=ltClk(n),C=LTC,S=ltNow(t);if(C.tn){const v=(n-C.tn)/700;if(v>=1)C.tn=0;else{const u=ltEase(Math.max(0,v)),B=ltNow(C.j?C.b:t),m=(a,b)=>a+(b-a)*u;S.nt=m(C.A.nt,B.nt);S.am=C.A.am.map((q,i)=>m(q,B.am[i]));}}S.f=f;return S;}
+function ltFrame(n){const X=LT.el,C=LTC;C.raf=0;if(!X||!X.box.isConnected||!ltOn()||!ltgOk()||view!=='game'||document.hidden)return;ltgPoll(n);if(n-C.last<Math.max(30,Math.min(200,LTG.avg*3))&&X.S){C.raf=requestAnimationFrame(ltFrame);return;}
+  const S=ltAt(n),w=X.sun?1:0;const dw=ltDead()?1:0;if(C.sun===null)C.sun=w;if(C.dd===null||C.sun===1&&w)C.dd=dw;const dt=Math.min(250,n-C.last),go_=(a,b)=>b>a?Math.min(b,a+dt/1200):Math.max(b,a-dt/1200);C.last=n;C.sun=go_(C.sun,w);C.dd=go_(C.dd,dw);const u=ltEase(C.sun),zu=X.zk!=null&&n-X.zt<830,zc=S.nt>0&&(S.moon||u<1)&&X.zk!=null&&X.zk!==[...X.on||[]].sort().join(),
+    k=[S.dir[0]*45,S.dir[1]*45,S.lk*u*S.f*90,S.sk*S.f*60,S.nt*120,u*60,C.dd*60,S.moon*9,...S.lit.map(v=>v/3),...S.am.map(v=>v/3)],q=X.k,go=!q||zu||zc||X.ld!==(X.furn?2:1)||X.gk!==X.dk||k.some((v,i)=>Math.abs(v-q[i])>.22);S.u=u;
+  if(go){X.k=k;X.S=S;ltgDraw(X,S,u,S.f);const am=S.am.map((v,i)=>Math.round(ltAm(S)[i]+(v-ltAm(S)[i])*u)),c='rgb('+am.join()+')',B=X.box.children[0];if(X.am!==c){X.am=c;B.style.backgroundColor=c;B.classList.toggle('on',am.some(v=>v<255));}X.nt=S.nt;ltNtPaint(X,n);const e=S.nt>=.4;if(e!==X.yn){X.yn=e;ydSync();}ydLight();}
+  if(C.t<C.b-1e-6&&!ltHeld()||C.j||C.tn||C.sun!==w||C.dd!==dw||zu||zc)C.raf=requestAnimationFrame(ltFrame);}
+/* 每次更新畫面時由 ltSync 呼叫；已在走就不重複 */
+function ltGo(){if(!LT.el.S){LTC.last=0;ltFrame(performance.now());}else if(!LTC.raf)LTC.raf=requestAnimationFrame(ltFrame);}
+/* 切到背景時停在過渡途中，回來要接完（暫停中不會有下一次更新） */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='game'&&ltgOk()&&LT.el.S)ltGo();});
+/* 夜色與白天點燈。L.n＝入夜後的圖，L.d＝雨雪白天點燈的圖（沒有就是 null），各為 [相乘, 外圈]。
+   平時只有 L.n，濃度用圖層的不透明度；有白天點燈時把兩張依夜色疊成一張（X.lm）。開關燈由舊圖等量換到新圖，.8 秒，不會閃 */
+const ltCp=c=>{const o=ltCv(c.width,c.height);o.getContext('2d').drawImage(c,0,0);return o;};
+function ltNtPut(X,L){const B=X.box.children[2],[a,b]=B.children,[m,e]=L.n,same=X.nl&&a&&a.width===m.width&&a.height===m.height;X.nk='';
+  if(same&&(X.lm||X.nt>.004))X.nf={a:ltCp(a),b:ltCp(b),t:performance.now(),lm:!!X.lm};else X.nf=null;
+  X.nl=L;if(!same)ltSwap(B,[ltCp(m),ltCp(e)].map((c,i)=>{c.className=i?'lts':'ltm';return c;}));ltNtPaint(X,performance.now());
+  if(X.nf){const g=X.ng=(X.ng||0)+1,f=n=>{if(X.ng!==g||!B.isConnected||!X.nf)return;ltNtPaint(X,n);if(X.nf)requestAnimationFrame(f);};requestAnimationFrame(f);}}
+function ltNtPaint(X,n){const L=X.nl,B=X.box.children[2];if(!L||B.children.length<2){ltDim(X);return;}const d=L.d?1-ltEase(LTC.sun==null?1:LTC.sun):0,lm=d>.002,nt=X.nt||0;let F=X.nf;if(F&&F.lm!==lm)F=X.nf=null;const u=F?ltEase(clamp((n-F.t)/800,0,1)):1;if(u>=1)X.nf=null;
+  const k=[lm,lm?Math.round(nt*100):0,lm?Math.round(d*100):0,u].join('|');X.lm=lm;ltDim(X);if(k===X.nk)return;X.nk=k;const [x,y]=[...B.children].map(c=>c.getContext('2d')),put=(c,o,i,a)=>{c.globalCompositeOperation=o;c.globalAlpha=a;c.drawImage(i,0,0);};
+  for(const c of [x,y])c.setTransform(1,0,0,1,0,0);
+  if(lm){put(x,'copy',L.d[0],1);if(d<1){x.globalCompositeOperation='source-over';x.globalAlpha=1-d;x.fillStyle='#fff';x.fillRect(0,0,x.canvas.width,x.canvas.height);}put(x,'source-over',L.n[0],nt);}else put(x,'copy',L.n[0],1);if(u<1)put(x,'source-over',F.a,1-u);
+  put(y,'copy',L.n[1],(lm?nt:1)*u);if(lm)put(y,'lighter',L.d[1],d*(1-nt)*u);if(u<1)put(y,'lighter',F.b,1-u);}
+
+/* 院子與街道的色調跟著每格更新；底圖不重畫 */
+function ydLight(){const y=$('#hyd'),A=YD.tn,C=y&&A&&ltOut();if(C&&y.classList.contains('lit'))ydTone(y.style,C,A[0],A[1]);}
 /* ---------- 院子與街道（第710輪）：Arts 設計稿/1224/主畫面過渡/庭院.js 原檔，美術更新時整檔替換；接入在 07h2 ---------- */
 // 主畫面房屋周圍的院子與街道（四季 × 日夜）。遊戲與預覽共用；單位一律用房屋平面圖（.plan svg 的 viewBox）的單位。
 // KGYARD.sync({wrap,W,H,hw,vw,vh,walk,road,season,night,dpr})：建立或更新底層。內容沒變時只改位置與夜色，不重畫，可在每次 nxFit／render 後呼叫
@@ -41221,11 +41401,11 @@ function ydSync(){const W=$('#hwrap'),on=ydOn();W.classList.toggle('yd',on);let 
   const G=YD.geo;if(!G||!houseEl.querySelector('.plan'))return;if(!y){y=document.createElement('div');y.id='hyd';y.setAttribute('aria-hidden','true');W.prepend(y);YD.key='';}
   const V=vr(),K=D3V?D3.K:1,T=D3V?D3.T:0,TM=d3Top(),y0=V.y*K-TM,H=V.h*K+T+TM,f=v=>v*K+T-y0,walk=ydBand(V,f,r=>r.id==='pub_walk'||['stone','cobble'].includes(r.f)),road=ydBand(V,f,r=>r.f==='road'),
     season=seasonOf(ymd(sim.t).m),C=ltOut(),lit=!!C&&!!LT.el&&LT.el.box.isConnected,dark=!!(house.blackout&&sim.t<house.blackout),night=lit?(LT.el.S.nt>=.4&&!dark?.28:0):YD.n,
-    k=[G.w,G.w1,G.vw,YD.vh,V.x,V.w,H,TM,walk,road,season,night,lit?[YD.n,C.k,C.up,C.dn,C.add,simV('lt.gs')]:''].join('|');
+    k=[G.w,G.w1,G.vw,YD.vh,V.x,V.w,H,TM,walk,road,season,night,lit?[YD.n,simV('lt.gs'),ltgOk()?'':[C.k,C.up,C.dn,C.add]]:''].join('|');
   if(k!==YD.key){YD.key=k;const o={wrap:y,W:V.w,H,hw:G.w1,vw:G.vw,vh:YD.vh,walk,road,season,night,dpr:devicePixelRatio||1};
     y.style.minWidth=G.vw+'px';KGYARD.sync(o);/* 先以 100% 的大小畫好，之後縮放只改位置，不重畫 */if(G.w!==G.w1){o.hw=G.w;KGYARD.sync(o);}ydImg(y);
     /* 裁掉圖外圍 10 單位的灰邊與街道的框線 */const st=houseEl.style,ys=y.style,ix=(1080/V.w).toFixed(3)+'%',iy=(1080*K/H).toFixed(3)+'%';st.setProperty('--ydx',ix);st.setProperty('--ydy',iy);st.setProperty('--ydt',TM?'0%':iy);
-    y.classList.toggle('lit',lit);if(lit)ydTone(ys,C,H*G.w/V.w,[walk,road].filter(Boolean).map(b=>b.map(v=>v*G.w/V.w)));}
+    y.classList.toggle('lit',lit);YD.tn=[H*G.w/V.w,[walk,road].filter(Boolean).map(b=>b.map(v=>v*G.w/V.w))];if(lit)ydTone(ys,C,...YD.tn);}
   ydWx();}
 /* 畫布改放圖片：圖片與色調同在一層，拖動時不必重新混合；換好後清空畫布，省記憶體 */
 function ydImg(y){const cv=y.querySelector('.kgyard>canvas'),b=y.querySelector('.yim')||y.insertBefore(Object.assign(document.createElement('div'),{className:'yim'}),y.firstChild),fit=m=>{for(const k of ['left','top','width','height'])m.style[k]=cv.style[k];};
@@ -44329,7 +44509,7 @@ let PVN={cat:'fr',grp:'rel',tid:null,arm:null,show:new Set()};
 HQ_TXT.pev=['兩人互動','以事分：上面選類別（友好、戀愛、負面、親情、前任、其他身份），點一件事進去改。事最上面的條件＝這件事能不能發生（空白＝不限）；事件裡的條件＝用哪一份內容。階段有專屬內容時，專屬的和共用的都會抽到，專屬的機率比較大（設定在最下面）。自己做和玩家叫用的是同一份內容。'];
 HQ_TXT.bklv=()=>['衝突程度','<b>拌嘴</b><br>說完即結束，不進入冷戰，也不需要和好。<br><br><b>爭執</b><br>好感與心情下降，部分會有人去和好，其餘一段時間後自行氣消。<br><br><b>吵架</b><br>影響最大，進入冷戰，感情好的兩人事後會有人去和好。<br><br>關係不和、討厭、死對頭，或任一方煩躁、有壓力時，程度升一級。相處方式有「鬥嘴」且關係沒有變差的兩人，固定為拌嘴。'+(DV_ED?'<br><br>各程度的數值於「成套對話 › 衝突」上方的「衝突的數值」修改。':'')];
 HQ_TXT.simqt=['夜間安靜','指定時段內，家裡有別人在睡時，會出聲的興趣較少出現；工作改做同一份職業中安靜的事，全部都會出聲時照常。進行到一半有人睡下，興趣在 10 分鐘內收尾。玩家指定的不受影響。<br><br>「名稱開頭」：填「彈」即包含彈鋼琴、彈吉他。'];
-HQ_TXT.simlt=['光影','適用所有小盒子，修改後立即生效；與初始值不同的項目以粗體標示。雨、雪時無日照。關閉「隨時刻移動」時，固定為日、夜兩種，夜間為 19 時至 5 時。'];
+HQ_TXT.simlt=['光影','適用所有小盒子，修改後立即生效；與初始值不同的項目以粗體標示。雨、雪時無日照與月光；停電時無日照，月光照常。「白天點燈」用於雨、雪的白天，只改變畫面，房間有醒著的角色時才亮，停電時不亮。關閉「隨時刻移動」時，固定為日、夜兩種，夜間為 19 時至 5 時，無月光。'];
 HQ_TXT.simjw=['出門上班','工作方式為「在工作場所做」的角色，上班時段前往符合的工作場所；「外出」的角色離開住宅一段時間後返回。每人每個班次一次。<br><br>「家中至少留」：在家人數不足時不出發，改在家工作；獨居不受限。<br>「自由作息的停留」：沒有固定上班時間的職業，到達後停留的時間。<br>「依出勤天數發放」：開啟後，當週薪水＝週薪 × 出勤天數 ÷ 應出勤天數，最多全額；在家工作同樣計入。'];
 HQ_TXT.jway=['工作方式','在家做：於住宅內工作。<br>在工作場所做：上班時段前往指定的工作場所地塊；小盒子內沒有符合的地塊時，在家工作。<br>外出：上班時段離開住宅一小段時間，返回後記錄於日誌。<br><br>各小盒子可於「地塊設定」關閉出門上班。'];
 HQ_TXT.plwk=['出門上班','開啟後，職業的工作方式為「在工作場所做」者，上班時段前往符合的工作場所地塊；「外出」者短暫離開住宅。關閉時一律在家工作。<br><br>工作方式依職業設定，於設定庫的職業頁檢視。'];
@@ -45321,8 +45501,10 @@ HQ_TXT.newh=()=>['風格與代表色',noHoli('風格為必選，首頁依風格�
 HQ_TXT.hstart=()=>['開始日期',noHoli('第 1 天的日期，影響季節、天氣、節日與生日。')];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.6.34',APP_DATE='2026.12.24';
+const APP_VER='v0.250.6.36',APP_DATE='2026.12.24';
 const CHANGELOG=[
+  ['v0.250.6.36','2026.12.24','晴朗的夜晚，月光會從窗戶與玻璃門照進屋內，停電時也有。雨、雪與停電時，窗邊有柔光，傢俱旁有柔影，不再蓋上整片灰色；雨、雪的白天，有醒著的角色的房間會點燈。影子與光隨時刻連續移動，不再一格一格跳。'],
+  ['v0.250.6.35','2026.12.24','世界地圖新增歐風「洛維恩城」、奇幻「月鏡城」、修真「浮玉洲」，各有主地圖與東側，含四季與夜晚，由「地圖主題 › 世界」更換；歐風住宅的新小盒子自動使用歐風地圖，已放在現代地圖上的不變。場景的紙紋略為加深。'],
   ['v0.250.6.34','2026.12.24','時間卡的季節圖案於夜間改用原本的顏色，不再過暗。'],
   ['v0.250.6.33','2026.12.24','客廳傢俱更新：現代風格的沙發、單人沙發、茶几、地毯、盆栽、落地燈、電視櫃換成新款，位置與自選的顏色不變。盆栽新增可選外型「盆栽・疏枝橄欖樹」。複製內景時，盆栽維持原本的種類。'],
   ['v0.250.6.32','2026.12.24','說明鍵放回：設定、角色資料、關係、職業、音樂、存讀檔、內景與新增小盒子等頁，內容改為書面語。「背景與設定包」由遊戲中的規則頁移至首頁「小盒子設定」，功能與原有設定不變。'],
@@ -52398,21 +52580,178 @@ a:{n:"古風",A:{"cn":{"a":[200.0,400.0],"s":[400,442],"bw":320},"kr":{"a":[200.
   {"i":"el13","n":"空地","k":"lot","x":132,"y":643.9,"w":44,"h":26},
   {"i":"el14","n":"空地","k":"lot","x":230,"y":1244.0,"w":44,"h":26}],
  R:[[[-30,740],[120,700],[260,680],[400,716],[560,730],[720,760],[900,730],[1040,700]],[[560,730],[590,660],[575,560],[560,470],[540,400]],[[720,760],[770,850],[900,890],[1040,870]],[[260,680],[200,540],[150,400],[190,260],[170,110],[210,-30]],[[620,740],[640,860],[640,1000],[640,1110],[520,1180],[430,1290],[450,1430]],[[640,1110],[780,1140],[900,1120],[1040,1150]],[[560,730],[545,800],[560,880],[640,900]],[[720,760],[700,840],[640,870]],[[770,850],[800,790],[840,745]],[[120,700],[150,800],[250,860],[390,850]],[[260,680],[280,770],[250,860]],[[175,470],[230,440],[262,426]],[[250,860],[230,910],[215,944]],[[215,944],[330,1004],[430,1000]],[[900,730],[930,690],[960,660]],[[780,1140],[850,1090],[940,1090]],[[100,704],[70,600],[90,504]],[[260,680],[300,620],[296,550]],[[900,890],[940,930],[1000,930]],[[430,1290],[330,1300],[250,1340]],[[640,860],[700,900],[740,938]]],
- RE:[[[40,700],[160,674],[300,700],[420,730],[540,722],[680,690],[840,700],[1040,730]],[[40,870],[150,858],[280,870],[400,850],[476,822]],[[40,1150],[160,1174],[300,1140],[440,1112],[600,1120],[760,1160],[900,1152],[1040,1170]],[[300,700],[312,580],[372,460],[356,330],[396,240]],[[680,690],[700,560],[760,440],[736,310],[780,210]],[[680,690],[692,820],[682,960],[692,1070],[760,1160],[740,1290],[762,1430]],[[160,674],[150,780],[150,858]],[[300,700],[290,790],[280,870]],[[150,780],[290,790],[408,784],[420,730]],[[408,784],[400,850]],[[312,580],[200,576],[100,590],[80,692]],[[540,722],[600,806],[692,820]],[[692,820],[820,834],[930,806],[944,714]],[[820,834],[840,700]],[[700,560],[840,574],[960,566],[1030,550]],[[840,574],[840,700]],[[300,1140],[312,1240],[440,1262],[600,1236],[740,1290]],[[440,1112],[440,1262]],[[600,1120],[600,1236]],[[900,1152],[910,1260],[860,1310],[740,1290]],[[160,1174],[150,1290],[312,1240]],[[0,930],[64,926],[136,900],[150,858]],[[372,460],[470,440],[640,440],[760,440]],[[520,834],[476,822]]]}};
+ RE:[[[40,700],[160,674],[300,700],[420,730],[540,722],[680,690],[840,700],[1040,730]],[[40,870],[150,858],[280,870],[400,850],[476,822]],[[40,1150],[160,1174],[300,1140],[440,1112],[600,1120],[760,1160],[900,1152],[1040,1170]],[[300,700],[312,580],[372,460],[356,330],[396,240]],[[680,690],[700,560],[760,440],[736,310],[780,210]],[[680,690],[692,820],[682,960],[692,1070],[760,1160],[740,1290],[762,1430]],[[160,674],[150,780],[150,858]],[[300,700],[290,790],[280,870]],[[150,780],[290,790],[408,784],[420,730]],[[408,784],[400,850]],[[312,580],[200,576],[100,590],[80,692]],[[540,722],[600,806],[692,820]],[[692,820],[820,834],[930,806],[944,714]],[[820,834],[840,700]],[[700,560],[840,574],[960,566],[1030,550]],[[840,574],[840,700]],[[300,1140],[312,1240],[440,1262],[600,1236],[740,1290]],[[440,1112],[440,1262]],[[600,1120],[600,1236]],[[900,1152],[910,1260],[860,1310],[740,1290]],[[160,1174],[150,1290],[312,1240]],[[0,930],[64,926],[136,900],[150,858]],[[372,460],[470,440],[640,440],[760,440]],[[520,834],[476,822]]]},
+u:{n:"歐風",A:{"ca":{"a":[200.0,665.0],"s":[400,707],"bw":320},"ca緋":{"a":[200.0,665.0],"s":[400,707],"bw":320},"gl":{"a":[200.0,612.0],"s":[400,654],"bw":320},"md":{"a":[200.0,470.0],"s":[400,512],"bw":320},"md赤":{"a":[200.0,470.0],"s":[400,512],"bw":320},"ven":{"a":[200.0,568.0],"s":[400,610],"bw":320},"ven藍":{"a":[200.0,568.0],"s":[400,610],"bw":320},"ven青":{"a":[200.0,568.0],"s":[400,610],"bw":320},"vw":{"a":[200.0,572.0],"s":[400,614],"bw":320},"wh":{"a":[200.0,568.0],"s":[400,610],"bw":320},"wh藍":{"a":[200.0,568.0],"s":[400,610],"bw":320},"公園":{"a":[200.0,262.0],"s":[400,304],"bw":320},"咖啡廳":{"a":[200.0,310.0],"s":[400,352],"bw":320},"教室":{"a":[200.0,280.0],"s":[400,322],"bw":320},"草廬":{"a":[200.0,268.0],"s":[400,310],"bw":320}},
+ S:[
+  {"i":"h01","n":"住宅 01","k":"home","b":"ca","x":398,"y":265.2,"w":66,"h":129.4},
+  {"i":"h02","n":"住宅 02","k":"home","b":"vw","x":650,"y":459.3,"w":66,"h":110.2},
+  {"i":"h03","n":"住宅 03","k":"home","b":"ven","x":782,"y":575.8,"w":60,"h":99.6},
+  {"i":"h04","n":"住宅 04","k":"home","b":"md","x":500,"y":630.0,"w":72,"h":97.3},
+  {"i":"h05","n":"住宅 05","k":"home","b":"wh","x":922,"y":545.5,"w":60,"h":99.5},
+  {"i":"h06","n":"住宅 06","k":"home","b":"ven藍","x":190,"y":515.3,"w":62,"h":102.9},
+  {"i":"h07","n":"住宅 07","k":"home","b":"md赤","x":332,"y":746.8,"w":68,"h":91.9},
+  {"i":"h08","n":"住宅 08","k":"home","b":"wh藍","x":650,"y":1000.7,"w":60,"h":99.5},
+  {"i":"h09","n":"住宅 09","k":"home","b":"md","f":1,"x":900,"y":1006.1,"w":72,"h":97.3},
+  {"i":"h10","n":"住宅 10","k":"home","b":"gl","x":196,"y":741.1,"w":64,"h":115.0},
+  {"i":"h11","n":"住宅 11","k":"home","b":"ven","f":1,"x":420,"y":1166.6,"w":62,"h":102.9},
+  {"i":"h12","n":"住宅 12","k":"home","b":"ca緋","x":900,"y":1282.2,"w":54,"h":105.9},
+  {"i":"h13","n":"住宅 13","k":"home","b":"vw","f":1,"x":500,"y":895.2,"w":60,"h":100.2},
+  {"i":"p01","n":"學院","k":"pub","b":"教室","x":830,"y":359.0,"w":104,"h":78.8},
+  {"i":"p02","n":"咖啡廳","k":"pub","b":"咖啡廳","x":760,"y":1113.6,"w":86,"h":73.3},
+  {"i":"p03","n":"公園","k":"pub","b":"公園","x":676,"y":600.5,"w":104,"h":72.8},
+  {"i":"p04","n":"酒莊","k":"pub","b":"草廬","x":270,"y":1218.3,"w":68,"h":49.0},
+  {"i":"l01","n":"空地","k":"lot","x":570,"y":1090,"w":44,"h":26},
+  {"i":"l02","n":"空地","k":"lot","x":345,"y":866,"w":44,"h":26},
+  {"i":"l03","n":"空地","k":"lot","x":950,"y":412,"w":44,"h":26}],
+ E:[
+  {"i":"ep01","n":"學院","k":"pub","b":"教室","f":1,"x":580,"y":420.4,"w":100,"h":75.8},
+  {"i":"ep02","n":"咖啡廳","k":"pub","b":"咖啡廳","f":1,"x":200,"y":986.9,"w":84,"h":71.6},
+  {"i":"ep03","n":"咖啡廳","k":"pub","b":"咖啡廳","x":770,"y":446.8,"w":84,"h":71.6},
+  {"i":"ep04","n":"酒莊","k":"pub","b":"草廬","f":1,"x":262,"y":279.2,"w":66,"h":47.6},
+  {"i":"eh01","n":"住宅 14","k":"home","b":"vw","x":424,"y":403.9,"w":62,"h":103.5},
+  {"i":"eh02","n":"住宅 15","k":"home","b":"ven藍","x":950,"y":587.7,"w":60,"h":99.6},
+  {"i":"eh03","n":"住宅 16","k":"home","b":"md","f":1,"x":772,"y":725.5,"w":68,"h":91.9},
+  {"i":"eh04","n":"住宅 17","k":"home","b":"wh藍","x":790,"y":861.9,"w":56,"h":92.9},
+  {"i":"eh05","n":"住宅 18","k":"home","b":"gl","f":1,"x":740,"y":299.9,"w":60,"h":107.8},
+  {"i":"eh06","n":"住宅 19","k":"home","b":"ca緋","f":1,"x":620,"y":1177.3,"w":60,"h":117.6},
+  {"i":"eh07","n":"住宅 20","k":"home","b":"vw","f":1,"x":950,"y":435.9,"w":60,"h":100.2},
+  {"i":"eh08","n":"住宅 21","k":"home","b":"ven青","x":350,"y":1003.5,"w":56,"h":92.9},
+  {"i":"eh09","n":"住宅 22","k":"home","b":"ven","f":1,"x":850,"y":1263.6,"w":52,"h":86.3},
+  {"i":"el01","n":"空地","k":"lot","x":236,"y":419,"w":128,"h":68},
+  {"i":"el02","n":"空地","k":"lot","x":430,"y":539,"w":84,"h":44},
+  {"i":"el03","n":"空地","k":"lot","x":600,"y":537,"w":84,"h":44},
+  {"i":"el04","n":"空地","k":"lot","x":775,"y":551,"w":84,"h":44},
+  {"i":"el05","n":"空地","k":"lot","x":626,"y":665,"w":84,"h":44},
+  {"i":"el06","n":"空地","k":"lot","x":950,"y":695,"w":84,"h":44},
+  {"i":"el07","n":"空地","k":"lot","x":950,"y":843,"w":84,"h":44},
+  {"i":"el08","n":"空地","k":"lot","x":800,"y":953,"w":84,"h":44},
+  {"i":"el09","n":"空地","k":"lot","x":412,"y":263,"w":84,"h":44},
+  {"i":"el10","n":"空地","k":"lot","x":565,"y":269,"w":84,"h":44},
+  {"i":"el11","n":"空地","k":"lot","x":180,"y":1071,"w":84,"h":40},
+  {"i":"el12","n":"空地","k":"lot","x":336,"y":1079,"w":84,"h":40}],
+ R:[[[600,-30],[572,100],[500,210],[462,350],[470,470],[540,560],[568,660],[552,800],[590,920],[690,1010],[820,1030],[1040,1016]],[[470,470],[600,470],[740,500],[880,470],[1040,480]],[[552,800],[420,800],[280,770],[130,800],[-30,790]],[[590,920],[470,1000],[330,1060],[230,1160],[110,1220],[-30,1230]],[[462,350],[340,350],[200,372],[90,340],[-30,350]],[[572,100],[720,150],[860,140],[1040,170]],[[600,470],[606,560],[568,660]],[[740,500],[720,400],[760,300],[720,150]],[[880,470],[900,360],[860,250],[860,140]],[[760,300],[860,250],[1000,270]],[[540,560],[430,540],[300,560],[170,540],[60,560],[-20,550]],[[280,770],[250,660],[300,560]],[[130,800],[120,680],[170,540]],[[420,800],[400,900],[470,1000]],[[280,770],[270,900],[330,1060]],[[130,800],[140,930],[230,1160]],[[270,900],[400,900],[590,920]],[[140,930],[270,900]],[[690,1010],[700,1100],[640,1150]],[[820,1030],[830,1100]],[[470,1000],[500,1110],[640,1150]],[[500,1110],[400,1200],[330,1280]],[[330,1060],[400,1200]],[[110,1220],[180,1300],[330,1280]],[[720,400],[600,380],[470,470]],[[940,1020],[930,1070]]],
+ RE:[[[40,1016],[160,1004],[280,1016],[380,1030]],[[40,480],[180,496],[320,540],[440,600],[560,680],[700,740],[860,760],[1040,750]],[[660,190],[650,330],[680,460],[690,600],[700,740],[720,860],[735,935]],[[40,170],[200,196],[340,180],[500,150],[660,190],[840,180],[1040,210]],[[340,180],[330,300],[350,420],[320,540]],[[350,420],[500,440],[680,460],[860,470],[1040,450]],[[0,270],[130,290],[330,300],[480,310],[650,330],[820,320],[1030,330]],[[130,290],[120,400],[150,494]],[[480,310],[500,440],[520,560],[560,680]],[[520,560],[690,600],[860,610],[1030,600]],[[820,320],[860,470],[860,610],[860,760],[870,880]],[[200,196],[210,100],[190,20]],[[840,180],[820,320]],[[560,680],[620,790],[720,860],[870,880],[1030,900]],[[280,1016],[270,1080]],[[540,1186],[700,1190]],[[800,1276],[900,1276]]]},
+f:{n:"奇幻",A:{"ca":{"a":[200.0,665.0],"s":[400,707],"bw":320},"ca緋":{"a":[200.0,665.0],"s":[400,707],"bw":320},"ca青":{"a":[200.0,665.0],"s":[400,707],"bw":320},"fa":{"a":[200.0,477.0],"s":[400,519],"bw":320},"fa緋":{"a":[200.0,477.0],"s":[400,519],"bw":320},"fa青":{"a":[200.0,477.0],"s":[400,519],"bw":320},"gl":{"a":[200.0,612.0],"s":[400,654],"bw":320},"gl青":{"a":[200.0,612.0],"s":[400,654],"bw":320},"ven":{"a":[200.0,568.0],"s":[400,610],"bw":320},"ven紫":{"a":[200.0,568.0],"s":[400,610],"bw":320},"ven藍":{"a":[200.0,568.0],"s":[400,610],"bw":320},"咖啡廳":{"a":[200.0,310.0],"s":[400,352],"bw":320},"教室":{"a":[200.0,280.0],"s":[400,322],"bw":320},"草廬":{"a":[200.0,268.0],"s":[400,310],"bw":320}},
+ S:[
+  {"i":"h01","n":"住宅 01","k":"home","b":"ca","x":746,"y":414.9,"w":78,"h":152.9},
+  {"i":"h02","n":"住宅 02","k":"home","b":"fa","x":232,"y":343.1,"w":78,"h":107.1},
+  {"i":"h03","n":"住宅 03","k":"home","b":"fa青","x":232,"y":868.1,"w":72,"h":98.9},
+  {"i":"h04","n":"住宅 04","k":"home","b":"草廬","x":140,"y":686.8,"w":64,"h":46.2},
+  {"i":"h05","n":"住宅 05","k":"home","b":"gl青","x":884,"y":709.1,"w":64,"h":115.0},
+  {"i":"h06","n":"住宅 06","k":"home","b":"fa緋","x":952,"y":509.1,"w":70,"h":96.1},
+  {"i":"h07","n":"住宅 07","k":"home","b":"ven紫","x":856,"y":1023.1,"w":62,"h":102.9},
+  {"i":"h08","n":"住宅 08","k":"home","b":"草廬","f":1,"x":340,"y":1248.7,"w":62,"h":44.7},
+  {"i":"h09","n":"住宅 09","k":"home","b":"ca青","x":900,"y":164.0,"w":60,"h":117.6},
+  {"i":"h10","n":"住宅 10","k":"home","b":"fa","f":1,"x":950,"y":1331.4,"w":68,"h":93.4},
+  {"i":"h11","n":"住宅 11","k":"home","b":"ven藍","x":500,"y":1093.9,"w":58,"h":96.2},
+  {"i":"h12","n":"住宅 12","k":"home","b":"gl","f":1,"x":780,"y":1209.4,"w":64,"h":115.0},
+  {"i":"h13","n":"住宅 13","k":"home","b":"ven","f":1,"x":420,"y":707.9,"w":54,"h":89.6},
+  {"i":"p01","n":"公會","k":"pub","b":"gl","x":650,"y":964.7,"w":86,"h":154.5},
+  {"i":"p02","n":"魔法學院","k":"pub","b":"教室","x":640,"y":145.8,"w":108,"h":81.8},
+  {"i":"p03","n":"咖啡廳","k":"pub","b":"咖啡廳","x":750,"y":1084.3,"w":78,"h":66.5},
+  {"i":"l01","n":"空地","k":"lot","x":560,"y":1200,"w":44,"h":26},
+  {"i":"l02","n":"空地","k":"lot","x":266,"y":1290,"w":44,"h":26},
+  {"i":"l03","n":"空地","k":"lot","x":376,"y":310,"w":44,"h":26}],
+ E:[
+  {"i":"ep01","n":"魔法學院","k":"pub","b":"教室","f":1,"x":790,"y":163.9,"w":104,"h":78.8},
+  {"i":"ep02","n":"咖啡廳","k":"pub","b":"咖啡廳","f":1,"x":664,"y":1028.9,"w":76,"h":64.8},
+  {"i":"ep03","n":"公會","k":"pub","b":"gl","f":1,"x":826,"y":896.8,"w":76,"h":136.5},
+  {"i":"eh01","n":"住宅 14","k":"home","b":"fa","x":228,"y":470.4,"w":72,"h":98.9},
+  {"i":"eh02","n":"住宅 15","k":"home","b":"ca青","f":1,"x":470,"y":222.3,"w":62,"h":121.5},
+  {"i":"eh03","n":"住宅 16","k":"home","b":"fa青","f":1,"x":396,"y":1040.3,"w":68,"h":93.4},
+  {"i":"eh04","n":"住宅 17","k":"home","b":"草廬","x":236,"y":1026.0,"w":62,"h":44.7},
+  {"i":"eh05","n":"住宅 18","k":"home","b":"ven藍","f":1,"x":650,"y":604.0,"w":56,"h":92.9},
+  {"i":"eh06","n":"住宅 19","k":"home","b":"gl青","f":1,"x":950,"y":740.0,"w":58,"h":104.2},
+  {"i":"eh07","n":"住宅 20","k":"home","b":"fa緋","f":1,"x":966,"y":1173.6,"w":66,"h":90.6},
+  {"i":"eh08","n":"住宅 21","k":"home","b":"ven紫","f":1,"x":566,"y":1321.8,"w":54,"h":89.6},
+  {"i":"eh09","n":"住宅 22","k":"home","b":"ca緋","x":120,"y":572.1,"w":58,"h":113.7},
+  {"i":"el01","n":"空地","k":"lot","x":236,"y":881,"w":128,"h":68},
+  {"i":"el02","n":"空地","k":"lot","x":398,"y":695,"w":76,"h":44},
+  {"i":"el03","n":"空地","k":"lot","x":648,"y":731,"w":84,"h":44},
+  {"i":"el04","n":"空地","k":"lot","x":656,"y":855,"w":84,"h":44},
+  {"i":"el05","n":"空地","k":"lot","x":800,"y":719,"w":84,"h":44},
+  {"i":"el06","n":"空地","k":"lot","x":950,"y":849,"w":84,"h":44},
+  {"i":"el07","n":"空地","k":"lot","x":530,"y":1001,"w":84,"h":44},
+  {"i":"el08","n":"空地","k":"lot","x":534,"y":1131,"w":84,"h":44},
+  {"i":"el09","n":"空地","k":"lot","x":400,"y":1139,"w":84,"h":44},
+  {"i":"el10","n":"空地","k":"lot","x":250,"y":1115,"w":84,"h":44},
+  {"i":"el11","n":"空地","k":"lot","x":676,"y":1143,"w":84,"h":44},
+  {"i":"el12","n":"空地","k":"lot","x":826,"y":1007,"w":84,"h":44},
+  {"i":"el13","n":"空地","k":"lot","x":834,"y":1141,"w":84,"h":44},
+  {"i":"el14","n":"空地","k":"lot","x":686,"y":1281,"w":84,"h":44}],
+ R:[[[-30,570],[110,580],[230,545],[340,480],[440,490],[520,570],[600,650],[700,650],[760,710],[745,810],[700,900],[620,980],[600,1080],[660,1200],[640,1430]],[[340,480],[330,390],[250,340]],[[700,650],[850,640],[1040,600]],[[620,980],[490,1000],[420,1080],[300,1150],[180,1220],[-30,1240]],[[700,900],[840,930],[940,900],[1040,920]],[[747,440],[748,570],[700,650]],[[440,490],[430,380],[400,120],[430,-30]],[[700,900],[790,1000],[770,1090],[600,1080]],[[490,1000],[520,1100],[600,1080]],[[840,930],[870,1040],[770,1090]],[[770,1090],[900,1140],[1040,1130]],[[660,1200],[800,1220],[900,1140]],[[420,1080],[440,1190],[530,1260],[660,1200]],[[300,1150],[340,1260],[440,1190]],[[180,1220],[210,1330],[340,1260]],[[110,580],[130,700],[90,800],[180,880],[290,840],[340,740],[230,545]],[[130,700],[230,690],[340,740]],[[340,740],[440,720],[520,570]],[[850,640],[880,720]],[[870,1040],[1000,1030]],[[800,1220],[830,1320],[960,1340]],[[850,640],[950,520],[1030,500]],[[250,340],[110,400],[-20,390]],[[404,150],[520,118],[640,150],[800,130],[900,170]]],
+ RE:[[[40,600],[180,586],[320,620],[440,600],[560,640],[700,620],[860,640],[1040,610]],[[40,920],[180,940],[320,910],[460,930],[600,900],[760,920],[900,900],[1040,930]],[[320,620],[300,500],[340,380],[310,250],[340,120],[320,-30]],[[700,620],[720,760],[760,920],[740,1060],[780,1200],[760,1430]],[[320,910],[310,1040],[340,1180],[300,1300],[310,1430]],[[30,500],[160,478],[300,500]],[[0,1030],[150,1040],[310,1040],[460,1060],[600,1040],[740,1060],[890,1050],[1030,1070]],[[40,1130],[180,1160],[340,1180],[480,1200],[620,1190],[780,1200],[900,1180],[1030,1200]],[[320,620],[330,720],[320,910]],[[460,930],[460,1060],[480,1200]],[[600,900],[600,1040]],[[860,640],[880,770],[900,900],[890,1050],[900,1180]],[[720,760],[880,770],[1030,760]],[[310,250],[450,236],[560,180],[700,170],[850,190],[960,260],[970,400],[940,560],[860,640]],[[180,940],[150,1040],[180,1160]],[[480,1200],[500,1310],[620,1350],[770,1320]],[[560,640],[580,780],[600,900]]]},
+x:{n:"修真",A:{"仙cn":{"a":[200.0,400.0],"s":[400,442],"bw":320},"仙kr":{"a":[200.0,481.0],"s":[400,523],"bw":320},"園林":{"a":[200.0,289.0],"s":[400,331],"bw":320},"仙寶塔":{"a":[200.0,941.0],"s":[400,983],"bw":320},"仙徽派":{"a":[200.0,279.0],"s":[400,321],"bw":320},"仙戲台":{"a":[200.0,314.0],"s":[400,356],"bw":320},"仙水車":{"a":[200.0,324.0],"s":[400,366],"bw":320},"仙牌樓":{"a":[200.0,356.0],"s":[400,398],"bw":320},"仙石":{"a":[200.0,715.0],"s":[400,757],"bw":320},"仙臨河":{"a":[200.0,286.0],"s":[400,328],"bw":320},"茶樓":{"a":[200.0,327.0],"s":[400,369],"bw":320},"仙草廬":{"a":[200.0,268.0],"s":[400,310],"bw":320},"仙藥鋪":{"a":[200.0,321.0],"s":[400,363],"bw":320},"仙門":{"a":[200.0,386.0],"s":[400,428],"bw":320}},
+ S:[
+  {"i":"p01","n":"主殿","k":"pub","b":"仙門","x":540,"y":594.3,"w":124,"h":135.0},
+  {"i":"p02","n":"藏經閣","k":"pub","b":"仙寶塔","x":700,"y":555.0,"w":40,"h":112.9},
+  {"i":"p03","n":"丹房","k":"pub","b":"仙藥鋪","x":420,"y":597.4,"w":72,"h":63.8},
+  {"i":"p04","n":"茶樓","k":"pub","b":"茶樓","x":742,"y":646.9,"w":72,"h":65.2},
+  {"i":"h01","n":"住宅 01","k":"home","b":"仙門","x":180,"y":317.4,"w":82,"h":89.2},
+  {"i":"h02","n":"住宅 02","k":"home","b":"仙門","f":1,"x":800,"y":246.0,"w":84,"h":91.4},
+  {"i":"p05","n":"園林","k":"pub","b":"園林","x":800,"y":984.7,"w":118,"h":92.7},
+  {"i":"p06","n":"靈石","k":"pub","b":"仙石","x":120,"y":869.3,"w":32,"h":67.7},
+  {"i":"p07","n":"山門","k":"pub","b":"仙牌樓","x":430,"y":1226.5,"w":82,"h":81.5},
+  {"i":"h03","n":"住宅 03","k":"home","b":"仙kr","x":438,"y":510.0,"w":56,"h":77.5},
+  {"i":"h04","n":"住宅 04","k":"home","b":"仙cn","x":220,"y":795.3,"w":70,"h":79.3},
+  {"i":"h05","n":"住宅 05","k":"home","b":"仙徽派","x":706,"y":895.7,"w":70,"h":52.8},
+  {"i":"h06","n":"住宅 06","k":"home","b":"仙草廬","x":930,"y":611.5,"w":58,"h":41.8},
+  {"i":"h07","n":"住宅 07","k":"home","b":"仙臨河","x":850,"y":1257.7,"w":72,"h":55.9},
+  {"i":"h08","n":"住宅 08","k":"home","b":"仙kr","f":1,"x":896,"y":895.1,"w":56,"h":77.5},
+  {"i":"h09","n":"住宅 09","k":"home","b":"仙徽派","f":1,"x":510,"y":1154.5,"w":68,"h":51.3},
+  {"i":"h10","n":"住宅 10","k":"home","b":"仙cn","f":1,"x":310,"y":1175.7,"w":64,"h":72.5},
+  {"i":"p08","n":"祭壇","k":"pub","b":"仙戲台","x":466,"y":204.5,"w":62,"h":53.6},
+  {"i":"h11","n":"住宅 11","k":"home","b":"仙草廬","f":1,"x":134,"y":570.4,"w":58,"h":41.8},
+  {"i":"h12","n":"住宅 12","k":"home","b":"仙水車","x":690,"y":189.9,"w":58,"h":51.9},
+  {"i":"l01","n":"空地","k":"lot","x":90,"y":1231.0,"w":44,"h":26},
+  {"i":"l02","n":"空地","k":"lot","x":474,"y":913.2,"w":44,"h":26},
+  {"i":"l03","n":"空地","k":"lot","x":340,"y":562.9,"w":44,"h":26}],
+ E:[
+  {"i":"ep01","n":"茶樓","k":"pub","b":"茶樓","f":1,"x":436,"y":630.3,"w":70,"h":63.4},
+  {"i":"ep02","n":"丹房","k":"pub","b":"仙藥鋪","f":1,"x":650,"y":631.3,"w":68,"h":60.3},
+  {"i":"ep03","n":"藏經閣","k":"pub","b":"仙寶塔","x":590,"y":528.7,"w":38,"h":107.3},
+  {"i":"ep04","n":"祭壇","k":"pub","b":"仙戲台","f":1,"x":500,"y":204.2,"w":56,"h":48.4},
+  {"i":"ep05","n":"靈石","k":"pub","b":"仙石","x":826,"y":1222.6,"w":30,"h":63.5},
+  {"i":"ep06","n":"山門","k":"pub","b":"仙牌樓","f":1,"x":420,"y":1208.6,"w":74,"h":73.5},
+  {"i":"eh01","n":"住宅 13","k":"home","b":"仙門","x":200,"y":222.4,"w":74,"h":80.5},
+  {"i":"eh02","n":"住宅 14","k":"home","b":"仙kr","x":730,"y":200.1,"w":52,"h":72.0},
+  {"i":"eh03","n":"住宅 15","k":"home","b":"仙cn","f":1,"x":180,"y":910.1,"w":64,"h":72.5},
+  {"i":"eh04","n":"住宅 16","k":"home","b":"仙徽派","x":836,"y":929.2,"w":64,"h":48.2},
+  {"i":"eh05","n":"住宅 17","k":"home","b":"仙草廬","f":1,"x":912,"y":569.4,"w":54,"h":38.9},
+  {"i":"eh06","n":"住宅 18","k":"home","b":"仙草廬","x":130,"y":543.1,"w":54,"h":38.9},
+  {"i":"eh07","n":"住宅 19","k":"home","b":"仙臨河","f":1,"x":480,"y":904.5,"w":58,"h":45.0},
+  {"i":"eh08","n":"住宅 20","k":"home","b":"仙kr","f":1,"x":530,"y":1213.7,"w":50,"h":69.2},
+  {"i":"eh09","n":"住宅 21","k":"home","b":"仙cn","x":440,"y":423.0,"w":58,"h":65.7},
+  {"i":"el01","n":"空地","k":"lot","x":390,"y":573.9,"w":84,"h":44},
+  {"i":"el02","n":"空地","k":"lot","x":672,"y":527.0,"w":76,"h":40},
+  {"i":"el03","n":"空地","k":"lot","x":572,"y":604.4,"w":68,"h":40},
+  {"i":"el04","n":"空地","k":"lot","x":862,"y":277.9,"w":84,"h":44},
+  {"i":"el05","n":"空地","k":"lot","x":160,"y":290.8,"w":76,"h":40},
+  {"i":"el06","n":"空地","k":"lot","x":172,"y":973.3,"w":84,"h":44},
+  {"i":"el07","n":"空地","k":"lot","x":330,"y":873.3,"w":68,"h":36},
+  {"i":"el08","n":"空地","k":"lot","x":690,"y":1009.5,"w":84,"h":44},
+  {"i":"el09","n":"空地","k":"lot","x":862,"y":1011.8,"w":76,"h":44},
+  {"i":"el10","n":"空地","k":"lot","x":640,"y":901.6,"w":64,"h":36},
+  {"i":"el11","n":"空地","k":"lot","x":488,"y":1275.1,"w":84,"h":44},
+  {"i":"el12","n":"空地","k":"lot","x":348,"y":1277.4,"w":76,"h":40},
+  {"i":"el13","n":"空地","k":"lot","x":104,"y":1247.2,"w":56,"h":34}],
+ R:[[[540,610],[500,650],[440,668],[380,640]],[[540,610],[600,650],[680,640],[760,590]],[[430,1262],[420,1200],[430,1130],[470,1096]],[[380,640],[330,560],[390,480],[480,430]],[[760,590],[770,500],[700,440],[590,420],[480,430]],[[60,340],[160,350],[270,330]],[[270,330],[260,240],[160,220]],[[660,250],[760,280],[900,280],[940,200]],[[700,150],[790,150]],[[60,900],[180,920],[300,870]],[[180,920],[200,800],[260,760]],[[640,930],[760,1040],[900,1010],[960,930]],[[760,850],[880,850],[960,930]],[[260,1200],[340,1210],[420,1200],[540,1200]],[[340,1210],[330,1140]],[[900,600],[960,590]],[[790,1250],[890,1250]],[[90,580],[170,580]],[[669,253],[700,150]],[[261,332],[272,390],[348,462],[379,490]],[[604,421],[612,384],[676,300],[694,262]],[[300,870],[312,824],[396,696],[413,659]],[[680,640],[696,690],[782,824],[779,848]],[[470,1096],[554,1106],[652,1012],[680,975]],[[209,913],[216,956],[300,1112],[330,1140]],[[466,210],[462,234],[506,394],[513,426]],[[170,580],[172,526],[222,398],[205,344]],[[766,566],[800,572],[876,572],[900,600]],[[849,1032],[850,1062],[886,1192],[890,1250]],[[474,906],[460,862],[492,708],[471,663]],[[90,1226],[92,1164],[150,956],[151,920]],[[200,800],[90,732],[126,606],[130,580]],[[270,268],[314,254],[400,212],[466,210]],[[466,210],[534,176],[622,180],[660,250]]],
+ RE:[[[310,620],[400,650],[520,640],[640,650],[740,590]],[[520,640],[510,540],[540,440]],[[610,944],[760,940],[930,944]],[[90,920],[230,920],[385,906]],[[310,620],[290,540],[370,470],[540,440],[690,440],[740,590]],[[110,240],[230,232],[370,230]],[[230,232],[290,300]],[[660,204],[790,212],[940,222]],[[790,212],[730,300]],[[230,920],[300,1000]],[[230,920],[290,812]],[[760,940],[800,1050]],[[760,940],[705,816]],[[270,1230],[420,1222],[580,1230]],[[420,1222],[365,1150]],[[90,556],[180,556]],[[870,582],[950,582]],[[180,556],[192,552],[272,560],[288,554]],[[290,300],[290,306],[380,404],[393,462]],[[370,230],[384,214],[444,198],[500,210]],[[500,210],[556,190],[648,200],[660,204]],[[730,300],[720,306],[690,402],[680,434]],[[735,570],[794,560],[858,570],[870,582]],[[355,638],[340,682],[290,806],[290,812]],[[640,650],[660,704],[700,812],[705,816]],[[465,645],[480,718],[480,862],[480,912]],[[300,1000],[300,1008],[360,1146],[365,1150]],[[640,943],[640,1016],[560,1158],[561,1229]],[[800,1050],[800,1054],[806,1178],[826,1230]],[[121,920],[120,990],[108,1194],[104,1236]]]}};
 /* ---------- 第654輪：世界總覽（程式 5）；第656輪照定案設計圖重做介面 ----------
    設計圖：Arts 設計稿/1223/地圖介面（說明在 專案交接/給程式/地圖介面.md），代號 A1～A12、D1、D2、T1～T5、N1。
    資料
      WM_DATA（15z0，由 Arts 產生）＝初始值：S＝原圖的位置，E＝東側鄰圖的位置，A＝建築單張圖的錨點，R／RE＝兩張圖的道路。
        位置 {i:代號,n:名稱,k:home|pub|lot,b:建築,f:左右翻,x,y:底部中央,w,h}；座標以圖寬 1000、圖高 1400 計。
      store.wmap＝{世界:[位置…]}：編輯者改過的原圖位置（整份）；隨資料庫備份帶到分享版，成為玩家的預設，玩家存檔不記。
-     cfg.world.wm＝'m'|'a'：這個小盒子用哪一張地圖；沒寫就照風格。cfg.world.wt＝''|'fold'|'scroll'：地圖主題，與世界互不綁定。
+     cfg.world.wm＝WM_W 的代號：這個小盒子用哪一張地圖；沒寫就照風格（奇幻、修真沒有對應的住宅風格，只能由「地圖主題 › 世界」選）。cfg.world.wt＝''|'fold'|'scroll'：地圖主題，與世界互不綁定。
      地塊 p.at＝位置代號、p.wm＝代號屬於哪個世界、p.map＝'m1' 原圖或 'm1e' 東側。沒有或失效時由 wmFix 補上（不用亂數、不影響模擬）。
        p.sk＝蓋在空地上的住宅用哪一款建築。
    圖檔在 map/（與遊戲檔同一層），開啟地圖時才載入；讀不到時仍可用清單切換。
    加一個世界：Arts 出圖、WM_DATA 加一組、WM_W 加一列。 */
 const WM_DIR='https://raw.githubusercontent.com/shanri1120/littleboxz/main/map/'; // 圖檔位置；分享版由 build_public.py 換成 GitHub 網址（分享版網站本身不放圖檔）
-/* t 地圖名稱的初始值（編輯者在「地名」改，見 15z1；東側一律為名稱＋「東」，取用一律經 wmNm）、ny 往東側的路在圖上的高度 */
-const WM_W={m:{n:'現代',t:'瀾灣市',ny:841},a:{n:'古風',t:'臨江城',ny:1141}},WM_E='m1e',WM_T={'':'簡潔',fold:'摺頁',scroll:'畫卷'};
+/* t 地圖名稱的初始值（編輯者在「地名」改，見 15z1；東側一律為名稱＋「東」，取用一律經 wmNm）、ny 往東側的路在圖上的高度。
+   修真兩張圖之間是雲海、沒有路，ny 取兩側最近的島。ny2 第二條相通的路（歐風的半島），取路程較短、兩邊都走得到的一條 */
+const WM_W={m:{n:'現代',t:'瀾灣市',ny:841},a:{n:'古風',t:'臨江城',ny:1141},u:{n:'歐風',t:'洛維恩城',ny:478,ny2:1019},f:{n:'奇幻',t:'月鏡城',ny:608},x:{n:'修真',t:'浮玉洲',ny:925}},WM_E='m1e',WM_T={'':'簡潔',fold:'摺頁',scroll:'畫卷'};
 /* 位置名稱 → 地塊用途與內景；不在表內的公共建築尚無內景 */
 const WM_USE={公園:['park'],咖啡廳:['cafe'],園林:['garden'],茶樓:['tea'],店面:['work','wk_shop'],辦公室:['work','wk_office'],教室:['work','wk_school'],練習室:['work','wk_studio']};
 const WM_KN={home:'住宅',pub:'公共地塊',work:'工作地塊',lot:'空地'},WM_DK={winter:17.5,autumn:18,spring:18.5,summer:19},WM_SE={spring:'sp',summer:'su',autumn:'au',winter:'wi'};
@@ -52432,11 +52771,11 @@ const WM_IC={公園:'tree',園林:'tree',咖啡廳:'cup',茶樓:'cup',店面:'sh
 let WM=null;
 
 /* ---------- 資料 ---------- */
-function wmW(){const w=cfg&&cfg.world&&cfg.world.wm;return WM_W[w]?w:isAncSt(hStyle(cfg))?'a':'m';}
+function wmW(){const W=cfg&&cfg.world,w=W&&W.wm;if(WM_W[w])return w;const s=hStyle(cfg);return isAncSt(s)?'a':s==='eu'&&!(W&&Array.isArray(W.plots)&&W.plots.some(p=>p&&p.wm==='m'&&p.at))?'u':'m';} // 歐風：歐風地圖加入前已放在現代地圖上的，維持現代地圖
 /* 編輯過的位置：欄位不完整、建築不存在的不用 */
 function wmOk(w,L){if(!Array.isArray(L))return null;const D=WM_DATA[w],num=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b,S=new Set();
   const o=L.filter(s=>s&&typeof s.i==='string'&&/^[a-z0-9]+$/.test(s.i)&&!S.has(s.i)&&['home','pub','lot'].includes(s.k)&&(s.k==='lot'||D.A[s.b])&&num(s.x,0,1000)&&num(s.y,0,1400)&&num(s.w,10,400)&&num(s.h,5,500)&&(s.z===undefined||num(s.z,.3,3))&&(s.lay===undefined||typeof s.lay==='string')&&S.add(s.i));return o.length?o:null;}
-function wmLoad(o){const r={};Object.keys(WM_DATA).flatMap(w=>[w,w+'e']).forEach(w=>{const L=o&&wmOk(w[0],o[w]);if(L)r[w]=JSON.parse(JSON.stringify(L));});const ad=wmAdOk(o&&o.ad);if(ad)r.ad=ad;if(Object.keys(r).length)store.wmap=r;else delete store.wmap;}
+function wmLoad(o){const r={};Object.keys(WM_DATA).flatMap(w=>[w,w+'e']).forEach(w=>{const L=o&&wmOk(w[0],o[w]);if(L)r[w]=JSON.parse(JSON.stringify(L));});const ad=wmAdOk(o&&o.ad);if(ad)r.ad=ad;const fd=wmFdOk(o&&o.fd);if(fd)r.fd=fd;if(Object.keys(r).length)store.wmap=r;else delete store.wmap;}
 function wmSlots(e,w){w=w||wmW();return (store.wmap&&store.wmap[w+(e?'e':'')])||WM_DATA[w][e?'E':'S'];}
 function wmKind(s){return s.k==='pub'&&(WM_USE[s.n]||[])[0]==='work'?'work':s.k;}
 /* 這個地塊蓋在地圖上的建築名稱（公園、店面…） */
@@ -52467,8 +52806,8 @@ function wmWay(w,e,A,B){const G=wmGraph(w,e),k=[A,B].join('|');if(G.c[k])return 
 const wmLen=P=>P.reduce((n,p,i)=>i?n+Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]):0,0);
 function wmAt(P,d){for(let i=1;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(d<=l&&l)return [P[i-1][0]+(P[i][0]-P[i-1][0])*d/l,P[i-1][1]+(P[i][1]-P[i-1][1])*d/l];d-=l;}return P[P.length-1];}
 /* 兩個地塊之間的路線；跨圖時分成兩段。回傳 [{e,p:[點…],n:長度}…] */
-function wmRoute(a,b){const A=plOf(a),B=plOf(b),w=wmW();if(!A||!B||!A.at||!B.at)return null;const ea=A.map===WM_E?1:0,eb=B.map===WM_E?1:0,g=(p,e)=>{const s=wmSlots(e).find(q=>q.i===p.at);return s&&[s.x,s.y+4];},pa=g(A,ea),pb=g(B,eb),ny=WM_W[w].ny;if(!pa||!pb)return null;
-  const X=(e,p,q)=>{const P=wmWay(w,e,p,q);return {e,p:P,n:wmLen(P)};},ex=e=>[e?0:1000,ny];return ea===eb?[X(ea,pa,pb)]:[X(ea,pa,ex(ea)),X(eb,ex(eb),pb)];}
+function wmRoute(a,b){const A=plOf(a),B=plOf(b),w=wmW();if(!A||!B||!A.at||!B.at)return null;const ea=A.map===WM_E?1:0,eb=B.map===WM_E?1:0,g=(p,e)=>{const s=wmSlots(e).find(q=>q.i===p.at);return s&&[s.x,s.y+4];},pa=g(A,ea),pb=g(B,eb),ny=WM_W[w].ny,n2=WM_W[w].ny2;if(!pa||!pb)return null;
+  const X=(e,p,q)=>{const P=wmWay(w,e,p,q);return {e,p:P,n:wmLen(P)};},ex=(e,y)=>[e?0:1000,y],go=y=>[X(ea,pa,ex(ea,y)),X(eb,ex(eb,y),pb)],ct=R=>R.reduce((n,l)=>n+l.n+(l.p.length<3?1e4:0),0);if(ea===eb)return [X(ea,pa,pb)];const R=go(ny),R2=n2&&go(n2);return R2&&ct(R2)<ct(R)?R2:R;}
 /* 途中的人走到哪裡：{e,x,y,t:進度,from,to} */
 function wmMove(id){const w=plWhere(id),R=plReal(id),T=R&&R.trip;if(w.pid||w.job||!T||!w.to)return null;const from=w.back?T.to:hhHome(id),t=T.at>R.st?Math.max(0,Math.min(1,(sim.t-R.st)/(T.at-R.st))):0,L=wmRoute(from,w.to);if(!L)return null;
   let d=t*L.reduce((n,l)=>n+l.n,0),l=L[0];if(L[1]&&d>l.n){d-=l.n;l=L[1];}const q=wmAt(l.p,d);return {e:l.e,x:q[0],y:q[1],t,from,to:w.to,L};}
@@ -52567,7 +52906,7 @@ function wmWho(){const c=charById(WM.who),w=plWhere(c.id),M=wmMove(c.id),x=wmBtn
     '<div class="wh">'+avHTML(c,40)+'<div><h3>'+esc(c.name)+'</h3><p><span>在'+esc(wmName(w.pid))+'</span><s></s><span>'+esc(hhOut(c.id)?'其他門戶':p?wmDo(c):wmDo(c))+'</span></p></div><span class="ot">'+o.map(q=>wmBtn('who:'+q.id,avHTML(q,28),'','選取'+esc(q.name))).join('')+'</span>'+x+'</div>'+(p||hhOut(c.id)?'':'<p class="tip">點選地塊以指定前往</p>')+'</div>';}
 /* 新增地塊（A3、A12） */
 function wmCan(s){if(wmPlot(s,WM.e))return false;if(WM.md==='move'){const p=plOf(WM.mv);return !!p&&(s.k==='lot'||(p.use==='home'?s.k==='home':s.n===wmBld(p)));}return s.k!=='pub'||!!WM_USE[s.n];}
-function wmUses(){const A=WM_DATA[wmW()].A;return ['住宅'].concat(Object.keys(WM_USE).filter(n=>A[n]));}
+function wmUses(){const L=wmPubs();return ['住宅'].concat(Object.keys(WM_USE).filter(n=>L.includes(n)));}
 function wmSkins(){const D=WM_DATA[wmW()];return [...new Set(D.S.concat(D.E).filter(q=>q.k==='home').map(q=>q.b))];}
 function wmAdd(){const s=wmSlot(),l=s&&s.k==='lot',U=wmUses(),fx=s&&!l?(s.k==='home'?'住宅':s.n):'',on=fx||WM.use,S=window.__WMS&&window.__WMS[wmW()]||{};
   return '<div class="ash gl"><div class="mhh"><h3>新增地塊</h3><span class="mkb"><i>'+WMI.plus+'</i>空地<i>'+KGI.home+'</i>空屋</span></div>'+(s?'<div class="ug">'+U.map(n=>'<button type="button" data-wm="use:'+n+'" class="'+(n===on?'on':'')+'"'+(fx&&n!==fx?' disabled':'')+'>'+wmIc(WM_IC[n]||'home')+'<span>'+n+'</span></button>').join('')+'</div>'+
@@ -52577,7 +52916,7 @@ function wmAdd(){const s=wmSlot(),l=s&&s.k==='lot',U=wmUses(),fx=s&&!l?(s.k==='h
 function wmEdit(){const s0=wmSlot(),SP=window.__WMS&&window.__WMS[wmW()]||{};
   if(!s0&&!WM.cx){const L=wmSlots(WM.e),n=k=>L.filter(s=>wmKind(s)===k).length;return '<button type="button" class="ash gl es" data-wm="cx" aria-label="展開地塊數量"><b>地塊數量</b><span>'+[['home','home'],['pub','tree'],['work','work'],['lot','plus']].filter(([k])=>k!=='work'||n(k)).map(([k,i])=>wmIc(i)+'<em>'+n(k)+'</em>').join('')+'</span>'+WMI.up+'</button>';}
   if(!s0){const L=wmSlots(WM.e),row=k=>{const n=L.filter(s=>wmKind(s)===k).length,c=L.some(s=>wmKind(s)===k&&!wmPlot(s,WM.e)),bt=(a,t,g,ok)=>'<button type="button" data-wm="'+a+':'+k+'" aria-label="'+t+WM_KN[k]+'"'+(ok?'':' disabled')+'>'+g+'</button>';
-      return '<div class="er">'+wmIc({home:'home',pub:'tree',work:'work',lot:'plus'}[k])+'<b>'+WM_KN[k]+'</b><span>'+bt('dn','減少','－',c)+'<em>'+n+'</em>'+bt('up','增加','＋',L.length<80||k!=='lot'&&L.some(s=>s.k==='lot'&&!wmPlot(s,WM.e)))+'</span></div>';},wk=Object.keys(WM_DATA[wmW()].A).some(n=>(WM_USE[n]||[])[0]==='work');
+      return '<div class="er">'+wmIc({home:'home',pub:'tree',work:'work',lot:'plus'}[k])+'<b>'+WM_KN[k]+'</b><span>'+bt('dn','減少','－',c)+'<em>'+n+'</em>'+bt('up','增加','＋',L.length<80||k!=='lot'&&L.some(s=>s.k==='lot'&&!wmPlot(s,WM.e)))+'</span></div>';},wk=wmPubs().some(n=>(WM_USE[n]||[])[0]==='work');
     return '<div class="ash gl"><div class="mhh"><h3>編輯地圖'+edo()+'</h3>'+hqBtn('wmed')+'</div>'+row('home')+row('pub')+(wk?row('work'):'')+row('lot')+wmFoot([['reset','還原初始值'],['adr','地名'],['cx','收合','pr']])+'</div>';}
   const p=wmPlot(s0,WM.e),k=wmKind(s0),hm=p?p.use==='home':k==='home',emp=k==='lot'&&!p,l=LAYOUTS[wmLayOf(s0,p)],B=[['use2',WMI.tag,'用途',p&&hm],['skin',KGI.home,'外觀',!hm],['lay2',WMI.plan,'內景',emp||!hm&&!p&&!WM_USE[s0.n]],['sz:-1',WMI.minus,'縮小',emp],['sz:1',WMI.plus,'放大',emp],['tolot',WMI.lot,'空地',k==='lot'||!!p]];
   return '<div class="ash gl"><div class="ch">'+wmPic(s0,62,50)+'<div><h3>'+esc(p?wmName(p.id):s0.n)+'</h3><p>'+(p?WM_KN[wmCat(p)]:WM_KN[k])+(p?'<s></s>使用中':'')+(l?'<s></s>'+esc(l.name):'')+'</p></div>'+wmBtn('x',WMI.x,'ib','關閉')+'</div><div class="edt">'+B.map(([a,i,n,off])=>wmBtn(a,i+'<span>'+n+'</span>',off?'off':'')).join('')+'</div></div>';}
@@ -52622,7 +52961,7 @@ const WM_SEAL='<svg class="seal" viewBox="0 0 26 26" aria-hidden="true"><rect x=
 /* 右側工具；編輯為開關（僅編輯者） */
 function wmRight(){const ed=WM.md==='edit';return '<div class="aside gl">'+(DV_ED?'<button type="button" class="sw'+(ed?' on':'')+'" data-wm="edit" aria-label="編輯地圖（僅編輯者）" aria-pressed="'+ed+'">'+WMI.pen+'</button>':'')+(ed?'':wmBtn('theme',WMI.layer,'','地圖主題'))+wmBtn('here',WMI.loc,'','目前觀看的地塊')+'</div>';}
 function wmUI(){const th=wmTh(),t=wmNm(WM.e),pl=!WM.sel&&!WM.who&&!WM.md,ls=wmQ('.ics,.lns,.ls,.ps'),sy=ls?ls.scrollTop:0;
-  $('#wmap').className=[wmW()==='a'?'anc':'',th?'T '+th:'',WM.md==='add'||WM.md==='move'?'veil':'',WM.nt>.5?'dusk':''].filter(Boolean).join(' ');
+  $('#wmap').className=[wmW()==='a'||wmW()==='x'?'anc':'',th?'T '+th:'',WM.md==='add'||WM.md==='move'?'veil':'',WM.nt>.5?'dusk':''].filter(Boolean).join(' ');
   wmQ('.wmdc').innerHTML=!th?'':(th==='fold'?'<i class="fold2"></i><div class="gx"><i>A</i><i>B</i><i>C</i><i>D</i></div><div class="gy"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i></div>':'<div class="ttl"><b>'+t+'</b><i class="wmtm">'+hhmm(sim.t)+'</i></div>')+'<div class="tph"></div>'+(pl&&th==='scroll'?WM_SEAL:'');
   const top='<div class="atop">'+wmBtn('back',WMI.back,'gl c','返回')+(th==='scroll'?'':'<div class="gl tt"><b>'+t+'</b><span class="wmck">'+wmClk()+'</span></div>')+wmBtn('help',WMI.help,'gl c','說明')+'</div>';
   const nr=pl||WM.sel&&!WM.md&&!WM.pop?wmBtn('map:'+(WM.e?0:1),WM.e?WMI.back+wmNm(0):wmNm(1)+WMI.go,'wmnr gl '+(WM.e?'l':'r'),'前往'+wmNm(WM.e?0:1)):'';
@@ -52651,7 +52990,7 @@ function wmPut(s,k,n){const w=wmW(),D=WM_DATA[w];delete s.lay;delete s.z;if(k===
 /* 換外觀：尺寸用該建築在初始地圖上的大小，看起來才會與同款一致；手動放大縮小過的比例保留 */
 function wmSkin(s,b){const D=WM_DATA[wmW()],A=D.A[b],U=D.S.concat(D.E),o=U.find(q=>q.b===s.b),t=U.find(q=>q.b===b),m=o&&s.k!=='lot'&&s.w?s.w/o.w:1;s.b=b;s.w=Math.round(Math.max(30,Math.min(220,(t?t.w:s.w)*m))*10)/10;s.h=Math.round(s.w*(t?t.h/t.w:(A.a[1]-20)/A.bw)*10)/10;}
 /* 這個世界可放的公共、工作建築（有內景的在前） */
-function wmPubs(){return Object.keys(WM_DATA[wmW()].A).filter(n=>WM_DATA[wmW()].S.concat(WM_DATA[wmW()].E).some(s=>s.k==='pub'&&s.n===n)).sort((a,b)=>(WM_USE[a]?0:1)-(WM_USE[b]?0:1));}
+function wmPubs(){const D=WM_DATA[wmW()],P=D.S.concat(D.E).filter(s=>s.k==='pub');return [...new Set(Object.keys(D.A).flatMap(b=>P.filter(s=>s.b===b).map(s=>s.n)))].sort((a,b)=>(WM_USE[a]?0:1)-(WM_USE[b]?0:1));}
 function wmUp(k){const L=wmEdL();let s=k!=='lot'&&L.find(q=>q.k==='lot'&&!wmPlot(q,WM.e));if(!s){let i=1;while(L.some(q=>q.i==='x'+i))i++;const [w,h]=wmSize();const cx=(w/2-WM.x)/WM.z,cy=(h*.36-WM.y)/WM.z,fr=(x,y)=>x>40&&x<960&&y>60&&y<1380&&!L.some(q=>Math.abs(q.x-x)<q.w/2+40&&y>q.y-q.h-8&&y-60<q.y);
     s={i:'x'+i,x:Math.round(cx),y:Math.round(cy)};/* 由畫面中央往外找沒有被占用的地方 */for(let r=0;r<16;r++){let ok=0;for(let k=0;k<12&&!ok;k++){const x=cx+Math.cos(k*Math.PI/6)*r*25,y=cy+Math.sin(k*Math.PI/6)*r*25;if(fr(x,y)){s.x=Math.round(x);s.y=Math.round(y);ok=1;}}if(ok)break;}
     wmPut(s,'lot');L.push(s);}
@@ -52754,17 +53093,101 @@ $('#gPl').onclick=e=>kgMenu(e.currentTarget,[{i:'ppl',n:'門戶',f:()=>kgSet('hh
 /* ---------- 地圖名稱與門戶地址（淺淺 12-24 定寫法） ----------
    地圖名稱：整個世界一個名字，東側＝名稱＋「東」（瀾灣市、瀾灣市東）；名稱本身有城、市、鎮就帶著，沒有不硬加。初始值 WM_W 的 t，取用一律經 wmNm。
    地址＝地圖名稱＋街巷。現代：「瀾灣市東 楓林街 1 號」。古風：「臨江城東 梅花巷 東首第三家」，玩家取過名的門戶＝「臨江城東 梅花巷 聽雨居」（可改選前者）。
-   歐風（尚無地圖）：「洛維恩城東 橡樹街 12 號 玫瑰莊園」，取了名也保留號碼。奇幻、修真未定。
-   WM_AD[世界＋東側e]：[街或巷, [道路序號…]]…；道路序號＝WM_DATA 的 R／RE。沒列入的道路不當門牌街道。
+   歐風：「洛維恩城東 橡樹街 12 號 玫瑰莊園」，取了名也保留號碼。
+   奇幻：「月鏡城 過湖心橋，島上的城堡」，取過名＝「月鏡城 過湖心橋，島上的玫瑰莊園」；指路句見 WM_FD。
+   修真：「浮玉洲 飛瀑峰 溪畔洞府」，取過名＝「浮玉洲 飛瀑峰 聽雨居」；見 WM_XD。
+   待淺淺確認：歐風的街名與離島名，奇幻、修真東側的句子，修真的島名與位置詞。
+   WM_AD[世界＋東側e]：[街或巷, [道路序號…], 離島[中心x,y,橫半徑,縱半徑]]…；道路序號＝WM_DATA 的 R／RE。落在離島範圍內的位置不看道路，用島名另編號。沒列入的道路不當門牌街道。
    位置歸到最近的那條街，沿路編號；整條街的位置都編號（含空地、公共建築），所以新增門戶不影響別戶的號碼。
    編輯者改過的名稱存 store.wmap.ad{代號:名稱}，代號＝世界（地圖名稱）、地圖.街序（街、巷）；隨地圖資料發布，玩家不可改。 */
 const WM_AD={
  m:[['梧桐街',[0]],['濱海街',[9,10,11,16,3,20,22]],['青山街',[4,7,5,17,15]],['銀杏街',[2,8,18,1,21]],['湖畔街',[12,6,13,14,19]]],
  me:[['楓林街',[2,8,7,21,19]],['白樺街',[17,15]],['紫藤街',[9,1]],['茉莉街',[10]],['海棠街',[3]],['石榴街',[12,13,16]],['海風街',[0]]],
  a:[['竹葉巷',[3,17,11,16]],['青石巷',[0,1,10]],['杏花巷',[2,14,18,20,6,7,8]],['浣紗巷',[9,12,13]],['桂花巷',[4,19,5,15]]],
- ae:[['松風巷',[3,22,4]],['梅花巷',[0,10,8,6,7]],['蓮塘巷',[1,9,21,23]],['棗樹巷',[14,15,13,12,11]],['楊柳巷',[2,16,20,17,18,19]]]};
-/* 世界的寫法：lane＝巷名＋第幾家或門戶名稱，其餘＝街 號。新增地圖時在此登記 */
-const WM_ADF={a:'lane'};
+ ae:[['松風巷',[3,22,4]],['梅花巷',[0,10,8,6,7]],['蓮塘巷',[1,9,21,23]],['棗樹巷',[14,15,13,12,11]],['楊柳巷',[2,16,20,17,18,19]]],
+ u:[['鐘樓街',[0,19,25]],['玫瑰街',[1,6,24]],['薰衣草街',[5,9,7,8]],['風車街',[4,10]],['橄欖街',[2,11,12,15,17,14,16,13]],['葡萄街',[3,23,22,21,20,18]],['白沙島',[],[900,1290,70,60]]],
+ ue:[['海鷗街',[1,7]],['百合街',[3,11]],['檸檬街',[6,4]],['雛菊街',[5,9,8]],['橡樹街',[2,10,12]],['燈塔街',[13]],['沙灘街',[0,14]],['貝殼島',[15]],['風帆島',[16]]]};
+/* 用街巷的世界的寫法：lane＝巷名＋第幾家或門戶名稱；num＝街 號 門戶名稱；其餘＝街 號。奇幻看 WM_FD、修真看 WM_XD，不登記 */
+const WM_ADF={a:'lane',u:'num'},WM_ADU={lane:'巷'};
+/* ---------- 奇幻的指路句（寫法、地標、每戶叫法淺淺 12-24 同意） ----------
+   WM_FD[世界＋東側e]：S 位置代號:[指路句,地圖標籤,x,y]，x、y＝寫句子時的位置，建築移開超過 40 就改用自動句；L 地標:[名稱,x,y,橫半徑,縱半徑]。座標同 WM_DATA。
+   WM_FE[世界]：結尾的房子樣子，外觀代號開頭:叫法（變色款同一個叫法）。
+   編輯者改過的存 store.wmap.fd[世界＋東側e]={L:{序號:地標名},E:{外觀:叫法},S:{位置代號:[指路句,標籤,x,y]}}（E 只存在主地圖；空字串＝用初始值），隨地圖資料發布，玩家不可改。 */
+const WM_FE={f:{ca:'城堡',fa:'尖帽屋','草廬':'茅屋',gl:'鐘塔屋',ven:'白樓'}};
+const WM_FD={f:{
+ S:{
+  h01:['過湖心橋，島上','湖心島',746,415],h02:['紫羅峰下，林子邊','紫羅峰下',232,343],h03:['繞環路走，最底端','環路底',232,868],
+  h04:['環路入口，靠林子','環路口',140,687],h05:['過大石橋，蘑菇屋右邊','蘑菇屋右',884,709],h06:['飛泉浮島下，湖右岸','浮島下',952,509],
+  h07:['繞過彩織花田，正下方','花田下',856,1023],h08:['長夢林前，三條小路口','長夢林口',340,1249],h09:['霧冠峰下，路盡頭','霧冠峰下',900,164],
+  h10:['過粉水晶，小路盡頭','粉水晶旁',950,1331],h11:['四岔路往左，彎道上','四岔路左',500,1094],h12:['出長夢林往右，第一個岔口','林外右岔',780,1209],
+  h13:['千燈樹左下，兩片林子間','兩林之間',420,708],
+  l01:['出長夢林往左，彎道裡','林外左彎',560,1200],l02:['長夢林邊，小路圈裡','林邊圈內',266,1290],l03:['過星溪小橋，左下方','小橋左下',376,310]},
+ L:[['紫羅峰',100,130,150,120],['霧冠峰',980,100,90,120],['低語石陣',478,190,25,20],['月鏡湖',740,392,190,150],['飛泉浮島',930,385,25,25],['千燈樹',566,470,45,60],['彩織花田',865,850,90,45],['靜水池',150,1010,70,42],['長夢林',420,1360,170,60],['星溪小橋',411,232,12,20],['大石橋',617,650,22,12],['環路',215,740,110,140],['四岔路',600,1080,8,8],['粉水晶',900,1240,8,8]]},
+ fe:{
+ S:{eh01:['拾星林前，岔路左邊','拾星林前',228,470],
+  eh02:['過垂水浮島，彎路起點','彎路起點',470,222],
+  eh03:['織霞花田往下，棋盤路左上角','棋盤路左上',396,1040],
+  eh04:['過三朵蘑菇屋，往右走','蘑菇屋右',236,1026],
+  eh05:['過石板橋，往右直走','石板橋右',650,604],
+  eh06:['大彎路底，轉角右邊','彎路底右',950,740],
+  eh07:['小花田下，暮紫林前','小花田下',966,1174],
+  eh08:['繞進林間彎路，小浮島下','小浮島下',566,1322],
+  eh09:['拾星林左下，兩條路之間','林外左下',120,572],
+  el01:['過木板橋，左手邊','木板橋左',236,881],
+  el02:['石板橋左邊，風鈴溪畔','石板橋左',398,695],
+  el03:['過石板橋，往右下走','石板橋右下',648,731],
+  el04:['織霞花田右邊，路口上','花田右',656,855],
+  el05:['大彎路底，轉角左邊','彎路底左',800,719],
+  el06:['小花田往上，兩條路之間','小花田上',950,849],
+  el07:['棋盤路上排，花田右下','棋盤路上排',530,1001],
+  el08:['松影林右上，棋盤路邊','松影林右上',534,1131],
+  el09:['松影林正上方，棋盤路邊','松影林上',400,1139],
+  el10:['沉月林上方，棋盤路左邊','沉月林上',250,1115],
+  el11:['棋盤路下排，正中間','棋盤路下排',676,1143],
+  el12:['棋盤路右上角，小花田左邊','棋盤路右上',826,1007],
+  el13:['棋盤路右下角，暮紫林左上','棋盤路右下',834,1141],
+  el14:['林間彎路圈裡，小浮島右邊','林間彎路',686,1281]},
+ L:[['霧冠峰',130,90,160,120],['疊嵐嶺',740,30,260,50],['垂水浮島',420,112,22,20],['拾星林',185,320,120,130],['藏島林',485,400,115,155],['三帆湖',808,405,125,82],['湖畔浮島',920,355,22,20],['石板橋',535,632,20,12],['木板橋',328,773,12,18],['織霞花田',465,825,110,75],['三朵蘑菇屋',68,1008,35,10],['小花田',968,990,50,50],['棋盤路',605,1060,8,8],['沉月林',140,1310,135,110],['松影林',415,1320,60,100],['小浮島',603,1265,20,15],['暮紫林',910,1310,85,100]]}};
+/* 讀入編輯者改過的：代號要存在；地標、叫法、標籤 1～8 字，指路句 1～20 字 */
+function wmFdOk(o){const r={},T=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'',O=v=>v&&typeof v==='object'?v:{};
+  const M=Object.assign({},WM_FD,WM_XD);for(const k in M){const q=O(O(o)[k]),L={},E={},S={};for(const j in O(q.L))if(M[k].L[j]&&T(q.L[j],8))L[j]=T(q.L[j],8);for(const j in O(q.E))if((WM_FE[k]||{})[j]&&T(q.E[j],8))E[j]=T(q.E[j],8);
+    for(const i in O(q.S)){const v=q.S[i];if(/^[a-z0-9]+$/.test(i)&&Array.isArray(v)&&Number.isFinite(v[2])&&Number.isFinite(v[3])&&(T(v[0],20)||T(v[1],8)))S[i]=[T(v[0],20),T(v[1],8),v[2],v[3]];}
+    const g={};[['L',L],['E',E],['S',S]].forEach(([n,v])=>{if(Object.keys(v).length)g[n]=v;});if(Object.keys(g).length)r[k]=g;}
+  return Object.keys(r).length?r:null;}
+const wmFdEd=(k,g)=>((store.wmap&&store.wmap.fd||{})[k]||{})[g]||{};
+/* 由近到遠的地標：[地標＋方位] */
+function wmFdNear(L,x,y){return L.map(([n,a,b,rx,ry])=>{const dx=x-a,dy=y-b,k=Math.hypot(dx/rx,dy/ry),e=k>1?Math.hypot(dx,dy)*(1-1/k):0;return [e,n+(k<.8?'裡':wmDir(dx,dy,['右','右下','下','左下','左','左上','上','右上']))];}).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);}
+/* 每個位置的 {位置代號:[指路句,標籤]}。先用編輯者寫的，再用 WM_FD 的（地標改名時一併換），其餘自動：最近的地標，重複就依序補第二、第三近的。
+   公共建築排最後；新增的位置在清單後面，不會改到別戶的句子。raw＝不用編輯者寫的句子（編輯欄的初始值） */
+const WM_FDC={};
+function wmFdMap(k,raw){const F=WM_FD[k],e=k[1]==='e',S=wmSlots(e,k[0]),nm=wmFdEd(k,'L'),ed=raw?{}:wmFdEd(k,'S'),key=JSON.stringify([S.map(s=>[s.i,s.k,s.x,s.y]),nm,ed]),ck=k+(raw?'r':''),C=WM_FDC[ck];if(C&&C.key===key)return C.m;
+  const L=F.L.map((l,j)=>[nm[j]||l[0],...l.slice(1)]),ren=t=>F.L.reduce((t,l,j)=>nm[j]?t.split(l[0]).join(nm[j]):t,t),at=(h,s)=>h&&Math.hypot(h[2]-s.x,h[3]-s.y)<=40?h:null,m={},used=new Set(),rest=[],put=(s,a,b)=>{m[s.i]=[a,b];used.add(a);used.add(b);};
+  S.forEach(s=>{const o=at(ed[s.i],s)||[],h=at(F.S[s.i],s),a=o[0]||h&&ren(h[0]);a?put(s,a,o[1]||(h?ren(h[1]):a)):rest.push([s,o[1]]);});
+  rest.sort((a,b)=>(a[0].k==='pub')-(b[0].k==='pub')).forEach(([s,b])=>{const N=wmFdNear(L,s.x,s.y),c=[N[0]];for(let i=1;i<N.length;i++)c.push(N[0]+'，'+N[i]);for(let i=1;i<N.length;i++)for(let j=i+1;j<N.length;j++)c.push(N[i]+'，'+N[j]);const a=c.find(v=>!used.has(v))||c[0];put(s,a,b||a);});
+  WM_FDC[ck]={key,m};return m;}
+/* 房子樣子的叫法：住宅看建築外觀，蓋在空地上的看地塊選的外觀 */
+function wmFdEnd(p,w){const s=wmSlots(p.map===WM_E,w).find(s=>s.i===p.at),D=WM_DATA[w],b=s&&s.k==='home'?s.b:D.A[p.sk]?p.sk:D.S.find(q=>q.k==='home').b,c=Object.keys(WM_FE[w]).find(c=>b.startsWith(c));return c?wmFdEd(w,'E')[c]||WM_FE[w][c]:'房子';}
+/* ---------- 修真的島與洞府（地圖名稱與寫法淺淺 12-24 選定） ----------
+   WM_XD[世界＋東側e]：L 島:[名稱,中心x,y,橫半徑,縱半徑]，位置歸最近的島，不看道路（有的小島沒有路）；S 位置代號:[島,位置詞,x,y]，建築移開超過 40 或換了島就改用自動詞。
+   編輯者改過的同 store.wmap.fd，L＝島名，S＝[洞府名,'',x,y]。 */
+const WM_XD={
+ x:{
+ L:[['天樞峰',541,550,273,172],['棲霞峰',175,299,155,113],['飛瀑峰',797,215,187,115],['靈田谷',181,839,171,127],['碧波峰',802,937,192,137],['迎客坪',406,1176,182,96],['望星嶼',466,191,74,55],['望舒嶼',929,588,67,58],['聽潮嶼',842,1237,102,61],['梨雪嶼',138,564,76,52],['翠微嶼',110,1205,70,55],['停雲嶼',470,890,66,44]],
+ S:{h01:['棲霞峰','竹邊',180,317],h02:['飛瀑峰','溪畔',800,246],h03:['天樞峰','松徑',438,510],h04:['靈田谷','田上',220,795],h05:['碧波峰','崖邊',706,896],h06:['望舒嶼','花間',930,612],h07:['聽潮嶼','瀑上',850,1258],h08:['碧波峰','峰下',896,895],h09:['迎客坪','橋畔',510,1154],h10:['迎客坪','松下',310,1176],h11:['梨雪嶼','松前',134,570],h12:['飛瀑峰','橋頭',690,190],l01:['翠微嶼','林下',90,1231],l02:['停雲嶼','林邊',474,913],l03:['天樞峰','花下',340,563]}},
+ xe:{
+ L:[['瑤光峰',532,540,272,175],['凌雲峰',232,220,162,104],['寒玉峰',800,202,174,116],['丹霞峰',228,905,174,118],['青鸞峰',760,928,196,136],['迎仙坪',418,1222,184,96],['松風嶼',130,547,64,44],['鶴鳴嶼',913,567,58,42],['拜月嶼',500,194,64,42],['疏影嶼',479,898,64,38],['枕雲嶼',108,1232,58,40],['靈石嶼',807,1222,74,42]],
+ S:{eh01:['凌雲峰','峰前',200,222],eh02:['寒玉峰','橋邊',730,200],eh03:['丹霞峰','松前',180,910],eh04:['青鸞峰','峰下',836,929],eh05:['鶴鳴嶼','橋頭',912,569],eh06:['松風嶼','花間',130,543],eh07:['疏影嶼','花畔',480,904],eh08:['迎仙坪','橋畔',530,1214],eh09:['瑤光峰','松間',440,423],el01:['瑤光峰','花前',390,574],el02:['瑤光峰','林畔',672,527],el03:['瑤光峰','徑旁',572,604],el04:['寒玉峰','花前',862,278],el05:['凌雲峰','花下',160,291],el06:['丹霞峰','田邊',172,973],el07:['丹霞峰','橋畔',330,873],el08:['青鸞峰','橋頭',690,1010],el09:['青鸞峰','花間',862,1012],el10:['青鸞峰','崖邊',640,902],el11:['迎仙坪','花前',488,1275],el12:['迎仙坪','松邊',348,1277],el13:['枕雲嶼','松下',104,1247]}}};
+const wmDir=(dx,dy,D)=>D[Math.floor(((Math.atan2(dy,dx)*180/Math.PI+360)%360+22.5)/45)%8],WM_XDD=['右側','右下','下方','左下','左側','左上','上方','右上'];
+/* 每個位置的 {位置代號:[島序,洞府名]}。先用編輯者寫的，再用 WM_XD 的，其餘自動：島上的方位（右下洞府），重複就分外側、內側，再重複就用同島最近的位置（溪畔右下洞府）。
+   同島不重複；新增的位置在清單後面，不會改到別戶。raw＝不用編輯者寫的（編輯欄的初始值） */
+const WM_XDC={};
+function wmXdMap(k,raw){const D=WM_XD[k],Z=wmSlots(k[1]==='e',k[0]),ed=raw?{}:wmFdEd(k,'S'),key=JSON.stringify([Z.map(s=>[s.i,s.x,s.y]),ed]),ck=k+(raw?'r':''),K=WM_XDC[ck];if(K&&K.key===key)return K.m;
+  const m={},U={},A={},rest=[],near=(h,s)=>Math.hypot(h[2]-s.x,h[3]-s.y)<=40,put=(i,n,v)=>{m[i]=[n,v];(U[n]=U[n]||new Set()).add(v);},is=(x,y)=>{let b=0,q=1e9;D.L.forEach(([,a,c,r,g],n)=>{const d=Math.hypot((x-a)/r,(y-c)/g);if(d<q){q=d;b=n;}});return b;};
+  Z.forEach(s=>{const n=is(s.x,s.y),h=D.S[s.i],o=ed[s.i],ok=h&&D.L[n][0]===h[0]&&near(h,s);if(ok)(A[n]=A[n]||[]).push([h[1],s.x,s.y]);if(o&&near(o,s))put(s.i,n,o[0]);else if(ok)put(s.i,n,h[1]+'洞府');else rest.push([s,n]);});
+  rest.forEach(([s,n])=>{const [,a,c,r,q]=D.L[n],e=Math.hypot((s.x-a)/r,(s.y-c)/q),d=e<.25?'中央':wmDir((s.x-a)/r,(s.y-c)/q,WM_XDD),C=[d,...(e>.6?['外側','內側']:['內側','外側']).map(v=>d+v)];
+    (A[n]||[]).slice().sort((p,t)=>Math.hypot(p[1]-s.x,p[2]-s.y)-Math.hypot(t[1]-s.x,t[2]-s.y)).forEach(p=>C.push(p[0]+wmDir(s.x-p[1],s.y-p[2],WM_XDD)));WM_XDD.concat('中央').forEach(v=>C.push(v,v+'內側',v+'外側'));
+    put(s.i,n,(C.find(v=>!(U[n]&&U[n].has(v+'洞府')))||d)+'洞府');});
+  WM_XDC[ck]={key,m};return m;}
 function wmAdN(k,j){return store.wmap&&store.wmap.ad&&store.wmap.ad[k+'.'+j]||WM_AD[k][j][0];}
 /* 讀入編輯者改過的名稱：代號要存在，名稱 1～8 字 */
 function wmAdOk(o){const r={};if(o&&typeof o==='object')for(const c in o){const [k,j]=c.split('.'),v=typeof o[c]==='string'?o[c].trim().slice(0,8):'';if(v&&(j===undefined?WM_W[k]:WM_AD[k]&&WM_AD[k][+j]))r[c]=v;}return Object.keys(r).length?r:null;}
@@ -52772,14 +53195,16 @@ const WM_ADC={},wmCn=n=>{const C='〇一二三四五六七八九十';return n<=1
 /* 每個位置的街與號碼：{位置代號:[街序,號碼,第幾家]}；第幾家＝由巷的東端（南北向的巷由北端）數起 */
 function wmAdMap(w,e){const k=w+(e?'e':''),S=wmSlots(e,w),key=S.map(s=>[s.i,Math.round(s.x),Math.round(s.y)]).join('|'),C=WM_ADC[k];if(C&&C.key===key)return C.m;
   const G=wmGraph(w,e),T={},Q={},P={};S.forEach(s=>{P[s.i]=s;});WM_AD[k].forEach(([,R],j)=>R.forEach((r,n)=>{T[r]=[j,n];}));
-  S.forEach(s=>{let b=-1,m=1e9;G.N.forEach((n,x)=>{if(!T[n[2]])return;const d=Math.hypot(n[0]-s.x,n[1]-s.y-4);if(d<m){m=d;b=x;}});if(b<0)return;const t=T[G.N[b][2]],c=t[0];(Q[c]=Q[c]||[]).push([t[1],b,m,s.i]);});
+  S.forEach(s=>{const l=WM_AD[k].findIndex(g=>g[2]&&Math.hypot((s.x-g[2][0])/g[2][2],(s.y-g[2][1])/g[2][3])<=1);if(l>=0){(Q[l]=Q[l]||[]).push([0,0,0,s.i]);return;}let b=-1,m=1e9;G.N.forEach((n,x)=>{if(!T[n[2]])return;const d=Math.hypot(n[0]-s.x,n[1]-s.y-4);if(d<m){m=d;b=x;}});if(b<0)return;const t=T[G.N[b][2]],c=t[0];(Q[c]=Q[c]||[]).push([t[1],b,m,s.i]);});
   const m={};for(const c in Q)Q[c].sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||(a[3]<b[3]?-1:1)).forEach((q,n,A)=>{if(n===0){const X=A.map(v=>P[v[3]].x),Y=A.map(v=>P[v[3]].y),h=Math.max(...X)-Math.min(...X)>=Math.max(...Y)-Math.min(...Y);A.o=A.map(v=>v[3]).sort((a,b)=>h?P[b].x-P[a].x||P[a].y-P[b].y:P[a].y-P[b].y||P[b].x-P[a].x);A.h=h?'東':'北';}m[q[3]]=[+c,n+1,A.h+'首第'+wmCn(A.o.indexOf(q[3])+1)+'家'];});WM_ADC[k]={key,m};return m;}
 /* 玩家取的名稱：地塊名稱（地圖、地塊設定）優先，其次門戶名稱；沒取名、或與系統給的「住宅」「門戶一」同格式時為空 */
 function hhNamed(h){const p=h&&plOf(h.plot),ok=n=>/^(住宅|門戶[一二三四五六七八九十\d]+(住宅)?)$/.test(n=(n||'').trim())?'':n;return ok(p&&p.n)||ok(h&&h.n);}
 /* 地塊的地址；地圖上沒有位置時為空。ord＝不論有沒有取名都用「第幾家」；sh＝短的：不寫地圖名稱 */
 function wmAddr(p,ord,sh){const w=wmW();if(p.wm!==w||!p.at){try{wmFix();}catch(e){}p=plOf(p.id);if(!p)return '';}
-  const e=p.map===WM_E,a=wmAdMap(w,e)[p.at];if(!a)return '';const k=w+(e?'e':''),s=wmAdN(k,a[0]),t=sh?'':wmNm(e)+' ';if(WM_ADF[w]!=='lane')return t+s+' '+a[1]+' 號';
-  const h=hhPlot(p.id),n=ord||h&&h.adr==='ord'?'':hhNamed(h);return t+s+' '+(n||a[2]);}
+  const e=p.map===WM_E;if(WM_FD[w+(e?'e':'')]){const g=wmFdMap(w+(e?'e':''))[p.at],n=hhNamed(hhPlot(p.id));return !g?'':sh?n||g[1]:wmNm(e)+' '+g[0]+'的'+(n||(p.use==='home'?wmFdEnd(p,w):plN(p.id)));}
+  if(WM_XD[w]){const k=w+(e?'e':''),g=wmXdMap(k)[p.at];return !g?'':(sh?'':wmNm(e)+' ')+(wmFdEd(k,'L')[g[0]]||WM_XD[k].L[g[0]][0])+' '+(hhNamed(hhPlot(p.id))||(p.use==='home'?g[1]:plN(p.id)));}
+  const a=wmAdMap(w,e)[p.at];if(!a)return '';const k=w+(e?'e':''),s=wmAdN(k,a[0]),t=sh?'':wmNm(e)+' ';const f=WM_ADF[w],h=hhPlot(p.id);if(f!=='lane')return t+s+' '+a[1]+' 號'+(f==='num'&&hhNamed(h)?' '+hhNamed(h):'');
+  const n=ord||h&&h.adr==='ord'?'':hhNamed(h);return t+s+' '+(n||a[2]);}
 /* 門戶的地址寫法（h.adr：'ord'＝第幾家，沒有＝門戶名稱）；只有取過名、且地圖用巷名時可選 */
 function hhAdrOn(h){return WM_ADF[wmW()]==='lane'&&!!hhNamed(h)&&!!plOf(h.plot);}
 function hhAdrPop(h){const o=wmAddr(plOf(h.plot),1,1);kgPickPop({t:'地址寫法',sub:hhN(h),v:h.adr||'name',opts:[['name',o.split(' ')[0]+' '+hhNamed(h)],['ord',o]],save:v=>{if(v==='ord')h.adr=v;else delete h.adr;hhAfter();}});}
@@ -52787,14 +53212,24 @@ function hhAdrPop(h){const o=wmAddr(plOf(h.plot),1,1);kgPickPop({t:'地址寫法
 function hhName(h,n,map){const p=plOf(h.plot),own=p&&p.n!==PL_USE.home.n;if(!map||!n)h.n=n;if(p&&(map||own))p.n=n||PL_USE.home.n;if(!hhNamed(h))delete h.adr;}
 /* 門戶的地址（清單、直列等） */
 function hhAddr(h){const p=h&&plOf(h.plot);return p?wmAddr(p):'';}
-/* 地圖畫面上的地塊名稱：公共地塊照舊；住宅＝地址，省略地圖名稱，現代取過名的寫名稱 */
-function wmName(id){const p=plOf(id);if(!p||p.use!=='home')return plN(id);const a=wmAddr(p,0,1);return !a?plN(id):WM_ADF[wmW()]==='lane'?a:hhNamed(hhPlot(id))||a;}
-/* 編輯地名（僅編輯者）：地圖名稱與目前這張地圖的街巷 */
-function wmAdPop(){const k=wmW()+(WM.e?'e':''),lane=WM_ADF[wmW()]==='lane',f=(c,n,v,d)=>'<label><span>'+n+'</span><input maxlength="8" data-ad="'+c+'" value="'+esc(v)+'" placeholder="'+esc(d)+'" aria-label="'+n+'">'+WMI.pen+'</label>';
-  return '<div class="mask"></div><div class="dlg adr"><div class="mhh"><h3>地名'+edo()+'</h3>'+hqBtn('wmad')+'</div><div class="adl"><div>'+f(wmW(),'地圖',wmNm(0),WM_W[wmW()].t)+'</div><div>'+WM_AD[k].map((g,j)=>f(k+'.'+j,lane?'巷':'街',wmAdN(k,j),g[0])).join('')+'</div></div>'+wmFoot([['px','取消'],['adok',WMI.check+'儲存','pr']])+'</div>';}
-function wmAdSave(){const k=wmW()+(WM.e?'e':''),o=Object.assign({},store.wmap&&store.wmap.ad);document.querySelectorAll('#wmap [data-ad]').forEach(e=>{const c=e.dataset.ad,v=e.value.trim();if(v&&v!==e.placeholder)o[c]=v;else delete o[c];});
-  const r=wmAdOk(o);store.wmap=store.wmap||{};if(r)store.wmap.ad=r;else delete store.wmap.ad;if(!Object.keys(store.wmap).length)delete store.wmap;WM.pop=null;wmSaved();}
-HQ_TXT.wmad=['地名','設定地圖名稱與目前地圖的街巷名稱，用於門戶的地址，作為正式版的預設；玩家不可更改。<br><br>地圖：用於地圖標題與地址開頭；東側的地圖自動在後面加「東」。<br><br>現代：「街名 1 號」。古風：「巷名 東首第三家」；門戶取過名稱時為「巷名 門戶名稱」。號碼與家數依位置沿路排列，空地與公共建築也計入。<br><br>清空欄位可恢復初始名稱。'];
+/* 地圖畫面上的地塊名稱：公共地塊照舊；住宅＝地址，省略地圖名稱，現代取過名的寫名稱，其餘保留街巷或島名；奇幻＝短標籤，取過名的寫名稱 */
+function wmName(id){const p=plOf(id);if(!p||p.use!=='home')return plN(id);const a=wmAddr(p,0,1);return !a?plN(id):wmW()!=='m'?a:hhNamed(hhPlot(id))||a;}
+/* 編輯地名（僅編輯者）：地圖名稱與目前這張地圖的街巷；奇幻＝地標、房子樣子、每個位置的句子與標籤；修真＝島與洞府 */
+function wmAdPop(){const w=wmW(),k=w+(WM.e?'e':''),u=WM_ADU[WM_ADF[w]]||'街',i=(at,n,v,d,x)=>'<input maxlength="'+(x||8)+'" '+at+' value="'+esc(v)+'" placeholder="'+esc(d)+'" aria-label="'+esc(n)+'">',f=(at,n,v,d)=>'<label><span>'+n+'</span>'+i(at,n,v,d)+WMI.pen+'</label>',ad=(c,n,v,d)=>f('data-ad="'+c+'"',n,v,d);
+  let b;if(WM_FD[k]){const M=wmFdMap(k),I=wmFdMap(k,1),L=wmFdEd(k,'L'),E=wmFdEd(w,'E');
+    b='<p>地標</p><div>'+WM_FD[k].L.map((l,j)=>f('data-fd="L.'+j+'"',j+1,L[j]||l[0],l[0])).join('')+'</div>'+(WM.e?'':'<p>房子樣子</p><div>'+Object.entries(WM_FE[w]).map(([c,n],j)=>f('data-fd="E.'+c+'"',j+1,E[c]||n,n)).join('')+'</div>')+
+      '<p>指路句、地圖標籤</p><div class="fd">'+wmSlots(WM.e).filter(s=>s.k!=='pub').map((s,j)=>{const n=s.k==='lot'?'空地':s.n||'住宅';return '<div><span>'+esc(n.replace('住宅 ','住宅'))+'</span>'+i('data-fd="S.'+s.i+'.0"',n+'指路句',M[s.i][0],I[s.i][0],20)+i('data-fd="S.'+s.i+'.1"',n+'地圖標籤',M[s.i][1],I[s.i][1])+'</div>';}).join('')+'</div>';}
+  else if(WM_XD[k]){const M=wmXdMap(k),I=wmXdMap(k,1),L=wmFdEd(k,'L');
+    b='<p>島</p><div>'+WM_XD[k].L.map((l,j)=>f('data-fd="L.'+j+'"',j+1,L[j]||l[0],l[0])).join('')+'</div><p>洞府</p><div class="cv">'+wmSlots(WM.e).filter(s=>s.k!=='pub').map(s=>f('data-fd="S.'+s.i+'.0"',s.k==='lot'?'空地':esc((s.n||'住宅').replace('住宅 ','住宅')),M[s.i][1],I[s.i][1])).join('')+'</div>';}
+  else b='<div>'+WM_AD[k].map((g,j)=>ad(k+'.'+j,g[0].endsWith('島')?'島':u,wmAdN(k,j),g[0])).join('')+'</div>';
+  return '<div class="mask"></div><div class="dlg adr"><div class="mhh"><h3>地名'+edo()+'</h3>'+hqBtn('wmad')+'</div><div class="adl"><div>'+ad(w,'地圖',wmNm(0),WM_W[w].t)+'</div>'+b+'</div>'+wmFoot([['px','取消'],['adok',WMI.check+'儲存','pr']])+'</div>';}
+function wmAdSave(){const w=wmW(),k=w+(WM.e?'e':''),W=store.wmap=store.wmap||{},o=Object.assign({},W.ad),val=e=>{const v=e.value.trim();return v===e.placeholder?'':v;};document.querySelectorAll('#wmap [data-ad]').forEach(e=>{const c=e.dataset.ad,v=val(e);if(v)o[c]=v;else delete o[c];});
+  const r=wmAdOk(o);if(r)W.ad=r;else delete W.ad;
+  if(WM_FD[k]||WM_XD[k]){const d=JSON.parse(JSON.stringify(W.fd||{})),g=c=>d[c]=d[c]||{},P={};g(k).L={};g(k).S={};if(!WM.e&&WM_FE[w])g(w).E={};wmSlots(WM.e).forEach(s=>{P[s.i]=s;});
+    document.querySelectorAll('#wmap [data-fd]').forEach(e=>{const [t,c,n]=e.dataset.fd.split('.'),v=val(e);if(!v)return;if(t==='S')(g(k).S[c]=g(k).S[c]||['','',P[c].x,P[c].y])[+n]=v;else g(t==='E'?w:k)[t][c]=v;});
+    const q=wmFdOk(d);if(q)W.fd=q;else delete W.fd;}
+  if(!Object.keys(W).length)delete store.wmap;WM.pop=null;wmSaved();}
+HQ_TXT.wmad=['地名','設定地圖名稱與目前地圖的街巷、地標、島與洞府名稱，用於門戶的地址，作為正式版的預設；玩家不可更改。<br><br>地圖：用於地圖標題與地址開頭；東側的地圖自動在後面加「東」。<br><br>現代：「街名 1 號」。古風：「巷名 東首第三家」；門戶取過名稱時為「巷名 門戶名稱」。歐風：「街名 1 號 門戶名稱」，離島以島名代替街名。號碼與家數依位置沿路排列，空地與公共建築也計入。<br><br>奇幻：「指路句的房子樣子」；門戶取過名稱時為「指路句的門戶名稱」。地圖標籤是地圖上顯示的短名。新增或移動過的建築，由最近的地標與方位自動組成。地標改名時，初始的指路句一併更換。<br><br>修真：「島名 溪畔洞府」；門戶取過名稱時為「島名 門戶名稱」。新增或移動過的建築，由島上的方位自動組成。<br><br>清空欄位可恢復初始內容。'];
 /* ---------- 新外觀第二批：主畫面版面（樣式在 css/15；規格 Arts 專案交接/給程式/全畫面介面.md 第二批） ----------
    房屋鋪滿畫面，介面浮在上面：上方時間卡、左側（地圖、縮放、樓層與顯示範圍）、右側（暫停、角色列）、下方（記錄、狀態列、功能列）。
    元件沿用原有的（代號、操作不變），只換位置；NX_ON 關閉時完全不動，恢復舊版面。
@@ -54244,7 +54679,7 @@ const TUT=[
  {id:8,t:'地塊與門戶',opt:1,s:[
   {h:'地塊選單',ty:'click',tg:'#gPl',p:'點選地圖鈕。',prep:()=>{try{if(!plHome())plView(PL_HOME);}catch(e){}tutMap();},done:()=>tutMenuOn('#gPl')},
   {h:'開啟地圖',ty:'click',tg:()=>tutMi('地圖'),p:'點選「地圖」。',prep:()=>{tutMap();tutMenu('#gPl');},done:()=>!!WM,
-   then:{p:'',prep:()=>tutWm(),it:[['#wmap .abar','篩選與新增：依類別顯示地塊；「新增」於空地或空屋設立地塊。','c'],['#wmap [data-wm="theme"]','地圖主題：更換地圖的外觀。','c'],['#wmap [data-wm="here"]','定位：回到目前觀看的地塊。','c'],['#wmap .wmnr','相鄰地圖：前往另一張地圖。地圖可拖曳、兩指縮放。','c']]}},
+   then:{p:'',prep:()=>tutWm(),it:[['#wmap .abar','篩選與新增：依類別顯示地塊；「新增」於空地或空屋設立地塊。','c'],['#wmap [data-wm="theme"]','地圖主題：更換地圖的外觀與世界（現代、古風、歐風、奇幻、修真）。','c'],['#wmap [data-wm="here"]','定位：回到目前觀看的地塊。','c'],['#wmap .wmnr','相鄰地圖：前往另一張地圖。地圖可拖曳、兩指縮放。','c']]}},
   {h:'地塊資訊',on:tutHasPl,ty:'click',tg:'#wmap [data-wm="view"]',p:()=>'點選地塊，顯示在場角色與可用操作：「前往」指定角色前往，鉛筆編輯地塊。此處以「'+tutPub().n+'」為例，點選「觀看」。再點一次已選取的地塊，亦可直接進入。',prep:()=>tutWm(tutPub().id),done:()=>!plHome()},
   {h:'公共地塊',on:tutHasPl,wait:600,prep:()=>{tutMap();if(plHome()&&tutPub())plView(tutPub().id);},it:[['#plTag','地塊名稱：目前觀看的地塊與在場人數。'],['#gPl','地圖鈕：由「地圖」切換至其他地塊或返回住宅。','c'],[null,'運作：未觀看的地塊照常運作，事件記入日誌。角色依外出頻率自行前往，兩人以上時家中至少留一人。']],sp:'#hwrap'},
   {h:'地圖上的角色',prep:()=>{if(!plHome())plView(PL_HOME);tutWm();const c=cfg.chars[0];if(c)wmAct('who:'+c.id);},it:[['#wmap .ash','選取角色：點選地圖上的頭像。角色在地塊時，再點選目的地即可指定前往；途中則顯示路線與進度。','c']]},
