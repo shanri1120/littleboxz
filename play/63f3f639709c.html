@@ -4640,6 +4640,19 @@ html.nx.kg .nxskr summary{cursor:pointer;margin:10px 0 6px;font-size:12px;color:
 #dvov .n7p .gd7 .on{opacity:1}
 #dvov .n7p .ga7{position:absolute;left:0;right:0;top:506px;display:flex;justify-content:center;gap:9px;z-index:1}
 #dvov .n7p .ga7 .dvb{height:33px;border-radius:17px;padding:0 16px}
+/* ---------- 光影（程式在 07g；圖層只在房屋圖內，不影響角色、文字與介面） ---------- */
+.ltpl{isolation:isolate;will-change:transform}
+.ltpl .ltbox,.ltpl .ltbox>div,.ltpl .ltbox :is(canvas,img){position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ltpl .ltbox{display:contents}
+.ltpl .ltbox>div{display:contents}
+.ltpl .ltbox>.ltp{display:block;background-size:128px 128px}
+.ltpl .ltbox :is(canvas,img){visibility:hidden}
+.ltpl .ltbox>.on :is(canvas,img){visibility:visible}
+.ltpl .ltbox .ltm{mix-blend-mode:multiply}
+.ltpl .ltbox .ltg{mix-blend-mode:color-dodge}
+.ltpl .ltbox .lta{mix-blend-mode:plus-lighter}
+.ltpl .ltbox .lts{mix-blend-mode:screen}
+.ltpl .ltl{position:absolute;inset:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -7989,7 +8002,7 @@ function build3(P,es,full){const X=P.p3,L=LAYOUTS[X.id],{K,T,WH,INK,FACE,SHD}=D3
     const DS2=DSH.map(([dk,h,c,p,q])=>'<g class="dop" data-door="'+dk+'">'+wsh(h,c,p,q,h?.2:1.4,4.2,4.4)+'</g>').join('');L.rooms.forEach(r=>{shd+=clip(r.id,(sh[r.id]||[]).join('')+WS2+DS2,.31);delete sh[r.id];});for(const rid in sh)shd+=clip(rid,sh[rid].join(''),.24);shd='<defs>'+cp+'</defs>'+shd;}
   // 第七十四輪：最底層一樓沒有房間的地方鋪地面（不再是空白）；樓上沒有地板的地方照舊看得到下一層
   const gw=flN(L)>1?flW(L):L.W,gh=L.H;const BG=rr(0,0,gw,gh,0,'#E7EAE2');
-  P.svg3cap=caps;const BK=full?'svg3bf':es?'svg3bx':'svg3b';P[BK]=G+BG+X.floorS+d2Ink(base+low,{s:SK})+'</g>'+RUG.sort((a,b)=>a[0]-b[0]).map(x=>d2Ink(x[1])).join('')+G+shd+'</g>'+it.map(x=>x[4]===XPF?(XNEW[es]?x[2]:d2Ink(x[2],{xp:1})):d2Ink(x[2])).join('');
+  P.svg3cap=caps;const BK=full?'svg3bf':es?'svg3bx':'svg3b';P[BK]=G+BG+X.floorS+d2Ink(base+low,{s:SK})+'</g>'+RUG.sort((a,b)=>a[0]-b[0]).map(x=>d2Ink(x[1])).join('')+G.replace('<g','<g class="gshd"')+shd+'</g><!--/gshd-->'+it.map(x=>x[4]===XPF?(XNEW[es]?x[2]:d2Ink(x[2],{xp:1})):d2Ink(x[2])).join('');
   return '<svg viewBox="0 '+(-RAISE)+' '+L.W+' '+f(L.H*K+T+RAISE)+'" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" font-family="-apple-system,PingFang TC,Noto Sans TC,sans-serif">'+d3Sky(L)+P[BK]+(full?'':lab)+'</svg>';}
 // 第七十四輪：2.5D 上方的天空。第401輪：改照天氣卡上方列的時段暈染畫（07c d3SkyInner；skySync 跟著時段、天氣換），雲改柔邊雲
 // 整段包在 .d3skyall，結尾 <!--/sky--> 給縮圖剝掉
@@ -8097,9 +8110,9 @@ Object.assign(D3D,{
     return [[y+h,g]];}
 });
 // 燈：房間裡有醒著的人就亮（停電時不亮）
-function lampSync(){const pl=houseEl.querySelector('.plan');if(!pl)return;const gl=pl.querySelectorAll('.lglow');if(!gl.length)return;const L=lay(),on=new Set(),bo=house&&house.blackout&&sim.t<house.blackout,hh=hourF(),dk=hh>=18||hh<6;
+function lampSync(){const on=new Set(),pl=houseEl.querySelector('.plan');if(!pl)return on;const gl=pl.querySelectorAll('.lglow'),L=lay(),bo=house&&house.blackout&&sim.t<house.blackout,hh=hourF(),dk=hh>=18||hh<6;
   if(!bo)for(const id in live){const X=live[id];if(!X||X.act==='sleep'||X.act==='nap'||X.act==='walk'||String(X.room||'').startsWith('__'))continue;on.add(X.room);}
-  gl.forEach(g=>{if(g.dataset.rm===undefined){const r=roomAt(L,+g.dataset.lx,+g.dataset.ly);g.dataset.rm=r?r.id:'';}const v=g.dataset.dusk?!bo&&dk&&!(g.dataset.wet&&wet()):!!g.dataset.rm&&on.has(g.dataset.rm);if(g.classList.contains('on')!==v)g.classList.toggle('on',v);});}
+  gl.forEach(g=>{if(g.dataset.rm===undefined){const r=roomAt(L,+g.dataset.lx,+g.dataset.ly);g.dataset.rm=r?r.id:'';}const v=g.dataset.dusk?!bo&&dk&&!(g.dataset.wet&&wet()):!!g.dataset.rm&&on.has(g.dataset.rm);if(g.classList.contains('on')!==v)g.classList.toggle('on',v);});return on;}
 /* ---------- 第601輪：描線與受光（日照硬邊影・線細而深） ----------
    d2Ink(svg)＝家具、門窗、牆等 2.5D 圖形字串的最後一道工：
    1. 線：近黑的描線改深藍黑、收細；整件外輪廓（.d2o，02b d2Out 產生）略粗。粗細以畫面座標計，縮放過的零件也一致。
@@ -36964,7 +36977,7 @@ function grpMinute(){if(!house.grp)return;const e=house.grp.ed;if(!e||sim.t<e.t)
    淺淺 12-23 定：程式訂的數量、機率、上限只是初始值，私人版一律可改；她改的結果隨資料庫備份帶出，成為分享版的預設，玩家不能改。
    新功能的數值登記在 SIMN，程式用 sim('鍵') 取值，不要把數字寫死在判斷裡；畫面用 simHTML('組') 放在用到它的那一頁。
    只記改過的項目：store.simSet={鍵:值}；沒有的一律用這裡的初始值，所以之後調整初始值不會蓋掉她改過的。
-   欄位：[鍵, 名稱, 類型, 初始值, 下限, 上限, 單位]；類型 n 數字、r 範圍 [小,大]、b 開關、t 文字。 */
+   欄位：[鍵, 名稱, 類型, 初始值, 下限, 上限, 單位]；類型 n 數字、r 範圍 [小,大]、b 開關、t 文字、c 顏色。 */
 const SIMN={
   bk:{n:'衝突的數值',s:'各程度的好感、和好、氣消',hq:'simbk',g:[
     ['拌嘴',[['bk.1.w','日誌用詞','t','拌起嘴來'],['bk.1.df','友情減少','r',[0,0],0,50,''],['bk.1.up','愛鬥嘴時友情增加上限','n',1.5,0,20,''],['bk.1.lv','愛鬥嘴的戀人戀愛增加上限','n',1.2,0,20,'']]],
@@ -36986,7 +36999,7 @@ let SIMK=null;
 function simK(){if(!SIMK){SIMK={};Object.values(SIMN).forEach(G=>G.g.forEach(([,L])=>L.forEach(f=>{SIMK[f[0]]=f;})));}return SIMK;}
 /* 不合規的值回傳 undefined（匯入、手改的資料都過這一關） */
 function simOk(f,v){const [, ,ty,,lo,hi]=f,num=x=>x!==''&&x!=null&&isFinite(+x)?clamp(+x,lo,hi):undefined;
-  if(ty==='b')return v?1:0;if(ty==='t'){const s=String(v==null?'':v).trim().slice(0,hi||20);return s||undefined;}
+  if(ty==='b')return v?1:0;if(ty==='c')return /^#[0-9a-f]{6}$/i.test(v)?v.toUpperCase():undefined;if(ty==='t'){const s=String(v==null?'':v).trim().slice(0,hi||20);return s||undefined;}
   if(ty==='r'){if(!Array.isArray(v))return undefined;const a=num(v[0]),b=num(v[1]);return a===undefined||b===undefined?undefined:a<=b?[a,b]:[b,a];}
   return num(v);}
 function sim0(k){return simK()[k][3];}
@@ -36997,7 +37010,7 @@ function simLoad(o){const S={};Object.keys(o||{}).forEach(k=>{const f=simK()[k];
 function simHas(k){const v=simV(k);return Array.isArray(v)?v[1]>0:v>0;}
 function simRow(f){const [k,n,ty,d,lo,hi,u]=f,v=simV(k),on=JSON.stringify(v)!==JSON.stringify(d)?' simon':'',wd=ty==='r'?64:72;
   const inp=(i,x)=>'<input type="number" inputmode="decimal" class="pvn'+on+'" data-sim="'+k+(i==null?'':'|'+i)+'" value="'+x+'" min="'+lo+'" max="'+hi+'" step="any" aria-label="'+n+(i==null?'':i?'上限':'下限')+'" style="width:'+wd+'px">';
-  return '<div class="simr"><span>'+n+'</span><span class="simv">'+(ty==='b'?'<input type="checkbox" class="'+on.trim()+'" data-sim="'+k+'" aria-label="'+n+'"'+(v?' checked':'')+'>':ty==='t'?'<input type="text" class="'+on.trim()+'" data-sim="'+k+'" value="'+esc(v)+'" maxlength="'+(hi||20)+'" aria-label="'+n+'" style="width:'+(hi?'min(210px,48vw)':'140px')+'">':ty==='r'?inp(0,v[0])+'～'+inp(1,v[1]):inp(null,v))+(u?'<small>'+u+'</small>':'')+'</span></div>';}
+  return '<div class="simr"><span>'+n+'</span><span class="simv">'+(ty==='b'?'<input type="checkbox" class="'+on.trim()+'" data-sim="'+k+'" aria-label="'+n+'"'+(v?' checked':'')+'>':ty==='c'?'<input type="color" class="'+on.trim()+'" data-sim="'+k+'" value="'+v+'" aria-label="'+n+'">':ty==='t'?'<input type="text" class="'+on.trim()+'" data-sim="'+k+'" value="'+esc(v)+'" maxlength="'+(hi||20)+'" aria-label="'+n+'" style="width:'+(hi?'min(210px,48vw)':'140px')+'">':ty==='r'?inp(0,v[0])+'～'+inp(1,v[1]):inp(null,v))+(u?'<small>'+u+'</small>':'')+'</span></div>';}
 const SIM_OPEN={};
 function simHTML(g){const G=SIMN[g];if(!DV_ED||!G)return '';const ch=G.g.flatMap(x=>x[1]).filter(f=>JSON.stringify(simV(f[0]))!==JSON.stringify(f[3])).length;
   return '<details class="card lxd simc" data-simg="'+g+'"'+(SIM_OPEN[g]?' open':'')+'><summary>'+G.n+'<span class="sub">　'+(ch?'已改 '+ch+' 項':G.s)+'</span></summary><div class="tl hqh">數值'+edo()+hqBtn(G.hq)+'</div>'+
@@ -37005,9 +37018,9 @@ function simHTML(g){const G=SIMN[g];if(!DV_ED||!G)return '';const ch=G.g.flatMap
 function simRe(g){document.querySelectorAll('.simc[data-simg="'+g+'"]').forEach(e=>{const t=document.createElement('div');t.innerHTML=simHTML(g);e.replaceWith(t.firstChild);});}
 document.addEventListener('change',e=>{const d=e.target.dataset;if(!d||!d.sim)return;const [k,i]=d.sim.split('|'),f=simK()[k];if(!f)return;let v=f[2]==='b'?(e.target.checked?1:0):e.target.value;
   if(i!=null){const a=simV(k).slice();if(v===''){a[i]=f[3][i];}else a[i]=+v;v=a;if(v[0]>v[1])v=[v[+i],v[+i]];}
-  simSetV(k,v);simRe(k.split('.')[0]);});
+  simSetV(k,v);simRe(k.split('.')[0]);if(k.startsWith('lt.'))ltRedo();});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-simrs]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次還原';return;}
-  const g=b.dataset.simrs;SIMN[g].g.forEach(([,L])=>L.forEach(f=>{if(store.simSet)delete store.simSet[f[0]];}));if(store.simSet&&!Object.keys(store.simSet).length)delete store.simSet;save();simRe(g);toast('已還原初始值');});
+  const g=b.dataset.simrs;SIMN[g].g.forEach(([,L])=>L.forEach(f=>{if(store.simSet)delete store.simSet[f[0]];}));if(store.simSet&&!Object.keys(store.simSet).length)delete store.simSet;save();simRe(g);if(g==='lt')ltRedo();toast('已還原初始值');});
 document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.simg)SIM_OPEN[t.dataset.simg]=t.open;},true);
 /* ---------- 技能與熟練度（第五十三輪，⑪ 11-1、11-2；資料庫「技能」） ----------
    技能是獨立的分類：喜好活動（h）和職業「在做的事」（w，含這些字就算）都會練到它。
@@ -40232,6 +40245,82 @@ let skyKey='';
 function skySync(force){if(!houseEl)return;const wx=curWx(),h=skyHour(),k=h+'|'+wx;houseEl.dataset.wx=wx;houseEl.classList.toggle('sknight',h>=19||h<5);
   if(k===skyKey&&!force)return;skyKey=k;
   houseEl.querySelectorAll('.d3skyall').forEach(g=>{const r=d3SkyInner(+g.dataset.w||600),b=g.querySelector('.d3sky'),w=g.querySelector('.d3skyw');if(b)b.setAttribute('fill',r.base);if(w)w.innerHTML=r.el;});}
+/* ---------- 光影（第708輪：畫面最上層一次套用，不畫進房屋、傢俱） ----------
+   規格：Arts 專案交接/規格/最終畫風規格-細線淡彩日照.md 第二、三節（淺淺 12-23 定案）；固定日、夜兩版（她 12-24）。
+   日間：室內冷色 → 日照與葉影（有投影處不加）。夜間（19 時至 5 時，同介面夜間）：日照全關，深藍加燈光。投影改色、紙紋日夜皆有。
+   作法：圖層放在 .plan 內（房屋之上、角色與文字之下），畫成低解析度畫布，以混合模式疊上；房屋重畫、開關燈時才重算，平時不耗效能。
+   數值登記於 05b 的 SIMN.lt（規則頁編輯）；窗光的位置與形狀照設計稿 場景底.js。NX_ON 關閉時不套用，恢復原本的夜幕。 */
+Object.assign(SIMN,{lt:{n:'光影',s:'日照、葉影、投影、夜間燈光',hq:'simlt',g:[
+  ['共用',[['lt.on','啟用','b',1],['lt.sh','投影濃度','n',66,0,100,'%'],['lt.shc','投影顏色','c','#7580AB'],['lt.pp','紙紋','n',2.2,0,20,'%'],['lt.gr','顆粒','n',4.5,0,20,'%']]],
+  ['日間',[['lt.cl','室內冷色濃度','n',34,0,100,'%'],['lt.clc','室內冷色','c','#B4BEDA'],['lt.up','日照提亮','n',10,0,50,'%'],['lt.ad','日照加亮','n',3.5,0,30,'%'],['lt.suc','日照顏色','c','#FFFAEE'],['lt.lf','葉影濃度','n',80,0,100,'%'],['lt.gs','草地日照','n',35,0,100,'%'],['lt.len','窗光長度','n',48,0,200,'']]],
+  ['夜間',[['lt.n1','夜色（上）','c','#5C6A9E'],['lt.n2','夜色（下）','c','#46548A'],['lt.la','燈光濃度','n',88,0,100,'%'],['lt.lac','燈光顏色','c','#FFE3B4'],['lt.lo','燈光外圈濃度','n',10,0,100,'%'],['lt.loc','燈光外圈顏色','c','#FFC97E'],['lt.rm','亮燈房間的基本亮度','n',34,0,100,'%'],['lt.r1','室內燈光範圍','n',70,5,300,''],['lt.r2','室外燈光範圍','n',40,5,300,'']]]]}});
+const LT={key:'',lk:'',leaf:null,tile:'',tk:'',gen:0};
+const ltOn=()=>NX_ON&&D3V&&!!simV('lt.on'),ltNight=()=>{const h=hourF();return h>=19||h<5;};
+const ltRGB=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+function ltCv(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c;}
+/* 平滑雜訊（四邊相接）：n 邊長、cell 一格大小、固定種子 */
+function ltNoise(n,cell,seed,oc){const o=new Float32Array(n*n);let a=1,s=seed;for(let k=0;k<oc;k++){const m=Math.max(2,Math.round(n/cell*2**k)),g=new Float32Array(m*m);for(let i=0;i<m*m;i++){s=(s*16807)%2147483647;g[i]=s/2147483647-.5;}
+    for(let y=0;y<n;y++){const v=y/n*m,y0=v|0,q=v-y0,fy=q*q*(3-2*q),r0=y0%m*m,r1=(y0+1)%m*m;for(let x=0;x<n;x++){const u=x/n*m,x0=u|0,p=u-x0,fx=p*p*(3-2*p),x1=(x0+1)%m;o[y*n+x]+=a*((g[r0+x0]*(1-fx)+g[r0+x1]*fx)*(1-fy)+(g[r1+x0]*(1-fx)+g[r1+x1]*fx)*fy);}}a*=.55;}
+  let v=0;for(const x of o)v+=x*x;v=Math.sqrt(v/o.length)||1;for(let i=0;i<o.length;i++)o[i]/=v;return o;}
+/* 葉影：斑點花紋，一塊＝85 單位（樣張 34 像素一格＝5.3 單位） */
+function ltLeaf(){if(LT.leaf)return LT.leaf;const n=256,N=ltNoise(n,16,101,3),c=ltCv(n,n),x=c.getContext('2d'),d=x.createImageData(n,n);for(let i=0;i<n*n;i++)d.data[i*4+3]=clamp((N[i]-.5)*2.2+.5,0,1)*255;x.putImageData(d,0,0);return LT.leaf=c;}
+/* 紙紋與顆粒：亮的地方疊白、暗的地方疊黑，濃度即為增減的幅度 */
+function ltPaper(){const p=simV('lt.pp')/100,g=simV('lt.gr')/100,k=p+'|'+g;if(LT.tk===k)return LT.tile;LT.tk=k;if(!p&&!g)return LT.tile='';const n=256,A=ltNoise(n,1.7,21,1),B=ltNoise(n,2,7,1),c=ltCv(n,n),x=c.getContext('2d'),d=x.createImageData(n,n);
+  for(let i=0;i<n*n;i++){const e=A[(i+n+1)%(n*n)]-A[i],v=clamp(e/2.6,-1,1)*p+clamp(B[i]/5,-.5,.5)*g,j=i*4;d.data[j]=d.data[j+1]=d.data[j+2]=v>0?255:0;d.data[j+3]=Math.round(Math.abs(v)*255);}x.putImageData(d,0,0);return LT.tile=c.toDataURL();}
+/* 房屋重畫後呼叫：改投影顏色、建立圖層。src＝未處理的 SVG 字串，用來求投影範圍 */
+function ltMount(pl,src,V,TM){LT.key=LT.lk='';LT.el=null;const g=++LT.gen,sv=pl.querySelector('svg');if(!ltOn()||!sv)return;const sc=simV('lt.shc'),so=simV('lt.sh')/100;
+  pl.querySelectorAll('.gshd').forEach(e=>{e.querySelectorAll('[fill="#474F70"]').forEach(x=>x.setAttribute('fill',sc));e.querySelectorAll('g[opacity][clip-path]').forEach(x=>{if(x.querySelector('[fill="'+sc+'"]')){x.setAttribute('opacity',so);x.style.mixBlendMode='multiply';}});});
+  const lb=sv.cloneNode(false);/* 房名移到光影之上，日夜都看得清 */lb.removeAttribute('class');sv.querySelectorAll('[data-rl]').forEach(e=>lb.appendChild(e));
+  const box=document.createElement('div');box.className='ltbox';box.innerHTML='<div class="ltd"></div><div class="ltn"></div><div class="ltp"></div>';pl.appendChild(box);if(lb.firstChild){lb.setAttribute('class','ltl');pl.appendChild(lb);}pl.classList.add('ltpl');
+  const q=Math.min(2.5,1400/Math.max(V.w,V.h*D3.K+D3.T+TM)),X={box,V,TM,q,W:V.w*q,H:(V.h*D3.K+D3.T+TM)*q,L:lay(),full:ioG()==='full',cast:null};LT.el=X;
+  const t=ltPaper(),p=box.lastChild;if(t)p.style.backgroundImage='url('+t+')';ltDay(X);
+  /* 投影範圍：投影畫黑、其後的傢俱與牆畫白（傢俱站著的地方仍受光） */
+  const a=src.indexOf('<g class="gshd"'),b=src.indexOf('<!--/gshd-->');if(a<0||b<0)return;const vb=[V.x,V.y*D3.K-TM,V.w,V.h*D3.K+D3.T+TM].join(' '),wh=s=>s.replace(/ (fill|stroke)="(?!none)[^"]*"/g,' $1="#fff"').replace(/ (?:fill-)?opacity="[^"]*"/g,'');
+  const im=new Image(),u=URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb+'" width="'+Math.round(X.W)+'" height="'+Math.round(X.H)+'"><style>.dcl,.lglow,.d3cl,[data-rl]{display:none}</style>'+src.slice(a,b).replace(/fill="#474F70"/g,'fill="#000"').replace(/ opacity="[^"]*"/g,'')+'<g fill="#fff">'+wh(src.slice(b,src.lastIndexOf('</svg>')))+'</g></svg>'],{type:'image/svg+xml'}));
+  im.onload=()=>{URL.revokeObjectURL(u);if(g!==LT.gen)return;const c=ltCv(X.W,X.H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,c.width,c.height);try{if(X.full){X.solid=ltCv(X.W,X.H);X.solid.getContext('2d').drawImage(c,0,0);}const d=x.getImageData(0,0,c.width,c.height),D=d.data;for(let i=0;i<D.length;i+=4){D[i+3]=Math.round(D[i+3]*(1-D[i]/255));D[i]=D[i+1]=D[i+2]=0;}x.putImageData(d,0,0);X.cast=c;ltDay(X);}catch(e){console.warn('lt',e);}};
+  im.onerror=()=>URL.revokeObjectURL(u);im.src=u;}
+/* 畫布轉成圖片再放上去：圖片與房屋同一層，拖動時不必重新混合；全部載入好才替換，不會閃 */
+function ltPut(X,i,L){const g=X['g'+i]=(X['g'+i]||0)+1,box=X.box.children[i],raw=()=>{if(X['g'+i]===g)box.replaceChildren(...L);};
+  try{Promise.all(L.map(c=>new Promise((ok,no)=>c.toBlob(b=>{if(!b)return no();const m=new Image(),u=URL.createObjectURL(b);m.alt='';m.draggable=false;m.className=c.className;m.style.opacity=c.style.opacity;m.onload=()=>ok(m);m.onerror=no;m.src=u;})))).then(I=>{if(X['g'+i]===g)box.replaceChildren(...I);I.forEach(m=>URL.revokeObjectURL(m.src));},raw);}catch(e){raw();}}
+const ltIn=r=>!!r&&extIndoor(r);
+function ltSet(x,X){const k=x.canvas.width/X.V.w;x.setTransform(k,0,0,k,-X.V.x*k,-(X.V.y*D3.K-X.TM)*k);}
+/* 室內範圍（含牆面）；完整顯示時看不到屋內 */
+function ltRooms(X){if(X.full)return [];const L=X.L,K=D3.K,o=(x,y)=>!ltIn(roomAt(L,x,y));return L.rooms.filter(ltIn).map(r=>{const up=o(r.x+r.w/2,r.y-4)?D3.WH+6*K:0;return {r,b:[r.x-3,d3y(r.y)-up,r.w+6,r.h*K+up+1.5],i:[r.x,d3y(r.y),r.w,r.h*K]};});}
+/* 窗光：上牆的窗往右下照進來，左牆的窗往右照進來；中間留窗框。右、下兩面沒有直射光（光自左上） */
+function ltWins(X){if(X.full)return [];const L=X.L,K=D3.K,len=simV('lt.len'),out=[];if(!len)return out;(L.windows||[]).forEach(w=>{const h=w.d==='h',m=w.len/2,r=h?roomAt(L,w.x+m,w.y+4):roomAt(L,w.x+4,w.y+m),b=h?roomAt(L,w.x+m,w.y-4):roomAt(L,w.x-4,w.y+m);if(!ltIn(r)||ltIn(b))return;const P=[];
+    if(h){const p=(w.len-3)/2,y=d3y(w.y)+14,s=.375;for(const a of [w.x+4,w.x+7+p])P.push([[a,y],[a+p,y],[a+p+len*s,y+len],[a+len*s,y+len]]);}
+    else{const p=(w.len*K-3)/2,x=w.x+2,l=len*1.56,s=.35;for(const a of [d3y(w.y)+14,d3y(w.y)+17+p])P.push([[x,a],[x+l,a+l*s],[x+l,a+l*s+p],[x,a+p]]);}
+    out.push({r,P});});return out;}
+function ltDay(X){const c=ltCv(X.W,X.H),x=c.getContext('2d'),K=D3.K,R=ltRooms(X),rc=b=>x.rect(b[0],b[1],b[2],b[3]);
+  x.fillStyle='#fff';ltSet(x,X);x.fillRect(X.V.x,D3.T,X.V.w,X.V.h*K+X.V.y*K);
+  if(X.solid){x.save();x.beginPath();x.rect(X.V.x,-1e3,X.V.w,1e3+D3.T);x.clip();x.setTransform(1,0,0,1,0,0);x.drawImage(X.solid,0,0);x.restore();}/* 完整顯示：高過天空下緣的屋頂也受光 */
+  X.L.rooms.filter(r=>!ltIn(r)&&r.f==='grass').concat((plan().furn||[]).filter(F=>F.k==='grass')).forEach(r=>{x.clearRect(r.x,d3y(r.y),r.w,r.h*K);x.globalAlpha=simV('lt.gs')/100;x.fillRect(r.x,d3y(r.y),r.w,r.h*K);x.globalAlpha=1;});
+  R.forEach(o=>x.clearRect(...o.b));
+  ltWins(X).forEach(({r,P})=>{x.save();x.beginPath();x.rect(r.x,d3y(r.y),r.w,r.h*K);x.clip();x.beginPath();P.forEach(p=>{p.forEach((v,i)=>i?x.lineTo(v[0],v[1]):x.moveTo(v[0],v[1]));x.closePath();});x.fill();x.restore();});
+  x.globalCompositeOperation='destination-out';
+  {const LR=R.map(o=>o.b).concat(X.L.rooms.filter(r=>r.t==='balcony'&&!r.yard).map(r=>[r.x,d3y(r.y),r.w,r.h*K]));if(LR.length){const p=x.createPattern(ltLeaf(),'repeat');p.setTransform(new DOMMatrix().scale(85/256));x.save();x.beginPath();LR.forEach(rc);x.clip();x.globalAlpha=simV('lt.lf')/100;x.fillStyle=p;x.fillRect(X.V.x,-100,X.V.w,X.V.h*K+400);x.restore();}}
+  if(X.cast){x.setTransform(1,0,0,1,0,0);x.drawImage(X.cast,0,0,c.width,c.height);}
+  const tint=(col,a)=>{const o=ltCv(X.W,X.H),y=o.getContext('2d');y.globalAlpha=a;y.drawImage(c,0,0);y.globalAlpha=1;y.globalCompositeOperation='source-in';y.fillStyle=col;y.fillRect(0,0,o.width,o.height);return o;};
+  const cool=ltCv(X.W,X.H),z=cool.getContext('2d');ltSet(z,X);z.fillStyle=simV('lt.clc');z.beginPath();R.forEach(o=>z.rect(...o.b));z.fill();z.setTransform(1,0,0,1,0,0);z.globalCompositeOperation='destination-out';z.drawImage(c,0,0);cool.style.opacity=simV('lt.cl')/100;cool.className='ltm';
+  /* 乘以大於 1 的倍率：color-dodge 的 a÷(1−b)，b＝1−1÷倍率 */
+  const up=1+simV('lt.up')/100,dg=tint('rgb('+ltRGB(simV('lt.suc')).map(v=>Math.round(255*Math.max(0,1-1/Math.max(.01,up*v/255)))).join()+')',1);dg.className='ltg';
+  const ad=tint('#fff',1);ad.style.opacity=simV('lt.ad')/100;ad.className='lta';ltPut(X,0,[cool,dg,ad]);}
+/* 夜間：深藍相乘，亮燈處改乘燈光色，外圈加一點暖色。燈的位置＝實際的燈具，亮不亮照遊戲規則（lampSync） */
+function ltNt(X,on){const w=Math.round(X.V.w),h=Math.round(X.V.h*D3.K+D3.T+X.TM),m=ltCv(w,h),x=m.getContext('2d',{willReadFrequently:true}),K=D3.K,R=ltRooms(X),g0=v=>'rgb('+[v,v,v].map(t=>Math.round(clamp(t,0,1)*255)).join()+')';x.fillStyle='#000';x.fillRect(0,0,w,h);ltSet(x,X);x.globalCompositeOperation='lighten';
+  const lamp=(px,py,r,clip)=>{x.save();if(clip){x.beginPath();x.rect(...clip);x.clip();}x.translate(px,py);x.scale(1,.82);const g=x.createRadialGradient(0,0,0,0,0,r*1.7);for(let i=0;i<=12;i++){const t=i/12*1.7;g.addColorStop(i/12,g0(i===12?0:Math.exp(-t*t*1.7)));}x.fillStyle=g;x.fillRect(-r*1.7,-r*1.7,r*3.4,r*3.4);x.restore();};
+  R.forEach(o=>{if(on.has(o.r.id)){x.fillStyle=g0(simV('lt.rm')/100);x.fillRect(...o.b);}});
+  const has=new Set(),B0=X.box.parentNode.getBoundingClientRect(),z=X.V.w/B0.width;
+  houseEl.querySelectorAll('.lglow.on').forEach(e=>{const r=roomAt(X.L,+e.dataset.lx,+e.dataset.ly),o=R.find(v=>v.r===r),b=e.getBoundingClientRect();if(X.full&&ltIn(r)||!b.width)return;if(o)has.add(o.r.id);lamp(X.V.x+(b.left+b.width/2-B0.left)*z,X.V.y*K-X.TM+(b.top+b.height/2-B0.top)*z,simV(o?'lt.r1':'lt.r2'),o&&o.b);});
+  R.forEach(o=>{if(on.has(o.r.id)&&!has.has(o.r.id))lamp(o.i[0]+o.i[2]/2,o.i[1]+o.i[3]/2,simV('lt.r1'),o.b);});/* 亮燈但沒有燈具的房間：頂燈 */
+  const d=x.getImageData(0,0,w,h),D=d.data,A=ltRGB(simV('lt.n1')),B=ltRGB(simV('lt.n2')),C=ltRGB(simV('lt.lac')),G=ltRGB(simV('lt.loc')),la=simV('lt.la')/100,e=ltCv(w,h),y=e.getContext('2d'),s=y.createImageData(w,h),S=s.data;
+  for(let j=0,i=0;j<h;j++){const t=j/h;for(let k=0;k<w;k++,i+=4){const v=Math.min(1,D[i]/255*1.05),f=v*la;for(let q=0;q<3;q++){const n=A[q]+(B[q]-A[q])*t;S[i+q]=G[q];D[i+q]=n+(C[q]-n)*f;}S[i+3]=v*255;D[i+3]=255;}}
+  x.putImageData(d,0,0);y.putImageData(s,0,0);m.className='ltm';e.className='lts';e.style.opacity=simV('lt.lo')/100;ltPut(X,1,[m,e]);}
+/* 每次更新畫面時呼叫；狀態沒變就不做事。回傳是否由光影處理夜色 */
+function ltSync(on){const X=LT.el;if(!X||!X.box.isConnected||!ltOn())return false;const ng=ltNight(),w=curWx(),sun=!ng&&(w==='sun'||w==='cloud')&&!(house.blackout&&sim.t<house.blackout),k=ng+'|'+sun;
+  if(k!==LT.key){LT.key=k;X.box.children[0].classList.toggle('on',sun);X.box.children[1].classList.toggle('on',ng);}
+  if(ng){const l=[...on].sort().join()+'|'+[...houseEl.querySelectorAll('.lglow')].map(e=>+e.classList.contains('on')).join('');if(l!==LT.lk){LT.lk=l;ltNt(X,on);}}
+  return ng;}
+function ltRedo(){if(houseEl&&view==='game'&&cfg)drawHouse();}
 /* ---------- 第630輪：地塊（程式 1「地塊第一步」） ----------
    一個小盒子＝一個世界，裡面有多個地塊；一次看一塊，其他地塊照常模擬。
 
@@ -40813,7 +40902,7 @@ function drawHouse(){
   const L=lay(),V=vr();drawFlTabs();
   const d3=D3V=d3On();houseEl.classList.toggle('d3',d3);
   const TM=d3Top();houseEl.dataset.ar=d3?(V.h*D3.K+D3.T+TM)/V.w:V.h/V.w;applyGZ();
-  const pl=document.createElement('div'); pl.className='plan'; pl.innerHTML=d3?plan3(null,null,ioExt(ioG())):plan().svg; houseEl.appendChild(pl);
+  const pl=document.createElement('div'); pl.className='plan'; const src=d3?plan3(null,null,ioExt(ioG())):plan().svg;pl.innerHTML=src; houseEl.appendChild(pl);
   // 第六十二輪：樓上沒有地板的地方看得到下一層（淡淡的；各層在平面上是左右並排，所以把整張圖往右挪一層的寬度墊在底下）
   // 第六十六輪：一路往下看到一樓（越下面的樓層蓋越多層紗，越淡）；紗比以前透明
   if(d3&&flN(L)>1&&VF>1){const sv=pl.querySelector('svg'),P0=plan(),S3B=plan3b(null,null,ioExt(ioG()));if(sv&&S3B){let u='';const veil='<rect class="d3dn" x="'+V.x+'" y="'+(V.y*D3.K)+'" width="'+V.w+'" height="'+(V.h*D3.K+D3.T)+'" fill="#F6F6F6" opacity=".36"/>';
@@ -40825,6 +40914,7 @@ function drawHouse(){
     sv.insertAdjacentHTML('afterbegin',u);}}
   {const sv=pl.querySelector('svg');if(sv)sv.setAttribute('viewBox',d3?V.x+' '+(V.y*D3.K-TM)+' '+V.w+' '+(V.h*D3.K+D3.T+TM):V.x+' '+V.y+' '+V.w+' '+V.h);
    const rn=cfg.roomN||{};for(const id in rn){const g=pl.querySelector('[data-rl="'+CSS.escape(id)+'"]'),r=roomById(id);if(!g||!r)continue;const tx=g.querySelector('text'),tw=rlW(rn[id]);if(tx){tx.textContent=rn[id];tx.setAttribute('x',r.x+RLX+tw/2);}g.querySelectorAll('rect').forEach(rc=>rc.setAttribute('width',tw));}}
+  if(d3)ltMount(pl,src,V,TM);
   {const b=$('#pubtg');if(b){b.style.display=hasIO()?'':'none';b.className='pubtg'+(cfg.pubHide?' off':'');b.textContent=ioLab(ioG(),ioFullG());b.onclick=togglePub;}}
   const n=document.createElement('div');n.id='night';houseEl.appendChild(n);
   const fx=document.createElement('div');fx.id='wxfx';houseEl.appendChild(fx);WXFX.mount(fx);skyKey='';
@@ -40977,9 +41067,8 @@ function render(){
   let o=0; if(h>=19&&h<21) o=(h-19)/2*.28; else if(h>=21||h<5) o=.28; else if(h>=5&&h<7) o=(7-h)/2*.28;
   if(wet()) o=Math.max(o,.12);
   if(house.blackout&&sim.t<house.blackout) o=.5;
-  const ne=$('#night'); if(ne) ne.style.opacity=o.toFixed(2);
   if(MF)flCounts();
-  doorSync();lampSync();bedSync();smokeSync();stSync();ssnSync();tvSync();
+  doorSync();{const ng=ltSync(lampSync()),ne=$('#night');if(ng||LT.el&&ltOn()&&!wet()&&!(house.blackout&&sim.t<house.blackout))o=0;if(ne)ne.style.opacity=o.toFixed(2);}bedSync();smokeSync();stSync();ssnSync();tvSync();
   const W=WX[curWx()];
   $('#clock').textContent=dateLabel()+' '+W.e+' '+hhmm(sim.t);kgTime(W);
   const ht=$('#htitle'); if(ht){ht.textContent=cfg.name+'・第 '+day()+' 天・'+SEASON_N[seasonOf(ymd(sim.t).m)]+'・'+W.n+' '+cfg.temp+'°'+(holidaysOf(sim.t).length?'・'+holidaysOf(sim.t).map(h=>h.e+h.n).join(' '):'');}
@@ -43090,7 +43179,7 @@ function renderEd(){
   if(tab==='hhs')h+=hhEdHTML();
   if(tab==='rules'){if(NX_ON)h+='<div class="card"><div class="row"><label><b>開始日期</b></label><input type="date" data-hstart value="'+esc(cfg.start||'')+'">'+hqBtn('hstart')+'</div></div>'+bgSettingsHTML()+holiSettingsHTML();
     h+=kgRules();
-    h+='<div class="card">'+(hasPub()?'<div class="hqh"><b>地圖上的名字</b>'+hqBtn('map')+'</div>':'<b>地圖上的名字</b>')+'<label class="tg" style="margin-top:8px"><input type="checkbox" data-nmc'+(cfg.nmC!==false?' checked':'')+'><span></span>顯示角色名字</label><label class="tg"><input type="checkbox" data-nmp'+(cfg.nmP?' checked':'')+'><span></span>顯示寵物名字</label>'+(hasPub()?'<label class="tg"><input type="checkbox" data-pubv'+(cfg.pubHide?'':' checked')+'><span></span>顯示房子外面（公共地）</label>':'')+'</div>';
+    h+='<div class="card">'+(hasPub()?'<div class="hqh"><b>地圖上的名字</b>'+hqBtn('map')+'</div>':'<b>地圖上的名字</b>')+'<label class="tg" style="margin-top:8px"><input type="checkbox" data-nmc'+(cfg.nmC!==false?' checked':'')+'><span></span>顯示角色名字</label><label class="tg"><input type="checkbox" data-nmp'+(cfg.nmP?' checked':'')+'><span></span>顯示寵物名字</label>'+(hasPub()?'<label class="tg"><input type="checkbox" data-pubv'+(cfg.pubHide?'':' checked')+'><span></span>顯示房子外面（公共地）</label>':'')+'</div>';h+=simHTML('lt');
     {const W=socW();h+='<div class="card"><div class="hqh"><b>選地方時的社交傾向</b>'+hqBtn('soc')+'</div>'+
       [['crowd','人多人少','外向的人往人多的地方去，內向的人避開'],['night','夜晚回自己的空間','晚上內向、夜貓的人更想待在沒人的地方，最好是自己的房間'],['cling','黏著喜歡的人','黏人的人更想待在有好感的人身邊']].map(([k,n,d])=>'<div class="sl" style="margin-top:10px"><div class="ends"><span>'+n+'</span><span id="sw-'+k+'">'+W[k].toFixed(1)+'</span></div><input type="range" min="0" max="2" step="0.1" value="'+W[k]+'" data-socw="'+k+'"></div>').join('')+'</div>';}
     const am=aiMode();
@@ -43297,6 +43386,7 @@ let PVN={cat:'fr',grp:'rel',tid:null,arm:null,show:new Set()};
 HQ_TXT.pev=['兩人互動','以事分：上面選類別（友好、戀愛、負面、親情、前任、其他身份），點一件事進去改。事最上面的條件＝這件事能不能發生（空白＝不限）；事件裡的條件＝用哪一份內容。階段有專屬內容時，專屬的和共用的都會抽到，專屬的機率比較大（設定在最下面）。自己做和玩家叫用的是同一份內容。'];
 HQ_TXT.bklv=()=>['衝突程度','<b>拌嘴</b><br>說完即結束，不進入冷戰，也不需要和好。<br><br><b>爭執</b><br>好感與心情下降，部分會有人去和好，其餘一段時間後自行氣消。<br><br><b>吵架</b><br>影響最大，進入冷戰，感情好的兩人事後會有人去和好。<br><br>關係不和、討厭、死對頭，或任一方煩躁、有壓力時，程度升一級。相處方式有「鬥嘴」且關係沒有變差的兩人，固定為拌嘴。'+(DV_ED?'<br><br>各程度的數值於「成套對話 › 衝突」上方的「衝突的數值」修改。':'')];
 HQ_TXT.simqt=['夜間安靜','指定時段內，家裡有別人在睡時，會出聲的興趣較少出現；工作改做同一份職業中安靜的事，全部都會出聲時照常。進行到一半有人睡下，興趣在 10 分鐘內收尾。玩家指定的不受影響。<br><br>「名稱開頭」：填「彈」即包含彈鋼琴、彈吉他。'];
+HQ_TXT.simlt=['光影','適用所有小盒子，修改後立即生效；與初始值不同的項目以粗體標示。夜間為 19 時至 5 時；雨、雪時無日照。'];
 HQ_TXT.simjw=['出門上班','工作方式為「在工作場所做」的角色，上班時段前往符合的工作場所；「外出」的角色離開住宅一段時間後返回。每人每個班次一次。<br><br>「家中至少留」：在家人數不足時不出發，改在家工作；獨居不受限。<br>「自由作息的停留」：沒有固定上班時間的職業，到達後停留的時間。<br>「依出勤天數發放」：開啟後，當週薪水＝週薪 × 出勤天數 ÷ 應出勤天數，最多全額；在家工作同樣計入。'];
 HQ_TXT.jway=['工作方式','在家做：於住宅內工作。<br>在工作場所做：上班時段前往指定的工作場所地塊；小盒子內沒有符合的地塊時，在家工作。<br>外出：上班時段離開住宅一小段時間，返回後記錄於日誌。<br><br>各小盒子可於「地塊設定」關閉出門上班。'];
 HQ_TXT.plwk=['出門上班','開啟後，職業的工作方式為「在工作場所做」者，上班時段前往符合的工作場所地塊；「外出」者短暫離開住宅。關閉時一律在家工作。<br><br>工作方式依職業設定，於設定庫的職業頁檢視。'];
@@ -44283,8 +44373,10 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.6.11',APP_DATE='2026.12.24';
+const APP_VER='v0.250.6.13',APP_DATE='2026.12.24';
 const CHANGELOG=[
+  ['v0.250.6.13','2026.12.24','住宅畫面不再顯示地圖上的門戶名稱與人數；切換門戶時，房屋恢復為鋪滿畫面的大小。'],
+  ['v0.250.6.12','2026.12.24','小盒子新增光影：日間有日照與葉影，夜間轉為深藍並依亮燈的燈具照明；影子與畫面質感一併調整。'],
   ['v0.250.6.11','2026.12.24','移除手機桌布「自宅外觀」「自宅平面」，原選用者改用手機的預設桌布；「住戶」改稱「門戶」。'],
   ['v0.250.6.10','2026.12.24','手機外觀改版：於縮小的主畫面直接點選時間、圖示與桌布更換，套裝可左右滑動切換，長按主畫面亦可開啟；桌布改為全螢幕預覽，新增暈染七款（含捕夢網）。'],
   ['v0.250.6.9','2026.12.24','手機「提醒」「記帳」「鬧鐘」改版：提醒以日曆與便條呈現，並依日期分組；記帳新增近七日收支圖；鬧鐘背景隨時段變化。'],
@@ -50400,7 +50492,7 @@ function plView(pid){if(!cfg||!plOf(pid)||pid===PL_VIEW)return;if(pid!==PL_HOME&
 function plSorted(){const L=plList();return L.filter(p=>p.use==='home').concat(L.filter(p=>p.use!=='home'));}
 $('#gPl').innerHTML=KGI.lot;// 選單在 15z
 function plTools(){const b=$('#gPl');if(!b||!cfg)return;const m=plList().length>1;b.style.display='';b.classList.toggle('on',!plHome());const tx='地塊選單，目前觀看：'+plN(PL_VIEW);if(b.getAttribute('aria-label')!==tx)b.setAttribute('aria-label',tx);
-  const t=$('#plTag');if(t){const on=m&&(!plHome()||hhMany()),n=on?plCount(PL_VIEW):0,s=on?plN(PL_VIEW)+'・'+(n?n+' 人':'無人'):'';if(t.textContent!==s)t.textContent=s;t.style.display=on?'':'none';}}
+  const t=$('#plTag');if(t){const on=m&&!plHome(),n=on?plCount(PL_VIEW):0,s=on?plN(PL_VIEW)+'・'+(n?n+' 人':'無人'):'';if(t.textContent!==s)t.textContent=s;t.style.display=on?'':'none';}}
 /* 角色卡：收合時，人在別的地塊就把狀態列標成可點（點了過去）；展開時多一列「所在地塊」（別的地塊＝點了過去；同一個地塊＝指定前往） */
 function plRow(id){return (HH_C?'<div class="plcx"><span>門戶</span><button type="button" class="plchip" data-cc="hh" aria-label="所屬門戶">'+KGI.home+'<b>'+esc(hhN(hhOf(hhIdOf(id))))+'</b></button></div>':'')+(plList().length<2?'':'<div class="plcx"><span>所在地塊</span>'+plChip(id)+'</div>');}
 function plChip(id){const w=plWhere(id);return '<button type="button" class="plchip'+(w.pid===PL_VIEW?'':' far')+'" data-cc="plot" aria-label="所在地塊">'+KGI.lot+'<span>'+esc(w.pid?plN(w.pid):'途中')+'</span></button>';}
@@ -50443,7 +50535,7 @@ HQ_TXT.hhs=['門戶','一個小盒子可包含多個門戶，每個門戶有自�
 /* 切換家戶：畫面到那一戶的住宅；keep＝切換後要選取的角色 */
 function hhSwitch(id,keep){const h=hhOf(id);if(!cfg||!h)return;if(id===hhBaseId()){plView(h.plot);return;}
   try{rgClose();}catch(e){}kgMenuClose();if(selId||selPet)unselectChar();
-  hhUse(id);cfg.world.hh=id;plUse(PL_HOME);PL_VIEW=PL_HOME;filter='';kgRow='char';VF=flG(lay());for(const k in TRN)delete TRN[k];
+  hhUse(id);cfg.world.hh=id;plUse(PL_HOME);PL_VIEW=PL_HOME;NXG.auto=true;filter='';kgRow='char';VF=flG(lay());for(const k in TRN)delete TRN[k];
   plSync();drawHouse();drawFilters();rebuildLog();kgFit();kgTools();render();buildCard();save();
   if(keep&&!hhOut(keep)){const w=plWhere(keep);if(w.pid&&w.pid!==PL_VIEW)plView(w.pid);selectChar(keep);mapFocus(keep);}}
 /* 住宅地塊用得到的內景（不含公共、工作地塊用的），依風格排在一起 */
