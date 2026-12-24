@@ -36858,6 +36858,25 @@ const LOVE_D=[
 ];
 
 /* 關係圖 */
+// 標籤排位：沿連線找不蓋住頭像、名字、其他標籤的位置；放不下時分行，再不行才稍微偏離連線
+function relPlace(labs,solid,W,H){
+  const GH=19,G=3,over=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0])+1.5)*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1])+1.5);
+  const shapes=w=>{const m=w.length,list=[[m]];if(m>1){for(let c=1;c<m;c++)list.push([c,m-c]);if(m>2)list.push(w.map(()=>1));}
+    return list.map(rows=>{const rel=[];let q=0;rows.forEach((len,r)=>{const ws=w.slice(q,q+len),tot=ws.reduce((a,v)=>a+v,0)+(len-1)*G;let x=-tot/2;const y=(r-(rows.length-1)/2)*(GH+2);ws.forEach(v=>{rel.push([x,y-GH/2,x+v,y+GH/2]);x+=v+G;});q+=len;});return {rel,n:rows.length};});};
+  const done=labs.map(()=>null);
+  const best=i=>{const o=labs[i],dx=o.ex-o.sx,dy=o.ey-o.sy,L=Math.hypot(dx,dy)||1,others=done.filter((v,j)=>v&&j!==i).flat();let bc=1e18,br=null;
+    for(const sh of shapes(o.w))for(const off of [0,-13,13,-24,24])for(let d=0;d<=12;d++)for(const sg of d?[-1,1]:[1]){
+      const t=.5+sg*d*.03,base=d*2+Math.abs(off)*3+(sh.n-1)*10;if(base>=bc)continue;
+      let px=o.sx+dx*t-dy/L*off,py=o.sy+dy*t+dx/L*off;
+      const xs=sh.rel.map(r=>r[0]),xe=sh.rel.map(r=>r[2]);px=Math.min(Math.max(px,2-Math.min(...xs)),W-2-Math.max(...xe));
+      const rs=sh.rel.map(r=>[r[0]+px,r[1]+py,r[2]+px,r[3]+py]);let c=base;
+      for(const r of rs){if(r[1]<0||r[3]>H)c+=1e5;for(const s of solid)c+=over(r,s)*100;for(const s of others)c+=over(r,s)*60;if(c>=bc)break;}
+      if(c<bc){bc=c;br=rs;}}
+    return br;};
+  const order=labs.map((o,i)=>i).sort((a,b)=>labs[b].w.reduce((s,v)=>s+v,0)-labs[a].w.reduce((s,v)=>s+v,0));
+  for(let pass=0;pass<4;pass++)order.forEach(i=>{done[i]=best(i);});
+  return done;
+}
 function relGraph(focus,mode,full){
   // 第七十三輪：換成現在的美術風格——墨線頭像＋淺灰偏移影子、細連線、方角小標籤（跟關係卡一樣）
   const cs=HH_C?HH_ALL:cfg.chars,n=cs.length,W=360,H=full||(n<=2?200:350),cx=W/2,cy=H/2+(n<=2?0:full?7:12),R=n<=2?110:126,RY=full?Math.max(110,H/2-52):R,NR=23,INK='#2B2B2B';
@@ -36865,7 +36884,7 @@ function relGraph(focus,mode,full){
   cs.forEach((c,i)=>{const an=n<=2?Math.PI*(i?0:1):-Math.PI/2+Math.PI*2*i/n;pos[c.id]=[cx+Math.cos(an)*R,cy+Math.sin(an)*RY];});
   const tw=t=>[...t].reduce((a,ch)=>a+(/[\x00-\xff]/.test(ch)?6.4:11),0)+11;
   const tag=(x,y,t,col,bd,dash)=>{const w=tw(t);return '<rect x="'+(x).toFixed(1)+'" y="'+(y-9.5).toFixed(1)+'" width="'+w.toFixed(1)+'" height="19" rx="3" fill="#FFFFFF" stroke="'+bd+'" stroke-width="1.2"'+(dash?' stroke-dasharray="3 2"':'')+'/><text x="'+(x+w/2).toFixed(1)+'" y="'+(y+3.9).toFixed(1)+'" font-size="11" text-anchor="middle" fill="'+col+'">'+esc(t)+'</text>';};
-  let lines='',pills='',k=0;
+  let lines='',pills='';const labs=[];
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
     const a=cs[i],b=cs[j]; if(focus&&focus!==a.id&&focus!==b.id||hhStr(a.id,b.id)) continue;
     const r=rel(a.id,b.id),kind=stKind(r.st),cat=tcat(r.st),col=tcol(r.st),lc=cat==='far'?'#C4C4C4':col;
@@ -36879,15 +36898,16 @@ function relGraph(focus,mode,full){
     if(mode!=='id')parts.push([r.st,col,col]);
     if(mode!=='rel')idl.forEach(t=>{const c2=tcol(t);parts.push([t,c2,c2]);});
     if(!parts.length) continue;
-    const t=.5+(n>3?((k++%3)-1)*.09:0), px=sx+(ex-sx)*t, py=sy+(ey-sy)*t,tot=parts.reduce((s2,p)=>s2+tw(p[0]),0)+(parts.length-1)*3;
-    let x0=px-tot/2,g='';parts.forEach(p=>{g+=tag(x0,py,p[0],p[1],p[2]);x0+=tw(p[0])+3;});
-    pills+='<g class="pill" data-pair="'+relKey(a.id,b.id)+'" style="cursor:pointer">'+g+'</g>';
+    labs.push({key:relKey(a.id,b.id),parts,w:parts.map(p=>tw(p[0])),sx,sy,ex,ey});
   }
+  const nameY=y=>y<cy-20?y-NR-8:y+NR+16;
+  const solid=[];cs.forEach(c=>{const [x,y]=pos[c.id],w=[...c.name].reduce((s2,ch)=>s2+(/[\x00-\xff]/.test(ch)?7:12),0),ny=nameY(y);solid.push([x-NR-2,y-NR-2,x+NR+4,y+NR+4],[x-w/2,ny-11,x+w/2,ny+3]);});
+  relPlace(labs,solid,W,H+14).forEach((rs,i)=>{const o=labs[i];pills+='<g class="pill" data-pair="'+o.key+'" style="cursor:pointer">'+o.parts.map((p,m)=>tag(rs[m][0],(rs[m][1]+rs[m][3])/2,p[0],p[1],p[2])).join('')+'</g>';});
   let nodes='';
   cs.forEach(c=>{const [x,y]=pos[c.id],dim=focus&&focus!==c.id&&!rel(focus,c.id),on=focus===c.id;
     nodes+='<g class="node" data-node="'+c.id+'" style="cursor:pointer"'+(dim?' opacity=".35"':'')+'><circle cx="'+(x+2)+'" cy="'+(y+2)+'" r="'+NR+'" fill="#D1D1D1"/>'+avSvg(c,x,y,NR,INK,on?2.6:1.2)+
       (on?'<circle cx="'+x+'" cy="'+y+'" r="'+(NR+4.5)+'" fill="none" stroke="'+INK+'" stroke-width="1" stroke-dasharray="2.5 2.5"/>':'')+
-      '<text x="'+x+'" y="'+(y<cy-20?y-NR-8:y+NR+16)+'" font-size="12" text-anchor="middle" fill="'+INK+'">'+esc(c.name)+'</text></g>';});
+      '<text x="'+x+'" y="'+nameY(y)+'" font-size="12" text-anchor="middle" fill="'+INK+'">'+esc(c.name)+'</text></g>';});
   const mk=Object.entries(TCAT).map(([k2,c])=>'<marker id="ar-'+k2+'" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M2 1.5L8 5L2 8.5" fill="none" stroke="'+(k2==='far'?'#AFAFAF':c)+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>').join('');
   return '<svg viewBox="0 0 '+W+' '+(H+14)+'" width="100%" xmlns="http://www.w3.org/2000/svg"><defs>'+mk+'</defs>'+lines+nodes+pills+'</svg>';
 }
@@ -41699,7 +41719,7 @@ const GZOOM={wrap:()=>$('#hwrap'),get:()=>GZ,set:z=>{GZ=z;applyGZ();render();},b
   // 第N輪（效能）：兩指縮放中只用 CSS 放大鏡預覽（不重排版、不重畫整張 SVG），手放開才真的縮放一次
   // 手指一碰到就先把地圖升成獨立圖層（實測預覽每格 90→34ms）；全部手指離開再還原
   pvWarm(on){if(this._pv)return;houseEl.style.willChange=on?'transform':'';const y=$('#hyd');if(y)y.style.willChange=houseEl.style.willChange;},
-  pvMove(z,cx,cy){const w=$('#hwrap');if(!w)return;z=clamp(z,1,ZMAX);let P=this._pv;if(!P){const r=houseEl.getBoundingClientRect();P=this._pv={z0:GZ,cx0:cx,cy0:cy,ox:cx-r.left,oy:cy-r.top};houseEl.style.transformOrigin=P.ox+'px '+P.oy+'px';}
+  pvMove(z,cx,cy){const w=$('#hwrap');if(!w)return;z=clamp(z,nxZmin(),ZMAX);let P=this._pv;if(!P){const r=houseEl.getBoundingClientRect();P=this._pv={z0:GZ,cx0:cx,cy0:cy,ox:cx-r.left,oy:cy-r.top};houseEl.style.transformOrigin=P.ox+'px '+P.oy+'px';}
     P.z=z;P.cx=cx;P.cy=cy;houseEl.style.transform='translate('+(cx-P.cx0)+'px,'+(cy-P.cy0)+'px) scale('+(z/P.z0)+')';ydPv(P,houseEl.style.transform);},
   pvEnd(){const P=this._pv;this._pv=null;if(!P)return;houseEl.style.transform='';houseEl.style.transformOrigin='';ydPv(null);zoomTo(this,P.z,P.cx0,P.cy0);const w=$('#hwrap');if(w){w.scrollLeft-=P.cx-P.cx0;w.scrollTop-=P.cy-P.cy0;}}};
 function houseSz(){const h=$('#house');return h?[h.clientWidth,h.clientHeight]:[0,0];}
@@ -45035,8 +45055,11 @@ HQ_TXT.newh=['風格與代表色','風格為必選，首頁依此分頁，建立
 HQ_TXT.hstart=['開始日期','第 1 天的日期，影響季節、天氣、節日與生日。'];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.6.23',APP_DATE='2026.12.24';
+const APP_VER='v0.250.6.25',APP_DATE='2026.12.24';
 const CHANGELOG=[
+  ['v0.250.6.25','2026.12.24','住宅畫面縮小時最多到鋪滿畫面，不再露出屋外的院子與街道。'],
+  ['v0.259.4','2026.12.24','住宅畫面縮小時最多到鋪滿畫面，不再露出屋外的院子與街道。'],
+  ['v0.250.6.24','2026.12.24','關係圖的標籤自動避開頭像、名字與其他標籤。'],
   ['v0.250.6.23','2026.12.24','紙紋改用定案畫風的紋路。'],
   ['v0.250.6.22','2026.12.24','物品與書架更換新版介面。物品：改為下方面板，上方保留畫面；寬版包包襯於清單後方，各風格款式擺法不同；贈送改為「前往贈送」，途中顯示對象與物品並可取消。書架：更換標題列、篩選與展開框，夜間另有深色款。開啟角色卡與物品時，角色置中於面板上方。'],
   ['v0.250.6.21','2026.12.24','紙紋的範圍擴及院子、街道、屋頂與公共地塊，濃度不變。'],
@@ -45913,7 +45936,7 @@ const RT_NAME={pub:'公共地',hall:'通用空間',living:'客廳',kitchen:'廚�
 /* ---------- 地圖縮放（雙指、放大鏡拉桿；佈置頁與小盒子共用） ---------- */
 // 第470輪：最大倍率 4→6（她 12-20：拉到最大還是有點小）
 const ZMAX=6;
-function zoomTo(Z,z,cx,cy){const w=Z.wrap();z=clamp(Math.round(z*100)/100,1,ZMAX);if(!w){Z.set(z);return;}
+function zoomTo(Z,z,cx,cy){const w=Z.wrap();z=clamp(Math.round(z*100)/100,Z===GZOOM?nxZmin():1,ZMAX);if(!w){Z.set(z);return;}
   if(NX_ON&&Z===GZOOM)nxZoom(z,cx,cy);else{
   const r=w.getBoundingClientRect();if(cx==null){cx=r.left+r.width/2;cy=r.top+Math.min(r.height,window.innerHeight-r.top)/2;}
   const ax=cx-r.left,ay=cy-r.top,rx=(w.scrollLeft+ax)/w.scrollWidth,ry=(w.scrollTop+ay)/w.scrollHeight;
@@ -45953,7 +45976,7 @@ $('#znm').addEventListener('click',e=>{const b=e.target.closest('[data-nmt]');if
   else if(cfg){if(k==='c')cfg.nmC=cfg.nmC===false?true:false;else cfg.nmP=!cfg.nmP;const he=document.getElementById('house');if(he){he.classList.toggle('nocnm',cfg.nmC===false);he.classList.toggle('pnm',!!cfg.nmP);}}
   save();$('#znm').innerHTML=nmRow($('#zpop')._Z);});
 function openZoomPop(btn,Z){const zp=$('#zpop');if(zp.style.display!=='none'&&zp._Z===Z){zp.style.display='none';return;}
-  zp._Z=Z;$('#znm').innerHTML=nmRow(Z);zp.style.display='flex';$('#zrange').value=Math.round(Z.get()*100);$('#zval').textContent=Math.round(Z.get()*100)+'%';zfitLb(Z);
+  zp._Z=Z;$('#znm').innerHTML=nmRow(Z);zp.style.display='flex';$('#zrange').min=Z===GZOOM?Math.round(nxZmin()*100):100;$('#zrange').value=Math.round(Z.get()*100);$('#zval').textContent=Math.round(Z.get()*100)+'%';zfitLb(Z);
   const r=btn.getBoundingClientRect(),pw=zp.offsetWidth,ph=zp.offsetHeight;let x=Math.min(Math.max(8,r.left),window.innerWidth-pw-8),y=r.bottom+6;if(y+ph>window.innerHeight-8)y=r.top-ph-6;if(NX_ON&&Z===GZOOM){x=r.right+7;y=r.top;}zp.style.left=x+'px';zp.style.top=y+'px';}
 $('#zrange').addEventListener('input',e=>{const zp=$('#zpop');if(zp._Z)zoomTo(zp._Z,Number(e.target.value)/100);});
 $('#zfit').onclick=()=>{const zp=$('#zpop'),Z=zp._Z;if(Z&&zfitCov(Z)){NXG.auto=true;Z.set(NXG.cov);kgTools();}else if(Z)zoomTo(Z,1);zp.style.display='none';};
@@ -52487,13 +52510,15 @@ function nxInit(){
 /* ---- 房屋：100%＝整張圖放得進介面之間；進入時放大到鋪滿畫面，可拖曳 ---- */
 function nxFit(){const w=$('#hwrap');if(!w||view!=='game')return;ydWx0();const vw=w.clientWidth||innerWidth,vh=w.clientHeight||innerHeight,ar=Number(houseEl.dataset.ar)||1.15,B=Math.round(vh*NXM.log[1])+NXM.nav,free=vh-NXM.top-B;
   const wd=Math.max(160,Math.min(vw-16,free/ar));NXG.cov=Math.max(1,Math.min(ZMAX,Math.max(vw/wd,vh/(wd*ar))));
-  if(NXG.auto)GZ=NXG.cov;
-  const W=Math.round(wd*GZ),H=Math.round(W*ar),mx=Math.max(NXM.side,Math.floor((vw-W)/2)),ex=Math.max(0,Math.floor((free-H)/2)),st=houseEl.style;
+  const lk=nxZmin()>1;if(NXG.auto||GZ<nxZmin())GZ=NXG.cov;
+  const W=Math.round(wd*GZ),H=Math.round(W*ar),mx=Math.max(lk?0:NXM.side,Math.floor((vw-W)/2)),ex=Math.max(0,Math.floor((free-H)/2)),st=houseEl.style;
   if(W+2*NXM.side<=vw||W<=vw-2){w.style.setProperty('--nxl',Math.floor((vw-W)/2)+'px');}else w.style.setProperty('--nxl',mx+'px');
   w.style.setProperty('--nxt',NXM.top+ex+'px');w.style.setProperty('--nxb',B+ex+'px');
   st.width=W+'px';st.paddingTop=H+'px';st.setProperty('--tz',tzv().toFixed(3));w.style.width='';w.style.maxHeight='';
   if(NXG.auto){w.scrollLeft=(w.scrollWidth-vw)/2;w.scrollTop=NXM.top+ex;}
   ydGeo(W,wd,vw,vh,W+2*NXM.side<=vw||W<=vw-2?Math.floor((vw-W)/2):mx,NXM.top+ex);nxMini();}
+/* 住宅的縮放下限＝鋪滿畫面，不露出屋外的院子、街道（淺淺 12-24）；其他地塊與舊版面維持 100% */
+function nxZmin(){return NX_ON&&view==='game'&&PL_VIEW===PL_HOME?NXG.cov:1;}
 /* 記錄與功能列以外、看得到的範圍的中線 */
 function nxMidY(){const g=$('#gdock'),x=kgCC==='exp'?$('#ccexp'):kgCC==='it'?$('#igov .igp'):null;if(x&&x.offsetHeight)return (12+x.getBoundingClientRect().top)/2;/* 角色卡展開時：面板上方的正中 */return (NXM.top+(g?g.getBoundingClientRect().top:innerHeight))/2;}
 /* 移到角色後，房屋上緣盡量貼齊畫面上緣，不在時間卡後方留空白（角色會被時間卡蓋住時除外） */
