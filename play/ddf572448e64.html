@@ -4281,9 +4281,15 @@ html.nxm.kg :is(#flstrip,#nxWh) svg{width:14px;height:14px;fill:none;stroke:curr
 html.nxm.kg #nxAv{display:flex;flex-direction:column;align-items:center;gap:6px;width:var(--nxbs)}
 html.nxm.kg #game #nxAv .gb{width:26px;height:26px}html.nxm.kg #game #nxAv .gb svg{width:14px;height:14px}
 html.nxm.kg #nxAv .ccall{flex-direction:column;gap:7px;padding:3px 0;width:44px;max-height:var(--nxah,calc(70dvh - 203px));overflow:hidden auto;margin:0 -4px}
+/* 頭像的框與陰影（淺淺 12-25 定）：細框留在原位，選中時在外面加半透明暈染圈。上下多留 4px 給外圈，用負邊距抵回，頭像與按鈕位置不變 */
+html.nxm.kg #nxAv .ccall{padding:7px 0;margin:-4px -4px}
+html.nxm.kg #nxAv .ccpick{--avl:rgba(43,43,43,.55);--avo:rgba(43,43,43,.28);box-shadow:0 0 0 1px var(--avl),var(--nx-shp)}
+html.nxm.ng.kg #nxAv .ccpick{--avl:rgba(255,255,255,.5);--avo:rgba(255,255,255,.5)}
 html.nxm.nxfl.kg #nxAv{position:absolute}html.nxm.nxfl.kg #game #nxPp{visibility:hidden}/* 避開按鈕的浮動位置（15u2b） */
 html.nxm.kg #nxAv .ccpick.off{filter:grayscale(.6) brightness(.72);opacity:.72}
-html.nxm.kg #nxAv .ccpick.on{box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px #2B2B2B}
+html.nxm.kg #nxAv .ccpick.on{position:relative;z-index:0;box-shadow:none}
+html.nxm.kg #nxAv .ccpick.on::before{content:'';position:absolute;inset:-4px;z-index:-1;border-radius:50%;border:1px solid var(--avo);background:var(--nx-on),rgba(255,255,255,.5);box-shadow:var(--nx-shp)}
+html.nxm.kg #nxAv .ccpick.on::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 1px var(--avl)}
 html.nxm.kg #nxWh{position:absolute;z-index:6;transform:translateY(-50%);display:flex;align-items:center;gap:2px;height:26px;padding:0 9px 0 6px;font-family:var(--kgf);font-size:12.5px;white-space:nowrap;max-width:62vw;background:var(--nx-box);border:1px solid var(--nx-line);border-radius:6px;box-shadow:var(--nx-shb);cursor:pointer}
 html.nxm.kg #nxWh span{overflow:hidden;text-overflow:ellipsis}
 /* 時間與速度：各自分開的小鈕 */
@@ -44960,12 +44966,15 @@ function slotSave(i){const S=slotsArr(),old=S[i],nm=(old&&old.name)||('存檔 '+
   S[i]=e;save();toast('已存入「'+nm+'」');}
 function slotLoad(i){const S=slotsArr(),e=S[i];if(!e||!e.data)return;
   const d=JSON.parse(JSON.stringify(e.data)),nm=i===SLOT_AUTO?'自動備份':(e.name||('存檔 '+(i+1)));
-  S[SLOT_AUTO]=slotSnap('讀取「'+nm+'」前','自動備份');
-  const keep={id:cfg.id,name:cfg.name,slots:cfg.slots},id=cfg.id,miss=(d.residents||[]).filter(r=>!libChar(r.id)).length;
-  Object.keys(cfg).forEach(k=>delete cfg[k]);Object.assign(cfg,d,keep);
-  if(!LAYOUTS[cfg.layout])cfg.layout='apt';
-  closeSheets();kgMenuClose();selId=null;selOnly=false;kgCC='';
-  enterHouse(id);
+  closeSheets();kgMenuClose();selId=null;selOnly=false;kgCC='';/* 換資料之前先關視窗：關視窗會重畫篩選列，要用到角色名單（換資料後、enterHouse 之前沒有名單） */
+  const au=S[SLOT_AUTO];S[SLOT_AUTO]=slotSnap('讀取「'+nm+'」前','自動備份');
+  const box=cfg,id=cfg.id,keep={id,name:cfg.name,slots:cfg.slots},miss=(d.residents||[]).filter(r=>!libChar(r.id)).length;
+  const old=Object.assign({},cfg),put=(...o)=>{Object.keys(box).forEach(k=>delete box[k]);Object.assign(box,...o);};
+  try{put(d,keep);if(!LAYOUTS[box.layout])box.layout='apt';enterHouse(id);}
+  catch(e){/* 讀不進來：整份換回讀取前的狀態（連同自動備份那格）接著玩；連原狀態也進不去時回首頁。錯誤照樣往外丟，由 15m 顯示「讀檔失敗」 */
+    S[SLOT_AUTO]=au;put(old);
+    try{enterHouse(id);}catch(e2){console.warn(e2);put(old);cfg=null;plReset();setWearDef();live={};plive={};showView('home');renderHome();save();}
+    throw e;}
   toast('已讀取「'+nm+'」'+(miss?'（有 '+miss+' 位角色已不在角色檔案，已略過）':'；剛才的狀態放在自動備份'));}
 function slotTime(t){const d=new Date(t),z=n=>String(n).padStart(2,'0');return (d.getMonth()+1)+'/'+d.getDate()+' '+z(d.getHours())+':'+z(d.getMinutes());}
 function slotsHTML(){const S=slotsArr();
@@ -46150,8 +46159,10 @@ HQ_TXT.newh=()=>['風格與代表色',noHoli('風格為必選，首頁依風格�
 HQ_TXT.hstart=()=>['開始日期',noHoli('第 1 天的日期，影響季節、天氣、節日與生日。')];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.6.51',APP_DATE='2026.12.25';
+const APP_VER='v0.250.6.53',APP_DATE='2026.12.25';
 const CHANGELOG=[
+  ['v0.250.6.53','2026.12.25','角色列的頭像加上細框與陰影，選取中的頭像在框外顯示淡色暈染圈。'],
+  ['v0.250.6.52','2026.12.25','修正讀取存檔時顯示「讀檔失敗」並停止運作；讀取失敗時保留原進度，可繼續操作。'],
   ['v0.250.6.51','2026.12.25','修正通訊、簡訊等空白頁面的捕夢網插圖黑邊與暈染切邊。'],
   ['v0.250.6.50','2026.12.24','改善大型房屋在拖動與縮放時的順暢度，畫面外觀不變。'],
   ['v0.250.6.49','2026.12.24','夜間開燈的範圍加大，有燈與沒燈的交界改為柔和漸暗。'],
