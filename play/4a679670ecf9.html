@@ -896,7 +896,7 @@ html.kg .cegat .atp input[type=number]{flex:1;min-width:0;width:auto;border:0;ba
 html.kg .sheet{background-image:repeating-linear-gradient(90deg,#F0F2F4 0 1px,transparent 1px 16px)}
 #numpop,#skpop,#mdpop{background:rgba(0,0,0,.18)!important}
 #mdpop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:9999;padding:20px}
-#hlppop{z-index:10001!important}
+#hlppop{z-index:10001!important}#hlppop.uxhq{z-index:100003!important}
 .skpbox{background:var(--nx-pap,#FFFFFF)!important;border:1.5px solid var(--nx-bd,#2B2B2B);border-radius:8px!important;box-shadow:3px 3px 0 rgba(0,0,0,.13)!important}
 #numpop .skpbox,#skpop .skpbox{max-width:270px;padding:14px 14px 12px}
 .skpt{display:flex;align-items:center;gap:2px}.skpt .hqb{width:24px;height:24px}
@@ -4217,7 +4217,7 @@ html.nxm.kg #game header :is(#nxL>*,#nxR>*,.gtime){pointer-events:auto}
 html.nxm.kg .gtime{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:min(214px,calc(100vw - 116px));height:44px;padding:0 11px;gap:9px;background:var(--nx-float);border:.5px solid var(--nx-line)!important;border-radius:8px;box-shadow:var(--nx-shp);-webkit-backdrop-filter:var(--nxblur);backdrop-filter:var(--nxblur);box-sizing:border-box}
 html.nxm.kg .gtime .gtm{font-size:23px;letter-spacing:0}html.nxm.kg .gtime .gtd{font-size:12px;line-height:1.35}
 html.nxm.kg .gtime #gwash{position:absolute;inset:0;z-index:0;opacity:.75;border-radius:inherit}html.nxm.ng.kg .gtime #gwash{opacity:.3}
-html.nxm.kg .gtime .wxi{right:-8px;top:-12px;width:62px;height:62px}html.nxm.ng.kg .gtime .wxi{filter:invert(1) brightness(1.6);opacity:.4}
+html.nxm.kg .gtime .wxi{right:-8px;top:-12px;width:62px;height:62px}html.nxm.ng.kg .gtime .wxi{filter:brightness(1.15);opacity:.95}html.nxm.ng.kg .gtime .wxi[data-s=spring]{filter:none;opacity:.55}/* 夜間用原色加亮；春的花瓣是白色，較淡（淺淺 12-24） */
 html.nxm.kg #nxL{position:absolute;left:var(--nxgp);top:10px;display:flex;flex-direction:column;gap:7px;align-items:flex-start}
 html.nxm.kg #nxR{position:absolute;right:var(--nxgp);top:10px;display:flex;flex-direction:column;gap:7px;align-items:flex-end}
 html.nxm.kg #game :is(#nxL,#nxR) .gb{width:var(--nxbs);height:var(--nxbs);background:var(--nx-float);border:1px solid var(--nx-line);border-radius:6px;box-shadow:var(--nx-shb);color:var(--nx-tx);-webkit-backdrop-filter:var(--nxblur);backdrop-filter:var(--nxblur)}
@@ -35315,9 +35315,11 @@ function isTpl(id){return TPL_IDS.includes(id)||!!(LAYOUTS[id]&&LAYOUTS[id].shar
 function userLay(id){return (store.layouts||[]).find(u=>u.id===id)||(tplPub()?undefined:tplEdOf(id)||undefined);}
 // 複製內景時一併帶走的外觀與家具風格
 function layXCopy(o,u){if(o)LAY_XK.concat('style').forEach(k=>{if(o[k]!==undefined)u[k]=JSON.parse(JSON.stringify(o[k]));});return u;}
+/* 第728輪：複製時重新編號；盆栽的種類依編號決定，所以把原編號留在 lkid，複製後維持同一種（只有新複製的盆栽會多這一欄） */
+function furnReId(F){if(fnOf(F.k)==='plant'&&!F.lkid)F.lkid=F.id;F.id='f'+uid();return F;}
 function copyLayout(id,opt){
   const L=LAYOUTS[id],base=L.custom?L.base:id;opt=opt||{};
-  const u={id:'L'+uid(),base,aptW:1,name:opt.name||(L.name+'（自訂）'),desc:L.desc,box:opt.box||null,furn:JSON.parse(JSON.stringify(furnOf(id))).map(F=>opt.keepId?F:Object.assign(F,{id:'f'+uid()}))};
+  const u={id:'L'+uid(),base,aptW:1,name:opt.name||(L.name+'（自訂）'),desc:L.desc,box:opt.box||null,furn:JSON.parse(JSON.stringify(furnOf(id))).map(F=>opt.keepId?F:furnReId(F))};
   const ou=userLay(id)||sharedLay(id)||tplEdOf(id)||{},og=ou.geo;layXCopy(ou,u);if(og)u.geo=JSON.parse(JSON.stringify(og));
   store.layouts=store.layouts||[];store.layouts.push(u);regLayouts();save();return u.id;
 }
@@ -35957,6 +35959,246 @@ function inSleep(c,h){
 }
 function awake(id){const L=live[id];return L&&L.act!=='sleep'&&L.act!=='nap';}
 function customs(c){return hobbies(c).map(h=>h.name);}
+/* 現代客廳傢俱（重畫）：沙發、單人沙發、茶几、地毯、盆栽、落地燈、電視櫃（她 12-24 通過；電視不在內，維持舊款）。
+   由 設計稿/1224/現代客廳傢俱/組交接檔.py 產生，勿直接改本檔。
+   造型標準＝她說好看的 07k 那批；本檔補齊四個面向、各種尺寸、開關狀態與全部可換色部位。不依賴 07j、07k。
+   包在遊戲 D3D 外層：只換「現代」風格的基本款，原本的畫法完整保留；HKF.on=0 即全部恢復舊款，HKF.off.<種類>=1 恢復單一種類。
+   座標：1 遊戲單位＝4 像素；平面深度乘 K（2.5D ＝ .8、平面圖＝1）；高度直接往上。佔地沿用遊戲算出的實際範圍（rdGeom、dzFitV），影子、點位、佔格不變。
+   顏色：玩家選過的一律照原色碼畫（OWN），其餘用本檔預設色；配色套裝（北歐）用遊戲原本那組顏色。 */
+const HKF={on:1,off:{}};
+(()=>{
+let seed=5,K=.8,FLT=0;const OWN=new Set();
+const f=v=>String(Math.round(v*10)/10),f2=v=>String(Math.round(v*1000)/1000),rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*rnd();
+const rgb=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)),hex=v=>'#'+v.map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('');
+const keep=(a,r)=>{if(OWN.has(a))OWN.add(r);return r;};
+const mix=(a,b,t)=>{const p=rgb(a),q=rgb(b);return keep(a,hex(p.map((x,i)=>x+(q[i]-x)*t)));},lt=(c,t)=>mix(c,'#FFFFFF',t),dk=(c,t)=>mix(c,'#2E3540',t);
+/* 本色：飽和 ×1.2、摻白 10%（畫風規格）；玩家選的顏色不動 */
+const tone=c=>{if(OWN.has(c))return c;const a=rgb(c),L=a[0]*.3+a[1]*.59+a[2]*.11;return hex(a.map(x=>{const v=L+(x-L)*1.2;return v+(255-v)*.1;}));};
+const line=c=>{const a=rgb(c),b=[57,64,79];return hex(a.map((x,i)=>x+(b[i]-x)*.7));};
+const shade=(c,t)=>hex(rgb(c).map((v,i)=>v*(1-t*(1-[142,152,186][i]/255))));
+/* 路徑外框與最左上的一點 */
+const f3=v=>String(Math.round(v*1e4)/1e4);
+const ext=d=>{const P=[],t=d.match(/[a-zA-Z]|-?\d*\.?\d+/g);let i=0,m='M',x=0,y=0,X=0,Y=0;const n=()=>+t[i++],add=(a,b)=>P.push([a,b]);
+  while(i<t.length){if(/[a-zA-Z]/.test(t[i]))m=t[i++];const M=m.toUpperCase(),o=m!==M,dx=o?x:0,dy=o?y:0;if(M==='Z'){x=X;y=Y;continue;}
+    if(M==='H')x=n()+dx;else if(M==='V')y=n()+dy;else if(M==='M'||M==='L'||M==='T'){x=n()+dx;y=n()+dy;if(M==='M'){X=x;Y=y;m=o?'l':'L';}}
+    else if(M==='Q'||M==='C'||M==='S'){const q=[[x,y]];for(let k=M==='C'?3:2;k--;)q.push([n()+dx,n()+dy]);for(const u of [.25,.5,.75]){const v=1-u,w=q.length===3?[v*v,2*u*v,u*u]:[v*v*v,3*u*v*v,3*u*u*v,u*u*u];add(q.reduce((s,p,j)=>s+p[0]*w[j],0),q.reduce((s,p,j)=>s+p[1]*w[j],0));}[x,y]=q[q.length-1];}
+    else if(M==='A'){const a=n(),b=n();i+=3;const x2=n()+dx,y2=n()+dy,cx=(x+x2)/2,cy=(y+y2)/2;if(Math.abs(Math.abs(x2-x)-2*a)<.3)for(const k of [-1,1]){add(cx,cy+k*b);for(const j of [-1,1])add(cx+j*a*.707,cy+k*b*.707);}x=x2;y=y2;}
+    else break;add(x,y);}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [a,b] of P){if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;}let A=P[0],s=1e9;for(const p of P){const v=(p[0]-x0)/(x1-x0||1)+(p[1]-y0)/(y1-y0||1);if(v<s){s=v;A=p;}}return [x0,y0,x1,y1,A[0],A[1]];};
+/* 色塊：o.v＝直立面、o.s＝右下暗面寬、o.nl＝無線、o.lw＝線寬倍率、o.leaf */
+const put=(d,c,o={})=>{const F=tone(c),b=o.v?shade(F,.235):F,lw=o.lw==null?1:o.lw,ln=o.nl?'':' stroke="'+line(b)+'" stroke-width="'+f2(1.3*lw)+'" stroke-opacity="'+(o.leaf?.62:.9)+'" stroke-linejoin="round"';
+  if(!o.s)return '<path d="'+d+'" fill="'+b+'"'+ln+'/>';const a=o.s,[x0,y0,x1,y1,ax,ay]=ext(d),w=Math.max(1,x1-ax),h=Math.max(1,y1-ay),
+    /* 亮面往左上角縮，露出右下暗面；不用 clipPath */
+    lay=(k,c)=>{const p=Math.max(.3,1-a*k/w),q=Math.max(.3,1-a*k*(k<1?1.1:1)/h);return '<path d="'+d+'" fill="'+c+'" transform="matrix('+f3(p)+' 0 0 '+f3(q)+' '+f2(ax*(1-p))+' '+f2(ay*(1-q))+')"/>';};
+  let u='<path d="'+d+'" fill="'+shade(F,o.v?.49:.41)+'"/>'+lay(.45,shade(F,o.v?.35:.2))+lay(1,b);
+  if(!o.leaf&&x1-x0>6&&y1-y0>6){const p=1-2.5/(x1-x0),q=1-2.5/(y1-y0);u+='<path d="'+d+'" fill="none" stroke="'+line(b)+'" stroke-width="2.5" stroke-opacity=".09" transform="matrix('+f3(p)+' 0 0 '+f3(q)+' '+f2((x0+x1)/2*(1-p))+' '+f2((y0+y1)/2*(1-q))+')"/>';}
+  return u+(ln?'<path d="'+d+'" fill="none"'+ln+'/>':'');};
+const pth=(d,c,w,a)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+f2(w)+'" stroke-opacity="'+f2(a)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+const LC=(d,c,w=1,a=.8)=>pth(d,tone(c),w*1.3,a),L=(d,c,w=1,a=.6)=>pth(d,line(tone(c)),w*1.1,a*.95);
+const T=(d,c,w,lw=0)=>{const F=tone(c);return pth(d,line(F),w+lw*2.4,.9)+pth(d,F,w,1);};/* 粗筆畫（桿、柄） */
+const sh=(d,dx,dy,k=1)=>{if(FLT)return '';const m=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/3));let u='';for(let i=0;i<=m;i++)u+='<path d="'+d+'" transform="translate('+f(dx*i/m)+' '+f(dy*i/m)+')"/>';return '<g fill="#6E78A2" opacity="'+f2(k*.42)+'">'+u+'</g>';};
+const R=(x,y,w,h,r=3)=>{r=Math.max(0,Math.min(r,w/2,h/2));return `M${f(x+r)} ${f(y)}H${f(x+w-r)}Q${f(x+w)} ${f(y)} ${f(x+w)} ${f(y+r)}V${f(y+h-r)}Q${f(x+w)} ${f(y+h)} ${f(x+w-r)} ${f(y+h)}H${f(x+r)}Q${f(x)} ${f(y+h)} ${f(x)} ${f(y+h-r)}V${f(y+r)}Q${f(x)} ${f(y)} ${f(x+r)} ${f(y)}Z`;};
+const E=(x,y,a,b=a)=>`M${f(x-a)} ${f(y)}A${f(a)} ${f(b)} 0 1 1 ${f(x+a)} ${f(y)}A${f(a)} ${f(b)} 0 1 1 ${f(x-a)} ${f(y)}Z`;
+/* 軟墊：邊緣略鼓、四角收尖 */
+const C=(x,y,w,h,b=3)=>`M${f(x+5)} ${f(y+2)}Q${f(x+w/2)} ${f(y-b)} ${f(x+w-5)} ${f(y+2)}Q${f(x+w)} ${f(y+1)} ${f(x+w-1)} ${f(y+6)}Q${f(x+w+b)} ${f(y+h/2)} ${f(x+w-1)} ${f(y+h-6)}Q${f(x+w)} ${f(y+h)} ${f(x+w-5)} ${f(y+h-1)}Q${f(x+w/2)} ${f(y+h+b)} ${f(x+5)} ${f(y+h-1)}Q${f(x)} ${f(y+h)} ${f(x+1)} ${f(y+h-6)}Q${f(x-b)} ${f(y+h/2)} ${f(x+1)} ${f(y+6)}Q${f(x)} ${f(y+1)} ${f(x+5)} ${f(y+2)}Z`;
+/* 預設色 */
+const D={cloth:'#C3C8C6',armc:'#D3A8A2',wood:'#A98A66',oak:'#D6BE99',oakd:'#B3946E',metal:'#5D6773',white:'#F5F4F0',face:'#E3E4E1',linen:'#ECE8DF',blue:'#8EA6B8',rose:'#D3A8A2',sage:'#A7B8A2',throwS:'#DDE3E0',throwA:'#C9D0CF',leaf:'#7D9C78'};
+
+/* ── 方塊組：一律以「面向鏡頭」的座標寫一次（u 往右、v 往前、z 往上），四個面向由此轉出 ── */
+function rig(fd,W,Dp){const P=(u,v)=>fd==='n'?[W-u,Dp-v]:fd==='e'?[v,W-u]:fd==='w'?[Dp-v,u]:[u,v],Q=[];
+  const rect=(u,v,w,d)=>{const a=P(u,v),b=P(u+w,v+d);return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])];};
+  return {fd,P,rect,
+    /* 點 → 畫面座標 */S:(u,v,z=0)=>{const p=P(u,v);return [p[0],p[1]*K-(FLT?0:z)];},
+    add:(r,z0,z1,svg)=>{Q.push({r,z0,z1,svg});},
+    /* 盒：o.r 頂面圓角、o.soft 軟墊鼓起、o.fr 正面圓角、o.top 頂面色、o.deco(x,y,w,h) 頂面細節、o.face(x,y,w,h,面) 正面細節（面＝s 正、n 背、l 左、r 右）*/
+    box(u,v,w,d,z0,h,c,o={}){const r=rect(u,v,w,d),[x,y,a,b]=r,ty=y*K-(z0+h),th=b*K,s=fd==='s'?'s':fd==='n'?'n':fd==='e'?'l':'r';let g='';if(FLT){g=put(o.soft?C(x,y,a,b,o.soft):R(x,y,a,b,o.r==null?4:o.r),o.top||c,{s:o.s});Q.push({r,z0,z1:z0+h,svg:g+(o.deco?o.deco(x,y,a,b):'')});return;}
+      const ov=Math.min(o.ov==null?6:o.ov,th/2);
+      g+=put(R(x,ty+th-ov,a,h+ov,o.fr==null?4:o.fr),c,{v:1,s:o.fs==null?4:o.fs,lw:o.lw});if(o.face)g+=o.face(x,ty+th,a,h,s);
+      g+=put(o.soft?C(x,ty,a,th,o.soft):R(x,ty,a,th,o.r==null?4:o.r),o.top||c,{s:o.s==null?6:o.s,lw:o.lw});if(o.deco)g+=o.deco(x,ty,a,th);Q.push({r,z0,z1:z0+h,svg:g});},
+    /* 由後往前、由下往上排 */
+    out(){const n=Q.length,done=[],used=Array(n).fill(0),e=.6,bef=(a,b)=>{const A=a.r,B=b.r,p=A[1]+A[3],q=B[1]+B[3],ox=A[0]<B[0]+B[2]-e&&B[0]<A[0]+A[2]-e,oy=A[1]<B[1]+B[3]-e&&B[1]<A[1]+A[3]-e;if(!ox||A[1]*K-a.z1>=q*K-b.z0-e||B[1]*K-b.z1>=p*K-a.z0-e)return false;if(oy){if(a.z1<=b.z0+e)return true;if(b.z1<=a.z0+e)return false;}return Math.abs(p-q)>e?p<q:A[1]<B[1]-e;};
+      for(let k=0;k<n;k++){let i=Q.findIndex((q,i)=>!used[i]&&!Q.some((p,j)=>j!==i&&!used[j]&&bef(p,q)));if(i<0)i=used.indexOf(0);used[i]=1;done.push(Q[i].svg);}return done.join('');}};}
+/* 抱枕：斜擺在坐墊上 */
+const pillow=(cx,cy,w,h,c,a)=>{const x=cx-w/2,y=cy-h/2;return `<g transform="rotate(${a} ${f(cx)} ${f(cy)})">`+sh(C(x,y,w,h,1),7,6,.7)+put(C(x,y,w,h,-3),c,{s:9,lw:.9})+L(`M${f(x+8)} ${f(y+8)}q5 4 7 10M${f(x+w-9)} ${f(y+8)}q-4 4 -6 9`,dk(c,.4),.8,.45)+'</g>';};
+/* 布條：沿一串座標鋪過去的毯子；兩端縫線與流蘇 */
+function drape(g,u0,u1,pts,c,st){/* pts：[v,z,1＝這一段是垂下的] */const a=pts.map(p=>g.S(u0,p[0],p[1])),b=pts.map(p=>g.S(u1,p[0],p[1]));let u='';const seg=(i,v)=>{const q=[a[i],b[i],b[i+1],a[i+1]];return put('M'+q.map(p=>f(p[0])+' '+f(p[1])).join('L')+'Z',c,{v,lw:.8,nl:1});};
+  const d='M'+a.concat(b.slice().reverse()).map(p=>f(p[0])+' '+f(p[1])).join('L')+'Z';u+=sh(d,3,4,.55);for(let i=0;i+1<pts.length;i++)u+=seg(i,pts[i+1][2]?1:0);u+=pth(d,line(tone(c)),1.3,.9);
+  for(const t of [.1,.16,.84,.9]){const m=pts.map((p,i)=>[a[i][0]+(b[i][0]-a[i][0])*t,a[i][1]+(b[i][1]-a[i][1])*t]);u+=LC('M'+m.map(p=>f(p[0])+' '+f(p[1])).join('L'),st,1.2,.75);}
+  const n=pts.length-1,k=Math.round((u1-u0)/6),dx=a[n][0]-a[n-1][0],dy=a[n][1]-a[n-1][1],l=Math.hypot(dx,dy)||1;if(!(pts[n][2]&&g.fd==='n'))for(let i=0;i<=k;i++){const x=a[n][0]+(b[n][0]-a[n][0])*i/k,y=a[n][1]+(b[n][1]-a[n][1])*i/k;u+=pth(`M${f(x)} ${f(y)}l${f(pts[n][2]?0:dx/l*8)} ${f(pts[n][2]?8:dy/l*8)}`,line(tone(c)),1.2,.6);}return u;}
+/* ── 沙發：座數照遊戲（每 32 單位一座，1～4） ── */
+function sofa(fd,W,Dp,c,N){const g=rig(fd,W,Dp),A=Math.min(34,W*.13),sw=(W-2*A)/N,B=c.cloth,li=k=>lt(B,OWN.has(B)?k*.4:k),seam=dk(B,.4);
+  for(const [u,v] of [[6,8],[W-15,8],[6,Dp-14],[W-15,Dp-14]])g.box(u,v,9,9,0,8,c.frame,{s:0,fs:0,r:1,fr:1,lw:.8});
+  g.box(3,26,W-6,Dp-31,8,12,B,{});
+  g.box(0,0,W,28,8,42,B,{r:8,s:7,fr:6,top:li(.06),face:(x,y,w,h,s)=>s==='n'?L(`M${f(x+8)} ${f(y+h-9)}H${f(x+w-8)}`,seam,.8,.4)+Array.from({length:N-1},(_,i)=>L(`M${f(x+w*(i+1)/N)} ${f(y+6)}V${f(y+h-11)}`,seam,.7,.28)).join(''):''});
+  for(const u of [0,W-A])g.box(u,24,A,Dp-24,8,28,B,{r:7,s:5,top:li(.12)});
+  for(let i=0;i<N;i++){g.box(A+i*sw+1,28,sw-2,Dp-30,20,10,B,{soft:2,s:7,top:li(.25),deco:(x,y,w,h)=>fd==='s'?L(`M${f(x+9)} ${f(y+h-7)}q${f(w/2-9)} 4 ${f(w-18)} 0`,seam,.7,.35):L(`M${f(x+8)} ${f(y+9)}q18 6 26 2`,seam,.7,.35)});
+    g.box(A+i*sw+2,27,sw-4,27,30,16,B,{soft:2,s:8,top:li(.12),fr:7});}
+  /* 抱枕、蓋毯 */const s0=sw*.5,lie=(u,v,w,h,col,a)=>{const p=g.S(u,v,34),r=g.rect(u-22,v-14,44,28);g.add(r,37,70,pillow(p[0],p[1],w,h,col,a));};const e=fd==='e'||fd==='w',dv=e?15:0;
+  if(!c.nopil){const q=A+(N===1?sw*.3:s0*.85);lie(fd==='e'?W-q:q,68+dv,50,e?54:46,c.pil2,-10);lie((fd==='e'?W-q:q)+(fd==='e'?-27:27)*(N===1?.6:1),78+dv*.9,42,e?44:40,c.pil,14);if(N>1){const u=W-A-s0;lie(fd==='e'?W-u:u,68+dv,48,e?54:46,c.pilB,7);}}
+  if(N>1){const m0=N%2?W/2:A+sw*(N/2+.5),m=fd==='e'?W-m0:m0,t=Math.min(37,sw*.4),z=Dp+1;g.add(g.rect(m-t,51,2*t,Dp-50),38,71,drape(g,m-t,m+t,e?[[52,33],[Dp+1,31]]:[[46,46],[55,33],[Dp-3,31],[z,13,1]],c.throw,c.stripe));}
+  return g.out();}
+/* ── 單人沙發 ── */
+function armchair(fd,W,Dp,c){const g=rig(fd,W,Dp),B=c.cloth,li=k=>lt(B,OWN.has(B)?k*.4:k),seam=dk(B,.4),A=25,mid=W-2*A;
+  for(const [u,v] of [[9,8],[W-17,8],[9,Dp-12],[W-17,Dp-12]])g.box(u,v,8,8,0,9,c.frame,{s:0,fs:0,r:1,fr:1,lw:.8});
+  g.box(8,22,W-16,Dp-28,9,15,B,{});
+  g.box(3,0,W-6,30,9,68,B,{r:11,s:8,fr:9,face:(x,y,w,h,s)=>s==='n'?L(`M${f(x+w/2)} ${f(y+8)}V${f(y+h-14)}M${f(x+9)} ${f(y+h-9)}H${f(x+w-9)}`,seam,.7,.36):''});
+  for(const u of [0,W-A])g.box(u,20,A,Dp-24,9,33,B,{r:9,s:6,fr:6,top:li(.08)});
+  g.box(A,24,mid,Dp-28,24,10,B,{soft:3,s:8,top:li(.26)});
+  g.box(A,22,mid,25,34,33,B,{soft:3,s:8,top:li(.14),fr:9,face:(x,y,w,h)=>L(`M${f(x+w/2)} ${f(y+1)}V${f(y+h-2)}`,seam,.7,.3)});
+  if(!c.nopil){const p=g.S(W/2,66,38);g.add(g.rect(W/2-18,50,36,30),38,68,pillow(p[0],p[1],46,40,c.pil,fd==='e'?9:-6));}
+  const t0=36,t1=36+Math.min(46,Dp*.4),zt=43;/* 披毯：搭在右扶手，垂到外側 */
+  {const a=[[W-A-1,zt],[W+1,zt],[W+3,12]],pts=(v)=>a.map(p=>g.S(p[0],v,p[1])),q=pts(t0),r=pts(t1),dn=fd==='w',q0=dn?3:2;let u='';const pg=(x,y,v)=>put('M'+[q[x],q[y],r[y],r[x]].map(p=>f(p[0])+' '+f(p[1])).join('L')+'Z',c.throw,{v,lw:.9});u+=pg(0,1);if(dn)u+=pg(1,2,1);
+    for(const t of [.13,.24,.86]){let d='';for(let i=0;i<q0;i++)d+=(i?'L':'M')+f(q[i][0]+(r[i][0]-q[i][0])*t)+' '+f(q[i][1]+(r[i][1]-q[i][1])*t);u+=LC(d,c.stripe,1,.75);}
+    if(fd==='s'){/* 朝前：毯子前緣從扶手正面垂下一截 */}
+    if(dn){const n=8;for(let i=0;i<=n;i++)u+=pth(`M${f(q[2][0]+(r[2][0]-q[2][0])*i/n)} ${f(q[2][1])}v7`,line(tone(c.throw)),1.2,.6);}
+    g.add(g.rect(W-A,t0,A,t1-t0),43,44,u);}
+  return g.out();}
+/* ── 小物 ── */
+const leafP=(x,y,a,len,w,c,lw=.7)=>{const r=a*Math.PI/180,q=Math.cos(r),s=Math.sin(r),P=(u,v)=>`${f(x+u*q-v*s)} ${f(y+u*s+v*q)}`,b=rr(-.12,.12)*len;return put(`M${P(0,0)}C${P(len*.25,-w)} ${P(len*.7,-w*.8+b)} ${P(len,b)}C${P(len*.7,w*.8+b)} ${P(len*.25,w)} ${P(0,0)}Z`,c,{lw,leaf:1,s:w*.35})+LC(`M${P(len*.06,0)}Q${P(len*.5,b*.3)} ${P(len*.9,b*.95)}`,lt(c,.3),.5,.5);};
+function sprig(x,y,a,len,c,o={}){const r=a*Math.PI/180,k=o.k||.25,ex=x+Math.cos(r)*len,ey=y+Math.sin(r)*len,cx=(x+ex)/2+Math.sin(r)*len*k*(o.b||1),cy=(y+ey)/2-Math.cos(r)*len*k*(o.b||1),B=t=>[(1-t)*(1-t)*x+2*t*(1-t)*cx+t*t*ex,(1-t)*(1-t)*y+2*t*(1-t)*cy+t*t*ey];let u=T(`M${f(x)} ${f(y)}Q${f(cx)} ${f(cy)} ${f(ex)} ${f(ey)}`,'#8C7B66',o.sw||1.6,.3);const m=o.m||7;for(let i=0;i<m;i++){const t=.22+.78*i/(m-1),[px,py]=B(t),[qx,qy]=B(Math.min(1,t+.02)),d=Math.atan2(qy-py+1e-6,qx-px+1e-6)*57.3,z=(o.l||16)*(1.1-t*.35);u+=i===m-1?leafP(px,py,d,z,z*(o.w||.26),c,.6):leafP(px,py,d+(i%2?48:-48)+rr(-12,12),z*rr(.85,1.1),z*(o.w||.26),o.own?mix(c,i%3?'#FFFFFF':'#2E3540',rr(0,.18)):mix(c,i%3?'#C9D3A8':'#4E7468',rr(0,.3)),.6);}return u;}
+const vase=(x,y,c,h,k)=>sh(E(x,y,13*k,6*k),12*k,7*k,.8)+put(`M${f(x-6*k)} ${f(y-h)}Q${f(x-6*k)} ${f(y-h*.72)} ${f(x-14*k)} ${f(y-h*.45)}Q${f(x-17*k)} ${f(y-h*.1)} ${f(x-8*k)} ${f(y+4)}Q${f(x)} ${f(y+8)} ${f(x+8*k)} ${f(y+4)}Q${f(x+17*k)} ${f(y-h*.1)} ${f(x+14*k)} ${f(y-h*.45)}Q${f(x+6*k)} ${f(y-h*.72)} ${f(x+6*k)} ${f(y-h)}Z`,c,{s:8*k})+put(E(x,y-h,6*k,2.5*k),dk(c,.4),{lw:.6});
+const book=(x,y,w,h,c,a=0)=>`<g transform="rotate(${a} ${f(x)} ${f(y)})">`+sh(R(x,y,w,h,1),5,5,.8)+put(R(x,y+3,w,h+3,1),dk(c,.2),{v:1,lw:.8})+put(R(x+1,y+h,w-1,4,0),'#EFECE4',{lw:.4})+put(R(x,y,w,h,1),c,{lw:.8})+L(`M${f(x+5)} ${f(y)}v${f(h)}`,dk(c,.4),.8,.5)+'</g>';
+const mug=(x,y,c)=>sh(E(x,y+10,9,5),9,5,.8)+T(`M${f(x+9)} ${f(y-3)}q10 0 8 7q-2 6 -9 5`,c,2.4,.5)+put(`M${f(x-10)} ${f(y-8)}L${f(x-8)} ${f(y+9)}Q${f(x)} ${f(y+15)} ${f(x+8)} ${f(y+9)}L${f(x+10)} ${f(y-8)}Z`,c,{s:6,lw:.8})+put(E(x,y-8,10,4.4),lt(c,.4),{lw:.7})+put(E(x,y-7.4,7.6,3),'#7C5A45',{nl:1});
+const vein=(x,y,w,h,k,c)=>{let u='';for(let i=0;i<k;i++){const a=x+w*rr(.05,.6),b=y+h*rr(.15,.8);u+=pth(`M${f(a)} ${f(b)}q${f(w*.08)} ${f(h*rr(-.2,.2))} ${f(w*.15)} ${f(h*.06)}t${f(w*.13)} ${f(h*rr(-.1,.2))}`,line(tone(c)),.9,.16);}return u;};
+const grain=(x,y,w,h,k,c,v)=>{let u='';for(let i=0;i<k;i++){const q=(i+.5)/k+rr(-.03,.03),a=rr(.04,.4),l=rr(.25,.5);u+=pth(v?`M${f(x+w*q)} ${f(y+h*a)}q${f(rr(-2,2))} ${f(h*l/2)} 0 ${f(h*l)}`:`M${f(x+w*a)} ${f(y+h*q)}q${f(w*l/2)} ${f(rr(-2,2))} ${f(w*l)} 0`,line(tone(c)),.8,.28);}return u;};
+/* ── 茶几：四面向的書、托盤、花瓶跟著桌子轉位置；桌上有玩家放的東西時不畫自帶擺設 ── */
+function ctable(fd,W,Dp,c){const z=46,g=rig(fd,W,Dp),wd=OWN.has(c.top)||c.nord;let u='';const [,,w,d0]=g.rect(0,0,W,Dp),d=d0*K,ty=FLT?0:-z,k=Math.min(1,w/144,d/115);
+  if(!FLT){u+=[4,w-10].map(a=>put(R(a,ty+d,6,z,1),c.leg,{v:OWN.has(c.leg)?0:1,lw:.8})).join('')+put(R(5,ty+d+20,w-10,14,1),dk(c.shelf,.1),{v:1,lw:.8})+put(R(8,ty+d+4,w-16,17,1),c.shelf,{lw:.7});
+    if(w>90)u+=book(20,ty+d+4,Math.min(38,w*.26),12,D.sage)+put(R(w-18-Math.min(44,w*.3),ty+d+3,Math.min(44,w*.3),16,3),D.linen,{lw:.7,s:3});
+    u+=put(R(0,ty+d-6,w,14,2),dk(c.top,.06),{v:1});}
+  u+=put(R(-1,ty,w+2,d+2,4),c.top,{})+(c.nord?grain(6,ty+6,w-12,d-12,7,c.top):vein(8,ty+6,w-16,d-12,4,c.top));if(c.bare)return u;
+  const at=(a,b)=>{const r=g.P(a*W,b*Dp);return [r[0],r[1]*K+ty];},s=(p,q)=>`<g transform="translate(${f(p[0])} ${f(p[1])}) scale(${f2(k)})">${q}</g>`;
+  const items=[[at(.29,.66),book(-25,-13,50,30,D.blue,-5)+book(-20,-20,42,25,D.linen,4)],[at(.75,.62),sh(R(-26,-14,54,33,4),4,4,.7)+put(R(-28,-16,54,33,6),D.oakd,{s:4,lw:.8})+put(R(-25,-13,48,27,5),D.oak,{lw:.4})+mug(-12,-4,D.white)+mug(9,3,D.sage)],[at(.54,.25),vase(0,6,'#E3DEE6',22,.75)+[[-122,34],[-92,46],[-60,36]].map(([a,l])=>sprig(0,-16,a,l,'#9FB08E',{m:6,l:10,b:a<-90?-1:1})).join('')]];
+  return u+items.sort((a,b)=>a[0][1]-b[0][1]).map(q=>s(...q)).join('');}
+/* ── 地毯：菱格數照大小排 ── */
+function rug(w,d0,c){const d=d0*K,B=c.color;let u=sh(R(0,0,w,d,3),4,4,.7);const kn=Math.round(w/8);let fr='';for(let i=0;i<kn;i++){const x=(i+.5)*w/kn;fr+=`M${f(x)} 0v-9M${f(x)} ${f(d)}v10`;}u+=pth(fr,line(tone(lt(B,.1))),1.3,.5);
+  u+=put(R(0,0,w,d,2),B,{});const m=Math.min(15,d*.09),n=Math.min(24,d*.14);u+=put(R(m,m,w-2*m,d-2*m,1),c.edge,{lw:.7})+put(R(n,n,w-2*n,d-2*n,1),c.inner,{lw:.6});
+  const P=c.pat,ow=OWN.has(P),G=ow?LC:(d,c,w,a)=>pth(d,line(tone(c)),w*1.1,a),zz=d>190,x0=n+18,iw=w-2*x0;let z='';
+  if(zz)for(const yy of [n+20,d-n-20]){const q=Math.max(1,Math.round(iw/24)),s=iw/q/2,e=yy<d/2?10:-10;z+=`M${f(x0)} ${f(yy)}`;for(let i=0;i<q;i++)z+=`l${f(s)} ${e}l${f(s)} ${-e}`;}if(z)u+=G(z,P,1.5,.7);
+  const top=zz?n+36:n+6,ih=d-2*top,nx=Math.max(1,Math.round((w-2*n-8)/84)),ny=Math.max(1,Math.round(ih/80)),sx=(w-2*n-8)/nx,sy=ih/ny,k=Math.min(1,sx/76,sy/64);let a='',b='',e='';
+  for(let r=0;r<ny;r++)for(let i=0;i<nx;i++){const x=n+4+(i+.5)*sx,y=top+(r+.5)*sy,q=(p,q)=>`M${f(x)} ${f(y-q*k)}L${f(x+p*k)} ${f(y)}L${f(x)} ${f(y+q*k)}L${f(x-p*k)} ${f(y)}Z`;a+=q(36,30);b+=q(20,17);e+=q(6,5);}
+  return u+G(a,P,1.2,.5)+pth(b,ow?tone(P):line('#A7A5AC'),1.1,.42)+put(e,P,{nl:1});}
+/* ── 電視櫃 ── 檯面：拼板、長木紋、山形紋與木節；抽屜：內凹邊框、板面細紋、把手落影 */
+function tvcab(fd,W,Dp,c){const g=rig(fd,W,Dp),B=c.body,A=c.acc;
+  /* 木板：沿長邊拼三片，深淺略不同；v＝長邊是直的 */
+  const wood=(x,y,w,h,col,v,n)=>{const len=v?h:w,wid=v?w:h,P=(a,b)=>v?[x+b,y+a]:[x+a,y+b],M=(a,b)=>{const q=P(Math.max(0,Math.min(len,a)),Math.max(0,Math.min(wid,b)));return f(q[0])+' '+f(q[1]);},box=(a,b,l,k)=>'M'+M(a,b)+'L'+M(a+l,b)+'L'+M(a+l,b+k)+'L'+M(a,b+k)+'Z',dim=parseInt(col.slice(1,3),16)*.3+parseInt(col.slice(3,5),16)*.59+parseInt(col.slice(5,7),16)*.11<105,ink=dim?lt(col,.45):mix(col,'#3A1F10',.72),bw=wid/n;let u='';
+    for(let i=0;i<n;i++){const y0=i*bw;{const q=P(0,y0);u+='<path d="'+R(q[0],q[1],v?bw:len,v?len:bw,i&&i<n-1?0:3)+'" fill="'+tone([lt(col,.06),dk(col,.06),col][i%3])+'"/>';}
+      for(let k=0;k<2;k++){const a=rr(.02,.5)*len,l=rr(.25,.45)*len,b=y0+bw*(.25+k*.45);u+='<path d="'+box(a,b,l,bw*.16)+'" fill="'+ink+'" fill-opacity=".16"/>';}
+      const m=Math.max(3,Math.round(bw/3.4));for(let k=0;k<m;k++){const b=y0+bw*(k+.6)/m,a=rr(0,.12)*len,e=len*rr(.86,1),w1=rr(-1.3,1.3);u+=pth('M'+M(a,b)+'C'+M(a+(e-a)*.33,b+w1)+' '+M(a+(e-a)*.66,b-w1)+' '+M(e,b+rr(-.6,.6)),ink,1.1,rr(.42,.72));}
+      const cx=len*[.24,.68,.42][i%3]+rr(-8,8),cy=y0+bw*.5;for(const r of [[1,.62,.3],[1.5,1,.5],[.8,.45]][i%3])u+=pth('M'+M(cx-34*r,cy-bw*.3*r)+'C'+M(cx+10*r,cy-bw*.36*r)+' '+M(cx+30*r,cy-bw*.12*r)+' '+M(cx+32*r,cy)+'C'+M(cx+30*r,cy+bw*.12*r)+' '+M(cx+10*r,cy+bw*.36*r)+' '+M(cx-34*r,cy+bw*.3*r),ink,1.4,.8);
+      if(i)u+=pth('M'+M(0,y0)+'L'+M(len,y0),ink,1.4,.85);}
+    return '<path d="'+R(x,y,w,h,3)+'" fill="'+tone(col)+'"/>'+u+pth(v?`M${f(x+2.5)} ${f(y+3)}V${f(y+h-3)}`:`M${f(x+3)} ${f(y+2.5)}H${f(x+w-3)}`,'#FFFFFF',1.6,.4)+pth(R(x,y,w,h,3),line(tone(col)),1.3,.9);};
+  /* 面板：外框、內凹板、板面橫紋、下緣暗、上緣亮 */
+  const panel=(x,y,w,h,k)=>{const ink=line(shade(tone(B),.45));let u=put(R(x,y,w,h,1.5),lt(B,.25),{v:1,lw:.9})+put(R(x+3,y+2.4,w-6,h-4.8,1),dk(B,.05),{v:1,lw:.55});let q='';const m=Math.max(2,Math.round((h-5)/2.6));for(let i=0;i<m;i++){const b=y+3.4+(h-6.8)*(i+.5)/m,a=x+5+rr(0,.2)*w,l=(w-10)*rr(.5,.78);q+=`M${f(a)} ${f(b)}q${f(l/2)} ${f(rr(-.9,.9))} ${f(Math.min(l,x+w-5-a))} 0`;}
+    return u+pth(q,ink,.85,.6)+pth(`M${f(x+3)} ${f(y+2.6)}H${f(x+w-3)}`,ink,1.2,.45)+pth(`M${f(x+3)} ${f(y+h-2.2)}H${f(x+w-3)}`,'#FFFFFF',1,.55);};
+  const hd=(X,Y)=>'<path d="'+R(X-12,Y+2.4,25,3.4,1.6)+'" fill="#4A5272" fill-opacity=".34"/>'+put(R(X-12,Y,24,3.6,1.7),A,{lw:.5})+pth(`M${f(X-9)} ${f(Y+1.1)}H${f(X+8)}`,'#FFFFFF',.8,.5);
+  g.box(0,0,W,Dp,3,27,B,{r:2,fr:2,fs:0,ov:0,face:(x,y,w,h,s)=>{let u='';
+    if(s==='s'){const a=w*.33,b=w*.34;for(const X of [x+4,x+w-a+2])for(const i of [0,1])u+=panel(X,y+2.6+i*(h/2-1.2),a-6,h/2-2.4)+hd(X+(a-6)/2,y+h*.17+i*(h/2-1.2));
+      u+=put(R(x+a,y+3,b,h-6,1),dk(B,.5),{v:1,lw:.8})+'<path d="'+R(x+a,y+3,b,4.5,1)+'" fill="#3B4260" fill-opacity=".38"/>'+put(R(x+a,y+h/2-.8,b,2.6,.5),dk(B,.12),{lw:.5})+put(R(x+a+7,y+h/2-6.4,b*.62,5,1),'#3A3F48',{lw:.5})+put(R(x+a+5,y+h-9.6,b*.5,6,1.6),D.white,{lw:.5})+put(R(x+a+b-14,y+h-12,8,8.6,1.6),'#3A3F48',{lw:.5});}
+    else if(s==='n'){u+=panel(x+5,y+3.5,w-10,h-6.5);for(const t of [1/3,2/3])u+=pth(`M${f(x+w*t)} ${f(y+5)}V${f(y+h-4)}`,line(tone(B)),1,.5);u+=put(E(x+w/2,y+h/2,5,4),dk(B,.55),{lw:.6});}
+    else u+=panel(x+4,y+3.5,w-8,h-6.5);return '<path d="'+R(x,y,w,4,0)+'" fill="#4A5272" fill-opacity=".2"/>'+u;}});
+  g.box(-1,-1,W+2,Dp+2,30,4.5,c.top,{r:3,fr:1.5,fs:0,ov:2,s:0,face:(x,y,w,h)=>pth(`M${f(x+3)} ${f(y+h*.55)}H${f(x+w-3)}`,line(tone(c.top)),.8,.45),deco:(x,y,w,h)=>wood(x,y,w,h,c.top,h>w,3)});
+  return g.out();}
+/* ── 落地燈：三腳架與鼓形燈罩；lit＝亮燈 ── */
+function flamp(W,Dp,c,lit,fd){const x=W/2,y=Dp*K*.5,M=c.main,B=c.base,s=W/44;let u='';
+  if(lit)u+=`<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(30*s)}" ry="${f(24*s)}" fill="#FFE9A8" fill-opacity=".45"/><ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(17*s)}" ry="${f(13.5*s)}" fill="#FFE9A8" fill-opacity=".4"/>`;
+  const leg=(a,b)=>T(`M${f(x+a*s)} ${f(y+b*s)}L${f(x+a*.05)} ${f(y-126)}`,B,3.6,.55)+put(E(x+a*s,y+b*s,3.4,2),dk(B,.2),{lw:.5});
+  /* 腳與電線繞燈桿轉（方向對應舊款）；正面照原樣 */
+  const TN={e:(a,b)=>[b/.7,-a*.7],n:(a,b)=>[-a,-b],w:(a,b)=>[-b/.7,a*.7]}[fd],tn=TN||((a,b)=>[a,b]),LG=[[0,-12],[17,7],[-15,9]].map(q=>tn(q[0],q[1])),far=LG.filter(q=>q[1]<=1),near=LG.filter(q=>q[1]>1).sort((a,b)=>a[1]-b[1]);
+  if(TN){const [p,q,z]=[[-15,9],[-22,14],[-29,10]].map(q=>tn(q[0],q[1]));u+=pth(`M${f(x+p[0]*s)} ${f(y+p[1]*s)}Q${f(x+q[0]*s)} ${f(y+q[1]*s)} ${f(x+z[0]*s)} ${f(y+z[1]*s)}`,'#8E969B',1.4,.7);}
+  else u+=pth(`M${f(x-15*s)} ${f(y+9*s)}q-8 5 -16 1`,'#8E969B',1.4,.7);
+  u+=far.map(q=>leg(q[0],q[1])).join('');
+  u+=T(`M${f(x)} ${f(y-126)}v-16`,'#8E969B',3,.4)+put(E(x,y-126,4,3),dk(B,.2),{lw:.6});
+  const r1=21*s,r2=25*s,yt=y-178,yb=y-134;if(lit)u+=put(E(x,yb+2,r2-3,11*s),'#FFF0C4',{nl:1});
+  const col=lit&&!OWN.has(M)?mix(M,'#FFE9B8',.55):lit?mix(M,'#FFF1CF',.35):M;
+  const d=`M${f(x-r1)} ${f(yt)}L${f(x-r2)} ${f(yb)}A${f(r2)} ${f(11*s)} 0 0 0 ${f(x+r2)} ${f(yb)}L${f(x+r1)} ${f(yt)}Z`;u+=put(d,col,{s:lit?0:9});let q='';for(let i=-4;i<=4;i++){const t=i/4.8;q+=`M${f(x+r1*t)} ${f(yt+7*s)}L${f(x+r2*t)} ${f(yb+Math.sqrt(1-t*t)*11*s-3)}`;}u+=pth(q,line(tone(M)),.8,.16)+pth(`M${f(x-r2+.6)} ${f(yb-4)}A${f(r2)} ${f(11*s)} 0 0 0 ${f(x+r2-.6)} ${f(yb-4)}`,line(tone(M)),1,.35);
+  u+=put(E(x,yt,r1,9*s),lit?'#FFF6DC':lt(M,.35),{lw:.8})+put(E(x,yt+1.5,r1-4.5*s,6.4*s),lit?'#FFE9A8':dk(M,.16),{lw:.5});
+  return u+near.map(q=>leg(q[0],q[1])).join('');}
+/* ── 盆栽：0 琴葉榕、1 龜背芋、2 橄欖樹、3 疏枝橄欖樹（外型子項，玩家選了才出現）；前三種依該件的編號固定一種 ──
+   每片葉以立體座標擺放（u 右、v 前、z 高），轉向＝繞盆心轉；依葉面朝向分四階平塗，前葉在後葉上留影。 */
+function plant(W,Dp,c,t,fd){const s=W/64,lf=c.leaf,own=!!lf,pc=c.pot||['#E3E1DA','#A9B3B8','#C39A84','#C39A84'][t],turn={e:(u,v)=>[v,-u],n:(u,v)=>[-u,-v],w:(u,v)=>[-v,u]}[fd]||((u,v)=>[u,v]);
+  const LT=[-.56,-.22,.8],CM=[0,.76,.65],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],P=p=>[p[0],-46+p[1]*.56-p[2]],rad=Math.PI/180,items=[];
+  const ln=q=>q.map((p,i)=>(i?'L':'M')+f(p[0])+' '+f(p[1])).join('')+'Z',sm=q=>{const n=q.length;let d='';for(let i=0;i<n;i++){const a=q[i],b=q[(i+1)%n],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];d+=(i?'Q'+f(a[0])+' '+f(a[1])+' ':'M')+f(m[0])+' '+f(m[1]);}const a=q[0],b=q[1];return d+'Q'+f(a[0])+' '+f(a[1])+' '+f((a[0]+b[0])/2)+' '+f((a[1]+b[1])/2)+'Z';};
+  /* 四階葉色：0 最暗～3 受光 */
+  const tones=(b,b0)=>t===3&&!(own||c.cs)?[mix(b,'#55796A',.6),mix(b,'#6A8E74',.45),b,mix(b,'#EAEFC8',.5)]:own||c.cs?[mix(b,'#2E3540',.58),mix(b,'#2E3540',.3),b,mix(b,'#FFFFFF',.3)]:[mix(b0,'#17383F',.74),mix(b0,'#1F5049',.5),b0,mix(b0,'#D2DF92',.42)];
+  const base=q=>c.cs?c.cs[1+Math.floor(q*3.99)]:own?lf:['#5F9163','#55906C','#86A27C','#A9BA94'][t];
+  /* 一片葉：中肋一條弧線，兩半各自取葉面方向 */
+  const leaf=(B,az,el,len,wid,dr,tw,pf)=>{const N=pf.length-1,A=az*rad,d=[Math.cos(A),Math.sin(A)],sp=[];let h=0,z=0;for(let i=0;i<=N;i++){const g=(el-dr*i/N)*rad;sp.push([B[0]+d[0]*h,B[1]+d[1]*h,B[2]+z,g]);h+=Math.cos(g)*len/N;z+=Math.sin(g)*len/N;}
+    const E=k=>sp.map((p,i)=>{const w=pf[i]*wid*k,a=tw*rad,q=Math.abs(w)*.28;return [p[0]-d[1]*w*Math.cos(a),p[1]+d[0]*w*Math.cos(a),p[2]+w*Math.sin(a)+q*Math.cos(p[3])];});
+    const R3=p=>[...turn(p[0],p[1]),p[2]],S=sp.map(R3),H=[E(-1).map(R3),E(1).map(R3)],m=Math.round(N*.55),tan=[S[m+1][0]-S[m-1][0],S[m+1][1]-S[m-1][1],S[m+1][2]-S[m-1][2]];
+    const lum=H.map((e,i)=>{const a=[e[m][0]-S[m][0],e[m][1]-S[m][1],e[m][2]-S[m][2]];let n=[tan[1]*a[2]-tan[2]*a[1],tan[2]*a[0]-tan[0]*a[2],tan[0]*a[1]-tan[1]*a[0]];const k=(i?1:-1)/(Math.hypot(...n)||1);n=n.map(x=>x*k);return dot(n,CM)>0?dot(n,LT):-.1;});
+    const mid=S[m];return {S:S.map(P),H:H.map(e=>e.map(P)),lum,key:mid[1]+mid[2]*.3,mid};};
+  const inside=(q,x,y)=>{let r=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;};
+  const stem=(B,az,el,len,dr,n=6)=>{const A=az*rad,o=[];let h=0,z=0;for(let i=0;i<=n;i++){o.push([B[0]+Math.cos(A)*h,B[1]+Math.sin(A)*h,B[2]+z,el-dr*i/n]);const g=(el-dr*i/n)*rad;h+=Math.cos(g)*len/n;z+=Math.sin(g)*len/n;}return o;};
+  const line3=q=>q.map((p,i)=>{const r=P([...turn(p[0],p[1]),p[2]]);return (i?'L':'M')+f(r[0])+' '+f(r[1]);}).join('');
+  let u='';const GA=137.5,OLV=[.1,.62,.96,1,.78,.4,0],FIG=[.1,.12,.62,.86,1.02,1.06,.9,.52,0],MON=[.35,1.02,1.18,1.16,.74,1.1,1.06,.6,.9,.8,.44,.5,.26,0];
+  if(t===0){const TR=stem([0,0,-4],20,88,84,6);items.push({key:-2,svg:T(line3(TR),c.cs?c.cs[0]:'#8A7059',4.2,.5)});
+    for(let i=0;i<26;i++){const k=i/25,o=leaf([0,0,8+k*74],i*GA+rr(-10,10),14+k*56+rr(-6,6),rr(62,74)-k*20,rr(17,20)-k*3,64-k*26,rr(-16,16),FIG);o.b=base(rnd());o.h=k;items.push(o);}}
+  if(t===1){for(let i=0;i<16;i++){const k=i/15,az=i*GA+rr(-10,10),q=stem([0,0,-3],az,66+k*21,rr(40,48)+k*46,24-k*8),e=q[q.length-1],o=leaf(e,az+rr(-14,14),8+k*20,rr(50,57)-k*4,rr(24,27),66-k*10,rr(-12,12),MON);o.b=base(rnd());o.h=k;o.mon=1;items.push({key:o.key-24,svg:T(line3(q),c.cs?c.cs[0]:own?dk(lf,.1):'#7E9A76',2.6,.35)});items.push(o);}}
+  if(t===2){items.push({key:-1,svg:T(line3(stem([0,0,-4],0,88,30,0)),c.cs?c.cs[0]:'#8C745E',4,.4)});
+    for(let i=0;i<18;i++){const k=i/17,az=i*GA+rr(-12,12),q=stem([0,0,4+k*24],az,28+k*56,rr(52,72)+k*34,30,12),L=[];for(let j=3;j<=12;j++)for(const g of (j===12?[-1,0,1]:j%2?[-1,1]:[j%4?-1:1]))L.push(leaf(q[j],az+g*rr(42,70)*(j===12?.6:1),q[j][3]+rr(-14,14),rr(17,22),rr(3.8,4.8),24,rr(-30,30),[.15,.85,1,.6,0]));
+      const mid=q[8],r=turn(mid[0],mid[1]);items.push({key:r[1]+mid[2]*.3,h:k,ol:L,q,b:base(rnd()),mid:[r[0],r[1],mid[2]]});}}
+  /* 疏枝：九枝，正面的枝形與疏密照原本稀疏那棵；前後位置另給，轉向時繞盆心轉 */
+  if(t===3){const V=[36,-46,22,-10,40,-36,46,-20,52];[[-140,74],[-122,96],[-104,116],[-90,124],[-74,114],[-56,94],[-38,70],[-112,72],[-68,70]].forEach(([a,l],i)=>{const X=Math.cos(a*rad)*l,Y=-Math.sin(a*rad)*l,v=V[i],b=a<-90?-1:1,E3=[X,v,Y+v*.2],M=[X/2+Math.sin(a*rad)*l*.16*b,v*.45,Y/2+v*.1+Math.abs(Math.cos(a*rad))*l*.16+l*.03],q=[];
+      for(let j=0;j<=14;j++){const k=j/14,m=1-k;q.push([0,1,2].map(n=>2*k*m*M[n]+k*k*E3[n]));}
+      /* 葉在「轉過之後」的畫面上往枝的兩側張開，葉面朝前上方，任何方向都看得到葉形 */
+      const L=[],Q=q.map(p=>[...turn(p[0],p[1]),p[2]]),PL=Math.min(1,.62+.38*Math.hypot(P(Q[14])[0],P(Q[14])[1]+46)/l);for(let j=4;j<=14;j+=(PL<.8&&j<13&&j%4===2?2:1)){const g=j===14?0:(j%2?1:-1),z=16.5*(1.08-j/14*.3)*PL*rr(.88,1.1),jt=rr(-12,12),tl=rr(-.5,.5),A=P(Q[j-1]),B=P(Q[j]),th=Math.atan2(B[1]-A[1],B[0]-A[0])+(g*50+jt)*rad,cs=Math.cos(th),sn=Math.sin(th),bd=g*z*.07,w=z*.165,S=[],H=[[],[]];
+        OLV.forEach((k,n)=>{const t=n/(OLV.length-1),c=4*t*(1-t)*bd,x=B[0]+cs*z*t-sn*c,y=B[1]+sn*z*t+cs*c;S.push([x,y]);H[0].push([x+sn*w*k*(1-.25*tl),y-cs*w*k*(1-.25*tl)]);H[1].push([x-sn*w*k*(1+.25*tl),y+cs*w*k*(1+.25*tl)]);});
+        /* 兩半的朝向：畫面上朝左上的半片受光 */
+        const li=(nx,ny)=>.5+.42*(-nx*.6-ny*.8);L.push({S,H,lum:[li(sn,-cs),li(-sn,cs)]});}
+      const r=turn(q[9][0],q[9][1]);items.push({key:r[1]+q[9][2]*.12,h:.35+l/250,ol:L,q,b:base(rnd()),mid:[r[0],r[1],q[9][2]]});});}
+  items.sort((a,b)=>a.key-b.key);const F=items.filter(o=>o.mid),K0=Math.min(...F.map(o=>o.key)),K1=Math.max(...F.map(o=>o.key)),done=[];
+  /* 明暗：葉面方向＋前後＋高低，只取整階 */
+  const lv=(l,o)=>{const r=(o.key-K0)/(K1-K0||1),v=l*1.25+r*.55+o.h*.35-.54-(t===1?.13:0)-(o.mid[0]>0?.14:0);return v<.28?0:v<.68?1:v<1.12?2:3;};
+  for(const o of items){if(!o.mid){u+=o.svg;continue;}const C4=tones(o.b,own||c.cs?o.b:mix(o.b,'#8FAE74',o.h*.3));
+    if(t===3){const w=o.mid[1]<0?2:2.5,st=line3(o.q);u+=T(st,c.cs?c.cs[0]:'#94826C',w,.3)+'<path d="'+st+'" transform="translate(-.6 -.3)" fill="none" stroke="#FFFFFF" stroke-opacity=".34" stroke-width=".7" stroke-linecap="round"/>';
+      /* 每片葉：受光半片、背光半片、中肋；同色階併成一條路徑 */
+      const G=['','','',''],Hf=['','','',''];let vn='';o.ol.forEach(l=>{const a=lv(l.lum[0],o),b=lv(l.lum[1],o),hi=Math.max(1,a,b),dm=a>b?1:0,lo=Math.min(a,b)===hi?hi-1:Math.min(a,b);G[hi]+=sm([...l.H[0],...l.H[1].slice().reverse()]);Hf[lo]+=ln([...l.S,...l.H[dm].slice().reverse()]);vn+='M'+l.S.slice(0,6).map(p=>f(p[0])+' '+f(p[1])).join('L');});
+      const ed=line(tone(C4[0]));G.forEach((d,i)=>{if(d)u+='<path d="'+d+'" fill="'+tone(C4[i])+'" stroke="'+ed+'" stroke-width=".95" stroke-opacity=".8" stroke-linejoin="round"/>';});Hf.forEach((d,i)=>{if(d)u+='<path d="'+d+'" fill="'+tone(C4[i])+'"/>';});u+=pth(vn,lt(tone(C4[3]),.4),.5,.7);continue;}
+    if(o.ol){u+=T(line3(o.q),c.cs?c.cs[0]:'#8C745E',2.2,.3);const G=['','','',''];o.ol.forEach(l=>{const q=[...l.H[0],...l.H[1].slice().reverse()];G[lv((l.lum[0]+l.lum[1])/2,o)]+=sm(q);});G.forEach((d,i)=>{if(d)u+='<path d="'+d+'" fill="'+tone(C4[i])+'" stroke="'+line(tone(C4[Math.min(i,1)]))+'" stroke-width=".8" stroke-opacity=".7"/>';});continue;}
+    const all=[...o.H[0],...o.H[1].slice().reverse()],pa=sm,d=pa(all),a=lv(o.lum[0],o),b=lv(o.lum[1],o),dim=a>b?1:0,lo=Math.min(a,b),hi=Math.max(a,b)===lo?Math.min(3,lo+1):Math.max(a,b);
+    /* 前葉落在後葉上的影：大部分壓在已畫的葉上才畫，不會漏到外面 */
+    const sx=4,sy=7;let n=0;for(const p of all)if(done.some(q=>inside(q,p[0]+sx,p[1]+sy)))n++;if(n>=all.length*.93)u+='<path d="'+d+'" transform="translate('+sx+' '+sy+')" fill="#142E3A" fill-opacity=".42"/>';
+    u+='<path d="'+d+'" fill="'+tone(C4[hi])+'"/><path d="'+ln([...o.S,...o.H[dim].slice().reverse()])+'" fill="'+tone(C4[lo])+'"/><path d="'+d+'" fill="none" stroke="'+line(tone(C4[1]))+'" stroke-width="1.15" stroke-opacity=".85" stroke-linejoin="round"/>';
+    let v='M'+o.S.map(p=>f(p[0])+' '+f(p[1])).join('L');if(o.mon)for(const i of [1,4,7])for(const h of o.H)v+=`M${f(o.S[i][0])} ${f(o.S[i][1])}L${f(o.S[i][0]*.3+h[i+1][0]*.7)} ${f(o.S[i][1]*.3+h[i+1][1]*.7)}`;u+=pth(v,lt(tone(C4[hi]),.42),.9,.75);done.push(all);}
+  /* 盆：左亮面、右暗面、口沿厚度、土面內影、葉叢落影 */
+  const pt=tone(pc),dkp=k=>shade(pt,k),B=`M-25 -46L-19 4Q0 13 19 4L25 -46Z`;
+  const pot=(c.pk?'<path d="'+B+'" fill="'+c.pk+'" fill-opacity="0"/>':'')/* 遊戲以盆的原色量選取框，留一片透明的同色盆身 */+'<path d="'+B+'" fill="'+dkp(.2)+'"/><path d="M-20 -46L-15 6Q-9 8.200 -4 8.400L-6 -46Z" fill="'+pt+'"/><path d="M9 -46L7.500 8Q14 7 19 4L25 -46Z" fill="'+dkp(.44)+'"/><path d="M18 -46L14 6Q17 5.200 19 4L25 -46Z" fill="'+dkp(.62)+'"/><path d="M-24.700 -43Q0 -24 24.700 -43L23.300 -33Q8 -17 -8 -21Q-18 -24 -23.700 -34Z" fill="#3B4668" fill-opacity="'+(t===3?.22:.3)+'"/><path d="'+B+'" fill="none" stroke="'+line(dkp(.3))+'" stroke-width="1.3" stroke-opacity=".9" stroke-linejoin="round"/>'
+    +put(E(0,-46,26.5,9.6),lt(pc,.3),{lw:.9})+put(E(0,-45.2,21.5,6.9),'#5E4D43',{lw:.6})+'<path d="M-21 -45.500A21.500 6.900 0 0 1 21 -45.500Q12 -48 0 -48.300Q-13 -48 -21 -45.500Z" fill="#2F2A33" fill-opacity=".45"/>';
+  return `<g transform="translate(${f(W/2)} ${f(Dp*K*.72)}) scale(${f2(s)})">${pot}${u}</g>`;}
+
+/* ── 接上遊戲 ── */
+const KIND={sofa:'r_sofa2',armchair:'r_armchair2',ctable:'r_ctable2',rug:'r_rug4',plant:'r_plant2',flamp:'r_flamp2',tvcab:'b3_tvstand'};
+const onTop=(F,L)=>(F.items||[]).length||((L&&L._furn)||[]).some(G=>G!==F&&G.id!==F.id&&DECO_KINDS.has(G.k)&&(G.floor||1)===(F.floor||1)&&G.x+G.w/2>=F.x&&G.x+G.w/2<=F.x+F.w&&G.y+G.h/2>=F.y&&G.y+G.h/2<=F.y+F.h);
+function draw(k,CX,old){const F=CX.F,sv=CX.sv||CX.st,flat=!!D3.FL;if(!F||!KIND[k]||(sv!=='modern'&&sv!=='mod')||HKF.off[k]||flat&&/^(plant|flamp)$/.test(k))return null;
+  let d,x,y,w,h,fd;const [bx,by,bw,bh]=instBox(F,CX.a);
+  if(k==='tvcab'){d=DZF.tvcab.d;fd=dzFd(F,CX.L);[x,y,w,h]=[bx,by,bw,bh];}
+  else{const g=rdGeom(k,F,CX.a,sv,CX.L);if(!g)return null;d=g.d;fd=g.fd;if(DZ_IT[d].vary)[x,y,w,h]=[g.x,g.y,g.w,g.h];
+    else{const [a,b,c,e,W,H]=rdCBs(d,fd);let sx=g.w/W,sy=g.h/H,ox=0,oy=0;if(g.uni){const s=Math.min(sx,sy);ox=(g.w-W*s)/2;oy=(g.h-H*s)/2;sx=sy=s;}x=g.x+ox+a*sx;y=g.y+oy+b*sy;w=(c-a)*sx;h=(e-b)*sy;}}
+  if(k==='rug'&&F.pat)return null;   /* 玩家選了地毯花紋：照遊戲原本的畫法 */
+  if(d!==KIND[k]||!(w>1&&h>1))return null;const it=DZ_IT[d],nord=F.cs==='nord',P=dzPal(it,F,sv),base=dzPal(it,F.cs?{cs:F.cs}:{},sv),side=fd==='e'||fd==='w',W=(side?h:w)*4,Dp=(side?w:h)*4;
+  let s=5381;for(const q of String(F.lkid||F.id||k)+fd+(flat?1:0)+(w|0)+(h|0))s=(s*33^q.charCodeAt(0))>>>0;/* lkid＝重新編號前的編號，讓複製後的盆栽維持原本種類 */let hs=5381;for(const q of String(F.lkid||F.id||k))hs=(hs*33^q.charCodeAt(0))>>>0;seed=hs%2147483646+1;K=D3.K;FLT=flat?1:0;OWN.clear();
+  /* 玩家選過的顏色（含舊存檔接過來的）＝與該配色的原色不同；北歐套裝＝用遊戲那組顏色 */
+  const c={nord,nopil:F.nopil},ch=(q,def)=>{const v=hx3(P[q]);if(v&&(v.toLowerCase()!==String(base[q]).toLowerCase()||partGet(F,q))){OWN.add(v);return v;}return nord?hx3(base[q])||def:def;};
+  let g='';
+  if(k==='sofa'){const pk=!!(partGet(F,'pillows')||partGet(F,'pil'));Object.assign(c,{cloth:ch('cloth',D.cloth),frame:ch('frame',D.wood),pil:ch('pil',D.blue),pil2:ch('pil2','#EDEAE1')});c.pilB=pk||nord?c.pil:D.rose;
+    const t0=hx3(P._thr),t=partGet(F,'pil2')&&t0;if(t)OWN.add(t);c.throw=t||(nord?hx3(base.pil2):D.throwS);c.stripe=t||nord?lt(c.throw,.5):D.blue;g=sofa(fd,W,Dp,c,Math.max(1,Math.min(4,Math.round(W/128))));}
+  else if(k==='armchair'){Object.assign(c,{cloth:ch('cloth',D.armc),frame:ch('frame',D.metal),pil:ch('pil',D.linen),throw:ch('throw',D.throwA)});c.stripe=partGet(F,'throw')||nord?lt(c.throw,.5):D.blue;const q=W/120;g='<g transform="scale('+f2(q)+')">'+armchair(fd,120,Dp/q,c)+'</g>';}
+  else if(k==='ctable'){Object.assign(c,{top:ch('top',D.white),leg:ch('leg',D.metal),shelf:ch('shelf',D.oak),bare:onTop(F,CX.L)});g=ctable(fd,W,Dp,c);}
+  else if(k==='rug'){const col=hx3(partGet(F,'color'))||hx3(partGet(F,'main')),lay=col&&col.toLowerCase()==='#e9dcef';let B=col&&!lay?col:lay?'#CFC5DD':hx3(P.color);if(col&&!lay)OWN.add(B);c.color=B;c.inner=lt(B,col&&!lay?.05:.42);const e=hx3(partGet(F,'edge')),p=hx3(partGet(F,'pat'));if(e)OWN.add(e);if(p)OWN.add(p);c.edge=e||'#F1EEF1';c.pat=p||(col&&!lay?dk(B,.3):lay?'#A79CBB':hx3(P.pat));g=rug(w*4,h*4,c);}
+  else if(k==='tvcab'){Object.assign(c,{body:ch('body',D.white),top:ch('top','#C9A27A'),acc:ch('acc','#2B2F36')});g=tvcab(fd,W,Dp,c);}
+  else if(k==='plant'){Object.assign(c,{pot:ch('pot',''),leaf:partGet(F,'leaf')||nord?ch('leaf',''):''});c.pk=String(P.pot||'');if(P._lfs){c.cs=P._lfs;c.cs.forEach(q=>OWN.add(q));}g=plant(w*4,h*4,c,(F.v||F.k)==='plantolv'?3:hs%3,fd);}
+  else if(k==='flamp'){Object.assign(c,{main:ch('main','#F3EBD9'),base:ch('base',D.metal)});g=flamp(w*4,h*4,c,0,fd);}
+  const tr='<g class="hkf" transform="translate('+f2(x)+' '+f2(D3.T+y*D3.K)+') scale(.25)">';g=tr+g+'</g>';
+  if(k==='flamp')g+=d3Lit(x+w/2,y+h/2,tr+flamp(w*4,h*4,c,1,fd)+'</g>');
+  return [[old[0][0],g]];}
+Object.keys(KIND).forEach(k=>{const old=D3D[k];if(!old){console.warn('hkf',k);return;}D3D[k]=C=>{const r=old(C);if(!HKF.on||!Array.isArray(r)||!r.length)return r;try{return draw(k,C,r)||r;}catch(e){console.warn('hkf',k,e);return r;}};});
+/* 盆栽的外型子項「盆栽・疏枝橄欖樹」：玩家選了才出現，不參與依編號分配。base＝借用盆栽，非現代風格自動顯示該風格原本的盆栽 */
+(()=>{const k='plantolv',ok='plant',n='盆栽・疏枝橄欖樹';if(!FURN[ok]||FURN[k])return;
+FURN[k]=Object.assign({},FURN[ok],{n,style:['modern'],base:ok});FURN_N0[k]=n;FURN_DEF[k]=FURN_DEF[ok];if(FURN_DEF0[ok]!=null)FURN_DEF0[k]=FURN_DEF0[ok];
+FURN0[k]=JSON.parse(JSON.stringify(FURN[k]));FN_OF_DEF[k]=ok;FN_ALT.add(k);if(typeof FURN_BY_NAME!=='undefined')FURN_BY_NAME[n]=k;})();
+if(typeof window!=='undefined')window.HKF=HKF;
+})();
 /* ---------- 職業 ---------- */
 const SCH={early:'早睡早起','95':'朝九晚五',night:'夜貓子',free:'作息不固定'};
 const LOCS={desk:'書桌',floor:'客廳空地',kitchen:'廚房',window:'窗邊／陽台',any:'任意'};
@@ -44358,7 +44600,8 @@ function bHelp(){const m=B.mode,a=[];
   a.push('選取後按「樣式」改顏色、花樣與其他設定；畫面上有 ⚠ 時，點它看原因。');
   a.push('兩指可以縮放，一指拖空白處移動地圖。');return a.join('<br>');}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hq]');if(!b)return;e.preventDefault();e.stopPropagation();const k=b.dataset.hq;if(hqAutoOpen(b))return;
-  if(k==='bld')helpPop('佈置怎麼用',bHelp());else if(k==='popinfo')helpPop('說明',esc(popInfo).replace(/\n/g,'<br>'));else if(k==='mdpop')helpPop('狀態・心情','每條 0～100，拉了就改。疲累跟著精力、孤單跟著社交，拉它們就是改那個需求。各條會自己慢慢退。獨處、深夜、下雨這類沒有程度，當下符合就出現。名稱、階名、圖示可以在設定庫「心情與狀態」改。');else{let q=HQ_TXT[k];if(typeof q==='function')q=q();if(q)helpPop(q[0],q[1]);}},true);
+  if(k==='bld')helpPop('佈置怎麼用',bHelp());else if(k==='popinfo')helpPop('說明',esc(popInfo).replace(/\n/g,'<br>'));else if(k==='mdpop')helpPop('狀態・心情','每條 0～100，拉了就改。疲累跟著精力、孤單跟著社交，拉它們就是改那個需求。各條會自己慢慢退。獨處、深夜、下雨這類沒有程度，當下符合就出現。名稱、階名、圖示可以在設定庫「心情與狀態」改。');else{let q=HQ_TXT[k];if(typeof q==='function')q=q();if(q)helpPop(q[0],q[1]);}
+  {const h=$('#hlppop');if(h)h.classList.toggle('uxhq',!!b.closest('#utPop'));}/* 由編輯視窗開啟的說明：顯示在編輯視窗上方，按鈕可直接點 */},true);
 
 
 /* ---------- 關係介面 ---------- */
@@ -45078,8 +45321,10 @@ HQ_TXT.newh=()=>['風格與代表色',noHoli('風格為必選，首頁依風格�
 HQ_TXT.hstart=()=>['開始日期',noHoli('第 1 天的日期，影響季節、天氣、節日與生日。')];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.6.32',APP_DATE='2026.12.24';
+const APP_VER='v0.250.6.34',APP_DATE='2026.12.24';
 const CHANGELOG=[
+  ['v0.250.6.34','2026.12.24','時間卡的季節圖案於夜間改用原本的顏色，不再過暗。'],
+  ['v0.250.6.33','2026.12.24','客廳傢俱更新：現代風格的沙發、單人沙發、茶几、地毯、盆栽、落地燈、電視櫃換成新款，位置與自選的顏色不變。盆栽新增可選外型「盆栽・疏枝橄欖樹」。複製內景時，盆栽維持原本的種類。'],
   ['v0.250.6.32','2026.12.24','說明鍵放回：設定、角色資料、關係、職業、音樂、存讀檔、內景與新增小盒子等頁，內容改為書面語。「背景與設定包」由遊戲中的規則頁移至首頁「小盒子設定」，功能與原有設定不變。'],
   ['v0.250.6.31','2026.12.24','地圖改名：現代為「瀾灣市」，古風為「臨江城」，東側為「瀾灣市東」「臨江城東」。地圖上的門戶改標示街巷地址，門戶清單加上完整地址；古風門戶取過名稱時，可選擇地址寫名稱或第幾家。'],
   ['v0.250.6.30','2026.12.24','記錄不再標示地塊名稱；全螢幕鈕移到右上方，不再遮住記錄的收合鈕。'],
@@ -46854,7 +47099,7 @@ function bClick(t){
       if(k==='none'){if(!bSelOk())return;B.sel=null;renderBuild();return;}
       bSnap();
       if(k==='del'){const fl=bF();fl.splice(fl.indexOf(F),1);B.sel=null;}
-      if(k==='dup'){B.preSel=B.undo[B.undo.length-1];const N=JSON.parse(JSON.stringify(F));N.id='f'+uid();N.x+=10;N.y+=10;if(checkPlace(N)){N.x=F.x;N.y=F.y+F.h+5;}bF().push(N);B.sel=N.id;if(checkPlace(N))toast('複製好了，拖到空的地方放');}
+      if(k==='dup'){B.preSel=B.undo[B.undo.length-1];const N=furnReId(JSON.parse(JSON.stringify(F)));N.x+=10;N.y+=10;if(checkPlace(N)){N.x=F.x;N.y=F.y+F.h+5;}bF().push(N);B.sel=N.id;if(checkPlace(N))toast('複製好了，拖到空的地方放');}
       if(k==='rot'||k==='turn'){const rd=bRiders(F).map(o=>({G:o.G,px:(o.G.x+o.G.w/2-F.x)/F.w,py:(o.G.y+o.G.h/2-F.y)/F.h})),f0=D.ex==='o'&&D.geo!=='round'?(F.fs||'s'):furnCurFd(F,bL(),bStyle())/* 1221-3：縱長設計圖的 DZF 家具照畫出來的方向轉 */,cx=F.x+F.w/2,cy=F.y+F.h/2,w=F.w;F.w=F.h;F.h=w;F.x=snap(cx-F.w/2);F.y=snap(cy-F.h/2);
         bRideRot(rd,F);
         const NX={n:'e',e:'s',s:'w',w:'n'};if(D.ex==='o')F.o=NX[F.o||'n'];else if(D.ex==='fs'||(k==='rot'&&D.geo!=='pt'&&D.geo!=='line'))F.fs=NX[f0];/* 第七十二輪：正面要用轉之前的（之前在轉完才算，長條家具會轉錯邊） *//* 第六十九輪：旋轉一次轉 90 度，連正面一起轉，按四次回原位（拿掉「換正面」鈕） */
@@ -46887,7 +47132,7 @@ function openSaveMenu(){
 }
 function doSaveAs(name,how){
   const cur=JSON.parse(JSON.stringify(bF())),L=bL(),cg=bG()?JSON.parse(JSON.stringify(bG())):null;
-  const u={id:'L'+uid(),base:L.custom?L.base:B.id,aptW:1,name:name||saveAsDef(),desc:L.desc,box:null,furn:cur.map(F=>Object.assign(F,{id:'f'+uid()}))};if(cg)u.geo=cg;layXCopy(bU(),u);
+  const u={id:'L'+uid(),base:L.custom?L.base:B.id,aptW:1,name:name||saveAsDef(),desc:L.desc,box:null,furn:cur.map(F=>furnReId(F))};if(cg)u.geo=cg;layXCopy(bU(),u);
   store.layouts.push(u);
   if(how==='exit'){if(bU())bOrigBack();regLayouts();bDirty();save();closeSheets();toast('已存成「'+u.name+'」');
     if(B.from==='game')closeBuild();else layReturn(u.id);return;}
@@ -51206,8 +51451,8 @@ function nxKind(e){if(!NX_ON||!e||!e.id)return;const k=e.id==='set'?NX_SET[tab]|
 /* 夜間：小盒子內 19 時至 5 時（佈置與首頁維持日間，第二、五批再接）；選中色取該時段 KGW_SLOT 的兩色，略加深後以透明度疊上 */
 /* 手機、電腦、物品、書架、地圖為淺色畫面，開著時疊在上面的視窗維持日間 */
 const NX_OV=['dvov','pcov','igov','bsov','wmap'],nxOvOn=()=>NX_OV.some(i=>{const e=document.getElementById(i);return e&&!e.classList.contains('nxi')&&/* 物品、書架有自己的夜間款 */e.firstChild&&getComputedStyle(e).display!=='none';});
-let nxKey='';
-function nxTick(){if(!NX_ON)return;const R=document.documentElement,on=view==='game'&&typeof sim!=='undefined'&&sim,h=on?((sim.t%1440)+1440)%1440/60:14,ng=!!on&&(h>=19||h<5)&&!nxOvOn(),key=ng+'|'+Math.floor(h*4);
+let nxKey='',nxFix='';/* nxFix：介面編輯器預覽用，'d' 日間、'n' 夜間，空白＝依時刻 */
+function nxTick(){if(!NX_ON)return;const R=document.documentElement,on=view==='game'&&typeof sim!=='undefined'&&sim,nt=nxFix,h=!on?14:nt?(nt==='n'?22:12):((sim.t%1440)+1440)%1440/60,ng=!!on&&(h>=19||h<5)&&!nxOvOn(),key=ng+'|'+Math.floor(h*4);
   if(key===nxKey)return;nxKey=key;R.classList.toggle('ng',ng);
   const q=x=>[1,3,5].map(i=>Math.max(0,Math.round(255-(255-parseInt(x.slice(i,i+2),16))*1.35))),E=kgwAt(h),a=q(E[0][4]),c=q(E[1][4]),b=a.map((v,i)=>Math.round((v+c[i])/2)),o=ng?[.43,.22]:[.65,.34],f=(x,p)=>'rgba('+x+','+p+')';
   R.style.setProperty('--nx-on','radial-gradient(90% 130% at 4% 12%,'+f(a,o[0])+',transparent 78%),radial-gradient(85% 130% at 98% 88%,'+f(c,o[0])+',transparent 78%),linear-gradient('+f(b,o[1])+','+f(b,o[1])+')');}
@@ -54411,7 +54656,7 @@ function pbArtMenu(k,fid){const a=pbArt(k);if(!a)return;const el=itPopEl();
    做法：不逐一登記字串，而是在畫面上找出文字節點，原文有對應就換成自訂文字（含之後重畫的畫面）。
    第660輪：角色與寵物的名稱以 {A}、{B}、{寵物} 代替（utEnc），同一句對所有角色有效，用語中不留名稱。
    不處理：輸入框內的值、圖片與畫布上的字、同一段文字內混有變動內容而被拆成多個節點的部分。只改顯示，不影響程式判斷。 */
-const UX_OWN='#utPop,#utBar,#uxBox,#uxGx,#uxGy,#uxMs,#uxCm,#uxBn';
+const UX_OWN='#utPop,#utBar,#uxBox,#uxGx,#uxGy,#uxMs,#uxCm,#uxBn,#hlppop.uxhq';
 const UT_NUM=/\d+(?:\.\d+)?/g;
 function utNorm(t){return t.replace(UT_NUM,'#');}
 function utWord(t){return /[^\d\s#%.:+\-−×／/，。、；：（）()]/.test(t);}
@@ -54464,12 +54709,13 @@ function utTidyBack(){const U=store.utm;if(!U||!U.L.length)return;const M=Object
    版面：store.uix＝{選擇器:{n:顯示名稱,p:{屬性}}}，產生 <style id="uixCss">，畫面重畫也有效；移動用 translate、大小用 scale，不影響原本排版與程式。
      屬性：x y 位移px｜sc 大小%｜fs 字級｜c 文字色｜bg 底色｜bc 框線色｜bw 框線粗｜br 圓角｜pd 內距｜w h 寬高｜op 整體不透明度%（連內容）｜ca ba ka 文字、底色、框線各自的不透明度%（沒改顏色時以 c0 b0 k0 記下原本的顏色）｜ps 底層暈染所在的偽元素（b＝::before、a＝::after；改底色時收起，改底色不透明度時一起變淡）｜oc 會裁掉元件的外層（移出去時改為不裁切）｜ta 對齊｜sh=0 無陰影、1 自訂（so 偏移 sb 模糊 sl 顏色 sa 不透明度）｜bs 線型｜bd 有框線的邊（t r b l）｜pv ph 內距上下、左右｜mv mh 外距｜gp 間隔｜ff 字體｜fw 粗細｜ls 字距｜hd 隱藏｜ib 行內元件需改 inline-block
      第671輪：mr mb 改寬高時右、下外距的補差 [原本外距,差額]，旁邊的元件因此不移動（與使用者自訂的 mv mh 分開，兩者相加）｜lh 行高｜gi 格子列貼合內容（與 gp 併用）｜ic 更換的線條圖示｜gq 設定庫項目路徑（舊存檔記在 gp，仍可讀）｜oc 新格式為 [[選擇器,是否補最小寬高],…]，舊格式為單一選擇器
+     n＝夜間的外觀（日夜分開時才有，見 uxSlot）
    第613輪：外觀一律改在「實際畫出外觀的那一層」。點到的元件常常只是沒有框、沒有底的外殼（例：錢包鈕包著兩個膠囊），所以選取時用 uxScan 找出：
      tf 底色在哪一層、tb 框線在哪一層（皆為接在選擇器後面的字串，''＝元件本身、'::before'、' .itcp'）、tk 框線怎麼畫的（b border、r 陰影環、o outline）、tt 文字與線條圖示（[後綴,與主要字級的比例,'c' 文字｜'s' 描線｜'f' 填色]）；
      bp bo 原本的內距與框線粗（改粗細時從內距扣，外圍大小不變）、r0 s0 原本的陰影環與陰影。這些在 uxMerge 時一起存進 p。sf=1＝使用者改選「整個區塊」。
      狀態：選取中與未選取的樣子不同時（分頁、選單），外觀存在「選擇器＋狀態」那一筆（uxKey），位置與尺寸仍存在原選擇器。
    資料：點文字→比對設定庫（名稱、句子、含代入字的句子）→把 #lexv 變成浮動視窗，只留那一項的編輯內容（沿用原本的編輯頁與事件，不另做一套）。 */
-const UX={on:false,mode:'t',cur:null,undo:[],redo:[],k:'',kt:0,fold:'',col:'bg',s0:'',db:null,down:null,hits:null,pp:null,ms:[],raf:0,idx:null};
+const UX={on:false,mode:'t',nt:'',cur:null,undo:[],redo:[],k:'',kt:0,fold:'',col:'bg',s0:'',db:null,down:null,hits:null,pp:null,ms:[],raf:0,idx:null};
 function uxHold(){return UX.on&&UX.mode!=='o';}
 const UXI={undo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4.5 10.5L9 15M4.5 10.5H14A5 5 0 0 1 14 20H10"/></svg>',redo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6L19.5 10.5L15 15M19.5 10.5H10A5 5 0 0 0 10 20H14"/></svg>',grip:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6V6.1M15 6V6.1M9 12V12.1M15 12V12.1M9 18V18.1M15 18V18.1"/></svg>',move:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V20M4 12H20M9.5 6.5L12 4L14.5 6.5M9.5 17.5L12 20L14.5 17.5M6.5 9.5L4 12L6.5 14.5M17.5 9.5L20 12L17.5 14.5"/></svg>',size:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7L17 17M17 11V17H11M7 13V7H13"/></svg>'};
 
@@ -54510,7 +54756,12 @@ function uxPaint(S,p){const o=[],W=(x,L)=>{if(L.length)o.push(S+x+'{'+L.map(q=>q
   return o.join('')+uxPs(S,p);}
 /* 內距不夠扣時（膠囊、圓鈕），加粗的部分往內畫，外圍大小不變 */
 function uxIns(p){const o=p.bo;return (p.tk||'b')==='b'&&p.k1&&p.bw!=null&&!p.bs&&p.bd==null&&o&&o[0]>0&&o.every(v=>v===o[0])&&p.bp&&p.bp.some(v=>v<p.bw-o[0]);}
-function uxRule(S,p,ed){const d=uxDecl(p,ed);return (d?S+'{'+d.replace(/[{}<]/g,'')+'}':'')+uxPaint(S,p)+uxOc(p.oc)+(p.gi?S+'>*{width:max-content!important;min-width:0!important;flex:none!important}'+(p.gi>1?S+'{grid-template-columns:repeat('+(+p.gi)+',max-content)!important}':''):'')+(p.zp?p.zp+'{isolation:isolate}':'')+(p.ev?uxEvCss(S,p.ev):'');}
+/* 日夜分開（p.n）：p 本身＝日間，p.n＝夜間的整組外觀（沒有列出的＝遊戲原樣），位置與尺寸日夜共用。沒有 p.n＝日夜相同，輸出與原本完全一致 */
+const UX_NK=['c','ca','bg','ba','bc','ka','bw','br','bs','bd','sh','so','sb','sl','sa','op'];/* 可分日夜的項目 */
+const UX_ND=['bm','km','tf','tb','tt','tk','bp','bo','b1','nb','r0','s0','s1','k1','c0','b0','k0','ps'];/* 跟著外觀的量測值 */
+function uxSlot(p,ng){if(!p||!p.n)return p;const o=Object.assign({},p);delete o.n;if(ng){UX_NK.concat(UX_ND).forEach(k=>delete o[k]);Object.assign(o,p.n);}return o;}
+function uxRule(S,p,ed){return p.n?uxRule1('html:not(.ng) '+S,uxSlot(p,0),ed)+uxRule1('html.ng '+S,uxSlot(p,1),ed):uxRule1(S,p,ed);}
+function uxRule1(S,p,ed){const d=uxDecl(p,ed);return (d?S+'{'+d.replace(/[{}<]/g,'')+'}':'')+uxPaint(S,p)+uxOc(p.oc)+(p.gi?S+'>*{width:max-content!important;min-width:0!important;flex:none!important}'+(p.gi>1?S+'{grid-template-columns:repeat('+(+p.gi)+',max-content)!important}':''):'')+(p.zp?p.zp+'{isolation:isolate}':'')+(p.ev?uxEvCss(S,p.ev):'');}
 const uxOcQ=s=>String(s).replace(/[{}<]/g,'');
 function uxOc(o){return !o?'':Array.isArray(o)?o.map(([s,m])=>uxOcQ(s)+'{overflow:visible!important'+(m?';min-width:0!important;min-height:0!important':'')+'}').join(''):uxOcQ(o)+'{overflow:visible!important}';}
 function uxPs(S,p){return p.ps?[...String(p.ps)].map(x=>S+(x==='a'?'::after':'::before')+'{opacity:'+(p.bg?0:(p.ba==null?100:p.ba)/100)+'!important}').join(''):'';}
@@ -54608,7 +54859,7 @@ const UX_DK=['hb','an','rx','bm','km','tf','tb','tt','tk','bp','bo','b1','nb','r
 function uxKey(pk){const c=UX.cur;return c.sel+(pk&&c.st&&!c.sx?c.st:'');}
 function uxEnt(){const c=UX.cur,U=store.uix||{};return c&&c.sel?U[uxKey(1)]||U[c.sel]||null:null;}
 /* 目前的值（含還沒寫入的預覽） */
-function uxP(){const c=UX.cur,U=store.uix||{};if(!c||!c.sel)return {};const p=Object.assign({},(U[c.sel]||{}).p,c.st&&!c.sx?(U[c.sel+c.st]||{}).p:null);return c.lv?uxMerge(p,c.lv):p;}
+function uxP(){const c=UX.cur,U=store.uix||{};if(!c||!c.sel)return {};const g=UX.nt==='n',p=Object.assign({},uxSlot((U[c.sel]||{}).p,g),c.st&&!c.sx?uxSlot((U[c.sel+c.st]||{}).p,g):null);return c.lv?uxMerge(p,c.lv):p;}
 function uxMerge(p0,ch){const c=UX.cur,p=Object.assign({},p0,ch),h=(...k)=>k.some(q=>p[q]!=null);Object.keys(p).forEach(q=>{if(p[q]==null||p[q]===''&&q!=='bd')delete p[q];});
   if(typeof p.gp==='string'){p.gq=p.gq||p.gp;delete p.gp;}if(p.mr&&(!h('w','fs','ph')||Math.abs(p.mr[1])<.1))delete p.mr;if(p.mb&&(!h('h','fs','pv','w')||Math.abs(p.mb[1])<.1))delete p.mb;if(p.fs==null)delete p.lh;
   if(p.x===0)delete p.x;if(p.y===0)delete p.y;['sc','op','ca','sa'].forEach(k=>{if(p[k]===100)delete p[k];});uxMergeA(p,p0,ch);if(p.sh!==1)['so','sb','sl','sa'].forEach(k=>delete p[k]);
@@ -54668,6 +54919,18 @@ function uxAt(k){const c=UX.cur,el=uxEl(),I=c.scan;if(!el)return [null];if(/^(fs
 /* 這一項目前改了不會有任何變化＝不適用 */
 function uxNA(k){const c=UX.cur;if(!c||!c.sel)return true;const I=c.scan,P=uxP(),N=c.self||!I.inn?I.self:I.inn,fill=P.bg||N.fill,fr=N.fr&&P.bw!==0||P.bw>0;
   return /^(c|ca)$/.test(k)?!I.tt.length:/^(fs|ff|fw|ls)$/.test(k)?!I.fs:k==='ta'?!I.fs:k==='ba'?!(fill||c.ps):k==='ka'?!fr:k==='br'?!(fill||fr||N.s1||P.sh===1||/^(IMG|VIDEO)$/.test(c.el.tagName)||getComputedStyle(c.el).overflow==='hidden'):k==='gp'?!I.gap:k==='lw'?!I.tt.some(t=>t[2]==='s'):k==='sa'?!(P.sh===1):false;}
+/* 寫入時分日夜：UX.nt ''＝日夜相同、'd'＝只改日間、'n'＝只改夜間。第一次分開時，另一個時段保留原來的樣子 */
+function uxMergeN(p0,h){const t=UX.nt,nk=Object.keys(h).filter(k=>UX_NK.includes(k)),L={};if(!p0.n&&!(t&&nk.length))return uxMerge(p0,h);Object.keys(h).forEach(k=>{if(!nk.includes(k))L[k]=h[k];});
+  const go=(ng)=>{const q=uxSlot(p0,ng);if(!t||(t==='n')===!!ng)return uxMerge(q,h);if(!Object.keys(L).length)return Object.assign({},q);const o=uxMerge(q,L);UX_NK.forEach(k=>{if(q[k]!=null)o[k]=q[k];else delete o[k];});UX_ND.forEach(k=>{if(q[k]!=null)o[k]=q[k];});return o;};
+  const D=go(0),N=go(1),n={};UX_NK.concat(UX_ND).forEach(k=>{if(N[k]!=null)n[k]=N[k];});if(N.sf)D.sf=1;if(UX_NK.some(k=>D[k]!=null||n[k]!=null))D.n=n;return D;}
+/* 有夜間外觀的畫面才分日夜：首頁、佈置、手機、電腦、地圖一律為日間 */
+function uxNtOk(){return NX_ON&&view==='game'&&!nxOvOn();}
+function uxNtHas(c){const U=store.uix||{};return [c.sel,c.sel+(c.st||'')].some(s=>U[s]&&U[s].p&&U[s].p.n);}
+function uxNtRow(){return uxNtOk()?'<div class="uxsp"><span>時段</span><div class="seg">'+[['','日夜相同'],['d','日間'],['n','夜間']].map(([k,n])=>'<span data-uxnt="'+k+'"'+((UX.nt||'')===k?' class="on"':'')+'>'+n+'</span>').join('')+'</div>'+hqBtn('uxnt')+'</div>':'';}
+HQ_TXT.uxnt=['時段','顏色、底色、不透明度、外框、陰影可依日間、夜間分別設定；位置與尺寸日夜共用。<br>「日間」「夜間」只調整該時段，畫面同時切換為該時段供預覽，小盒子的時刻不變。<br>「日夜相同」以目前顯示的時段為準，套用至日夜。'];
+function uxNtShow(v){if((UX.nt||'')===v)return;UX.nt=nxFix=v;const s=document.createElement('style');s.textContent='*,*::before,*::after{transition:none!important}';document.head.appendChild(s);nxTick();void document.body.offsetWidth;uxTs().forEach(c=>{const e=uxWith(c,uxEl);if(!e)return;c.scan=uxScan(e);c.base={c:c.scan.c};});s.remove();}
+function uxNtSet(v){uxCommit();if(!v&&uxTs().some(uxNtHas)){uxPush();const M=Object.assign({},store.uix),g=UX.nt==='n';uxTs().forEach(c=>[c.sel,c.sel+(c.st||'')].forEach(s=>{const u=M[s];if(!u||!u.p||!u.p.n)return;const p=uxSlot(u.p,g);if(Object.keys(p).some(q=>!UX_DK.includes(q)&&q!=='sf'))M[s]=Object.assign({},u,{p});else delete M[s];}));if(Object.keys(M).length)store.uix=M;else delete store.uix;uxApply();uxSave();}
+  uxNtShow(v);uxPop();uxBar();uxBox();}
 let uxSvT=0;function uxSave(){clearTimeout(uxSvT);uxSvT=setTimeout(save,700);}/* 整份存檔較慢，連續調整只存最後一次 */
 /* 寫入：多選時套用到每一個（ch 可為函式，依項目回傳不同的值），復原算一次 */
 function uxPut(ch,k){if(!UX.cur||!UX.cur.sel)return;uxPush(k);uxPutL(uxTs().map(c=>[c,typeof ch==='function'?ch(c):ch]));}
@@ -54675,8 +54938,8 @@ function uxPutL(L){L=L.filter(([c,h])=>c&&c.sel&&h&&Object.keys(h).length);L.for
   /* 移出外層範圍的元件：外層中每一層會裁切的都改為不裁切（可捲動的除外） */let oc=0;L.forEach(([c,h])=>{if(c.all||!['x','y','sc','w','h'].some(q=>q in h))return;uxWith(c,()=>{const N=uxClips(uxEl());if(!N.length)return;const v=(store.uix||{})[c.sel],o=v&&v.p.oc,O=!o?[]:Array.isArray(o)?o:[[o,0]];if(!v)return;const A=O.concat(N.filter(n=>!O.some(q=>q[0]===n[0])));v.p=Object.assign({},v.p,{oc:A});oc=1;});});if(oc)uxApply();
   uxSave();uxBox();uxBar();}
 function uxPut1(ch){const c=UX.cur,M=Object.assign({},store.uix||{}),K=[{},{}],split=c.st&&!c.sx;Object.keys(ch).forEach(q=>{K[split&&UX_PK.includes(q)?1:0][q]=ch[q];});
-  K.forEach((h,i)=>{if(!Object.keys(h).length)return;const s=uxKey(i),p=uxMerge((M[s]||{}).p||{},h);
-    if(Object.keys(p).some(q=>!UX_DK.includes(q)&&q!=='sf')){if(!i&&('x' in h||'y' in h)){const e=uxEl();if(uxAnEl(e))p.an=uxAnNow(e);else{const r=c.all?null:uxRxOf(e,p.x);if(r)p.rx=r;else delete p.rx;}}M[s]={n:c.n+(i?(c.sn?'（選取中）':'（未選取）'):''),p};if(c.all)M[s].all=+c.all;}else delete M[s];});
+  K.forEach((h,i)=>{if(!Object.keys(h).length)return;const s=uxKey(i),p=uxMergeN((M[s]||{}).p||{},h);
+    if(p.n||Object.keys(p).some(q=>!UX_DK.includes(q)&&q!=='sf')){if(!i&&('x' in h||'y' in h)){const e=uxEl();if(uxAnEl(e))p.an=uxAnNow(e);else{const r=c.all?null:uxRxOf(e,p.x);if(r)p.rx=r;else delete p.rx;}}M[s]={n:c.n+(i?(c.sn?'（選取中）':'（未選取）'):''),p};if(c.all)M[s].all=+c.all;}else delete M[s];});
   if(Object.keys(M).length)store.uix=M;else delete store.uix;}
 /* 選取的項目：第一個為主（UX.cur），其餘在 UX.ms；uxWith 以指定項目執行 */
 function uxTs(){return UX.cur?[UX.cur].concat(UX.ms):[];}
@@ -54733,9 +54996,9 @@ function uxState1(el){let a=el;for(let i=0;a&&a!==document.body&&i<4;i++,a=a.par
 function uxCurOf(el){uxAnTake(el);const uw=uwOf(el),s1=uw?'#uw-'+uw.id:uxSel(el),sa=uw?s1:uxSelAll(el),M=store.uix||{},sq=uw?null:uxSelBlk(el);const disp=getComputedStyle(el).display;
   const st=uw?null:uxState1(el),scan=uxScan(el);const na=uw?1:uxN(sa),sb=sq&&sq.n!==na?sq.s:null,c={el,s1,sa,sb,nb:sb?sq.n:0,na,uw:uw&&uw.id,all:0,sel:s1,n:uw?UW_T[uw.t]||'複製的元件':uxName(el),inl:disp==='inline'||!!(((M[s1]||M[sb]||M[sa]||{}).p||{}).ib),scan,st:st&&st.s,sn:st&&st.on,base:{c:scan.c},hb0:el.parentElement&&el.parentElement.classList.contains('hmmain')?[el.offsetHeight,parseFloat(getComputedStyle(el).marginBottom)||0]:null};
   return uxWith(c,()=>{c.all=uxAllOf(c,st&&st.s);c.sel=uxScSel(c);
-    if(st){const b=((M[c.sel]||{}).p)||{};c.sx=!M[c.sel+st.s]&&UX_PK.some(k=>b[k]!=null);}
+    if(st){const b=((M[c.sel]||{}).p)||{};c.sx=!M[c.sel+st.s]&&UX_PK.some(k=>b[k]!=null||b.n&&b.n[k]!=null);}
     c.self=!!uxP().sf;c.ps=['b','a'].filter(x=>{const q=getComputedStyle(el,x==='a'?'::after':'::before');return q.content!=='none'&&q.position==='absolute'&&+q.zIndex<0&&/gradient/.test(q.backgroundImage);}).join('')||uxP().ps||'';return c;});}
-function uxTake(el){uxCommit();UX.ms=[];UX.cur=uxCurOf(el);if(!UX.layK)UX.lay=0;
+function uxTake(el){uxCommit();UX.ms=[];uxNtShow('');UX.cur=uxCurOf(el);if(uxNtHas(UX.cur))UX.nt=nxFix=document.documentElement.classList.contains('ng')?'n':'d';if(!UX.layK)UX.lay=0;
   UX.s0=uxState();UX.k='';if(!UX.fold)UX.fold='siz';uxPop();uxBox();}
 
 /* ---- 外層（第666輪）：「範圍」同一行的「外層」鍵選外面一層。只由此鍵往外選，畫面上的點選照原本規則 ----
@@ -54761,7 +55024,7 @@ function uxAlHTML(row){const el=uxEl(),r=el&&el.getBoundingClientRect(),S=(ax,O)
 
 /* ---- 編輯視窗 ---- */
 function uwWhereN(w){return w.host?uxWhere(w.host):!w.scr?'所有畫面':/^home/.test(w.scr)?'首頁':/^lex/.test(w.scr)?'設定庫':w.scr==='bld'?'佈置':'遊戲畫面';}
-function utClose(){uxCommit();UX.ms=[];uxMenuOff();const rt=UX.rt;UX.rt=null;const p=$('#utPop');if(p){p.style.display='none';p._on=0;}UX.cur=null;UX.hits=null;uxDock();uxBox();if(rt&&UX.on&&UX.mode==='t'){UX.mode='u';if(uxVis(rt))uxTake(rt);uxBar();}/* 由版面雙擊改字：結束後回到版面 */}
+function utClose(){uxCommit();UX.ms=[];uxNtShow('');uxMenuOff();const rt=UX.rt;UX.rt=null;const p=$('#utPop');if(p){p.style.display='none';p._on=0;}UX.cur=null;UX.hits=null;uxDock();uxBox();if(rt&&UX.on&&UX.mode==='t'){UX.mode='u';if(uxVis(rt))uxTake(rt);uxBar();}/* 由版面雙擊改字：結束後回到版面 */}
 function uxStep(k){const p=uxP(),set=p[k]!=null;return '<label class="uxn'+(set?' set':'')+(uxNA(k)?' dis':'')+'"><span>'+UX_NUM[k][0]+'</span><button type="button" data-uxd="'+k+':-1" aria-label="減少">−</button><input type="number" inputmode="decimal" data-uxv="'+k+'" value="'+(uxV(k))+'"><button type="button" data-uxd="'+k+':1" aria-label="增加">＋</button></label>';}
 /* 滑桿列：名稱、−、滑桿、＋、數字。滑桿範圍依目前值放寬 */
 function uxSl(k,dis){dis=dis||uxNA(k);const p=uxP(),set=p[k]!=null,v=uxV(k),N=UX_NUM[k];let b=N[5];if(k==='w')b=Math.max(innerWidth,v);else if(k==='h')b=Math.min(1600,Math.max(120,Math.round(v*2)));else if(k==='br'){const [t]=uxAt('br'),r=t?Math.min(t.offsetWidth||0,t.offsetHeight||0)/2:0;b=Math.max(v,r>4?Math.ceil(r):b);}else b=Math.max(b,v);
@@ -54783,7 +55046,7 @@ function uxPop(){const c=UX.cur;if(!c)return;uxCommit();if(UX.mode==='t'&&UX.bmi
     const sg=(k,v,O)=>'<div class="seg">'+O.map(([a,n])=>'<span data-uxsg="'+k+':'+a+'"'+(String(v==null?'':v)===a?' class="on"':'')+'>'+n+'</span>').join('')+'</div>',row=(n,b)=>'<div class="uxr"><span>'+n+'</span>'+b+'</div>';
     h=head(many?'已選 '+(UX.ms.length+1)+' 項':c.n)+(uw&&!many?ic('dup','複製','M8 8H19V19H8ZM5 16V5H16')+ic('del','刪除','M5 7H19M9 7V5H15V7M7 7L8 19H16L17 7')+ic('more','更多','M6 12V12.1M12 12V12.1M18 12V12.1'):ic('lay','層級','M12 4L20 8.5L12 13L4 8.5ZM5 12.5L12 16.5L19 12.5M5 16L12 20L19 16')+ic('rs','還原預設','M5 12A7 7 0 1 0 7.5 6.6M5 4V8.5H9.5',!ent)+ic('more','更多','M6 12V12.1M12 12V12.1M18 12V12.1'))+'<button type="button" class="btn sm" data-ut="no">取消</button><button type="button" class="btn sm ai" data-ut="cl">完成</button></div>'+
       '<div class="uxtb">'+T.map(([k,n])=>'<span data-uxf="'+k+'" class="'+(F===k&&!UX.lay?'on':'')+((has[k]||[]).some(q=>P[q]!=null)?' set':'')+'">'+n+'</span>').join('')+'</div>'+(UX.lay?uxLayHTML():
-      '<div class="uxsp">'+(many?'<span class="uxbs">以「'+esc(c.n)+'」為準</span>':(c.na>1||c.nb>1)&&!(uw&&/^(cnt|pos)$/.test(F))?'<span>範圍</span><div class="seg">'+[[0,'僅此項'],c.nb>1?[2,'同項目 '+c.nb]:0,c.na>1?[1,'同類 '+c.na]:0].filter(Boolean).map(([k,n])=>'<span data-uxa="'+k+'"'+((c.all||0)===k?' class="on"':'')+'>'+n+'</span>').join('')+'</div>':'')+uxStepsHTML()+'</div>'+
+      '<div class="uxsp">'+(many?'<span class="uxbs">以「'+esc(c.n)+'」為準</span>':(c.na>1||c.nb>1)&&!(uw&&/^(cnt|pos)$/.test(F))?'<span>範圍</span><div class="seg">'+[[0,'僅此項'],c.nb>1?[2,'同項目 '+c.nb]:0,c.na>1?[1,'同類 '+c.na]:0].filter(Boolean).map(([k,n])=>'<span data-uxa="'+k+'"'+((c.all||0)===k?' class="on"':'')+'>'+n+'</span>').join('')+'</div>':'')+uxStepsHTML()+'</div>'+(/^(cnt|col|box|vis)$/.test(F)?uxNtRow():'')+
       (/^(cnt|pos)$/.test(F)?'':(h1=>h1?'<div class="uxsc">'+h1+'</div>':'')([c.st&&/^(col|box)$/.test(F)?['x','狀態',c.sx?'不分狀態':c.sn?'選取中':'未選取']:0,c.scan.inn&&/^(col|box)$/.test(F)?['i','對象',c.self?'整個區塊':'內部框'+(c.scan.inn.n>1?' '+c.scan.inn.n+' 個':'')]:0].filter(Boolean).map(([k,n,v])=>'<span>'+n+'</span><button type="button" data-uxt="'+k+'">'+v+'</button>').join('')))+
       (F==='cnt'?'<div class="uwcn">'+(many?uxStyPanel():(uw?uwPanel(uw):uxStyPanel())+uxBlkPanel(uw))+'</div>':F==='pos'?'<div class="uwcn">'+(many?uxManyPanel(row,sg):uw?uwPosPanel(uw):uxPosPanel(row,sg))+'</div>':
        F==='siz'?uxSl('w')+uxSl('h')+uxSl('sc')+'<div class="uxg">'+['x','y','pv','ph','mv','mh'].concat(c.scan.gap?['gp']:[]).map(uxStep).join('')+uxGapHTML()+'</div>':
@@ -54836,13 +55099,13 @@ function utDrag(p,sel,done){let d=null;p.addEventListener('pointerdown',e=>{cons
   ['pointerup','pointercancel'].forEach(v=>p.addEventListener(v,()=>{if(!d)return;d=null;if(done)done(utClamp(p));}));}
 function uxColHost(){const sh=v=>UX.col==='sl'&&v?{sh:1}:null;return {apply:(id,v)=>{uxCommit();uxPut(Object.assign({[UX.col]:v||null},sh(v)),'col');},live:(id,v)=>{uxLive(Object.assign({[UX.col]:v},sh(v)));uxLater();},redraw:()=>{uxPop();}};}
 /* 切換範圍（僅此項／同類）、狀態（目前狀態／不分）、對象（內部框／整個區塊）：已改的內容一起搬過去 */
-function uxTog(k,v){const c=UX.cur,U=()=>Object.assign({},store.uix||{}),t=c.st||'',G=Object.assign({},((store.uix||{})[c.sel]||{}).p),S=Object.assign({},t&&((store.uix||{})[c.sel+t]||{}).p),had=Object.keys(G).length+Object.keys(S).length,s0=c.sel;
+function uxTog(k,v){const c=UX.cur,U=()=>Object.assign({},store.uix||{}),t=c.st||'',G=Object.assign({},((store.uix||{})[c.sel]||{}).p),S=Object.assign({},t&&((store.uix||{})[c.sel+t]||{}).p),had=Object.keys(G).length+Object.keys(S).length,s0=c.sel,nt=UX.nt,Z=G.n||S.n?Object.assign({},G.n||uxSlot(G),S.n||uxSlot(S)):null;delete G.n;delete S.n;
   if(had)uxPush();const n=UX.undo.length;if(had){const M=U();delete M[s0];if(t&&(k!=='x'||!c.sx))delete M[s0+t];store.uix=M;}
   ['mr','mb','oc'].forEach(q=>delete G[q]);if(k==='a'){c.all=v;c.sel=uxScSel(c);if(c.all&&G.hd&&[...document.querySelectorAll(c.sel)].some(uxLock))delete G.hd;}
   if(k==='x'){c.sx=!c.sx;if(c.sx)Object.assign(G,S);else{UX_PK.forEach(q=>{if(G[q]!=null){S[q]=G[q];delete G[q];}});}}
   if(k==='i'){c.self=!c.self;}
   const put=(p,pk)=>{const h={};Object.keys(p).forEach(q=>{if(!UX_DK.includes(q))h[q]=p[q];});if(Object.keys(h).length)uxPut(h,'scope');};
-  if(had){if(t&&!c.sx){/* 外觀歸狀態那一筆，其餘留在原選擇器 */const a={};Object.keys(G).forEach(q=>{if(UX_PK.includes(q)&&k!=='x'){a[q]=G[q];}});put(Object.assign(a,G,S));}else put(Object.assign({},G,k==='x'?{}:S));UX.undo.length=Math.min(UX.undo.length,n);if(store.uix&&!Object.keys(store.uix).length)delete store.uix;uxApply();uxSave();}
+  if(had){UX.nt='';if(t&&!c.sx){/* 外觀歸狀態那一筆，其餘留在原選擇器 */const a={};Object.keys(G).forEach(q=>{if(UX_PK.includes(q)&&k!=='x'){a[q]=G[q];}});put(Object.assign(a,G,S));}else put(Object.assign({},G,k==='x'?{}:S));if(Z){/* 夜間的外觀一起搬 */UX.nt='n';const h={};UX_NK.forEach(q=>h[q]=Z[q]==null?null:Z[q]);uxPut(h,'scope');}UX.nt=nt;UX.undo.length=Math.min(UX.undo.length,n);if(store.uix&&!Object.keys(store.uix).length)delete store.uix;uxApply();uxSave();}
   uxPop();uxBar();uxBox();}
 function uxPopEv(p){utDrag(p,'[data-utg]',q=>{UX.pp=q;uxApart(p);});
   /* ＋−長按連續調整 */let rp=0,rn=0;p.addEventListener('pointerdown',e=>{const x=e.target.closest('[data-uxd]');if(!x)return;const [k,s]=x.dataset.uxd.split(':');rn=0;clearTimeout(rp);const go=()=>{rn++;uxStepBy(k,+s*(rn>25?3:1));rp=setTimeout(go,55);};rp=setTimeout(go,380);});['pointerup','pointercancel','pointerleave'].forEach(v=>p.addEventListener(v,()=>clearTimeout(rp)));
@@ -54861,6 +55124,7 @@ function uxPopEv(p){utDrag(p,'[data-utg]',q=>{UX.pp=q;uxApart(p);});
     if(t.closest('[data-uxhb]')){UX.cur.hb=!UX.cur.hb;uxBox();uxPop();return;}
     if(x=t.closest('[data-uxst]')){uxStepTo(+x.dataset.uxst);return;}
     if(x=t.closest('[data-uxal]')){const [a,k]=x.dataset.uxal.split(':');uxAlGo(a,+k);return;}
+    if(x=t.closest('[data-uxnt]')){if(x.dataset.uxnt!==(UX.nt||''))uxNtSet(x.dataset.uxnt);return;}
     if(x=t.closest('[data-uxa]')){if(+x.dataset.uxa!==(c.all||0))uxTog('a',+x.dataset.uxa);return;}
     if(x=t.closest('[data-uxt]')){uxTog(x.dataset.uxt);return;}
     if(x=t.closest('[data-uxf]')){UX.fold=x.dataset.uxf;UX.lay=0;p.scrollTop=0;uxPop();return;}
