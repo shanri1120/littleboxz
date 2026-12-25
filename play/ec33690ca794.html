@@ -61,7 +61,7 @@ main{max-width:560px;margin:0 auto;padding:12px 12px 40px}
 #house.d3 .bub.dn:before{bottom:auto;top:-6px;border-top:0;border-bottom:6px solid rgba(0,0,0,.13);border-top-color:transparent}
 #house.d3 .tok .acb{background:rgba(255,255,255,.8);border:1px solid rgba(0,0,0,.13);box-shadow:none}
 #house.d3 .tok .acb:after{border-top-color:rgba(255,255,255,.8)}#house.d3 .tok.tp .acb:after{border-bottom-color:rgba(255,255,255,.8);border-top-color:transparent}
-.fltabs{display:flex;gap:4px;margin:0 0 6px;flex-wrap:wrap}.pubtg.on{background:var(--accent);color:#fff;border-color:var(--accent)}.pubtg small{font-size:10px;opacity:.85;margin-left:2px}.tok.jmp{transition:none!important}.tok.walk{transition:opacity .6s!important}
+.fltabs{display:flex;gap:4px;margin:0 0 6px;flex-wrap:wrap}.pubtg.on{background:var(--accent);color:#fff;border-color:var(--accent)}.pubtg small{font-size:10px;opacity:.85;margin-left:2px}/* 第746輪：暫停時角色與寵物頭上的圖示也停住 */#house.gpz .tok,#house.gpz .tok *{animation-play-state:paused!important}#house.gpz .tok{transition:opacity .6s!important}.tok.jmp{transition:none!important}.tok.walk{transition:opacity .6s!important}
 .pubtg{flex:none;font-size:11px;padding:3px 9px;border-radius:12px;border:1px solid rgba(0,0,0,.15);background:rgba(255,250,244,.9);color:#5b4d40;font-family:inherit;white-space:nowrap}.pubtg.off{background:rgba(232,245,228,.92)}
 .plan{position:absolute;inset:0}.plan svg{width:100%;height:100%;display:block}
 /* 第469輪：烤圖（.bkimg）墊底，SVG 疊上面只露出會變的部分 */
@@ -1861,7 +1861,7 @@ html.utdb #mask{z-index:46}
 .nt .ntx{flex:none;margin-left:2px;font-size:15px;color:var(--sub);line-height:1}
 /* 第567輪：跑馬燈（取代省略號；第692輪：一直往同一方向循環捲動，兩份文字頭尾相接，不跳回、不淡出） */
 .mqon{text-overflow:clip!important;justify-content:flex-start!important}
-.mqi{display:inline-block;white-space:nowrap;will-change:transform;animation:mqmv var(--mqt,4s) linear infinite}
+.mqi{max-width:none!important;overflow:visible!important;text-overflow:clip!important;display:inline-block;white-space:nowrap;will-change:transform;animation:mqmv var(--mqt,4s) linear infinite}
 .mqi[data-mq]::after{content:attr(data-mq);padding-left:32px}.mqc{display:inline-block;padding-left:32px}
 @keyframes mqmv{to{transform:translateX(calc(-50% - 16px))}}
 /* 第574輪：圓環選單的物品圖示（手機等）不墊白底 */
@@ -37776,7 +37776,7 @@ function runFurnEv(fe,r){const {e,U,O,F}=fe;
 function playConvo(lines,kind){
   if(!lines||!lines.length)return;
   if(!ngOK(lines.map(l=>l[1]).join(' '),lines.map(l=>l[0].id))) return;
-  lines.forEach(([c,t],i)=>setTimeout(()=>bubble(c.id,t),i*1800));
+  lines.forEach(([c,t],i)=>gLater(()=>bubble(c.id,t),i*1800));
   log(lines.map(([c,t])=>c.name+'：「'+t+'」').join('　'),[...new Set(lines.map(([c])=>c.id))],kind);
   {const all=lines.map(l=>l[1]).join('｜');lines.forEach(([c,t],i)=>goAfter(c,t,all,i?lines[i-1][1]:''));} // 第二百九十九輪：說了「我去弄」就真的去
 }
@@ -37932,7 +37932,7 @@ function grpTalk(r,ps,A,B){
   const sp=ps.slice().sort(()=>Math.random()-.5),tx=(()=>{const S=r.ps&&r.ps['@gtx']&&r.ps['@gtx'].length?pevPsPick(r.ps['@gtx']):null;if(S)return S.g.map(g=>{const x=g.x[Math.floor(Math.random()*g.x.length)];return (g.w==='X'?'':g.w+'：')+x;});return (r.tx||[]).slice().sort(()=>Math.random()-.5).slice(0,Math.min(3,ps.length));})(),used=new Set();
   // 台詞開頭寫「A：」「B：」＝固定由那個人說（搶浴室時 A 在浴室裡、B 在門口等）；沒寫的隨便一個人說
   tx.forEach((l0,i)=>{const m=String(l0).match(/^\s*([AB])[：:]\s*/);let X=m?(m[1]==='A'?A:(B||A)):null,l=m?String(l0).slice(m[0].length):l0;
-    if(!X){X=sp.find(Y=>!used.has(Y.id))||sp[0];}used.add(X.id);if(house.grp&&/可惡|不算|怎麼又是我|又輸|輸了/.test(String(l)))house.grp.lz=X.id; /* 第二百九十九輪：說「可惡」的人＝猜輸的人 */if(l)setTimeout(()=>{if(cfg&&live[X.id])talk(X,ancT(l));},900+i*1500);});}
+    if(!X){X=sp.find(Y=>!used.has(Y.id))||sp[0];}used.add(X.id);if(house.grp&&/可惡|不算|怎麼又是我|又輸|輸了/.test(String(l)))house.grp.lz=X.id; /* 第二百九十九輪：說「可惡」的人＝猜輸的人 */if(l)gLater(()=>{if(cfg&&live[X.id])talk(X,ancT(l));},900+i*1500);});}
 // 飯做好時：有機會把大家叫來一起吃（回傳 true＝做飯的人也已經安排好去吃了）
 function grpMeal(c){if(cfg.chars.length<2||!grpOK())return false;
   const rms=roomsOfType('dining').concat(roomsOfType('kitchen'),roomsOfType('living')).filter(r=>canEnter(c,r.id)),room=rms.find(r=>plan().spots.some(p=>p.room===r.id&&p.k==='eat'))||rms[0];if(!room)return false;
@@ -37973,7 +37973,7 @@ function grpMinute(){if(!house.grp)return;const e=house.grp.ed;if(!e||sim.t<e.t)
   // 第二百九十九輪（A2＋B6：猜拳洗碗只有「剪刀石頭布！」，沒說誰輸，輸的人也沒去洗）：結尾寫「輸的人」時，抽一個人說是誰輸了，他接著真的去洗碗
   if(/^輸的人/.test(e.tp)){const X=ps.find(Y=>Y.id===house.grp.lz)||pickA(ps);house.grp.lz=null;const t2=X.name+'猜輸了，'+e.tp.replace(/^輸的人/,'');if(!ngOK(t2,[X.id]))return;log(t2,[X.id],'sp');
     if(/碗|盤/.test(e.tp)){const rm=roomsOfType('kitchen').find(r=>canEnter(X,r.id)&&plan().spots.some(p=>p.room===r.id&&p.k==='dish'))||roomsOfType('kitchen')[0];
-      if(rm)setTimeout(()=>{const L=live[X.id];if(!cfg||!L||!awake(X.id)||['shower','toilet','walk'].includes(L.act))return;L.ateEnd=sim.t;goAct(X,{a:'custom',room:rm.id,name:'洗碗',lab:'洗碗',tg:['dish'],why:'猜拳輸了',dur:ri(10,18),quiet:1,lg:X.name+'捲起袖子，在水槽前洗起碗來'});},0);}
+      if(rm)gLater(()=>{const L=live[X.id];if(!cfg||!L||!awake(X.id)||['shower','toilet','walk'].includes(L.act))return;L.ateEnd=sim.t;goAct(X,{a:'custom',room:rm.id,name:'洗碗',lab:'洗碗',tg:['dish'],why:'猜拳輸了',dur:ri(10,18),quiet:1,lg:X.name+'捲起袖子，在水槽前洗起碗來'});},0);}
     return;}
   const txt=grpFill(e.tp,ps,A2,B2);if(txt&&ngOK(txt,ps.map(X=>X.id)))log(txt,grpWho(e.tp,ps,A2,B2),'sp');}
 /* ---------- 第645輪：模擬數值（私人版可編輯的初始值） ----------
@@ -40641,7 +40641,7 @@ function logEv(o,ids,kind,X,Y,opt){const l0=cfg&&cfg.logs?cfg.logs[cfg.logs.leng
   // 第二百九十一輪（D2：「韓諾亞安靜地聽完韓諾亞：「…」」「都銀虎聽了一下都銀虎：「這首不錯。」」）：動作後面接同一個人說的話，名字不再重複
   const dn=x=>{x=String(x||'');[X,Y].forEach(W=>{if(!W||!W.name)return;const k=W.name+'：「',i=x.indexOf(k);if(i>0&&x.indexOf(W.name)===0&&!/[，。！？」]$/.test(x.slice(0,i)))x=x.slice(0,i)+'：「'+x.slice(i+k.length);});return x;};
   const ok=add.map(dn).filter(x=>x&&ngOK(x,ids));if(ok.length){(en.rx=en.rx||[]).push(...ok);refreshLogEntry(en);}
-  ok.forEach((x,i)=>{const m=x.match(/^(.+?)[：:]\s*「([\s\S]+)」$/);/* 已在 fill2 換好稱呼 */if(m){const W=[X,Y].find(z=>z&&z.name===m[1]);if(W){setTimeout(()=>{if(cfg&&live[W.id])bubble(W.id,m[2]);},1600+i*1800);goAfter(W,m[2],o.t+'｜'+ok.join('｜'),i?ok[i-1]:o.t);}}});
+  ok.forEach((x,i)=>{const m=x.match(/^(.+?)[：:]\s*「([\s\S]+)」$/);/* 已在 fill2 換好稱呼 */if(m){const W=[X,Y].find(z=>z&&z.name===m[1]);if(W){gLater(()=>{if(cfg&&live[W.id])bubble(W.id,m[2]);},1600+i*1800);goAfter(W,m[2],o.t+'｜'+ok.join('｜'),i?ok[i-1]:o.t);}}});
   if(o.aff&&X&&Y&&X!==Y){bump(X.id,Y.id,o.aff,0);bump(Y.id,X.id,o.aff,0);}
   if(o.next&&o.next.length&&X&&Y){(house.fu=house.fu||[]).push({t:sim.t+ri(30,120),a:X.id,b:Y.id,s:pickA(o.next)});}}
 // 事件後續：時間到、兩人都醒著才發生，不然就算了
@@ -40689,7 +40689,7 @@ function interact0(a,b,r,forceA){
     const flirt=(tags.includes('鬥嘴')||rough)&&r.romance&&!ENEMY.has(r.st), df=bkDf(lv,(rough||tags.includes('鬥嘴'))&&!ENEMY.has(r.st));
     bump(A.id,B.id,df,bkDl(lv,flirt)); bump(B.id,A.id,df,bkDl(lv,flirt));
     LA.n.fun=clamp(LA.n.fun+5,0,100);afterBicker(A,B,r,lv);
-    [A,B].forEach(X=>{if(hasTrait(X,'愛哭')&&df<0&&Math.random()<.5*Math.min(1,bkMul(A,B,r)*1.5)){const O=X===A?B:A;setTimeout(()=>{bubble(X.id,'😭');},1500);log(X.name+'被'+O.name+'說得眼眶一紅，躲到一邊去了',[X.id,O.id],'sp');}});
+    [A,B].forEach(X=>{if(hasTrait(X,'愛哭')&&df<0&&Math.random()<.5*Math.min(1,bkMul(A,B,r)*1.5)){const O=X===A?B:A;gLater(()=>{bubble(X.id,'😭');},1500);log(X.name+'被'+O.name+'說得眼眶一紅，躲到一邊去了',[X.id,O.id],'sp');}});
   } else if(!HB&&(evP>0||kind==='enemy'||(cud&&avg>=40))&&roll<pB+Math.max(evP,cud&&avg>=40?.3:0)*(cud?1.4:1)&&(kind!=='enemy'||pevNegGate(A,B,r))){
     const own=(r.events||'').split('\n').map(x=>x.trim()).filter(Boolean);
     const noLove=ng(A,'love')||ng(B,'love');
@@ -40947,21 +40947,24 @@ function scnSelfHug(text,ids){const t=String(text||'');let bad=false;(ids||[]).m
 function scnOK(text,ids){if(SCN_OFF)return true;if(scnSelfHug(text,ids)){SCN_STAT.self++;return false;}const w=scnWhy(text,ids);if(w){if(SCN_STAT.rec){SCN_STAT.why[w]=(SCN_STAT.why[w]||0)+1;}return false;}return true;}
 
 /* ── 頭像動作 ── */
-// 走路速度（畫面，地圖單位／秒，▶ 的時候）；▶▶、▶▶▶ 只稍微快一點，不跟著模擬倍數
-const GAIT_V={walk:85,jog:140,run:210},GAIT_SPD={.75:.8,1:1,2:1.5,3:2.2};
+// 走路速度（畫面，地圖單位／秒，▶ 的時候）在 SIMN.mv（07l）；▶▶、▶▶▶ 只稍微快一點，不跟著模擬倍數
+const GAIT_SPD={.75:.8,1:1,2:1.5,3:2.2};
 const GAIT={};   // 角色或寵物 id → {g, until(模擬分鐘)}
 function gaitSet(id,g,min){GAIT[id]={g,until:sim.t+(min||3)};}
 function gaitOf(id){const G=GAIT[id];if(G&&sim.t<=G.until)return G.g;if(G)delete GAIT[id];const L=live&&live[id];
   if(L){const lb=(L.label||'')+(L.custom||'');if(/跑步|衝刺|追逐|追著跑|狂奔|快跑/.test(lb))return 'run';if(L.run||/慢跑|晨跑|夜跑|跑圈/.test(lb))return 'jog';if(L.go&&L.go.urg)return 'jog';}
   return 'walk';}
-function gaitV(id){return GAIT_V[gaitOf(id)]*(GAIT_SPD[speed]||1);}
-// 一串之後要走的點（每分鐘走一個）：{id, pet, pts:[{x,y,room}], st, act, g}
+function gaitV(id){return simV('mv.'+gaitOf(id))*(GAIT_SPD[speed]||1);}
+// 走到下一點要幾分鐘（▶ 時一分鐘約 0.83 秒）：遠的多留時間，腳步才跟得上（第746輪；以前一律一分鐘）
+function motMin(a,b,g){return clamp(Math.ceil(Math.hypot(a.x-b.x,a.y-b.y)/(simV('mv.'+(g||'walk'))*.83)-.15),1,4);}
+// 一串之後要走的點（一次走一個，間隔看距離）：{id, pet, pts:[{x,y,room}], st, act, g}
 let MOT=[];
 function motAdd(id,pet,pts,g){MOT=MOT.filter(m=>m.id!==id);const L=pet?plive[id]:live[id];if(!L||!pts.length)return;
-  MOT.push({id,pet,pts:pts.slice(),st:pet?null:L.st,act:pet?null:L.act,g});if(g)gaitSet(id,g,pts.length+2);if(!pet)L.mvT=sim.t+pts.length+2;else L.next=Math.max(L.next||0,sim.t+pts.length+1);
+  let n=0,q=L;pts.forEach(p=>{n+=motMin(q,p,g);q=p;});
+  MOT.push({id,pet,pts:pts.slice(),st:pet?null:L.st,act:pet?null:L.act,g,w:0});if(g)gaitSet(id,g,n+2);if(!pet)L.mvT=sim.t+n+2;else L.next=Math.max(L.next||0,sim.t+n+1);
   motStep(MOT[MOT.length-1]);}
-function motStep(m){const L=m.pet?plive[m.id]:live[m.id];if(!L)return false;if(!m.pet&&(L.st!==m.st||L.act!==m.act))return false;const p=m.pts.shift();if(!p)return false;
-  if(p.room)L.room=p.room;L.x=p.x;L.y=p.y;if(!m.pet)L.sk='floor';return m.pts.length>0;}
+function motStep(m){const L=m.pet?plive[m.id]:live[m.id];if(!L)return false;if(!m.pet&&(L.st!==m.st||L.act!==m.act))return false;if(m.w>1){m.w--;return true;}const p=m.pts.shift();if(!p)return false;m.w=motMin(L,p,m.g);
+  if(p.room)L.room=p.room;L.x=p.x;L.y=p.y;if(!m.pet)L.sk='floor';return m.pts.length>0||m.w>1;}
 function motMinute(){if(!MOT.length)return;MOT=MOT.filter(motStep);}
 function scnPt(r,x,y){return {x:clamp(x,r.x+10,r.x+r.w-10),y:clamp(y,r.y+14,r.y+r.h-8),room:r.id};}
 function scnNear(LO,sg,d){const r=roomById(LO.room);return r?scnPt(r,LO.x+sg*(d||14),LO.y+rnd(-3,3)):null;}
@@ -41934,6 +41937,29 @@ function hjVis(X,fade){X.c.style.display=X.w1&&!fade?'none':'';X.v.style.display
     if(X.at!==at){W.X=X;const t=performance.now();if(snap){const free=X.wx!==wx||ltHeld()||sim.t<W.tm||sim.t-W.tm>90/* 暫停中改時間、跳時間 */;W.free=free;W.o=snap;W.n=ltCp(X.c);W.p=0;W.d=free?1200:clamp(t-W.at,700,6000);X.c.getContext('2d').drawImage(snap,0,0);hjVis(X,true);}else W.o=W.n=null;W.at=W.last=t;W.tm=sim.t;}
     if(W.n&&!W.raf&&(!ltHeld()||W.free)){W.raf=requestAnimationFrame(step);}};}
 const ltHjSun=()=>{const w=curWx();return (w==='sun'||w==='cloud')&&!ltDead();};
+/* ---------- 動作時鐘（第746輪） ----------
+   淺淺 12-25：暫停時一切動作都要停住，指派的、走到一半的也是。
+   原因：以前暫停只停模擬，走路動畫、排定的對話用的是真實時間，照樣走完。
+   角色與寵物的動作一律用這裡的時鐘：gNow＝動作時間（毫秒，暫停時停住），gLater＝排定的動作（暫停時停住倒數，繼續後照剩下的時間執行）。
+   新增會讓角色、寵物移動或說話的計時，用 gNow、gLater，不要用 performance.now、setTimeout。介面自己的計時不必改。
+   新手教學期間不算暫停（示範要會動）。 */
+const GC={a:1e6,s:performance.now()},GQ=new Set();
+function gHeld(){return speed===0&&!(typeof TUR!=='undefined'&&TUR);}
+function gNow(){return GC.a+(GC.s==null?0:performance.now()-GC.s);}
+function gArm(o){clearTimeout(o.tm);o.tm=window.setTimeout(()=>{if(gHeld()){gSync();return;}GQ.delete(o);if(cfg===o.c)o.f();},Math.max(0,o.at-gNow()));}
+function gLater(f,ms){const o={f:simCtx(f,[]),at:gNow()+(ms||0),c:cfg,tm:0};GQ.add(o);if(!gHeld())gArm(o);}
+/* 速度改變或畫面更新時對一次：進入暫停就停住，離開就接著走 */
+function gSync(){const h=gHeld();if(h!==(GC.s==null)){
+    if(h){GC.a=gNow();GC.s=null;GQ.forEach(o=>clearTimeout(o.tm));}
+    else{GC.s=performance.now();GQ.forEach(gArm);walkLoop();logWTick();}}
+  if(houseEl.classList.contains('gpz')!==h)houseEl.classList.toggle('gpz',h);}
+/* 直接跳到別的時間（夜間快轉）：不補走路，直接出現在位置上 */
+function gJump(){for(const k in TRN)delete TRN[k];Object.keys(toks).forEach(k=>{toks[k]._p=null;});}
+
+/* ---------- 移動速度（第746輪） ----------
+   淺淺 12-25：寵物跑步快到像在飛。原本跑步是走路的 2.5 倍。數值在規則頁「移動速度」改 */
+Object.assign(SIMN,{mv:{n:'移動速度',s:'走路、慢跑、跑步',hq:'simmv',g:[
+  ['角色與寵物',[['mv.walk','走路','n',85,20,400,'／秒'],['mv.jog','慢跑、趕路','n',110,20,400,'／秒'],['mv.run','跑步','n',135,20,400,'／秒']]]]}});
 /* ---------- 第630輪：地塊（程式 1「地塊第一步」） ----------
    一個小盒子＝一個世界，裡面有多個地塊；一次看一塊，其他地塊照常模擬。
 
@@ -42253,9 +42279,10 @@ function hhEach(f){const b=hhBaseId();plDo(PL_HOME,()=>f(HH_CUR));if(HH_C)hhList
 function plAll(f){if(!HH_C||plHome()||cfg.chars===HH_ALL)return f();const c0=cfg.chars,q0=cfg.pets;cfg.chars=HH_ALL;cfg.pets=HH_PALL;try{return f();}finally{cfg.chars=c0;cfg.pets=q0;}}
 /* 模擬中排的延遲動作（說話泡泡、回話、跟著去做的事）：到時換回排定當下的家戶與地塊再做。
    蓋住這個檔案範圍內的 setTimeout；不在模擬中時與瀏覽器的相同 */
-function setTimeout(f,ms,...a){if(!SIM_IN||typeof f!=='function'||!cfg)return window.setTimeout(f,ms,...a);const H=HH_CUR,P=PL_CUR,C=cfg;
-  return window.setTimeout(()=>{if(cfg!==C||(H===HH_CUR&&P===PL_CUR&&!HH_C)||!plOf(P)||(HH_C&&!hhOf(H)))return f(...a);
-    SIM_IN++;try{hhDo(H,()=>plDo(P,()=>plAll(()=>f(...a))));}finally{SIM_IN--;}},ms);}
+function setTimeout(f,ms,...a){return SIM_IN&&typeof f==='function'&&cfg?window.setTimeout(simCtx(f,a),ms):window.setTimeout(f,ms,...a);}
+function simCtx(f,a){if(!SIM_IN||!cfg)return ()=>f(...a);const H=HH_CUR,P=PL_CUR,C=cfg;
+  return ()=>{if(cfg!==C||(H===HH_CUR&&P===PL_CUR&&!HH_C)||!plOf(P)||(HH_C&&!hhOf(H)))return f(...a);
+    SIM_IN++;try{hhDo(H,()=>plDo(P,()=>plAll(()=>f(...a))));}finally{SIM_IN--;}};}
 
 /* ---------- 存檔、讀檔 ---------- */
 /* 存檔前（已在目前家戶的情境）：其他家戶的進行中狀態寫進各自的 s.sim */
@@ -42693,11 +42720,11 @@ function legMs(){return speed>=3?500:speed===2?900:speed<1&&speed>0?1800:1400;}
 // 頭像實際顯示的位置：照路線（門、走廊、樓梯，繞開大家具）走過去。只是畫面，不影響角色在做什麼（第四十輪，第 14 項）
 function tokPos(id,t,x,y){const d=tokPos0(id,t,x,y),z=PZ.get(id);return z&&Math.abs(d.x-z.x)<.6&&Math.abs(d.y-z.y)<.6?{x:d.x,y:d.y,j:d.j,lz:z.z}:d;}
 function tokPos0(id,t,x,y){const L=lay(),nv=navOf(),MF=flN(L)>1;
-  if(!nv&&!MF){delete TRN[id];t._p=null;t.classList.remove('walk');return {x,y};}
-  const now=performance.now();let tr=TRN[id];
+  const now=gNow();let tr=TRN[id];
   // 目的地換了：從現在走到的地方接著走，不會跳
-  if(tr&&(tr.to.x!==x||tr.to.y!==y)){const c=navAt(tr,now);t._p={x:c.x,y:c.y};delete TRN[id];tr=null;}
-  if(!tr&&t._p&&(Math.abs(t._p.x-x)>.5||Math.abs(t._p.y-y)>.5)){const pts=routeOf(L,nv,t._p,{x,y});if(pts&&pts.length){tr=TRN[id]=navTrip(t._p,pts,{x,y},now,walkSec(id),gaitV(id));walkLoop();}}
+  if(tr&&(tr.to.x!==x||tr.to.y!==y)){const c=now-tr.t0>=tr.T*1000?tr.to:navAt(tr,now);t._p={x:c.x,y:c.y};delete TRN[id];tr=null;}
+  if(!tr&&t._p&&(Math.abs(t._p.x-x)>.5||Math.abs(t._p.y-y)>.5)){const pts=nv||MF?routeOf(L,nv,t._p,{x,y}):null;/* 沒有路線可走的內景：直線移動，時間固定（第746輪起也走動作時鐘，暫停才停得住） */
+    tr=TRN[id]=pts&&pts.length?navTrip(t._p,pts,{x,y},now,walkSec(id),gaitV(id)):{P:[t._p,{x,y}],ts:[legMs()/1000],T:legMs()/1000,to:{x,y},t0:now};walkLoop();}
   let d={x,y};if(tr){if(now-tr.t0>=tr.T*1000)delete TRN[id];else d=navAt(tr,now);}
   t.classList.toggle('walk',!!TRN[id]);t.classList.toggle('jmp',!!d.j);
   t._p={x:d.x,y:d.y};return d;}
@@ -42705,7 +42732,7 @@ function tokPos0(id,t,x,y){const L=lay(),nv=navOf(),MF=flN(L)>1;
 let walkRAF=0;
 /* 每秒最多約 60 次；螢幕更新更快的手機（每秒 120 次）不必加倍重畫 */
 let walkAt=0;
-function walkLoop(){if(walkRAF)return;const step=n=>{walkRAF=0;if(view!=='game'||!cfg||!Object.keys(TRN).length)return;if(n-walkAt<10){walkRAF=requestAnimationFrame(step);return;}walkAt=n;
+function walkLoop(){if(walkRAF||gHeld())return;const step=n=>{walkRAF=0;if(view!=='game'||!cfg||gHeld()||!Object.keys(TRN).length)return;if(n-walkAt<10){walkRAF=requestAnimationFrame(step);return;}walkAt=n;
   const LL=lay(),MF=flN(LL)>1;
   Object.keys(TRN).forEach(id=>{const t=toks[id];if(!t){delete TRN[id];return;}const C=live[id],Pt=plive[id];if(!C&&!Pt){delete TRN[id];return;}
     const D=tokPos(id,t,(C||Pt).x,(C||Pt).y),hid=C?(C.act==='walk'||pubHid(C.room)||(MF&&flOf(LL,D.x)!==VF)):(Pt.out||(MF&&flOf(LL,D.x)!==VF)||(ioG()==='full'&&extIndoor(roomAt(LL,Pt.x,Pt.y))));
@@ -42802,7 +42829,7 @@ function tokArr(id,t,all){const L=live[id],P=L?null:plive[id];if(!L&&!P)return;c
 /* 對話、音效、記錄最多等多久：還在走去做這件事的路上等到走到（途中改去別處也繼續等），上限 30 秒；其他 12 秒 */
 function tokMax(id){return tokBefore(id,1)?30000:12000;}
 function render(){
-  posFix();
+  gSync();posFix();
   const HS=houseSz(),LL=lay(),MF=flN(LL)>1;
   mapChars().forEach(c=>{
     const t=toks[c.id],L=live[c.id]; if(!t||!L) return;
@@ -42835,8 +42862,8 @@ function bubble(id,text,n,k){if(text&&String(text).indexOf('《結果:')>=0)text
   const t=toks[id]; if(!t||PL_CUR!==PL_VIEW) return; // 第632輪：別的地塊、別的家戶說的話不冒泡泡
   /* 第570輪（她 12-22）：還在走向目的地時不冒氣泡，頭像走到了才冒（同記錄 logBusy 的判斷；最多等 12 秒） */
   /* 第739輪：先等這一輪模擬算完再判斷（快速時一次算十分鐘，說完話才改位置的會漏掉）。k＝說話當時在做的事：說完就去做別的事的，當場說 */
-  if(!(typeof n==='number'&&n>1e3)){const q=tokBusy(id)||logHeld(id)?'':tokKey(id);queueMicrotask(()=>bubble(id,text,performance.now(),q));return;}
-  if(!(k&&k!==tokKey(id))&&(tokBusy(id)||logHeld(id))&&performance.now()-n<tokMax(id)){setTimeout(()=>bubble(id,text,n),120);return;}
+  if(!(typeof n==='number'&&n>1e3)){const q=tokBusy(id)||logHeld(id)?'':tokKey(id);queueMicrotask(()=>bubble(id,text,gNow(),q));return;}
+  if(gHeld()||!(k&&k!==tokKey(id))&&(tokBusy(id)||logHeld(id))&&gNow()-n<tokMax(id)){setTimeout(()=>bubble(id,text,n),120);return;}
   const old=t.querySelector('.bub'); if(old) old.remove();
   const b=document.createElement('div'); b.className='bub'; {const h=icOnly(text);if(h!=null){b.innerHTML=h;b.classList.add('icb');}else b.textContent=text;}
   if(NX_ON)houseEl.querySelectorAll('.bub').forEach(x=>x.classList.add('old'));
@@ -42877,8 +42904,9 @@ function talk(c,t,o){if(!t||!cfg)return;t=pevTok(t,c,null).replace(/\{A\}|\{我\
 function sfx(id,text,w){
   const t=toks[id]; if(!t) return;
   /* 第739輪：音效和對話一樣，走到了才出現；等的時候已經改做別的事就不出現（記錄裡照樣有） */
-if(!w){const q=tokBusy(id)||logHeld(id)?'':tokKey(id);queueMicrotask(()=>sfx(id,text,{t0:performance.now(),k:q,s:tokKey(id)}));return;}
-  if(!(w.k&&w.k!==tokKey(id))){if(w.s!==tokKey(id))return;if((tokBusy(id)||logHeld(id))&&performance.now()-w.t0<tokMax(id)){setTimeout(()=>sfx(id,text,{t0:w.t0,s:w.s}),120);return;}}
+if(!w){const q=tokBusy(id)||logHeld(id)?'':tokKey(id);queueMicrotask(()=>sfx(id,text,{t0:gNow(),k:q,s:tokKey(id)}));return;}
+  if(gHeld()){setTimeout(()=>sfx(id,text,w),120);return;}
+  if(!(w.k&&w.k!==tokKey(id))){if(w.s!==tokKey(id))return;if((tokBusy(id)||logHeld(id))&&gNow()-w.t0<tokMax(id)){setTimeout(()=>sfx(id,text,{t0:w.t0,s:w.s}),120);return;}}
   const b=document.createElement('div'); b.className='sfx'; b.textContent=text; t.appendChild(b);
   setTimeout(()=>b.remove(),2200);
 }
@@ -43020,7 +43048,7 @@ function log(text,ids,kind,opt){if(text&&String(text).indexOf('《結果:')>=0){
    else if(ids&&ids.length&&kind!=='cmd'){const s0=SCN_OFF;if(opt&&opt.big)SCN_OFF++;let ok=true;try{ok=ngOK(text+(sayx?sayx.join(''):''),ids);}finally{SCN_OFF=s0;}if(!ok){if(SCN_STAT.rec)SCN_STAT.bad.push(hhmm(sim.t)+' '+text);return;}}} // 大事（記進回憶的）不擋場景；寵物的句子看寵物所在的房間
   if(kind!=='cmd'&&kind!=='day'&&!(opt&&(opt.big||opt.go))&&logRepeat(text,ids))return;
   const en={id:'e'+uid(),t:sim.t,text,ids:ids||[],kind:kind||'',...(wd?{wd:1}:PL_CUR==='home'||kind==='day'?{}:{pl:PL_CUR}),...(lcat?{cat:lcat}:{}),pets:[...new Set((curPet?[curPet]:[]).concat((opt&&opt.pets)||[]))]};
-  if(sayx&&sayx.length){en.rx=sayx.slice();sayx.forEach((x,i)=>{const m=x.match(/^(.+?)[：:]\s*「([\s\S]+)」$/);if(!m)return;const W=(ids||[]).map(charById).find(z=>z&&z.name===m[1]);if(W){setTimeout(()=>{if(cfg&&live[W.id])bubble(W.id,m[2]);},1400+i*1800);goAfter(W,m[2],text+'｜'+sayx.join('｜'),i?sayx[i-1]:text);}});}
+  if(sayx&&sayx.length){en.rx=sayx.slice();sayx.forEach((x,i)=>{const m=x.match(/^(.+?)[：:]\s*「([\s\S]+)」$/);if(!m)return;const W=(ids||[]).map(charById).find(z=>z&&z.name===m[1]);if(W){const t1=gNow(),go=()=>{if(LOGW.has(en.id)&&gNow()-t1<15000)setTimeout(go,120);else gLater(()=>{if(cfg&&live[W.id])bubble(W.id,m[2]);},1400+i*1800);};setTimeout(go,0);goAfter(W,m[2],text+'｜'+sayx.join('｜'),i?sayx[i-1]:text);}});}
   if(!en.pets.length&&cfg&&cfg.pets&&cfg.pets.length&&kind!=='day'){const s0=String(text);en.pets=cfg.pets.filter(p=>p.name&&p.name.length>=2&&s0.includes(p.name)).map(p=>p.id);} // 第八十六輪：句子裡提到寵物就帶寵物頭像
   if(kind==='bk'&&ids&&ids.length>=2&&cfg&&cfg.rel){const r0=cfg.rel[relKey(ids[0],ids[1])];if(r0)r0.bkT=sim.t;} // 第八十六輪：記下最近拌嘴，指揮才有道歉、和好
   if(opt&&opt.ctx) en.ctx=opt.ctx;
@@ -43049,33 +43077,41 @@ function drawLogDays(){let el=$('#flDays');if(!el){el=document.createElement('di
 function leAddBtn(){let el=$('#leAdd');if(!el){el=document.createElement('div');el.id='leAdd';el.className='leadd';el.innerHTML='<span class="nxd hint" style="margin:0">點一則可以修改</span><button class="btn sm" type="button">＋ 新增一則</button>';el.querySelector('button').onclick=()=>openLogEd(null);}return el;}
 function logDayReset(){if(logDay!=null){logDay=null;rebuildLog();}const el=$('#flDays');if(el)el.remove();const a=$('#leAdd');if(a)a.remove();}
 /* 第569輪（她 12-22）：角色、寵物還在走向目的地時，記錄先不出現；畫面上確實走到了才跳出來（時間改成走到的那一刻）。
-   等的條件：這則牽涉的角色或寵物頭像還在路線上（TRN），或頭像位置還沒到模擬位置。最多等 12 秒；不在遊戲畫面時不等。
-   第679輪（淺淺 12-24：「你騙我？」比捉弄先出現）：先發生的先出現。前面還有一則在等、而且牽涉到同一個人時，後面的也跟著等（logWho），回話不會搶在事情前面；對話氣泡同樣等（logHeld）。 */
+   等的條件：這則牽涉的角色或寵物頭像還在路線上（TRN），或頭像位置還沒到模擬位置。最多等 12 秒；不在遊戲畫面時不等。 */
 const LOGW=new Map();let logWT=0;
-function tokBusy(id){if(view!=='game'||!cfg)return false;const tr=TRN[id];if(tr&&performance.now()-tr.t0<tr.T*1000)return true;
+function tokBusy(id){if(view!=='game'||!cfg)return false;const tr=TRN[id];if(tr&&gNow()-tr.t0<tr.T*1000)return true;
   const t=toks[id],P=(live&&live[id])||(plive&&plive[id]);if(!t||!P||!t._p||t.style.opacity==='0')return false;return Math.hypot(t._p.x-P.x,t._p.y-P.y)>2;}
 function logBusy(en){return (en.ids||[]).concat(en.pets||[]).some(tokBusy);}
+/* 第746輪（淺淺 12-25：記錄順序又錯了）：先發生的一定先出現。前面還有一則在等，後面的全部跟著等，不再只看是不是同一個人
+   （以前等走路的那則會被別人的事超前：回擊比捉弄先出現、傍晚的事排到半夜之後）。
+   LOGW＝還沒出現的（依發生順序）：{t0 發生時的動作時間, go 可以出現了, tm 走到的時刻, S 當時各人在做的事, P 當時要去的位置}。 */
 function logShow(en){if(!en||en.kind==='cmd'||!LOGW.size&&(en.kind==='day'||!((en.ids||[]).length||(en.pets||[]).length))){renderLogEntry(en);return;}
   /* 第739輪：事情做完才記、記完馬上離開的，當時人就在那裡，不用等他走到下一個地方（以前「做好了」會排到別人開動之後） */
-  const I=en.ids||[];if(I.length&&!logBusy(en)&&!I.some(i=>live[i]&&live[i].go))LOGN.set(en.id,I.map(i=>live[i]&&live[i].st));
-  LOGW.set(en.id,performance.now());logWTick();}
-const LOGN=new Map();function logLeft(en){const S=LOGN.get(en.id);return !!S&&(en.ids||[]).every((i,n)=>{const L=live[i];return !L||!tokBusy(i)||L.go&&L.goSt===en.t&&L.st!==S[n];});}
-function logWho(en){const W=(en.ids||[]).concat(en.pets||[]),m=en.ctx&&cfg&&String(en.ctx).match(/^對(.+?)說$/),Y=m&&(cfg.chars.find(x=>x.name===m[1])||(cfg.pets||[]).find(x=>x.name===m[1]));return Y&&!W.includes(Y.id)?W.concat(Y.id):W;}
-/* 這個人牽涉的事還在等人走到 */
+  const I=en.ids||[],e={t0:gNow()};if(I.length&&!logBusy(en)&&!I.some(i=>live[i]&&live[i].go))e.S=I.map(i=>live[i]&&live[i].st);
+  LOGW.set(en.id,e);logWTick();}
+function logLeft(en,S){return !!S&&(en.ids||[]).every((i,n)=>{const L=live[i];return !L||!tokBusy(i)||L.go&&L.goSt===en.t&&L.st!==S[n];});}
+/* 要去的地方中途換了：原本的位置不會走到，最多再等 3 秒 */
+function logMoved(en,e){const W=(en.ids||[]).concat(en.pets||[]),at=i=>{const P=live[i]||plive[i];return P?[P.x,P.y]:null;};if(!e.P){e.P=W.map(at);return false;}
+  return W.some((i,n)=>{const a=e.P[n],b=at(i);return !!a&&!!b&&Math.hypot(a[0]-b[0],a[1]-b[1])>20;});}
+function logReady(en,e){if(e.go)return true;const w=gNow()-e.t0;
+  if(logLeft(en,e.S)||!logBusy(en)){e.go=1;if(e.own)e.tm=sim.t;}
+  else{e.own=1;if(w>(logMoved(en,e)?3000:Math.max(...(en.ids||[]).concat(en.pets||[]).map(tokMax),12000))){e.go=1;e.tm=sim.t;}}
+  return !!e.go;}
+/* 這則牽涉到誰：記錄的對象，加上句子裡寫到名字的人（「開始捉弄○○」「對○○說」） */
+const LWHO=new WeakMap();
+function logWho(en){const k=en.text+'\u0001'+(en.ctx||''),o=LWHO.get(en);if(o&&o.k===k)return o.w;const w=[...new Set((en.ids||[]).concat(en.pets||[],cfg?(HH_C?HH_ALL:cfg.chars).concat(cfg.pets||[]).filter(x=>x.name&&x.name.length>1&&k.includes(x.name)).map(x=>x.id):[]))];LWHO.set(en,{k,w});return w;}
 /* 第739輪（記錄順序）：這則之後還沒有牽涉同一個人的其他記錄，才可以把話接在它下面；已經有了就另記一則，回話不會跑到原因前面 */
 function logTail(en){const L=(cfg&&cfg.logs)||[],W=logWho(en);for(let i=L.length-1;i>=0;i--){const e=L[i];if(e===en)return true;if(e.kind!=='cmd'&&e.kind!=='day'&&logWho(e).some(x=>W.includes(x)))return false;}return true;}
-function logHeld(id){if(!LOGW.size||!cfg)return false;return (cfg.logs||[]).slice(-60).some(e=>LOGW.has(e.id)&&logWho(e).includes(id)&&logBusy(e));}
-/* 每次檢查：沒等過的照原本的時間與位置出現；等過的（或牽涉到等過的人）移到最後、時間改成現在。
-   還在等的也移到它們後面，途中存檔不會顛倒。LOGH＝等過的 */
-const LOGH=new Set();
-function logWTick(){if(logWT)return;logWT=requestAnimationFrame(()=>{logWT=0;if(!LOGW.size)return;const now=performance.now(),L=(cfg&&cfg.logs)||[],M=new Map(),hold=new Set(),was=new Set(),now1=[],late=[],rest=[];
-  for(let i=L.length-1;i>=0&&M.size<LOGW.size;i--)if(LOGW.has(L[i].id))M.set(L[i].id,L[i]);
-  [...LOGW.keys()].forEach(id=>{const en=M.get(id);if(!en){LOGW.delete(id);LOGH.delete(id);return;}const W=logWho(en);
-    if(W.some(x=>hold.has(x))||!(LOGH.has(id)?0:logLeft(en))&&now-LOGW.get(id)<=Math.max(...W.map(tokMax),12000)&&logBusy(en)){W.forEach(x=>hold.add(x));LOGH.add(id);rest.push(en);return;}
-    if(LOGH.has(id)||W.some(x=>was.has(x))){W.forEach(x=>was.add(x));late.push(en);}else now1.push(en);LOGW.delete(id);LOGH.delete(id);LOGN.delete(id);});
-  if(late.length){const mv=late.concat(rest),S=new Set(mv);for(let i=L.length-1,n=S.size;i>=0&&n;i--)if(S.has(L[i])){L.splice(i,1);n--;}mv.forEach(e=>{if(sim.t>e.t)e.t=sim.t;L.push(e);});}
-  now1.concat(late).forEach(renderLogEntry);
-  if(LOGW.size)setTimeout(logWTick,120);});}
+/* 這個人牽涉的事還在等人走到 */
+function logHeld(id){if(!LOGW.size||!cfg)return false;return cfg.logs.slice(-60).some(e=>{const q=LOGW.get(e.id);return !!q&&!q.go&&logWho(e).includes(id)&&logBusy(e);});}
+/* 每次檢查：從最早的一則開始，可以出現的就出現，遇到還在等的就停。存檔裡的順序就是發生順序，不搬動。
+   等過的時間改成走到的那一刻，但不晚於下一則、不跨日，所以時間也一定照順序 */
+function logWTick(){if(logWT)return;logWT=requestAnimationFrame(()=>{logWT=0;if(!LOGW.size)return;const L=(cfg&&cfg.logs)||[],M=new Map(),out=[];
+  for(let i=L.length-1;i>=0&&M.size<LOGW.size;i--)if(LOGW.has(L[i].id))M.set(L[i].id,i);
+  [...LOGW.keys()].forEach(id=>{if(!M.has(id))LOGW.delete(id);});
+  let stop=false;LOGW.forEach((e,id)=>{if(!logReady(L[M.get(id)],e))stop=true;if(!stop)out.push(id);});
+  out.forEach(id=>{const i=M.get(id),en=L[i],nx=L[i+1],e=LOGW.get(id);if(e.tm>en.t)en.t=Math.max(en.t,Math.min(e.tm,nx?nx.t:e.tm,Math.floor(en.t/1440)*1440+1439));LOGW.delete(id);renderLogEntry(en);});
+  if(LOGW.size&&!gHeld())setTimeout(logWTick,120);});}
 function renderLogEntry(en){
   const text=en.text,ids=en.ids,kind=en.kind;
   if(en.id&&LOGW.has(en.id)) return;
@@ -43390,7 +43426,7 @@ function cmdDo0(c,cmd){const L=live[c.id];if(!c||!L)return false;
     const o=charById(v),Lo=live[v]; if(!o||!Lo||Lo.act==='walk') return;
     const r=roomById(Lo.room); startAct(c,{a:'follow',room:r.id,target:o.id}); L.until=sim.t+60;
     cmdLog('你讓'+c.name+'去找'+o.name+'聊聊',[c.id,o.id]);
-    setTimeout(()=>{if(live[c.id]&&live[o.id])aiScene(c,o,'',{manual:true});},900);
+    gLater(()=>{if(live[c.id]&&live[o.id])aiScene(c,o,'',{manual:true});},900);
   } else if(k==='find'){
     const o=charById(v),Lo=live[v]; if(!o) return;
     if(Lo.act==='walk'){toast(o.name+'出門了');return;}
@@ -43398,7 +43434,7 @@ function cmdDo0(c,cmd){const L=live[c.id];if(!c||!L)return false;
     startAct(c,{a:'follow',room:r.id,target:o.id});
     L.until=sim.t+40;
     cmdLog('你讓'+c.name+'去找'+o.name,[c.id,o.id]);
-    setTimeout(()=>{
+    gLater(()=>{
       if(!live[c.id]||!live[o.id]) return;
       if(awake(o.id)){ interact(c,o,rel(c.id,o.id),true); }
       else { const SP=pevCcFilt(SPECIAL_SLEEP,c,o);if(SP.length){logEv(evFill(pickA(SP),c,o),[c.id,o.id],'sp',c,o); bump(c.id,o.id,1,1);} }
@@ -43412,7 +43448,7 @@ function cmdDo0(c,cmd){const L=live[c.id];if(!c||!L)return false;
     const p=cfg.pets.find(x=>x.id===v),P=plive[v]; if(!p||!P) return;petBondAdd(p,c.id,1);P.sleep=false;
     const r=roomById(L.room); P.room=r.id; P.x=clamp(L.x+rnd(-14,14),r.x+8,r.x+r.w-8); P.y=clamp(L.y+12,r.y+12,r.y+r.h-8); P.next=sim.t+40;
     cmdLog(c.name+'把'+p.name+'叫了過來',[c.id]);
-    setTimeout(()=>talk(c,fill(pickA(lines(c,'pet')),c,{pet:p.name}),petSay(p)),900);
+    gLater(()=>talk(c,fill(pickA(lines(c,'pet')),c,{pet:p.name}),petSay(p)),900);
     L.n.fun=clamp(L.n.fun+8,0,100);
   }
   return true;
@@ -44426,7 +44462,7 @@ function cpaDo(c,ch){const a=CPA.find(x=>x.k===ch.pcK),p=cfg.pets.find(q=>q.id==
   const b=petBond(p,c.id),shy=(petShy(p)||p.cl==='cold')&&b<20&&a.k!=='treat'&&Math.random()<(25-b)/25;
   const hp=pcaPool('h:'+a.k,p,null);petLog(petEv(ctStrip(pickA(shy?CPA_SHY:(hp.length?hp:a.ev))),p,c),[c.id],[p.id]);
   petBondAdd(p,c.id,shy?1:rnd(2,3));L.fix=1;L.until=sim.t+ri(15,25);P.sleep=false;P.next=L.until+ri(5,15);L.n.fun=clamp(L.n.fun+8,0,100);
-  if(!shy&&Math.random()<.5)setTimeout(()=>{if(cfg&&live[c.id]&&awake(c.id))talk(c,fill(pickA(lines(c,'pet')),c,{pet:p.name}),petSay(p));},900);}
+  if(!shy&&Math.random()<.5)gLater(()=>{if(cfg&&live[c.id]&&awake(c.id))talk(c,fill(pickA(lines(c,'pet')),c,{pet:p.name}),petSay(p));},900);}
 function pcaTxt(s,p,c,q){return petEv(String(s||'').replace(/\{對方\}/g,q?q.name:''),p,c);}
 function pcaCat(p){return p.kind==='cat'||/貓/.test(kindName(p));}
 function pcaNear(P,L,dy){const r=roomById(L.room);if(!r)return;P.room=r.id;P.x=clamp(L.x+rnd(-12,12),r.x+8,r.x+r.w-8);P.y=clamp(L.y+(dy==null?12:dy),r.y+12,r.y+r.h-8);}
@@ -44454,8 +44490,8 @@ function pcaDo0(p,k,tid){if(String(k).startsWith('pp-')){const T=ppList().find(x
     pcaNear(P,L,a.to==='charS'?10:12);P.sleep=k==='sleepwith';P.next=sim.t+(k==='sleepwith'?ri(60,120):ri(30,50));
     say(pool.length?pcaTxt(pickA(pool),p,c):'',[c.id],[p.id]);
     petBondAdd(p,c.id,k==='mess'||k==='wakec'?.5:rnd(1,2));
-    if(awake(c.id)){L.n.fun=clamp(L.n.fun+(k==='mess'?-3:8),0,100);if(Math.random()<.6)setTimeout(()=>{if(live[c.id]&&awake(c.id))talk(c,fill(pickA(lines(c,'pet')),c,{pet:p.name}),petSay(p));},900);}
-    if(k==='wakec')setTimeout(()=>{if(live[c.id]&&!awake(c.id)){if(endAct(c)!==true)chooseAct(c);render();}},900);
+    if(awake(c.id)){L.n.fun=clamp(L.n.fun+(k==='mess'?-3:8),0,100);if(Math.random()<.6)gLater(()=>{if(live[c.id]&&awake(c.id))talk(c,fill(pickA(lines(c,'pet')),c,{pet:p.name}),petSay(p));},900);}
+    if(k==='wakec')gLater(()=>{if(live[c.id]&&!awake(c.id)){if(endAct(c)!==true)chooseAct(c);render();}},900);
     return;}
   if(a.to==='pet'){const q=cfg.pets.find(x=>x.id===tid),Q=q&&plive[q.id];if(!Q)return;
     const r=roomById(Q.room);if(r){P.room=r.id;P.x=clamp(Q.x+rnd(-10,10),r.x+8,r.x+r.w-8);P.y=clamp(Q.y+rnd(-4,4),r.y+12,r.y+r.h-8);}
@@ -44475,14 +44511,14 @@ $('#ev').addEventListener('click',e=>{
     house.meal={id:uid(),by:null,left:cfg.chars.length,until:sim.t+120};
     log('🥡 外賣送到了，香味飄滿整間屋子',[], 'sp');
     aw.forEach(c=>forceAct(c,'eat'));
-    setTimeout(()=>aw.slice(0,2).forEach((c,i)=>setTimeout(()=>talk(c,say(c,'eat')),i*1200)),1200);
+    gLater(()=>aw.slice(0,2).forEach((c,i)=>gLater(()=>talk(c,say(c,'eat')),i*1200)),1200);
   }
   if(ev==='blackout'){
     house.blackout=sim.t+90;cfg.chars.forEach(c=>{if(live[c.id]&&awake(c.id))mdFire('blackout',c,null,'停電');});
     log('🕯️ 啪——整間屋子突然停電了',[], 'sp');
     aw.forEach(c=>{goAct(c,{a:'custom',room:living.id,name:'摸黑等來電',minD:80});if(!walking(live[c.id]))live[c.id].until=sim.t+80;});
     const lines2=['好黑！','誰踩到我了','手機手電筒呢？','不要突然抓我啦'];
-    aw.slice(0,3).forEach((c,i)=>setTimeout(()=>talk(c,pickA(lines2)),600+i*1100));
+    aw.slice(0,3).forEach((c,i)=>gLater(()=>talk(c,pickA(lines2)),600+i*1100));
   }
   if(ev==='movie'){
     log((hourF()>=18||hourF()<4)?'🎬 今晚是電影之夜':'🎬 臨時決定來看場電影',[], 'sp');
@@ -44497,7 +44533,7 @@ $('#ev').addEventListener('click',e=>{
     const sl=cfg.chars.filter(c=>!awake(c.id));
     if(!sl.length){toast('大家都醒著');return;}
     log('⏰ 鬧鐘大作，所有人都被吵醒了',[], 'sp');
-    sl.forEach((c,i)=>{const L=live[c.id];L.act='idle';L.label=actName('idle');L.until=sim.t;L.minUntil=0;setTimeout(()=>talk(c,say(c,'wake')),i*900);});
+    sl.forEach((c,i)=>{const L=live[c.id];L.act='idle';L.label=actName('idle');L.until=sim.t;L.minUntil=0;gLater(()=>talk(c,say(c,'wake')),i*900);});
   }
   closeSheets(); render(); save();
 });
@@ -44819,15 +44855,15 @@ function raSet(ra,f,v){if(f==='w'){if(!v)return null;ra=Object.assign({},ra||{},
   if(v==='')delete ra[f];else ra[f]=v;return raTidy(ra);}
 function raActKey(n){return Object.keys(ACTS).find(k=>ACTS[k].n===n&&!['idle','follow','with','custom','walk'].includes(k))||null;}
 function pevRa(E,A,B,dl){const ra=E&&E.ra;if(!ra||!RA_K[ra.w]||!cfg||!cndIsChar(A)||!cndIsChar(B)||ra.w==='H'||ra.w==='P')return;if(ra.k==='do'&&!ra.a||ra.k==='room'&&!ra.rm)return;
-  setTimeout(()=>{try{raRun(ra,A,B);}catch(e){console.warn(e);}},dl||0);}
+  gLater(()=>{try{raRun(ra,A,B);}catch(e){console.warn(e);}},dl||0);}
 // 第566輪：轉成整句的事件（關係升級、相處、寵物事件、對睡著的人）：句尾記號《結果:編號》，編號對到 PEV_RAL；寵物事件 petEv 再補上寵物與人《結果:編號:寵物:人》，記日誌時執行
 const PEV_RAL=[];
 function raTok(E){return E&&E.ra&&RA_K[E.ra.w]?'《結果:'+(PEV_RAL.push(E.ra)-1)+'》':'';}
 const RA_TOK=/《結果:(\d+)(?::([^:》]*):([^:》]*))?》/g;
 function raStrip(s){return String(s==null?'':s).replace(RA_TOK,'');}
 function raRunTok(s,A,B){String(s||'').replace(RA_TOK,(m,n,pid,cid)=>{const ra=PEV_RAL[+n];if(!ra)return '';
-  if(pid!=null){const p=(cfg.pets||[]).find(x=>x.id===pid),c=cid?charById(cid):null;setTimeout(()=>{try{raRunPet(ra,p,c);}catch(e){console.warn(e);}},0);}
-  else if(A&&B&&cndIsChar(A)&&cndIsChar(B))setTimeout(()=>{try{raRun(ra,A,B);}catch(e){console.warn(e);}},0);return '';});}
+  if(pid!=null){const p=(cfg.pets||[]).find(x=>x.id===pid),c=cid?charById(cid):null;gLater(()=>{try{raRunPet(ra,p,c);}catch(e){console.warn(e);}},0);}
+  else if(A&&B&&cndIsChar(A)&&cndIsChar(B))gLater(()=>{try{raRun(ra,A,B);}catch(e){console.warn(e);}},0);return '';});}
 // 寵物事件：人＝事件裡的人（{人}）；寵物到人身邊、走到房間（照「叫牠過來」的走法）
 function raRunPet(ra,p,c){if(!cfg||!p)return;const P=plive[p.id];
   if(ra.w==='H'){if(!c||!live[c.id]||!awake(c.id))return;TOAST_MUTE++;try{if(ra.k==='do'){const key=raActKey(ra.a);if(key)forceAct(c,key,null,{why:'事件結果'});else forceAct(c,'custom',ra.a,{why:'事件結果'});}
@@ -44950,7 +44986,7 @@ function renderEd(){
   if(tab==='hhs')h+=hhEdHTML();
   if(tab==='rules'){if(NX_ON)h+='<div class="card"><div class="row"><label><b>開始日期</b></label><input type="date" data-hstart value="'+esc(cfg.start||'')+'">'+hqBtn('hstart')+'</div></div>'+holiSettingsHTML(); // 「背景與設定包」淺淺 12-24 定：不放遊戲內的規則頁，移至首頁「小盒子設定」（renderHEdit）
     h+=kgRules();
-    h+='<div class="card">'+(hasPub()?'<div class="hqh"><b>地圖上的名字</b>'+hqBtn('map')+'</div>':'<b>地圖上的名字</b>')+'<label class="tg" style="margin-top:8px"><input type="checkbox" data-nmc'+(cfg.nmC!==false?' checked':'')+'><span></span>顯示角色名字</label><label class="tg"><input type="checkbox" data-nmp'+(cfg.nmP?' checked':'')+'><span></span>顯示寵物名字</label>'+(hasPub()?'<label class="tg"><input type="checkbox" data-pubv'+(cfg.pubHide?'':' checked')+'><span></span>顯示房子外面（公共地）</label>':'')+'</div>';h+=simHTML('lt')+simHTML('hj');
+    h+='<div class="card">'+(hasPub()?'<div class="hqh"><b>地圖上的名字</b>'+hqBtn('map')+'</div>':'<b>地圖上的名字</b>')+'<label class="tg" style="margin-top:8px"><input type="checkbox" data-nmc'+(cfg.nmC!==false?' checked':'')+'><span></span>顯示角色名字</label><label class="tg"><input type="checkbox" data-nmp'+(cfg.nmP?' checked':'')+'><span></span>顯示寵物名字</label>'+(hasPub()?'<label class="tg"><input type="checkbox" data-pubv'+(cfg.pubHide?'':' checked')+'><span></span>顯示房子外面（公共地）</label>':'')+'</div>';h+=simHTML('mv')+simHTML('lt')+simHTML('hj');
     {const W=socW();h+='<div class="card"><div class="hqh"><b>選地方時的社交傾向</b>'+hqBtn('soc')+'</div>'+
       [['crowd','人多人少','外向的人往人多的地方去，內向的人避開'],['night','夜晚回自己的空間','晚上內向、夜貓的人更想待在沒人的地方，最好是自己的房間'],['cling','黏著喜歡的人','黏人的人更想待在有好感的人身邊']].map(([k,n,d])=>'<div class="sl" style="margin-top:10px"><div class="ends"><span>'+n+'</span><span id="sw-'+k+'">'+W[k].toFixed(1)+'</span></div><input type="range" min="0" max="2" step="0.1" value="'+W[k]+'" data-socw="'+k+'"></div>').join('')+'</div>';}
     const am=aiMode();
@@ -45178,6 +45214,7 @@ let PVN={cat:'fr',grp:'rel',tid:null,arm:null,show:new Set()};
 HQ_TXT.pev=['兩人互動','以事分：上面選類別（友好、戀愛、負面、親情、前任、其他身份），點一件事進去改。事最上面的條件＝這件事能不能發生（空白＝不限）；事件裡的條件＝用哪一份內容。階段有專屬內容時，專屬的和共用的都會抽到，專屬的機率比較大（設定在最下面）。自己做和玩家叫用的是同一份內容。'];
 HQ_TXT.bklv=()=>['衝突程度','<b>拌嘴</b><br>說完即結束，不進入冷戰，也不需要和好。<br><br><b>爭執</b><br>好感與心情下降，部分會有人去和好，其餘一段時間後自行氣消。<br><br><b>吵架</b><br>影響最大，進入冷戰，感情好的兩人事後會有人去和好。<br><br>關係不和、討厭、死對頭，或任一方煩躁、有壓力時，程度升一級。相處方式有「鬥嘴」且關係沒有變差的兩人，固定為拌嘴。'+(DV_ED?'<br><br>各程度的數值於「成套對話 › 衝突」上方的「衝突的數值」修改。':'')];
 HQ_TXT.simqt=['夜間安靜','指定時段內，家裡有別人在睡時，會出聲的興趣較少出現；工作改做同一份職業中安靜的事，全部都會出聲時照常。進行到一半有人睡下，興趣在 10 分鐘內收尾。玩家指定的不受影響。<br><br>「名稱開頭」：填「彈」即包含彈鋼琴、彈吉他。'];
+HQ_TXT.simmv=['移動速度','一倍速時每秒移動的距離，適用所有小盒子的角色與寵物；二倍、三倍速時依比例加快。參考：普通房間約寬 100 至 200。與初始值不同的項目以粗體標示。'];
 HQ_TXT.simhj=['畫風','房屋、傢俱的線條與上色，適用所有小盒子；與初始值不同的項目以粗體標示。自選的顏色一律保留。'];
 HQ_TXT.simlt=['光影','適用所有小盒子，修改後立即生效；與初始值不同的項目以粗體標示。雨、雪時無日照與月光；停電時無日照，月光照常。「白天點燈」用於雨、雪的白天，只改變畫面，房間有醒著的角色時才亮，停電時不亮。關閉「隨時刻移動」時，固定為日、夜兩種，夜間為 19 時至 5 時，無月光。'];
 HQ_TXT.simjw=['出門上班','工作方式為「在工作場所做」的角色，上班時段前往符合的工作場所；「外出」的角色離開住宅一段時間後返回。每人每個班次一次。<br><br>「家中至少留」：在家人數不足時不出發，改在家工作；獨居不受限。<br>「自由作息的停留」：沒有固定上班時間的職業，到達後停留的時間。<br>「依出勤天數發放」：開啟後，當週薪水＝週薪 × 出勤天數 ÷ 應出勤天數，最多全額；在家工作同樣計入。'];
@@ -46171,8 +46208,10 @@ HQ_TXT.newh=()=>['風格與代表色',noHoli('風格為必選，首頁依風格�
 HQ_TXT.hstart=()=>['開始日期',noHoli('第 1 天的日期，影響季節、天氣、節日與生日。')];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.6.54',APP_DATE='2026.12.25';
+const APP_VER='v0.250.6.56',APP_DATE='2026.12.25';
 const CHANGELOG=[
+  ['v0.250.6.56','2026.12.25','暫停時角色與寵物的動作一律停在原處，繼續後接著進行；修正記錄的先後順序；降低跑步速度。'],
+  ['v0.250.6.55','2026.12.25','修正世界地圖選取角色後，下方卡片自行變高、所在地點與狀態文字未顯示。'],
   ['v0.250.6.54','2026.12.25','改善手機、手札與圓環開啟、收起時的停頓，並減少開著手機時的發熱；動作與外觀不變。'],
   ['v0.250.6.53','2026.12.25','角色列的頭像加上細框與陰影，選取中的頭像在框外顯示淡色暈染圈。'],
   ['v0.250.6.52','2026.12.25','修正讀取存檔時顯示「讀檔失敗」並停止運作；讀取失敗時保留原進度，可繼續操作。'],
@@ -48696,7 +48735,7 @@ $('#pinfoIn').addEventListener('click',e=>{
     const r=roomById(L.room);P.sleep=false;P.room=r.id;P.x=clamp(L.x+rnd(-14,14),r.x+8,r.x+r.w-8);P.y=clamp(L.y+12,r.y+12,r.y+r.h-8);P.next=sim.t+40;
     curPet=p.id;cmdLog('你讓'+p.name+'去找'+c.name,[c.id]);
     const pool=PET_EV[p.cl].slice();p.ptags.forEach(tg=>{if(PET_EV[tg])pool.push(...PET_EV[tg]);});
-    setTimeout(()=>{curPet=p.id;const t0=scnPickPet(pool,p,c,x=>petEv(x,p,c));if(t0==null){curPet=null;return;}const wp=/\{人\}/.test(String(t0));log(petEv(t0,p,wp?c:null),wp?[c.id]:[]);curPet=null;if(wp&&awake(c.id))talk(c,fill(pickA(lines(c,'pet')),c,{pet:p.name}),petSay(p));},1200);
+    gLater(()=>{curPet=p.id;const t0=scnPickPet(pool,p,c,x=>petEv(x,p,c));if(t0==null){curPet=null;return;}const wp=/\{人\}/.test(String(t0));log(petEv(t0,p,wp?c:null),wp?[c.id]:[]);curPet=null;if(wp&&awake(c.id))talk(c,fill(pickA(lines(c,'pet')),c,{pet:p.name}),petSay(p));},1200);
     curPet=null;render();buildPetInfo();save();}
 });
 
@@ -48902,7 +48941,7 @@ function worldMinute(){
     if(w==='rain'||w==='storm'){const cc=cfg.chars.filter(x=>awake(x.id)&&!['walk','shower','toilet','eat','cook'].includes(live[x.id].act)&&!['meal','mealx'].includes(live[x.id].hk)),c=cc.find(x=>sinceT(live[x.id].ateEnd)>=30)||cc[0];/* 第八十八輪：不拉正在吃、煮、洗澡的人，先找不是剛吃飽的 */const bal=roomsOfType('balcony')[0];
       if(c&&bal&&h>=7&&h<22){startAct(c,{a:'laundry',room:bal.id});live[c.id].label='衝去收衣服';live[c.id].until=sim.t+8;log(c.name+'衝去陽台搶收衣服',[c.id]);}}
     if(w==='rain'||w==='storm'||w==='snow'){cfg.chars.forEach(x=>{const L=live[x.id],r=L&&roomById(L.room);if(r&&(r.yard||r.t==='pub')&&awake(x.id)&&L.act!=='walk'&&L.label!=='衝去收衣服'){L.until=sim.t;log(x.name+'從'+r.n+'跑回屋裡',[x.id]);}});}
-    if(w==='snow'){cfg.chars.filter(x=>awake(x.id)).slice(0,3).forEach((c,i)=>setTimeout(()=>talk(c,pickA(['下雪了！','好漂亮……','好冷——'])),i*900));}
+    if(w==='snow'){cfg.chars.filter(x=>awake(x.id)).slice(0,3).forEach((c,i)=>gLater(()=>talk(c,pickA(['下雪了！','好漂亮……','好冷——'])),i*900));}
   }
   wxLast=w;
   if(w==='storm'&&Math.random()<.004){
@@ -51669,7 +51708,7 @@ $('#lexHB').addEventListener('click',e=>{if(lexCur!=='__gdx')return;const b=e.ta
 const SPD={0:0,.75:.45,1:.6,2:3,3:10};
 let spdAcc=0;
 function setSpeed(s){speed=s;[...$('#speed').children].forEach(b=>b.classList.toggle('on',Number(b.dataset.s)===s));
-  document.documentElement.style.setProperty('--mv',s>=3?'.5s':s===2?'.9s':s<1&&s>0?'1.8s':'1.4s');}
+  document.documentElement.style.setProperty('--mv',s>=3?'.5s':s===2?'.9s':s<1&&s>0?'1.8s':'1.4s');gSync();if(s<=0&&view==='game'&&cfg)render();/* 停在這一刻的位置，暫停中重畫不會再挪 */}
 $('#speed').onclick=e=>{const b=e.target.closest('[data-s]');if(b)setSpeed(Number(b.dataset.s));};
 let saveCount=0;
 setInterval(()=>{
@@ -51760,7 +51799,7 @@ function kgSpd(){const sp=$('#spdpop');if(sp.style.display!=='none'){sp.style.di
 $('#gtime').onclick=kgSpd;
 function kgSkip(){if(!cfg||!cfg.chars.length)return;if(cfg.chars.some(c=>awake(c.id))){toast('還有人醒著');return;}
   const t0=sim.t;let n=0;NT.bulk++;try{while(n<1440&&!cfg.chars.some(c=>awake(c.id))){simMinute();n++;}}finally{NT.bulk--;}
-  render();save();const w=cfg.chars.filter(c=>awake(c.id)).map(c=>c.name);toast('跳過了 '+(n>=60?Math.floor(n/60)+' 小時 ':'')+(n%60)+' 分'+(w.length?'，'+w.join('、')+'醒了':''));}
+  gJump();render();save();const w=cfg.chars.filter(c=>awake(c.id)).map(c=>c.name);toast('跳過了 '+(n>=60?Math.floor(n/60)+' 小時 ':'')+(n%60)+' 分'+(w.length?'，'+w.join('、')+'醒了':''));}
 $('#gSkip').addEventListener('click',kgSkip);
 $('#speed').addEventListener('click',()=>{setTimeout(()=>{$('#spdpop').style.display='none';kgTime(WX[curWx()]);},120);});
 /* 設定頁一次只開一類（不顯示分頁列） */
@@ -57638,7 +57677,7 @@ function mqSel(){if(MQ_SEL!==null)return MQ_SEL;const S=new Set();
   MQ_SEL=[...S].filter(s=>{try{document.querySelector(s);return true;}catch(e){return false;}}).join(',');return MQ_SEL;}
 const MQ_GAP=32,MQ_SPD=25; // 兩份之間的間距（px）、每秒捲動距離（px）
 function mqOff(el){const w=el.firstElementChild;if(w&&w.classList.contains('mqi')&&el.childNodes.length===1){const c=w.querySelector(':scope>.mqc');if(c)c.remove();while(w.firstChild)el.insertBefore(w.firstChild,w);w.remove();}el.classList.remove('mqon');el.style.removeProperty('--mqt');}
-function mqOne(el){if(!el.isConnected)return;if(getComputedStyle(el).whiteSpace!=='nowrap'){if(el.classList.contains('mqon'))mqOff(el);return;} /* 第577輪（她 12-22 02:50）：會自動換行的字不跑馬燈 */const cw=el.clientWidth;if(!cw)return;
+function mqOne(el){if(!el.isConnected||el.classList.contains('mqi')||el.classList.contains('mqc'))return;/* 自己加的外層不再包一次，否則愈包愈多層（世界地圖角色卡） */if(getComputedStyle(el).whiteSpace!=='nowrap'){if(el.classList.contains('mqon'))mqOff(el);return;} /* 第577輪（她 12-22 02:50）：會自動換行的字不跑馬燈 */const cw=el.clientWidth;if(!cw)return;
   let on=el.classList.contains('mqon');const w=on?el.querySelector(':scope>.mqi'):null;
   if(on&&(!w||el.childNodes.length!==1)){mqOff(el);on=false;}
   const full=on?(w.scrollWidth-MQ_GAP)/2:el.scrollWidth;
