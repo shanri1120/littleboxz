@@ -1711,6 +1711,8 @@ html.pbon,html.pbon body{overflow:hidden}
 .gdp>.gpbox>.bfpop{grid-column:1/-1;margin-top:4px}
 .gdfxw{flex:1 1 100%;font-size:12px;color:var(--nx-rd,#B4535A);line-height:1.5}.gdfxw:empty{display:none}
 .gdef{border-left:2px solid var(--line);padding-left:8px;margin:0 0 8px}.gdef label small{margin-left:6px;color:var(--sub);font-weight:400}
+/* 物品卡的「使用上限」：一行兩項 */
+.gdef:empty{display:none}.gdlg{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}.gdlg>.row{flex-wrap:wrap;margin-bottom:0}.gdlg>.row>label{flex:1 1 100%;width:100%;margin-bottom:2px;line-height:1.4}.gdlg>.row>input,.gdlg>.row>select{flex:1 1 100%;min-width:0;width:100%}
 .gcatl{max-height:46vh;overflow:auto}.gcatl .chip{display:inline-flex;align-items:center;gap:4px}.gcatl .chip .ice,.gcatl .chip img{width:18px;height:18px}
 .itcx{flex:none;font-size:10px;line-height:1;padding:2px 5px;border-radius:3px;border:1px solid var(--line);color:var(--sub);white-space:nowrap}
 .gdsw{display:flex;gap:6px;flex:1 1 100%;min-width:0}.gdsw select{flex:none;width:auto}.gdsw input{flex:1;min-width:0}
@@ -5626,6 +5628,22 @@ html.nx.kg #lexv .rvs.l button[aria-pressed=true]{color:var(--nx-tx);text-decora
 #wmap .cp.s .nm{left:41px;top:4px;bottom:auto}
 #wmap .wmms .cp.s{margin:0 12px 9px}#wmap .wmms .cp.s:not(:only-child) .nm{top:-25px;bottom:auto;left:50%;transform:translateX(-50%)}
 #wmap .wmsel .wmav{bottom:22px}#wmap .wmsel .nm{left:calc(50% + 27px);bottom:26px}
+/* ---------- 日夜切換時介面漸變（第779輪，程式在 15u0） ----------
+   只在漸變的短時間內生效：15u0 在要變色的元件加上 data-nxf，並以動畫推進下列變數；結束後全部移除，日間、夜間各自的樣子不受影響。
+   一般顏色直接以動畫變化；這裡處理兩種動畫本身蓋不過或不會漸變的：樣式寫了 !important 的底色、文字色、框線色，以及漸層底 */
+@property --nxfb{syntax:'<color>';inherits:false;initial-value:transparent}
+@property --nxfc{syntax:'<color>';inherits:false;initial-value:transparent}
+@property --nxfl{syntax:'<color>';inherits:false;initial-value:transparent}
+@property --nxfp{syntax:'<percentage>';inherits:false;initial-value:0%}
+@property --nxfg{syntax:'*';inherits:false}
+@property --nxfgb{syntax:'*';inherits:false}
+@property --nxfga{syntax:'*';inherits:false}
+[data-nxf~="b"]:not(#_#_#_#_#_){background-color:var(--nxfb)!important}
+[data-nxf~="c"]:not(#_#_#_#_#_){color:var(--nxfc)!important}
+[data-nxf~="l"]:not(#_#_#_#_#_){border-color:var(--nxfl)!important}
+[data-nxf~="g"]:not(#_#_#_#_#_){background-image:var(--nxfg)!important}
+[data-nxf~="gb"]:not(#_#_#_#_#_)::before{--nxfgb:inherit;background-image:var(--nxfgb)!important}
+[data-nxf~="ga"]:not(#_#_#_#_#_)::after{--nxfga:inherit;background-image:var(--nxfga)!important}
 </style>
 </head>
 <body>
@@ -41673,7 +41691,7 @@ function bfPop(c){let el=$('#bfpop');if(!el){el=document.createElement('div');el
   el.style.display='flex';}
 /* 角色卡展開：四個分頁 */
 let kgTab='at';
-function kgRef(){try{if(typeof kgCC!=='undefined'&&kgCC==='exp'&&selId)kgExp();}catch(e){}try{if(view==='game'&&infoMode==='prof'&&$('#info').style.display==='block'){const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;}}catch(e){}}
+function kgRef(){try{if(typeof kgCC!=='undefined'&&kgCC==='exp'&&selId)kgExp();}catch(e){}try{if(view==='game'&&$('#info').style.display==='block'){const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;}}catch(e){}}
 function kgTabsHTML(c){const T=[['at','屬性'],['sk','技能'],['eq','裝備'],['fx','加成']];if(kgTab==='sub')kgTab='at';
   let h='<div class="kgtabs">'+T.map(([k,n])=>'<button type="button" class="btn'+(kgTab===k?' ai':'')+'" data-kgtab="'+k+'">'+n+'</button>').join('')+'</div>';
   if(kgTab==='at')h+=trPgHTML(c)+atAllHTML(c);else if(kgTab==='eq')h+=eqPageHTML(c);else if(kgTab==='sk')h+=jobPgHTML(c)+skCardsHTML(c);else h+=fxRowsHTML(c);
@@ -42628,7 +42646,7 @@ function sickRoomOK(c,o){const Lo=o&&live[o.id];return !!(Lo&&moodTier(o,'sick')
 function sickNear(c){return cfg.chars.some(o=>{if(o.id===c.id||!live[o.id]||!(awake(o.id)||live[o.id].act==='nap')||moodTier(o,'sick')<1)return false;const r=rel(c.id,o.id);return COUPLE_ST.has(r.st)||caKin(r)||aff(c.id,o.id)>=50;});}
 const CARE_SICK=['{A}倒了杯溫水，放到{B}手邊','{A}伸手探了探{B}的額頭','{A}在{B}身邊坐下，陪了{B}一會兒','{A}幫{B}把毯子拉好'];
 function careSick(c,tc,L){const Lo=live[tc.id];log(rtxT('care_sick',c,tc,'lg',null,pickA(CARE_SICK)),[c.id,tc.id],'sp');bubble(c.id,rtxE('care_sick',c,null)||'💗');L.careT=sim.t;
-  try{const M=medHeld(c);if(M.length&&!(Lo.medT!=null&&sim.t-Lo.medT<480)&&!medHeld(tc).length)medTake(tc,M[0].d.k,{by:c});}catch(e){}
+  try{const M=medHeld(c,1);if(M.length&&!(Lo.medT!=null&&sim.t-Lo.medT<480)&&!medHeld(tc).length)medTake(tc,M[0].d.k,{by:c});}catch(e){}
   try{stCared(c,tc,'sick');}catch(e){}atAdd(c,'eq',.15);bump(c.id,tc.id,rnd(.3,1),0);bump(tc.id,c.id,likesK(tc,'被照顧')?rnd(1.5,3):rnd(.8,2),0);}
 function petcareSlot(){return day()+(hourF()<14?'a':'b');}
 /* ---------- 第七十八輪（15-11）：需求太低先去處理 ----------
@@ -46405,7 +46423,7 @@ function closeSheets(){mask.style.display='none';['#info','#set','#ev','#relv','
 mask.onclick=()=>{ if($('#set').style.display==='block') closeSettings(); else closeSheets(); };
 
 /* ---------- 角色小卡（地圖下方）、操控、角色資料 ---------- */
-let selId=null, selOnly=false, infoMode='cmd', profTab='basic', pfBSub='at', pfSSub='sk', relV='ring';
+let selId=null, selOnly=false, profTab='basic', pfBSub='at', pfSSub='sk', relV='ring';
 /* 第482輪：選取／取消選取時頭像黑框立刻換（原本要等下一次畫地圖才換） */
 function selRefresh(){Object.keys(toks).forEach(k=>{const t=toks[k];if(t&&t.classList)t.classList.toggle('sel',k===selId||k===selPet);});}
 function selectChar(id){{const L0=live[id],LY=lay();if(L0&&flN(LY)>1){const t=toks[id],f=flOf(LY,t&&t._p?t._p.x:L0.x);if(f!==VF){VF=f;drawHouse();}}}if(selId===id){return;}selId=id;selPet=null;kgRow='char';selOnly=false;selRefresh();buildCard();applyLogFilter();}
@@ -46546,29 +46564,13 @@ function cmdActs(c){
 }
 function buildInfo(){if(NX_ON)nxKind($('#info'));
   const c=charById(infoId),L=live[infoId]; if(!c||!L){closeSheets();return;}
-  const others=hhNear().filter(o=>o.id!==c.id);
-  const rels=others.map(o=>'<div class="rl" data-rl="'+o.id+'">'+avHTML(o,22)+''+esc(o.name)+'<span class="rlab"></span><em></em></div>').join('')||'<div class="hint">目前沒有其他人。</div>';
-  const sleeping=L.act==='sleep'||L.act==='nap';
-  let cmd='<h3><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5L18.5 13.5L12.6 14.3L15.6 20.2L13 21.4L10 15.5L6 19.5Z"/></svg></i> 指揮</h3>';
-  if(sleeping) cmd+='<div class="cmdg"><span class="chip" data-cmd="getup"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13L14.5 15M4.5 6.5L7 4.5M19.5 6.5L17 4.5"/></svg></i> 起床</span></div>';
-  else{
-    cmd+='<div class="tl">叫他去做…</div><div class="cmdg">'+cmdActs(c).map(a=>'<span class="chip" data-cmd="act:'+a+'">'+(a==='work'&&wkOf(c)?icE(wkOf(c).e,jbn(wkOf(c)))+' '+esc(jobActs(wkOf(c))[0]||'工作'):icE(actEmo(a))+' '+esc(actName(a)))+'</span>').join('')+hobbies(c).map(hb=>'<span class="chip" data-cmd="custom:'+esc(hb.name)+'">'+icE(hb.e,hb.name)+' '+esc(hb.name)+'</span>').join('')+'</div>';
-    if(others.length) cmd+='<div class="tl">叫他去找…</div><div class="cmdg">'+others.map(o=>'<span class="chip" data-cmd="find:'+o.id+'">'+(awake(o.id)?'💬 ':'💤 ')+esc(o.name)+'</span>').join('')+'</div>';
-    if(others.length&&aiNS) cmd+='<div class="tl"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L13.6 10.4L20 12L13.6 13.6L12 20L10.4 13.6L4 12L10.4 10.4Z"/></svg></i> 讓 AI 寫他和誰的對話</div><div class="cmdg">'+others.filter(o=>awake(o.id)&&live[o.id].act!=='walk').map(o=>'<span class="chip ai" data-cmd="aifind:'+o.id+'"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L13.6 10.4L20 12L13.6 13.6L12 20L10.4 13.6L4 12L10.4 10.4Z"/></svg></i> '+esc(o.name)+'</span>').join('')+'</div>';
-    if(cfg.pets.length) cmd+='<div class="cmdg">'+cfg.pets.map(p=>'<span class="chip" data-cmd="callpet:'+p.id+'">'+petIc(p.icon)+' 叫'+esc(p.name)+'過來</span>').join('')+'</div>';
-  }
-  const J1=wkOf(c),T1=ttl(c),head=(infoMode==='prof'?'<div class="shead"><b>詳細資料</b>':'<div class="shead">'+avHTML(c,32)+'<b>'+esc(c.name)+(J1?' <small style="color:var(--sub);font-weight:400">'+icE(J1.e,jbn(J1))+' '+esc(wkTx(c))+'</small>':'')+'</b>')+'<span class="shbtn"><button class="btn" id="infoCancel">取消</button><button class="btn ai" id="infoClose">完成</button></span></div>'+(infoMode==='prof'?'<div class="cxh pxih"><span class="cxav">'+avHTML(c,60)+'</span><div class="cxi"><div class="cxn"><b>'+esc(c.name)+'</b></div><div class="cxj">'+[J1?icE(J1.e,jbn(J1))+' '+esc(wkTx(c)):'',T1?'<span class="cxtt">'+esc(T1)+'</span>':''].filter(Boolean).join('<span class="mdsep">・</span>')+'</div></div><button class="gb sm" data-pedit aria-label="編輯角色">'+KGI.edit+'</button></div>':'');
-  $('#infoIn').innerHTML=head+(infoMode==='prof'?profileHTML(c):'<div class="now" id="infoNow"></div>'+cmd.replace('<h3><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5L18.5 13.5L12.6 14.3L15.6 20.2L13 21.4L10 15.5L6 19.5Z"/></svg></i> 指揮</h3>',''));
+  const J1=wkOf(c),T1=ttl(c),head='<div class="shead"><b>詳細資料</b>'+'<span class="shbtn"><button class="btn" id="infoCancel">取消</button><button class="btn ai" id="infoClose">完成</button></span></div><div class="cxh pxih"><span class="cxav">'+avHTML(c,60)+'</span><div class="cxi"><div class="cxn"><b>'+esc(c.name)+'</b></div><div class="cxj">'+[J1?icE(J1.e,jbn(J1))+' '+esc(wkTx(c)):'',T1?'<span class="cxtt">'+esc(T1)+'</span>':''].filter(Boolean).join('<span class="mdsep">・</span>')+'</div></div><button class="gb sm" data-pedit aria-label="編輯角色">'+KGI.edit+'</button></div>';
+  $('#infoIn').innerHTML=head+profileHTML(c);
   $('#infoClose').onclick=()=>{infoSnap=null;closeSheets();};{const ic=$('#infoCancel');if(ic)ic.onclick=infoCancel;}
-  infoSleep=sleeping;
   fillInfo();
 }
-let infoSleep=null;
 function fillInfo(){
   const c=charById(infoId),L=live[infoId]; if(!c||!L){closeSheets();return;}
-  const sl=L.act==='sleep'||L.act==='nap'; if(infoMode==='cmd'&&sl!==infoSleep){buildInfo();return;}
-  const room=roomById(L.room);
-  const nw=$('#infoNow'); if(nw) nw.textContent=(infoMode==='prof'?'':(L.emo||actEmo(L.act))+' ')+nowLab(room,L.label);
   document.querySelectorAll('#infoIn [data-need]').forEach(i=>{i.style.width=Math.round(L.n[i.dataset.need])+'%';});
   document.querySelectorAll('#infoIn [data-rl]').forEach(d=>{const o=charById(d.dataset.rl);if(!o)return;const r=rel(c.id,o.id);
     d.querySelector('.rlab').textContent=' · '+r.st+(r.note?'・'+r.note:'');
@@ -46626,7 +46628,7 @@ function infoClick(e){
   {const sb=e.target.closest('[data-mdsb]');if(sb){const c=charById(infoId);if(c){mdSickB(c,sb.dataset.mdsb);save();const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;}return;}}
   if(e.target.closest('[data-mdtog]')){moodEdOpen=!moodEdOpen;const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;return;}
   {const t=e.target;let x;const c0=charById(infoId);
-    if(c0&&infoMode==='prof'){
+    if(c0){
       if(x=t.closest('[data-kgtab]')){kgTab=x.dataset.kgtab;const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;return;}
       if(x=t.closest('[data-pfsub]')){const [w,k]=x.dataset.pfsub.split('|');if(w==='b')pfBSub=k;else pfSSub=k;const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;return;}
       if(x=t.closest('[data-agefzb]')){cfg.ageFz=cfg.ageFz||{};cfg.ageFz[x.dataset.agefzb]=!ageFz(c0);save();const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;return;}
@@ -49467,8 +49469,10 @@ HQ_TXT.newh=()=>['風格與代表色',noHoli('風格為必選，首頁依風格�
 HQ_TXT.hstart=()=>['開始日期',noHoli('第 1 天的日期，影響季節、天氣、節日與生日。')];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.6.81',APP_DATE='2026.12.27';
+const APP_VER='v0.250.6.83',APP_DATE='2026.12.27';
 const CHANGELOG=[
+  ['v0.250.6.83','2026.12.27','日夜切換時，介面顏色改為漸變。'],
+  ['v0.250.6.82','2026.12.27','物品效果欄的好感改為每日 1 次，只對贈予者生效，送中喜好增加的好感不變；現代地圖改名為「白石港」。'],
   ['v0.250.6.81','2026.12.27','世界地圖可看到角色在路上移動，於角色列點選途中的角色即可跟隨；開啟與切換地圖加入過場動畫；更新歐風地圖東側的建築。'],
   ['v0.250.6.80','2026.12.27','更新音效、存讀檔、規則與指南的外觀；分頁底線與選中的底色調淡。'],
   ['v0.250.6.79','2026.12.27','更新手札、手帳、玉簡的內頁、書框與圖示。'],
@@ -52761,7 +52765,7 @@ const RD_F={
  ptag:{t:0,cols:[['名稱','t'],['相反','s'],['效果','s'],['自言自語','L'],['專屬行動','s'],['行動圖示','s'],['行動地點','s'],['行動台詞','L'],['行動音效','L'],['雙人事件','L'],['需要的家具','I'],['找人','s'],['被找的人回應','L']]},
  holi:{t:0,cols:[['名稱','t'],['圖示','s'],['日期','s'],['誰','s'],['地點','s'],['時間','s'],['事件','L']]},
  petkind:{t:0,cols:[['名稱','t'],['圖示','s'],['作息','s'],['親人程度','s'],['活動區域','s'],['出門','s'],['預設個性','I'],['體型','s'],['叫聲','s']]},
- good:{t:0,cols:[['名稱','t'],['圖示','s'],['分類','I'],['品質','s'],['價格','s'],['風格','I'],['消耗','s'],['對應喜好','I'],['可放的格','I'],['效果','I'],['效果說明','s'],['描述','s'],['持續時間','s'],['效果說明來源','s'],['出售價','s'],['可否出售','s']]},
+ good:{t:0,cols:[['名稱','t'],['圖示','s'],['分類','I'],['品質','s'],['價格','s'],['風格','I'],['消耗','s'],['對應喜好','I'],['可放的格','I'],['效果','I'],['效果說明','s'],['描述','s'],['持續時間','s'],['效果說明來源','s'],['出售價','s'],['可否出售','s'],['使用上限','s']]},
  gcat:{t:0,cols:[['名稱','t'],['圖示','s'],['生效時機','s'],['按鈕文字','s'],['日誌動詞','s']]},
  dact:{g:0,t:1,cols:[['事','g'],['風格','t'],['描述','L'],['音效','L'],['台詞','L']]},
  rtx:{g:0,t:1,cols:[['類型','g'],['相處方式','t'],['誰','s'],['地圖標籤','L'],['圖示','s'],['句子','L']]},
@@ -53445,7 +53449,7 @@ function applyDbBackup(d){idMig(nmTsun(d));store.lex=d.lex&&typeof d.lex==='obje
 function serFurnEv(r){return [FEV_K[r.k]||'正面',(r.f||[]).join('／'),(r.ev||[]).join('／'),FEV_LV[r.lv]||'誰都可以',(r.aa||[]).map(a=>FEV_ACT[a]||a).join('、'),r.an||'',r.ae||''].join('｜').replace(/[｜]+$/,'');}
 /* 第493輪：物品（好讀格式、一鍵貼上） */
 const ITQO={0:'常見',1:'良品',2:'精品',3:'珍品',4:'極品',5:'孤品'};
-function serGood(r){return [r.n||'',r.e||'',gCs(r).map(gCatN).join('、'),ITQ[gQ(r)],String(gP(r)),(r.st||[]).map(x=>ITSTN[x]||x).join('、'),gCx(r)?'消耗品':'不消耗',(r.l||[]).map(intNm).join('、'),(r.sl||[]).map(x=>ITSL[x]||x).join('、'),gEfTxt(r,'fx'),r.ds||'',String(r.d||'').replace(/[｜\n]/g,' '),gEfTxt(r,'du'),r.dsa?'自動':'',r.sp==null?'':String(r.sp),r.ns?'不可出售':''].join('｜').replace(/｜｜$/,'');}
+function serGood(r){const lm=glTxt(r),L=[r.n||'',r.e||'',gCs(r).map(gCatN).join('、'),ITQ[gQ(r)],String(gP(r)),(r.st||[]).map(x=>ITSTN[x]||x).join('、'),gCx(r)?'消耗品':'不消耗',(r.l||[]).map(intNm).join('、'),(r.sl||[]).map(x=>ITSL[x]||x).join('、'),gEfTxt(r,'fx'),r.ds||'',String(r.d||'').replace(/[｜\n]/g,' '),gEfTxt(r,'du'),r.dsa?'自動':'',r.sp==null?'':String(r.sp),r.ns?'不可出售':''];return lm?L.concat(lm).join('｜'):L.join('｜').replace(/｜｜$/,'');}
 function serGcat(r){return [r.n||'',r.e||'',GC_W[r.w||'']||'僅分類',r.b||'',r.v||''].join('｜');}
 function serPetKind(r){pkNorm(r);return [r.n,r.e,PSCH[r.sch]||'',PCL[r.cl]||'',PAREA[r.area]||'',r.area==='free'?PFOL[r.fol]||'':'',(r.pt||[]).join('、'),PSIZE[r.size]||'',(r.cry||[]).join('、')].join('｜');}
 function lexExportText(){
@@ -53905,7 +53909,7 @@ function renderGeneric(c,v){
     if(c.type==='ptag') h+='<div class="hint">碎念和音效用「／」隔開。效果寫法：外向+20、勤快-10、夜貓+30、黏人+15、彆扭+30、貪吃+20、聊天×1.5、衝突×0.5、衝突・爭執×0.7、語氣溫和（溫和／彆扭／熱情／冷淡）、怕人多。用頓號隔開。</div>';
     if(c.type==='ctrl'&&CA_TIP[it.k]) h+='<div class="hint">內建效果：'+esc(CA_TIP[it.k])+'</div>';
     h+=moveSel(c,i)+ordBtns(i)+'<button class="btn sm danger" data-gdel="'+i+'" style="margin-top:8px">刪除</button></details>';CARDS[i]=h;});
-  return c.type==='job'?batHTML('job')+jobSetHTML()+simHTML('jw')+simHTML('py')+simHTML('gg')+simHTML('gt')+jobSections(c,v,CARDS):c.type==='good'?batHTML('good')+mkTabHTML()+simHTML('mk')+goodSections(c,v,CARDS):CARDS.join('');
+  return c.type==='job'?batHTML('job')+jobSetHTML()+simHTML('jw')+simHTML('py')+simHTML('gg')+simHTML('gt')+jobSections(c,v,CARDS):c.type==='good'?batHTML('good')+mkTabHTML()+simHTML('mk')+simHTML('gl')+goodSections(c,v,CARDS):CARDS.join('');
 }
 // 第九十四輪：職業依小類分區（小類標題看得見，點標題可收合；職業卡仍用原本的位置編號）
 let lxSgShut=new Set();
@@ -54168,7 +54172,7 @@ function genFmt(c){
   if(c.type==='skill') return '一行一個技能：<b>名稱｜古風名稱｜喜好活動、活動｜工作關鍵字、關鍵字｜大成功句／句｜成功句／句｜普通句／句｜失敗句／句｜大失敗句／句｜歐風名稱｜效果說明｜古風效果說明｜歐風效果說明｜途徑說明｜古風途徑說明｜歐風途徑說明</b>（後面幾格可省略；說明文字空白＝自動帶出）<br>・喜好活動寫活動名稱（例如 畫畫／做針線，多個用「／」隔開；內建的事寫名稱，例如 做飯）；工作關鍵字（也用「／」隔開）＝職業「在做的事」含這些字就算（例如 畫稿、上色）<br>・{A} 是做的人；句子可以用＞分步驟、句尾接〔反應／反應〕、《熟練+10》<br>例如 <b>縫紉｜刺繡｜做針線／刺繡｜刺繡／縫製｜{A}縫得又快又好〔{A}：「完美！」〕｜{A}縫好了一小件｜{A}勉強縫好｜{A}縫歪了｜{A}縫到了手指</b>';
   if(c.type==='grp') return '一行一筆：<b>名稱｜什麼時候｜風格｜最少幾人｜emoji｜地圖標籤｜開場／開場｜大家說的話／話｜收尾／收尾｜機率</b>（後面可省略；機率寫 30% 或 30，留空用預設）<br>・什麼時候：一起吃飯／閒聊／搶遙控器／搶浴室<br>・風格：不分／現代／古風／歐風／日系／科幻<br>・{全員} 所有參加的人、{A} 起頭的人、{B} 另一個人。例如 <b>宵夜時間｜閒聊｜現代｜3人｜🍜｜一起吃宵夜｜{A}提議叫宵夜，{全員}立刻舉手｜好餓／我要加蛋｜吃完宵夜，{全員}各自回房</b>';
   if(c.type==='dact') return '一行一筆：<b>活動｜風格｜開始描述／描述｜音效／音效｜台詞／台詞</b><br>・活動：'+Object.values(DACT_ACT).join('、')+'（也可以寫古風、歐風的名稱，例如 品茶聽曲）<br>・風格：不分／現代／古風／歐風／日系／科幻。現代＝這個風格沒有替這件事改名時都用（日系、科幻也會用到）；同一件事可以每個風格各寫一行<br>・開始描述：每次開始做時隨機抽一句寫進記錄，用 {我} 代表他（沒寫會自動加在最前面）；台詞是開始時說的話<br>例如 <b>看電視｜現代｜{我}窩進沙發，拿起遙控器轉台／{我}打開電視追劇｜（轉台聲）／哈哈哈｜這集好好看／怎麼又是廣告</b>';
-  if(c.type==='good') return '一行一個：<b>名稱｜圖示｜分類、分類｜品質｜價格｜風格、風格｜消耗｜對應喜好、對應喜好｜可放的格、可放的格｜效果、效果｜效果說明｜描述｜持續時間｜效果說明來源｜出售價｜可否出售</b><br>・分類：'+GCATS.map(x=>x.n).join('、')+'（第一個＝主分類）<br>・品質：'+ITQ.join('、')+'<br>・風格：'+Object.values(ITSTN).join('、')+'<br>・消耗：消耗品／不消耗<br>・可放的格：'+Object.values(ITSL).join('、')+'<br>・效果：屬性（體魄+2）、加成（技能 +3%、衝突 ×0.8）、心情狀態（愉快 +5），寫法見物品編輯「效果」的說明鍵；分類各有效果時以【分類】分段，例：【食物】飽足 +20、【禮物】愉快 +5<br>・持續時間：小時，用於使用時、收到時，可留空，分段方式同效果<br>・效果說明來源：寫「自動」＝依效果自動帶出，留空＝照效果說明欄<br>・對應喜好：角色設定庫「喜好」裡的名稱（甜食、茶、打扮穿搭…），可留空<br>・價格：買入價。買入價、出售價以最小的貨幣單位計（各階 1000:1）；出售價留空＝依比例計算<br>・可否出售：寫「不可出售」，留空＝可出售';
+  if(c.type==='good') return '一行一個：<b>名稱｜圖示｜分類、分類｜品質｜價格｜風格、風格｜消耗｜對應喜好、對應喜好｜可放的格、可放的格｜效果、效果｜效果說明｜描述｜持續時間｜效果說明來源｜出售價｜可否出售｜使用上限</b><br>・分類：'+GCATS.map(x=>x.n).join('、')+'（第一個＝主分類）<br>・品質：'+ITQ.join('、')+'<br>・風格：'+Object.values(ITSTN).join('、')+'<br>・消耗：消耗品／不消耗<br>・可放的格：'+Object.values(ITSL).join('、')+'<br>・效果：屬性（體魄+2）、加成（技能 +3%、衝突 ×0.8）、心情狀態（愉快 +5），寫法見物品編輯「效果」的說明鍵；分類各有效果時以【分類】分段，例：【食物】飽足 +20、【禮物】愉快 +5<br>・持續時間：小時，用於使用時、收到時，可留空，分段方式同效果<br>・效果說明來源：寫「自動」＝依效果自動帶出，留空＝照效果說明欄<br>・對應喜好：角色設定庫「喜好」裡的名稱（甜食、茶、打扮穿搭…），可留空<br>・價格：買入價。買入價、出售價以最小的貨幣單位計（各階 1000:1）；出售價留空＝依比例計算<br>・可否出售：寫「不可出售」，留空＝可出售<br>・使用上限：名稱加數值，以頓號分隔，0＝不限，留空＝採用預設，例：永久屬性 20、好感對象 不限';
   if(c.type==='gcat') return '一行一個：<b>名稱｜圖示｜生效時機｜按鈕文字｜日誌動詞</b><br>・生效時機：'+Object.values(GC_W).join('、')+'<br>・按鈕文字、日誌動詞：只用於使用時，例：食用｜吃了';
   if(c.type==='petkind') return '一行一種：<b>名稱｜emoji｜作息｜黏人程度｜活動區域｜出門｜預設個性、…｜體型｜叫聲、叫聲</b><br>作息：白天活躍／夜裡活躍；黏人：黏人／一般／高冷；活動區域：自由活動／固定住處；出門：自主跟隨／留在家裡；體型：迷你／小／中／大。';
 }
@@ -54213,7 +54217,7 @@ function parseGeneric(c,txt){
   if(c.type==='furnev') return ls.map(l=>{const p=sp(l);const k=rev(FEV_K,p[0]);if(!k)return null;const f=slash(p[1]),ev=slashB(p[2]);if(!f.length||!ev.length)return null;
     return {f,k,lv:rev(FEV_LV,p[3])||'any',aa:lst(p[4]).map(x=>rev(FEV_ACT,x)).filter(Boolean),an:p[5]||'',ae:p[6]||'',ev};}).filter(Boolean);
   if(c.type==='good'){const lstg=x=>String(x||'').split(/[、,，／\/]/).map(y=>y.trim()).filter(Boolean); /* 第548輪：好讀版導入的清單欄用「／」連接，原本只認「、」，風格、用途、喜好、效果全被洗掉 */
-  return ls.map(l=>{const p=sp(l);if(!p[0])return null;const D={k:'g'+uid(),n:p[0],e:p[1]||'',cs:[],q:Math.max(0,ITQ.indexOf(String(p[3]||'').trim())),p:Math.max(0,parseInt(p[4])||0),st:lstg(p[5]).map(x=>rev(ITSTN,x)).filter(Boolean),l:lstg(p[7]).map(x=>idOf('int',x)).filter(Boolean),sl:lstg(p[8]).map(x=>rev(ITSL,x)).filter(Boolean),ds:String(p[10]||''),...(p[11]?{d:String(p[11])}:{}),...(String(p[13]||'').trim()==='自動'?{dsa:true}:{}),...(String(p[14]||'').trim()!==''&&!isNaN(+p[14])?{sp:Math.max(0,Math.round(+p[14]))}:{}),...(String(p[15]||'').trim()==='不可出售'?{ns:true}:{})};
+  return ls.map(l=>{const p=sp(l);if(!p[0])return null;const D={k:'g'+uid(),n:p[0],e:p[1]||'',cs:[],q:Math.max(0,ITQ.indexOf(String(p[3]||'').trim())),p:Math.max(0,parseInt(p[4])||0),st:lstg(p[5]).map(x=>rev(ITSTN,x)).filter(Boolean),l:lstg(p[7]).map(x=>idOf('int',x)).filter(Boolean),sl:lstg(p[8]).map(x=>rev(ITSL,x)).filter(Boolean),ds:String(p[10]||''),...(p[11]?{d:String(p[11])}:{}),...(String(p[13]||'').trim()==='自動'?{dsa:true}:{}),...(String(p[14]||'').trim()!==''&&!isNaN(+p[14])?{sp:Math.max(0,Math.round(+p[14]))}:{}),...(String(p[15]||'').trim()==='不可出售'?{ns:true}:{}),...(x=>x?{lm:x}:{})(glParse(p[16]))};
     gCsPut(D,lstg(p[2]),lstg(p[6]));gEfPut(D,'fx',lstg(p[9]));gEfPut(D,'du',lstg(p[12]));return D;}).filter(Boolean);}
   if(c.type==='gcat')return ls.map(l=>{const p=sp(l);return p[0]?{k:'gc'+uid(),n:p[0],e:p[1]||'',w:rev(GC_W,String(p[2]||'').trim())||'',b:p[3]||'',v:p[4]||''}:null;}).filter(Boolean);
   if(c.type==='petkind') return ls.map(l=>{const p=sp(l);if(!p[0])return null;
@@ -54257,7 +54261,7 @@ function jobPayAI(it,row){const o={};if(jobNum(it.pay)!=null)o.pay=+it.pay;if(jo
   if(c.type==='grp'){const A=x=>Array.isArray(x)?x.map(String):[];const mn=String(it.min||3);return {n:String(it.n||''),k:GRP_K[it.k]?it.k:'chat',sty:it.sty&&DACT_STY[it.sty]?it.sty:'',min:GRP_MIN[mn]?mn:'3',p:it.p===undefined||it.p===null?'':String(it.p).replace(/[^\d.]/g,''),e:String(it.e||''),lb:String(it.lb||''),st:A(it.st),tx:A(it.tx),ed:A(it.ed)};}
   if(c.type==='dact'){const A=x=>Array.isArray(x)?x.map(String):[];const a=DACT_ACT[it.a]?it.a:(rev(DACT_ACT,it.a)||'');return {a,sty:it.sty&&DACT_STY[it.sty]?it.sty:'',st:A(it.st),sf:A(it.sf),tx:A(it.tx)};}
   if(c.type==='good'){const A=x=>Array.isArray(x)?x.map(String):[];if(!Array.isArray(it.cs))return goodNorm(Object.assign({},it,{k:'g'+uid(),u:A(it.u),l:A(it.l).map(x=>idOf('int',x)).filter(Boolean)}));const cs=A(it.cs).filter(x=>gCat(x)),ef={};Object.entries(it.ef||{}).forEach(([k,E])=>{if(E&&cs.includes(k)&&A(E.fx).length)ef[k]={fx:A(E.fx),...(+E.du>0?{du:String(+E.du)}:{})};});
-    return {k:'g'+uid(),n:String(it.n||''),e:String(it.e||''),cs:cs.length?cs:['gift'],...(+it.cx?{cx:1}:{}),q:clamp(parseInt(it.q)||0,0,5),p:Math.max(0,parseInt(it.p)||0),st:A(it.st).filter(x=>ITSTN[x]),l:A(it.l).map(x=>idOf('int',x)).filter(Boolean),sl:A(it.sl).filter(x=>ITSL[x]),...(Object.keys(ef).length?{ef}:{}),ds:String(it.ds||''),...(it.d?{d:String(it.d)}:{}),...(it.dsa?{dsa:true}:{}),...(it.sp!=null&&it.sp!==''&&!isNaN(+it.sp)?{sp:Math.max(0,Math.round(+it.sp))}:{}),...(it.ns?{ns:true}:{})};}
+    return {k:'g'+uid(),n:String(it.n||''),e:String(it.e||''),cs:cs.length?cs:['gift'],...(+it.cx?{cx:1}:{}),q:clamp(parseInt(it.q)||0,0,5),p:Math.max(0,parseInt(it.p)||0),st:A(it.st).filter(x=>ITSTN[x]),l:A(it.l).map(x=>idOf('int',x)).filter(Boolean),sl:A(it.sl).filter(x=>ITSL[x]),...(Object.keys(ef).length?{ef}:{}),ds:String(it.ds||''),...(it.d?{d:String(it.d)}:{}),...(it.dsa?{dsa:true}:{}),...(it.sp!=null&&it.sp!==''&&!isNaN(+it.sp)?{sp:Math.max(0,Math.round(+it.sp))}:{}),...(it.ns?{ns:true}:{}),...(x=>x?{lm:x}:{})(glFix(it.lm))};}
   if(c.type==='gcat')return {k:'gc'+uid(),n:String(it.n||''),e:String(it.e||''),w:GC_W[it.w]?it.w:'',b:String(it.b||''),v:String(it.v||'')};
   if(c.type==='petkind') return {k:'k'+uid(),n:String(it.n||''),e:String(it.e||'🐾'),sch:PSCH[it.sch]?it.sch:'day',cl:PCL[it.cl]?it.cl:'normal',area:it.area==='tank'?'tank':'free',fol:PFOL[it.fol]?it.fol:'home',pt:(it.pt||[]).map(String).filter(t=>PSING.includes(t)),size:PSIZE[it.size]?it.size:'m',cry:(it.cry||[]).map(String)};
 }
@@ -55140,16 +55144,16 @@ function kgCCClick(e){
   if(k==='why'){whyPop(b);return;}
   if(k==='md'){const c=charById(selId);if(c)mdPop(c);return;}
   if(k==='bfpop'){const c=charById(selId);if(c)bfPop(c);return;}
-  if(k==='dmenu'){const id=selId;kgMenu(b,[{i:'card',n:'詳細資料',f:()=>{infoMode='prof';profTab='basic';openInfo(id);}},{i:'heart',n:'關係',f:()=>kgRel(id)}],1);return;}
+  if(k==='dmenu'){const id=selId;kgMenu(b,[{i:'card',n:'詳細資料',f:()=>{profTab='basic';openInfo(id);}},{i:'heart',n:'關係',f:()=>kgRel(id)}],1);return;}
   if(k==='exp'){kgCC='exp';kgPanels();return;}
   if(k==='col'){kgCC='';kgPanels();return;}
   if(k==='cmd'){kgCC=kgCC==='cmd'?'':'cmd';kgCL='';kgPanels();return;}
   if(k==='items'){itOpen(selId,'inv');return;}
   if(k==='dv'){kgCC='';kgPanels();dvOpen(selId);return;} // 第568輪：角色卡「手機」取代「指令」
   if(k==='ring'){const id=selId;if(!id)return;if(live[id]&&live[id].act==='walk'){toast(charById(id).name+plOutTx(id));return;}kgCC='';kgPanels();rgOpenFor(id);return;}
-  if(k==='prof'){infoMode='prof';profTab='basic';openInfo(selId);return;}
+  if(k==='prof'){profTab='basic';openInfo(selId);return;}
   if(k==='rel'){kgRel(selId);return;}
-  if(k==='log'){infoMode='prof';profTab='log';openInfo(selId);return;}
+  if(k==='log'){profTab='log';openInfo(selId);return;}
   if(k==='only'){selOnly=!selOnly;filter=selOnly?selId:'';drawFilters();applyLogFilter();kgPanels();return;}
 }
 ['#ccard','#ccexp','#cmdp'].forEach(s=>$(s).addEventListener('click',kgCCClick));
@@ -55216,7 +55220,7 @@ function kgCList(){if(NX_ON){n8List('char');return;}const el=$('#clistIn');
 $('#clistIn').addEventListener('click',e=>{const b=e.target.closest('[data-cl]');if(!b)return;const k=b.dataset.cl;
   if(k==='x'){closeSheets();return;}if(NX_ON){n8ListGo(k);return;}
   if(k==='m'){closeSheets();kgSet('chars','管理角色');return;}
-  closeSheets();infoMode='prof';profTab='basic';openInfo(k);});
+  closeSheets();profTab='basic';openInfo(k);});
 $('#infoIn').addEventListener('input',e=>{const id=e.target.dataset.ctitle;if(id==null||!cfg)return;cfg.titles=cfg.titles||{};const v=e.target.value.trim();if(v)cfg.titles[id]=v;else delete cfg.titles[id];save();if(selId===id){const s=document.querySelector('#ccard .cctt');if(s)s.textContent=v;}});
 function kgInit(){if(!cfg)return;if(NX_ON){NXG.auto=true;NXG.pp=false;NXG.seen=null;NXG.n=0;NXG.rb=0;}$('#flstrip').style.display='none';kgCC='';kgLog(false);kgMenuClose();buildCard();kgFit();kgTime(WX[curWx()]);}
 function kgBeds(){if(!cfg.chars.length)return '';const opts=[['','自動分配']].concat(lay().rooms.filter(rm=>plan().spots.some(p=>p.k==='sleep'&&p.room===rm.id)).map(rm=>[rm.id,rName(rm)]));
@@ -55495,7 +55499,7 @@ function rgBack(){if(!RG)return;if(RG.stack.length>1){RG.stack.pop();RG.pg=0;RG.
 /* 執行或排入行程 */
 function rgRun(it){const W=RG.who;
   if(it.soon){toast((it.n||'此功能')+'尚未開放');return;}
-  if(it.med&&W.t==='c'){const c=charById(W.id);const w=c&&medWhy(c);if(w){rgTip(RG.its.indexOf(it),w);return;}if(c&&medTake(c,it.med)){rgClose();render();save();}return;}
+  if(it.med&&W.t==='c'){const c=charById(W.id);const w=c&&medWhy(c);if(w){rgTip(RG.its.indexOf(it),w);return;}if(c)glUse(c,it.med,gW(goodBy(it.med),'med')[0],()=>{if(medTake(c,it.med)){rgClose();render();save();}});return;}
   if(it.act){const F=furnById(it.act);if(!F)return;rgClose();kgNumPop({t:devName(F)+'・溫度',info:'16～30 度，預設 26。調得越低退熱越快；20 度以下待久了會覺得冷。',col:'#8FB8D8',v:acT(F),min:AC_MIN,max:AC_MAX,step:1,save:v=>{acSet(F,v);save();}});return;}
   if(it.shelf){rgClose();bwFurnOpen(it.shelf);return;}
   if(it.pw){const F=furnById(it.pw);if(!F)return;const on=!(cfg.pw&&cfg.pw[F.id]);if(on&&!devUsable(F)){rgTip(RG.its.indexOf(it),'停電中，無法開啟');return;}devSet(F,on,null);rgClose();render();save();return;}
@@ -55579,21 +55583,70 @@ function rgCancelCur(){const W=RG&&RG.who;if(!W)return;
   if(W.t==='c'){const c=charById(W.id),L=c&&live[c.id];if(!L||L.act==='walk')return;if(endAct(c)!==true){if(!qRun(c))chooseAct(c);}}
   else{const p=cfg.pets.find(x=>x.id===W.id),P=p&&plive[p.id];if(!P||P.out)return;if(P.sleep)pcaDo(p,'up');else{P.next=sim.t;if(!qRunPet(p,P))P.next=sim.t;}}
   render();save();rgDraw();}
+/* ---------- 日夜切換時介面漸變（第779輪；樣式 css/34，由 15u 的 nxTick 呼叫） ----------
+   作法：切換前後各讀一次「畫面上看得到、介面的」元件顏色，只對有變的元件以動畫補上中間的過程，房屋場景不參與（光影自己會淡入）。
+   不用整頁快照（View Transitions）：放慢的環境量到每次切換停頓 0.25～0.7 秒；也不在根元素推進變數：整頁樣式每格都要重算。 */
+const NXF_MS=600;/* 漸變時間（毫秒），要調快慢只改這裡 */
+const NXF={min:4,wait:320,max:900,an:[],tg:[],id:0};/* min、wait：開始後 wait 毫秒內畫不到 min 格就直接完成（太慢的裝置不拖著跑）；max 元件數上限 */
+const NXF_P=['color','fill','stroke','textDecorationColor','backgroundColor','borderTopColor','borderRightColor','borderBottomColor','borderLeftColor','outlineColor','boxShadow','textShadow','opacity','filter','backgroundImage'];
+const NXF_T=5;/* 前 5 項是文字與線條：集中在中段變色，底色走到一半時字仍看得見 */
+const NXF_ROOT='#game,.sheet,.skpbox,.lepbox,.epbox,.bcpbox,.rlbox,.fpop,.zpop,.bdrw,.nxp,#igov,#ntl,#ntk,.kgnt';
+function nxfEnd(){if(!NXF.an.length&&!NXF.tg.length)return;NXF.id++;const T=new Set(NXF.an.map(a=>a.effect&&a.effect.target));NXF.an.forEach(a=>a.cancel());
+  /* 取消後逐一要求重算：上層的顏色也剛變時，瀏覽器偶爾讓下層的字停在切換前的顏色 */
+  T.forEach(e=>{if(!e)return;e.style.setProperty('--nxfz','0');e.style.removeProperty('--nxfz');if(!e.getAttribute('style'))e.removeAttribute('style');});NXF.tg.forEach(e=>{e.removeAttribute('data-nxf');for(const k of ['g','gb','ga'])e.style.removeProperty('--nxf'+k);});NXF.an=[];NXF.tg=[];}
+/* 漸層：兩邊結構相同、只有顏色不同時，把每個顏色寫成依 --nxfp 混合 */
+function nxfMix(a,b){if(a==='none'||b==='none'||/url\(/.test(a+b))return '';const re=/rgba?\([^()]*\)/g,x=a.match(re)||[],y=b.match(re)||[];if(!x.length||x.length!==y.length||a.replace(re,'@')!==b.replace(re,'@'))return '';let i=0;return a.replace(re,()=>{const p=x[i],q=y[i++];return p===q?p:'color-mix(in srgb,'+q+' var(--nxfp),'+p+')';});}
+/* 只留真的畫得出來的顏色：文字色看有沒有直接的字、線條色只看圖形、框線看有沒有寬度（其餘元件的值只是繼承來的，跟著算會多一倍以上的動畫） */
+const NXF_SH=/^(path|circle|ellipse|rect|line|polyline|polygon|text|tspan)$/,NXF_IN=/^(INPUT|SELECT|TEXTAREA)$/;
+function nxfUse(e,ps,c){const g=!ps&&e.namespaceURI!=='http://www.w3.org/1999/xhtml',u=[];
+  if(g){if(NXF_SH.test(e.localName))u.push(1,2);}
+  else{let tx=ps?/["']./.test(c.content)&&c.content!=='""':NXF_IN.test(e.tagName);if(!tx&&!ps)for(let n=e.firstChild;n;n=n.nextSibling)if(n.nodeType===3&&n.data.trim()){tx=true;break;}
+    if(tx){u.push(0,11);if(c.textDecorationLine!=='none')u.push(3);}
+    u.push(4,10,14);['Top','Right','Bottom','Left'].forEach((d,i)=>{if(c['border'+d+'Style']!=='none'&&parseFloat(c['border'+d+'Width']))u.push(5+i);});if(c.outlineStyle!=='none')u.push(9);}
+  u.push(12,13);return u;}
+const NXF_PS='#gdock,#nxAv .ccpick.on,.cctt,.seg.cetabs .on,.pcb.on i,.nxq>span,.n8q>span,.n8rm em,.ce.pad,.shot button.on,.edfc,#igov i';/* 顏色分日夜的 ::before、::after 掛在哪些元件（逐一查全部元件太慢）；css 新增這種樣式時加一項，漏了只是那一小塊直接變色 */
+/* 看得到的元件（含上列元件的 ::before、::after）；房屋場景（主畫面 #house、佈置 #bov）內不算 */
+function nxfScan(){const out=[],seen=new Set(),W=innerWidth,H=innerHeight,on=r=>r.width>0&&r.height>0&&r.bottom>0&&r.top<H&&r.right>0&&r.left<W;
+  const go=e=>{if(seen.has(e)||e.id==='house'||e.id==='bov')return;seen.add(e);const r=e.getBoundingClientRect();if(r.height>0&&r.width>0&&!on(r))return;/* 整塊在畫面外（含捲動區後面的內容） */const c=getComputedStyle(e);if(c.display==='none')return;
+    if(c.visibility==='visible'&&on(r)){out.push([e,'',c]);if(e.matches(NXF_PS))for(const p of ['::before','::after']){const q=getComputedStyle(e,p);if(q.content!=='none'&&q.content!=='normal')out.push([e,p,q]);}}
+    if(c.opacity!=='0')for(const k of e.children)go(k);};
+  document.querySelectorAll(NXF_ROOT).forEach(go);return out;}
+/* 套用 apply()（切換類別），並補上漸變；不適合漸變時直接套用 */
+function nxFade(apply){let S=null;if(typeof Element.prototype.animate==='function'&&!document.hidden&&!UX.on&&!matchMedia('(prefers-reduced-motion: reduce)').matches){S=nxfScan();if(S.length>NXF.max)S=null;}
+  const rd=(c,u)=>{const o=[];for(const k of u)o[k]=c[NXF_P[k]];return o;},U=S&&S.map(q=>nxfUse(...q)),A=S&&S.map((q,i)=>rd(q[2],U[i]));nxfEnd();/* 前一次還沒跑完：從目前的顏色接著變 */
+  apply();if(!S)return;
+  const o={duration:NXF_MS,easing:'linear'},M=new Map(),L=[],mk=(e,ps,k)=>NXF.an.push(e.animate(k,ps?Object.assign({pseudoElement:ps},o):o)),mark=(e,t)=>{if(!M.has(e))M.set(e,[]);M.get(e).push(t);};
+  S.forEach(([e,ps,c],i)=>{const a=A[i],b=rd(c,U[i]),f=[],w=[];U[i].forEach(k=>{if(a[k]===b[k])return;if(k===14){const g=nxfMix(a[k],b[k]);if(g)w.push(g);}else f.push(k);});if(f.length||w.length)L.push([e,ps,c,a,b,f,w[0]]);});
+  L.forEach(([e,ps,,a,b,f,g])=>{const t=f.filter(k=>k<NXF_T),z=f.filter(k=>k>=NXF_T),K=(q,v)=>Object.fromEntries(q.map(k=>[NXF_P[k],v[k]]));
+    if(t.length)mk(e,ps,[Object.assign({offset:0},K(t,a)),Object.assign({offset:.42},K(t,a)),Object.assign({offset:.58},K(t,b)),Object.assign({offset:1},K(t,b))]);
+    if(z.length)mk(e,ps,[K(z,a),K(z,b)]);
+    if(g){const k=ps?(ps==='::before'?'gb':'ga'):'g';mark(e,k);e.style.setProperty('--nxf'+k,g);if(!M.get(e).includes('p')){mark(e,'p');mk(e,'',[{'--nxfp':'0%'},{'--nxfp':'100%'}]);}}});
+  /* 樣式寫了 !important 的，動畫蓋不過（開始那一刻仍是新顏色）：改由 css/34 的變數帶 */
+  const V=[[0,'c','--nxfc'],[4,'b','--nxfb'],[-1,'l','--nxfl']],X=[];L.forEach(([e,ps,c,a,b,f])=>{if(!ps)V.forEach(([k,t,v])=>{
+    if(k<0){const h=f.filter(q=>q>4&&q<9);k=h[0];if(!h.length||h.some(q=>a[q]!==a[k]||b[q]!==b[k]))return;}/* 框線：會變的各邊同色才帶 */
+    if(f.includes(k)&&c[NXF_P[k]]===b[k])X.push([e,k,t,v,a,b]);});});
+  X.forEach(([e,k,t,v,a,b])=>{mark(e,t);mk(e,'',k<NXF_T-1?[{[v]:a[k],offset:0},{[v]:a[k],offset:.42},{[v]:b[k],offset:.58},{[v]:b[k],offset:1}]:[{[v]:a[k]},{[v]:b[k]}]);});
+  M.forEach((t,e)=>{e.setAttribute('data-nxf',t.join(' '));NXF.tg.push(e);});
+  if(!NXF.an.length)return;const id=++NXF.id;NXF.an[NXF.an.length-1].finished.catch(()=>{}).then(()=>{if(id===NXF.id)nxfEnd();});
+  let n=0,t0=0;const q=t=>{if(id!==NXF.id)return;t0=t0||t;n++;if(t-t0>NXF.wait){if(n<NXF.min)nxfEnd();return;}requestAnimationFrame(q);};requestAnimationFrame(q);}
 /* ---------- 新外觀（介面大改第一批：共用外觀；樣式在 css/13） ---------- */
 /* NX_ON：總開關。改為 false 即完全恢復舊外觀（舊樣式仍保留，全部批次完成並經淺淺確認後才移除） */
 const NX_ON=true;
 /* 畫面種類：m 置中小視窗、f 全畫面；沒列的是底部面板（分類見 Arts 頁面分類.md） */
 const NX_KIND={clist:'m',ev:'m',colp:'m',lays:'m',hedit:'m',newh:'f',data:'m',chared:'f',peted:'f',jobp:'f',pair:'f',relv:'f',flog:'f',memo:'f',pdet:'f',clog:'f',tutl:'f',rep:'f'};
 const NX_SET={rules:'f',skill:'f',save:'f'};/* 設定視窗依分頁：規則、技能、小盒子內容長，用全畫面；其餘為小視窗 */
-function nxKind(e){if(!NX_ON||!e||!e.id)return;const k=e.id==='set'?NX_SET[tab]||'m':e.id==='info'?(infoMode==='prof'?'f':''):NX_KIND[e.id]||'';if((e.dataset.nk||'')!==k){if(k)e.dataset.nk=k;else delete e.dataset.nk;}}
+function nxKind(e){if(!NX_ON||!e||!e.id)return;const k=e.id==='set'?NX_SET[tab]||'m':e.id==='info'?'f':NX_KIND[e.id]||'';if((e.dataset.nk||'')!==k){if(k)e.dataset.nk=k;else delete e.dataset.nk;}}
 /* 夜間：小盒子內 19 時至 5 時（由小盒子進入的佈置相同；首頁維持日間）；選中色取該時段 KGW_SLOT 的兩色，略加深後以透明度疊上 */
 /* 手機、電腦、物品、書架、地圖為淺色畫面，開著時疊在上面的視窗維持日間；後面的主畫面仍依時刻（淺淺 12-26：不可跟著變白） */
 const NX_OV=['dvov','pcov','igov','bsov','wmap'],nxOvOn=()=>NX_OV.some(i=>{const e=document.getElementById(i);return e&&!e.classList.contains('nxi')&&/* 物品、書架有自己的夜間款 */e.firstChild&&getComputedStyle(e).display!=='none';});
+let nxIn=0,nxNb=false;/* 上次判斷時的小盒子與日夜：同一個小盒子裡時刻走到日夜交界才漸變（15u0）；進出小盒子、開關手機、編輯器預覽都直接切換 */
 let nxKey='',nxFix='';/* nxFix：介面編輯器預覽用，'d' 日間、'n' 夜間，空白＝依時刻 */
 function nxTick(){if(!NX_ON)return;const R=document.documentElement,on=(view==='game'||view==='bld'&&B.from==='game')&&typeof sim!=='undefined'&&sim,nt=nxFix,h=!on?14:nt?(nt==='n'?22:12):((sim.t%1440)+1440)%1440/60,nb=!!on&&(h>=19||h<5),ov=nb&&nxOvOn(),ng=nb&&!ov,key=ng+'|'+ov+'|'+Math.floor(h*4);
-  if(R.classList.contains('bson'))bsTick();if(key===nxKey)return;nxKey=key;R.classList.toggle('ng',ng);R.classList.toggle('ngb',ov);/* ngb：上面開著淺色畫面，後面的主畫面仍是夜間 */
+  if(R.classList.contains('bson'))bsTick();if(key===nxKey)return;const fd=nxIn&&nxIn===(on&&!nt?sim:0)&&nxNb!==nb;nxKey=key;nxIn=on&&!nt?sim:0;nxNb=nb;
+  const go=()=>{R.classList.toggle('ng',ng);R.classList.toggle('ngb',ov);/* ngb：上面開著淺色畫面，後面的主畫面仍是夜間 */
   const q=x=>[1,3,5].map(i=>Math.max(0,Math.round(255-(255-parseInt(x.slice(i,i+2),16))*1.35))),E=kgwAt(h),a=q(E[0][4]),c=q(E[1][4]),b=a.map((v,i)=>Math.round((v+c[i])/2)),f=(x,p)=>'rgba('+x+','+p+')',on2=o=>'radial-gradient(90% 130% at 4% 12%,'+f(a,o[0])+',transparent 78%),radial-gradient(85% 130% at 98% 88%,'+f(c,o[0])+',transparent 78%),linear-gradient('+f(b,o[1])+','+f(b,o[1])+')';
-  R.style.setProperty('--nx-on',on2(ng?[.43,.22]:[.42,.16]));const GM=$('#game');if(GM){if(ov)GM.style.setProperty('--nx-on',on2([.43,.22]));else GM.style.removeProperty('--nx-on');}}
+  R.style.setProperty('--nx-on',on2(ng?[.43,.22]:[.42,.16]));const GM=$('#game');if(GM){if(ov)GM.style.setProperty('--nx-on',on2([.43,.22]));else GM.style.removeProperty('--nx-on');}};
+  if(fd)nxFade(go);else{if(R.classList.contains('ng')!==ng||R.classList.contains('ngb')!==ov)nxfEnd();go();}}
 if(NX_ON){document.documentElement.classList.add('nx');nxTick();
   const mo=new MutationObserver(L=>L.forEach(r=>nxKind(r.target))),ov=new MutationObserver(nxTick),W=e=>{if(NX_OV.includes(e.id)){ov.observe(e,{attributes:true,attributeFilter:['style','class'],childList:true});nxTick();}if(e.matches&&e.matches('.sheet')){mo.observe(e,{attributes:true,attributeFilter:['style']});nxKind(e);}};
   document.querySelectorAll('.sheet').forEach(W);new MutationObserver(L=>L.forEach(r=>{r.addedNodes.forEach(W);if([...r.removedNodes].some(e=>NX_OV.includes(e.id)))nxTick();})).observe(document.body,{childList:true});/* 之後才建立的面板 */}
@@ -55762,7 +55815,7 @@ function goodCxHTML(i,it){return '<div class="row"><label>消耗'+hqBtn('gd_cx')
 /* 每個會產生效果的分類一格 */
 function goodEfHTML(i,it){return gW(it,'use','med','wear','gift').map((k,j)=>{const c=gCat(k),E=gEf(it,k);
   return '<div class="gdef"><div class="row rowv"><label>效果・'+esc(c.n)+'<small>'+GC_W[c.w]+'</small>'+(j?'':hqBtn('gd_fx'))+'</label><input type="text" data-gef="'+i+':'+esc(k)+':fx" value="'+esc((E.fx||[]).join('、'))+'" placeholder="無"><div class="gdfxw" data-gfxw="'+i+':'+esc(k)+'">'+goodFxWarn(E,c.w)+'</div></div>'+
-    (c.w==='wear'?'':'<div class="row rowv"><label>持續時間（小時）'+(j?'':hqBtn('gd_du'))+'</label><input type="text" inputmode="decimal" data-gef="'+i+':'+esc(k)+':du" value="'+esc(E.du==null?'':E.du)+'" placeholder="一次性"></div>')+'</div>';}).join('')||'<!---->';}
+    (c.w==='wear'?'':'<div class="row rowv"><label>持續時間（小時）'+(j?'':hqBtn('gd_du'))+'</label><input type="text" inputmode="decimal" data-gef="'+i+':'+esc(k)+':du" value="'+esc(E.du==null?'':E.du)+'" placeholder="一次性"></div>')+'</div>';}).join('')+(DV_ED&&gW(it,'use','med','wear','gift').length?'<div class="gdef" data-glm="'+i+'">'+glCardHTML(i,it)+'</div>':'')||'<!---->';}
 function goodFxWarn(E,w){const W=[],bad=itFxBad(E.fx),A=itFxAll(E.fx),du=itDu(E);if(bad.length)W.push('無法辨識：'+bad.join('、'));
   if(A.length&&w==='wear'){const o=A.filter(x=>IT_ONCE.includes(x.t));if(o.length)W.push('只在使用或收到時生效：'+o.map(itFxPart).join('、'));if(A.some(x=>x.pr!=null&&['at','fx','sp','cl','tm','bp'].includes(x.t)))W.push('屬性、加成、氣候、狀態、購物價格不支援機率');}
   else if(A.length){if(!du&&A.some(x=>x.t==='fx'||x.t==='cl'||x.t==='bp'))W.push('加成、氣候、購物價格類須填持續時間才生效');if(du&&A.some(x=>x.r&&x.t==='at'))W.push('屬性範圍值只用於永久加上（持續時間空白）');}
@@ -56004,7 +56057,7 @@ function itView(c,id){let d=goodBy(id),pn=false;if(!d)return;const el=itPopEl();
     el.innerHTML='<div class="skpbox ipbox">'+itPopHead(d,1)+itRows([['分類',itCat(d)+(d.bk?'・'+esc(bwTy(d.bk.g).n):'')]].concat(d.bk&&!bwInLib(d)?[bwPenRow(id)]:[]).concat(d.au?[['作者',esc(charById(d.au)?charById(d.au).name:d.au)]]:[]).concat([['持有',cntHTML(G.n,'data-ip')],['價格',moneyHTML(gP(d))],
       ['來源',itSrcHTML(G.src)]]).concat(itDescR(d)))+(pn?bwPenGrid(cfg.bkpen&&cfg.bkpen[id]||'','data-ip',bwPenOf(bwPst())):'')+itUse(d)+
       '<div class="skpbtn">'+(d.bk?'<button class="btn" data-ip="read">閱讀</button>':'')+gUse(d).map(k=>'<button class="btn" data-ip="use:'+esc(k)+'">'+esc(gUseB(k))+'</button>').join('')+'<button class="btn ai" data-ip="x">關閉</button></div></div>';};
-  ITP={on:k=>{if(k==='x'){itPopClose();return;}if(k==='pen'){pn=!pn;draw();return;}if(k.startsWith('p:')){bwPenSet(id,k.slice(2));pn=false;draw();itDraw();return;}if(k==='read'){itPopClose();bwOpen(id,IT.mode==='bws'?'bws':'inv');return;}if(k.startsWith('use:')){if(itUseGood(c,id,k.slice(4))){itPopClose();itDraw();render();save();}return;}if(k==='cnt'){if(!IT_CNT)return;const G=invGroups(c,'all').find(g=>g.i===id);kgNumPop({t:d.n+'・持有',info:'直接改持有數量；改成 0＝移除。',v:G?G.n:0,min:0,max:999,rmax:99,step:1,save:v=>{invSetCnt(c,id,v);save();draw();itDraw();}});}}};
+  ITP={on:k=>{if(k==='x'){itPopClose();return;}if(k==='pen'){pn=!pn;draw();return;}if(k.startsWith('p:')){bwPenSet(id,k.slice(2));pn=false;draw();itDraw();return;}if(k==='read'){itPopClose();bwOpen(id,IT.mode==='bws'?'bws':'inv');return;}if(k.startsWith('use:')){const uk=k.slice(4);glUse(c,id,uk,()=>{if(itUseGood(c,id,uk)){itPopClose();itDraw();render();save();}});return;}if(k==='cnt'){if(!IT_CNT)return;const G=invGroups(c,'all').find(g=>g.i===id);kgNumPop({t:d.n+'・持有',info:'直接改持有數量；改成 0＝移除。',v:G?G.n:0,min:0,max:999,rmax:99,step:1,save:v=>{invSetCnt(c,id,v);save();draw();itDraw();}});}}};
   draw();el.style.display='flex';}
 /* 第497輪：送禮（互動圈「送禮」）。從送禮者持有、屬於「收到時」生效分類（禮物）的物品挑一樣和數量；立即轉到對方物品（來源＝受贈、贈予者＝送禮者），日誌一筆（kind 'cmd'：兩人的句子會被場景檢查 ngOK 擋掉，玩家下的指令不該被擋），
    對方觸發既有「收到禮物」心情事件（mdFire 'gift'）。不走行程、不需走過去（先用選單，同 12-14 購買的做法）；喜好加成還沒做（物品尚無喜好標籤）。 */
@@ -56024,8 +56077,8 @@ function itGiftPop(cid,oid){const c=charById(cid),o=charById(oid);if(!c||!o)retu
       if(k[0]==='s'){sel=k.slice(1);n=1;draw();return;}
       if(k==='ok'){const d=goodBy(sel);if(!d||invCnt(c,d.k)<n)return;
         if(!awake(o.id)){toast(o.name+'睡眠中');return;}
-        if(!giftGo(c,o,d,n))return;
-        itPopClose();if(kgCC==='it')itDraw();}}};
+        glGift(c,o,d,()=>{if(!giftGo(c,o,d,n))return;
+        itPopClose();if(kgCC==='it')itDraw();});}}};
   draw();el.style.display='flex';}
 HQ_TXT.itgift=['送禮','選一樣持有的物品和數量，贈送給對方。送禮者先走到對方身邊，走到了才轉手（物品轉入對方，來源＝受贈），日誌記一筆，對方觸發「收到禮物」。物品的「對應喜好」含對方的喜好＝送中（對方好感、愛意額外上升，並回應一句）；含對方不喜歡的＝送錯（愉快加成取消，好感小幅下降）。物品在「收到時」生效的分類（例：禮物）另有效果時，作用於收禮者。只列屬於此類的物品。'];
 /* 第498輪：送禮改為走過去再送、物品對應喜好
@@ -56099,7 +56152,7 @@ function itFxOne0(t){t=String(t||'').trim();if(!t||t==='無'||t==='-')return nul
     if(p.n==='金錢')return {t:'mn',v:p.v,s:t};}
   const gm=t.match(/^好感\s*(全部|贈予者)?\s*(雙向|我對他|他對我)?\s*([+＋\-－−])\s*(\d+(?:\.\d+)?)$/);if(gm)return {t:'gf',w:gm[1]==='贈予者'?'giver':'all',dr:gm[2]==='我對他'?'to':gm[2]==='他對我'?'from':'both',v:(/[\-－−]/.test(gm[3])?-1:1)*parseFloat(gm[4]),s:t};
   /* 第553輪：熟練、解除、治癒、染病、免疫、取得、每日次數、耐受 */
-  const km=t.match(/^熟練\s+(\S+?)\s*([+＋\-－−])\s*(\d+(?:\.\d+)?)$/);if(km){const S=skByName(km[1]);if(S)return {t:'sk',k:skKey(S),n:km[1],v:(/[\-－−]/.test(km[2])?-1:1)*parseFloat(km[3]),s:t};}
+  const km=t.match(/^熟練\s+(\S+?)\s*([+＋\-－−])\s*(\d+(?:\.\d+)?)$/);if(km){const S=skByName(km[1]);if(S)return {t:'sk',k:S,n:km[1],v:(/[\-－−]/.test(km[2])?-1:1)*parseFloat(km[3]),s:t};}
   const rm0=t.match(/^解除\s*(.+)$/);if(rm0){const nm=rm0[1].trim(),B=ST_TM0.find(z=>!z.tg&&z.n===nm);if(B)return {t:'rm',tm:B.k,n:nm,s:t};const MK=Object.keys(MOOD_K).find(k=>MOOD_K[k].n===nm);if(MK)return {t:'rm',md:MK,n:nm,s:t};}
   const cu=t.match(/^治癒\s*(.+)$/);if(cu){const nm=cu[1].trim();if(nm==='全部'||SICK_B.includes(nm))return {t:'cu',n:nm,s:t};}
   const ic=t.match(/^染病\s*(.+)$/);if(ic){const nm=ic[1].trim();if(SICK_D[nm])return {t:'ic',n:nm,s:t};}
@@ -56171,21 +56224,21 @@ function itDsTxt(d){return !d?'':d.dsa?itFxTxt(d):String(d.ds||'');}
 function itTm(c){if(!cfg)return [];if(!cfg.itfx)cfg.itfx={};const L=cfg.itfx[c.id];if(!Array.isArray(L))return [];const now=sim.t,a=L.filter(x=>x&&x.u>now);if(a.length!==L.length){if(a.length)cfg.itfx[c.id]=a;else delete cfg.itfx[c.id];}return a;}
 function eqHas(c){return !!(cfg&&(cfg.eqp&&cfg.eqp[c.id]&&cfg.eqp[c.id].length||cfg.itfx&&cfg.itfx[c.id]&&cfg.itfx[c.id].length));}
 /* 加成類：穿戴中與使用中的都進 fxSrc（06） */
-function itFxSrc(c,o){if(!cfg)return;const put=(key,nm,list)=>{const fx={};itFxAll(list).forEach(x=>{if(x.t!=='fx'||!itLive(c,x))return;Object.keys(x.fx).forEach(k=>{const v=+x.fx[k];fx[k]=fx[k]==null?v:fxX(k)?fx[k]*v:fx[k]+v;});});
-    if(Object.keys(fx).length)o.push({k:key,ic:'plain',m:{k:key,n:'物品',t:[nm],g:'狀態'},q:1,fx,wx:1});};
-  if(cfg.eqp&&cfg.eqp[c.id])eqOf(c).forEach((e,i)=>{const d=goodBy(e.i);if(d)put('it_e'+i,d.n,gFx(d,'wear'));});
-  itTm(c).forEach((x,i)=>put('it_t'+i,x.n+itTmTag(x),x.fx));}
+function itFxSrc(c,o){if(!cfg)return;const S=[],put=(key,nm,list,d)=>{const fx={};itFxAll(list).forEach(x=>{if(x.t!=='fx'||!itLive(c,x))return;Object.keys(x.fx).forEach(k=>{const v=+x.fx[k];fx[k]=fx[k]==null?v:fxX(k)?fx[k]*v:fx[k]+v;});});
+    if(Object.keys(fx).length){S.push({d,fx});o.push({k:key,ic:'plain',m:{k:key,n:'物品',t:[nm],g:'狀態'},q:1,fx,wx:1});}};
+  if(cfg.eqp&&cfg.eqp[c.id])eqOf(c).forEach((e,i)=>{const d=goodBy(e.i);if(d)put('it_e'+i,d.n,gFx(d,'wear'),d);});
+  itTm(c).forEach((x,i)=>put('it_t'+i,x.n+itTmTag(x),x.fx,goodBy(x.i)));if(S.length)glFx(S);}
 /* 每分鐘（stTick）：計時效果到期；穿戴中的心情狀態每小時推一次 */
 function itFxTick(c){itTm(c);try{eqTmSync(c);}catch(e){}if(sim.t%60||!awake(c.id)||!cfg.eqp||!cfg.eqp[c.id])return;
-  eqOf(c).forEach(e=>{const d=goodBy(e.i);if(!d)return;itFxAll(gFx(d,'wear')).forEach(x=>{if(!itCdOk(c,x.cd)||x.pr!=null&&Math.random()*100>=x.pr)return;if(x.t==='md')mdRun(itMdS(x),c,null,d.n);else if(x.t==='nd')itNeed(c,itVal(x,1));});});}
+  eqOf(c).forEach(e=>{const d=goodBy(e.i);if(!d)return;itFxAll(gFx(d,'wear')).forEach(x=>{if(!itCdOk(c,x.cd)||x.pr!=null&&Math.random()*100>=x.pr)return;if(x.t==='md')mdRun(glMood(d,itMdS(x)),c,null,d.n);else if(x.t==='nd')itNeed(c,itVal(x,1));});});}
 /* 需求加減（0～100）、特殊屬性（數值類）永久加減 */
 function itNeed(c,x){const L=live[c.id],n=L&&L.n;if(!n||n[x.k]==null)return;n[x.k]=clamp(n[x.k]+x.v,0,100);}
 function itSp(c,x){const D=spDefs().find(y=>y.k===x.k);if(!D||!cfg)return;const VB=spVB(D);cfg[VB]=cfg[VB]||{};const b=cfg[VB][c.id]=cfg[VB][c.id]||{};b[x.k]=Math.round(((+spRaw(c,D)||0)+x.v)*1000)/1000;}
 /* 第551輪：穿戴中的特殊屬性加成（數值類；現算，不寫進存值） */
 function eqSpB(c,k){let v=0;if(!cfg||!c||!eqHas(c))return 0;eqOf(c).forEach(e=>{const d=goodBy(e.i);if(d)itFxAll(gFx(d,'wear')).forEach(x=>{if(x.t==='sp'&&x.k===k&&itLive(c,x))v+=x.v;});});return Math.round(v*1000)/1000;}
 /* 第552輪：氣候。穿戴中與使用中的 cl 倍率相乘；穿戴物的 tm 狀態每刻同步進 L.tm（標 iw，脫下即移除） */
-function eqClM(c,k,m){let v=1;if(!cfg||!c||!eqHas(c))return 1;const f=A=>A.forEach(x=>{if(x.t==='cl'&&x.k===k&&x.m===m&&itLive(c,x))v*=x.v;});eqOf(c).forEach(e=>{const d=goodBy(e.i);if(d)f(itFxAll(gFx(d,'wear')));});itTm(c).forEach(x=>f(itFxAll(x.fx)));return v;}
-function eqBuyM(c){let v=1;if(!cfg||!c||!eqHas(c))return 1;const f=A=>A.forEach(x=>{if(x.t==='bp'&&itLive(c,x))v*=x.v;});eqOf(c).forEach(e=>{const d=goodBy(e.i);if(d)f(itFxAll(gFx(d,'wear')));});itTm(c).forEach(x=>f(itFxAll(x.fx)));return v;}
+function eqClM(c,k,m){return !cfg||!c||!eqHas(c)?1:glMul(c,'cl',x=>x.t==='cl'&&x.k===k&&x.m===m);}
+function eqBuyM(c){return !cfg||!c||!eqHas(c)?1:glMul(c,'bp',x=>x.t==='bp');}
 function eqTmSync(c){const L=stL(c);if(!L)return;const want={};if(cfg&&cfg.eqp&&cfg.eqp[c.id])eqOf(c).forEach(e=>{const d=goodBy(e.i);if(d)itFxAll(gFx(d,'wear')).forEach(x=>{if(x.t==='tm'&&!want[x.k]&&itLive(c,x))want[x.k]=d.n;});});
   Object.keys(want).forEach(k=>{if(!tmOn(c,k)){tmSet(c,k,0,want[k]);if(L.tm&&L.tm[k])L.tm[k].iw=1;}});
   if(L.tm)Object.keys(L.tm).forEach(k=>{if(L.tm[k]&&L.tm[k].iw&&!want[k])tmOff(c,k);});}
@@ -56201,12 +56254,17 @@ function itRl(c,x){const L=x.w==='giver'?(itGiver&&charById(itGiver)?[charById(i
 function itGf(c,v,w,dr){const L=w==='giver'?(itGiver&&charById(itGiver)?[charById(itGiver)]:[]):cfg.chars.filter(o=>o.id!==c.id);L.forEach(o=>{if(o.id===c.id)return;const r=rel(c.id,o.id);(dr==='to'?[c.id]:dr==='from'?[o.id]:[c.id,o.id]).forEach(x=>{r.d[x].f=clamp((r.d[x].f||0)+v,-100,100);});});}
 function itSg(c,x){const D=spDefs().find(y=>y.k===x.k);if(!D||!cfg||spAuto(D))return;const n=spStg(D).length;if(!n)return;const VB=spVB(D);cfg[VB]=cfg[VB]||{};const b=cfg[VB][c.id]=cfg[VB][c.id]||{};const cur=spStgIdx(c,D);b[x.k]=clamp(cur+Math.round(x.v),0,n-1);}
 /* k＝以哪一個分類的效果套用（使用、收到） */
-function itFxApply(c,d,k){const E=gEf(d,k),A=itFxAll(E.fx),du=itDu(E),keep=[],gf=gCat(k)&&gCat(k).w==='gift';
+function itFxApply(c,d,k,q){/* q＝不跳提示（角色自己吃藥、餵藥） */const E=gEf(d,k),A=itFxAll(E.fx),du=itDu(E),keep=[],gf=gCat(k)&&gCat(k).w==='gift';
   const lim=A.find(x=>x.t==='lim'),tol=A.find(x=>x.t==='tol'),U=(lim||tol)?itUseN(c,d,k):null;
   if(U){const over=lim&&U.n>=lim.n;U.n++;if(over){if(!gf)toast(d.n+'：今日已達使用上限，沒有效果');return;}}
   const tf=tol&&U?Math.pow(1-tol.v/100,U.n-1):1;
+  const BL={},US=new Set(),OV=[];
   A.forEach(x=>{if(x.t==='lim'||x.t==='tol')return;
     if(!itCdOk(c,x.cd))return;if(x.pr!=null&&Math.random()*100>=x.pr)return;
+    /* 好感、關係只對贈予者：不是受贈的就不生效 */
+    if(x.t==='gf'&&glV(d,'gfw')||x.t==='rl'&&glV(d,'rlw'))x.w='giver';
+    if((x.t==='gf'||x.t==='rl')&&x.w==='giver'&&(!itGiver||itGiver===c.id||!charById(itGiver)))return;
+    const gk=glKey(x,du);if(gk){if(BL[gk]==null)BL[gk]=glFull(c,d,gk,A);if(BL[gk]){OV.push([gk,glNm(x)]);return;}US.add(gk);}
     if(x.t==='md'){mdRun(itMdS(x),c,null,d.n);return;}
     if(x.t==='nd'){itNeed(c,itVal(x,tf));return;}
     if(x.t==='hp'){stAdd(c,'sick',-itVal(x,tf).v);return;}
@@ -56214,11 +56272,11 @@ function itFxApply(c,d,k){const E=gEf(d,k),A=itFxAll(E.fx),du=itDu(E),keep=[],gf
     if(x.t==='sg'){itSg(c,x);return;}
     if(x.t==='mn'){walSet(c,walGet(c)+itVal(x,tf).v,'物品・'+d.n);return;}
     if(x.t==='gf'){itGf(c,itVal(x,tf).v,x.w,x.dr);return;}
-    if(x.t==='sk'){const S=skByName(x.n);if(S){const b=skBox(c),k=skKey(S);b[k]=clamp((b[k]!=null?b[k]:skInit(c,S))+itVal(x,tf).v,0,1000);}return;}
+    if(x.t==='sk'){const S=skOf(skByName(x.n));if(S){const b=skBox(c),k=skKey(S);b[k]=clamp((b[k]!=null?b[k]:skInit(c,S))+itVal(x,tf).v,0,1000);}return;}
     if(x.t==='rm'){if(x.tm)tmOff(c,x.tm);else{const md=mdOf(c);delete md[x.md];}return;}
     if(x.t==='cu'){const L=live[c.id],md=mdOf(c);if(x.n==='全部'||L&&L.sickB===x.n){delete md.sick;if(L){if(L.sickB)ntHeal(c,L.sickB);delete L.sickB;delete L.sickU;}}return;}
     if(x.t==='ic'){sickStart(c,x.n,d.n);return;}
-    if(x.t==='im'){const L=live[c.id];if(L)L.immU=sim.t+Math.round(x.v*60);return;}
+    if(x.t==='im'){const L=live[c.id];if(L){const m=glV(d,'im');L.immU=sim.t+Math.round((m>0?Math.min(m,x.v):x.v)*60);}return;}
     if(x.t==='gt'){invAdd(c,x.k,x.v,'get');return;}
     if(x.t==='lg'){log(x.tx.replace(/\{(?:A|我)\}/g,c.name),[c.id],'');return;}
     if(x.t==='mv'){const R=(lay().rooms||[]).find(r=>rName(r)===x.n);if(!R){toast('找不到房間：'+x.n);return;}const L0=live[c.id];if(L0&&L0.room!==R.id&&(typeof canEnter!=='function'||canEnter(c,R.id)))goAct(c,{a:'idle',room:R.id,why:d.n});return;}
@@ -56229,13 +56287,15 @@ function itFxApply(c,d,k){const E=gEf(d,k),A=itFxAll(E.fx),du=itDu(E),keep=[],gf
     const ak=(AT_K.find(y=>y[1]===x.n)||[])[0]||((x.n==='智力'||x.n==='智慧')?'iq':null),v=itVal(x,tf).v;
     if(ak){const b=atBox(c);b[ak]=Math.max(atMin(),Math.round((b[ak]+v)*1000)/1000);return;}
     const D=satDefs().find(y=>y.n===x.n&&y.t==='num');if(D){cfg.sat=cfg.sat||{};cfg.sat[c.id]=cfg.sat[c.id]||{};cfg.sat[c.id][D.k]=clamp(satRaw(c,D.k)+v,D.min,D.max);}});
+  US.forEach(u=>glAdd(c,d,u));if(OV.length&&!gf&&!q)glToast(d,OV);
   if(keep.length){cfg.itfx=cfg.itfx||{};const L=cfg.itfx[c.id]=itTm(c).filter(y=>y.i!==d.k||(y.c||k)!==k);L.push({i:d.k,c:k,n:d.n,fx:keep,u:sim.t+Math.round(du*60)});}}
 /* 使用：消耗品與藥（藥照原本的吃藥判斷） */
 function itUseWhy(c){const L=live[c.id];if(!L)return '-';if(!awake(c.id))return c.name+'睡著了';if(L.act==='walk')return c.name+'外出中';return '';}
 function itUseGood(c,id,k){const d=goodBy(id);if(!d||invCnt(c,id)<1||gCx(d)&&itLk(c,id))return false;k=k||gUse(d)[0];const C=gCat(k);if(!C)return false;if(C.w==='med')return medTake(c,id,{k});
   const w=itUseWhy(c);if(w){toast(w);return false;}
-  const E0=invOf(c).filter(x=>x.i===id&&x.n>0).sort((a,b)=>a.t-b.t)[0];itGiver=E0&&E0.s==='gift'?E0.f:null;
-  if(!gCx(d)){const lm=itFxAll(gEf(d,k).fx).find(x=>x.t==='lim');if(lm&&itUseN(c,d,k).n>=lm.n){itGiver=null;toast(d.n+'：今日已達使用上限');return false;}}
+  itGiver=glGiver(c,id);
+  if(!gCx(d)){const lm=itFxAll(gEf(d,k).fx).find(x=>x.t==='lim');if(lm&&itUseN(c,d,k).n>=lm.n){itGiver=null;toast(d.n+'：今日已達使用上限');return false;}
+    if(glAll(c,d,k)){itGiver=null;glToast(d,itFxAll(gEf(d,k).fx).filter(x=>x.t!=='lim'&&x.t!=='tol').map(x=>[glKey(x,itDu(gEf(d,k))),glNm(x)]));return false;}}
   else invSetCnt(c,id,invCnt(c,id)-1);try{itFxApply(c,d,k);}finally{itGiver=null;}log(c.name+(C.v||'使用了')+d.n,[c.id],'');return true;}
 
 /* 修改金額：每次打開都是＋、最小單位 */
@@ -56357,7 +56417,7 @@ function goodChipFold(i,key,lab,val,opts){const k='gd'+i+'_'+key,sel=(val||[]).m
    一、名稱｜圖示　二、風格｜可放的格　三、用途｜對應喜好　四、類別｜品質　五、效果（持續時間：消耗品才有）　六、效果說明（描述接在下面）
    七、價格｜上架　八、上架條件・興趣｜技能　九、上架條件・屬性｜季節　十、上架條件・時段｜節日 */
 const GOOD_LAY=[['n','e'],['cs','l'],['cx','q'],['st','sl'],['cy'],['ef'],['ds'],['d'],['p','sp'],['ns','off'],['shi','gck'],['gca','shs'],['shtm','shh']];
-HQ_TXT.gd_fx=['效果','物品所屬的分類各有一欄，生效時機依分類而定（設定庫「物品分類」）。用「、」分隔，每項一種：<br>・屬性：主屬性、副屬性名稱加正負數，例：體魄+2、幸運-1<br>・加成：技能、上班、成長、戀愛（%），衝突、精力、找人、找心動、出門、獨處、休閒、做正事（×倍），例：技能 +3%、拌嘴 ×0.8<br>・心情狀態：心情或狀態名稱加正負數，例：愉快 +5、疲累 -10<br>・需求：飽足、精力、社交、清潔、娛樂加減點數（0～100，一次），須寫正負號，例：飽足 +30、清潔 -10<br>・健康：健康 +點數，減輕病況，只在使用時生效，例：健康 +20<br>・特殊屬性：設定庫「特殊屬性」中數值類的名稱加正負數；使用或收到時永久加上，配戴時持續計入，例：修為 +50<br><br>生效方式依物品：<br>・氣候：寒冷累積 ×0.7、炎熱累積 ×0.7（降低累積速度）、寒冷消退 ×1.3、炎熱消退 ×1.3（加快消退），倍率大於 0；配戴時持續計入，使用或收到時須填持續時間<br>・狀態：狀態 暖和、狀態 涼爽（計時狀態名稱，不含對象型）；穿戴中持續掛著，使用或收到時掛上（持續時間空白＝狀態預設時間）<br>・金錢 +500；好感 +5（使用者與所有其他角色，雙向）、好感 贈予者 +5（只對送這件物品給他的人；不是受贈的就不生效）；加方向：好感 贈予者 我對他 +5（只加使用者對他）、好感 全部 他對我 +5（只加他們對使用者），不寫方向＝雙向；熟練 技能名 +30<br>・階段類特殊屬性推進：名稱 +1（例：境界 +1）<br>・治病：治癒 病名、治癒 全部；染病 病名；免疫 6 小時；解除 狀態名（暖和、涼爽等）<br>・取得：取得 物品名 ×2（直接得到物品）；日誌 「他讀完信，耳根微紅」（使用時多記一行，{A}＝使用者）；移動 臥室（使用後走去那間房）；關係 贈予者 好友、關係 全部 知己（直接把關係階段改成指定的，好感補到該階段的最低值）<br>・購物：購物免費、購物價格 ×0.8（買東西不用錢／打折；配戴時持續計入，使用或收到時須填持續時間，萬能黑卡就用購物免費）<br>・範圍值：數字寫成 20～40，每次使用抽一個（金錢、需求、健康、屬性、好感、熟練、特殊屬性）；負值就是副作用，例：精力 -20<br>・機率：前面加「30%：」，例：30%：染病 感冒、30%：精力 -20<br>・條件：前面加「天氣=下雨：」「季節=冬：」「心情=疲累：」「狀態=暖和：」「體魄≥500：」「體魄≤300：」（主屬性、副屬性數值）、或「夜間：」「白天：」「清晨：」「上午：」「下午：」「傍晚：」「深夜：」或「職業=醫者：」，可與機率疊加，例：30%：夜間：愉快 +5；穿戴物的屬性、加成、特殊屬性、氣候、狀態也能加條件<br>・每日 2 次：一天內的有效次數；不消耗的物品達上限後不可再使用，消耗品超過後仍會扣除、不生效；耐受 20%：當天每多用一次效果再 ×0.8（兩者每日重置）<br>・配戴時：穿戴中屬性、加成與特殊屬性持續計入（脫下即還原），心情狀態與需求每小時一次；健康不生效。<br>・使用時、收到時：生效一次。心情狀態、需求、健康當下加減；特殊屬性永久加上；屬性沒填持續時間＝永久加上，有填＝持續期間計入；加成須填持續時間。收到時作用於收禮者。<br><br>範例（修真）：<br>・回氣丹（藥品）：精力 +40、修為 +20<br>・淬體丹（藥品，持續時間 6）：體魄+2、技能 +3%<br>・靈茶（食物）：愉快 +5、疲累 -10、飽足 +10<br>・療傷丹（藥品）：健康 +30<br>・護身玉符（配戴）：體魄+1、出門 ×1.2<br>・凝神玉簪（配戴）：智慧+2、愉快 +2'];
+HQ_TXT.gd_fx=['效果','物品所屬的分類各有一欄，生效時機依分類而定（設定庫「物品分類」）。用「、」分隔，每項一種：<br>・屬性：主屬性、副屬性名稱加正負數，例：體魄+2、幸運-1<br>・加成：技能、上班、成長、戀愛（%），衝突、精力、找人、找心動、出門、獨處、休閒、做正事（×倍），例：技能 +3%、拌嘴 ×0.8<br>・心情狀態：心情或狀態名稱加正負數，例：愉快 +5、疲累 -10<br>・需求：飽足、精力、社交、清潔、娛樂加減點數（0～100，一次），須寫正負號，例：飽足 +30、清潔 -10<br>・健康：健康 +點數，減輕病況，只在使用時生效，例：健康 +20<br>・特殊屬性：設定庫「特殊屬性」中數值類的名稱加正負數；使用或收到時永久加上，配戴時持續計入，例：修為 +50<br><br>生效方式依物品：<br>・氣候：寒冷累積 ×0.7、炎熱累積 ×0.7（降低累積速度）、寒冷消退 ×1.3、炎熱消退 ×1.3（加快消退），倍率大於 0；配戴時持續計入，使用或收到時須填持續時間<br>・狀態：狀態 暖和、狀態 涼爽（計時狀態名稱，不含對象型）；穿戴中持續掛著，使用或收到時掛上（持續時間空白＝狀態預設時間）<br>・金錢 +500；好感 +5（使用者與所有其他角色，雙向）、好感 贈予者 +5（只對送這件物品給他的人；不是受贈的就不生效）；加方向：好感 贈予者 我對他 +5（只加使用者對他）、好感 全部 他對我 +5（只加他們對使用者），不寫方向＝雙向；熟練 技能名 +30<br>・階段類特殊屬性推進：名稱 +1（例：境界 +1）<br>・治病：治癒 病名、治癒 全部；染病 病名；免疫 6 小時；解除 狀態名（暖和、涼爽等）<br>・取得：取得 物品名 ×2（直接得到物品）；日誌 「他讀完信，耳根微紅」（使用時多記一行，{A}＝使用者）；移動 臥室（使用後走去那間房）；關係 贈予者 好友、關係 全部 知己（直接把關係階段改成指定的，好感補到該階段的最低值）<br>・購物：購物免費、購物價格 ×0.8（買東西不用錢／打折；配戴時持續計入，使用或收到時須填持續時間，萬能黑卡就用購物免費）<br>・範圍值：數字寫成 20～40，每次使用抽一個（金錢、需求、健康、屬性、好感、熟練、特殊屬性）；負值就是副作用，例：精力 -20<br>・機率：前面加「30%：」，例：30%：染病 感冒、30%：精力 -20<br>・條件：前面加「天氣=下雨：」「季節=冬：」「心情=疲累：」「狀態=暖和：」「體魄≥500：」「體魄≤300：」（主屬性、副屬性數值）、或「夜間：」「白天：」「清晨：」「上午：」「下午：」「傍晚：」「深夜：」或「職業=醫者：」，可與機率疊加，例：30%：夜間：愉快 +5；穿戴物的屬性、加成、特殊屬性、氣候、狀態也能加條件<br>・每日 2 次：一天內的有效次數；不消耗的物品達上限後不可再使用，消耗品超過後仍會扣除、不生效；耐受 20%：當天每多用一次效果再 ×0.8（兩者每日重置）<br>・使用上限：好感預設每日 1 次、只對贈予者；永久屬性、特殊屬性、熟練、關係、金錢、配戴時的心情、加成、氣候、購物價格、免疫預設不限。共用上限於「物品效果的使用上限」修改，個別物品於「使用上限」另設<br>・配戴時：穿戴中屬性、加成與特殊屬性持續計入（脫下即還原），心情狀態與需求每小時一次；健康不生效。<br>・使用時、收到時：生效一次。心情狀態、需求、健康當下加減；特殊屬性永久加上；屬性沒填持續時間＝永久加上，有填＝持續期間計入；加成須填持續時間。收到時作用於收禮者。<br><br>範例（修真）：<br>・回氣丹（藥品）：精力 +40、修為 +20<br>・淬體丹（藥品，持續時間 6）：體魄+2、技能 +3%<br>・靈茶（食物）：愉快 +5、疲累 -10、飽足 +10<br>・療傷丹（藥品）：健康 +30<br>・護身玉符（配戴）：體魄+1、出門 ×1.2<br>・凝神玉簪（配戴）：智慧+2、愉快 +2'];
 HQ_TXT.gd_ds=['效果說明','自動帶出：依「效果」欄內容產生，效果改了會跟著變。<br>自己寫：照填寫的文字顯示。<br><br>遊戲裡顯示在描述下面（物品圖鑑、物品、購物、裝備小視窗）。'];
 HQ_TXT.gd_du=['持續時間','單位：小時。用於使用時、收到時的屬性與加成；空白＝一次性（屬性永久加上，加成不生效）。同一件物品再使用＝重新計時，不疊加。'];
 HQ_TXT.gd_p=['買入價、出售價','以最小的貨幣單位計（各階 1000:1）。<br><br>買入價：商店的價格。<br>出售價：賣出時取得的金額；空白時依「出售價比例」計算，淺色數字為目前金額。<br>可否出售：不可出售的物品，玩家無法賣出，角色的自主交易也不會賣出。<br><br>符依品質分別設定價格，位置在「自製物品售價」。'];
@@ -56377,7 +56437,7 @@ function goodLayHTML(GP){const used=new Set(),one=k=>{used.add(k);const x=GP[k];
   let h=GOOD_LAY.map(r=>{const a=r.map(one).filter(Boolean);return !a.length?'':a.length>1?'<div class="gdp">'+a.join('')+'</div>':a[0];}).join('');
   Object.keys(GP).forEach(k=>{if(!used.has(k)&&GP[k]!=='<!---->')h+=GP[k];});return h;}
 /* 效果欄改了：即時更新提示與自動帶出的效果說明 */
-function goodFxLive(i,it){gCs(it).forEach(k=>{const w=document.querySelector('[data-gfxw="'+i+':'+k+'"]');if(w)w.innerHTML=goodFxWarn(gEf(it,k),gCat(k).w);});const a=document.querySelector('[data-gdsv="'+i+'"]');if(a)a.value=itFxTxt(it);}
+function goodFxLive(i,it){const gl=document.querySelector('[data-glm="'+i+'"]');if(gl)gl.innerHTML=glCardHTML(i,it);gCs(it).forEach(k=>{const w=document.querySelector('[data-gfxw="'+i+':'+k+'"]');if(w)w.innerHTML=goodFxWarn(gEf(it,k),gCat(k).w);});const a=document.querySelector('[data-gdsv="'+i+'"]');if(a)a.value=itFxTxt(it);}
 function goodReopen(i){const sc=window.scrollY;renderLex();const d=document.querySelector('.lxd[data-lpid="'+i+'"]');if(d)d.open=true;window.scrollTo(0,sc);}
 function gqSrc(){try{return spCondSrc('');}catch(e){return AT_K.map(([k,n])=>['at:'+k,'主屬性．'+n]);}}
 function gqName(a){const f=gqSrc().find(x=>x[0]===a);return f?f[1].replace(/^[^．]*．/,''):a;}
@@ -56406,17 +56466,89 @@ const MED_FX=[15,20,30,40,55,70],MED_CUT=[.2,.3,.4,.5,.6,.7];
 const MED_IC={mod:'med_mo3',anc:'med_cn1',kr:'med_kr1',eu:'med_eu1',xian:'med_xian2'};
 function isMed(d){return gW(d,'med').length>0;}
 function medIc(cls){return itIc(MED_IC[itSt()]||'med_mo3',cls)||icE('💊','吃藥',cls);}
-function medHeld(c){return invGroups(c,'all').map(g=>({g,d:goodBy(g.i)})).filter(x=>isMed(x.d)&&!(gCx(x.d)&&itLk(c,x.d.k))).sort((a,b)=>gQ(b.d)-gQ(a.d)||b.g.n-a.g.n);}
+/* auto＝角色自己拿的：會改變關係、需先詢問的藥不拿 */
+function medHeld(c,auto){return invGroups(c,'all').map(g=>({g,d:goodBy(g.i)})).filter(x=>isMed(x.d)&&!(auto&&glV(x.d,'rla')&&itFxAll(gFx(x.d,'med')).some(y=>y.t==='rl'))&&!(gCx(x.d)&&itLk(c,x.d.k))).sort((a,b)=>gQ(b.d)-gQ(a.d)||b.g.n-a.g.n);}
 function medNeed(c){const L=stL(c),md=mdOf(c);return (md.sick||0)>=1||!!(L&&L.sickB);}
 function medWhy(c){const L=live[c.id];if(!L)return '-';if(!awake(c.id))return c.name+'睡著了';if(L.act==='walk')return c.name+'外出中';if(!medNeed(c))return '目前沒有身體不適';return '';}
 // 吃藥：by＝餵藥的人（照顧時拿自己的藥給對方）；auto＝自己覺得不舒服去吃
 function medTake(c,id,o){o=o||{};const d=goodBy(id),L=live[c.id],own=o.by||c;if(!d||!L||invCnt(own,id)<1||gCx(d)&&itLk(own,id))return false;const w=medWhy(c);if(w){if(!o.auto&&!o.by)toast(w);return false;}
-  const mk=gW(d,'med').includes(o.k)?o.k:gW(d,'med')[0],vb=(gCat(mk)||{}).v||'吃了';if(gCx(d))invSetCnt(own,id,invCnt(own,id)-1);const q=gQ(d);stAdd(c,'sick',-MED_FX[q]);if(L.sickU&&L.sickU>sim.t)L.sickU=sim.t+Math.round((L.sickU-sim.t)*(1-MED_CUT[q]));L.medT=sim.t;
+  const mk=gW(d,'med').includes(o.k)?o.k:gW(d,'med')[0],vb=(gCat(mk)||{}).v||'吃了',gv=o.by?o.by.id:glGiver(c,id);if(gCx(d))invSetCnt(own,id,invCnt(own,id)-1);const q=gQ(d);stAdd(c,'sick',-MED_FX[q]);if(L.sickU&&L.sickU>sim.t)L.sickU=sim.t+Math.round((L.sickU-sim.t)*(1-MED_CUT[q]));L.medT=sim.t;
   if(o.by)log(o.by.name+'拿了'+d.n+'給'+c.name+'吃',[o.by.id,c.id],'');else log(c.name+(o.auto?'覺得不舒服，':'')+vb+d.n,[c.id],'');
-  try{itFxApply(c,d,mk);}catch(e){} // 第544輪：藥另寫的效果
+  itGiver=gv;try{itFxApply(c,d,mk,o.auto||o.by);}catch(e){console.warn(e);}finally{itGiver=null;} // 第544輪：藥另寫的效果
   try{bubble(c.id,'💊');}catch(e){}return true;}
 function medAuto(c){const L=live[c.id];if(!L||!awake(c.id)||L.act==='walk'||walking(L)||L.go)return;if(moodTier(c,'sick')<1||L.medT!=null&&sim.t-L.medT<480)return;if(Math.random()>.03)return;
-  const M=medHeld(c);if(M.length)medTake(c,M[0].d.k,{auto:1});}
+  const M=medHeld(c,1);if(M.length)medTake(c,M[0].d.k,{auto:1});}
+/* ---------- 第772輪：物品效果的使用上限（淺淺 12-27 定：預設只限好感〔每件每日 1 次、只對贈予者〕，改變關係前先詢問，其餘不限；要限制的物品另設） ----------
+   預設值在 SIMN.gl（設定庫「物品」），個別物品另設存在物品的 lm={鍵:值}（沒寫＝照預設，0＝不限）。
+   次數：以「這件物品 × 這個角色」計，記在 cfg.itl[角色][物品]＝{at,st 累計；d 日,sp,sk,gf,mn 當日}。舊存檔沒有＝從 0 起算，不需轉換。
+     at 永久屬性、st 永久副屬性（累計）；sp 特殊屬性（含階段類）、sk 熟練、gf 好感、mn 金錢（每日）。實際生效一次計一次。
+     物品自己寫了「每日 N 次」的，當作這四種的個別設定，不再套每日預設。
+   合計：fx 加成（±%）、cl 冷熱（最低倍率）、bp 購物價格（最低倍率）。另設的物品單獨計算，不併入合計。
+   md 配戴時心情每次最多；im 免疫最長小時；gfw、rlw 好感與關係只對贈予者；rla 改變關係前先詢問。 */
+SIMN.gl={two:1,n:'物品效果的使用上限',s:'次數、對象、合計上限',hq:'simgl',g:[
+  ['每件物品、每個角色的累計次數',[['gl.at','永久屬性','n',0,0,9999,'次'],['gl.st','永久副屬性','n',0,0,9999,'次']]],
+  ['每件物品、每個角色的每日次數',[['gl.sp','特殊屬性','n',0,0,999,'次'],['gl.sk','熟練','n',0,0,999,'次'],['gl.gf','好感','n',1,0,999,'次'],['gl.mn','金錢','n',0,0,999,'次']]],
+  ['好感與關係',[['gl.gfw','好感只對贈予者','b',1],['gl.rlw','關係只對贈予者','b',0],['gl.rla','改變關係前詢問','b',1]]],
+  ['數值',[['gl.md','配戴時心情每次','n',0,0,100,'點'],['gl.fx','加成合計','n',0,0,1000,'%'],['gl.cl','冷熱合計最低','n',0,0,1,'倍'],['gl.bp','購物價格最低','n',0,0,1,'倍'],['gl.im','免疫最長','n',0,0,9999,'小時']]]]};
+HQ_TXT.simgl=['物品效果的使用上限','所有物品共用的預設上限，0＝不限。個別物品可於物品卡的「使用上限」另設。<br><br>累計次數、每日次數：每件物品對每個角色分開計算，達到上限後該項效果不再生效，其他效果照常。效果欄寫有「每日 N 次」的物品，以該次數為準。<br><br>只對贈予者：好感、關係的效果只作用於使用者與贈送此物品的角色；並非受贈的物品，此效果不生效。<br><br>加成合計：配戴中與使用中的物品合計，每種加成最多增減此比例。冷熱、購物價格：同時生效的倍率相乘後，不低於此倍率。另設上限的物品單獨計算，不併入合計。'];
+/* 鍵、名稱（物品卡）、單位、選項（是／否類）、何時列出 */
+const GL_F=[['at','永久屬性','次'],['st','永久副屬性','次'],['sp','特殊屬性・每日','次'],['sk','熟練・每日','次'],['gf','好感・每日','次'],['mn','金錢・每日','次'],
+  ['gfw','好感對象','',['不限','贈予者']],['rlw','關係對象','',['不限','贈予者']],['rla','改變關係前','',['不詢問','詢問']],
+  ['md','配戴時心情每次','點'],['fx','加成','%'],['cl','冷熱最低','倍'],['bp','購物價格最低','倍'],['im','免疫最長','小時']];
+const GL_DAY=['sp','sk','gf','mn'];
+function glOk(k,v){return v==null||v===''?undefined:simOk(simK()['gl.'+k],v);}
+/* 物品自己另設的值；沒有＝undefined */
+function glOwn(d,k){return d&&d.lm?glOk(k,d.lm[k]):undefined;}
+function glV(d,k){const v=glOwn(d,k);return v===undefined?simV('gl.'+k):v;}
+function glFix(o){const R={};if(o&&typeof o==='object')GL_F.forEach(([k])=>{const v=glOk(k,o[k]);if(v!==undefined)R[k]=v;});return Object.keys(R).length?R:null;}
+/* 這一項效果算哪一種次數；du＝有持續時間（屬性到期即還原，不計） */
+function glKey(x,du){if(x.t==='at')return du?'':AT_K.some(a=>a[1]===x.n)||x.n==='智力'||x.n==='智慧'?'at':'st';return x.t==='sg'?'sp':GL_DAY.includes(x.t)?x.t:'';}
+function glNm(x){return x.t==='gf'?'好感':x.t==='mn'?'金錢':x.n;}
+function glN(c,d,k){const e=((cfg.itl||{})[c.id]||{})[d.k];return !e||GL_DAY.includes(k)&&e.d!==Math.floor(sim.t/1440)?0:+e[k]||0;}
+function glAdd(c,d,k){const M=cfg.itl=cfg.itl||{},B=M[c.id]=M[c.id]||{},e=B[d.k]=B[d.k]||{};if(GL_DAY.includes(k)){const D=Math.floor(sim.t/1440);if(e.d!==D){GL_DAY.forEach(q=>delete e[q]);e.d=D;}}e[k]=(+e[k]||0)+1;}
+/* A＝同一欄的全部效果（看有沒有寫「每日 N 次」） */
+function glFull(c,d,k,A){if(!k)return false;const o=glOwn(d,k);if(o===undefined&&GL_DAY.includes(k)&&A.some(x=>x.t==='lim'))return false;const m=o===undefined?simV('gl.'+k):o;return m>0&&glN(c,d,k)>=m;}
+/* 不消耗的物品：會生效的項目全部達到上限時不能使用 */
+function glAll(c,d,k){const E=gEf(d,k),A=itFxAll(E.fx),du=itDu(E),L=A.filter(x=>x.t!=='lim'&&x.t!=='tol');return L.length>0&&L.every(x=>glFull(c,d,glKey(x,du),A));}
+function glToast(d,O){const T=['',''];O.forEach(([k,n])=>{const i=GL_DAY.includes(k)?1:0;if(!T[i].split('、').includes(n))T[i]+=(T[i]?'、':'')+n;});
+  toast(d.n+'：'+[T[0]&&T[0]+'已達使用上限，沒有效果',T[1]&&T[1]+'今日已達使用上限，沒有效果'].filter(Boolean).join('；'));}
+/* 配戴時的心情：每次最多 */
+function glMood(d,s){const m=glV(d,'md'),L=mdSpec(s);if(!m||!L.some(y=>Math.abs(y.v)>m))return s;
+  return L.map(y=>(y.w==='A'?'':y.w+' ')+(y.h?'心動時 ':'')+((MOOD_K[y.k]||{}).n||y.k)+' '+(y.v<0?'-':'+')+Math.min(m,Math.abs(y.v))).join('、');}
+/* 配戴中與使用中的物品：[物品, 效果字串] */
+function glSrc(c){return eqOf(c).map(e=>goodBy(e.i)).filter(Boolean).map(d=>[d,gFx(d,'wear')]).concat(itTm(c).map(x=>[goodBy(x.i),x.fx]));}
+/* 倍率相乘，不低於下限 */
+function glMul(c,k,pick){let p=1,own=1;glSrc(c).forEach(([d,L])=>{let v=1;itFxAll(L).forEach(x=>{if(pick(x)&&itLive(c,x))v*=x.v;});if(v===1)return;const o=glOwn(d,k);if(o===undefined)p*=v;else own*=Math.max(v,o);});return own*Math.max(p,simV('gl.'+k));}
+/* 加成：S＝[{d,fx}]，超過合計上限時各物品依比例縮小，來源清單上看到的就是實際數字 */
+function glFx(S){const P={};S.forEach(({d,fx})=>{const o=glOwn(d,'fx');Object.keys(fx).forEach(t=>{const x=fxX(t);if(o!==undefined){if(o>0)fx[t]=x?clamp(fx[t],Math.max(0,1-o/100),1+o/100):clamp(fx[t],-o,o);return;}
+    const q=P[t]=P[t]||{v:x?1:0,L:[]};if(x)q.v*=fx[t];else q.v+=fx[t];q.L.push(fx);});});
+  const m=simV('gl.fx');if(!(m>0))return;
+  Object.keys(P).forEach(t=>{const {v,L}=P[t];if(!fxX(t)){if(Math.abs(v)>m)L.forEach(f=>{f[t]*=m/Math.abs(v);});return;}
+    const lo=Math.max(0,1-m/100),hi=1+m/100;if(v>=lo&&v<=hi)return;
+    if(!(v>0)){let z=1;L.forEach(f=>{if(f[t]<=0&&z){f[t]=lo;z=0;}else f[t]=1;});return;}
+    const r=Math.log(v<lo?lo||1e-9:hi)/Math.log(v);L.forEach(f=>{f[t]=Math.pow(f[t],r);});});}
+/* 使用時的贈予者：消耗品看實際扣掉的那一份（自製、購買先扣，別人送的最後扣） */
+function glGiver(c,id){const E=invOf(c).filter(x=>x.i===id&&x.n>0).sort(gCx(goodBy(id))?invOrd:(a,b)=>a.t-b.t)[0];return E&&E.s==='gift'&&E.f||null;}
+/* 會改變關係的效果：回傳詢問的句子，不需詢問＝''。c＝使用或收到的人，gv＝贈予者 */
+function glRlAsk(c,d,k,gv){if(!d||!k||!glV(d,'rla'))return '';const x=itFxAll(gEf(d,k).fx).find(y=>y.t==='rl'&&itCdOk(c,y.cd));if(!x)return '';
+  const one=x.w==='giver'||glV(d,'rlw'),o=one&&gv?charById(gv):null;if(one&&(!o||o.id===c.id))return '';
+  return esc(c.name)+'與'+(one?esc(o.name):'其他所有角色')+'的關係'+(x.pr!=null?'可能':'將')+'改為「'+esc(x.n)+'」。';}
+function glUse(c,id,k,go){const d=goodBy(id);k=k||d&&gUse(d)[0];const C=gCat(k),w=!C||(C.w==='med'?medWhy(c):itUseWhy(c)),t=w?'':glRlAsk(c,d,k,glGiver(c,id));
+  if(!t){go();return;}bwAsk('使用「'+esc(d.n)+'」',t,[['x','取消'],['ok','使用','ai']],q=>{if(q==='ok')go();});}
+function glGift(c,o,d,go){const t=gW(d,'gift').map(k=>glRlAsk(o,d,k,c.id)).find(Boolean);if(!t){go();return;}bwAsk('贈送「'+esc(d.n)+'」',t,[['x','取消'],['ok','贈送','ai']],q=>{if(q==='ok')go();});}
+/* ---- 設定庫：物品卡的個別設定（只列這件物品用得到的） ---- */
+HQ_TXT.gd_lm=['使用上限','此物品單獨適用的上限，0＝不限；空白時採用「物品效果的使用上限」的預設，淺色數字為目前適用的值。僅列出此物品的效果所用到的項目。<br><br>加成、冷熱、購物價格另設後，此物品單獨計算，不併入合計。'];
+function glKeys(it){const S=new Set();gW(it,'use','med','gift').forEach(k=>{const E=gEf(it,k),du=itDu(E);itFxAll(E.fx).forEach(x=>{const q=glKey(x,du);if(q)S.add(q);if(x.t==='gf')S.add('gfw');if(x.t==='rl'){S.add('rlw');S.add('rla');}if(du&&['fx','cl','bp'].includes(x.t))S.add(x.t);if(x.t==='im')S.add('im');});});
+  gW(it,'wear').forEach(k=>itFxAll(gEf(it,k).fx).forEach(x=>{if(['md','fx','cl','bp'].includes(x.t))S.add(x.t);}));return S;}
+function glCardHTML(i,it){if(!DV_ED)return '';const S=glKeys(it),L=GL_F.filter(f=>S.has(f[0]));if(!L.length)return '';
+  return '<div class="row rowv"><label>使用上限'+hqBtn('gd_lm')+'</label><div class="gdlg">'+L.map(([k,n,u,O])=>{const v=glOwn(it,k),D=simV('gl.'+k),lm=GL_DAY.includes(k)&&gW(it,'use','med','gift').flatMap(q=>itFxAll(gEf(it,q).fx)).find(x=>x.t==='lim');
+    return '<div class="row"><label>'+n+(u?'<small>'+u+'</small>':'')+'</label>'+(O?'<select data-glf="'+i+':'+k+'"><option value="">預設（'+O[D?1:0]+'）</option>'+O.map((x,j)=>'<option value="'+j+'"'+(v===j?' selected':'')+'>'+x+'</option>').join('')+'</select>':
+      '<input type="number" inputmode="decimal" min="0" step="any" data-glf="'+i+':'+k+'" value="'+(v===undefined?'':v)+'" placeholder="'+(lm?lm.n:D)+'">')+'</div>';}).join('')+'</div></div>';}
+$('#lexIn').addEventListener('input',e=>{const c=lexC(),t=e.target;if(!c||c.type!=='good'||!t.dataset||!t.dataset.glf)return;const [i,k]=t.dataset.glf.split(':'),it=lexGet(c)[+i];if(!it)return;
+  const v=glOk(k,t.value),o=Object.assign({},it.lm);if(v===undefined)delete o[k];else o[k]=v;if(Object.keys(o).length)it.lm=o;else delete it.lm;lexSave(c);afterStruct(c);});
+/* 文字格式：「永久屬性 20、好感對象 不限」 */
+function glTxt(d){const o=glFix(d&&d.lm);return !o?'':GL_F.filter(f=>o[f[0]]!==undefined).map(([k,n,,O])=>n+' '+(O?O[o[k]?1:0]:o[k])).join('、');}
+function glParse(s){const o={};String(s||'').split(/[、,，]/).forEach(p=>{p=p.trim();const f=GL_F.find(x=>p.startsWith(x[1]+' '));if(!f)return;const v=p.slice(f[1].length).trim();if(f[3]){const j=f[3].indexOf(v);if(j>=0)o[f[0]]=j;}else o[f[0]]=v;});return glFix(o);}
 /* ---------- 第616輪：初始持有（她 12-22 22:05：每個人身上預設有什麼要能自己設，手機也要能在開局時選） ----------
    風格預設：store.lex.start[風格]＝{ec 經濟狀況（空＝普通；0～3，見 15e2b）, m 直接指定的金錢（僅編輯者；空＝依經濟狀況）, cy 隨身道具（空＝物品的「風格預設」；'-'＝無）, g 物品 [[代號,數量]]}；跟著資料庫走，分享版讀得到，只有私人版能改。
    開局：新增小盒子的「初始持有」可逐一改，存 cfg.start0[角色]（格式相同），角色第一次用到隨身道具時（cyOf）放到身上；之後才搬進來的角色照風格預設。
@@ -56954,7 +57086,7 @@ x:{n:"修真",A:{"仙cn":{"a":[200.0,400.0],"s":[400,442],"bw":320},"仙kr":{"a"
 const WM_DIR='https://raw.githubusercontent.com/shanri1120/littleboxz/main/map/'; // 圖檔位置；分享版由 build_public.py 換成 GitHub 網址（分享版網站本身不放圖檔）
 /* t 地圖名稱的初始值（編輯者在「地名」改，見 15z1；東側一律為名稱＋「東」，取用一律經 wmNm）、ny 往東側的路在圖上的高度。
    修真兩張圖之間是雲海、沒有路，ny 取兩側最近的島。ny2 第二條相通的路（歐風的半島），取路程較短、兩邊都走得到的一條 */
-const WM_W={m:{n:'現代',t:'瀾灣市',ny:841},a:{n:'古風',t:'臨江城',ny:1141},u:{n:'歐風',t:'洛維恩城',ny:478,ny2:1019},f:{n:'奇幻',t:'月鏡城',ny:608},x:{n:'修真',t:'浮玉洲',ny:925}},WM_E='m1e',WM_T={'':'簡潔',fold:'摺頁',scroll:'畫卷'};
+const WM_W={m:{n:'現代',t:'白石港',ny:841},a:{n:'古風',t:'臨江城',ny:1141},u:{n:'歐風',t:'洛維恩城',ny:478,ny2:1019},f:{n:'奇幻',t:'月鏡城',ny:608},x:{n:'修真',t:'浮玉洲',ny:925}},WM_E='m1e',WM_T={'':'簡潔',fold:'摺頁',scroll:'畫卷'};
 /* 位置名稱 → 地塊用途與內景；不在表內的公共建築尚無內景 */
 const WM_USE={公園:['park'],咖啡廳:['cafe'],園林:['garden'],茶樓:['tea'],店面:['work','wk_shop'],辦公室:['work','wk_office'],教室:['work','wk_school'],練習室:['work','wk_studio']};
 const WM_KN={home:'住宅',pub:'公共地塊',work:'工作地塊',lot:'空地'},WM_DK={winter:17.5,autumn:18,spring:18.5,summer:19},WM_SE={spring:'sp',summer:'su',autumn:'au',winter:'wi'};
@@ -57324,8 +57456,8 @@ $('#gPl').onclick=e=>kgMenu(e.currentTarget,[{i:'ppl',n:'門戶',f:n9Hhs},{i:'ma
  const c=closeSheets;closeSheets=function(){c.apply(this,arguments);if(WM)wmTick();};
  const s=showView;showView=function(v){if(v!=='game')wmClose();return s.apply(this,arguments);};}
 /* ---------- 地圖名稱與門戶地址（淺淺 12-24 定寫法） ----------
-   地圖名稱：整個世界一個名字，東側＝名稱＋「東」（瀾灣市、瀾灣市東）；名稱本身有城、市、鎮就帶著，沒有不硬加。初始值 WM_W 的 t，取用一律經 wmNm。
-   地址＝地圖名稱＋街巷。現代：「瀾灣市東 楓林街 1 號」。古風：「臨江城東 梅花巷 東首第三家」，玩家取過名的門戶＝「臨江城東 梅花巷 聽雨居」（可改選前者）。
+   地圖名稱：整個世界一個名字，東側＝名稱＋「東」（白石港、白石港東）；名稱本身有城、市、鎮、港就帶著，沒有不硬加。初始值 WM_W 的 t，取用一律經 wmNm。
+   地址＝地圖名稱＋街巷。現代：「白石港東 楓林街 1 號」。古風：「臨江城東 梅花巷 東首第三家」，玩家取過名的門戶＝「臨江城東 梅花巷 聽雨居」（可改選前者）。
    歐風：「洛維恩城東 橡樹街 12 號 玫瑰莊園」，取了名也保留號碼。
    奇幻：「月鏡城 過湖心橋，島上的城堡」，取過名＝「月鏡城 過湖心橋，島上的玫瑰莊園」；指路句見 WM_FD。
    修真：「浮玉洲 飛瀑峰 溪畔洞府」，取過名＝「浮玉洲 飛瀑峰 聽雨居」；見 WM_XD。
@@ -57989,7 +58121,7 @@ function n8ListGo(k){const pet=n8T==='pet';
   if(k.startsWith('e:')){pet?openPetEd(k.slice(2)):openCharEd(k.slice(2));return;}
   if(k==='new'){pet?edAddP():edAddC();n8ListDraw();return;}
   closeSheets();if(k==='m'){pet?kgSet('pets','管理寵物'):kgSet('chars','管理角色');return;}
-  if(pet){openPetInfo(k);return;}infoMode='prof';profTab='basic';openInfo(k);}
+  if(pet){openPetInfo(k);return;}profTab='basic';openInfo(k);}
 setInterval(()=>{if(NX_ON&&cfg&&$('#clist').style.display==='block')document.querySelectorAll('#clist [data-n8now]').forEach(e=>{const t=n8Now(n8T,e.dataset.n8now);if(t&&e.textContent!==t)e.textContent=t;});},1500);
 
 /* ---- 編輯角色：頭像、代表色與標籤、職業 ---- */
@@ -59136,7 +59268,7 @@ const TUT=[
   {need:()=>tutNeed(1),im:'exp',h:'角色卡：上半',prep:()=>{tutExp('at');const e=tutQ('#ccexp');if(e)e.scrollTop=0;},it:()=>[['#ccexp [data-cc="prof"]','資料：基本資料、職業、稱號與稱呼。','c'],['#ccexp [data-cc="rel"]','關係：此角色與每個人的好感與關係。','c'],['#ccexp .c2r [data-kgtab]','所有裝備：開啟「裝備」分頁。','c'],['#ccexp .c2r [data-cc="dv"]',tutDvN()+'：購物、通訊與記事。','c'],['#ccexp .c2r [data-cc="items"]','包包：開啟物品頁，查看持有的物品與錢包。','c'],['#ccexp .cxs[data-cc="why"]','目前的事：點選查看原因。','c']]},
   {need:()=>tutNeed(1),im:'exp2',h:'角色卡：下半',prep:()=>{tutExp('at');const e=tutQ('#ccexp');if(e)e.scrollTop=0;},it:[['#ccexp .cxneeds','需求：數值偏低時優先處理，例如精力不足就去睡。點選可直接修改。','c'],['#ccexp .bfsl','狀態：目前影響角色的心情與身體狀況；點選圖示查看說明。','c'],[()=>{const e=tutQ('#ccexp .kgtabs [data-kgtab="at"]');return e&&e.parentElement;},'分頁：屬性、技能、裝備、加成。','c'],[null,'收合：點選右上箭頭，或地圖空白處。']]},
   {need:()=>tutNeed(1),im:'prof',h:'資料',ty:'click',tg:'#ccexp [data-cc="prof"]',p:'點選「資料」。',prep:()=>{try{closeSheets();}catch(e){}tutExp();},done:()=>tutShown('#info')},
-  {need:()=>tutNeed(1),im:'job',h:'職業與稱號',prep:()=>{if(!tutShown('#info')&&tutChar())openInfo(selId);const e=tutQ('#info');if(e)e.scrollTop=0;},it:()=>[['#info [data-pfjob]','職業：決定上班時間與工作內容；沒有職業的角色不上班。','c'],['#info [data-ctitle]','稱號：顯示於角色小卡，只改此小盒子。','c'],['#info [data-cttpick]','稱呼：他人稱呼時使用的頭銜，例如師兄、老闆。','c']].concat(cfg&&tutShown('#info')&&tutQ('#info [data-pftr]')?[['#info [data-pftr]','定位：修真風格才有的修行方向，與職業分開設定，不發薪水。','c']]:[])},
+  {need:()=>tutNeed(1),im:'job',h:'職業與稱號',prep:()=>{if(!tutShown('#info')&&tutChar()){profTab='basic';openInfo(selId);}const e=tutQ('#info');if(e)e.scrollTop=0;},it:()=>[['#info [data-pfjob]','職業：決定上班時間與工作內容；沒有職業的角色不上班。','c'],['#info [data-ctitle]','稱號：顯示於角色小卡，只改此小盒子。','c'],['#info [data-cttpick]','稱呼：他人稱呼時使用的頭銜，例如師兄、老闆。','c']].concat(cfg&&tutShown('#info')&&tutQ('#info [data-pftr]')?[['#info [data-pftr]','定位：修真風格才有的修行方向，與職業分開設定，不發薪水。','c']]:[])},
   {need:()=>tutNeed(2),im:'rel',h:'關係',ty:'click',tg:'#ccexp [data-cc="rel"]',p:'點選角色卡的「關係」。',prep:()=>{try{closeSheets();}catch(e){}tutExp();},done:()=>tutShown('#relv')},
   {need:()=>tutNeed(2),im:'relv',h:'關係頁',prep:()=>{try{nxRelReset();relV='list';renderRelv();}catch(e){}const e=tutQ('#relvIn .rlsv')||tutQ('#relv');if(e)e.scrollTop=0;},it:[['#relTabs [data-rt="hearts"]','好感度：依角色列出與每個人的關係。','c'],['#relvIn .rgn','距離圈：愈靠近中央，友情愈高；外圈粉線表示戀愛達 45。點選頭像顯示關係小卡，＋可放大。','c'],['#relTabs [data-rt="graph"]','關係圖：全員的關係連線。','c'],['#relv [data-kgrset]','編輯與一鍵設定：關係變化與多人戀愛的規則。','c'],['#relv .rcd[data-rlopen]','關係卡：兩人的好感與關係階段；點選好感條可直接修改。','c']]},
   {need:()=>tutNeed(2),im:'relc',h:'關係卡',ty:'click',tg:()=>tutQ('#relv .rcd[data-rlopen] .rch'),p:'點選關係卡，開啟兩人關係頁。',prep:()=>{try{nxRelReset();relV='list';renderRelv();}catch(e){}},done:()=>tutShown('#pdet')},
@@ -60289,7 +60421,7 @@ const UW_ACT=[['首頁',[['h_menu','首頁',uwHome('menu')],['h_box','小盒子'
  ['時間',[['pause','暫停／繼續',()=>$('#gPause').click(),'g'],['s1','一倍速',()=>setSpeed(1),'g'],['s2','兩倍速',()=>setSpeed(2),'g'],['s3','三倍速',()=>setSpeed(3),'g'],['skip','跳到有人醒來',()=>kgSkip(),'g']]],
  ['小盒子',[['bld','自由佈置',()=>kgBoxBuild(),'g'],['lay2','更換內景',()=>kgSet('lay2','更換內景'),'g'],['rooms','房間與床位',()=>n9Rooms(),'g'],['clist','角色清單',()=>kgCList(),'g'],['pets','寵物清單',()=>NX_ON?n8List('pet'):kgSet('pets','寵物'),'g'],['rel','關係',()=>kgRel(),'g'],['skill','技能',()=>kgSet('skill','技能'),'g'],['log','記錄',()=>kgFull('log'),'g'],['memo','回憶錄',()=>kgFull('memo'),'g'],['ev','全屋事件',()=>openSheet('#ev'),'g'],['zoom','縮放',()=>openZoomPop(uwEl(),GZOOM),'g'],['fl','樓層',()=>$('#gFl').click(),'g'],['pub','屋內屋外',()=>$('#gPub').click(),'g'],['out','離開小盒子',()=>leaveHouse(),'g']]],
  ['設定',[['save','小盒子設定',()=>kgSet('save','小盒子'),'g'],['rules','規則',()=>kgSet('rules','規則'),'g'],['bgm','音樂與音效',()=>kgSet('bgm','音樂與音效'),'g'],['slots','存讀檔',()=>kgSet('slots','存讀檔'),'g'],['tut','指南',()=>tutList(),'g'],['rep','問題回報',()=>repOpen()]]],
- ['指定角色',[['card','角色卡',c=>{kgRow='char';selectChar(c.id);kgCC='exp';kgPanels();},'w'],['info','角色資訊',c=>openInfo(c.id),'w'],['dv','隨身道具',c=>dvOpen(c.id),'w'],['inv','物品',c=>itOpen(c.id,'inv'),'w'],['sel','選取角色',c=>{kgRow='char';selectChar(c.id);},'w']]],
+ ['指定角色',[['card','角色卡',c=>{kgRow='char';selectChar(c.id);kgCC='exp';kgPanels();},'w'],['info','角色資訊',c=>{profTab='basic';openInfo(c.id);},'w'],['dv','隨身道具',c=>dvOpen(c.id),'w'],['inv','物品',c=>itOpen(c.id,'inv'),'w'],['sel','選取角色',c=>{kgRow='char';selectChar(c.id);},'w']]],
  ['設定庫',[['lex','指定項目',()=>{},'l']]]];
 /* 數值：[代號,名稱,取值,需要]；需要：g＝在小盒子內、w＝一位角色、p＝兩位角色。取值回傳文字，或 {h:HTML}、{v:0～100}（可用進度條） */
 const uwRnd=v=>String(Math.round(v));
@@ -64608,9 +64740,9 @@ function igClick(e){const t=e.target,c=charById(selId);if(!c||t.closest('[data-h
   if(k==='sok'){if(wkKind(d)){const n=IT.gn||1;bwAsk('賣出「'+esc(d.n)+'」','賣出後，此作品自'+esc(c.name)+'的物品中移除。收入 '+moneyHTML(gSell(d)*n)+'。',[['x','取消'],['ok','賣出','ai']],q=>{if(q!=='ok'||!mkSell(c,[[d.k,n]],1))return;IT.sub='';if(!invCnt(c,d.k))IT.sel=null;save();rd();});return;}
     if(mkSell(c,[[d.k,IT.gn||1]],1)){IT.sub='';if(!invCnt(c,d.k))IT.sel=null;save();rd();}return;}
   if(k==='gget'){const n=IT.gn||1;invAdd(c,d.k,n,'get');IT.bought[d.k]=(IT.bought[d.k]||0)+n;save();toast('取得 '+d.n+(n>1?' ×'+n:''));IT.sel=null;rd();return;}
-  if(k==='gok'){const o=charById(IT.to),n=IT.gn||1;if(!o||invCnt(c,d.k)<n)return;if(!awake(o.id)){toast(o.name+'睡眠中');return;}if(!giftGo(c,o,d,n))return;IT.sel=null;IT.sub='';itClose();return;}
+  if(k==='gok'){const o=charById(IT.to),n=IT.gn||1;if(!o||invCnt(c,d.k)<n)return;if(!awake(o.id)){toast(o.name+'睡眠中');return;}glGift(c,o,d,()=>{if(!giftGo(c,o,d,n))return;IT.sel=null;IT.sub='';itClose();});return;}
   if(k==='read'){bwOpen(d.k,'inv');return;}
-  if(k.startsWith('use:')){if(itUseGood(c,d.k,k.slice(4))){IT.sel=null;rd();render();save();}return;}
+  if(k.startsWith('use:')){const uk=k.slice(4);glUse(c,d.k,uk,()=>{if(itUseGood(c,d.k,uk)){IT.sel=null;rd();render();save();}});return;}
   if(k==='eq'){const S=gSl(d),ok=S.filter(q=>!eqWhy(c,d,q));if(!ok.length){toast(eqWhy(c,d,S[0]));return;}if(ok.length>1){IT.sub='eq';rd();return;}igEq(c,d,ok[0]);return;}
   if(k==='cnt'){if(!IT_CNT)return;if(itLk(c,d.k)){toast(d.n+'已鎖定，請先解除鎖定');return;}const G=invGroups(c,'all').find(g=>g.i===d.k);kgNumPop({t:d.n+'・持有',info:'直接改持有數量；改成 0＝移除。',v:G?G.n:0,min:0,max:999,rmax:99,step:1,save:v=>{invSetCnt(c,d.k,v);save();itDraw();}});}}
 function igEq(c,d,sl){if(!eqWear(c,d.k,sl)){toast('無法放入');return;}save();toast('已裝備'+d.n+'（'+ITSL[sl]+'）');IT.sub='';if(!invCnt(c,d.k))IT.sel=null;itDraw();}
