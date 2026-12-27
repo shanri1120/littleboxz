@@ -45950,7 +45950,7 @@ function render(){
   doorSync();{const ng=ltSync(lampSync()),ne=$('#night');if(ng||LT.el&&ltOn()&&!wet()&&!(house.blackout&&sim.t<house.blackout))o=0;if(ne)ne.style.opacity=o.toFixed(2);YD.n=o;ydSync();}bedSync();smokeSync();stSync();ssnSync();tvSync();
   const W=WX[curWx()];
   $('#clock').textContent=dateLabel()+' '+W.e+' '+hhmm(sim.t);kgTime(W);
-  const ht=$('#htitle'); if(ht){ht.textContent=cfg.name+'・第 '+day()+' 天・'+SEASON_N[seasonOf(ymd(sim.t).m)]+'・'+W.n+' '+cfg.temp+'°'+(holidaysOf(sim.t).length?'・'+holidaysOf(sim.t).map(h=>h.e+h.n).join(' '):'');}
+  const ht=$('#htitle'); if(ht){ht.textContent=cfg.name+'・'+itDN(day())+'・'+SEASON_N[seasonOf(ymd(sim.t).m)]+'・'+W.n+' '+cfg.temp+'°'+(holidaysOf(sim.t).length?'・'+holidaysOf(sim.t).map(h=>h.e+h.n).join(' '):'');}
   // 第401輪：天氣動畫（07c WXFX，雷雨＝下雨＋閃電）、天空跟著時段與天氣（skySync）
   {const w=curWx();WXFX.set(w==='rain'||w==='storm'||w==='snow'?w:'',2);skySync();}
   if(DV)dvCover();tokSep(HS);plTools();
@@ -46184,7 +46184,7 @@ function logTrim(){const L=cfg&&cfg.logs;if(!L||!L.length)return;const d0=Math.f
 function logDays(){const s=new Set((cfg&&cfg.logs||[]).map(e=>Math.floor(e.t/1440)));s.add(Math.floor(sim.t/1440));return [...s].sort((a,b)=>b-a);}
 function rebuildLog(){NXG.rb=1;logEl.innerHTML='';const L=(cfg&&cfg.logs)||[];const src=logDay==null?L.filter(plLogOK).slice(-260):L.filter(e=>Math.floor(e.t/1440)===logDay);src.forEach(renderLogEntry);NXG.rb=0;if(NX_ON)nxNwEl();logEl.scrollTop=0;}
 function drawLogDays(){let el=$('#flDays');if(!el){el=document.createElement('div');el.id='flDays';el.className='chips fldays';el.onclick=e=>{const c=e.target.closest('[data-ld]');if(!c)return;const v=c.dataset.ld;logDay=v===''?null:+v;drawLogDays();rebuildLog();};}
-  const cur=Math.floor(sim.t/1440);el.innerHTML=logDays().map(d=>{const on=(logDay==null?cur:logDay)===d;return '<span class="chip'+(on?' on':'')+'" data-ld="'+(d===cur?'':d)+'">'+(d===cur?'今天':'第 '+(d+1)+' 天')+'</span>';}).join('');return el;}
+  const cur=Math.floor(sim.t/1440);el.innerHTML=logDays().map(d=>{const on=(logDay==null?cur:logDay)===d;return '<span class="chip'+(on?' on':'')+'" data-ld="'+(d===cur?'':d)+'">'+(d===cur?'今天':itDN(d+1))+'</span>';}).join('');return el;}
 function leAddBtn(){let el=$('#leAdd');if(!el){el=document.createElement('div');el.id='leAdd';el.className='leadd';el.innerHTML='<span class="nxd hint" style="margin:0">點一則可以修改</span><button class="btn sm" type="button">＋ 新增一則</button>';el.querySelector('button').onclick=()=>openLogEd(null);}return el;}
 function logDayReset(){if(logDay!=null){logDay=null;rebuildLog();}const el=$('#flDays');if(el)el.remove();const a=$('#leAdd');if(a)a.remove();}
 /* 第569輪（她 12-22）：角色、寵物還在走向目的地時，記錄先不出現；畫面上確實走到了才跳出來（時間改成走到的那一刻）。
@@ -46231,7 +46231,7 @@ function renderLogEntry(en){
   const d=document.createElement('div'); d.className='le'+(kind?' '+kind:'')+(kind==='sp'?' c-'+logCat(en):'');
   const all=(ids||[]).concat(en.pets||[]);
   d.dataset.ids=all.join(',');d.dataset.c=(ids||[]).join(',');d.dataset.p=(en.pets||[]).join(',');
-  if(kind==='day'){d.textContent=text;}
+  if(kind==='day'){d.textContent=itTxD(text);}
   else{
     if(!en.id) en.id='e'+uid();
     const st=isMemo(en);
@@ -46298,7 +46298,7 @@ function profileHTML(c){
     const TN=c.tone&&typeof TONE_L!=='undefined'&&TONE_L.find(t=>t.k===c.tone),ct=(cfg.callTtl||{})[c.id]||'';
     const agBtn=ageBase(c)!=null?'<button type="button" class="pfzb'+(ageFz(c)?' on':'')+'" data-agefzb="'+c.id+'" aria-pressed="'+(ageFz(c)?'true':'false')+'">凍齡</button>':'';
     const ctN=(CTTL.find(x=>x[0]===ct)||CTTL[0]),ctShow=ct?ctN[1]:'-';
-    h+='<div class="card pfb"><div class="kgpg">'+kgPf('生日',esc(c.bday||'—'))+kgPf('年齡',ageTxt(c)+agBtn)+
+    h+='<div class="card pfb"><div class="kgpg">'+kgPf('生日',esc(itBday(c.bday)||c.bday||'—'))+kgPf('年齡',ageTxt(c)+agBtn)+
       kgPf('性別',c.sex&&SXN[c.sex]?sxIc(c.sex)+' '+SXN[c.sex]:'—')+kgPf('預設語氣',TN?esc(TN.n):'自動')+
       kgPf('小名','<span class="coldot" style="--c:'+esc(c.color||'#BDBDBD')+'"></span> '+esc(c.nick||cnGiven(c)))+'<div class="kgpf"><span>職業</span><button type="button" class="kgpfb" data-pfjob="'+c.id+'" aria-label="職業"><b>'+(J?icE(J.e,jbn(J))+' '+esc(J.n):'-')+'</b></button></div>'+ /* 第513輪：職業可在角色卡資料頁直接設定（這個小盒子的職業） */
       '<div class="kgpf"><span>稱號</span><input type="text" data-ctitle="'+c.id+'" value="'+esc(ttl(c))+'" placeholder="不設" maxlength="16" aria-label="稱號"></div>'+
@@ -49326,8 +49326,10 @@ HQ_TXT.newh=()=>['風格與代表色',noHoli('風格為必選，首頁依風格�
 HQ_TXT.hstart=()=>['開始日期',noHoli('第 1 天的日期，影響季節、天氣、節日與生日。')];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.6.75',APP_DATE='2026.12.27';
+const APP_VER='v0.250.6.77',APP_DATE='2026.12.27';
 const CHANGELOG=[
+  ['v0.250.6.77','2026.12.27','更新歐風世界地圖。'],
+  ['v0.250.6.76','2026.12.27','古風、修真的日期改用中文數字。'],
   ['v0.250.6.75','2026.12.27','丹修、符修可承接委託，售出自製物品的數量增加。'],
   ['v0.250.6.74','2026.12.27','修真的劍修、丹修等改為「定位」，與職業分開；調整薪水與物價，新角色可選經濟狀況；未加入宗門的修士可承接委託；物品可賣出、可鎖定，角色可自主交易。'],
   ['v0.250.6.73','2026.12.27','修正部分傢俱的影子形狀。'],
@@ -51676,7 +51678,7 @@ let petInfoId=null,petCL='',petFold={bond:1};
 function openPetInfo(id){petInfoId=id;petCL='';buildPetInfo();openSheet('#pinfo');}
 function petLogs(id,n){return (cfg.logs||[]).filter(e=>(e.pets||[]).includes(id)).slice(-n).reverse();}
 function charLogs(id,n){return (cfg.logs||[]).filter(e=>(e.ids||[]).includes(id)&&e.kind!=='day').slice(-n).reverse();}
-function miniLog(list){return list.length?list.map(e=>'<div class="ml"><span class="tm">第'+(Math.floor(e.t/1440)+1)+'天 '+hhmm(e.t)+'</span>'+icLead(e.text)+'</div>').join(''):uiEmpty('尚無事件紀錄');}
+function miniLog(list){return list.length?list.map(e=>'<div class="ml"><span class="tm">'+itDN(Math.floor(e.t/1440)+1,'')+' '+hhmm(e.t)+'</span>'+icLead(e.text)+'</div>').join(''):uiEmpty('尚無事件紀錄');}
 function buildPetInfo(){
   const p=cfg.pets.find(x=>x.id===petInfoId),P=plive[petInfoId]; if(!p||!P){closeSheets();return;}
   if(NX_ON){$('#pinfoIn').innerHTML=n8PetInfo(p,P);return;}
@@ -51751,7 +51753,7 @@ logEl.addEventListener('click',e=>{
 function openMemo(){renderMemo();openSheet('#memo');}
 function memoText(){
   const ms=(cfg.memo||[]).slice().sort((a,b)=>a.t-b.t);let out='【'+cfg.name+'】回憶錄\n',d=null;
-  ms.forEach(m=>{const dd=Math.floor(m.t/1440)+1;if(dd!==d){d=dd;out+='\n第 '+dd+' 天\n';}out+=hhmm(m.t)+'　'+m.text+(m.note?'\n　　（'+m.note+'）':'')+'\n';});
+  ms.forEach(m=>{const dd=Math.floor(m.t/1440)+1;if(dd!==d){d=dd;out+='\n'+itDN(dd)+'\n';}out+=hhmm(m.t)+'　'+m.text+(m.note?'\n　　（'+m.note+'）':'')+'\n';});
   return out;
 }
 function renderMemo(){
@@ -51762,7 +51764,7 @@ function renderMemo(){
   h+='<label class="tg" style="margin:4px 0 10px"><input type="checkbox" data-mm="auto"'+(cfg.autoMemo!==false?' checked':'')+'><span></span>自動收錄重要事件</label>';
   if(!ms.length) h+=uiEmpty('尚無收錄事件');
   let d=null;
-  ms.forEach(m=>{const dd=Math.floor(m.t/1440)+1;if(dd!==d){d=dd;h+='<div class="tl" style="font-weight:600">第 '+dd+' 天</div>';}
+  ms.forEach(m=>{const dd=Math.floor(m.t/1440)+1;if(dd!==d){d=dd;h+='<div class="tl" style="font-weight:600">'+itDN(dd)+'</div>';}
     const dots=(m.ids||[]).map(id=>{const c=charById(id);return c?avHTML(c,18):'';}).join('')+(m.pets||[]).map(id=>{const p=cfg.pets.find(x=>x.id===id);return p?petAvHTML(p,18):'';}).join('');
     h+='<div class="card mm"><div class="mmt"><span class="tm">'+hhmm(m.t)+'</span>'+dots+(m.auto?'<span class="stp" style="color:#E87FA8;border-color:#E87FA8">自動</span>':'')+'<span class="mmb"><button class="btn sm" data-mm="note:'+m.id+'">'+(m.note?'改註記':'註記')+'</button><button class="btn sm" data-mm="del:'+m.id+'">移除</button></span></div><div class="mmx">'+esc(m.text)+'</div>'+(m.note?'<div class="mmn">'+esc(m.note)+'</div>':'')+'</div>';});
   if(ms.length) h+='<button class="btn wide" data-mm="copy" style="background:var(--accent);color:#fff;border-color:var(--accent)">複製全部文字</button>';
@@ -51982,7 +51984,8 @@ function worldMinute(){
 }
 // 第401輪：巨雷＝紫色大閃電＋整片淡紫暈開（取代白閃）
 function flashFx(){if(hhBg()||PL_CUR!==PL_HOME)return;WXFX.bolt(true);}
-function dateLabel(){const D=ymd(sim.t);return D.m+'/'+D.d+'（'+'日一二三四五六'[D.w]+'）';}
+/* raw：問題回報固定用阿拉伯數字 */
+function dateLabel(raw){const D=ymd(sim.t);return (raw?D.m+'/'+D.d:itMD(D))+'（'+'日一二三四五六'[D.w]+'）';}
 
 /* ---------- AI 即時對話 ---------- */
 let aiNS=null, aiBusy=false, aiCool=0, aiReady=false;
@@ -55113,7 +55116,7 @@ $('#relvIn').addEventListener('click',e=>{const hc=e.target.closest('.hcard[data
 let kgPK=null;
 function kgPair(key){kgPK=key;kgPairR();openSheet('#pdet');$('#pdet').scrollTop=0;}
 function kgPairR(){const [A,B]=pairChars(kgPK);if(!A||!B){$('#pdet').style.display='none';return;}const r=rel(A.id,B.id),idl=[r.note].concat(r.ids||[]).filter(Boolean),tt=tagText(A.id,B.id);
-  const both=e=>(e.ids||[]).includes(A.id)&&(e.ids||[]).includes(B.id),dt=t=>'第'+(Math.floor(t/1440)+1)+'天 '+hhmm(t);
+  const both=e=>(e.ids||[]).includes(A.id)&&(e.ids||[]).includes(B.id),dt=t=>itDN(Math.floor(t/1440)+1,'')+' '+hhmm(t);
   const ms=(cfg.memo||[]).filter(both).sort((a,b)=>b.t-a.t),chg=ms.filter(m=>m.auto),mem=ms.filter(m=>!m.auto);
   const lg=(cfg.logs||[]).filter(e=>e.kind!=='day'&&both(e)).slice(-30).reverse();
   const row=e=>'<div class="cxl"><span class="tm pdt">'+dt(e.t)+'</span><span>'+icLead(e.text)+'</span></div>';
@@ -55798,10 +55801,15 @@ function invOrd(a,b){return (a.s==='gift')-(b.s==='gift')||(a.t||0)-(b.t||0);}
 function invSetCnt(c,id,v){const L=invOf(c),now=invCnt(c,id);if(v>now){invAdd(c,id,v-now,'get');return;}let d=now-v;
   L.filter(x=>x.i===id).sort(invOrd).forEach(x=>{if(d<=0)return;const k=Math.min(d,x.n);x.n-=k;d-=k;});cfg.inv[c.id]=L.filter(x=>x.n>0);}
 function invGroups(c,src){const M={};invOf(c).forEach(x=>{if(!goodBy(x.i)||x.n<=0)return;if(src&&src!=='all'&&x.s!==src)return;const g=M[x.i]||(M[x.i]={i:x.i,n:0,t:0,src:[]});g.n+=x.n;g.t=Math.max(g.t,x.t||0);g.src.push(x);});return Object.values(M);}
+/* 全遊戲的日期都由這裡決定寫法（依小盒子的風格）：itMD＝幾月幾日、itDN＝第幾天（sp＝阿拉伯數字兩側的空格，預設有）、itBday＝生日（月-日）。
+   新增會顯示日期的地方一律用這幾個，不要自己寫 D.m+'/'+D.d。存檔裡已寫好的文字不改，顯示時用 itTxD 換寫法。數量、價格、時刻、期間（3 日後）維持阿拉伯數字 */
 /* 物品、書籍的日期：古風、朝鮮、修真用中文數字（格式同本本 dvCday），其他風格照舊。D＝{m,d} */
 function itCnD(){return ['anc','kr','xian'].includes(itSt());}
 function itCnN(n){if(n<100)return bwNum(n);const U=['','十','百','千'],D='〇一二三四五六七八九',S=String(n);if(S.length>4)return S;let o='',z=0;[...S].forEach((x,i)=>{if(x==='0'){z=1;return;}if(z&&o)o+='〇';z=0;o+=D[+x]+U[S.length-1-i];});return o;}
 function itMD(D){return itCnD()?dvCday(D):D.m+'/'+D.d;}
+function itDN(n,sp){return itCnD()?'第'+itCnN(n)+'天':sp===''?'第'+n+'天':'第 '+n+' 天';}
+function itBday(s){const m=/^(\d+)-(\d+)$/.exec(normBday(s)||'');return m&&itCnD()&&+m[1]>=1&&+m[1]<=12&&+m[2]>=1&&+m[2]<=31?dvCday({m:+m[1],d:+m[2]}):'';}
+function itTxD(s){s=String(s==null?'':s);return itCnD()?s.replace(/第 (\d+) 天/g,(_,n)=>itDN(+n)).replace(/(^|[^\d/ ]) ?(1[0-2]|[1-9])\/(3[01]|[12]\d|[1-9])(?![\d/]) ?/g,(_,a,m,d)=>a+itMD({m:+m,d:+d})):s;}
 /* 持有的數字：能改的是按鈕，兩種都不畫框 */
 function cntHTML(n,at){return IT_CNT?'<button type="button" class="itcn" '+at+'="cnt" aria-label="修改持有數量">'+n+'</button>':'<span class="itcn">'+n+'</span>';}
 /* 來歷：同一種合成一行，寫總數與最近的日期；贈送依贈送的人分開；新的在前。只影響顯示，不改紀錄 */
@@ -56631,7 +56639,7 @@ a:{n:"古風",A:{"cn":{"a":[200.0,400.0],"s":[400,442],"bw":320},"kr":{"a":[200.
   {"i":"el14","n":"空地","k":"lot","x":230,"y":1244.0,"w":44,"h":26}],
  R:[[[-30,740],[120,700],[260,680],[400,716],[560,730],[720,760],[900,730],[1040,700]],[[560,730],[590,660],[575,560],[560,470],[540,400]],[[720,760],[770,850],[900,890],[1040,870]],[[260,680],[200,540],[150,400],[190,260],[170,110],[210,-30]],[[620,740],[640,860],[640,1000],[640,1110],[520,1180],[430,1290],[450,1430]],[[640,1110],[780,1140],[900,1120],[1040,1150]],[[560,730],[545,800],[560,880],[640,900]],[[720,760],[700,840],[640,870]],[[770,850],[800,790],[840,745]],[[120,700],[150,800],[250,860],[390,850]],[[260,680],[280,770],[250,860]],[[175,470],[230,440],[262,426]],[[250,860],[230,910],[215,944]],[[215,944],[330,1004],[430,1000]],[[900,730],[930,690],[960,660]],[[780,1140],[850,1090],[940,1090]],[[100,704],[70,600],[90,504]],[[260,680],[300,620],[296,550]],[[900,890],[940,930],[1000,930]],[[430,1290],[330,1300],[250,1340]],[[640,860],[700,900],[740,938]]],
  RE:[[[40,700],[160,674],[300,700],[420,730],[540,722],[680,690],[840,700],[1040,730]],[[40,870],[150,858],[280,870],[400,850],[476,822]],[[40,1150],[160,1174],[300,1140],[440,1112],[600,1120],[760,1160],[900,1152],[1040,1170]],[[300,700],[312,580],[372,460],[356,330],[396,240]],[[680,690],[700,560],[760,440],[736,310],[780,210]],[[680,690],[692,820],[682,960],[692,1070],[760,1160],[740,1290],[762,1430]],[[160,674],[150,780],[150,858]],[[300,700],[290,790],[280,870]],[[150,780],[290,790],[408,784],[420,730]],[[408,784],[400,850]],[[312,580],[200,576],[100,590],[80,692]],[[540,722],[600,806],[692,820]],[[692,820],[820,834],[930,806],[944,714]],[[820,834],[840,700]],[[700,560],[840,574],[960,566],[1030,550]],[[840,574],[840,700]],[[300,1140],[312,1240],[440,1262],[600,1236],[740,1290]],[[440,1112],[440,1262]],[[600,1120],[600,1236]],[[900,1152],[910,1260],[860,1310],[740,1290]],[[160,1174],[150,1290],[312,1240]],[[0,930],[64,926],[136,900],[150,858]],[[372,460],[470,440],[640,440],[760,440]],[[520,834],[476,822]]]},
-u:{n:"歐風",A:{"ca":{"a":[200.0,665.0],"s":[400,707],"bw":320},"ca緋":{"a":[200.0,665.0],"s":[400,707],"bw":320},"gl":{"a":[200.0,612.0],"s":[400,654],"bw":320},"md":{"a":[200.0,470.0],"s":[400,512],"bw":320},"md赤":{"a":[200.0,470.0],"s":[400,512],"bw":320},"ven":{"a":[200.0,568.0],"s":[400,610],"bw":320},"ven藍":{"a":[200.0,568.0],"s":[400,610],"bw":320},"ven青":{"a":[200.0,568.0],"s":[400,610],"bw":320},"vw":{"a":[200.0,572.0],"s":[400,614],"bw":320},"wh":{"a":[200.0,568.0],"s":[400,610],"bw":320},"wh藍":{"a":[200.0,568.0],"s":[400,610],"bw":320},"公園":{"a":[200.0,262.0],"s":[400,304],"bw":320},"咖啡廳":{"a":[200.0,310.0],"s":[400,352],"bw":320},"教室":{"a":[200.0,280.0],"s":[400,322],"bw":320},"草廬":{"a":[200.0,268.0],"s":[400,310],"bw":320}},
+u:{n:"歐風",A:{"ca":{"a":[200.0,665.0],"s":[400,707],"bw":320,"sw":480},"ca緋":{"a":[200.0,665.0],"s":[400,707],"bw":320,"sw":480},"gl":{"a":[200.0,612.0],"s":[400,654],"bw":320,"sw":480},"md":{"a":[200.0,470.0],"s":[400,512],"bw":320,"sw":480},"md赤":{"a":[200.0,470.0],"s":[400,512],"bw":320,"sw":480},"ven":{"a":[200.0,568.0],"s":[400,610],"bw":320,"sw":480},"ven藍":{"a":[200.0,568.0],"s":[400,610],"bw":320,"sw":480},"ven青":{"a":[200.0,568.0],"s":[400,610],"bw":320,"sw":480},"vw":{"a":[200.0,572.0],"s":[400,614],"bw":320,"sw":480},"wh":{"a":[200.0,568.0],"s":[400,610],"bw":320,"sw":480},"wh藍":{"a":[200.0,568.0],"s":[400,610],"bw":320,"sw":480},"公園":{"a":[200.0,294.0],"s":[400,336],"bw":320,"sw":480},"咖啡廳":{"a":[200.0,337.0],"s":[400,379],"bw":320,"sw":480},"咖啡廳舊":{"a":[200.0,310.0],"s":[400,352],"bw":320,"sw":480},"教室":{"a":[200.0,280.0],"s":[400,322],"bw":320,"sw":480},"草廬":{"a":[200.0,320.0],"s":[400,362],"bw":320,"sw":480},"草廬舊":{"a":[200.0,268.0],"s":[400,310],"bw":320,"sw":480}},
  S:[
   {"i":"h01","n":"住宅 01","k":"home","b":"ca","x":398,"y":265.2,"w":66,"h":129.4},
   {"i":"h02","n":"住宅 02","k":"home","b":"vw","x":650,"y":459.3,"w":66,"h":110.2},
@@ -56647,17 +56655,17 @@ u:{n:"歐風",A:{"ca":{"a":[200.0,665.0],"s":[400,707],"bw":320},"ca緋":{"a":[2
   {"i":"h12","n":"住宅 12","k":"home","b":"ca緋","x":900,"y":1282.2,"w":54,"h":105.9},
   {"i":"h13","n":"住宅 13","k":"home","b":"vw","f":1,"x":500,"y":895.2,"w":60,"h":100.2},
   {"i":"p01","n":"學院","k":"pub","b":"教室","x":830,"y":359.0,"w":104,"h":78.8},
-  {"i":"p02","n":"咖啡廳","k":"pub","b":"咖啡廳","x":760,"y":1113.6,"w":86,"h":73.3},
-  {"i":"p03","n":"公園","k":"pub","b":"公園","x":676,"y":600.5,"w":104,"h":72.8},
-  {"i":"p04","n":"酒莊","k":"pub","b":"草廬","x":270,"y":1218.3,"w":68,"h":49.0},
+  {"i":"p02","n":"咖啡廳","k":"pub","b":"咖啡廳","x":760,"y":1113.6,"w":98,"h":91.6},
+  {"i":"p03","n":"公園","k":"pub","b":"公園","x":676,"y":600.5,"w":120,"h":96.0},
+  {"i":"p04","n":"酒莊","k":"pub","b":"草廬","x":274,"y":1220.3,"w":94,"h":83.0},
   {"i":"l01","n":"空地","k":"lot","x":570,"y":1090,"w":44,"h":26},
   {"i":"l02","n":"空地","k":"lot","x":345,"y":866,"w":44,"h":26},
   {"i":"l03","n":"空地","k":"lot","x":950,"y":412,"w":44,"h":26}],
  E:[
   {"i":"ep01","n":"學院","k":"pub","b":"教室","f":1,"x":580,"y":420.4,"w":100,"h":75.8},
-  {"i":"ep02","n":"咖啡廳","k":"pub","b":"咖啡廳","f":1,"x":200,"y":986.9,"w":84,"h":71.6},
-  {"i":"ep03","n":"咖啡廳","k":"pub","b":"咖啡廳","x":770,"y":446.8,"w":84,"h":71.6},
-  {"i":"ep04","n":"酒莊","k":"pub","b":"草廬","f":1,"x":262,"y":279.2,"w":66,"h":47.6},
+  {"i":"ep02","n":"咖啡廳","k":"pub","b":"咖啡廳舊","f":1,"x":200,"y":986.9,"w":84,"h":71.6},
+  {"i":"ep03","n":"咖啡廳","k":"pub","b":"咖啡廳舊","x":770,"y":446.8,"w":84,"h":71.6},
+  {"i":"ep04","n":"酒莊","k":"pub","b":"草廬舊","f":1,"x":262,"y":279.2,"w":66,"h":47.6},
   {"i":"eh01","n":"住宅 14","k":"home","b":"vw","x":424,"y":403.9,"w":62,"h":103.5},
   {"i":"eh02","n":"住宅 15","k":"home","b":"ven藍","x":950,"y":587.7,"w":60,"h":99.6},
   {"i":"eh03","n":"住宅 16","k":"home","b":"md","f":1,"x":772,"y":725.5,"w":68,"h":91.9},
@@ -56898,11 +56906,13 @@ function wmLotArt(s,se){const {w,h}=s,[g,o,k]=WM_LOTC[se],m=4,c='wl'+s.i,n=q=>+q
     sag=(a,b)=>{const p=top(a),q=top(b);return 'M'+n(p[0])+' '+n(p[1])+'Q'+n((p[0]+q[0])/2)+' '+n((p[1]+q[1])/2+H*.3)+' '+n(q[0])+' '+n(q[1]);},
     tuft=(x,y)=>'M'+n(x-2)+' '+n(y)+'l-1.2 -3M'+n(x)+' '+n(y)+'v-4M'+n(x+2)+' '+n(y)+'l1.2 -3',big=w>60;
   return '<svg class="wmlot" aria-hidden="true" viewBox="0 0 '+w+' '+h+'" style="left:'+(s.x-w/2)+'px;top:'+(s.y-h)+'px;width:'+w+'px;height:'+h+'px"><defs><radialGradient id="'+c+'"><stop offset=".45" stop-color="'+g+'" stop-opacity="'+o+'"/><stop offset="1" stop-color="'+g+'" stop-opacity="0"/></radialGradient></defs><ellipse cx="'+w/2+'" cy="'+n(h*.62)+'" rx="'+n(w*.62)+'" ry="'+n(h*.62)+'" style="fill:url(#'+c+');stroke:none"/><g fill="none" stroke="'+k+'" stroke-linecap="round"><path stroke-width=".8" opacity=".8" d="'+A.map((a,i)=>sag(a,A[(i+1)%4])).join('')+'"/><path stroke-width=".8" opacity=".55" d="'+tuft(w*.36,h*.72)+(big?tuft(w*.66,h*.6)+tuft(w*.55,h*.88):'')+'"/><path stroke-width="1.9" d="'+A.map(([x,y])=>'M'+n(x)+' '+n(y)+'v'+n(-H)).join('')+'"/></g></svg>';}
+/* 建築的影子（A 有 sw 的世界）：與建築分開畫，房子左右翻時換用翻面的影子，方向一律朝右下；px,py 為底部中央的畫面座標 */
+function wmShd(P,s,A,k,px,py,wi){const n=s.b+(s.f?'t':'s'),q=A.sw&&(wi&&P[n+'w']||P[n]);return q?'<img alt="" src="'+q+'" style="left:'+(px-A.a[0]*k)+'px;top:'+(py-A.a[1]*k)+'px;width:'+A.sw*k+'px">':'';}
 function wmWorld(){const w=wmW(),se=WM_SE[seasonOf(ymd(sim.t).m)],pre=WM_DIR+w+(WM.e?'e':'')+'_',wd=wmQ('.wmwd'),SP=wmSpr(w,wmWorld)||{},A=WM_DATA[w].A;
   let h='',lt='';wmSlots(WM.e).map(s=>wmArt(s)).sort((a,b)=>a.y-b.y).forEach(s=>{
     if(s.k==='lot'){h+=wmLotArt(s,se);return;}
     const P=SP,a=A[s.b],k=s.w/a.bw,ax=s.f?a.s[0]-a.a[0]:a.a[0],st='left:'+(s.x-ax*k)+'px;top:'+(s.y-a.a[1]*k)+'px;width:'+a.s[0]*k+'px'+(s.f?';transform:scaleX(-1)':''),src=se==='wi'&&P[s.b+'w']||P[s.b];
-    if(src)h+='<img alt="" src="'+src+'" style="'+st+'">';if(P[s.b+'l'])lt+='<img alt="" class="wmnt" src="'+P[s.b+'l']+'" style="'+st+';mix-blend-mode:screen">';});
+    if(src)h+=wmShd(P,s,a,k,s.x,s.y,se==='wi')+'<img alt="" src="'+src+'" style="'+st+'">';if(P[s.b+'l'])lt+='<img alt="" class="wmnt" src="'+P[s.b+'l']+'" style="'+st+';mix-blend-mode:screen">';});
   const bg=pre+se+'.webp',old=wd.querySelector('.wmbg');
   wd.innerHTML='<img alt="" class="wmbg" src="'+bg+'">'+h+'<img alt="" class="wmbg wmnt" src="'+pre+'mul.webp" style="mix-blend-mode:multiply"><img alt="" class="wmbg wmnt" src="'+pre+'scr.webp" style="mix-blend-mode:screen">'+lt;
   const im=wd.firstChild,ld=wmQ('.wmld');if(!old||old.getAttribute('src')!==bg){if(!im.complete){ld.hidden=false;ld.textContent='載入地圖中';}im.onload=()=>{if(WM)ld.hidden=true;};im.onerror=()=>wmMiss();if(im.complete&&im.naturalWidth)ld.hidden=true;}
@@ -56963,7 +56973,7 @@ const wmFoot=(L,n)=>'<div class="bt'+(L.length>2?' b3':'')+'">'+L.map(([a,h,c])=
 function wmClk(){const W=WX[curWx()]||{},d=($('#gtd2')||{}).textContent||'';return '<em>'+hhmm(sim.t)+'</em><i>'+esc(d.split('・').slice(0,2).join('・'))+'</i>';}
 /* 建築縮圖：有單張圖用單張圖，東側取底圖的一塊 */
 function wmPic(s,W,H){const a=wmArt(s),S=window.__WMS&&window.__WMS[wmW()]||{},se=WM_SE[seasonOf(ymd(sim.t).m)],z=Math.max(W/1000,Math.min(W/(a.w*1.22),H/(a.h*1.3))),bx=Math.max(0,Math.min(1000*z-W,a.x*z-W/2)),by=Math.max(0,Math.min(1400*z-H,(a.y-a.h/2)*z-H/2)),px=a.x*z-bx,py=a.y*z-by;let st='background-image:url('+WM_DIR+wmW()+(WM.e?'e':'')+'_'+se+'.webp);background-size:'+1000*z+'px;background-position:'+-bx+'px '+-by+'px',im='';
-  if(a.b&&S[a.b]){const A=WM_DATA[wmW()].A[a.b],k=a.w/A.bw*z,cx=(a.f?A.s[0]-A.a[0]:A.a[0])*k;im='<img alt="" src="'+(se==='wi'&&S[a.b+'w']||S[a.b])+'" style="left:'+(px-cx)+'px;top:'+(py-A.a[1]*k)+'px;width:'+A.s[0]*k+'px'+(a.f?';transform:scaleX(-1)':'')+'">';}
+  if(a.b&&S[a.b]){const A=WM_DATA[wmW()].A[a.b],k=a.w/A.bw*z,cx=(a.f?A.s[0]-A.a[0]:A.a[0])*k;im=wmShd(S,a,A,k,px,py,se==='wi')+'<img alt="" src="'+(se==='wi'&&S[a.b+'w']||S[a.b])+'" style="left:'+(px-cx)+'px;top:'+(py-A.a[1]*k)+'px;width:'+A.s[0]*k+'px'+(a.f?';transform:scaleX(-1)':'')+'">';}
   return '<span class="th" style="width:'+W+'px;height:'+H+'px;'+st+'">'+im+'</span>';}
 function wmDo(c){const R=plReal(c.id);return R?R.go?'走動中':R.label||'':'';}
 /* 可指定前往這個地塊的人：住宅只限自家 */
@@ -57061,7 +57071,7 @@ function wmEdS(i){return wmEdL().find(s=>s.i===i);}
 function wmSaved(){save();wmDraw();}
 /* 改成某一種建築；尺寸沿用該建築在初始地圖上的大小 */
 function wmPut(s,k,n){const w=wmW(),D=WM_DATA[w];delete s.lay;delete s.z;if(k==='lot'){Object.assign(s,{k,n:'空地',w:44,h:26});delete s.b;delete s.f;return;}
-  const T=D.S.concat(D.E).filter(q=>q.k===k&&(k==='home'||q.n===n)),L=wmEdL(),t=T[L.filter(q=>q.k===k).length%T.length];if(!t)return;s.k=k;wmSkin(s,t.b);if(t.f)s.f=1;else delete s.f;
+  const T=D.S.concat(D.E).filter((q,i,U)=>q.k===k&&(k==='home'||q.n===n&&q.b===U.find(v=>v.k===k&&v.n===n).b)),L=wmEdL(),t=T[L.filter(q=>q.k===k).length%T.length];if(!t)return;s.k=k;wmSkin(s,t.b);if(t.f)s.f=1;else delete s.f;
   if(k==='home'){const N=wmSlots(0).concat(wmSlots(1)).filter(q=>q!==s&&q.i!==s.i&&q.k==='home').map(q=>+q.n.replace(/\D/g,'')||0);let i=1;while(N.includes(i))i++;s.n='住宅 '+String(i).padStart(2,'0');}else s.n=n;}
 /* 換外觀：尺寸用該建築在初始地圖上的大小，看起來才會與同款一致；手動放大縮小過的比例保留 */
 function wmSkin(s,b){const D=WM_DATA[wmW()],A=D.A[b],U=D.S.concat(D.E),o=U.find(q=>q.b===s.b),t=U.find(q=>q.b===b),m=o&&s.k!=='lot'&&s.w?s.w/o.w:1;s.b=b;s.w=Math.round(Math.max(30,Math.min(220,(t?t.w:s.w)*m))*10)/10;s.h=Math.round(s.w*(t?t.h/t.w:(A.a[1]-20)/A.bw)*10)/10;}
@@ -57870,7 +57880,7 @@ const N8_WX={sun:'晴',cloud:'多雲',rain:'雨',storm:'雷雨',snow:'雪'},n8Sk
 const n8Fall=w=>w==='rain'||w==='storm'||w==='snow'?'<svg class="n8wx" viewBox="0 0 165 46" preserveAspectRatio="none" aria-hidden="true"><rect width="165" height="46" fill="'+(w==='snow'?'#C9D2E2':'#8E9DB4')+'" opacity=".34"/>'+Array.from({length:28},(_,j)=>{const a=80+j*37%85,b=j*17%46;return w==='snow'?'<circle cx="'+a+'" cy="'+b+'" r="'+(1+j%3*.4)+'" fill="#fff" opacity=".9"/>':'<path d="M'+a+' '+b+'l-2 7" stroke="#fff" stroke-width=".8" opacity=".75"/>';}).join('')+'</svg>':'';
 function n8Memo(L){if(!L.length)return uiEmpty('尚無收錄事件');const E=$('#memoIn');if(!E.style.getPropertyValue('--n8day'))['morn','day','dusk','night'].forEach(k=>E.style.setProperty('--n8'+k,'url('+N6_IMG['row_'+k]+')'));
   const card=m=>{const k=n8Sky(m.t),[tx,q]=n8Talk(m);
-    return '<div class="card n8m"><div class="n8sky '+k+'">'+n8Fall(m.wx)+'<b>'+hhmm(m.t)+'</b><span>第 '+(Math.floor(m.t/1440)+1)+' 天<br>'+SEASON_N[seasonOf(ymd(m.t).m)]+(N8_WX[m.wx]?'・'+N8_WX[m.wx]:'')+'</span></div>'+
+    return '<div class="card n8m"><div class="n8sky '+k+'">'+n8Fall(m.wx)+'<b>'+hhmm(m.t)+'</b><span>'+itDN(Math.floor(m.t/1440)+1)+'<br>'+SEASON_N[seasonOf(ymd(m.t).m)]+(N8_WX[m.wx]?'・'+N8_WX[m.wx]:'')+'</span></div>'+
       (tx?'<div class="n8x">'+esc(tx)+'</div>':'')+q.map(([c,t])=>'<div class="n8q">'+avHTML(c,16)+'<span>'+esc(t)+'</span></div>').join('')+(m.note?'<div class="n8n">'+esc(m.note)+'</div>':'')+
       '<div class="n8d">'+(m.ids||[]).map(id=>{const c=charById(id);return c?avHTML(c,18):'';}).join('')+(m.pets||[]).map(id=>{const p=petOf(id);return p?petAvHTML(p,18):'';}).join('')+'<button type="button" class="n8pen" data-mm="note:'+m.id+'" aria-label="編輯回憶">'+N8_PEN+'</button></div></div>';};
   return '<div class="n8ms">'+[0,1].map(i=>'<div>'+L.filter((_,j)=>j%2===i).map(card).join('')+'</div>').join('')+'</div>';}
@@ -58692,7 +58702,7 @@ function shCartHTML(c){const L=cartOf(c).filter(x=>goodBy(x.i)&&shopBy(x.s));cfg
     b.ix.map(j=>{const x=L[j],d=goodBy(x.i),p=shPrice(c,d,x.n);if(x.on){tot+=p;cnt+=x.n;}return '<div class="shoi">'+shCk(x.on,'data-shci="'+j+'"')+gIc(d,'ice')+'<span class="nm">'+esc(d.n)+'</span><span class="ipstep sm"><button type="button" data-shcm="'+j+'"'+(x.n<=1?' disabled':'')+'>−</button><b>'+x.n+'</b><button type="button" data-shcp="'+j+'"'+(x.n>=99?' disabled':'')+'>＋</button></span><span class="pr">'+moneyHTML(p)+'</span><button type="button" class="xb" data-shcx="'+j+'" aria-label="移除"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></svg></i></button></div>';}).join('')+'</div>';}).join('');
   const all=L.every(x=>x.on),w=walGet(c);
   return h+'<div class="shcbar">'+shCk(all,'data-shca="1"')+'<span>全選</span><span class="itsp"></span><span class="shtot">合計 '+moneyHTML(tot)+(tot>w?' <b class="ipno">餘額不足</b>':'')+'</span><button class="btn sm ai" data-sh="pay"'+(cnt&&tot<=w?'':' disabled')+'>結帳（'+cnt+'）</button></div>';}
-function shOrdDate(o){const W=shW(),D=ymd(o.st==='done'?(o.tp||o.at):o.st==='wait'?(o.ta||o.at):o.at),md=D.m+'/'+D.d;return o.st==='done'?'領取日期 '+md:o.st==='wait'?'送達日期 '+md+'・待角色領取':'預計 '+md+' 送達';}
+function shOrdDate(o){const W=shW(),D=ymd(o.st==='done'?(o.tp||o.at):o.st==='wait'?(o.ta||o.at):o.at),md=itMD(D);return o.st==='done'?'領取日期 '+md:o.st==='wait'?'送達日期 '+md+'・待角色領取':(itCnD()?'預計'+md+'送達':'預計 '+md+' 送達');}
 function shOrdCard(o){const W=shW(),s=shopBy(o.s)||{n:o.sn,z:o.z,c:o.c},cnt=o.g.reduce((a,x)=>a+x[1],0);
   return '<div class="shoc"><div class="shoh">'+shZz(s,'sm')+'<b>'+esc(s.n||o.sn||'-')+'</b><span class="shost '+o.st+'">'+ordStN(o)+'</span></div>'+
     o.g.map(([i,n,nm])=>{const d=goodBy(i);return '<div class="shoi">'+(d?gIc(d,'ice'):'<span class="ice"></span>')+'<span class="nm">'+esc(d?d.n:nm||'-')+'</span><span class="q">×'+n+'</span></div>';}).join('')+
@@ -58729,7 +58739,7 @@ function shBuyPop(c,sk,id){if(typeof dvSlip==='function'&&dvSlip(c,sk,id))return
   const draw=()=>{const w=walGet(c),tot=shPrice(c,d,n),ok=tot<=w,dd=Math.max(0,+s.dd||0),D=ymd(sim.t+dd*1440);
     el.innerHTML='<div class="skpbox ipbox">'+itPopHead(d)+itRows([['分類',itCat(d)],['持有',String(invCnt(c,d.k))],
       ['數量','<span class="ipstep"><button type="button" data-ip="-"'+(n<=1?' disabled':'')+'>−</button><b>'+n+'</b><button type="button" data-ip="+"'+(n>=99?' disabled':'')+'>＋</button></span>'],
-      ['合計',moneyHTML(tot)],[walN(c),ok?moneyHTML(w-tot):'<b class="ipno">不足</b>'],[anc?'送到':'送達',dd?D.m+'/'+D.d+'（'+dd+' 日後）':'當日']].concat(itDescR(d)))+itUse(d)+
+      ['合計',moneyHTML(tot)],[walN(c),ok?moneyHTML(w-tot):'<b class="ipno">不足</b>'],[anc?'送到':'送達',dd?itMD(D)+'（'+dd+' 日後）':'當日']].concat(itDescR(d)))+itUse(d)+
       '<div class="skpbtn"><button class="btn" data-ip="x">取消</button>'+(anc?'':'<button class="btn" data-ip="cart">加入購物車</button>')+'<button class="btn ai" data-ip="ok"'+(ok?'':' disabled')+'>'+W.buy+'</button></div></div>';};
   ITP={on:k=>{if(k==='x'){itPopClose();return;}if(k==='-'){n=Math.max(1,n-1);draw();return;}if(k==='+'){n=Math.min(99,n+1);draw();return;}
     if(k==='cart'){cartAdd(c,s.k,d.k,n);save();itPopClose();toast('已加入購物車');itDraw();return;}
@@ -61846,9 +61856,9 @@ const pt=(a,r)=>(50+Math.sin(a*Math.PI/180)*r).toFixed(1)+' '+(50-Math.cos(a*Mat
 const face=(k,H)=>{let t='';if(k!=='n')for(let i=0;i<(k==='d'?60:12);i++)t+='<path d="M'+pt(i*(k==='d'?6:30),i%5&&k==='d'?43:40)+'L'+pt(i*(k==='d'?6:30),45)+'"'+(i%5&&k==='d'?' opacity=".45"':'')+'/>';
  const nu=k==='a'?[12,3,6,9].map((n,i)=>'<text x="'+[50,82,50,18][i]+'" y="'+[24,55,87,55][i]+'">'+n+'</text>').join(''):'';
  return s((k==='a'?'':'<g class="tk">'+t+'</g>')+nu+'<path class="h1" d="M50 50L'+pt((H.h%12+H.m/60)*30,24)+'"/><path class="m1" d="M50 50L'+pt(H.m*6,36)+'"/><path class="s1" d="M'+pt(30,8)+'L'+pt(210,38)+'"/><circle class="c0" cx="50" cy="50" r="3"/>','fc '+(k||''),'0 0 100 100');};
-/* 現在的時間、日期、天氣（示意字串改接遊戲資料） */
+/* 現在的時間、日期、天氣（示意字串改接遊戲資料）。古風、朝鮮、修真的日期為中文數字；T9、T10、T11 的日曆格放不下兩三個字，維持阿拉伯數字 */
 const now=()=>{const t=sim.t,D=ymd(t),M=((t%1440)+1440)%1440,h=Math.floor(M/60),m=Math.floor(M%60),W=curWx(),se=seasonOf(D.m),ss=SUN[se],nt=M<ss[0]||M>=ss[1];
- return {t,M,h,m,hh:pad2(h),mm:pad2(m),D,w:'星期'+WD[D.w],md:D.m+'月'+D.d+'日',W,wn:WX[W].n,tp:Math.round(cfg.temp)+'°',se,ss,nt,wx:s(U[W==='sun'&&nt?'moon':W]||U.sun,'l wx')};};
+ return {t,M,h,m,hh:pad2(h),mm:pad2(m),D,w:'星期'+WD[D.w],md:itCnD()?itMD(D):D.m+'月'+D.d+'日',W,wn:WX[W].n,tp:Math.round(cfg.temp)+'°',se,ss,nt,wx:s(U[W==='sun'&&nt?'moon':W]||U.sun,'l wx')};};
 /* 日出日落：照季節查表，只供顯示（分） */
 const SUN={spring:[360,1110],summer:[330,1140],autumn:[360,1080],winter:[390,1050]};
 const WD='日一二三四五六'.split('');
@@ -61924,7 +61934,7 @@ function phWpCss(V,ts){if(V.wx)return n7WxCss(V.wx);const P=window.PH,src=phPicS
 /* ---------- 下一則提醒（T13 右格）：遊戲時間最近的一則；沒有才取現實時間最近的一則 ---------- */
 function phNextR(c){if(!c||!cfg)return null;const L=((cfg.rmd||{})[c.id]||[]).filter(r=>r.on);let b=null,t=0;
   L.forEach(r=>{if(r.clk==='r')return;const m=((sim.t%1440)+1440)%1440,at=r.k==='day'?sim.t-m+r.hm+(r.hm<=m?1440:0):r.at;if(at<=sim.t)return;if(!b||at<t){b=r;t=at;}});
-  if(b){const same=Math.floor(t/1440)===Math.floor(sim.t/1440),D=ymd(t);return {k:b.k,x:b.x,tm:(same?'':D.m+'/'+D.d+' ')+dvHm(t),lg:!same};}
+  if(b){const same=Math.floor(t/1440)===Math.floor(sim.t/1440),D=ymd(t);return {k:b.k,x:b.x,tm:(same?'':(itCnD()?odCd(D):D.m+'/'+D.d)+' ')+dvHm(t),lg:!same};}
   const N=new Date(),nm=N.getHours()*60+N.getMinutes();
   L.forEach(r=>{if(r.clk!=='r')return;let at=r.at;if(r.k==='day'){const D=new Date();D.setHours(0,r.hm+(r.hm<=nm?1440:0),0,0);at=+D;}if(at<=+N)return;if(!b||at<t){b=r;t=at;}});
   if(!b)return null;const D=new Date(t),same=D.toDateString()===N.toDateString();return {k:b.k,x:b.x,r:1,tm:(same?'':(D.getMonth()+1)+'/'+D.getDate()+' ')+pad2(D.getHours())+':'+pad2(D.getMinutes()),lg:!same};}
@@ -62180,7 +62190,7 @@ function dvSlipHTML(c){const S=DV.slip,d=goodBy(S.id),s=shopBy(S.sk);if(!d||!s){
   const mk=S.ph?'<span class="slmk go'+(eu?' eu':'')+'">'+P.MARK(eu?'tick':'circ',eu?'#2E3D5C':'#B5473D',0)+'</span>':'';
   return '<div class="phpop dvslp" style="position:absolute;background:rgba(60,50,40,.12)"><div class="slip '+(eu?'eu':'cn')+'">'+'<div class="sh">'+gIc(d,'ice')+'<b>'+esc(d.n)+'</b>'+itQ(gQ(d))+'</div>'+
     row('數量',S.ph?'<b>'+S.n+'</b>':'<span class="sstep"><i role="button" data-sl="-">−</i><b>'+S.n+'</b><i role="button" data-sl="+">＋</i></span>')+row('合計',moneyHTML(tot))+row(walN(c),S.ph?moneyHTML(w):ok?moneyHTML(w-tot):'<b class="ipno">不足</b>')+
-    row('送到',dd?'送貨上門・'+R.m+'/'+R.d:'當日送到')+
+    row('送到',dd?'送貨上門・'+(eu?R.m+'/'+R.d:itMD(R)):'當日送到')+
     '<div class="sb">'+(S.ph?'<em class="'+(S.ph>=2?'on':'')+'">已記入採買清單</em>':'<span role="button" data-sl="x">取消</span><span role="button" class="ok'+(ok?'':' off')+'" data-sl="ok">記下</span>')+'</div>'+mk+'</div></div>';}
 function dvSlipClick(c,k){const S=DV.slip;if(!S)return;if(S.ph){if(S.ph>=2){DV.slip=null;DV.keep=1;dvDraw();}return;}
   if(k==='x'){DV.slip=null;DV.keep=1;dvDraw();return;}
@@ -62196,7 +62206,7 @@ function dvFrame(c,d,title,body,tabs){const P=window.PH;
   const tb=tabs&&tabs.length?'<div class="otab">'+tabs.map(([k,n,on])=>'<span'+(on?' class="on"':'')+' data-dvtb="'+k+'">'+n+'</span>').join('')+'</div>':'';
   return '<div class="phap ap2 dvap" style="top:30px">'+dvWash()+'<div class="phah"><button type="button" class="bk" data-dv="'+(DV.ed?'back':'home')+'" aria-label="返回">'+P.IC.left+'</button><h3>'+esc(title)+'</h3>'+hqBtn('cy_'+DV.app)+'</div><div class="phab dvit dvfn">'+tb+body+'</div></div>';}
 function dvWash(){const P=window.PH;return '<div class="apbg">'+P.wash(['#C6DBF0','#D6CAEF','#F3CDD6'],{blobs:[[12,8,40,26],[96,40,30,30],[30,96,44,22]],op:.55,ds:30,bl:8,bf:.025})+'</div>';}
-function dvDate(t,nb){const D=ymd(t);return nb&&!dvNbEu()?dvCday(D):D.m+'/'+D.d;}
+function dvDate(t,nb){const D=ymd(t);return nb?(dvNbEu()?D.m+'/'+D.d:dvCday(D)):itMD(D);}
 function dvHm(m){m=((m%1440)+1440)%1440;return pad2(Math.floor(m/60))+':'+pad2(m%60);}
 function dvBtn(k,n,cls){return '<button type="button" class="dvb'+(cls?' '+cls:'')+'" data-dvb="'+k+'">'+n+'</button>';}
 /* 記事 */
@@ -62215,9 +62225,10 @@ function dvLedger(c,d){if(d.cy.t!=='nb')return dvFrame(c,d,'記帳',n6Led(c,d));
     (L.length?days.map(dy=>'<div class="dvday">'+dvDate(dy*1440,nb)+'</div><div class="dvls">'+L.filter(e=>Math.floor(e.t/1440)===dy).map(e=>'<div class="dvr ld" data-ledi="'+L.indexOf(e)+'"><em>'+hhmm(e.t)+'</em><span>'+esc(e.w)+'</span><b class="'+(e.d<0?'out':'in')+(Math.abs(e.d)>=1e8?' lg':'')+'">'+(e.d<0?'−':'＋')+moneyHTML(Math.abs(e.d))+'</b></div>').join('')+'</div>').join(''):uiEmpty('無收支紀錄','sm')));}
 /* 提醒（一次）、鬧鐘／報時（每日） */
 function rmdOf(c){cfg.rmd=cfg.rmd||{};return cfg.rmd[c.id]||(cfg.rmd[c.id]=[]);}
-function rmdWhen(r,nb){if(r.k==='day')return dvHm(r.hm||0)+'・每日'+(r.clk==='r'?'・現實時間':'');
-  if(r.clk==='r'){const D=new Date(r.at||0);return (D.getMonth()+1)+'/'+D.getDate()+' '+pad2(D.getHours())+':'+pad2(D.getMinutes())+'・現實時間';}
-  return '第 '+(Math.floor((r.at||0)/1440)+1)+' 天 '+dvHm(r.at||0);}
+/* 歐風手帳維持阿拉伯數字，與手帳其他頁相同；手機的現實時間列放不下中文日期，也維持 */
+function rmdWhen(r,nb){const eu=nb&&dvNbEu();if(r.k==='day')return dvHm(r.hm||0)+'・每日'+(r.clk==='r'?'・現實時間':'');
+  if(r.clk==='r'){const D=new Date(r.at||0);const Q={m:D.getMonth()+1,d:D.getDate()};return (nb&&!eu?itMD(Q):Q.m+'/'+Q.d)+' '+pad2(D.getHours())+':'+pad2(D.getMinutes())+'・現實時間';}
+  const n=Math.floor((r.at||0)/1440)+1;return (eu?'第 '+n+' 天':itDN(n))+' '+dvHm(r.at||0);}
 function dvRmd(c,d,k){const nb=d.cy.t==='nb',title=k==='once'?'提醒':(nb?'報時':'鬧鐘'),L=rmdOf(c).filter(r=>r.k===k),E=DV.ed;
   if(E){const r=E.id==='new'?{k,clk:'g',at:sim.t+60,hm:(sim.t+60)%1440,x:''}:rmdOf(c).find(x=>x.id===E.id);if(!r){DV.ed=null;return dvRmd(c,d,k);}
     const clk=E.clk||r.clk,ch=(v,n)=>'<span class="chip'+(clk===v?' on':'')+'" data-dvclk="'+v+'">'+n+'</span>';let tm;
@@ -62228,7 +62239,7 @@ function dvRmd(c,d,k){const nb=d.cy.t==='nb',title=k==='once'?'提醒':(nb?'報�
       '<label class="dvfl"><span>內容</span><input type="text" data-dvin="x" maxlength="60" value="'+esc(r.x||'')+'" placeholder="'+(k==='once'?'提醒事項':'名稱')+'"></label></div>'+
       '<div class="dvbr">'+(E.id!=='new'?dvBtn('del','刪除','dl'):'')+'<span class="sp"></span>'+dvBtn('back','取消')+dvBtn('save','儲存','ai')+'</div>');}
   if(!nb)return dvFrame(c,d,title,k==='once'?n6Rmd(L):n6Alm(L));
-  const now=k==='once'?'現在：第 '+(Math.floor(sim.t/1440)+1)+' 天 '+hhmm(sim.t):'現在：'+hhmm(sim.t);
+  const now=k==='once'?'現在：'+rmdWhen({k:'once',at:sim.t},nb):'現在：'+hhmm(sim.t);
   return dvFrame(c,d,title,'<div class="dvbr top"><span class="dvsum">'+now+'</span><span class="sp"></span>'+dvBtn('new','新增','ai')+'</div>'+
     (L.length?'<div class="dvls">'+L.map(r=>'<div class="dvr rm'+(r.on?'':' off')+'" data-dvid="'+r.id+'"><span class="w"><b>'+(r.k==='day'?dvHm(r.hm||0):rmdWhen(r,nb).replace(/・現實時間$/,''))+'</b><small>'+(esc(r.x||'')+(r.clk==='r'?(r.x?'・':'')+'現實時間':'')||'-')+'</small></span><span class="tg'+(r.on?' on':'')+'" role="button" data-dvtg="'+r.id+'" aria-label="啟用"></span></div>').join('')+'</div>':uiEmpty('無'+title,'sm')));}
 /* 書信（本本） */
@@ -62382,7 +62393,7 @@ function n2Buy(sk,id){if(!goodBy(id)||!shopBy(sk))return;DV.n2p={sk,id,n:1};itDr
 const n2step=(n,m,p,mx)=>'<span class="sp"><i role="button" '+m+'>−</i><b>'+n+'</b><i role="button" '+p+(mx?' class="off"':'')+'>＋</i></span>';
 function n2sheet(c){const p=DV&&DV.n2p;if(!p)return '';const d=goodBy(p.id),s=shopBy(p.sk);if(!d||!s)return '';const w=walGet(c),tot=shPrice(c,d,p.n),ok=tot<=w,dd=Math.max(0,+s.dd||0),D=ymd(sim.t+dd*1440),m=cyMdTxt(d),R=(k,v)=>'<span><small>'+k+'</small>'+v+'</span>',tg=(k,L)=>L.length?'<div class="n2k"><small>'+k+'</small>'+L.map(x=>'<i>'+x+'</i>').join('')+'</div>':'';
   return '<div class="sht" data-n2="x"><div class="sb" data-n2="-" style="'+n2v(s)+';'+n2g0(s,124,.17,'-20px',45)+'"><span class="ig">'+gIc(d,'ice')+'</span><div class="b">'+n2bn(s,42,{no:1})+'<div><b class="nm">'+esc(d.n)+'</b>'+(m?'<small>'+esc(m)+'</small>':'')+'</div></div><div class="w">'+itQ(gQ(d))+'<b class="pr">'+moneyHTML(shPrice(c,d,1))+'</b></div>'+
-    itDescR(d).map(([k,v])=>'<p><small>'+k+'</small>'+v+'</p>').join('')+'<div class="if">'+R('持有',invCnt(c,d.k))+R('送達',dd?D.m+'/'+D.d+'（'+dd+' 日後）':'當日')+'</div>'+tg('分類',gCs(d).map(k=>esc(gCatN(k))).concat(gCx(d)?['消耗品']:[]))+tg('對應喜好',(d.l||[]).map(u=>esc(intNm(u))))+
+    itDescR(d).map(([k,v])=>'<p><small>'+k+'</small>'+v+'</p>').join('')+'<div class="if">'+R('持有',invCnt(c,d.k))+R('送達',dd?itMD(D)+'（'+dd+' 日後）':'當日')+'</div>'+tg('分類',gCs(d).map(k=>esc(gCatN(k))).concat(gCx(d)?['消耗品']:[]))+tg('對應喜好',(d.l||[]).map(u=>esc(intNm(u))))+
     '<div class="qt"><small>數量</small>'+n2step(p.n,'data-n2="p-"'+(p.n<=1?' class="off"':''),'data-n2="p+"',p.n>=99)+'<s></s><small>合計</small><b class="pr">'+moneyHTML(tot)+'</b><span class="wb"><small>'+walN(c)+'</small>'+(ok?moneyHTML(w-tot):'<b class="no">不足（-'+itNum(tot-w)+'）</b>')+'</span></div>'+
     '<div class="bs"><button type="button" class="bt" data-n2="x">取消</button><s></s><button type="button" class="bt" data-n2="pc">加入購物車</button><button type="button" class="bt ok" data-n2="pb"'+(ok?'':' disabled')+'>'+shW().buy+'</button></div></div></div>';}
 /* 購物車 */
@@ -62398,7 +62409,7 @@ function dvPhOrd(c){const W=shW(),L=ordOf(c),T=[['all','全部'],['go',W.go],['w
   return n2hd(c,W.ord,{back:1,dva:dvaBtn('ord')})+'<div class="n2 od"><div class="ot">'+T.map(([k,n])=>'<span role="button" class="'+(IT.ot===k?'on':'')+'" data-shot="'+k+'">'+n+(k!=='all'&&k!=='done'&&cnt(k)?'<i>'+cnt(k)+'</i>':'')+'</span>').join('')+'</div>'+
     (S.length?S.map(o=>{const s=shopBy(o.s)||{n:o.sn,z:o.z,c:o.c},n=o.g.reduce((a,x)=>a+x[1],0),st=ordStep(o),D=odDays(o);
       return '<section class="cd '+o.st+'" data-odn="'+esc(o.no)+'" style="'+n2v(s)+'"><div class="b">'+n2bn(s,30,{r:44})+'<b class="nm">'+esc(s.n||o.sn||'-')+'</b><small>編號 '+esc(o.no)+'</small><s></s><em>'+ordStN(o)+'</em></div><div class="g">'+o.g.map(([i,k,nm])=>{const d=goodBy(i);return '<div><span class="ti">'+(d?gIc(d,'ice'):'')+'</span><span class="nm">'+esc(d?d.n:nm||'-')+'</span><small>×'+k+'</small></div>';}).join('')+'</div>'+
-      '<div class="t"><small>共 '+n+' 件</small><s></s><small>合計</small><b class="pr">'+moneyHTML(o.p)+'</b></div>'+(o.st==='back'?'<div class="rt">'+shOrdDate(o)+'</div>':'<div class="sp3" style="--p:'+st/3+'">'+OD_ST.map((x,i)=>'<div class="'+(i<=st?'on':'')+(i===st?' nw':'')+'"><i></i><b>'+x+'</b><small>'+odMd(D[i])+'</small></div>').join('')+'</div>')+'</section>';}).join(''):uiEmpty(IT.ot==='all'?W.empty:'無符合的紀錄','sm'))+'</div>'+n2bar(c,'ord');}
+      '<div class="t"><small>共 '+n+' 件</small><s></s><small>合計</small><b class="pr">'+moneyHTML(o.p)+'</b></div>'+(o.st==='back'?'<div class="rt">'+shOrdDate(o)+'</div>':'<div class="sp3" style="--p:'+st/3+'">'+OD_ST.map((x,i)=>'<div class="'+(i<=st?'on':'')+(i===st?' nw':'')+'"><i></i><b>'+x+'</b><small>'+odMn(D[i])+'</small></div>').join('')+'</div>')+'</section>';}).join(''):uiEmpty(IT.ot==='all'?W.empty:'無符合的紀錄','sm'))+'</div>'+n2bar(c,'ord');}
 /* 操作：底列、分類、商品頁；其餘沿用遊戲 */
 /* 底列、分類、商品頁（data-n2）；回傳 false 表示交給 shopClick 的共用操作 */
 function n2Click(e,c){const x=e.target.closest('[data-n2]'),k=x&&x.dataset.n2;
@@ -62454,12 +62465,12 @@ const N5_LEAF=(()=>{let p='<path d="M70 330C120 230 170 170 262 48"/>';const L=(
   return '<svg class="lf" viewBox="0 0 320 330" aria-hidden="true">'+p+'</svg>';})();
 /* 清單：首則大卡，其餘兩欄；第一行為標題，其後為內文 */
 function n5List(L,v){const T=Math.floor(sim.t/1440),C=N5C[v],col=i=>'--c:'+(i?C[i%C.length]:C[0]),
-    dn=e=>{const k=Math.floor(e.t/1440),D=ymd(e.t);return k===T?'今日':k===T-1?'昨日':D.m+'/'+D.d;},
+    dn=e=>{const k=Math.floor(e.t/1440),D=ymd(e.t);return k===T?'今日':k===T-1?'昨日':itMD(D);},
     tm=e=>'<small>'+dn(e)+'<i>'+hhmm(e.t)+'</i></small>',tx=e=>{const a=String(e.x).split('\n'),b=a.slice(1).join(' ').trim();return '<b>'+esc(a[0])+'</b>'+(b?'<span>'+esc(b)+'</span>':'');},f=L[0];
   return '<div class="nl v'+v+'"><div class="f" role="button" data-dvid="'+f.id+'" style="'+col(0)+(v===4?';background-image:url('+N5_IMG.hero+')':'')+'">'+tm(f)+tx(f)+(v===4?'':'<img class="sg" src="'+N5_IMG.sprig+'" alt="">')+'</div>'+
     (L.length>1?'<div class="g">'+[1,0].map(q=>'<div>'+L.map((e,i)=>i&&i%2===q?'<div class="p" role="button" data-dvid="'+e.id+'" style="'+col(i)+'">'+tx(e)+tm(e)+'</div>':'').join('')+'</div>').join('')+'</div>':'')+'</div>';}
 function n5Edit(c,L,v,E){const i=L.findIndex(x=>x.id===E.id),e=i<0?{x:'',t:sim.t}:L[i],D=ymd(e.t),C=N5E[v],x=String(e.x);
-  return '<div class="ne v'+v+'" style="--c:'+(i>0?C[i%C.length]:C[0])+'"><div class="cd"><div class="hd">'+(v===4?'<i class="hb" style="background-image:url('+N5_IMG.hero+')"></i>':'')+'<b>'+D.m+'/'+D.d+'</b><span>星期'+'日一二三四五六'[D.w]+'</span><span>'+hhmm(e.t)+'</span></div>'+(v===4?'':N5_LEAF)+
+  return '<div class="ne v'+v+'" style="--c:'+(i>0?C[i%C.length]:C[0])+'"><div class="cd"><div class="hd">'+(v===4?'<i class="hb" style="background-image:url('+N5_IMG.hero+')"></i>':'')+'<b>'+itMD(D)+'</b><span>星期'+'日一二三四五六'[D.w]+'</span><span>'+hhmm(e.t)+'</span></div>'+(v===4?'':N5_LEAF)+
     '<textarea data-dvin="x" maxlength="2000" placeholder="內容">'+esc(x)+'</textarea><small><u>'+x.length+'</u> ／ 2000</small></div>'+
     '<div class="ft">'+(E.id==='new'?'':dvBtn('del','刪除','dl'))+'<s></s>'+dvBtn('back','取消')+dvBtn('save','儲存','ai')+'</div></div>';}
 /* 樣式小視窗：縮圖即目前記事套用該樣式的清單；沒有記事時以空白卡片示意 */
@@ -62514,7 +62525,7 @@ function n6Bg(c){const a=DV.app;if(a==='alarm')return '<div class="apbg" style="
 /* ---- 外框 ---- */
 function n6Frame(c,title,body){const P=window.PH,E=DV.ed,a=DV.app;
   return '<div class="phap ap2 dvap n6p '+N6_APP[a]+(n6Dark()?' lt':'')+(E?' ed':'')+'" style="top:30px">'+n6Bg(c)+
-    '<div class="phah"><button type="button" class="bk" data-dv="'+(E?'back':'home')+'" aria-label="返回">'+P.IC.left+'</button><h3>'+esc(title)+(a==='remind'&&!E?'<small>第 '+(n6Day(sim.t)+1)+' 天</small>':'')+'</h3>'+hqBtn('cy_'+a)+
+    '<div class="phah"><button type="button" class="bk" data-dv="'+(E?'back':'home')+'" aria-label="返回">'+P.IC.left+'</button><h3>'+esc(title)+(a==='remind'&&!E?'<small>'+itDN(n6Day(sim.t)+1)+'</small>':'')+'</h3>'+hqBtn('cy_'+a)+
     (E?'':a==='ledger'?dvaBtn('led'):'<button type="button" class="rb" data-dvb="new" aria-label="新增"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.500V18.500M5.500 12H18.500"/></svg></button>')+'</div><div class="phab dvit dvfn">'+body+'</div></div>';}
 /* ---- 記帳：卡片（底為手機桌布）、近七日收支、每日收據 ---- */
 function n6Led(c,d){const P=window.PH,V=cyLook(c,d),L=ledOf(c),day=n6Day(sim.t),T={};L.forEach((e,i)=>{const k=n6Day(e.t),o=T[k]=T[k]||{i:0,o:0,L:[]};if(e.d>0)o.i+=e.o0?0:e.d;else o.o-=e.d;o.L.push([e,i]);});
@@ -62522,13 +62533,13 @@ function n6Led(c,d){const P=window.PH,V=cyLook(c,d),L=ledOf(c),day=n6Day(sim.t),
   const br=(k,n)=>{const v=G(k)[n];return v?'<i class="'+n+'" style="height:'+Math.max(3,v/mx*100).toFixed(0)+'%"></i>':'';},tt=(k,n)=>{const v=G(k)[n];return '<b>'+(v?n6Mon(v):'-')+'</b>';};
   return '<div class="cd'+(phLt(V)?' lt':'')+'" style="'+esc(cs)+'"><small>'+walN(c)+'</small><b'+n6Lg(walGet(c),1e10)+'>'+n6Mon(walGet(c))+'</b><span>'+esc(c.name)+'</span></div><img class="cn" src="'+N6_IMG.coins+'" alt="">'+
     '<div class="gp"><u class="tp"></u><div class="b">'+W.map(k=>'<span'+(k===day?' class="on"':'')+'><s>'+br(k,'i')+br(k,'o')+'</s>'+N6_WK[ymd(k*1440).w]+'</span>').join('')+'</div><p><span>本日收入'+tt(day,'i')+'</span><span class="o">本日支出'+tt(day,'o')+'</span></p></div>'+
-    (days.map(k=>{const D=ymd(k*1440);return '<div class="rc"><div class="pp"><h4>'+D.m+'/'+D.d+'<small>星期'+N6_WK[D.w]+'</small></h4>'+T[k].L.map(([e,i])=>{const s=S.find(x=>x.n===e.w),m=e.d<0;
+    (days.map(k=>{const D=ymd(k*1440);return '<div class="rc"><div class="pp"><h4>'+itMD(D)+'<small>星期'+N6_WK[D.w]+'</small></h4>'+T[k].L.map(([e,i])=>{const s=S.find(x=>x.n===e.w),m=e.d<0;
       return '<div class="r" data-ledi="'+i+'"><span class="zz" style="--zc:'+esc(s&&s.c||(m?'#B98A94':'#7FA38C'))+'">'+esc(s?String(s.z||s.n[0]).slice(0,1):m?'支':'收')+'</span><span class="w">'+esc(e.w)+'<small>'+hhmm(e.t)+'</small></span><i></i><b class="'+(m?'out':'in')+(Math.abs(e.d)>=1e8?' lg':'')+'">'+(m?'−':'＋')+n6Mon(Math.abs(e.d))+'</b></div>';}).join('')+'</div></div>';}).join('')||uiEmpty('無收支紀錄','sm'));}
 const n6Tg=r=>'<span class="tg'+(r.on?' on':'')+'" role="button" data-dvtg="'+r.id+'" aria-label="啟用"></span>';
 /* ---- 提醒：牆上的日曆與便條，依日期分組 ---- */
 function n6Rmd(L){const D=ymd(sim.t),day=n6Day(sim.t),nx=L.filter(r=>r.on&&r.clk!=='r'&&r.at>sim.t).sort((a,b)=>a.at-b.at)[0],B=r=>r.clk==='r'?'r':n6Day(r.at||0),by=[...new Set(L.map(B))].sort((a,b)=>a==='r'?1:b==='r'?-1:a-b);let q=0;
   return '<div class="wl"><div class="cl"><img src="'+N6_IMG.cal+'" alt=""><b>'+D.d+'</b><small>'+D.m+' 月　星期'+N6_WK[D.w]+'</small></div><div class="nx"><u class="tp"></u><small>下一則</small>'+(nx?'<b>'+dvHm(nx.at)+'</b>'+(nx.x?'<span>'+esc(nx.x)+'</span>':''):'<b>無</b>')+'</div></div>'+
-    (by.map(b=>{const E=b==='r'?null:ymd(b*1440);return '<h4>'+(b==='r'?'現實時間':(b===day?'今日':b===day+1?'明日':E.m+'/'+E.d)+'<small>星期'+N6_WK[E.w]+'　第 '+(b+1)+' 天</small>')+'</h4>'+
+    (by.map(b=>{const E=b==='r'?null:ymd(b*1440);return '<h4>'+(b==='r'?'現實時間':(b===day?'今日':b===day+1?'明日':itMD(E))+'<small>星期'+N6_WK[E.w]+'　'+itDN(b+1)+'</small>')+'</h4>'+
       L.filter(r=>B(r)===b).map(r=>'<div class="st'+(r.on?'':' off')+'" role="button" data-dvid="'+r.id+'" style="--c:'+N6_RC[q++%N6_RC.length]+'"><b>'+(b==='r'?rmdWhen(r).replace(/・現實時間$/,''):dvHm(r.at))+'</b><span class="x">'+esc(r.x||'-')+'</span>'+n6Tg(r)+'</div>').join('');}).join('')||uiEmpty('無提醒','sm'));}
 /* ---- 鬧鐘：天空的弧線標出一天，黃點為下一則 ---- */
 function n6Arc(L){const now=n6Now(),G=L.filter(r=>r.on&&r.clk!=='r'),df=r=>((r.hm-now+1440)%1440)||1440,nx=G.slice().sort((a,b)=>df(a)-df(b))[0],pt=m=>{const a=Math.PI*(1-m/1440);return [(138+122*Math.cos(a)).toFixed(1),(128-104*Math.sin(a)).toFixed(1)];},
@@ -62574,8 +62585,8 @@ function chOne(a,b){const s=a===b;let h=chT().find(x=>x.g==null&&(s?x.m.length==
 function chSend(h,w,o){const me=DV?DV.id:null,m=Object.assign({id:'m'+uid()+uid(),h:h.id,w,x:'',t:sim.t,rd:[]},o);if(me&&me!==w&&h.m.includes(me)&&DV.app==='chat'&&DV.ch&&DV.ch.tid===h.id)m.rd.push(me);chM().push(m);chSort();if(!m.sy)chBan(h,m);save();return m;}
 function chSys(h,x){chM().push({id:'m'+uid()+uid(),h:h.id,w:'',x,t:sim.t,sy:1});}
 function chTxt(m){return m.x?m.x:m.pi?'照片':m.st?'貼圖':'-';}
-function chWhen(t){const a=Math.floor(sim.t/1440),b=Math.floor(t/1440),D=ymd(t);return a===b?hhmm(t):a-b===1?'昨天':D.m+'/'+D.d;}
-function chDay(t){const D=ymd(t);return D.m+'月'+D.d+'日 星期'+'日一二三四五六'[D.w];}
+function chWhen(t){const a=Math.floor(sim.t/1440),b=Math.floor(t/1440),D=ymd(t);return a===b?hhmm(t):a-b===1?'昨天':itMD(D);}
+function chDay(t){const D=ymd(t);return (itCnD()?itMD(D):D.m+'月'+D.d+'日')+' 星期'+'日一二三四五六'[D.w];}
 /* ---- 大頭貼：上傳的；沒有則用遊戲頭像 ---- */
 /* 目前小盒子使用的大頭貼：小盒子有自己的紀錄時優先，否則用角色的共用圖 */
 function chCav(c){const M=cfg&&cfg.cav;return M&&Object.prototype.hasOwnProperty.call(M,c.id)?M[c.id]:c.cav||'';}
@@ -62637,7 +62648,7 @@ function chProf(c,S){const o=chC(S.pid||c.id),me=o.id===c.id,p=cpG(o),nk=chNk(c.
   const ac=(k,ic,t)=>'<span role="button" data-ch="'+k+'">'+ic+t+'</span>',fl=SX.sv(SX.LG.feed.L,'lg');
   if(me)return sxPg('ch pf own'+(lt?' dk':''),sxIm(p.cv,[chCol(c)],'bg',1.25)+'<div class="tpb">'+(S.v==='prof'?sxIb('x','data-ch="back"','返回'):'')+'<i></i>'+hqBtn('cy_chat')+'</div><div class="sp"></div><div class="pm">'+chFav(c,96,undefined,undefined,'w')+'<h2>'+esc(chDn(c))+'</h2>'+(p.sg?'<p class="sgn">'+esc(p.sg)+'</p>':'')+'</div><div class="ac">'+ac('self',SI.tk,'與自己聊天')+ac('pfe',SI.pen,'編輯檔案')+(fd?ac('feed',fl,'社群'):'')+'</div>'+(S.v==='me'?chNav(c,'me'):''));
   const po=fdPosts(o.id).filter(x=>fdSee(x,c.id)).slice(0,3);
-  return sxPg('ch pf',sxBy('<div class="hc">'+sxIm(p.cv,[chCol(o)],'',1.25)+'<div class="tpb">'+sxIb('x','data-ch="back"','返回')+'<i></i></div></div><div class="pm up1">'+chFav(o,96,undefined,undefined,'w')+'<h2 role="button" data-ch="nick">'+esc(nk)+SI.pen+'</h2>'+(nk!==chDn(o)?'<small class="on2">'+esc(chDn(o))+'</small>':'')+''+(p.sg?'<p class="sgn">'+esc(p.sg)+'</p>':'')+''+(o.bday?'<em class="bt">'+SI.cake+esc(normBday(o.bday).replace('-','/'))+'</em>':'')+'</div>'+
+  return sxPg('ch pf',sxBy('<div class="hc">'+sxIm(p.cv,[chCol(o)],'',1.25)+'<div class="tpb">'+sxIb('x','data-ch="back"','返回')+'<i></i></div></div><div class="pm up1">'+chFav(o,96,undefined,undefined,'w')+'<h2 role="button" data-ch="nick">'+esc(nk)+SI.pen+'</h2>'+(nk!==chDn(o)?'<small class="on2">'+esc(chDn(o))+'</small>':'')+''+(p.sg?'<p class="sgn">'+esc(p.sg)+'</p>':'')+''+(o.bday?'<em class="bt">'+SI.cake+esc(itBday(o.bday)||normBday(o.bday).replace('-','/'))+'</em>':'')+'</div>'+
     (fd?'<div class="pc"><h4>社群近期貼文</h4>'+(po.length?'<div class="g3">'+po.map(fdThumb).join('')+'</div>':'<p class="non">無</p>')+'</div>':''),'nb')+'<div class="ac l">'+ac('talk',SI.tk,'訊息')+(fd?ac('feed',fl,'社群'):'')+'</div>');}
 /* 編輯檔案 */
 function chPfe(c,S){const R=S.dr,col=chCol(c),pic=!!R.cv;
@@ -62645,7 +62656,7 @@ function chPfe(c,S){const R=S.dr,col=chCol(c),pic=!!R.cv;
   return sxPg('ch ed',chHdE('編輯檔案')+sxBy('<div class="ecv">'+sxIm(R.cv,[col],'',1.25)+'<label class="cmb">'+SI.cam+'上傳圖片<input type="file" accept="image/*" data-chf="cv" hidden></label><label class="eav">'+chFav(c,84,R.av,R.fr,'w')+'<i>'+SI.cam+'</i><input type="file" accept="image/*" data-chf="av" hidden></label></div>'+
     '<div class="rw cvs"><span>封面</span><b class="'+(pic?'':'on')+'" role="button" data-chcv="">代表色</b><b class="'+(pic?'on':'')+'" role="button" data-chcv="1">圖片</b></div>'+(S.cvo||pic?sxBgs(R.cv,[col],'chcvk',0,'cv'):'')+
     chAvRow(c,R.av,'data-ch','data-chf')+
-    T('n','顯示名稱',20,c.name)+T('sg','簽名',60,'無')+'<div class="rw"><span>代表色</span><i class="dt" style="background:'+esc(c.color)+'"></i></div><div class="rw"><span>生日</span><b>'+esc(normBday(c.bday).replace('-','/')||'-')+'</b></div>'));}
+    T('n','顯示名稱',20,c.name)+T('sg','簽名',60,'無')+'<div class="rw"><span>代表色</span><i class="dt" style="background:'+esc(c.color)+'"></i></div><div class="rw"><span>生日</span><b>'+esc(itBday(c.bday)||normBday(c.bday).replace('-','/')||'-')+'</b></div>'));}
 /* 背景選擇：第一格代表色混色（wash＝1 才有），其餘風景與照片 */
 function sxBgs(cur,cols,a,wash,f){const ck='<i>'+SI.chk+'</i>',s=String(cur||''),pi=s&&!s.startsWith('sc:')&&phPicSrc(s);return '<div class="bgs">'+(wash?'<span class="'+(s?'':'on')+'" role="button" data-'+a+'="">'+sxIm('',cols)+(s?'':ck)+'</span>':'')+
   Object.keys(SX.SC).map(k=>'<span class="'+(s==='sc:'+k?'on':'')+'" role="button" data-'+a+'="sc:'+k+'" aria-label="'+SX.SC[k].n+'">'+sxIm('sc:'+k)+(s==='sc:'+k?ck:'')+'</span>').join('')+(pi?'<span class="on">'+sxIm(s)+ck+'</span>':'')+'<label class="ad">'+SI.img+'照片<input type="file" accept="image/*" data-chf="'+f+'" hidden></label></div>';}
@@ -62704,7 +62715,7 @@ function chConv(c,S){const h=chBy(S.tid);if(!h){S.v='list';return chHTML1(c,S);}
 function chNew(c,S){const R=S.dr,O=hhKnown(c.id).map(o=>o.id),grp=R.m.length>1;
   return sxPg('ch ed',chHdE('新對話','建立',!R.m.length)+sxBy('<h4>對象'+hqBtn('cy_chnew')+'</h4>'+(O.length?sxPick(O,R.m,'chp',c.id):'<p class="non">無其他角色</p>')+(grp?'<label class="fd"><small>群組名稱</small><input type="text" data-sxd="g" maxlength="20" value="'+esc(R.g||'')+'" placeholder="未填則列出成員名字"></label><h4>成員<small>'+(R.m.length+1)+'</small></h4>':'')));}
 function chSet(c,S){const R=S.dr,h=chBy(S.tid),grp=h.g!=null,O=R.m.filter(i=>i!==c.id),cols=O.concat(c.id).slice(0,3).map(i=>chCol(chC(i))),D=ymd(h.t),n=chMs(h).filter(m=>m.pi||m.st).length;
-  return sxPg('ch ed',chHdE('聊天室設定')+sxBy('<div class="cs">'+chTAv({g:h.g,m:R.m},c.id,58)+'<div><b>'+esc(chNm(h,c.id))+'</b><small>'+D.m+'/'+D.d+' 建立</small></div></div>'+
+  return sxPg('ch ed',chHdE('聊天室設定')+sxBy('<div class="cs">'+chTAv({g:h.g,m:R.m},c.id,58)+'<div><b>'+esc(chNm(h,c.id))+'</b><small>'+itMD(D)+' 建立</small></div></div>'+
     (grp?'<label class="fd"><small>群組名稱</small><input type="text" data-sxd="g" maxlength="20" value="'+esc(R.g||'')+'" placeholder="未填則列出成員名字"></label>':O.length?'<label class="fd"><small>備註名稱</small><input type="text" data-sxd="nk" maxlength="20" value="'+esc(R.nk||'')+'" placeholder="'+esc(chDn(chC(O[0])))+'"></label>':'')+
     '<h4>聊天室背景</h4>'+sxBgs(R.bg,cols,'chbg',1,'bg')+(grp?'<div class="rw" role="button" data-ch="mem"><span>成員</span><b class="cvl">'+R.m.length+' 人</b></div>'+(R.pk?sxPick([...new Set(h.m.concat(hhKnown(c.id).map(o=>o.id)))].filter(i=>i!==c.id),R.m,'chp',c.id):''):'')+
     '<div class="rw"><span>置頂</span>'+sxSw(R.pn,'data-ch="pn"','置頂')+'</div><div class="rw"><span>訊息提醒</span>'+sxSw(R.nt,'data-ch="nt"','訊息提醒')+'</div><div class="rw" role="button" data-ch="med"><span>照片與貼圖</span><b>'+n+'</b>'+SI.right+'</div>'+
@@ -62856,15 +62867,17 @@ function smsOrd(c,o,st){if(!smsOn(c))return false;const s=shopBy(o.s)||{},D=ymd(
 function smsPay(c,w,a){if(smsOn(c))smsPut(c,{k:'pay',x:w,a,rd:0},1);}
 /* 訂單四步的日期：[成立,出貨,送達,領取]；沒到的步驟有預計日期就顯示，沒有則「-」 */
 function odDays(o){const f=t=>{if(t==null)return null;const D=ymd(t);return D;};const go=o.st==='go';return [f(o.t),f(o.ts||(go?o.sp:null)),f(go?o.at:(o.ta||o.at)),f(o.st==='done'?(o.tp||null):null)];}
-const odMd=D=>D?D.m+'/'+D.d:'-',OD_ST=['成立','出貨','送達','領取'];
+/* 簡訊存檔裡的日期一律是「12/27」，顯示時由 smsTx 換寫法 */
+const smsTx=m=>m.k==='ord'?itTxD(m.x):m.x;
+const odMd=D=>D?D.m+'/'+D.d:'-',odMn=D=>D?itCnD()?odCd(D):odMd(D):'-'/* 四步的格子窄，中文數字只寫日（同手札直書的採買清單） */,OD_ST=['成立','出貨','送達','領取'];
 const odSteps=(o,tg)=>{const n=ordStep(o),D=odDays(o);return OD_ST.map((x,i)=>'<div class="'+(i<=n?'on':'')+(i===n?' nw':'')+'"><i></i><b>'+x+'</b><'+tg+'>'+odMd(D[i])+'</'+tg+'></div>').join('');};
 const odP=o=>'--p:'+[0,33.4,66.7,100][ordStep(o)]+'%';
 /* 簡訊：舊到新，依日期分段 */
 function smsCard(c,m){const un=DV.smu&&DV.smu.has(m.id),pay=m.k==='pay',o=pay?null:ordOf(c).find(x=>x.no===m.no);if(!pay&&!o)return '';
   const s=pay?{}:shopBy(o.s)||{n:o.sn,z:o.z,c:o.c},col=pay?'#CDAF5E':esc(s.c||'#7E9DB8');
-  return '<div class="sm'+(un?' u':'')+'" data-smid="'+m.id+'" style="--c:'+col+'">'+(pay?'<span class="zzz w">'+itIc(itCur()[Math.min(1,itCur().length-1)][1],'ik')+'</span>':'<span class="zzz">'+esc(String(s.z||(s.n||'店')[0]).slice(0,1))+'</span>')+'<div><b class="nn">'+(pay?'帳務通知':esc(s.n||o.sn||'-'))+'</b><div class="bb"><p>'+esc(m.x)+'</p>'+
-    (pay?'<strong>+'+Number(m.a||0).toLocaleString('en-US')+'</strong>':'<small>訂單編號 '+esc(o.no)+'</small><div class="stp" style="--n:'+ordStep(o)+'">'+OD_ST.map((x,i)=>'<span class="'+(i<=ordStep(o)?'on':'')+(i===ordStep(o)?' nw':'')+'"><i></i><b>'+x+'</b><time>'+odMd(odDays(o)[i])+'</time></span>').join('')+'</div>')+'</div><time>'+hhmm(m.t)+'</time></div></div>';}
-function smsBody(c){const tb=DV.st||'all',q=String(DV.q||'').trim(),L=smsAll().filter(m=>m.to===c.id&&(tb==='all'||(tb==='ord')===(m.k==='ord'))&&(!q||(m.x+'\n'+(m.no||'')+'\n'+((shopBy(m.s)||{}).n||'')).includes(q))).slice().sort((a,b)=>a.t-b.t),D=t=>Math.floor(t/1440),T=D(sim.t);let pd=null,h='';
+  return '<div class="sm'+(un?' u':'')+'" data-smid="'+m.id+'" style="--c:'+col+'">'+(pay?'<span class="zzz w">'+itIc(itCur()[Math.min(1,itCur().length-1)][1],'ik')+'</span>':'<span class="zzz">'+esc(String(s.z||(s.n||'店')[0]).slice(0,1))+'</span>')+'<div><b class="nn">'+(pay?'帳務通知':esc(s.n||o.sn||'-'))+'</b><div class="bb"><p>'+esc(smsTx(m))+'</p>'+
+    (pay?'<strong>+'+Number(m.a||0).toLocaleString('en-US')+'</strong>':'<small>訂單編號 '+esc(o.no)+'</small><div class="stp" style="--n:'+ordStep(o)+'">'+OD_ST.map((x,i)=>'<span class="'+(i<=ordStep(o)?'on':'')+(i===ordStep(o)?' nw':'')+'"><i></i><b>'+x+'</b><time>'+odMn(odDays(o)[i])+'</time></span>').join('')+'</div>')+'</div><time>'+hhmm(m.t)+'</time></div></div>';}
+function smsBody(c){const tb=DV.st||'all',q=String(DV.q||'').trim(),L=smsAll().filter(m=>m.to===c.id&&(tb==='all'||(tb==='ord')===(m.k==='ord'))&&(!q||(smsTx(m)+'\n'+(m.no||'')+'\n'+((shopBy(m.s)||{}).n||'')).includes(q))).slice().sort((a,b)=>a.t-b.t),D=t=>Math.floor(t/1440),T=D(sim.t);let pd=null,h='';
   L.forEach(m=>{const k=smsCard(c,m);if(!k)return;if(D(m.t)!==pd){pd=D(m.t);h+='<div class="dy"><span>'+(pd===T?'今天':T-pd===1?'昨天':chDay(m.t))+'</span></div>';}h+=k;});return h||uiEmpty(q?'無符合的簡訊':'無簡訊','');}
 function smsHTML(c){const L=smsAll().filter(m=>m.to===c.id);if(!DV.smu)DV.smu=new Set();let ch=0;L.forEach(m=>{if(!m.rd){DV.smu.add(m.id);m.rd=1;ch=1;}});if(ch)save();
   const n=k=>L.filter(m=>m.k===k&&DV.smu.has(m.id)).length;
@@ -62884,7 +62897,7 @@ function phBanNext(){const o=PHB.q.shift();if(!o)return;if(!cfg||selId!==o.id||v
 function chBan(h,m){const c=charById(selId);if(!c||m.w===c.id||!h.m.includes(c.id)||h.nt===0||(m.rd||[]).includes(c.id)||!smsOnChat(c))return;const w=chC(m.w);if(ntCatOn('chat')&&!ntQuiet('chat'))(m.nb=m.nb||[]).push(c.id);phBan({k:'chat',id:c.id,h:h.id,av:chAv(w,38),n:h.g!=null?chNm(h,c.id):chNk(c.id,w.id),x:(h.g!=null?chNk(c.id,w.id)+'：':'')+chTxt(m),t:m.t});}
 function smsOnFeed(c){const d=cyOf(c);return !!(d&&d.cy.t==='ph'&&cyFn(d,'feed'));}
 function smsOnChat(c){const d=cyOf(c);return !!(d&&d.cy.t==='ph'&&cyFn(d,'chat'));}
-function smsBan(c,m){if(selId===c.id&&ntCatOn('sms')&&!ntQuiet('sms'))m.nb=1;if(DV&&DV.id===c.id&&DV.app==='sms')return;const s=m.k==='ord'?(shopBy(m.s)||{}):{};phBan({k:'sms',id:c.id,av:'<span class="ri" style="--ac:'+(m.k==='pay'?'#EBD9A6':'#BFDCCB')+'">'+window.PH.IC[m.k==='pay'?'ledger':'box']+'</span>',n:m.k==='pay'?'銀行':s.n||'-',x:m.k==='pay'?m.x+' '+moneyTxt(m.a):m.x,t:m.t,snd:/已送達/.test(m.x)?null:undefined});}
+function smsBan(c,m){if(selId===c.id&&ntCatOn('sms')&&!ntQuiet('sms'))m.nb=1;if(DV&&DV.id===c.id&&DV.app==='sms')return;const s=m.k==='ord'?(shopBy(m.s)||{}):{};phBan({k:'sms',id:c.id,av:'<span class="ri" style="--ac:'+(m.k==='pay'?'#EBD9A6':'#BFDCCB')+'">'+window.PH.IC[m.k==='pay'?'ledger':'box']+'</span>',n:m.k==='pay'?'銀行':s.n||'-',x:m.k==='pay'?m.x+' '+moneyTxt(m.a):smsTx(m),t:m.t,snd:/已送達/.test(m.x)?null:undefined});}
 /* 補跳：選取角色時，把他還沒看、也還沒提醒過的補上。通訊一段對話一則（最新的，附則數）；簡訊的配送、帳務各取最新一則 */
 function phBanPend(){if(!cfg||!selId||view!=='game'||uxHold()||(!cfg.chm&&!cfg.sms))return;const c=charById(selId);if(!c)return;let ch=0;
   if(cfg.chm&&ntCatOn('chat')&&!ntQuiet('chat')&&smsOnChat(c))chOf(c).forEach(h=>{if(h.nt===0)return;const M=chMs(h).filter(m=>!m.sy&&m.w!==c.id&&!(m.rd||[]).includes(c.id)),N=M.filter(m=>!(m.nb||[]).includes(c.id));if(!N.length)return;
@@ -62947,8 +62960,8 @@ const fdCm=p=>fdL('fdk').filter(k=>k.p===p.id).sort((a,b)=>a.t-b.t);
 const fdN=(a,n)=>(a||[]).length+(+n||0);
 const fdAlive=s=>sim.t-s.t<1440&&s.t<=sim.t;
 const fdSto=i=>fdL('fds').filter(s=>s.w===i&&fdAlive(s)).sort((a,b)=>a.t-b.t);
-function fdAgo(t){const d=sim.t-t;if(d<1)return '剛剛';if(d<60)return d+' 分鐘';if(d<1440)return Math.floor(d/60)+' 小時';if(d<10080)return Math.floor(d/1440)+' 天';const D=ymd(t);return D.m+'/'+D.d;}
-const fdDt=t=>{const D=ymd(t);return D.m+'/'+D.d+' '+hhmm(t);};
+function fdAgo(t){const d=sim.t-t;if(d<1)return '剛剛';if(d<60)return d+' 分鐘';if(d<1440)return Math.floor(d/60)+' 小時';if(d<10080)return Math.floor(d/1440)+' 天';const D=ymd(t);return itMD(D);}
+const fdDt=t=>{const D=ymd(t);return itMD(D)+' '+hhmm(t);};
 function fdEv(o){if(!o.to||o.to===o.w)return;const L=fdL('fde');if(o.k==='like'||o.k==='rep'||o.k==='fol'){const i=L.findIndex(e=>e.k===o.k&&e.to===o.to&&e.w===o.w&&e.p===o.p);if(i>=0)L.splice(i,1);}L.unshift(Object.assign({id:'e'+uid()+uid(),t:sim.t,rd:0},o));let n=0;cfg.fde=L.filter(e=>e.to!==o.to||++n<=120);}
 const fdUnread=c=>cfg&&cfg.fde?cfg.fde.filter(e=>e.to===c.id&&!e.rd).length:0;
 const fdTg=(o,k,w)=>{const a=o[k]=o[k]||[],i=a.indexOf(w);if(i>=0){a.splice(i,1);return 0;}a.push(w);return 1;};
@@ -63232,7 +63245,7 @@ function repSnap(){const hh=cfg||store.houses.find(h=>h.id===store.active)||null
   const vw={home:'首頁',game:'小盒子',bld:'佈置',lex:'設定庫'}[view]||view,N=navigator,sc=window.screen||{};
   const sys=[['版本',APP_VER+(DV_ED?'・私人版':'')+(window.__dbSrc?'・資料庫：'+window.__dbSrc:'')],['時間',repDt(new Date())],['畫面',vw+(view==='home'?'・'+hmTab:'')]];
   if(hh){sys.push([cfg?'小盒子':'上次的小盒子',hh.name+'・'+genLabel(hh)]);
-    if(cfg)sys.push(['遊戲時間',repTm(sim.t)+'・'+dateLabel()+'・'+WX[curWx()].n+'・'+(speed?speed+' 倍速':'暫停')],['內景',(LAYOUTS[cfg.layout]||{}).name||'-'],['觀看地塊',plOf(PL_VIEW)?plN(PL_VIEW):'住宅'],['顯示範圍',IO_N[ioG()]||'-'],['人數',cfg.chars.length+' 位角色、'+cfg.pets.length+' 隻寵物']);}
+    if(cfg)sys.push(['遊戲時間',repTm(sim.t)+'・'+dateLabel(1)+'・'+WX[curWx()].n+'・'+(speed?speed+' 倍速':'暫停')],['內景',(LAYOUTS[cfg.layout]||{}).name||'-'],['觀看地塊',plOf(PL_VIEW)?plN(PL_VIEW):'住宅'],['顯示範圍',IO_N[ioG()]||'-'],['人數',cfg.chars.length+' 位角色、'+cfg.pets.length+' 隻寵物']);}
   sys.push(['螢幕',innerWidth+'×'+innerHeight+'（裝置 '+(sc.width||'-')+'×'+(sc.height||'-')+'，像素比 '+(+(window.devicePixelRatio||1).toFixed(2))+'）'],['瀏覽器',N.userAgent],['存檔',(saveLen/1048576).toFixed(2)+' MB・'+(idbOk?'IndexedDB':'localStorage')]);
   if(cfg)cfg.chars.forEach(c=>{try{const L=live[c.id];if(!L)return;const pt=(c.ptags||[]).map(ptNm).filter(Boolean).join('、'),md=moodList(c).map(x=>x.m.t[x.q-1]).join('、');
     st.push(c.name+'：'+kgStat(c,L)+(L.n?'；'+NEEDS.map(([k,n])=>n+' '+Math.round(L.n[k])).join('、'):'')+(md?'；'+md:'')+(pt?'；'+pt:''));}catch(e){}});
