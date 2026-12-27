@@ -9084,14 +9084,17 @@ function d2Mat(t){let m=[1,0,0,1,0,0];const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]
     else{const a=v[0]*Math.PI/180,c=Math.cos(a),s=Math.sin(a),x=v[1]||0,y=v[2]||0;m=mul(m,[c,s,-s,c,x-c*x+s*y,y-s*x-c*y]);}});return [m,mul];}
 function d2Hull(P){P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const hf=A=>{const o=[];A.forEach(p=>{while(o.length>1){const a=o[o.length-2],b=o[o.length-1];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])<=1e-6)o.pop();else break;}o.push(p);});o.pop();return o;};return hf(P).concat(hf(P.slice().reverse()));}
 // 路徑 → 折線（每段子路徑一串點）
+/* 弧線的兩個旗標可以和後面的數字連寫（「01-3」「0110.5」），先拆開再讀。七個數字要整組一起認，只拆第四、五個；
+   只看「0、1 開頭」會把座標 10.6、107 也拆開，影子就變形（tools/shadow_check.py 會檢查） */
+const D2_ARC=/([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)[\s,]*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)[\s,]*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)[\s,]*([01])[\s,]*([01])[\s,]*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)[\s,]*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)/gi;
 function d2Flat(d){const out=[];let cur=null;const seg=d.match(/[a-zA-Z][^a-zA-Z]*/g)||[];let x=0,y=0,sx=0,sy=0,qx=0,qy=0,pc='';const P=(a,b)=>{if(!cur){cur=[[x,y]];out.push(cur);}cur.push([a,b]);};
-  for(const s of seg){let c=s[0];const u0=c.toUpperCase(),v=(u0==='A'?s.slice(1).replace(/([\s,][01])([01])(?=[\s,\-.\d])/g,'$1 $2 '):s.slice(1)).match(/-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g)||[],n=v.map(Number);let i=0;if(u0==='Z'){x=sx;y=sy;cur=null;continue;}
+  for(const s of seg){let c=s[0];const u0=c.toUpperCase(),v=(u0==='A'?s.slice(1).replace(D2_ARC,'$1 $2 $3 $4 $5 $6 $7 '):s.slice(1)).match(/-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g)||[],n=v.map(Number);let i=0;if(u0==='Z'){x=sx;y=sy;cur=null;continue;}
     do{const r=c>='a',u=c.toUpperCase(),ox=r?x:0,oy=r?y:0;
       if(u==='M'){x=ox+n[i++];y=oy+n[i++];sx=x;sy=y;cur=[[x,y]];out.push(cur);c=r?'l':'L';}
       else if(u==='L'){const a=ox+n[i++],b=oy+n[i++];P(a,b);x=a;y=b;}else if(u==='H'){const a=ox+n[i++];P(a,y);x=a;}else if(u==='V'){const b=oy+n[i++];P(x,b);y=b;}
       else if(u==='C'||u==='S'||u==='Q'||u==='T'){let a,b,e,g;const cb=u==='C'||u==='S';if(u==='C'||u==='Q'){a=ox+n[i++];b=oy+n[i++];}else{const ok=cb?/[CS]/.test(pc):/[QT]/.test(pc);a=ok?2*x-qx:x;b=ok?2*y-qy:y;}if(cb){e=ox+n[i++];g=oy+n[i++];}const h=ox+n[i++],k=oy+n[i++],x0=x,y0=y;
         for(let j=1;j<=5;j++){const t=j/5,w=1-t;cb?P(w*w*w*x0+3*w*w*t*a+3*w*t*t*e+t*t*t*h,w*w*w*y0+3*w*w*t*b+3*w*t*t*g+t*t*t*k):P(w*w*x0+2*w*t*a+t*t*h,w*w*y0+2*w*t*b+t*t*k);}qx=cb?e:a;qy=cb?g:b;x=h;y=k;}
-      else if(u==='A'){let rx=Math.abs(n[i++]),ry=Math.abs(n[i++]);const ph=n[i++]*Math.PI/180,fl=n[i++],sw=n[i++],h=ox+n[i++],k=oy+n[i++];if(rx&&ry&&isFinite(h+k)){const C=Math.cos(ph),S=Math.sin(ph),X=(x-h)/2,Y=(y-k)/2,a=C*X+S*Y,b=C*Y-S*X,l=a*a/rx/rx+b*b/ry/ry;if(l>1){rx*=Math.sqrt(l);ry*=Math.sqrt(l);}
+      else if(u==='A'){let rx=Math.abs(n[i++]),ry=Math.abs(n[i++]);const ph=n[i++]*Math.PI/180,fl=n[i++],sw=n[i++],h=ox+n[i++],k=oy+n[i++];if(rx&&ry&&isFinite(h+k)&&(h!==x||k!==y)){const C=Math.cos(ph),S=Math.sin(ph),X=(x-h)/2,Y=(y-k)/2,a=C*X+S*Y,b=C*Y-S*X,l=a*a/rx/rx+b*b/ry/ry;if(l>1){rx*=Math.sqrt(l);ry*=Math.sqrt(l);}
           const m=Math.sqrt(Math.max(0,(rx*rx*ry*ry-rx*rx*b*b-ry*ry*a*a)/(rx*rx*b*b+ry*ry*a*a||1)))*(fl===sw?-1:1),cx=m*rx*b/ry,cy=-m*ry*a/rx,mx=C*cx-S*cy+(x+h)/2,my=S*cx+C*cy+(y+k)/2,t0=Math.atan2((b-cy)/ry,(a-cx)/rx);let dt=Math.atan2((-b-cy)/ry,(-a-cx)/rx)-t0;if(sw&&dt<0)dt+=2*Math.PI;if(!sw&&dt>0)dt-=2*Math.PI;
           const N=Math.max(2,Math.ceil(Math.abs(dt)/.45));for(let j=1;j<N;j++){const t=t0+dt*j/N,p=rx*Math.cos(t),q=ry*Math.sin(t);P(mx+C*p-S*q,my+S*p+C*q);}}P(h,k);x=h;y=k;}
       else break;pc=u;}while(i<n.length);}
@@ -38430,6 +38433,168 @@ const verOf=F=>ALT[F.v]||ALT[F.k]||HKV.def,XP=[['cup','杯子'],['saucer','杯�
 Object.keys(KIND).forEach(k=>{const old=D3D[k];if(!old)return;D3D[k]=C=>{const r=old(C);if(!HKV.on||!Array.isArray(r)||!r.length)return r;try{return draw(k,C,r)||r;}catch(e){console.warn('hkv',k,e.stack);return r;}};});
 if(typeof window!=='undefined')window.HKV=HKV;
 })();
+/* 現代戶外桌椅組・直背（舊款造型升級）。由 組檔.py 產生，請改 分段/。HKP.on=0 停用 */
+var HKP={on:1,def:'',off:{}};/* 美術原檔叫 HKU，與 02b11 廚房同名會蓋掉廚房的設定，改名 HKP；def、off 供 02b15 讀取 */
+(()=>{
+let seed=5,K=.8,FLT=0;const OWN=new Set();
+const lum=c=>{const a=rgb(c);return a[0]*.3+a[1]*.59+a[2]*.11;};
+const f=v=>String(Math.round(v*10)/10),f2=v=>String(Math.round(v*1000)/1000),rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*rnd();
+const rgb=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)),hex=v=>'#'+v.map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('');
+const keep=(a,r)=>{if(OWN.has(a))OWN.add(r);return r;};
+const mix=(a,b,t)=>{const p=rgb(a),q=rgb(b);return keep(a,hex(p.map((x,i)=>x+(q[i]-x)*t)));},lt=(c,t)=>mix(c,'#FFFFFF',t),dk=(c,t)=>mix(c,grey(c)?'#2A2A2D':'#2E3540',t);
+/* 本色：飽和 ×1.2、摻白 10%（畫風規格）；玩家選的顏色不動 */
+/* 中性色（黑、白、灰）：乙版照原色畫，暗面與線用灰，不偏藍 */
+let NEU=0;const grey=c=>{if(!NEU)return false;const a=rgb(c);return Math.max(...a)-Math.min(...a)<9;};
+const tone=c=>{if(OWN.has(c)||grey(c)||lum(c)<80)return c;const a=rgb(c),L=a[0]*.3+a[1]*.59+a[2]*.11;return hex(a.map(x=>{const v=L+(x-L)*1.2;return v+(255-v)*.1;}));};
+const line=c=>{if(lum(c)<80)return hex(rgb(c).map(x=>x*.45));const a=rgb(c),b=grey(c)?[46,46,50]:[57,64,79];return hex(a.map((x,i)=>x+(b[i]-x)*.7));};
+const shade=(c,t)=>{const k=grey(c)?[146,147,152]:[142,152,186];return hex(rgb(c).map((v,i)=>v*(1-t*(1-k[i]/255))));};
+/* 路徑外框與最左上的一點 */
+const f3=v=>String(Math.round(v*1e4)/1e4);
+const ext=d=>{const P=[],t=d.match(/[a-zA-Z]|-?\d*\.?\d+/g);let i=0,m='M',x=0,y=0,X=0,Y=0;const n=()=>+t[i++],add=(a,b)=>P.push([a,b]);
+  while(i<t.length){if(/[a-zA-Z]/.test(t[i]))m=t[i++];const M=m.toUpperCase(),o=m!==M,dx=o?x:0,dy=o?y:0;if(M==='Z'){x=X;y=Y;continue;}
+    if(M==='H')x=n()+dx;else if(M==='V')y=n()+dy;else if(M==='M'||M==='L'||M==='T'){x=n()+dx;y=n()+dy;if(M==='M'){X=x;Y=y;m=o?'l':'L';}}
+    else if(M==='Q'||M==='C'||M==='S'){const q=[[x,y]];for(let k=M==='C'?3:2;k--;)q.push([n()+dx,n()+dy]);for(const u of [.25,.5,.75]){const v=1-u,w=q.length===3?[v*v,2*u*v,u*u]:[v*v*v,3*u*v*v,3*u*u*v,u*u*u];add(q.reduce((s,p,j)=>s+p[0]*w[j],0),q.reduce((s,p,j)=>s+p[1]*w[j],0));}[x,y]=q[q.length-1];}
+    else if(M==='A'){const a=n(),b=n();i+=3;const x2=n()+dx,y2=n()+dy,cx=(x+x2)/2,cy=(y+y2)/2;if(Math.abs(Math.abs(x2-x)-2*a)<.3)for(const k of [-1,1]){add(cx,cy+k*b);for(const j of [-1,1])add(cx+j*a*.707,cy+k*b*.707);}x=x2;y=y2;}
+    else break;add(x,y);}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [a,b] of P){if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;}let A=P[0],s=1e9;for(const p of P){const v=(p[0]-x0)/(x1-x0||1)+(p[1]-y0)/(y1-y0||1);if(v<s){s=v;A=p;}}return [x0,y0,x1,y1,A[0],A[1]];};
+/* 色塊：o.v＝直立面、o.s＝右下暗面寬、o.nl＝無線、o.lw＝線寬倍率、o.leaf */
+const put=(d,c,o={})=>{const F=tone(c),b=o.v?shade(F,.235):F,lw=o.lw==null?1:o.lw,ln=o.nl?'':' stroke="'+line(b)+'" stroke-width="'+f2(1.3*lw)+'" stroke-opacity="'+(o.leaf?.62:.9)+'" stroke-linejoin="round"';
+  if(!o.s||FLT)return '<path d="'+d+'" fill="'+b+'"'+ln+'/>';const a=o.s,[x0,y0,x1,y1,ax,ay]=ext(d),w=Math.max(1,x1-ax),h=Math.max(1,y1-ay),
+    /* 亮面往左上角縮，露出右下暗面；不用 clipPath */
+    lay=(k,c)=>{const p=Math.max(.3,1-a*k/w),q=Math.max(.3,1-a*k*(k<1?1.1:1)/h);return '<path d="'+d+'" fill="'+c+'" transform="matrix('+f3(p)+' 0 0 '+f3(q)+' '+f2(ax*(1-p))+' '+f2(ay*(1-q))+')"/>';};
+  let u='<path d="'+d+'" fill="'+shade(F,o.v?.49:.41)+'"/>'+lay(.45,shade(F,o.v?.35:.2))+lay(1,b);
+  if(!o.leaf&&x1-x0>6&&y1-y0>6){const p=1-2.5/(x1-x0),q=1-2.5/(y1-y0);u+='<path d="'+d+'" fill="none" stroke="'+line(b)+'" stroke-width="2.5" stroke-opacity=".09" transform="matrix('+f3(p)+' 0 0 '+f3(q)+' '+f2((x0+x1)/2*(1-p))+' '+f2((y0+y1)/2*(1-q))+')"/>';}
+  return u+(ln?'<path d="'+d+'" fill="none"'+ln+'/>':'');};
+const pth=(d,c,w,a)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+f2(w)+'" stroke-opacity="'+f2(a)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+const LC=(d,c,w=1,a=.8)=>pth(d,tone(c),w*1.3,a),L=(d,c,w=1,a=.6)=>pth(d,line(tone(c)),w*1.1,a*.95);
+const T=(d,c,w,lw=0)=>{const F=tone(c);return pth(d,line(F),w+lw*2.4,.9)+pth(d,F,w,1);};/* 粗筆畫（桿、柄） */
+const sh=(d,dx,dy,k=1)=>{if(FLT)return '';const m=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/3));let u='';for(let i=0;i<=m;i++)u+='<path d="'+d+'" transform="translate('+f(dx*i/m)+' '+f(dy*i/m)+')"/>';return '<g fill="'+(NEU?'#6B6D76':'#6E78A2')+'" opacity="'+f2(k*.42)+'">'+u+'</g>';};
+const R=(x,y,w,h,r=3)=>{r=Math.max(0,Math.min(r,w/2,h/2));return `M${f(x+r)} ${f(y)}H${f(x+w-r)}Q${f(x+w)} ${f(y)} ${f(x+w)} ${f(y+r)}V${f(y+h-r)}Q${f(x+w)} ${f(y+h)} ${f(x+w-r)} ${f(y+h)}H${f(x+r)}Q${f(x)} ${f(y+h)} ${f(x)} ${f(y+h-r)}V${f(y+r)}Q${f(x)} ${f(y)} ${f(x+r)} ${f(y)}Z`;};
+/* 遊戲倉加的：平面圖的圓，弧半徑取整數誤差會讓圓變長，略縮半徑由瀏覽器放大成正圓 */
+const E=(x,y,a,b=a)=>FLT&&a===b?`M${f(x-a)} ${f(y)}A${f(a-.2)} ${f(a-.2)} 0 1 1 ${f(x+a)} ${f(y)}A${f(a-.2)} ${f(a-.2)} 0 1 1 ${f(x-a)} ${f(y)}Z`:`M${f(x-a)} ${f(y)}A${f(a)} ${f(b)} 0 1 1 ${f(x+a)} ${f(y)}A${f(a)} ${f(b)} 0 1 1 ${f(x-a)} ${f(y)}Z`;
+/* 軟墊：邊緣略鼓、四角收尖 */
+const C=(x,y,w,h,b=3)=>`M${f(x+5)} ${f(y+2)}Q${f(x+w/2)} ${f(y-b)} ${f(x+w-5)} ${f(y+2)}Q${f(x+w)} ${f(y+1)} ${f(x+w-1)} ${f(y+6)}Q${f(x+w+b)} ${f(y+h/2)} ${f(x+w-1)} ${f(y+h-6)}Q${f(x+w)} ${f(y+h)} ${f(x+w-5)} ${f(y+h-1)}Q${f(x+w/2)} ${f(y+h+b)} ${f(x+5)} ${f(y+h-1)}Q${f(x)} ${f(y+h)} ${f(x+1)} ${f(y+h-6)}Q${f(x-b)} ${f(y+h/2)} ${f(x+1)} ${f(y+6)}Q${f(x)} ${f(y+1)} ${f(x+5)} ${f(y+2)}Z`;
+const drop=(d,a=.28,c)=>'<path data-p="1" d="'+d+'" fill="'+(c||(NEU?'#6B6D76':'#6E78A2'))+'" fill-opacity="'+a+'"/>';
+const inl=(d,c,w=.85,a=.38)=>pth(d,line(tone(c)),w,a);
+const cyl=(x,y,r,r0,h,c,o={})=>put(`M${f(x-r)} ${f(y-h)}L${f(x-r0)} ${f(y)}A${f(r0)} ${f(r0*K)} 0 0 0 ${f(x+r0)} ${f(y)}L${f(x+r)} ${f(y-h)}Z`,c,{v:1,s:o.s==null?r*.55:o.s,lw:o.lw})+put(E(x,y-h,r,r*K),o.top||c,{lw:o.lw,s:o.ts});
+const WH='#FFFFFF';
+const leaf=(x,y,a,l,w,t,o={})=>{const c=Math.cos(a),e=Math.sin(a),b=(o.b||0)*l,P=(u,v)=>f(x+u*c-v*e)+' '+f(y+u*e+v*c),up=c>=0?1:-1,rib=`Q${P(l*.5,b*1.3)} ${P(l,b)}`,A=`M${P(0,0)}C${P(l*.2,-w)} ${P(l*.66,-w+b)} ${P(l,b)}`,B=`C${P(l*.66,w+b)} ${P(l*.2,w)} ${P(0,0)}Z`,H=up>0?`M${P(0,0)}${rib}C${P(l*.66,w+b)} ${P(l*.2,w)} ${P(0,0)}Z`:`M${P(0,0)}${rib}C${P(l*.66,-w+b)} ${P(l*.2,-w)} ${P(0,0)}Z`;
+  return '<path data-p="1" d="'+A+B+'" fill="'+t[0]+'"/><path data-p="1" d="'+H+'" fill="'+t[1]+'"/><path data-p="1" d="'+A+B+'M'+P(0,0)+rib+'" fill="none" stroke="'+t[3]+'" stroke-width="'+f2(o.lw||.9)+'" stroke-opacity="'+(o.a||.8)+'" stroke-linejoin="round"/>';};
+const raw=(a,b,t)=>{const p=rgb(a),q=rgb(b);return hex(p.map((x,i)=>x+(q[i]-x)*t));};
+/* ── 戶外桌椅組・直背（舊款造型的升級版）──
+   造型照舊款：圓木桌面、單柱圓底座、直板椅背、直腳、圓坐墊；桌上一杯咖啡、一小盆圓形香草。
+   g：S、V、Z＝設計圖一格的寬、深、高；y(v,z)＝畫面高度。fd＝面向 s n e w；k＝縮放（S/6） */
+/* 直立方料：受光面、右側暗面、左緣一道細亮邊 */
+const bar=(x,y,w,h,c,o={})=>put(R(x,y,w,h,o.r==null?.8:o.r),c,{v:1,s:Math.min(w*.42,o.s||9),lw:o.lw||.75})+(o.hl===0?'':pth(`M${f(x+w*.24)} ${f(y+2)}V${f(y+h-2.4)}`,WH,Math.max(.7,w*.13),.3));
+/* 平放的頂面：比立面亮一階 */
+const cap=(x,y,w,h,c,r=1.2)=>put(R(x,y,w,h,r),lt(c,.08),{lw:.75});
+
+/* 椅：q＝1 椅背在左、－1 椅背在右；0＝椅背在遠側、2＝椅背在近側 */
+function chairUp(g,c,k,cx,v0,q){
+  const y=g.y,MT=c.metal,X=v=>cx+v*k,ys=y(v0,6.2),yf=y(v0,0),yt=y(v0,13.3),r=14.6*k,w=3.7*k,dv=9.6*k;let s='';
+  const leg=(u,v,col=MT,top=0)=>bar(X(u)-w/2,ys+v-top,w,yf-ys+top,col,{lw:.75});
+  const seat=()=>{const yy=ys+1*k,a=r*.86,cu=c.cushion,yc=yy-2.8*k;let u=cyl(cx,yy+3.2*k,r,r*.98,3.2*k,MT,{lw:.85,s:3*k})+pth(`M${f(cx-r*.93)} ${f(yy+3.6*k)}A${f(r)} ${f(r*K)} 0 0 0 ${f(cx-r*.1)} ${f(yy+r*K+1.1*k)}`,WH,1,.28);
+    u+=drop(E(cx+1.2*k,yy+.9*k,a*1.02,a*K*1.02),.5,'#16171B');
+    return u+put(`M${f(cx-a)} ${f(yc)}V${f(yy-.4*k)}A${f(a)} ${f(a*K)} 0 0 0 ${f(cx+a)} ${f(yy-.4*k)}V${f(yc)}Z`,cu,{v:1,s:2*k,lw:.8})+put(E(cx,yc,a,a*K),cu,{s:2.4*k,lw:.75})+inl(E(cx,yc,a*.84,a*K*.82),cu,.8,.34);};
+  if(q===1||q===-1){
+    /* 椅背側看：一塊直板的頂面與近端；近端的立柱一路到地面，就是後腳 */
+    const bx=X(-q*13.3)-w/2,sx=(m)=>f(cx-q*m*k),yc=ys-1.8*k;
+    s+=leg(q*8,-dv*.62,dk(MT,.16))+seat();
+    /* 光從左上來：左椅的椅背在坐墊上留一道彎影，右椅沒有 */if(q===1){const a=r*.86;s+=drop(`M${f(cx-a*.985)} ${f(yc)}C${f(cx-a*.95)} ${f(yc-a*K*.55)} ${f(cx-a*.7)} ${f(yc-a*K*.82)} ${f(cx-a*.4)} ${f(yc-a*K*.9)}C${f(cx-a*.62)} ${f(yc-a*K*.4)} ${f(cx-a*.66)} ${f(yc+a*K*.3)} ${f(cx-a*.46)} ${f(yc+a*K*.87)}C${f(cx-a*.76)} ${f(yc+a*K*.76)} ${f(cx-a*.95)} ${f(yc+a*K*.5)} ${f(cx-a*.985)} ${f(yc)}Z`,.24);}
+    s=leg(q*8,dv*.8)+s;
+    s+=bar(bx,yt+dv,w,yf-yt,MT,{lw:.85})+cap(bx-.4*k,yt-dv,w+.8*k,2*dv+.6*k,MT);
+    s+=pth(`M${f(bx+w*.28)} ${f(yt-dv+2*k)}V${f(yt+dv-1.6*k)}`,WH,1,.32);
+    return s;}
+  /* 正面／背面：外框（頂檔、兩側立柱）與五片直板，板間留細縫 */
+  const hw=12.4*k,vb=(q?1:-1)*dv*1.02,top=yt+vb,bot=y(v0,6.5)+vb+(q?1.2*k:0),th=3*k;
+  const back=()=>{let u='',x0=cx-hw,W=2*hw,n=5,p=(W-2*w)/n,yi=top+th+3.4*k;
+    /* 立柱到地面，就是後腳 */for(const e of [0,1])u+=bar(e?x0+W-w:x0,top+th*.5,w,(q?yf+vb:ys+vb+6*k)-top-th*.5,MT,{lw:.85});
+    u+='<path data-p="1" d="'+R(x0+w,top+th,W-2*w,bot-top-th,0)+'" fill="'+shade(tone(dk(MT,.3)),.4)+'"/>';
+    for(let i=0;i<n;i++)u+=bar(x0+w+i*p+.45*k,yi-2*k,p-.9*k,bot-yi+1.4*k,lt(MT,.09),{lw:.6,s:1.4*k,r:.4});
+    u+=put(R(x0+w*.6,bot-2.6*k,W-w*1.2,3.2*k,.8),MT,{v:1,s:1.2*k,lw:.75});
+    u+=put(R(x0-.4*k,top+th*.4,W+.8*k,4.4*k,1),MT,{v:1,s:1.6*k,lw:.8})+cap(x0-.4*k,top-th*.6,W+.8*k,th,MT)+pth(`M${f(x0+2.4*k)} ${f(top-th*.1)}H${f(x0+W*.62)}`,WH,1,.34);
+    return u;};
+  if(q===0){for(const e of [-1,1])s+=leg(e*8.4,dv*.8);return back()+s+seat()+drop(`M${f(cx-r*.62)} ${f(ys-1.8*k-r*K*.6)}Q${f(cx)} ${f(ys-1.8*k-r*K*1.06)} ${f(cx+r*.62)} ${f(ys-1.8*k-r*K*.6)}Q${f(cx)} ${f(ys-1.8*k-r*K*.42)} ${f(cx-r*.62)} ${f(ys-1.8*k-r*K*.6)}Z`,.22);}
+  for(const e of [-1,1])s+=leg(e*8.4,-dv*.62,dk(MT,.16));return s+seat()+back();}
+
+/* 單柱圓底座：柱、柱腳凸緣、底盤（頂面、盤邊）。近桌面處在影子裡 */
+function pedestal(x,yt,yg,k,MT){const r=14.6*k,h=2.6*k;let s='';
+  s+=cyl(x,yg+h*.4,r,r,h,MT,{lw:.9,s:3*k,top:lt(MT,.1),ts:4*k});
+  s+=pth(`M${f(x-r*.9)} ${f(yg-h*.6+r*K*.18)}A${f(r*.94)} ${f(r*.94*K)} 0 0 0 ${f(x-r*.12)} ${f(yg-h*.6+r*K*.92)}`,WH,1.1,.36);
+  s+=cyl(x,yg+1.4*k,4.6*k,6.4*k,3.4*k,MT,{lw:.75,s:2*k})+bar(x-2.7*k,yt+4*k,5.4*k,yg-yt-5*k,MT,{lw:.8});
+  return s;}
+
+/* 桌面用的圓柱：弧半徑略小，由瀏覽器自動放大成剛好半圈（取整數誤差會讓半圈變扁，側邊厚度各面向不一） */
+const drum=(x,y,r,r0,h,c,o)=>cyl(x,y,r,r0,h,c,o).replace(/A(-?[\d.]+) (-?[\d.]+) 0 0 0 /g,(m,a,b)=>'A'+f(a-.2)+' '+f(b-.2*K)+' 0 0 0 ');
+
+function patioUp(g,c,fd){const {S}=g,side=fd==='e'||fd==='w',y=g.y,MT=c.metal,k=S/6;let s='';
+  if(FLT)return patioUpFlat(g,c,k);
+  if(side)s+=chairUp(g,c,k,6*S,3.6,0);else s+=chairUp(g,c,k,3.6*S,6,1)+chairUp(g,c,k,18.4*S,6,-1);
+  const vm=side?11:6,x=(side?6:11)*S,yt=y(vm,8.2),yg=y(vm,0),r=24.5*k,tp=c.top,ik=mix(tp,grey(tp)?'#2E2E32':'#3A1F10',.72);
+  s+=pedestal(x,yt,yg,k,MT);
+  /* 桌面落在底座上的影子：順著桌緣的弧，寬度一致，不超出底盤頂面 */
+  {const R0=24.5*k,B0=14.4*k,P=[],Q=[];for(let i=0;i<=20;i++){const u=(-1+i/10)*B0*.985,t=yt+4.2*k+Math.sqrt(R0*R0-u*u)*K,m=yg-1.7*k+Math.sqrt(Math.max(0,B0*B0-u*u))*K;P.push([x+u,Math.min(t-2*k,m)]);Q.unshift([x+u,Math.min(t+2.6*k,m)]);}s+=drop('M'+P.concat(Q).map(q=>f(q[0])+' '+f(q[1])).join('L')+'Z',.6,'#0B0C10');}
+  /* 桌面：鐵框包住整圈桌緣（她 12-26 20:30 要的黑框，顏色跟著鐵件），木板嵌在框內 */
+  /* 桌面只有一片：鐵圈就是桌緣，側面一道等厚的鐵邊；框底細亮邊與底座上的落影把桌面和底座分開 */
+  const ri=r-2*k,
+    /* 沿橢圓的彎月形：a～b 是角度，o 是上下位移，w 是中段寬，兩端收尖；dir＝1 沿半徑往內、0 往下 */
+    cres=(R0,a,b,o,w,dir)=>{const n=18,P=[],Q=[];for(let i=0;i<=n;i++){const t=i/n,A=a+(b-a)*t,m=w*Math.pow(Math.sin(Math.PI*t),.6);P.push([x+Math.cos(A)*R0,yt+o+Math.sin(A)*R0*K]);Q.unshift(dir?[x+Math.cos(A)*(R0-m),yt+o+Math.sin(A)*(R0-m)*K]:[x+Math.cos(A)*R0,yt+o+m+Math.sin(A)*R0*K]);}return 'M'+P.concat(Q).map(q=>f(q[0])+' '+f(q[1])).join('L')+'Z';},
+    fillP=(d,q,a=1)=>'<path data-p="1" d="'+d+'" fill="'+q+'" fill-opacity="'+a+'"/>';
+  s+=drum(x,yt+4.2*k,r,r,4.2*k,MT,{lw:.75,s:2.4*k,top:lt(MT,.1)});
+  /* 側面受光在左前，頂面受光在左上、背光在右下 */
+  s+=fillP(cres(r,2.9,1.8,1*k,.75*k,0),raw(tone(MT),WH,.42),.7)+fillP(cres(r-.1*k,2.75,.4,3.15*k,.5*k,0),raw(tone(MT),WH,.5),.75);
+  s+=fillP(cres(r-.5*k,3.2,5,0,.7*k,1),raw(tone(MT),WH,.42),.6)+fillP(cres(r-.3*k,-.35,1.75,0,1.5*k,1),tone(dk(MT,.4)),.75);
+  s+=put(E(x,yt,ri,ri*K),tp,{lw:.65})+fillP(cres(ri-.3*k,2.75,5.35,0,1.7*k,1),mix(tp,'#3A2218',.6),.55);
+  {let d='',m='';for(let i=0;i<5;i++){const t=-1+(i+.5)*.4,h=Math.sqrt(1-t*t)*ri*.94;if(i){const t0=-1+i*.4,h0=Math.sqrt(1-t0*t0)*ri-1.2;d+=`M${f(x-h0)} ${f(yt+t0*ri*K)}h${f(2*h0)}`;}for(const o of [-.1,.07]){const a=rr(-.9,-.1)*h,e=rr(.6,1.1)*h;m+=`M${f(x+a)} ${f(yt+(t+o)*ri*K)}q${f(e/2)} ${f(rr(-.7,.7))} ${f(Math.min(e,h-a))} 0`;}}
+    s+=pth(m,ik,.85,.4)+pth(d,ik,1.05,.7)+pth(`M${f(x-ri*.84)} ${f(yt-ri*.12)}A${f(ri*.88)} ${f(ri*.88*K)} 0 0 1 ${f(x-ri*.28)} ${f(yt-ri*.82*K)}`,WH,1.3,.55);}
+  /* 桌上兩樣的位置隨面向轉；後面的先畫 */const AT={s:[-9,.5,8.5,4],n:[8.5,4,-9,1],e:[-7,8,7,-1],w:[8,-3.5,-7,7]}[fd]||[-9,.5,8.5,4];
+  const cupS=()=>{let s='';const a=x+AT[0]*k,b=yt+AT[1]*k,h=6.6*k,R1=4.5*k,R0=3.5*k,cc=c.cup,e=line(tone(cc)),hd=`M${f(a+R1*.92)} ${f(b-h*.78)}C${f(a+R1*1.95)} ${f(b-h*.86)} ${f(a+R1*1.8)} ${f(b-h*.08)} ${f(a+R0*1.02)} ${f(b-h*.22)}`;
+    s+=drop(E(a+3*k,b+1*k,5.2*k,3.2*k),.36)+pth(hd,e,2.7*k,.95)+pth(hd,tone(cc),1.2*k,1)+put(`M${f(a-R1)} ${f(b-h)}C${f(a-R1)} ${f(b-h*.4)} ${f(a-R0*1.1)} ${f(b-h*.2)} ${f(a-R0)} ${f(b)}A${f(R0)} ${f(R0*.5)} 0 0 0 ${f(a+R0)} ${f(b)}C${f(a+R0*1.1)} ${f(b-h*.2)} ${f(a+R1)} ${f(b-h*.4)} ${f(a+R1)} ${f(b-h)}Z`,cc,{s:2.2*k,lw:.7})+put(E(a,b-h,R1,R1*.68),cc,{lw:.7})+'<path data-p="1" d="'+E(a,b-h+.4*k,R1*.76,R1*.48)+'" fill="#8A5F42"/>'+pth(`M${f(a-R1*.44)} ${f(b-h+.2*k)}q${f(1.1*k)} ${f(-1.3*k)} ${f(2.5*k)} ${f(-1.2*k)}`,'#C89B74',.9*k,1);return s;};
+  /* 小盆栽：平底陶盆，圓形樹冠由小葉疊成，分暗、中、亮三塊 */
+  const potS=()=>{let s='';const a=x+AT[2]*k,b=yt+AT[3]*k,h=6.6*k,R1=4.6*k,R0=3.5*k,PT=c.pot,L0=tone(c.herb),ln=raw(L0,'#39404F',.72),D=raw(L0,'#1F5049',.45),H=raw(L0,'#E4EBB0',.42);
+    s+=drop(E(a+4*k,b+.9*k,6.8*k,3.6*k),.36)+put(`M${f(a-R1*.9)} ${f(b-h)}L${f(a-R0)} ${f(b)}A${f(R0)} ${f(R0*.42)} 0 0 0 ${f(a+R0)} ${f(b)}L${f(a+R1*.9)} ${f(b-h)}Z`,PT,{s:2.4*k,lw:.7});
+    const q=b-h;s+=put(`M${f(a-R1)} ${f(q-.6*k)}V${f(q+1.8*k)}A${f(R1)} ${f(R1*.5)} 0 0 0 ${f(a+R1)} ${f(q+1.8*k)}V${f(q-.6*k)}A${f(R1)} ${f(R1*.5)} 0 0 0 ${f(a-R1)} ${f(q-.6*k)}Z`,PT,{s:1.6*k,lw:.7});
+    const Y=q-4.3*k,A=5.9*k,B=5.5*k,ring=(X,Y,A,B,n,l,w,c0,st)=>{let d=E(X,Y,A*.86,B*.86);for(let i=0;i<n;i++){const t=(i+rr(-.25,.25))/n*6.283,co=Math.cos(t),si=Math.sin(t),z=Math.atan2(si+.2,co)+rr(-.45,.45),px=X+co*(A*.8),py=Y+si*(B*.8),C=Math.cos(z),N=Math.sin(z);d+=`M${f(px)} ${f(py)}Q${f(px+l*.45*C+w*N)} ${f(py+l*.45*N-w*C)} ${f(px+l*C)} ${f(py+l*N)}Q${f(px+l*.45*C-w*N)} ${f(py+l*.45*N+w*C)} ${f(px)} ${f(py)}Z`;}
+      return '<path data-p="1" d="'+d+'" fill="'+c0+'"'+(st?' stroke="'+ln+'" stroke-width="1.5" stroke-opacity=".8" stroke-linejoin="round" paint-order="stroke"':'')+'/>';};
+    s+=ring(a,Y,A,B,17,2.3*k,1.35*k,D,1)+ring(a-.8*k,Y-1*k,A*.8,B*.76,13,2*k,1.2*k,L0)+ring(a-2.1*k,Y-2.5*k,A*.4,B*.36,8,1.7*k,1*k,H);
+    /* 幾片看得出形狀的葉 */for(const [u,v,t] of [[1.4,-2.8,-40],[2.7,.2,15],[.3,1.2,70],[-3,1.2,140],[1.9,2.6,60]])s+=leaf(a+u*k,Y+v*k,t*Math.PI/180,2.7*k,.95*k,[raw(L0,'#E4EBB0',.24),L0,0,ln],{lw:.55,a:.55});
+    return s;};
+  s+=AT[1]<=AT[3]?cupS()+potS():potS()+cupS();if(side)s+=chairUp(g,c,k,6*S,18.4,2);
+  return s;}
+
+/* 平面圖（正面朝下）：直板椅背、椅圈、薄墊、圓桌、杯與盆栽 */
+function patioUpFlat(g,c,k){const {S,V}=g,MT=c.metal,cy=6*V;let s='';
+  for(const [cx,q] of [[3.6*S,1],[18.4*S,-1]]){const r=13.4*k;
+    s+=put(E(cx,cy,r),MT,{lw:.85})+put(E(cx,cy,r*.84),c.cushion,{lw:.75,s:2.4*k})+inl(E(cx,cy,r*.66),c.cushion,.8,.34)+cap(cx-q*13*k-1.9*k,cy-12*k,3.8*k,24*k,MT);}
+  const x=11*S,r=23*k,tp=c.top,ik=mix(tp,grey(tp)?'#2E2E32':'#3A1F10',.72);s+=put(E(x,cy,r),MT,{lw:.9})+put(E(x,cy,r*.91),tp,{lw:.8});
+  {let d='',m='';for(let i=0;i<5;i++){const t=-1+(i+.5)*.4,h=Math.sqrt(1-t*t)*r*.86;if(i){const t0=-1+i*.4,h0=Math.sqrt(1-t0*t0)*r*.94-1.4;d+=`M${f(x-h0)} ${f(cy+t0*r*.94)}h${f(2*h0)}`;}const a=rr(-.8,-.1)*h,e=rr(.5,.9)*h;m+=`M${f(x+a)} ${f(cy+t*r*.94)}h${f(Math.min(e,h-a))}`;}s+=pth(m,ik,.85,.35)+pth(d,ik,1.05,.6);}
+  const a=x-9*k,b=cy-2*k,e=x+9*k,h=cy+2.6*k,L=tone(c.herb),ln=raw(L,'#39404F',.72);
+  s+=T(`M${f(a+4*k)} ${f(b)}h${f(3*k)}`,c.cup,1.4*k,.6)+put(E(a,b,4.3*k),c.cup,{lw:.7})+'<path data-p="1" d="'+E(a,b,3.1*k)+'" fill="#8A5F42"/>'+put(E(e,h,4.8*k),c.pot,{lw:.7});
+  for(let i=0;i<20;i++){const n=i<9?0:i<16?1:2,A=i*[.7,.9,1.57][n]+n*.4;s+=leaf(e+Math.cos(A)*[3.4,1.6,0][n]*k,h+Math.sin(A)*[3.4,1.6,0][n]*k,A,3.4*k,1.3*k,n===2?[raw(L,'#E4EBB0',.4),L,0,ln]:[L,raw(L,'#1F5049',.35),0,ln],{lw:.6});}
+  return s;}
+/* ── 接上遊戲：只多登錄一款可選外型，原有各款都不動。放在 07s 之後載入；沒有 07s 也能單獨運作 ── */
+const ID='patiomc',NAME='戶外桌椅組・直背',BK='patioset';
+const mine=F=>!!F&&HKP.on&&(F.v?F.v===ID:F.k===ID)&&F.cs!=='nord';
+function draw(CX,old){const k=BK,F=CX.F,sv=CX.sv||CX.st;if(!mine(F)||(sv!=='modern'&&sv!=='mod'))return null;const flat=!!D3.FL;
+  let d,x,y,w,h,fd,uni=false,it;
+  if(DZF[k]){d=DZF[k].d;it=DZ_IT[d];[x,y,w,h]=instBox(F,CX.a);const V=dzFitV(k,F,x,y,w,h,CX.L);if(V)[x,y,w,h,fd]=V;else fd=dzFd(F,CX.L);const sd=fd==='e'||fd==='w';uni=dzUniFix(k,it,sd?h:w,sd?w:h);}
+  else{const q=rdGeom(k,F,CX.a,sv,CX.L);if(!q)return null;({d,x,y,w,h,fd,uni}=q);it=DZ_IT[d];}
+  if(d!=='b3_patioset'||!(w>1&&h>1))return null;const sd=fd==='e'||fd==='w',W0=sd?it.lh:it.lw,H0=sd?it.lw:it.lh;let su=w/W0,sw=h/H0,Z=4;if(uni){const s=Math.min(su,sw);x+=(w-s*W0)/2;y+=(h-s*H0)/2;su=sw=s;Z=4*s;}
+  const P=dzPal(it,F,sv),base=dzPal(it,F.cs?{cs:F.cs}:{},sv);
+  let hs=5381;for(const q of String(F.lkid||F.id||k)+k)hs=(hs*33^q.charCodeAt(0))>>>0;K=D3.K;FLT=flat?1:0;OWN.clear();
+  /* 預設色＝遊戲現況；玩家自選照原色 */
+  const ch=q=>{const v=hx3(P[q]);if(v&&(v.toLowerCase()!==String(base[q]).toLowerCase()||hx3(partGet(F,q)))){OWN.add(v);return v;}const u=hx3(base[q]);return /^#(3e3e3c|2e2e2c)$/i.test(u)?'#38383A':u;},own=(q,def)=>{const v=hx3(partGet(F,q));if(v)OWN.add(v);return v||def;},c={metal:ch('metal'),top:ch('top'),cushion:ch('cushion'),cup:own('cup','#FFFFFF'),pot:own('pot','#C98A4B'),herb:own('herb','#7FA06A')};
+  const gs=flat&&sd?sw:su,gv=flat&&sd?su:sw,g={S:gs*4,V:gv*4,Z:flat?0:Z,y:(v,z)=>v*gv*4*K-(flat?0:z*Z)},turn=q=>{if(!flat||fd==='s')return q;const w=it.lw*gs*4,h=it.lh*gv*4;return '<g transform="'+(fd==='n'?`translate(${f2(w)} ${f2(h)}) rotate(180)`:fd==='e'?`translate(0 ${f2(w)}) rotate(-90)`:`translate(${f2(h)} 0) rotate(90)`)+'">'+q+'</g>';};
+  seed=hs%2147483646+1;return [[old[0][0],'<g class="hkf hkpt d2x" transform="translate('+f2(x)+' '+f2(D3.T+y*D3.K)+') scale(.25)">'+turn(patioUp(g,c,fd)).replace(/(A[\d.]+ [\d.]+ 0 [01] [01] )(1[01])/g,'$1+$2')/* 遊戲倉加的：d2Flat 會把弧線後面 10、11 開頭的座標拆開，影子變成一大塊；前面加 + 就不會 */+'</g>']];}
+if(FURN[BK]&&!FURN[ID]){const k=ID,ok=BK,n=NAME;
+  FURN[k]=Object.assign({},FURN[ok],{n,style:['modern'],base:ok});FURN_N0[k]=n;FURN_DEF[k]=FURN_DEF[ok];if(FURN_DEF0[ok]!=null)FURN_DEF0[k]=FURN_DEF0[ok];FURN0[k]=JSON.parse(JSON.stringify(FURN[k]));FN_OF_DEF[k]=ok;FN_ALT.add(k);if(typeof FURN_BY_NAME!=='undefined')FURN_BY_NAME[n]=k;
+  if(FURN_VAR[ok])FURN_VAR[k]=FURN_VAR[ok].map(q=>[q[0]+n.slice(n.indexOf('・')),...q.slice(1)]);if(typeof FTX_MAP!=='undefined'&&FTX_MAP[ok])FTX_MAP[k]=FTX_MAP[ok];}
+/* 色塊：鐵件、桌面、坐墊三格照原本；另加杯子、花盆、盆栽葉（代號與 07s 黑白款相同）。這款沒有杯碟，不列 */
+{const k1=BK+'~c';CPARTS[k1]=(CPARTS[BK]||[]).concat([['cup','杯子'],['pot','花盆'],['herb','盆栽葉']]);
+  const c0=cpKey,z0=dzItem,b0=schBase,un=k=>k===k1?BK:k;cpKey=F=>{const k=c0(F);return mine(F)&&bStyle()==='modern'&&String(k).startsWith(BK)?k1:k;};dzItem=k=>z0(un(k));schBase=k=>b0(un(k));}
+{const old=D3D[BK];if(old)D3D[BK]=C=>{const r=old(C);if(!Array.isArray(r)||!r.length)return r;try{return draw(C,r)||r;}catch(e){console.warn('hkpt',e.stack);return r;}};}
+if(typeof window!=='undefined')window.HKP=HKP;
+})();
 /* 現代長桌與椅、吧台椅新設計・乙版。由 組檔.py 產生，請改 分段/。HKT.on=0 恢復舊款 */
 const HKT={on:1,off:{},def:'b',sq:0};
 (()=>{
@@ -38743,13 +38908,13 @@ if(typeof window!=='undefined')window.HKT=HKT;
 /* 重畫的傢俱零件多：同一件、同樣條件的圖畫過就沿用，不重畫（佈置頁打開、拖動時最明顯）。
    只管 KEEP 裡的種類，且只留重畫款的結果；樹與路燈跟季節、燈光有關，不留。
    條件＝種類、風格、2.5D 或平面、該件全部資料（位置除外）、算出來的面向與大小、壓在一起的其他傢俱、各組開關。
-   位置不同時，只有「量範圍」（d2Raw）可沿用並平移；正式畫面一律要位置相同，排序值才正確。須在 02b11～02b14 之後載入。 */
+   位置不同時，只有「量範圍」（d2Raw）可沿用並平移；正式畫面一律要位置相同，排序值才正確。須在 02b11～02b14（含 02b13b）之後載入。 */
 (()=>{
 const KEEP=['counter','sink','fridge','desk','wardrobe','cabinet','bench','patioset','table','barstool'],M=new Map(),MAX=160;
 /* 會影響畫面的只有：中心落在這件上面的東西（擺設、水槽、爐灶），以及水槽底下的流理台 */
 const inn=(G,F)=>G.x+G.w/2>=F.x&&G.x+G.w/2<=F.x+F.w&&G.y+G.h/2>=F.y&&G.y+G.h/2<=F.y+F.h;
 const near=(F,L)=>((L&&L._furn)||[]).filter(G=>G!==F&&G.id!==F.id&&(G.floor||1)===(F.floor||1)&&(inn(G,F)||inn(F,G))).map(G=>JSON.stringify({...G,x:G.x-F.x,y:G.y-F.y})).join();
-const SW=[HKU,HKDWC];if(typeof HKV!=="undefined")SW.push(HKV);if(typeof HKT!=="undefined")SW.push(HKT);/* 戶外、長桌分批裝，沒裝的不列 */
+const SW=[HKU,HKDWC];if(typeof HKV!=="undefined")SW.push(HKV);if(typeof HKT!=="undefined")SW.push(HKT);if(typeof HKP!=="undefined")SW.push(HKP);/* 戶外、長桌分批裝，沒裝的不列 */
 const sw=()=>SW.map(q=>q.on+q.def+(q.sq||'')+Object.keys(q.off).filter(k=>q.off[k])+Object.keys(q.keep||{}).filter(k=>q.keep[k])).join();
 for(const k of KEEP){const draw=D3D[k];if(!draw)continue;D3D[k]=C=>{const F=C.F,sv=C.sv||C.st;if(!F||sv!=='modern')return draw(C);
   const raw=D2FX.off?1:0,g=rdGeom(k,F,C.a||instArgs(F),sv,C.L);if(!g)return draw(C);
@@ -49066,8 +49231,10 @@ HQ_TXT.newh=()=>['風格與代表色',noHoli('風格為必選，首頁依風格�
 HQ_TXT.hstart=()=>['開始日期',noHoli('第 1 天的日期，影響季節、天氣、節日與生日。')];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.6.71',APP_DATE='2026.12.27';
+const APP_VER='v0.250.6.73',APP_DATE='2026.12.27';
 const CHANGELOG=[
+  ['v0.250.6.73','2026.12.27','修正部分傢俱的影子形狀。'],
+  ['v0.250.6.72','2026.12.27','新增「戶外桌椅組・直背」外型。'],
   ['v0.250.6.71','2026.12.27','改善佈置頁拖動傢俱的順暢度。'],
   ['v0.250.6.70','2026.12.26','改善動畫表現跟性能。'],
   ['v0.250.6.69','2026.12.26','修正角色卡的狀態文字；職業只列在「技能」。'],
