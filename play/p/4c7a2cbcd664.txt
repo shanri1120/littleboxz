@@ -1,0 +1,108 @@
+  '<div id="dtPaste" style="display:none;margin-top:8px"><textarea id="impTxt" placeholder="貼上內容" style="font-size:11px"></textarea><button class="btn wide" data-dt="imp" style="margin-top:8px">導入</button></div></div>'+
+  '<div class="card"><b>全部清除</b><div class="nxd hint">刪除所有小盒子與角色，恢復為範例。建議先下載備份檔。</div><button class="btn wide danger" data-dt="reset">全部清除</button></div>';
+  openSheet('#data');
+}
+$('#dataIn').addEventListener('change',e=>{const t=e.target;if(!t.hasAttribute('data-dtfile'))return;const f=t.files&&t.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{doImport(String(fr.result||''),null);};fr.onerror=()=>toast('無法讀取此檔案');fr.readAsText(f);t.value='';});
+$('#dataIn').addEventListener('click',e=>{
+  const bx=e.target.closest('[data-dtbox]');if(bx){dtBox=bx.dataset.dtbox;openData();return;}
+  const t=e.target.closest('[data-dt]'); if(!t) return;
+  const a=t.dataset.dt;
+  if(a==='close'){closeSheets();renderHome();return;}
+  if(a==='exp'){save();copyText(JSON.stringify(store,SER));return;}
+  if(a==='dl'){save();dlFile('小盒子備份-'+todayStr()+'.json',JSON.stringify(store,SER),'application/json');return;}
+  if(a==='boxdl'||a==='boxcp'){save();const hh=store.houses.find(h=>h.id===dtBox);if(!hh)return;const j=JSON.stringify(boxPack(hh));if(a==='boxdl')dlFile('小盒子-'+String(hh.name).replace(/[\\/:*?"<>|]/g,'')+'-'+todayStr()+'.json',j,'application/json');else copyText(j);return;}
+  if(a==='paste'){const p=$('#dtPaste');if(p){p.style.display=p.style.display==='none'?'block':'none';}return;}
+  if(a==='imp'){doImport($('#impTxt').value,t);return;}
+  if(a==='reset'){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='再按一次全部清除';setTimeout(()=>{t.dataset.arm='';t.textContent='全部清除';},3000);return;}
+    try{localStorage.removeItem(KEY);localStorage.removeItem(OLDKEY);}catch(e){}if(idbOk)idbDel(KEY);store=null;load();save();closeSheets();renderHome();toast('已清除');}
+});
+
+/* ---------- 切換畫面 ---------- */
+function showView(v){genApply();uxApply();setTimeout(uwSync,0);view=v;nxTick();document.documentElement.classList.toggle('kg',v==='game'||v==='bld'||v==='home'||v==='lex');document.documentElement.classList.toggle('vhome',v==='home');document.documentElement.classList.toggle('vbld',v==='bld');document.documentElement.classList.toggle('vlex',v==='lex');$('#home').style.display=v==='home'?'block':'none';$('#game').style.display=v==='game'?'block':'none';$('#lexv').style.display=v==='lex'?'block':'none';$('#bldv').style.display=v==='bld'?'block':'none';window.scrollTo(0,0);}
+function enterHouse(id){
+  const hh=store.houses.find(x=>x.id===id); if(!hh) return;
+  cfg=hh; hhInit(); setWearHouse(hh); syncChars(); syncPets(); sanitize(); VF=flG(lay());
+  const S0=hh.sim||{};
+  sim={t:S0.t||570,needs:S0.needs};
+  live={};plive={};house={meal:null};
+  if(S0.live&&S0.lay===hh.layout){try{live=JSON.parse(JSON.stringify(S0.live));plive=JSON.parse(JSON.stringify(S0.plive||{}));house.meal=S0.meal||null;house.deliv=S0.deliv||null;if(S0.blackout)house.blackout=S0.blackout;}catch(e){live={};plive={};}}
+  plBackup(hh);plEnter(S0); // 第630輪：地塊（07d）
+  const resumed=new Set(Object.keys(PL_AT));hhEach(()=>Object.keys(live).forEach(k=>resumed.add(k)));
+  filter='';logEl.innerHTML='';wxLast=null;const ht0=$('#htitle');if(ht0)delete ht0.dataset.set;
+  showView('game');
+  ensureLive();
+  NXG.rb=1;(cfg.logs||[]).forEach(en=>renderLogEntry(en));NXG.rb=0;
+  lastDay=day();bagMig();ecInit();memInit(); // 第695輪：要在寫第一則日誌之前，才分得出新的小盒子
+  drawHouse();drawFilters();$('#htitle').textContent=cfg.name;
+  if(!(cfg.logs||[]).length){log('— 第 '+day()+' 天 —',[],'day');log(cfg.chars.length?'大家都在家。今天會發生什麼呢？':'住宅內尚無角色。請由「資訊 › 角色」加入角色。',[]);}
+  hhEach(()=>cfg.chars.forEach(c=>{const L=live[c.id];
+    if(plAway(L))return;
+    if(!resumed.has(c.id)||(L.target&&!live[L.target]&&!plive[L.target])||!isFinite(L.x)||!isFinite(L.y)||(()=>{const rr=roomById(L.room);return !rr||L.x<rr.x-2||L.x>rr.x+rr.w+2||L.y<rr.y-2||L.y>rr.y+rr.h+2;})()){L.until=sim.t;if(L.target&&!live[L.target]){L.target=null;if(L.act==='follow'||L.act==='with')L.act='idle';}}}));
+  store.active=id; save();kgInit();
+  // 第三百三十七輪：框跟著風格變，換風格後重疊的家具只提示、不移動
+  try{const L=lay(),n=fbOverlaps(L,furnOf(cfg.layout)).size;if(n)toast('家具重疊 '+n+' 件，請至佈置調整');}catch(e){}
+}
+function leaveHouse(){save();closeSheets();try{rgClose();selPet=null;bsHide();igHide();}catch(e){}cfg=null;plReset();setWearDef();live={};plive={};showView('home');renderHome();}
+$('#goHome').onclick=leaveHouse;
+
+/* ---------- 佈置頁：拖動不重畫整棟（第763輪） ----------
+   一棟房屋的線條圖有六千到六萬多個圖形，原本手指每動一下就整張重組、重放一次。改成兩件事，畫面與整張重畫相同：
+   一、段落更新（bpPatch）：build3 把每件傢俱、每面牆記成一段（P.pc），資料有變時只換內容不同的段落，其餘圖形留在原位。
+       renderBuild 沿用原本的房屋圖（bpKeep、bpMorph），只換介面；選取、開關面板不再重放整棟。
+   二、拖動層（BP.s）：拖傢俱或按方向鍵時，那幾件由房屋圖藏起，改畫在一張小畫布上跟著手指走，房屋圖完全不動。
+       前後遮擋：房屋圖本身已含其他東西，小畫布依前後順序，把疊到的段落用 source-atop 補畫在上面（只畫在手上這件有顏色的地方），
+       算式與照順序整張畫相同。地上的影子同理，先扣掉同房間原有的影子，不會重疊變深。
+       面向、放上桌面的高度、影子落在哪一間等隨位置改變的部分，每隔 BP.gap 毫秒只重算手上那幾件（D3PART）。
+       放開後過 BP.rest 毫秒才把結果寫回房屋圖並收起小畫布。
+   平面檢視（B.v3 關閉）、量不到段落時，退回整張重畫，並限制間隔。 */
+const BP={s:null,gap:90,rest:260,lazy:0,raf:0,at:0,ms:0};
+const bpEl=()=>$('#bldIn .bpi'),bpNS='http://www.w3.org/2000/svg';
+function bpPc(P,ext){const X=P.p3,es=ext&&extStyle(LAYOUTS[X.id],X.sv||X.st);return (P.pc||{})[es?(ext==='full'?'full':'x'):''];}
+/* 房屋圖的條件：除了 P（內容）以外，任何一項不同就整張重畫 */
+const bpKey=()=>[B,B.v3,B.fl||1,ioExt(bIO()),HJ_KEY,bStyle()];
+function bpMark(P){const el=bpEl();if(!el)return;el._k=bpKey();el._P=P;el._q=B.v3?bpPc(P,ioExt(bIO())):null;el._ly=null;if(B.v3){bpHj(bL());el._kp=HJ.keep;el._dk=bpDark(bL());}}
+/* ---- 線條圖的段落 ---- */
+/* 換畫風（hjRun 逐段做）：沒填色的線，線色跟著前面最後一個填色走，所以每段要知道「進來時的顏色」（last）。
+   bpInk 用暗號色 BPS 帶入這個顏色，段尾再用一個記號圖形問出結束時的顏色 */
+function bpHj(L){if(!HJ.k.on)return;hjSync();const k='<svg><!--'+performance.now()+'--></svg>';hjSVG(k,L);HJ.C.delete(k);}/* 設好這個內景的選色與風格 */
+const BPS='#fefefd',BPL='#C9C6C0';
+function bpInk(last,raw){if(!HJ.k.on)return {o:raw,d:'',last};LN.pat.clear();const c='<!--|-->',hc=hjCol,fx=LN.fix;let z=last,o,u;
+  try{hjCol=q=>q===BPS?last:hc(q);LN.fix=function(t,a,b,w,Q,e,f,l){if(Q&&Q.k==='bpz'){z=l;return '';}return fx.apply(LN,arguments);};
+    [o,u]=hjRun('<rect fill="'+BPS+'"/>'+c+raw+c+'<g class="hjq" data-k="bpz"><path d="M0 0" fill="none" stroke="#111111" stroke-width="0.1"/></g>');}finally{hjCol=hc;LN.fix=fx;}
+  return {o:o.slice(o.indexOf(c)+c.length,o.lastIndexOf(c)).replace(/<clipPath\b[\s\S]*?<\/clipPath>/g,'<defs>$&</defs>'),d:u.map(hjPat).join('')+LN.defs(),last:z};}
+/* 一段結束時的顏色；整段沒有改到顏色就回傳空字串 */
+const BPC=new Map();let BPCK='';
+function bpLast(raw){if(!HJ.k.on)return '';const k=[HJ_KEY,bStyle(),[...HJ.keep].join()].join('|');if(k!==BPCK||BPC.size>6000){BPC.clear();BPCK=k;}let v=BPC.get(raw);if(v===undefined){v=bpInk('#010203',raw).last;if(v==='#010203')v='';BPC.set(raw,v);}return v;}
+const bpSeed=(q,n)=>()=>bpLast(q.h)||(n>1?hjCol('#F7F7F7'):BPL);/* 地面之後、第一段之前；第二張墊底樓層接在半透明白的後面。地面很大，真的用到才算 */
+function bpIn(it,i,sd){while(--i>=0){const v=bpLast(it[i][2]);if(v)return v;}return sd();}
+const bpParse=h=>{const t=document.createElementNS(bpNS,'svg');t.innerHTML=h;return [...t.childNodes];};
+/* 花紋定義：畫面上還沒有的才補 */
+function bpDefs(sv,d){if(!d)return;const t=document.createElementNS(bpNS,'defs');t.innerHTML=d;[...t.children].forEach(e=>{if(e.id&&sv.querySelector('[id="'+CSS.escape(e.id)+'"]'))e.remove();});if(t.firstChild)sv.insertBefore(t,sv.firstChild);}
+/* 每一層（目前樓層，與墊在底下的樓層）的節點：h 地面、g 影子、it 各段、z 段落結尾的記號 */
+function bpLayers(el){if(el._ly)return el._ly;const sv=el.querySelector('svg'),q=el._q;if(!sv||!q)return null;
+  const read=box=>{const y={box,h:[],g:null,it:[],z:null,q};let st=box===sv&&[...sv.childNodes].some(n=>n.nodeType===8&&n.data==='/sky')?0:1;
+    for(const n of box.childNodes){if(!st){if(n.nodeType===8&&n.data==='/sky')st=1;continue;}
+      if(st===1){if(n.nodeType===1&&n.classList.contains('gshd')){y.g=n;st=2;}else y.h.push(n);continue;}
+      if(n.nodeType===8){if(n.data==='p'){y.it.push([n]);st=3;continue;}if(n.data==='/p'){y.z=n;break;}}
+      if(st===3)y.it[y.it.length-1].push(n);}
+    return y.g&&y.z&&y.it.length===q.it.length&&y.g.children.length===q.s.length?y:null;};
+  const main=read(sv),un=[...sv.children].filter(n=>n.tagName==='g'&&n.querySelector(':scope>.gshd')).map(read);
+  if(!main||un.some(y=>!y)||un.length!==(flN(bL())>1?(B.fl||1)-1:0))return null;return el._ly=[main,...un];}
+const bpNorm=s=>s.replace(/d3c\d+_/g,'');
+/* 深色地毯會讓那間的地面暈染變淡（07j2）：位置變了，地面也要重做 */
+const bpDark=L=>(L._furn||[]).filter(f=>f.k==='rug').map(f=>[f.x,f.y,f.w,f.h,f.color].join()).join('|');
+function bpPatch(el,P){const L=bL(),ext=ioExt(bIO()),sv=el.querySelector('svg');bpShow();const Y=bpLayers(el);if(!Y)return false;
+  plan3(B.id,null,ext);const Q=bpPc(P,ext);if(!Q)return false;bpHj(L);const O=el._q,dk=bpDark(L);
+  /* 房間、牆面的選色有增減時，用到同一個顏色的段落也要重做（選過的顏色照原色，不轉淡） */
+  const kp=el._kp||HJ.keep,cd=[...kp].filter(c=>!HJ.keep.has(c)).concat([...HJ.keep].filter(c=>!kp.has(c))),cr=cd.length?new RegExp(cd.join('|'),'i'):null;
+  Y.forEach((y,n)=>{const main=!n;
+    if(O.h!==Q.h||cr&&cr.test(Q.h)||main&&O.h.includes('<!--r ')&&el._dk!==dk){let t;
+      if(main){const s=document.createElement('div');s.innerHTML=hjSVG('<svg xmlns="'+bpNS+'"><!--/sky-->'+Q.h+'<g class="gshd"></g></svg>',L);const v=s.firstChild,a=[...v.childNodes],i=a.findIndex(c=>c.nodeType===8&&c.data==='/sky');
+        const d=v.querySelector(':scope>defs');if(d)bpDefs(sv,d.innerHTML);t=a.slice(i+1,a.findIndex(c=>c.nodeType===1&&c.classList.contains('gshd')));}
+      else{const r=bpInk(n>1?hjCol('#F7F7F7'):BPL,Q.h);bpDefs(sv,r.d);t=bpParse(r.o);}
+      y.h.forEach(c=>c.remove());t.forEach(c=>y.box.insertBefore(c,y.g));y.h=t;}
+    if(O.s.length!==Q.s.length||bpNorm(O.s[0])!==bpNorm(Q.s[0])){y.g.innerHTML=Q.s.join('');}
+    else{const id=(/id="(d3c\d+_)/.exec(y.g.innerHTML.slice(0,400))||[])[1];Q.s.forEach((s,i)=>{if(!i||bpNorm(s)===bpNorm(O.s[i]))return;y.g.children[i].replaceWith(...bpParse(id?s.replace(/d3c\d+_/g,id):s));});}
+    bpIts(sv,y,O.it,Q.it,bpSeed(O,n),bpSeed(Q,n),cr,O.h!==Q.h);
+    if(main&&O.lab!==Q.lab){while(y.z.nextSibling)y.z.nextSibling.remove();sv.append(...bpParse(Q.lab));}
+    y.q=Q;});

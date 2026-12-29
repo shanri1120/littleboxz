@@ -1,0 +1,71 @@
+function d3Segs(list,doors){const out=[];list.forEach(([x1,y1,x2,y2])=>{const hz=y1===y2,lo=hz?Math.min(x1,x2):Math.min(y1,y2),hi=hz?Math.max(x1,x2):Math.max(y1,y2),c=hz?y1:x1;
+  const gaps=doors.filter(d=>(d.d==='h')===hz&&Math.abs((hz?d.y:d.x)-c)<1&&(hz?d.x:d.y)<hi&&(hz?d.x:d.y)+d.len>lo).map(d=>[hz?d.x:d.y,(hz?d.x:d.y)+d.len]).sort((p,q)=>p[0]-q[0]);
+  let cur=lo;gaps.forEach(([g1,g2])=>{if(g1>cur)out.push([hz,c,cur,g1]);cur=Math.max(cur,g2);});if(cur<hi)out.push([hz,c,cur,hi]);});return out;}
+/* ---------- 地圖 2.5D：家具重畫（第六十二輪，⑭ 14-3 第一批：客廳、臥室、餐桌、廚房、衛浴、植物） ----------
+   每件回傳 [[排序用底邊 y, svg], …]；畫面座標＝d3y()。零件用 d3Parts 依底邊排好（前面的蓋住後面的）。
+   顏色：有自己改色（partGet）就用改的；沒有就用新風格（現代＝白、淺灰；古風、歐風用原本木色）。旋轉用原本的 orient()。 */
+const D3C={W:'#FFFFFF',F:'#EEEEEE',F2:'#E3E3E3',L:'#2B2B2B',G:'#5E5E5C',WT:'#D6E7EF',GL:'#CFE3EC'};
+function d3f(n){return Math.round(n*10)/10;}
+function d3In(e,svg){if(D3.FL)e=0;return '<g transform="translate(0 '+d3f(D3.T-e)+') scale(1 '+D3.K+')">'+svg+'</g>';}
+// 盒子：平面外框 x,y,w,h；離地 e；高 hh
+function d3Box(x,y,w,h,e,hh,top,face,rx,sw){if(D3.FL){e=0;hh=0;}const K=D3.K,yb=d3y(y+h)-e,yt=d3y(y)-e-hh,r=rx||0,s=sw==null?.9:sw;
+  return (hh>0?rr(d3f(x),d3f(yb-hh),d3f(w),d3f(hh),Math.min(r,1.5),face,D3C.L,s):'')+rr(d3f(x),d3f(yt),d3f(w),d3f(h*K),r,top,D3C.L,s);}
+// 圓柱：中心 cx,cy、半徑 r（平面）
+function d3Cyl(cx,cy,r,e,hh,top,face,sw){if(D3.FL){e=0;hh=0;}const K=D3.K,yb=d3y(cy)-e,ry=r*K,s=sw==null?.9:sw;
+  return (hh>0?'<path d="M'+d3f(cx-r)+' '+d3f(yb-hh)+'V'+d3f(yb)+'A'+d3f(r)+' '+d3f(ry)+' 0 0 0 '+d3f(cx+r)+' '+d3f(yb)+'V'+d3f(yb-hh)+'Z" fill="'+face+'" stroke="'+D3C.L+'" stroke-width="'+s+'"/>':'')+'<ellipse cx="'+d3f(cx)+'" cy="'+d3f(yb-hh)+'" rx="'+d3f(r)+'" ry="'+d3f(ry)+'" fill="'+top+'" stroke="'+D3C.L+'" stroke-width="'+s+'"/>';}
+// 局部座標的矩形 → 平面外框（orient 只轉 90 度的倍數）
+function d3LR(o,x,y,w,h){const a=o.pt(x,y),b=o.pt(x+w,y+h);return {x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(b[0]-a[0]),h:Math.abs(b[1]-a[1])};}
+// 家具「正面」（局部的下緣）朝哪邊：s＝朝畫面前方
+function d3Face(o){const c=o.pt(o.lw/2,o.lh/2),f=o.pt(o.lw/2,o.lh),dx=f[0]-c[0],dy=f[1]-c[1];return Math.abs(dy)>=Math.abs(dx)?(dy>0?'s':'n'):(dx>0?'e':'w');}
+// 第六十九輪：沒有 o 的家具朝哪邊——看 F.fs（佈置頁旋轉會設），沒設就看靠哪面牆。門、抽屜、爐口這些只有朝前（s）才畫在正面
+function d3Fd(C){const F=C.F,D=FURN[F.k]||{};if(D.ex==='o')return d3Face(orient(C.a[0],C.a[1],C.a[2],C.a[3],C.a[4]));try{return C.L&&C.L.rooms?faceDir(C.L,F):(F.fs||'s');}catch(e){return F.fs||'s';}}
+// 不朝前時，在頂面靠正面那一邊畫一條淡線，看得出正面在哪
+function d3Mark(x,y,w,h,fd,HH){if(fd==='s')return '';const i=1.6,p=fd==='n'?'M'+(x+i)+' '+(y+i)+'H'+(x+w-i):fd==='e'?'M'+(x+w-i)+' '+(y+i)+'V'+(y+h-i):'M'+(x+i)+' '+(y+i)+'V'+(y+h-i);
+  return d3In(HH,'<path d="'+p+'" stroke="'+D3C.L+'" stroke-opacity=".5" stroke-width="1.2" stroke-linecap="round"/>');}
+// 第六十九輪：淋浴間不朝前時——蓮蓬頭在後側（不一定是畫面後方），四面框柱，靠近畫面那一面是淡玻璃（沒有反光條），門把在正面那側
+function d3ShowerSide(x,y,w,h,fd,HH){const L=D3C.L,yt=d3y(y),yb=d3y(y+h),bp=d3Back(x,y,w,h,fd,0),by=d3y(bp[1]);let g='';
+  g+='<path d="M'+d3f(x)+' '+d3f(yt-1.6)+'V'+d3f(yt-HH)+'H'+d3f(x+w)+'V'+d3f(yt-1.6)+'" fill="none" stroke="'+L+'" stroke-width=".9"/>';
+  // 蓮蓬頭：管子在後側中點，灑水頭往裡面伸
+  const dx=fd==='e'?4.5:fd==='w'?-4.5:0,dy=fd==='n'?-3:0,hy=by-HH+5,sx=bp[0];
+  g+='<path d="M'+d3f(sx)+' '+d3f(by-2)+'V'+d3f(hy)+(dx?'q0 -2.5 '+(dx>0?3:-3)+' -2.5':'l0 -2')+'" fill="none" stroke="'+L+'" stroke-width="1"/><ellipse cx="'+d3f(sx+dx)+'" cy="'+d3f(hy-1.4+dy)+'" rx="'+(dx?2.4:3.4)+'" ry="1.5" fill="#C9D3D8" stroke="'+L+'" stroke-width=".8"/>';
+  for(let i=-2;i<=2;i++)g+='<path d="M'+d3f(sx+dx+i*1.1)+' '+d3f(hy+.6+dy)+'L'+d3f(sx+dx+i*2.2+(dx?dx*.5:0))+' '+d3f(hy+10+dy*1.5+Math.abs(i)*1.5)+'" stroke="#6FB0D2" stroke-width=".8" stroke-dasharray="1.8 1.6" stroke-linecap="round"/>';
+  const side=px=>'<path d="M'+d3f(px)+' '+d3f(yt-HH)+'L'+d3f(px)+' '+d3f(yb-HH)+'L'+d3f(px)+' '+d3f(yb-1.6)+'L'+d3f(px)+' '+d3f(yt-1.6)+'" fill="none" stroke="'+L+'" stroke-width=".9"/>';
+  g+=side(x)+side(x+w);
+  g+=rr(d3f(x),d3f(yb-HH),d3f(w),d3f(HH-1.6),0,D3C.GL,null,0,' opacity="'+(fd==='n'?'.22':'.3')+'"');
+  g+='<path d="M'+d3f(x)+' '+d3f(yb-1.6)+'V'+d3f(yb-HH)+'H'+d3f(x+w)+'V'+d3f(yb-1.6)+'M'+d3f(x)+' '+d3f(yt-HH)+'V'+d3f(yb-HH)+'M'+d3f(x+w)+' '+d3f(yt-HH)+'V'+d3f(yb-HH)+'" fill="none" stroke="'+L+'" stroke-width="1"/>';
+  // 門把：正面那一側靠中間
+  if(fd==='e'||fd==='w'){const px=fd==='e'?x+w:x,yy=d3y(y+h*.62)-HH*.55;g+='<path d="M'+d3f(px)+' '+d3f(yy)+'v6" stroke="'+L+'" stroke-width="1.1" stroke-linecap="round"/>';}
+  return g;}
+// 水龍頭：從後側中點立起來、往前彎（fb＝d3Back 給的平面座標）
+function d3Tap(fb,fd,HH){const X=d3f(fb[0]),Y=d3f(d3y(fb[1])-HH),L=D3C.L;
+  return '<path d="M'+X+' '+Y+'v-4'+(fd==='e'?'h3':fd==='w'?'h-3':fd==='n'?'l0 -1':'h2.5')+'" fill="none" stroke="'+L+'" stroke-width="1"/>'+(fd==='n'?circ(X,d3f(+Y-5.4),.9,L):'');}
+// 後側中點（水龍頭、蓮蓬頭這類靠後面的東西）：平面座標
+function d3Back(x,y,w,h,fd,k){k=k==null?.14:k;return fd==='n'?[x+w/2,y+h*(1-k)]:fd==='e'?[x+w*k,y+h/2]:fd==='w'?[x+w*(1-k),y+h/2]:[x+w/2,y+h*k];}
+// 零件依底邊排序再串起來：p={r:{x,y,w,h},e,hh,top,face,rx,add}
+function d3Parts(ps){return ps.slice().sort((a,b)=>(a.r.y+a.r.h)-(b.r.y+b.r.h)||a.e-b.e).map(p=>(p.pre||'')+d3Box(p.r.x,p.r.y,p.r.w,p.r.h,p.e||0,p.hh,p.top,p.face,p.rx)+(p.add||'')).join('');}
+// 正面、側面用的顏色：淺色稍微壓灰，深色（木頭）稍微加深，不會偏粉
+function d3Lt(c){const h=hx3(c);if(!h)return c;const v=[1,3,5].map(i=>parseInt(h.substr(i,2),16)),lum=v[0]*.3+v[1]*.59+v[2]*.11,m=lum>215?.935:.84;return '#'+v.map(x=>Math.round(x*m).toString(16).padStart(2,'0')).join('');}
+function d3Leaves(cx,cy,s,col,col2){// 設計稿那種一片片的葉子（畫面座標，中心底部在 cx,cy）
+  const L=[[-35,-.55,-.4],[35,.55,-.45],[-35,-.3,-.85],[35,.3,-.85],[0,0,-1.05],[-70,-.75,-.05],[70,.75,-.1]];let g='';
+  L.forEach(([rot,dx,dy],i)=>{const x=cx+dx*s,y=cy+dy*s;g+='<ellipse cx="'+d3f(x)+'" cy="'+d3f(y)+'" rx="'+d3f(s*.32)+'" ry="'+d3f(s*.55)+'" transform="rotate('+rot+' '+d3f(x)+' '+d3f(y)+')" fill="'+(i%2?col2:col)+'" stroke="'+D3C.L+'" stroke-width=".7"/>';});return g;}
+function d3Lamp(x,yb){// 小檯燈：底座、桿、燈罩（畫面座標，yb＝放的平面高度）
+  return '<path d="M'+d3f(x)+' '+d3f(yb-1)+'V'+d3f(yb-6)+'" stroke="'+D3C.L+'" stroke-width=".8"/>'+'<ellipse cx="'+d3f(x)+'" cy="'+d3f(yb-.6)+'" rx="2.4" ry="1" fill="'+D3C.F+'" stroke="'+D3C.L+'" stroke-width=".6"/>'+'<path d="M'+d3f(x-3.2)+' '+d3f(yb-6)+'L'+d3f(x-2)+' '+d3f(yb-10.5)+'H'+d3f(x+2)+'L'+d3f(x+3.2)+' '+d3f(yb-6)+'Z" fill="#F7E7B4" stroke="'+D3C.L+'" stroke-width=".7"/>';}
+function d3Sty(st,mod,anc,eu){return st==='anc'?anc:st==='eu'?eu:mod;}
+// 椅子（餐椅）：座位中心 cx,cy；背靠哪邊 bk（n/s/e/w，靠背在那一側）
+function d3Chair(cx,cy,bk,col,face){const w=12,d=10,x=cx-w/2,y=cy-d/2,hz=bk==='n'||bk==='s',bw=hz?w:3,bd=hz?3:d;
+  const br={x:bk==='e'?x+w-3:x,y:bk==='s'?y+d-3:y,w:hz?w:3,h:hz?3:d};
+  const seat={r:{x,y,w,h:d},e:0,hh:6,top:col,face,rx:1.5},back={r:br,e:6,hh:8,top:col,face,rx:1};
+  return [[y+d,d3Parts([seat,back])]];}
+const D3D={
+  bed(C){const {F,a,st,P}=C,o=orient(a[0],a[1],a[2],a[3],a[4]),lw=o.lw,lh=o.lh,fd=d3Face(o);
+    const fr=partGet(F,'frame')||d3Sty(st,'#F4F2EE',P.wood,P.wood),sh=partGet(F,'sheet')||'#FFFFFF',pl=partGet(F,'pillow')||'#FFFFFF',col=C.sheet;
+    const n=lw>=48?2:1,pw=(lw-8-(n-1)*4)/n;let t=rr(0,3,lw,lh-3,2,sh,D3C.L,.8);
+    for(let i=0;i<n;i++)t+=rr(4+i*(pw+4),7,pw,11,3.5,pl,D3C.L,.8)+'<path d="M'+(6+i*(pw+4))+' 12.5H'+(2+i*(pw+4)+pw)+'" stroke="'+D3C.L+'" stroke-opacity=".25" stroke-width=".6"/>';
+    t+=rr(0,lh*.38,lw,lh*.62,2,col,D3C.L,.9)+rr(0,lh*.38,lw,6,2,d3Lt(col,'#c8c8c8'),D3C.L,.7);
+    const body=d3LR(o,0,3,lw,lh-3),head=d3LR(o,0,0,lw,4);
+    // 正面：朝前時被子垂下來；側面時被子蓋住後段
+    let fa='';const yb=d3y(body.y+body.h),HB=8;
+    if(fd==='s')fa=rr(d3f(body.x),d3f(yb-HB),d3f(body.w),d3f(HB*.62),1,col,D3C.L,.7);
+    else if(fd==='e'||fd==='w'){const q=d3LR(o,0,lh*.38,lw,lh*.62);fa=rr(d3f(q.x),d3f(yb-HB),d3f(q.w),d3f(HB*.62),1,col,D3C.L,.7);}
+    const B={r:body,e:0,hh:HB,top:'none',face:fr,rx:2,add:d3In(HB,o.g(t))+fa},H={r:head,e:0,hh:17,top:d3Lt(fr,'#a0a0a0'),face:fr,rx:1};
+    return [[F.y+F.h,d3Parts([B,H])]];},

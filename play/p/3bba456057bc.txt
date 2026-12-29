@@ -1,0 +1,81 @@
+  L.room=r.id;L.x=q.x;L.y=q.y;L.sk='floor';}
+/* ---------- 行動路徑（第四十輪，第 14 項） ----------
+   通行格子（5px）：牆、欄杆、圍牆擋路，門（含開放門洞、拉門、出入口）的地方可以過，窗戶不行；房子外面（沒有房間的地方）不能走。
+   大家具算「很難走」而不是不能走：路線會繞開，坐在床上、沙發上的人也走得出來；地毯、花圃、草地這類鋪在地上的可以踩。水面很難走。
+   只改畫面：角色做什麼、在哪個點位都跟以前一樣算，頭像照路線走過去（tokPos）。
+   到不了（沒有門通到屋子大部分的地方）的房間＝進不去（canEnter、睡覺、寵物），同「到不了的樓層」。
+   內景一扇門都沒有（而且不只一個房間）＝不啟用，照舊直線移動。 */
+const NAV_S=5, NAV_FREE=new Set(['stairs','flowers','clothesline','lamppost','lantern','path','arbor','x_rosearch'/* 第361輪：花架拱門中間是通道 */]),NAV_BRIDGE=new Set(['x_bridge']);
+function navOf(id){id=id||layId();const P=plan(id);if(P._nav!==undefined)return P._nav;const L=LAYOUTS[id];
+  if(!L||!L.rooms.length||!(L.doors||[]).length&&L.rooms.filter(r=>r.t!=='pub').length>1)return P._nav=null;
+  const S=NAV_S,W=Math.ceil(L.W/S),H=Math.ceil(L.H/S),N=W*H,cost=new Uint8Array(N),room=new Int16Array(N).fill(-1),bH=new Uint8Array(N),bV=new Uint8Array(N);
+  const cells=(x0,y0,x1,y1,f)=>{for(let j=Math.max(0,Math.ceil(y0/S-.5));j<=Math.min(H-1,Math.floor(y1/S-.5));j++)for(let i=Math.max(0,Math.ceil(x0/S-.5));i<=Math.min(W-1,Math.floor(x1/S-.5));i++)f(j*W+i);};
+  L.rooms.forEach((r,ri)=>{const c=r.f==='water'?20:1;cells(r.x,r.y,r.x+r.w,r.y+r.h,k=>{cost[k]=c;room[k]=ri;});});
+  (P.furn||[]).forEach(F=>{if(AREA_KINDS.has(F.k)||DECO_KINDS.has(F.k)||NAV_FREE.has(F.k)||OVH_KINDS.has(F.k)||NAV_BRIDGE.has(F.k)||!(F.w>=6&&F.h>=6))return;const c=F.k==='pond'?20:12,Q=solidR(F);
+    cells(Q.x+1,Q.y+1,Q.x+Q.w-1,Q.y+Q.h-1,k=>{if(cost[k]&&cost[k]<c)cost[k]=c;});});
+  // 第二百一十八輪：橋上＝一般地面（運河、河道有橋就從橋上過，不再涉水）
+  (P.furn||[]).forEach(F=>{if(!NAV_BRIDGE.has(F.k))return;cells(F.x,F.y,F.x+F.w,F.y+F.h,k=>{if(cost[k])cost[k]=1;});});
+  const WS=wallSet(L),drs=L.doors||[];
+  const inDoor=(hz,c,m)=>drs.some(o=>(o.d==='h')===hz&&Math.abs((hz?o.y:o.x)-c)<1.5&&m>(hz?o.x:o.y)&&m<(hz?o.x:o.y)+o.len);
+  [].concat(WS.walls||[],WS.rails||[],WS.fences||[]).forEach(([x1,y1,x2,y2])=>{const hz=Math.abs(y1-y2)<.5,c=hz?y1:x1,lo=Math.min(hz?x1:y1,hz?x2:y2),hi=Math.max(hz?x1:y1,hz?x2:y2),li=Math.round(c/S);
+    for(let a=Math.floor(lo/S);a<Math.ceil(hi/S);a++){const m=a*S+S/2;if(m<lo||m>hi||inDoor(hz,c,m))continue;
+      if(hz){if(li>=0&&li<H&&a>=0&&a<W)bH[li*W+a]=1;}else if(li>=0&&li<W&&a>=0&&a<H)bV[a*W+li]=1;}});
+  // a→b 是上下左右相鄰的格子：b 要是房間裡、中間沒有牆
+  const pass=(a,b)=>{if(!cost[b])return false;const ai=a%W,aj=(a-ai)/W,bi=b%W,bj=(b-bi)/W;return bj!==aj?!bH[Math.max(aj,bj)*W+ai]:!bV[aj*W+Math.max(ai,bi)];};
+  // 牆邊一格（含斜角）算有點難走：路線會走門的中間、不貼著牆角和門框
+  {const nearW=new Uint8Array(N);for(let k=0;k<N;k++){if(!cost[k])continue;const i=k%W,j=(k-i)/W;
+    if(bH[k]||(j+1<H&&bH[k+W])||bV[k]||(i+1<W&&bV[k+1])||(i>0&&!cost[k-1])||(i+1<W&&!cost[k+1])||(j>0&&!cost[k-W])||(j+1<H&&!cost[k+W]))nearW[k]=1;}
+    for(let k=0;k<N;k++){if(cost[k]!==1)continue;const i=k%W,j=(k-i)/W;let n=0;
+      for(let dj=-1;dj<=1&&!n;dj++)for(let di=-1;di<=1;di++){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=W||jj>=H)continue;if(nearW[jj*W+ii]){n=1;break;}}
+      if(n)cost[k]=3;}}
+  const nv={id,L,S,W,H,cost,room,pass};
+  // 連通：不看家具，只看牆和門；樓梯把上下兩層接起來；格子最多的那一片（不算公共地）＝屋子，接得到的房間才進得去
+  const comp=new Int32Array(N).fill(-1);let nc=0;const q=new Int32Array(N);
+  for(let s=0;s<N;s++){if(!cost[s]||comp[s]>=0)continue;let h=0,t=0;q[t++]=s;comp[s]=nc;
+    while(h<t){const a=q[h++],i=a%W;for(const b of [a-W,a+W,i>0?a-1:-1,i<W-1?a+1:-1]){if(b<0||b>=N||comp[b]>=0||!pass(a,b))continue;comp[b]=nc;q[t++]=b;}}nc++;}
+  const up=Array.from({length:nc},(_,i)=>i),fd=x=>{while(up[x]!==x)x=up[x]=up[up[x]];return x;};
+  (P.stairs||[]).forEach(st=>{const a=navCell(nv,st.bx,st.by),b=navCell(nv,st.tx,st.ty);if(a>=0&&b>=0&&comp[a]>=0&&comp[b]>=0)up[fd(comp[a])]=fd(comp[b]);});
+  const area={};for(let k=0;k<N;k++)if(comp[k]>=0&&room[k]>=0&&L.rooms[room[k]].t!=='pub'){const r=fd(comp[k]);area[r]=(area[r]||0)+1;}
+  let main=-1,best=-1;Object.entries(area).forEach(([r,v])=>{if(v>best){best=v;main=+r;}});
+  nv.reach=new Set();for(let k=0;k<N;k++)if(room[k]>=0&&comp[k]>=0&&fd(comp[k])===main)nv.reach.add(L.rooms[room[k]].id);
+  nv.comp=comp;nv.fd=fd;
+  return P._nav=nv;}
+function navCell(nv,x,y){const i=Math.floor(x/nv.S),j=Math.floor(y/nv.S);if(i<0||j<0||i>=nv.W||j>=nv.H)return -1;return j*nv.W+i;}
+// 點剛好落在房間外（例如牆上）時，找最近的可走格子
+function navNear(nv,x,y){let k=navCell(nv,x,y);if(k>=0&&nv.cost[k])return k;let bd=1e9,bk=-1;const i0=Math.floor(x/nv.S),j0=Math.floor(y/nv.S);
+  for(let dj=-4;dj<=4;dj++)for(let di=-4;di<=4;di++){const i=i0+di,j=j0+dj;if(i<0||j<0||i>=nv.W||j>=nv.H)continue;const kk=j*nv.W+i;if(!nv.cost[kk])continue;const d=di*di+dj*dj;if(d<bd){bd=d;bk=kk;}}return bk;}
+function rmReach(){const nv=cfg&&navOf();return nv?nv.reach:null;}
+function rmOK(rid){const R=rmReach();return !R||R.has(rid);}
+// 同一層裡 a→b 的路線（A*，可走斜線但不切牆角），回傳經過的點（不含 a、含 b）；走不到回傳 null
+function navPath(nv,a,b){const {W,N=nv.W*nv.H,cost,pass}=nv;const s=navNear(nv,a.x,a.y),t=navNear(nv,b.x,b.y);if(s<0||t<0)return null;if(s===t)return [{x:b.x,y:b.y}];
+  const g=new Float32Array(N).fill(Infinity),from=new Int32Array(N).fill(-1),done=new Uint8Array(N),ti=t%W,tj=(t-ti)/W;
+  const hz=k=>{const i=k%W,j=(k-i)/W,dx=Math.abs(i-ti),dy=Math.abs(j-tj);return Math.max(dx,dy)+.414*Math.min(dx,dy);};
+  const hk=[],hv=[];const push=(k,v)=>{let i=hk.length;hk.push(k);hv.push(v);while(i>0){const p=(i-1)>>1;if(hv[p]<=v)break;hk[i]=hk[p];hv[i]=hv[p];i=p;}hk[i]=k;hv[i]=v;};
+  const pop=()=>{const k=hk[0],lk=hk.pop(),lv=hv.pop();if(hk.length){let i=0;const n=hk.length;for(;;){let c=2*i+1;if(c>=n)break;if(c+1<n&&hv[c+1]<hv[c])c++;if(hv[c]>=lv)break;hk[i]=hk[c];hv[i]=hv[c];i=c;}hk[i]=lk;hv[i]=lv;}return k;};
+  g[s]=0;push(s,hz(s));let n=0;
+  while(hk.length){const a=pop();if(done[a])continue;done[a]=1;if(a===t)break;if(++n>60000)return null;const ai=a%W;
+    const L1=ai>0?a-1:-1,R1=ai<W-1?a+1:-1,U1=a-W,D1=a+W,ok=b=>b>=0&&b<N&&pass(a,b);
+    const oL=ok(L1),oR=ok(R1),oU=ok(U1),oD=ok(D1);
+    const st=(b,d)=>{const v=g[a]+d*cost[b];if(v<g[b]){g[b]=v;from[b]=a;push(b,v+hz(b));}};
+    if(oL)st(L1,1);if(oR)st(R1,1);if(oU)st(U1,1);if(oD)st(D1,1);
+    if(oU&&oL&&pass(U1,U1-1)&&pass(L1,L1-W))st(U1-1,1.414);if(oU&&oR&&pass(U1,U1+1)&&pass(R1,R1-W))st(U1+1,1.414);
+    if(oD&&oL&&pass(D1,D1-1)&&pass(L1,L1+W))st(D1-1,1.414);if(oD&&oR&&pass(D1,D1+1)&&pass(R1,R1+W))st(D1+1,1.414);}
+  if(from[t]<0)return null;const cs=[];for(let k=t;k!==s;k=from[k])cs.push(k);cs.reverse();
+  const S=nv.S,pts=[{x:a.x,y:a.y}].concat(cs.slice(0,-1).map(k=>({x:(k%W)*S+S/2,y:Math.floor(k/W)*S+S/2})),[{x:b.x,y:b.y}]);
+  // 拉直：從一個點盡量往前看得到的最遠點連過去（不穿牆；不穿大家具，起點終點附近除外）
+  // 穿過門的地方插一個「門中間」的點（太寬的開放門洞不插），每段分開拉直，路線就會走門的正中間
+  const DS=(nv.L.doors||[]).filter(o=>o.len<=60),fc=[s].concat(cs),seq=[pts[0]];let lastD=null;
+  const doorAt=(u,w)=>{const ui=u%W,uj=(u-ui)/W,wi=w%W,wj=(w-wi)/W;let o=null;
+    if(ui!==wi){const X=Math.max(ui,wi)*S,y=(Math.min(uj,wj)+.5)*S;o=DS.find(d=>d.d==='v'&&Math.abs(d.x-X)<1.5&&y>d.y-S&&y<d.y+d.len+S);}
+    if(!o&&uj!==wj){const Y=Math.max(uj,wj)*S,x=(Math.min(ui,wi)+.5)*S;o=DS.find(d=>d.d==='h'&&Math.abs(d.y-Y)<1.5&&x>d.x-S&&x<d.x+d.len+S);}return o;};
+  for(let n=1;n<fc.length;n++){const o=doorAt(fc[n-1],fc[n]);if(o&&o!==lastD)seq.push({x:o.d==='v'?o.x:o.x+o.len/2,y:o.d==='v'?o.y+o.len/2:o.y,an:1});lastD=o||lastD;if(n<fc.length-1)seq.push(pts[n]);}
+  seq.push(pts[pts.length-1]);seq[seq.length-1].an=1;seq[0].an=1;
+  const pc=seq.map(q=>{const k=navCell(nv,q.x,q.y);return k>=0?cost[k]:1;});
+  const out=[];let i=0;while(i<seq.length-1){let j=i+1,lim=1;while(j+1<seq.length&&!seq[j].an){const l2=seq[j+1].an?lim:Math.max(lim,pc[j+1]);if(!navSee(nv,seq[i],seq[j+1],l2))break;lim=l2;j++;}
+    out.push({x:seq[j].x,y:seq[j].y});i=j;}
+  return out;}
+function navSee(nv,p,q,lim){lim=lim||1;const {W,cost,pass}=nv,d=Math.hypot(q.x-p.x,q.y-p.y),n=Math.max(1,Math.ceil(d/2));let prev=navNear(nv,p.x,p.y);
+  for(let s=1;s<=n;s++){const x=p.x+(q.x-p.x)*s/n,y=p.y+(q.y-p.y)*s/n,k=navCell(nv,x,y);if(k<0||!cost[k])return false;
+    if(cost[k]>lim&&Math.hypot(x-p.x,y-p.y)>14&&Math.hypot(x-q.x,y-q.y)>14)return false;
+    if(k!==prev){const pi=prev%W,pj=(prev-pi)/W,ki=k%W,kj=(k-ki)/W;
+      if(Math.abs(pi-ki)+Math.abs(pj-kj)===1){if(!pass(prev,k))return false;}

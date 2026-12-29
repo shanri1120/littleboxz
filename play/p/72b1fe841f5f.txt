@@ -1,0 +1,80 @@
+function chT(){return Array.isArray(cfg.cht)?cfg.cht:(cfg.cht=[]);}
+function chM(){return Array.isArray(cfg.chm)?cfg.chm:(cfg.chm=[]);}
+function chC(id){return charById(id)||libChar(id)||{id,name:'-',color:'#999999',icon:'-',avMode:'text'};}
+function chBy(id){return chT().find(h=>h.id===id);}
+function chOf(c){return chT().filter(h=>h.m.includes(c.id));}
+function chMs(h){return chM().filter(m=>m.h===h.id);}
+function chUnr(c,h){return chMs(h).filter(m=>!m.sy&&m.w!==c.id&&!(m.rd||[]).includes(c.id)).length;}
+function chUnread(c){return cfg&&cfg.chm?chOf(c).reduce((a,h)=>a+chUnr(c,h),0):0;}
+function chOther(h,me){return h.m.filter(i=>i!==me);}
+/* 名稱：顯示名稱 chDn；某人手機上看到的名稱 chNk（備註優先） */
+const CPS0={bs:'round',fr:'',dv:'dline',bd:'bdot'};
+function cpG(c){const p=c.cps||{},o=Object.assign({n:'',sg:'',cv:''},CPS0,p);if(!BUB.ST[o.bs])o.bs='round';if(!BUB.FR[o.fr])o.fr='';if(!BUB.DV[o.dv])o.dv='dline';if(!BUB.BD[o.bd])o.bd='bdot';return o;}
+function chDn(c){return (c.cps&&c.cps.n)||c.name;}
+function chNk(me,i){const r=cfg.cnk&&cfg.cnk[me]&&cfg.cnk[me][i];return r||chDn(chC(i));}
+function chNm(h,me){return h.g!=null?(h.g||h.m.map(i=>chNk(me,i)).join('、')):h.m.length<2?'與自己的對話':chNk(me,chOther(h,me)[0]);}
+function chCol(c){return /^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:'#999999';}
+function chSort(){chM().sort((a,b)=>a.t-b.t);}
+function chOne(a,b){const s=a===b;let h=chT().find(x=>x.g==null&&(s?x.m.length===1&&x.m[0]===a:x.m.length===2&&x.m.includes(a)&&x.m.includes(b)));if(!h){h={id:'h'+uid()+uid(),m:s?[a]:[a,b],nt:1,t:sim.t};chT().push(h);}return h;}
+function chSend(h,w,o){const me=DV?DV.id:null,m=Object.assign({id:'m'+uid()+uid(),h:h.id,w,x:'',t:sim.t,rd:[]},o);if(me&&me!==w&&h.m.includes(me)&&DV.app==='chat'&&DV.ch&&DV.ch.tid===h.id)m.rd.push(me);chM().push(m);chSort();if(!m.sy)chBan(h,m);save();return m;}
+function chSys(h,x){chM().push({id:'m'+uid()+uid(),h:h.id,w:'',x,t:sim.t,sy:1});}
+function chTxt(m){return m.x?m.x:m.pi?'照片':m.st?'貼圖':'-';}
+function chWhen(t){const a=Math.floor(sim.t/1440),b=Math.floor(t/1440),D=ymd(t);return a===b?hhmm(t):a-b===1?'昨天':itMD(D);}
+function chDay(t){const D=ymd(t);return (itCnD()?itMD(D):D.m+'月'+D.d+'日')+' 星期'+'日一二三四五六'[D.w];}
+/* ---- 大頭貼：上傳的；沒有則用遊戲頭像 ---- */
+/* 目前小盒子使用的大頭貼：小盒子有自己的紀錄時優先，否則用角色的共用圖 */
+function chCav(c){const M=cfg&&cfg.cav;return M&&Object.prototype.hasOwnProperty.call(M,c.id)?M[c.id]:c.cav||'';}
+/* 編輯檔案的大頭貼列（通訊、社群共用）：遊戲頭像、共用（角色編輯頁有上傳時）、上傳 */
+function chAvRow(c,av,a,f){const sh=!!c.cav&&av===c.cav;return '<div class="rw cvs"><span>大頭貼</span><b class="'+(av?'':'on')+'" role="button" '+a+'="avgame">遊戲頭像</b>'+(c.cav?'<b class="'+(sh?'on':'')+'" role="button" '+a+'="avdef">共用</b>':'')+(av&&!sh?'<b class="on">上傳</b>':'<label class="lb2">上傳<input type="file" accept="image/*" '+f+'="av" hidden></label>')+'</div>';}
+function chAv(c,s,src,cls){const st='width:'+s+'px;height:'+s+'px;',u=src===undefined?chCav(c):src,k=cls?' '+cls:'';if(u)return '<span class="cav'+k+'" style="'+st+'background-image:url('+u+')"></span>';
+  if(c.avMode==='img'&&c.img)return '<span class="cav'+k+'" style="'+st+'background-image:url('+c.img+')"></span>';
+  if(c.avMode==='emoji')return '<span class="cav cavt em'+k+'" style="'+st+'"><s>'+esc(c.emoji||'🙂')+'</s></span>';
+  return '<span class="cav cavt'+(colLight(c.color)?' dk':'')+k+'" style="'+st+'background-color:'+esc(c.color)+'"><s>'+esc(c.icon||c.name[0]||'')+'</s></span>';}
+/* 帶頭像框 */
+function chFav(c,s,src,fr,cls){const f=fr===undefined?cpG(c).fr:fr;return f?'<span class="fav" style="width:'+s+'px;height:'+s+'px">'+chAv(c,s,src,cls)+BUB.frame(f,chCol(c))+'</span>':chAv(c,s,src,cls);}
+function chStk(ids,s){return '<span class="cstk" style="--s:'+s+'px">'+ids.slice(0,2).map(i=>chAv(chC(i),Math.round(s*.7))).join('')+'</span>';}
+function chTAv(h,me,s,f){const o=chOther(h,me);return h.g!=null?chStk(o,s):f?chFav(chC(o[0]||me),s):chAv(chC(o[0]||me),s);}
+/* ---- 共用小件（通訊、簡訊、社群） ---- */
+const SI=SX.I;
+const sxPg=(c,h)=>'<div class="sx '+c+'">'+h+'</div>',sxBy=(h,c)=>'<div class="by '+(c||'')+'">'+h+'</div>';
+const sxIb=(k,a,l,c)=>'<button type="button" class="ib'+(c?' '+c:'')+'" '+a+' aria-label="'+l+'">'+SI[k]+'</button>';
+const sxEh=(t,A,ok,off)=>'<div class="eh"><button type="button" class="btx" '+A+'="cancel">取消</button><h3>'+t+'</h3><button type="button" class="btx k'+(off?' of':'')+'" '+A+'="ok">'+(ok||'儲存')+'</button></div>';
+const sxSrch=(S,ph)=>S.so?'<label class="ssr">'+SI.srch+'<input type="search" data-sxq placeholder="'+(ph||'搜尋')+'" value="'+esc(S.q||'')+'"></label>':'';
+const sxChips=(L,on,A)=>'<div class="cp">'+L.map(([k,n,b])=>'<span class="'+(k===on?'on':'')+'" role="button" '+A+'="'+k+'">'+n+(b?'<small>'+b+'</small>':'')+'</span>').join('')+'</div>';
+const sxSw=(on,a,l)=>'<s class="sw'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" '+a+' aria-label="'+l+'"></s>';
+const sxNq=t=>'<span class="nq">'+esc(t)+'</span>';
+/* 背景：空＝代表色混色；sc:風景；wp:花樣:底色；其他＝照片代號 */
+function sxBg(bg,cols,f){const s=String(bg||'');if(s.startsWith('sc:')&&SX.SC[s.slice(3)]){const o=SX.SC[s.slice(3)];return 'background:url('+o.s+') '+o.x+'% 50%/cover no-repeat';}
+  if(s.startsWith('wp:')){const [,k,c]=s.split(':');window.PH.setTs(26);return window.PH.wp(k,c);}
+  if(s.startsWith('co:'))return 'background:'+SX.wash([s.slice(3)],1.2);
+  const p=phPicSrc(s);return p?'background:#eee url('+p+') center/cover no-repeat':'background:'+SX.wash(cols,f);}
+function sxIm(bg,cols,c,f){return '<span class="im '+(c||'')+'" style="'+esc(sxBg(bg,cols,f))+'"></span>';}
+/* 背景的文字色：深底用白字 */
+function sxLt(bg){const s=String(bg||'');if(s.startsWith('sc:'))return !!(SX.SC[s.slice(3)]&&SX.SC[s.slice(3)].t==='#FFFFFF');if(s.startsWith('wp:'))return phHexL(s.split(':')[2])<150;const p=phPic(s);return !!(p&&p.l!=null&&p.l<150);}
+/* 底部面板 */
+const sxSheet=(t,h,A)=>'<div class="sht"><div class="dim" '+A+'="shx"></div><div class="tcf"><div class="sth"><b>'+t+'</b><button type="button" class="btx" '+A+'="shx">返回</button></div>'+h+'</div></div>';
+const sxPick=(ids,on,a,me)=>'<div class="pkg">'+ids.map(i=>{const c=chC(i),o=on.includes(i);return '<div class="'+(o?'on':'')+'" role="button" data-'+a+'="'+i+'">'+chAv(c,44)+sxNq(me?chNk(me,i):chDn(c))+(o?'<i>'+SI.chk+'</i>':'')+'</div>';}).join('')+'</div>';
+const chBd=(c,n)=>n?'<i class="bd z">'+BUB.badge(cpG(c).bd,n>99?99:n,27)+'</i>':'';
+const chNav=(c,on)=>'<nav class="nv">'+[['fri','好友',SI.fri],['list','聊天',SI.tk],['me','個人',SI.me],['dec','裝扮',SI.dec]].map(([k,t,ic])=>'<span class="'+(k===on?'on':'')+'" role="button" data-ch="'+k+'"><b>'+ic+(k==='list'?chBd(c,chUnread(c)):'')+'</b><em>'+t+'</em></span>').join('')+'</nav>';
+const chHdE=(t,ok,off)=>sxEh(t,'data-ch',ok,off);
+/* 分類與內容來自 15p7（設定庫「主題與貼圖」）；只列手機持有者已擁有的 */
+function chSG(c){return [['r','最近','']].concat(dcOf('sk').filter(x=>!c||dcHas(c,x)).map(x=>[dcId(x),x.n,ICON_IMG[x.e]?x.e:dcPics(x)[0]]));}
+function chStkL(g){if(g==='r'){const c=DV&&cfg&&charById(DV.id),O=new Set(dcOf('sk').filter(x=>!c||dcHas(c,x)).flatMap(dcIcons));return (store.chStk||[]).filter(k=>O.has(k));}const x=dcBy('sk:'+g);return x?dcIcons(x):[];}
+function chPan(S){const hd=chSh(),SG=chSG(DV&&cfg&&charById(DV.id)).filter(x=>!hd.includes(x[0])),g1=(SG[1]||SG[0])[0];let g=S.sg||(chStkL('r').length?'r':g1);if(!SG.some(x=>x[0]===g))g=g1;const L=chStkL(g);return '<div class="cpn"><div class="ct" style="grid-template-columns:repeat('+SG.length+',1fr)">'+SG.map(([k,n,e])=>'<button type="button" aria-label="'+n+'" class="'+(k===g?'on':'')+'" data-chsg="'+k+'">'+(e?'<img src="'+ICON_IMG[e]+'" alt="">':CHI.clk)+'</button>').join('')+'</div><div class="g">'+(L.length?L.map(k=>'<img src="'+ICON_IMG[k]+'" alt="" role="button" data-chst="'+esc(k)+'" draggable="false">').join(''):uiEmpty('無最近使用','sm'))+'</div></div>';}
+function chStkUse(k){store.chStk=[k].concat((store.chStk||[]).filter(x=>x!==k)).slice(0,30);}
+/* 手機持有者收起的貼圖分類 */
+function chSh(){const c=DV&&cfg&&charById(DV.id);return c&&c.cps&&c.cps.sh||[];}
+const CH_RE=['heart_plain','happy','sparkle','tear','anger','huff'];
+/* ---- 好友、聊天列表 ---- */
+function chHit(S,s){const q=String(S.q||'').trim();return !q||s.includes(q);}
+function chBirth(c){return !!c.bday&&birthdaysOf(sim.t).includes(c);}
+const chSg=o=>{const s=cpG(o).sg;return s?'<p>'+esc(s)+'</p>':'';};/* 無簽名時不留空行，名字置中 */
+function chFrRow(c,o){return '<div class="fr" role="button" data-chpf="'+o.id+'">'+chFav(o,42)+'<div><b>'+sxNq(chNk(c.id,o.id))+'</b>'+chSg(o)+'</div>'+(chBirth(o)?'<em class="bt">'+SI.cake+'今日</em>':'')+'</div>';}
+function chFriB(c,S){const F=hhKnown(c.id).filter(o=>chHit(S,chNk(c.id,o.id)+'\n'+o.name)),G=chOf(c).filter(h=>h.g!=null&&chHit(S,chNm(h,c.id)));
+  return (S.q?'':'<div class="fr me1" role="button" data-chpf="'+c.id+'">'+chFav(c,52)+'<div><b>'+sxNq(chDn(c))+'</b>'+chSg(c)+'</div>'+sxIb('pen','data-ch="pfe"','編輯檔案','sm')+'</div><hr class="hl1">')+
+    '<h4>好友<small>'+F.length+'</small></h4>'+(F.length?F.map(o=>chFrRow(c,o)).join(''):'<p class="non">無</p>')+'<hr class="hl1"><h4>群組<small>'+G.length+'</small></h4>'+
+    (G.length?G.map(h=>'<div class="fr" role="button" data-chh="'+h.id+'">'+chStk(chOther(h,c.id),42)+'<div><b>'+sxNq(chNm(h,c.id))+'<small>'+h.m.length+'</small></b><p>'+esc(chOther(h,c.id).concat(c.id).map(i=>chNk(c.id,i)).join('、'))+'</p></div></div>').join(''):'<p class="non">無</p>');}
+function chListB(c,S){const f=S.ft||'all',P=h=>(h.pn||[]).includes(c.id)?1:0,L=chOf(c).map(h=>{const M=chMs(h);return {h,l:M[M.length-1],M,u:chUnr(c,h),d:(h.df||{})[c.id]};}).filter(x=>x.l||x.d||x.h.g!=null).filter(x=>f==='all'||(f==='un'?x.u:(f==='gp')===(x.h.g!=null)))
+    .sort((a,b)=>P(b.h)-P(a.h)||(b.l?b.l.t:b.h.t)-(a.l?a.l.t:a.h.t)).filter(x=>chHit(S,chNm(x.h,c.id)+'\n'+(S.q?x.M.map(m=>m.x).join('\n'):'')));
+  return L.length?L.map(({h,l,u,d})=>'<div class="tr'+(u?' u':'')+(P(h)?' p':'')+'" role="button" data-chh="'+h.id+'">'+chTAv(h,c.id,48,1)+'<div><b>'+sxNq(chNm(h,c.id))+(h.g!=null?'<small>'+h.m.length+'</small>':'')+(P(h)?SI.pin:'')+(h.nt===0?SI.mute:'')+'</b><p>'+(d?'<s class="dr">草稿</s>'+esc(d):l?(h.g!=null&&!l.sy?esc(chNk(c.id,l.w))+'：':'')+esc(chTxt(l)):'-')+'</p></div><div class="rt"><time>'+chWhen(l?l.t:h.t)+'</time>'+chBd(c,u)+'</div></div>').join(''):uiEmpty(S.q||f!=='all'?'無符合的對話':'無對話','');}
+/* ---- 個人檔案 ---- */

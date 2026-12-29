@@ -1,0 +1,81 @@
+    if(s){s=String(s).replace(/^「|」$/g,'');
+      if(X===A&&!fa){fa=1;if(o.ownA&&o.ownA.length&&Math.random()<.5){s=pickA(o.ownA);}}
+      else if(X===B&&!fb){fb=1;
+        if(o.ownB&&o.ownB.length&&Math.random()<.5){out.push({X,k:'s',t:F(pickA(o.ownB),X,Y)});stop=true;done=true;}
+        else if(o.replyB){const q=o.replyB(lastA);if(q){out.push({X,k:'s',t:q});stop=true;done=true;}}}
+      if(!done){const ft=F(s,X,Y);out.push({X,k:'s',t:ft});if(X===A)lastA=ft;}}});
+  // 第一百二十二輪：問「想吃什麼」「煮什麼」「好餓」這種話，兩個人裡有人正在吃或剛吃過正餐（2 小時內）就不說這段（以前會邊吃早餐邊問「早餐想吃什麼？」）
+  if(out.some(x=>x.k==='s'&&DLG_HUNG_RE.test(x.t))&&[A,B].some(X=>eatingOrAte(X)))return [];
+  return out;}
+const DLG_HUNG_RE=/好餓|肚子.{0,2}餓|餓了|想吃什麼|吃什麼好|吃點什麼|決定吃什麼|煮什麼|吃什麼？|吃什麼\?/;
+function eatingOrAte(X){const L=live[X&&X.id];if(!L)return false;return L.act==='eat'||L.act==='snack'||EAT_CLS.has(L.hk)&&L.hk!=='deliv'||sinceT(L.lastMeal)<120;}
+// 只有台詞、沒有好感和之後 → 照舊冒泡泡＋「名：「…」　名：「…」」；有動作就寫成一則事件記錄
+function pevTalkOut(items,A,B,E,kind){if(!items.length)return null;
+  if(items.every(x=>x.k==='s')&&!E.aff&&!(E.nx||[]).length){pevRa(E,A,B,items.length*1800);return {lines:items.map(x=>[x.X,x.t])};} // 第566輪：成套對話的結果在對話冒完泡後執行
+  const L=items.map(x=>x.k==='s'?x.X.name+'：「'+x.t+'」':x.t);if(!ngOK(L.join(''),[A.id,B.id]))return {lines:[]};
+  return {lines:[],after:()=>{logEv({t:L[0],more:L.slice(1),rx:'',aff:E.aff||0,next:(E.nx||[]).slice()},[A.id,B.id],kind,A,B);pevRa(E,A,B,(L.length)*1800);}};}
+const PEV_DSTAT={n:0,dl:0,ld:0,bk:0,close:0};
+function pevConvo(A,B,r){const hasCx=T=>((T.c||{}).cx||[]).length>0;let love=false;
+  let pool=pevDlgCands('dl',A,B,r,hasCx);
+  if(ROMANTIC.has(r.st)&&Math.random()<.45){const lp=pevDlgCands('ld',A,B,r);if(lp.length){pool=lp;love=true;}}
+  if(!pool.length||(!love&&Math.random()<.3))pool=pool.concat(pevDlgCands('dl',A,B,r,T=>!hasCx(T)));
+  if(!pool.length)return null;
+  const rk=rcnK(A,B,'dlg'),p=pevWPick(rcnW(pool,rk)),tone=toneOf(B,r,A),cb={t:A};rcnPush(rk,p.T.id);pevD1Mark(p.T,A,B,p.E);JL_LAST={T:p.T,cat:love?'ld':'dl',E:p.E};
+  const items=pevTalk(p.E,A,B,r); // 第一百七十九輪：回話只用這段對話自己寫的
+  if(PEV_DSTAT.rec){PEV_DSTAT.n++;PEV_DSTAT[love?'ld':'dl']++;if(items.length>2)PEV_DSTAT.close++;}
+  return pevTalkOut(items,A,B,p.E,'');}
+
+// 選單 HTML（地圖下的指揮面板）：某人 → 選對方 → 這頁
+function caMenuHTML(A,B){const LB=live[B.id];if(!LB)return '';if(LB.act==='walk')return '<div class="hint" style="margin:0">'+esc(B.name)+'出門了。</div>';
+  const M=pevMenu(A,B),ch=it=>'<span class="chip" data-cmd="ca:'+B.id+'|'+esc(it.id)+'">'+(it.e?icE(pevE(it))+' ':'')+esc(taLab(it.n,B))+'</span>';
+  const ord=PEV_CATS.map(x=>x[0]),slp=!awake(B.id);let h='';
+  ord.forEach(g=>{let L=(M[g]||[]).map(ch);if(g==='fr'&&aiNS&&awake(B.id))L.push('<span class="chip ai" data-cmd="aifind:'+B.id+'"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L13.6 10.4L20 12L13.6 13.6L12 20L10.4 13.6L4 12L10.4 10.4Z"/></svg></i> AI 寫對話</span>');
+    if(L.length)h+='<div class="cmt"'+(h?' style="margin-top:10px"':'')+'>'+(slp?esc(B.name)+'在睡覺・':'')+PEV_CN[g]+'</div><div class="cmw">'+L.join('')+'</div>';});
+  return h||'<div class="hint" style="margin:0">目前無可進行的事。</div>';}
+
+/* 寵物操控（第八十輪）：去做、去找人、去找寵物。句子在資料庫「操控動作」的「寵物：…」 */
+const PCA=[
+  {k:'eat',to:'self',n:'去吃飯',e:'🥣',ev:['{寵}跑到碗前面，低頭吃了起來','{寵}吃得很急，飼料掉了一地']},
+  {k:'play',to:'self',n:'自己玩',e:'🧶',ev:['{寵}追著自己的尾巴轉圈','{寵}把小球撥來撥去，玩得很開心']},
+  {k:'sun',to:'self',n:'曬太陽',e:'☀️',ev:['{寵}跑到窗邊，在陽光下攤成一片','{寵}趴在有太陽的地方，眼睛瞇成一條線']},
+  {k:'claw',to:'self',n:'磨爪',e:'🐾',cat:1,ev:['{寵}在貓抓板上用力磨爪子','{寵}伸長身子，在貓跳台上磨了好一陣子爪子']},
+  {k:'nest',to:'self',n:'回窩睡覺',e:'💤',ev:['{寵}回到自己的窩，轉了兩圈趴下','{寵}打了個哈欠，窩起來睡了']},
+  {k:'up',to:'self',n:'起來',e:'🌤️',ev:['{寵}醒了，伸了個大懶腰','{寵}抖了抖身體，從窩裡爬出來']},
+  {k:'rub',to:'char',n:'蹭腿',e:'🐾',ev:['{寵}繞著{人}的腳邊蹭來蹭去','{寵}用頭頂了頂{人}的小腿']},
+  {k:'pet',to:'char',n:'討摸',e:'✋',ev:['{寵}把頭塞到{人}手底下討摸〔{人}忍不住摸了好幾下〕','{寵}在{人}面前翻出肚子']},
+  {k:'beg',to:'char',n:'討吃的',e:'🍖',ev:[]},
+  {k:'lap',to:'char',n:'窩在腿上',e:'🫶',ev:['{寵}跳上{人}的腿，找了個舒服的姿勢窩著','{寵}賴在{人}腿上不肯下來']},
+  {k:'cry',to:'char',n:'對他叫',e:'O228',ev:['{寵}對著{人}叫了好幾聲〔{人}：「怎麼了？」〕']},
+  {k:'mess',to:'char',n:'搗蛋',e:'O217',ev:['{寵}把{人}桌上的東西撥到地上〔{人}：「欸！」〕','{寵}叼走了{人}的襪子就跑']},
+  {k:'sleepwith',to:'charS',n:'陪他睡',e:'💤',ev:['{寵}跳上床，窩在{人}身邊睡著了','{寵}鑽進{人}的被窩裡']},
+  {k:'guard',to:'charS',n:'守在旁邊',e:'🐾',ev:['{寵}趴在{人}床邊，守著{人}睡覺']},
+  {k:'wakec',to:'charS',n:'把他吵醒',e:'⏰',ev:['{寵}一直踩{人}的臉，把{人}踩醒了','{寵}在{人}耳邊叫個不停，把{人}吵醒了']},
+  {k:'pplay',to:'pet',n:'一起玩',e:'🧶',ev:['{寵}和{對方}追來追去','{寵}跟{對方}搶同一顆球']},
+  {k:'groom',to:'pet',n:'互相理毛',e:'💞',ev:['{寵}幫{對方}舔了舔毛','{寵}和{對方}互相蹭了蹭頭']},
+  {k:'scuffle',to:'pet',n:'打鬧',e:'💥',ev:['{寵}撲向{對方}，兩隻滾成一團','{寵}跟{對方}打了起來，又馬上和好']},
+  {k:'psleep',to:'pet',n:'並排睡',e:'💤',ev:['{寵}靠著{對方}躺下，兩隻一起睡著了','{寵}鑽到{對方}旁邊，兩隻擠成一團睡著了']},
+  {k:'sniff',to:'pet',n:'互相聞聞',e:'👃',ev:['{寵}湊到{對方}身邊，小心翼翼地聞了聞','{寵}和{對方}鼻子碰鼻子，互相打量了好一會兒']},
+  {k:'psun',to:'pet',n:'一起曬太陽',e:'☀️',ev:['{寵}和{對方}並排趴在有太陽的地方，一起瞇起眼睛','{寵}挨著{對方}躺下，兩隻一起曬太陽']},
+  {k:'bowl',to:'pet',n:'搶碗',e:'🥣',bowl:1,ev:['{寵}擠到{對方}的碗前面，搶著吃了起來〔{對方}只好讓開〕','{寵}和{對方}頭擠著頭，搶同一個碗']},
+  {k:'pfight',to:'pet',n:'吵架',e:'💢',ev:['{寵}對{對方}哈了一口氣，兩隻僵持了好一會兒才各自走開','{寵}和{對方}為了同一個位置吵了起來，最後誰也沒搶到']},
+  // 第一百四十三輪（A2，她 12-17）：寵物對寵物多幾件事（句子是我先寫的，她看過再改）
+  {k:'chase',to:'pet',n:'追著跑',e:'💨',ev:['{寵}追著{對方}滿屋子跑','{寵}和{對方}一前一後衝過走廊，差點撞到家具','{對方}一跑，{寵}馬上追了上去，兩隻繞著沙發轉圈']},
+  {k:'window',to:'pet',n:'一起看窗外',e:'🪟',ev:['{寵}和{對方}並排坐在窗邊，一起盯著外面看','{寵}跳上窗台，{對方}也跟著擠了上去','外面有鳥飛過，{寵}和{對方}同時轉頭去看']},
+  {k:'nest2',to:'pet',n:'擠同一個窩',e:'🧺',ev:['{寵}硬是擠進{對方}的窩裡，兩隻窩成一團','{寵}窩著窩著，{對方}也鑽了進來','{寵}把{對方}擠到窩的邊邊，自己佔了大半']},
+  {k:'copy',to:'pet',n:'學對方',e:'🪞',ev:['{對方}伸了個懶腰，{寵}也跟著伸了一個','{寵}學著{對方}歪頭的樣子','{對方}去喝水，{寵}也跟過去喝了幾口']},
+  {k:'protect',to:'pet',n:'護著對方',e:'🛡️',ev:['{寵}擋在{對方}前面，警戒地看著四周','{對方}被聲音嚇了一跳，{寵}馬上湊過去陪著牠','{寵}趴在{對方}旁邊，耳朵一直豎著']},
+  {k:'greetp',to:'pet',n:'打招呼',e:'👋',ev:['{寵}看到{對方}，開心地湊了過去','{寵}跑過去用頭頂了頂{對方}','{寵}和{對方}碰了碰鼻子，像在打招呼']},
+  {k:'sharetoy',to:'pet',n:'分享玩具',e:'🎾',ev:['{寵}把自己的玩具叼到{對方}面前','{寵}把小球推給{對方}，在旁邊等著','{寵}和{對方}輪流撥著同一顆球']}
+];
+// 第一百四十三輪（A1，她 12-17）：寵物操控併進寵物事件庫——指揮時除了這件事自己的句子，也從寵物事件裡同類的事抽（照寵物的個性那一區）
+const PCA_MAP={play:['玩玩具、追逐','玩耍'],nest:['睡覺、窩著','睡覺、休息'],rub:['蹭、靠、舔'],pet:['蹭、靠、舔','賴著人、黏著人'],beg:['討吃的'],lap:['賴著人、黏著人'],cry:['叫、出聲'],mess:['搗蛋'],guard:['守著、警戒'],eat:['吃、喝'],sleepwith:['睡覺、窩著']};
+let PCAX={};
+/* 第一百四十六輪（她 12-17）：指揮寵物、人去找寵物不再是另外的區，跟寵物自己的事放同一個池。
+   每件事多「指揮」欄（T.cmd：這件事可以被哪個指揮叫出來，可多選）和「自己也會發生」（T.ao===false＝只有指揮時才用）。
+   指揮時從寵物自己那幾區（個性、通用）裡、指揮欄有這一項的事抽；都沒有才從其他區抽。寵物對寵物仍是一區（自己發生、指揮共用），可以新增全新的事。 */
+const PCMD_AO_OFF=new Set(['eat','claw','nest','up','sun','sleepwith','guard','wakec']); // 要先走到碗、窩、床邊的：預設只有指揮時才用
+function pcmdList(sec){const self=PCA.filter(a=>a.to==='self').map(a=>({k:a.k,n:a.n,g:'寵物自理'})),ch=PCA.filter(a=>a.to==='char'||a.to==='charS').map(a=>({k:a.k,n:a.n,g:'寵物對人'})),hm=CPA.filter(a=>(a.ev||[]).length).map(a=>({k:'h:'+a.k,n:a.n,g:'人對寵物'}));
+  return /^psolo_/.test(sec)?self.concat(ch):ch.concat(hm,self);}
+function pcmdName(k){if(String(k).startsWith('h:')){const a=CPA.find(x=>'h:'+x.k===k);return a?a.n:k;}const a=PCA.find(x=>x.k===k);return a?a.n:k;}
+function pet146Fix(C,addCpa){const P=C&&C.pet;if(!Array.isArray(P))return;
+  P.forEach(T=>{const m=String(T.lk).match(/^pca_(.+)$/);if(m){const a=PCA.find(x=>x.k===m[1]);if(a&&a.to!=='pet'){T.lk=a.to==='self'?'psolo_base':'pet_normal';if(!Array.isArray(T.cmd))T.cmd=[a.k];if(PCMD_AO_OFF.has(a.k)&&T.ao==null)T.ao=false;}}

@@ -1,0 +1,83 @@
+function trTestHTML(){const cs=(typeof cfg!=='undefined'&&cfg&&cfg.chars)||[];if(cs.length<2)return '';
+  if(!cs.some(c=>c.id===TNR.a))TNR.a=cs[0].id;if(!cs.some(c=>c.id===TNR.b)||TNR.b===TNR.a)TNR.b=(cs.find(c=>c.id!==TNR.a)||cs[1]).id;
+  const X=charById(TNR.a),Y=charById(TNR.b),sel=(k,v)=>'<select data-tnt="'+k+'">'+cs.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===v?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select>';
+  let h='<div class="card"><div class="tl" style="margin-top:0">試算<span class="sub">　'+esc(cfg.name||'此小盒子')+'現在的狀況</span></div><div class="tnts">'+sel('a',TNR.a)+'<span>對</span>'+sel('b',TNR.b)+'<span>說話</span></div>';
+  if(X&&Y){let R=null;try{R=toneCalc(X,Y,rel(X.id,Y.id));}catch(e){}
+    if(R){const nm=k=>(TONE_K[k]?TONE_L.find(t=>t.k===k).n:k);
+      h+='<div class="tnres"><b>'+esc(nm(R.k))+'</b>';
+      const parts=R.hit.map(x=>esc(nm(x.R.k))+' +'+(+x.v.toFixed(2))+'<small>（'+esc(x.R.why||trCondText(x.R.c).join('＋')||'任何時候')+'）</small>');
+      if(R.k==='tsun')parts.push('無彆扭台詞時：'+esc(nm(R.base)));if(R.pre)parts.push(esc(nm(R.pre))+' +'+toneRuleW().w+'<small>（預設語氣）</small>');
+      h+=parts.length?'<div class="tnhit">'+parts.map(x=>'<div>'+x+'</div>').join('')+'</div>':'<div class="sub" style="font-size:12px">無規則符合，採用平靜</div>';
+      h+='</div>';}}
+  return h+'</div>';}
+function renderToneLex(){const el=$('#lexIn');HQ_TXT.tone=TONE_HQ;$('#lexTitle').textContent='語氣';$('#lexSub').textContent=TONE_L.length+' 個語氣・'+toneRules().length+' 條規則';$('#lexHB').innerHTML='';
+  const wl={'-2':'冷 ２','-1':'冷 １','0':'中間','1':'暖 １','2':'暖 ２'},nm=k=>(TONE_L.find(t=>t.k===k)||{}).n||'',W=toneRuleW(),RL=toneRules();
+  let h='<div class="card"><div class="cardhead"><b style="flex:1">冷暖線（線上的語氣互相抵消）</b>'+hqBtn('tone')+'</div><div class="tnline">'+TONE_L.filter(t=>t.w!=null).sort((a,b)=>a.w-b.w).map(t=>'<span>'+esc(t.n)+'</span>').join('<i>—</i>')+'</div>'+
+    '<div class="row" style="margin-top:8px"><label>規則的分數</label><span>弱 <input type="number" class="pvn" min="0.5" step="0.5" data-tnw="w" value="'+W.w+'"> 分　強 <input type="number" class="pvn" min="0.5" step="0.5" data-tnw="s" value="'+W.s+'"> 分</span></div></div>';
+  h+=trTestHTML();
+  h+=TONE_L.map(t=>{const rs=RL.filter(R=>R.k===t.k);
+    return '<div class="card mdlx"><div class="mdlxh" style="cursor:default"><b>'+esc(t.n)+'</b><span class="mdlxt">'+(t.w!=null?'冷暖線・'+wl[t.w]:'不在線上')+(t.fb?'・未填寫時改用「'+esc(nm(t.fb))+'」':'')+'</span></div><textarea rows="2" data-tnd="'+t.k+'">'+esc(t.d)+'</textarea>'+
+      '<div class="tl" style="margin-top:0">使用時機<span class="sub">　'+rs.length+' 條規則</span></div>'+rs.map(trRuleHTML).join('')+
+      '<button class="btn sm" data-tnra="'+t.k+'" style="margin:6px 0 12px">＋ 規則</button></div>';}).join('');
+  h+='<div class="lexbar"><button class="btn sm danger" data-tnreset>'+(TNR.arm==='reset'?'再按一次：規則全部還原為內建預設':'規則還原預設')+'</button></div>';
+  el.innerHTML=h;}
+function trRe(){const y=scrollY;renderToneLex();scrollTo(0,y);}
+function trRule(id){return toneRuleEdit().rules.find(R=>R.id===id);}
+function toneLexClick(t){let x;
+  if((x=t.closest('[data-tnro]'))){toneRuleEdit();TNR.open=TNR.open===x.dataset.tnro?null:x.dataset.tnro;TNR.arm=null;trRe();return true;}
+  if((x=t.closest('[data-tnrs]'))){const R=trRule(x.dataset.tnrs);if(R){R.s=R.s?0:1;save();trRe();}return true;}
+  if((x=t.closest('[data-tnrd]'))){const id=x.dataset.tnrd;if(TNR.arm!=='d|'+id){TNR.arm='d|'+id;trRe();return true;}TNR.arm=null;const E=toneRuleEdit();E.rules=E.rules.filter(R=>R.id!==id);TNR.open=null;save();trRe();return true;}
+  if((x=t.closest('[data-tnra]'))){const E=toneRuleEdit(),R={id:'u_'+uid(),k:x.dataset.tnra,s:0,c:{}};E.rules.push(R);TNR.open=R.id;save();trRe();return true;}
+  if((x=t.closest('[data-tnreset]'))){if(TNR.arm!=='reset'){TNR.arm='reset';trRe();return true;}TNR.arm=null;TNR.open=null;if(store.toneRule){delete store.toneRule.rules;delete store.toneRule.w;delete store.toneRule.s;delete store.toneRule;}save();renderToneLex();toast('語氣規則已還原為內建預設');return true;}
+  if((x=t.closest('[data-tcm]'))){const p=x.dataset.tcm.split('|'),val=p.pop(),key=p.pop(),R=trRule(p.join('|'));if(!R)return true;R.c=R.c||{};
+    const arr=R.c[key]=Array.isArray(R.c[key])?R.c[key]:[];const i=arr.indexOf(val);if(i>=0)arr.splice(i,1);else arr.push(val);TNR.show.add(R.id+'|'+key);save();trRe();return true;}
+  if((x=t.closest('[data-tcx]'))){const p=x.dataset.tcx.split('|'),key=p.pop(),R=trRule(p.join('|'));if(R&&R.c){delete R.c[key];TNR.show.delete(R.id+'|'+key);save();trRe();}return true;}
+  return false;}
+function toneLexChange(t){const d=t.dataset,v=t.value;
+  if(d.tnw){const n=Math.max(.5,Math.round((+v||0)*2)/2||(d.tnw==='s'?3:1));const E=store.toneRule=store.toneRule||{};E[d.tnw]=n;save();trRe();return true;}
+  if(d.tnt){TNR[d.tnt]=v;trRe();return true;}
+  if(d.tnrk){const R=trRule(d.tnrk);if(R&&TONE_K[v]){R.k=v;save();trRe();}return true;}
+  if(d.tca!=null){if(!v)return true;const R=trRule(d.tca);if(!R)return true;R.c=R.c||{};const ty=(TR_CK.find(x=>x[0]===v)||[])[2];
+    R.c[v]=ty==='num'?0:ty==='multi'||ty==='txt'||ty==='pick'?[]:ty==='md'?{k:MOOD[0].k,q:1}:ty==='at'?{k:AT_K[0][0],min:400}:'';
+    if(ty==='multi'||ty==='txt'||ty==='pick')TNR.show.add(R.id+'|'+v);save();trRe();return true;}
+  if(d.tcp){if(!v)return true;const p=d.tcp.split('|'),key=p.pop(),R=trRule(p.join('|'));if(!R)return true;R.c=R.c||{};const a=R.c[key]=Array.isArray(R.c[key])?R.c[key]:[];if(!a.includes(v))a.push(v);TNR.show.add(R.id+'|'+key);save();trRe();return true;}
+  if(d.tcv){const p=d.tcv.split('|');let sub=null;const cand=p[p.length-1];if(['k','q','min','max'].includes(cand)&&p.length>=3&&['md','at'].includes(p[p.length-2]))sub=p.pop();
+    const key=p.pop(),R=trRule(p.join('|'));if(!R)return true;R.c=R.c||{};const ty=(TR_CK.find(x=>x[0]===key)||[])[2];
+    if(ty==='num'){if(v==='')delete R.c[key];else R.c[key]=+v;}
+    else if(ty==='txt')R.c[key]=String(v).split(/[、,，\s]+/).filter(Boolean);
+    else if(sub){R.c[key]=R.c[key]||{};if(sub==='k'||sub==='q')R.c[key][sub]=sub==='q'?+v:v;else{if(v==='')delete R.c[key][sub];else R.c[key][sub]=+v;}if(key==='md'&&sub==='k')R.c.md.q=1;}
+    save();trRe();return true;}
+  return false;}
+function moodLexClick(t){let x;if(stLexClick(t))return;
+  if(t.closest('[data-mdtgr]')){if(!MDTG_ARM){MDTG_ARM=true;renderMoodLex();return;}MDTG_ARM=false;if(store.moodDef){delete store.moodDef.__trg;delete store.moodDef.__wxfx;}save();renderMoodLex();toast('已還原預設');return;}
+  if(x=t.closest('[data-mdlo]')){mdLexOpen=mdLexOpen===x.dataset.mdlo?null:x.dataset.mdlo;renderMoodLex();return;}
+  if(x=t.closest('[data-mdlnew]')){store.moodDef=store.moodDef||{};const a=store.moodDef.__custom=Array.isArray(store.moodDef.__custom)?store.moodDef.__custom:[];const k='x'+uid();a.push({k,g:x.dataset.mdlnew,n:'新'+x.dataset.mdlnew,t:['輕微','明顯'],e:['✨','🌟'],dec:3,ck:'s'});mdLexOpen=k;moodDefApply();save();renderMoodLex();return;}
+  if(x=t.closest('[data-mdlcx]')){const k=x.dataset.mdlcx,D=store.moodDef||{};if(x.dataset.arm!=='1'){x.dataset.arm='1';x.textContent='再按一次刪除';return;}
+    D.__custom=(D.__custom||[]).filter(c=>c.k!==k);delete D[k];if(typeof live==='object')for(const id in live){const md=live[id]&&live[id].md;if(md)delete md[k];}mdLexOpen=null;moodDefApply();save();renderMoodLex();return;}
+  if(x=t.closest('[data-mdlta]')){const [k,d]=x.dataset.mdlta.split('|'),c=((store.moodDef||{}).__custom||[]).find(z=>z.k===k);if(!c)return;const m=MOOD_K[k];let n=m.t.length+(+d);n=clamp(n,2,4);
+    c.t=m.t.slice(0,n);c.e=m.e.slice(0,n);while(c.t.length<n){c.t.push('更明顯');c.e.push('✨');}const o=mdDefBox(k);delete o.cut;delete o.t;delete o.e;delete o.fx;moodDefApply();save();renderMoodLex();return;}
+  if(x=t.closest('[data-mdlck]')){const [k,q]=x.dataset.mdlck.split('|');mdDefBox(k).ck=q;moodDefApply();save();renderMoodLex();return;}
+  if(x=t.closest('[data-mdlr]')){const k=x.dataset.mdlr;if(store.moodDef){delete store.moodDef[k];if(k==='sick')delete store.moodDef.__sickB;}moodDefApply();save();renderMoodLex();return;}
+  if(x=t.closest('[data-mdlbx]')){const a=SICK_B.slice();a.splice(+x.dataset.mdlbx,1);store.moodDef=store.moodDef||{};store.moodDef.__sickB=a.length?a:SICK_B0.slice();moodDefApply();save();renderMoodLex();return;}
+  if(t.closest('[data-mdlba]')){store.moodDef=store.moodDef||{};store.moodDef.__sickB=SICK_B.concat(['新分支']);moodDefApply();save();renderMoodLex();return;}}
+function moodLexChange(t){const d=t.dataset,v=String(t.value||'').trim();if(stLexChange(t))return true;
+  if(d.mdln){const o=mdDefBox(d.mdln);if(v)o.n=v;else delete o.n;}
+  else if(d.mdlt||d.mdle){const [k,i]=(d.mdlt||d.mdle).split('|'),o=mdDefBox(k),f=d.mdlt?'t':'e';o[f]=o[f]||[];o[f][+i]=v;}
+  else if(d.mdlf){const [k,i]=d.mdlf.split('|'),o=mdDefBox(k);o.fx=Array.isArray(o.fx)?o.fx:[];o.fx[+i]=fxParse(v);for(let j=0;j<o.fx.length;j++)if(o.fx[j]===undefined)o.fx[j]=null;}
+  else if(d.mdldsc){const o=mdDefBox(d.mdldsc);if(v)o.d=v;else delete o.d;}
+  else if(d.mdld){const o=mdDefBox(d.mdld);o.dec=v===''?'':clamp(+v||0,0,100);}
+  else if(d.mdlcut){const [k,i]=d.mdlcut.split('|'),m=MOOD_K[k],o=mdDefBox(k),a=mdCut(m).slice();a[+i]=v===''?NaN:+v;if(v===''||a.some(x=>isNaN(x))||!a.every((x,j)=>j===0||x>a[j-1])){if(v==='')delete o.cut;else toast('須由小至大');}else o.cut=a.map(x=>Math.round(x));}
+  else if(d.mdlneed){const [k,i]=d.mdlneed.split('|'),m=MOOD_K[k],o=mdDefBox(k),n=m.t.length,a=(m.need||mdCut(m).map(x=>Math.round(m.base*(1-x/100)*10)/10)).slice();
+    if(v===''||isNaN(+v)){delete o.need;delete o.cut;}else{const I=+i;a[I]=clamp(+v,1,m.base-1);
+      for(let j=I+1;j<n;j++)if(a[j]>=a[j-1])a[j]=Math.max(.5,Math.round((a[j-1]-1)*10)/10);
+      for(let j=I-1;j>=0;j--)if(a[j]<=a[j+1])a[j]=Math.min(m.base-.5,Math.round((a[j+1]+1)*10)/10);
+      if(a.some(x=>x<=0||x>=m.base))toast('數值過大，請調低');else o.need=a;}
+    moodDefApply();save();renderMoodLex();return true;}
+  else if(d.mdlbase){const o=mdDefBox(d.mdlbase);o.base=v===''?'':clamp(+v||0,10,100);}
+  else if(d.mdlsa){const o=mdDefBox('sw_late');o[d.mdlsa]=v===''?'':clamp(Math.round(+v||0),0,24);}
+  else if(d.mdlb!=null){const a=SICK_B.slice();a[+d.mdlb]=v||a[+d.mdlb];store.moodDef=store.moodDef||{};store.moodDef.__sickB=a;}
+  else if(d.mdswn||d.mdswe){const k=d.mdswn||d.mdswe,o=mdDefBox('sw_'+k);if(v)o[d.mdswn?'n':'e']=v;else delete o[d.mdswn?'n':'e'];}
+  else if(d.tnd){store.toneDef=store.toneDef||{};store.toneDef[d.tnd]=v;}
+  else if(d.mdtg){const k=d.mdtg,def=(MD_TRG0.find(x=>x[0]===k)||[])[2];store.moodDef=store.moodDef||{};const T=store.moodDef.__trg=store.moodDef.__trg||{};
+    if(v===''||v===def)delete T[k];else if(mdSpecOK(v))T[k]=v;else{toast('格式無法辨識（例：A 愉快 +5、B 害羞 +8、兩人 期待 +20）');return true;}if(!Object.keys(T).length)delete store.moodDef.__trg;save();renderMoodLex();return true;}
+  else if(d.mdwx){store.moodDef=store.moodDef||{};const W=store.moodDef.__wxfx=store.moodDef.__wxfx||{};if(v==='')delete W[d.mdwx];else W[d.mdwx]=fxParse(v);if(!Object.keys(W).length)delete store.moodDef.__wxfx;save();renderMoodLex();return true;}

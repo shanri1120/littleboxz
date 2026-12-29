@@ -1,0 +1,70 @@
+  if(t.dataset.rlp==='ev'){kgTxtPop({t:'專屬事件',sub:'一行一個，好感高時觸發。用 {A}、{B} 代表兩人。',ph:'{A}幫{B}吹頭髮\n{A}和{B}搶同一條毯子',v:r.events||'',max:2000,save:v=>{r.events=v;re();}});return;}
+  if(t.dataset.rlp){relPop(t.dataset.rlp);return;}
+  if(t.dataset.rled){const [x,k]=t.dataset.rled.split('|');relNumPop(pairKey,x,k,re);return;}
+  if(t.dataset.pmode!=null){r.mode=t.dataset.pmode;}
+  else if(t.dataset.pcp!=null){r.compat=[0,20,40,50,60,80,100][+t.dataset.pcp];}
+  re();
+});
+$('#pairIn').addEventListener('change',e=>{ if(e.target.hasAttribute('data-pro')){rel(...pairKey.split('|')).romance=e.target.checked;save();} });
+// 第七十五輪：關係／身份／相處的小視窗（照設計稿：底部浮出、取消／確定）
+let rlPD=null;
+function relThTxt(st){const th=ST_TH[st];if(st==='單戀')return '單向 戀'+th[1];if(st==='曖昧')return '雙向 戀'+th[1];if(st==='前任'||st==='離異')return '分手後';
+  return (th[0]!=null?'友'+th[0]:'')+(th[1]!=null?' 戀'+th[1]:'');}
+function relPop(kind){const [A,B]=pairChars(pairKey),r=rel(A.id,B.id);
+  rlPD={kind,up:r.up||'',call:Object.assign({},r.call||{}),st:r.st,who:r.who!=null?r.who:(r.st==='單戀'?(effD(r,A.id).l>=effD(r,B.id).l?A.id:B.id):''),ids:(r.ids||[]).slice(),note:r.note||'',tags:(r.tags||[]).slice(),tagDir:Object.assign({},r.tagDir||{})};
+  let el=$('#rlpop');if(!el){el=document.createElement('div');el.id='rlpop';document.body.appendChild(el);el.addEventListener('click',relPopClick);}
+  relPopR();el.style.display='flex';}
+function relPopClose(){const el=$('#rlpop');if(el)el.style.display='none';rlPD=null;}
+function relPopR(){const el=$('#rlpop'),P=rlPD;if(!el||!P)return;if(NX_ON){nxRelPopR();return;}const [A,B]=pairChars(pairKey);
+  const head=(t,sub)=>'<div class="rlh"><b>'+esc(t)+'</b><button class="btn" data-rlq="x">取消</button><button class="btn ai" data-rlq="ok">確定</button></div>'+(sub?'<div class="'+(/^可複選/.test(sub)?'nxd ':'')+'hint" style="margin:0 0 10px">'+sub+'</div>':'');
+  const chip=(on,attr,txt,col)=>'<span class="chip'+(on?' sel':'')+'" '+attr+(on&&col?' style="border-color:'+col+';color:'+col+'"':'')+'>'+txt+'</span>';
+  let h='';
+  if(P.kind==='st'){
+    h+=head(A.name+'和'+B.name+'是…','右側為自動變化的門檻（<span style="color:'+TCAT.friend+'">友情</span>／<span style="color:'+TCAT.love+'">戀愛</span>）。更換關係不影響好感。');
+    const it=st=>'<button type="button" class="rli'+(P.st===st?' on':'')+'" data-rls="'+st+'"><i style="background:'+tcol(st)+'"></i><span>'+st+'</span><em>'+relThTxt(st)+'</em></button>';
+    const GEN=STATUS.filter(s=>stKind(s)!=='love'),LOVE=STATUS.filter(s=>stKind(s)==='love');
+    h+='<div class="rlg"><div><div class="tl">一般</div>'+GEN.map(it).join('')+'</div><div><div class="tl">戀愛</div>'+LOVE.map(it).join('')+'</div></div>';
+    if(ST_DIR.has(P.st)){const op=[[A.id,A.name+' → '+B.name],[B.id,A.name+' ← '+B.name]];if(P.st!=='單戀')op.push(['','互相']);
+      if(P.st==='單戀'&&!P.who)P.who=A.id;
+      h+='<div class="tl" style="margin-top:12px">'+(P.st==='單戀'?'誰暗戀誰':'誰'+P.st+'誰')+'</div><div class="seg rlw">'+op.map(([v,n])=>'<span data-rlw="'+v+'"'+(P.who===v?' class="on"':'')+'>'+esc(n)+'</span>').join('')+'</div>';}
+  }else if(P.kind==='call'){
+    h+=head('稱呼','說話時對對方的稱呼。未自訂時，採用設定庫「稱呼」的預設，並隨關係改變；記錄仍使用名字。');
+    [[A,B],[B,A]].forEach(([X,Y])=>{const own=String(P.call[X.id]||'').trim(),df=callDef(X,Y);
+      h+='<div class="tl" style="margin-top:8px">'+esc(X.name)+' 叫 '+esc(Y.name)+'</div><div class="cmdg">'+chip(!own,'data-rlc="'+X.id+':def"','照預設：'+esc(df))+chip(!!own,'data-rlc="'+X.id+':own"',own?esc(own)+' ✎':'＋ 自訂')+'</div>';});
+    // 第426輪：上下位（師兄師弟、主僕、君臣、父母子女等稱呼用）
+    {const ag=(()=>{const a=ageNow(A),b=ageNow(B);return a!=null&&b!=null&&a!==b?(a>b?A:B).name:'';})();
+      h+='<div class="tl" style="margin-top:12px">上下位</div><div class="cmdg">'+chip(!P.up,'data-rlu=""','依年齡'+(ag?'（'+esc(ag)+'）':''))+chip(P.up===A.id,'data-rlu="'+A.id+'"',esc(A.name))+chip(P.up===B.id,'data-rlu="'+B.id+'"',esc(B.name))+'</div><div class="hint" style="margin:4px 0 0">師門排行、主僕、君臣、長輩晚輩的稱呼依此判斷。未設定時依年齡；同齡或未填年齡依角色加入順序。</div>';}
+  }else if(P.kind==='id'){
+    h+=head('身份','可複選。青梅竹馬：友情 +35；靈魂伴侶：戀愛 +35，取消後移除。摯友較常受邀。');
+    const all=IDENTS.concat(P.ids.filter(x=>!IDENTS.includes(x))),G={};all.forEach(t=>{(G[tcat(t)]=G[tcat(t)]||[]).push(t);});
+    ['kin','friend','love','far','etc'].forEach(k=>{if(!G[k])return;h+='<div class="tl">'+TCAT_N[k]+'</div><div class="cmdg">'+G[k].map(t=>chip(P.ids.includes(t),'data-rli="'+esc(t)+'"',esc(t),TCAT[k])).join('')+(k==='etc'?chip(!!P.note,'data-rlnote',P.note?esc(P.note)+' ✎':'＋ 自訂',TCAT.etc):'')+'</div>';});
+    if(!G.etc)h+='<div class="tl">其他</div><div class="cmdg">'+chip(!!P.note,'data-rlnote',P.note?esc(P.note)+' ✎':'＋ 自訂',TCAT.etc)+'</div>';
+  }else{
+    h+=head('相處','可複選。具方向性的身份，於下方指定雙方的位置。');
+    h+='<div class="cmdg">'+MANNERS.map(t=>chip(P.tags.includes(t),'data-rlt="'+t+'"',TAG_SHOW[t]||t)).join('')+'</div>';
+    const [k0,k1]=pairKey.split('|').map(charById);
+    Object.keys(DIR_TAGS).filter(t=>P.tags.includes(t)).forEach(t=>{const d=P.tagDir[t]||'both';
+      h+='<div class="tl" style="margin-top:12px">「'+(TAG_SHOW[t]||t)+'」的方向</div><div class="seg rlw">'+[['ab',DIR_TAGS[t](k0.name,k1.name)],['ba',DIR_TAGS[t](k1.name,k0.name)],['both',dirBoth(t)]].map(([v,n])=>'<span data-rld="'+t+':'+v+'"'+(d===v?' class="on"':'')+'>'+esc(n)+'</span>').join('')+'</div>';});
+  }
+  el.innerHTML='<div class="rlbox">'+h+'</div>';}
+function relPopClick(e){const el=$('#rlpop'),P=rlPD;if(!P)return;if(e.target===el){relPopClose();return;}if(NX_ON&&nxRelPopClick(e))return;
+  const t=e.target.closest('[data-rlq],[data-rls],[data-rlw],[data-rli],[data-rlnote],[data-rlt],[data-rld],[data-rlc],[data-rlu]');if(!t)return;
+  const [A,B]=pairChars(pairKey),r=rel(A.id,B.id),sc=$('#pair').scrollTop;
+  if(t.dataset.rlq==='x'){relPopClose();return;}
+  if(t.dataset.rlq==='ok'){
+    const cn0=(P.kind==='st'||P.kind==='id')?[callName(A,B),callName(B,A)]:null;
+    if(P.kind==='st'){const w=ST_DIR.has(P.st)?P.who:undefined;if(P.st!==r.st||(ST_DIR.has(P.st)&&(r.who||'')!==(w||'')))setStatus(A.id,B.id,P.st,w);}
+    else if(P.kind==='id'){r.ids=P.ids;r.note=P.note;if(NX_ON){if(P.up)r.up=P.up;else delete r.up;}}
+    if(cn0)[[A,B,0],[B,A,1]].forEach(([X,Y,i])=>{const n1=callName(X,Y);if(n1!==cn0[i]&&!callCustom(X,Y))log('💬 '+X.name+'之後改叫'+Y.name+'「'+n1+'」了',[X.id,Y.id]);});
+    else if(P.kind==='call'){const c0={};Object.keys(P.call).forEach(k=>{const v=String(P.call[k]||'').trim();if(v)c0[k]=v;});if(Object.keys(c0).length)r.call=c0;else delete r.call;if(P.up)r.up=P.up;else delete r.up;}
+    else{r.tags=P.tags;r.tagDir=P.tagDir;}
+    relPopClose();renderPair();$('#pair').scrollTop=sc;save();return;}
+  if(t.dataset.rls){P.st=t.dataset.rls;if(ST_DIR.has(P.st)){if(P.st==='單戀'&&!P.who)P.who=A.id;}}
+  else if(t.dataset.rlw!=null)P.who=t.dataset.rlw;
+  else if(t.dataset.rlu!=null){P.up=t.dataset.rlu;}
+  else if(t.dataset.rlc){const [x,m]=t.dataset.rlc.split(':'),X=charById(x),Y=x===A.id?B:A;if(m==='def'){delete P.call[x];}
+    else{kgTxtPop({t:X.name+' 叫 '+Y.name,sub:'留空＝照預設。',ph:'例如：'+cnGiven(Y)+'、'+cnGiven(Y)+'哥、寶貝',v:P.call[x]||'',save:v=>{if(rlPD){v=String(v||'').replace(/\n/g,' ').trim().slice(0,10);if(v)rlPD.call[x]=v;else delete rlPD.call[x];relPopR();}}});return;}}
+  else if(t.dataset.rli){const v=t.dataset.rli;P.ids=P.ids.includes(v)?P.ids.filter(x=>x!==v):P.ids.concat(v);}
+  else if(t.hasAttribute('data-rlnote')){kgTxtPop({t:'自訂身份',sub:'留空＝不設。',ph:'例：隊長與隊員',v:P.note,save:v=>{if(rlPD){rlPD.note=v.replace(/\n/g,' ').slice(0,20);relPopR();}}});return;}
+  else if(t.dataset.rlt){const v=t.dataset.rlt;P.tags=P.tags.includes(v)?P.tags.filter(x=>x!==v):P.tags.concat(v);}
+  else if(t.dataset.rld){const [tg,v]=t.dataset.rld.split(':');P.tagDir[tg]=v;}

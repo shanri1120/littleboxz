@@ -1,0 +1,62 @@
+function bHelp(){const m=B.mode,a=[];
+  if(m==='furn'){if(bSel())a.push('試放中：可拖曳與旋轉，紅框表示無法放置，按「完成」後確認。');else{a.push('點家具選取，拖曳移動；有圓點的家具可以拉長或縮短。點空白處取消選取。');if(!bL().box&&store.houses.some(x=>x.layout===B.id))a.push('使用此內景的小盒子一併變更。');}}
+  else if(m==='room'){if(bRoom())a.push('選中後可以用左下角的方向鍵微調位置。');else a.push('牆依房間邊界自動產生：室內為牆，陽台外緣為欄杆，庭院外緣為圍牆。點選房間後拖曳移動，拖曳圓點調整大小。');a.push('新增房間：按「新增房間」後，在空白的地方按住拖出一個矩形（最小 3 × 3 格）。畫布大小、樓層、補公共地在「畫布」。');}
+  else if(m==='ext'){a.push('房屋外觀：於「樣式」選擇外觀與顏色。此分頁自動顯示屋外，切換至其他分頁後恢復原本的顯示。');}
+  else if(m==='door'){a.push('門窗須放在牆上，門的位置不設牆面。點選門窗後，沿牆拖曳移動，拖曳圓點調整長度；紅框表示不在牆上或重疊。');}
+  a.push('選取後，於「樣式」修改顏色、花樣與其他設定；出現 ⚠ 時，點選可查看原因。');
+  a.push('兩指縮放，單指拖曳空白處移動地圖。');return a.join('<br>');}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hq]');if(!b)return;e.preventDefault();e.stopPropagation();const k=b.dataset.hq;if(hqAutoOpen(b))return;
+  if(k==='bld')helpPop('佈置說明',bHelp());else if(k==='popinfo')helpPop('說明',esc(popInfo).replace(/\n/g,'<br>'));else if(k==='mdpop')helpPop('狀態・心情','各項為 0～100，拖曳即修改，隨時間逐漸消退。疲累依精力、孤單依社交計算，調整時一併改變該項需求。獨處、深夜、下雨等無程度之分，符合條件時顯示。名稱、階名、圖示於設定庫「心情與狀態」修改。');else{let q=HQ_TXT[k];if(typeof q==='function')q=q();if(q)helpPop(q[0],q[1]);}
+  {const h=$('#hlppop');if(h){h.classList.toggle('uxhq',!!b.closest('#utPop'));h.classList.toggle('phhq',!!b.closest('#dvov .n7p'));/* 手機外觀設定的說明：半透明 */}}/* 由編輯視窗開啟的說明：顯示在編輯視窗上方，按鈕可直接點 */},true);
+
+
+/* ---------- 關係介面 ---------- */
+let gMode='all', gFocus=null, rtab='hearts', hSel=null, pairKey=null;
+function pairChars(key){const [a,b]=key.split('|');return [charById(a),charById(b)];}
+function rerenderUnder(){ if($('#pdet').style.display==='block') kgPairR(); if($('#set').style.display==='block') renderEd(); if($('#relv').style.display==='block') renderRelv(); }
+// 第七十二輪：編輯關係頁照新介面重做（分卡片、取消／完成、合拍度改天秤、自訂身份和專屬事件點開小視窗）
+let pairSnap=null;
+function relDirHTML(A,B,r,ed,ky){return '<div class="rmd">'+[[A,B],[B,A]].map(([x,y])=>'<div><div class="rdh"><span>'+(x===A?esc(A.name)+' → '+esc(B.name):esc(A.name)+' ← '+esc(B.name))+'</span></div>'+relMeters(effD(r,x.id),ed?x.id:0,ky)+'</div>').join('')+'</div>';}
+function openPair(key){pairKey=key;pairSnap=cfg?JSON.stringify(cfg.rel||{}):null;renderPair();mask.style.display='block';$('#pair').style.display='block';$('#pair').scrollTop=0;}
+function closePair(){$('#pair').style.display='none';pairKey=null;pairSnap=null;rerenderUnder();save();
+  if(!['#set','#relv','#info','#ev','#pdet','#clist','#flog'].some(id=>$(id).style.display==='block')) mask.style.display='none';}
+function pairCancel(){if(cfg&&pairSnap!=null)cfg.rel=JSON.parse(pairSnap);closePair();}
+// 第七十六輪：兩人對望（兩人關係頁、編輯關係頁共用）
+function relFace(A,B,r,ed,ky){const tg=t=>rtgS(t),idl=(r.ids||[]).concat(r.note?[r.note]:[]),wt=relWhoTxt(r,A,B);
+  const pv=x=>'<div class="rpv">'+avHTML(x,52)+'<span>'+esc(x.name)+'</span></div>';
+  return '<div class="rpt">'+pv(A)+'<div class="rpm"><div class="rpl"><i></i>'+tg(r.st)+'<i></i></div>'+(wt?'<div class="rpw">'+esc(wt)+'</div>':'')+
+    (idl.length?'<div class="rtg rpi">'+idl.map(tg).join('')+'</div>':'')+'</div>'+pv(B)+'</div>'+relDirHTML(A,B,r,ed,ky);}
+function renderPair(){
+  const [A,B]=pairChars(pairKey); if(!A||!B){closePair();return;}
+  const r=rel(A.id,B.id),RA=KGI.chev||'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6L15 12L9 18" fill="none" stroke="#9A9A9A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const tg=t=>rtgS(t),idl=(r.ids||[]).concat(r.note?[r.note]:[]);
+  let h='<div class="shead"><b>編輯關係</b><span class="shbtn"><button class="btn" data-pc="cancel">取消</button><button class="btn ai" data-pc="close">完成</button></span></div>';
+  // 兩人對望
+  h+='<div class="card rpc">'+relFace(A,B,r,1);
+  const [bf,bl]=relBon(r),bn=[];(r.ids||[]).forEach(t=>{const b=ID_BONUS[t];if(b)bn.push(t+(b[0]?' 友情+'+b[0]:'')+(b[1]?' 戀愛+'+b[1]:''));});
+  h+='<div class="nxd hint rph">好感隨相處變化；點選友情、戀愛可直接修改'+(bn.length?'<br>已含身份加成：'+esc(bn.join('、')):'')+'</div></div>';
+  // 這段關係
+  const row=(k,lab,body)=>'<button type="button" class="rrw" data-rlp="'+k+'"><span class="rrl">'+lab+'</span><span class="rrv">'+body+'</span>'+RA+'</button>';
+  const tt=tagList(A.id,B.id),evs=(r.events||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  h+='<div class="card pre"><div class="cardhead" style="margin-bottom:2px"><b>關係設定</b><span class="nxd hint" style="margin:0">點選項目後選擇</span></div><div class="rrs">'+
+    row('st','關係','<span class="rtg">'+rtgS(r.st,'st')+'</span>'+(relWhoTxt(r,A,B)?'<span class="rrs2">'+esc(relWhoTxt(r,A,B))+'</span>':''))+
+    row('id','身份',idl.length?'<span class="rtg">'+idl.map(tg).join('')+'</span>':'<span class="rr0">無</span>')+
+    row('tag','相處',tt.length?esc(tt.join('・')):'<span class="rr0">無</span>')+
+    row('call','稱呼','<span class="rrs2">'+esc(A.name)+'叫「'+esc(callName(A,B))+'」・'+esc(B.name)+'叫「'+esc(callName(B,A))+'」</span>')+
+    row('ev','專屬事件',evs.length?'<span class="rr0">'+evs.length+' 則</span>':'<span class="rr0">無</span>')+'</div></div>';
+  // 怎麼相處
+  const CPV=[0,20,40,50,60,80,100],CPN=['非常不合','不合','稍微不合','普通','稍微投合','投合','非常投合'],cv=r.compat==null?50:r.compat;let cp=3;CPV.forEach((v,i)=>{if(Math.abs(v-cv)<Math.abs(CPV[cp]-cv))cp=i;});
+  h+='<div class="card"><div class="cardhead" style="margin-bottom:4px"><b>相處方式</b><span class="nxd hint" style="margin:0">合拍度影響聊天合不合、衝突機率</span></div><div class="pax" style="border-bottom:0"><span>不合</span><div class="pdots p7">'+[0,1,2,3,4,5,6].map(k=>{const on=k===cp,fill=!on&&cp!==3&&((cp<3&&k>cp&&k<3)||(cp>3&&k<cp&&k>3));
+      return '<button type="button" class="pd '+['l0','l1 p7c','l2','mid','r2','r1 p7c','r0'][k]+(on?' on':'')+(fill?' half':'')+'" data-pcp="'+(k===cp?3:k)+'" aria-label="'+CPN[k]+'"></button>';}).join('')+'</div><span class="r">投合</span></div>';
+  h+='<label class="tg" style="margin-top:6px"><input type="checkbox" data-pro'+(r.romance?' checked':'')+'><span></span>可發展戀情</label>';
+  h+='<div class="tl" style="margin-top:8px">關係變化<span class="sub">　優先於全體設定</span></div><div class="seg">'+[['','沿用全體'],['free','自由'],['up','僅提升'],['down','僅下降'],['fixed','固定']].map(([v,n])=>'<span data-pmode="'+v+'"'+((r.mode||'')===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div></div>';
+  $('#pairIn').innerHTML=h;
+}
+// 有方向的關係寫成「誰 → 誰」
+function relWhoTxt(r,A,B){if(!ST_DIR.has(r.st))return '';const w=r.who!=null?r.who:(r.st==='單戀'?(effD(r,A.id).l>=effD(r,B.id).l?A.id:B.id):'');
+  return w===A.id?A.name+' → '+B.name:w===B.id?A.name+' ← '+B.name:'互相';}
+$('#pairIn').addEventListener('click',e=>{
+  const t=e.target.closest('[data-pc],[data-rlp],[data-rled],[data-pmode],[data-pcp]'); if(!t) return;
+  const [A,B]=pairChars(pairKey),r=rel(A.id,B.id),sc=$('#pair').scrollTop,re=()=>{renderPair();$('#pair').scrollTop=sc;save();};
+  if(t.dataset.pc==='close'){closePair();return;}
+  if(t.dataset.pc==='cancel'){pairCancel();return;}

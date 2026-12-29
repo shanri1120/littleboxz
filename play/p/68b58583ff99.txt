@@ -1,0 +1,75 @@
+const PT_REN98={穩重:'成熟',愛面子:'好面子',保護欲強:'護短',愛照顧人:'體貼',愛八卦:'八卦',愛吃醋:'善妒',天然呆:'遲鈍',開朗:'樂天',陰鬱:'悲觀',脾氣好:'溫柔',害怕孤單:'依賴',話癆:'嘮叨',社恐:'寡言',愛碎念:'嘮叨',熱情:'外向',冷淡:'內向',吃貨:'貪吃',黏人:'依賴',暴脾氣:'暴躁',直球:'直率',沉穩:'穩定',傲嬌:'彆扭'};
+function cl98(){if(store.lexV98)return;store.lex=store.lex||{};
+  const uq=a=>[...new Set(a)],cp=x=>JSON.parse(JSON.stringify(x));
+  const all=()=>Object.entries(PT_DATA).flatMap(([cat,l])=>l.map(r=>[cat,r]));
+  const pf=n=>{const f=all().find(([,r])=>r&&r.n===n);return f?{cat:f[0],r:f[1]}:null;};
+  const catOf=(ns,def)=>{for(const n of ns){const f=pf(n);if(f)return f.cat;}return PT_DATA[def]?def:(PT_DATA[def]=[],def);};
+  const rm=n=>{for(const cat in PT_DATA){const i=PT_DATA[cat].findIndex(x=>x&&x.n===n);if(i>=0)return PT_DATA[cat].splice(i,1)[0];}return null;};
+  const mk=(n,fx)=>ptDefFill({n,opp:'',fx:fx||'',mono:[],an:'',ae:'',ar:[],al:[],as:[],ev:[],nd:[],tgt:false,rp:[]});
+  const put=(cat,r,at)=>{const L=PT_DATA[cat]=PT_DATA[cat]||[];L.splice(at==null||at>L.length?L.length:at,0,r);return r;};
+  const mergeInto=(t,o)=>{if(!t||!o)return;t.mono=uq((t.mono||[]).concat(o.mono||[]));t.ev=uq((t.ev||[]).concat(o.ev||[]));
+    if(o.an){if(!t.an){t.an=o.an;t.ae=o.ae;t.ar=(o.ar||[]).slice();t.al=(o.al||[]).slice();t.as=(o.as||[]).slice();t.nd=(o.nd||[]).slice();t.tgt=!!o.tgt;t.rp=(o.rp||[]).slice();}
+      else{t.al=uq((t.al||[]).concat(o.al||[]));t.as=uq((t.as||[]).concat(o.as||[]));}}};
+  // L↔R 一對（L 在左）；fx 給字串＝設定，不給＝新的空白、舊的不動
+  const pair=(cat,L,R,fxL,fxR,at)=>{const fa=pf(L),fb=pf(R);let pos=at==null?-1:at;
+    if(at==null)[fa,fb].forEach(f=>{if(f&&f.cat===cat){const i=PT_DATA[cat].indexOf(f.r);if(pos<0||i<pos)pos=i;}});
+    const ra=fa?rm(L):mk(L),rb=fb?rm(R):mk(R);if(fxL!=null)ra.fx=fxL;if(fxR!=null)rb.fx=fxR;ra.opp=R;rb.opp=L;
+    const Lc=PT_DATA[cat]=PT_DATA[cat]||[];if(pos<0||pos>Lc.length)pos=Lc.length;Lc.splice(pos,0,ra,rb);return [ra,rb];};
+  const S=catOf(['話癆','社恐','黏人'],'社交'),E=catOf(['暴脾氣','樂天','彆扭'],'情緒'),T=catOf(['毒舌','中二','腹黑'],'特質'),H0=catOf(['夜貓子','勤勞','潔癖','大廚'],'生活');
+  // ── 性格 ──
+  if(!pf('善妒')){const q=pf('愛吃醋');if(q)q.r.n='善妒';}
+  const st={};['熱情','冷淡','天然呆','開朗','陰鬱','脾氣好','害怕孤單','愛吃醋','愛耍寶','愛搶話','愛碎念','吃貨'].forEach(n=>{const r=rm(n);if(r)st[n]=r;});
+  {const q=pf('嘮叨');if(q&&q.r.opp!=='寡言'&&q.r.opp!=='話癆'&&q.r.opp!=='社恐')st.嘮叨0=rm('嘮叨');} // 原本勾選的「嘮叨」（愛碎念）
+  const REN={穩重:'成熟',愛面子:'好面子',保護欲強:'護短',愛照顧人:'體貼',愛八卦:'八卦',話癆:'嘮叨',社恐:'寡言'};
+  for(const o in REN){const q=pf(o);if(q&&!pf(REN[o]))q.r.n=REN[o];}
+  all().forEach(([,r])=>{if(REN[r.opp])r.opp=REN[r.opp];});
+  const [rIn,rOut]=pair(S,'內向','外向','外向-40、怕人多','外向+40',0);mergeInto(rIn,st.冷淡);mergeInto(rOut,st.熱情);
+  {const [a,b]=pair(S,'寡言','嘮叨');if(/外向|怕人多/.test(a.fx||''))a.fx='聊天×0.6';if(!b.fx)b.fx='聊天×1.5';[st.嘮叨0,st.愛碎念,st.愛搶話].forEach(o=>mergeInto(b,o));}
+  pair(S,'害羞','大方');
+  pair(E,'沉穩','善變');pair(E,'脆弱','堅強');
+  pair(T,'膽小','勇敢');pair(T,'善良','狠戾');pair(T,'理性','感性');
+  pair(catOf(['念舊'],T),'善忘','念舊');
+  const to=(n,o,cat)=>{const s=st[o];if(!s)return;const q=pf(n);if(q)mergeInto(q.r,s);else{s.n=n;s.opp='';put(cat||T,s);}};
+  to('遲鈍','天然呆',S);to('樂天','開朗',E);to('悲觀','陰鬱',E);to('溫柔','脾氣好',E);to('黏人','害怕孤單',S);to('幼稚','愛耍寶',T);to('善妒','愛吃醋',E);to('貪吃','吃貨',H0);
+  // ── 生活習慣：認真↔隨性、文青搬到特質；其他整組留著、分類改名「生活習慣」 ──
+  if(pf('認真')||pf('隨性'))pair(T,'認真','隨性',null,null,PT_DATA[T].length);
+  {const r=rm('文青');if(r)put(T,r);}
+  pair(H0,'小鳥胃','貪吃','貪吃-40','貪吃+40');
+  pair(H0,'精力旺盛','愛睡覺','勤快+10');
+  const ie=n=>{for(const [,l] of INTERESTS){const x=l.find(y=>y[0]===n);if(x)return x[1];}return null;};
+  const act=(r,e)=>{if(!r||!e||!e.h||r.an)return;r.an=e.h[0];r.ae=e.h[1]||'✨';r.ar=(e.h[2]||[]).slice();r.al=(e.l||[]).slice();r.as=(e.sf||[]).slice();r.nd=(e.nd||[]).slice();};
+  const habit=(n,src,fx)=>{let q=pf(n);const r=q?q.r:put(H0,mk(n,fx));act(r,ie(src));return r;};
+  habit('賴床','賴床','起床時間晚一點');habit('懶骨頭','窩在沙發','看電視、打盹、滑手機更常做');habit('發呆','發呆','更常發呆');
+  {const q=pf('認真');if(q)act(q.r,ie('整理行程'));} // 整理行程改由「認真」管
+  if(H0!=='生活習慣'&&!PT_DATA['生活習慣']){const oldK='pt_'+H0,R=renMap(),cc=customCats();
+    if(cc.pt.includes(H0))cc.pt[cc.pt.indexOf(H0)]='生活習慣';else{const orig=Object.keys(R).find(k=>k.startsWith('pt_')&&R[k]===H0)||oldK;R[orig]='生活習慣';}
+    renameRaw('ptag',oldK,'生活習慣');const od=store.lex.__order&&store.lex.__order.ptag;if(od){const i=od.indexOf(oldK);if(i>=0)od[i]='pt_生活習慣';}
+    delete store.lex[oldK];if(LEX_DEF[oldK]!==undefined){LEX_DEF['pt_生活習慣']=LEX_DEF[oldK];delete LEX_DEF[oldK];}}
+  store.lex.__psec=Object.assign({生活習慣:'生活習慣'},store.lex.__psec||{});
+  // ── 喜好 ──
+  const iFind=n=>{for(const g of INTERESTS){const i=g[1].findIndex(x=>x[0]===n);if(i>=0)return {g,i,x:g[1][i]};}return null;};
+  const iMerge=(dst,src)=>{const t=iFind(dst),f=iFind(src);if(!t||!f)return;const a=t.x[1]=t.x[1]||{},b=f.x[1]||{};
+    if(b.h&&!a.h){a.h=cp(b.h);a.l=(b.l||[]).slice();a.sf=(b.sf||[]).slice();if(b.nd)a.nd=b.nd.slice();}else if(a.h){a.l=uq((a.l||[]).concat(b.l||[]));a.sf=uq((a.sf||[]).concat(b.sf||[]));}};
+  iMerge('看書','睡前閱讀');iMerge('滑手機','看直播');
+  [['網購','購物'],['解謎遊戲','解謎']].forEach(([o,n])=>{const f=iFind(o);if(f&&!iFind(n))f.x[0]=n;});
+  {const f=iFind('拼模型');if(f&&!iFind('組模型')){f.x[0]='組模型';const e=f.x[1];if(e&&e.h&&e.h[0]==='拼模型')e.h[0]='組模型';}}
+  {const mv=['追劇','看電影','看紀錄片','看綜藝'],src=INTERESTS.find(g=>g[0]==='娛樂');let dst=INTERESTS.find(g=>g[0]==='影視劇');
+    if(!dst&&mv.some(n=>iFind(n))){dst=['影視劇',[]];INTERESTS.splice(src?INTERESTS.indexOf(src)+1:INTERESTS.length,0,dst);const cc=customCats();if(!cc.int.includes('影視劇'))cc.int.push('影視劇');
+      const P=packs();if(P.cat&&P.cat['int:娛樂']!==undefined&&P.cat['int:影視劇']===undefined)P.cat['int:影視劇']=cp(P.cat['int:娛樂']);
+      const od=store.lex.__order&&store.lex.__order.interest;if(od&&!od.includes('int_影視劇')){const i=od.indexOf('int_娛樂');od.splice(i>=0?i+1:od.length,0,'int_影視劇');}}
+    if(dst)mv.forEach(n=>{const f=iFind(n);if(f&&f.g!==dst){f.g[1].splice(f.i,1);dst[1].push(f.x);}});}
+  ['早起','熬夜','睡午覺','窩在沙發','發呆','賴床','睡前閱讀','整理行程','整理打掃','整理房間','洗衣服','邊洗澡邊唱歌','點外送','聽 Podcast','聽Podcast','看直播'].forEach(n=>{const f=iFind(n);if(f)f.g[1].splice(f.i,1);});
+  {const g=INTERESTS.find(x=>x[0]==='作息');if(g){const to=INTERESTS.find(x=>x[0]==='生活')||INTERESTS.find(x=>x!==g);if(to)g[1].forEach(x=>{if(!to[1].some(y=>y[0]===x[0]))to[1].push(x);});g[1].length=0;
+    const k='int_作息',cc=customCats();if(cc.int.includes('作息'))cc.int=cc.int.filter(x=>x!=='作息');else{const D=(store.lex.__del=store.lex.__del||[]);if(!D.some(d=>d.k===k))D.push({k,t:'interest',n:'作息'});}
+    dropCatStruct({type:'interest',k,n:'作息'});delete store.lex[k];dropOrder(k);}}
+  store.lex.__isec=Object.assign({飲食:'喜惡',相處:'喜惡'},store.lex.__isec||{});
+  rebuildIntMap();rebuildPtags();
+  // ── 角色 ──
+  const oppOf=n=>{const q=pf(n);return q?q.r.opp:'';};
+  const CH={穩重:'成熟',愛面子:'好面子',保護欲強:'護短',愛照顧人:'體貼',愛八卦:'八卦',愛吃醋:'善妒',天然呆:'遲鈍',開朗:'樂天',陰鬱:'悲觀',脾氣好:'溫柔',害怕孤單:'黏人',話癆:'嘮叨',社恐:'寡言',愛碎念:'嘮叨',吃貨:'貪吃'};
+  const CH_W={熱情:'外向',冷淡:'內向'},CH_X={社恐:'內向'},DROP=new Set(['愛耍寶','愛搶話']);
+  const LK_PT={賴床:['賴床'],窩在沙發:['懶骨頭'],發呆:['發呆'],早起:['早鳥',1],熬夜:['夜貓子',1],睡午覺:['愛睡覺',1],整理打掃:['潔癖',1],整理房間:['潔癖',1],洗衣服:['勤勞',1]};
+  const DK_PT={早起:['夜貓子',1],熬夜:['早鳥',1],睡午覺:['精力旺盛',1],整理打掃:['邋遢',1],整理房間:['邋遢',1],洗衣服:['懶散',1]};
+  const LK_REN={網購:'購物',拼模型:'組模型',解謎遊戲:'解謎',看直播:'滑手機',睡前閱讀:'看書',邊洗澡邊唱歌:'唱歌'},DK_REN={網購:'購物',拼模型:'組模型',解謎遊戲:'解謎'};
+  (store.lib||[]).forEach(c=>{const pt0=c.ptags||[],ps0=c.pstr||{},P=[],SS={};
+    const add=(n,w)=>{if(!n||P.includes(n)||!pf(n))return;const o=oppOf(n);if(o&&P.includes(o))return;P.push(n);if(w)SS[n]=1;};

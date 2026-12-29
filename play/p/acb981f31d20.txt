@@ -1,0 +1,71 @@
+  if(grp==='wall')return frontWall(st,ov,it.o||{len:it.lw},x,y);
+  if(grp==='eave'){const len=it.lw;
+    if(it.key==='eave_corner'){if(isX(st))return at(st,x-.4+(dir==='n'?0:0)+(dir==='e'?.4:0),y-.4,draw(st,item(st,'eave_corner'),dir,ov));return at(st,x+(dir==='n'?1.6:0),y+1.6,tint(draw(st,item(st,'eave_corner'),dir==='n'?'w':'n',ov,3),st,ov,['eave.roof','eave.fascia']));}
+    if(it.key==='eave_cut')return at(st,x,y,tint(draw(st,item(st,'eave_cut',dir,len),dir,ov,Math.round(x+y)),st,ov,['eave.roof','eave.fascia']));
+    const ox=x+(dir==='w'?1.6:0),oy=y+(dir==='n'?1.6:0);return at(st,ox,oy,tint(draw(st,item(st,'eave',dir,len),dir,ov,Math.round(x+y)),st,ov,['eave.roof','eave.fascia']));}
+  if(grp==='steps'){const s=(op&&op.su||1)*24,k=isX(st)?'terrace':'steps',I=item(st,k),w=isX(st)?44:I.lw,sc=isX(st)?Math.max(1,(s+14)/44):Math.max(1,(s+4)/(st==='mod'?28:25)),hz=dir==='s'||dir==='n',cx=x+(hz?s/2:6),cy=y+(hz?6:s/2),lh=I.lh;
+    const px=hz?cx-w*sc/2:dir==='e'?x:x+12-lh,py=hz?(dir==='s'?y:y+12-lh):cy-w*sc/2;return at(st,px,py,tint(draw(st,I,dir,ov),st,ov,['steps.step']),hz?' scale('+f(sc)+' 1)':' scale(1 '+f(sc)+')');}
+  return null;}
+function fence(st,ov,hz,c,p,q){const len=q-p;if(len<1)return '';const n=Math.max(1,Math.round(len/40)),pl=len/n,sc=pl/40;let g='';
+  for(let i=0;i<n;i++){const v=i%2,[d,id]=reuse('f'+hz+v,()=>tint(draw(st,item(st,'fence',0,isX(st)?40:0),hz?'s':'e',ov,3+v*5),st,ov,['fence.board','fence.post']));
+    const x=hz?p+i*pl:c-2,y=hz?c-2:p+i*pl,o=isX(st)?'':' translate(50 28)';g+=d+'<use href="#'+id+'" transform="translate('+f(x)+' '+f(D3.T+y*K)+') scale('+(hz?f(sc)+' 1':'1 '+f(sc))+')'+o+'"/>';}
+  return g;}
+function gate(st,ov,d){const hz=d.d==='h',I=item(st,'gate'),[a,b]=isX(st)?[9,35]:st==='mod'?[7,37]:[8,36],sc=d.len/(b-a),ss=Math.max(.8,Math.min(1.35,sc)),w=44*sc,g=tint(draw(st,I,hz?'s':'e',ov,2),st,ov,['fence.board','fence.post']);
+  return hz?[[d.y+4,at(st,d.x-a*sc,d.y-4,g,' scale('+f(sc)+' '+f(Math.min(1.12,ss))+')')]]:[[d.y+d.len+a*sc,at(st,d.x-4,d.y-(44-b)*sc,g,' scale(1 '+f(sc)+')')]];}
+// 同樣大小的花壇、草坪、天窗只畫一次，其他位置重複使用（檔案小、手機快）
+const again=(key,x,y,fn)=>{const [d,id]=reuse(key,fn);return d+'<use href="#'+id+'" transform="translate('+f(x)+' '+f(y*K)+')"/>';};
+/* ===== 前牆（門窗照內景） ===== */
+// 寬的門窗拆成幾扇：每扇 lo～hi 寬
+const split=(o,unit,gap)=>{const w=o.b-o.a,n=Math.max(1,Math.round(w/unit)),s=w/n;return Array.from({length:n},(_,i)=>({a:o.a+i*s+gap/2,b:o.a+(i+1)*s-gap/2,t:o.t}));};
+function frontWall(st,ov,o,x,y){const len=o.len,open=(o.open||[]).slice().sort((a,b)=>a.a-b.a),V=y+6,low=o.low;
+  if(low){// 切矮：牆身由前簷蓋住，只補門口的地坪
+    const C=isX(st)?colors(st,ov).stone:st==='mod'?'#DDE2E6':'#E9EDF0';return open.filter(q=>q.t==='door').map(q=>'<rect x="'+f(x+q.a)+'" y="'+f(D3.T+y*K)+'" width="'+f(q.b-q.a)+'" height="'+f(6*K)+'" fill="'+C+'" stroke="#39424D" stroke-width=".35"/>').join('')||'<g/>';}
+  if(isX(st)){const W=XN('walls12'),C=colors(st,ov);XN('engine').setTheme(C);const F={fx:a=>x+a,fz:z=>D3.T+V*K-z},ops=[];
+    open.forEach(q=>{const w=q.b-q.a;if(q.t==='door'){const dw=Math.min(w,22),m=(q.a+q.b)/2;if(w>dw+18){ops.push({a:q.a+1,b:m-dw/2-4,t:'win'},{a:m-dw/2,b:m+dw/2,t:'door'},{a:m+dw/2+4,b:q.b-1,t:'win'});}else ops.push({a:q.a,b:q.b,t:'door'});}else split(q,17,4).forEach(z=>ops.push(z));});
+    return defsX()+W.face(F,0,len,32,C,o.s0,o.s1,ops)+ops.map(q=>W[q.t](F,q.a,q.b,C)).join('')+W.sun(x,F.fz(0),len,32,15.6)+open.filter(q=>q.t==='door').slice(0,1).map(q=>W.plaque(x+(q.a+q.b)/2,F.fz(28.6),15,C)).join('');}
+  return tint(world(()=>st==='mod'?frontMod(V,x,len,open):frontEu(V,x,len,open,o)),st,ov,['wall.wall']);}
+function frontMod(V,x,len,open){const M=XN('modern'),N=XN('modern4'),L=Q(),{fr}=L,C=M.C;seed(x+V);let g=N.wl(V,x,x+len);
+  // 門窗之間的空牆：木格柵、石牆輪流
+  const gaps=[];let p=0;open.concat([{a:len,b:len}]).forEach(q=>{gaps.push([p,q.a]);p=q.b;});
+  gaps.forEach(([a,b],i)=>{const w=b-a;if(w<16)return;const m=i%2?'stone':'slats',cw=Math.min(w*.46,34),u=x+(i===0?a:i===gaps.length-1?b-cw:a+(w-cw)/2);
+    g+=m==='stone'?M.stone(V,u,u+cw,0,32)+N.lit(V,u+cw/2,18):M.slats(V,u,u+cw,0,32)+(cw>16?fr(V,u+cw/2-2.8,u+cw/2+2.8,4,28,C.ch,.4)+M.glass(V,u+cw/2-2,u+cw/2+2,4.8,27.2,1,{cur:0,in:[M.plant(.5,4)]}):'');
+    if(w>70)for(let t=a+(i===0?cw+18:14);t<b-(i===gaps.length-1?cw+18:14);t+=46)if(Math.abs(x+t-u-cw/2)>cw/2+10)g+=N.win(V,x+t-7,x+t+7,12,26,2,{cur:1.8,in:[M.pend(.5,4),M.plant(.8,5)]});});
+  open.forEach(q=>{const a=x+q.a,b=x+q.b,w=b-a;
+    if(q.t==='door'){const s0=Math.max(x,a-5),s1=Math.min(x+len,b+5);g+=M.stone(V,s0,s1,0,32)+fr(V,a-.8,b+.8,0,26.4,'#23272B',.4);const dw=w>20?Math.min(w*.62,20):w,side=w-dw;
+      // 木格柵門在正中，兩旁是玻璃（台階對著門的中線）
+      const a1=a+side/2,b1=a1+dw;g+=M.slats(V,a1,b1,0,25,1.05)+fr(V,a1,b1,0,25,'none',.5);if(dw>15)g+=fr(V,a1+dw/2-.25,a1+dw/2+.25,0,25,'#23272B',0)+fr(V,a1+dw/2-2,a1+dw/2-1.4,4,21,'#E3E6E8',.22)+fr(V,a1+dw/2+1.4,a1+dw/2+2,4,21,'#E3E6E8',.22);else g+=fr(V,b1-2.4,b1-1.7,4,21,'#E3E6E8',.22);
+      if(side>5)g+=[[a,a1-.6,0],[b1+.6,b,1]].map(([p,q2,i])=>M.glass(V,p,q2,.2,25,Math.max(1,Math.round((q2-p)/9)),{cur:side>24?2.4:0,in:side>24?(i?[M.art(.16,5,6,6),M.sofa(.4,13),M.pend(.55,6)]:[M.shelf(.18,8,14),M.pend(.6,6),M.plant(.72,7)]):[M.pend(.5,5),M.plant(.5,3.4)]})).join('');else if(side>1)g+=fr(V,a,a1,0,25,C.ch,.3)+fr(V,b1,b,0,25,C.ch,.3);if(a-s0>4)g+=N.lit(V,a-2.6,18);if(s1-b>4)g+=N.lit(V,b+2.6,18);}
+    else{const n=Math.max(2,Math.round(w/10)),big=w>=24,z0=big?1:9,IN=[];for(let i=0;i<Math.max(1,Math.round(w/50));i++){const t=(i+.5)/Math.max(1,Math.round(w/50)),e=50/w*.5;IN.push(M.shelf(Math.max(.05,t-e*.8),8,big?15:9),M.sofa(Math.max(.05,t-e*.3),13),M.pend(Math.min(.95,t+e*.1),7),M.pend(Math.min(.95,t+e*.5),9),M.plant(Math.min(.95,t+e*.75),7));}
+      g+=fr(V,a-1.2,b+1.2,z0-1,29,C.ch,.35)+M.glass(V,a,b,z0,28.4,n,{cur:Math.min(4,w*.12),in:IN});}});
+  return g+fr(V,x,x+len,0,1,'#A9B4BE',.2)+L.wallSun(V,x,x+len,32,{h:14});}
+function doorEu(E,L,V,cx,w){const {X,Y,path,rc,el,line,glow,clip,grad}=L,C=E.C,x=X(cx),y=Y(V,.3),h=21.4,r=w/2,ry=Math.min(r,6.4),A=(e)=>`M${f(x-r-e)} ${f(y)}V${f(y-h+ry)}A${f(r+e)} ${f(ry+e)} 0 0 1 ${f(x+r+e)} ${f(y-h+ry)}V${f(y)}Z`,t=y-h+ry;let g=path(A(1.5),C.w,.42),q=rc(x-r,y-h,w,h,'#566D7E',0)+path(`M${f(x-r)} ${f(t)}A${f(r)} ${f(ry)} 0 0 1 ${f(x+r)} ${f(t)}Z`,E.glassG(),.3)+glow(x,t-1,r,4,'#FFE5A8',.8)+[-1,-.5,0,.5,1].map(k=>line([[x,t],[x+Math.sin(k*1.35)*r,t-Math.cos(k*1.35)*ry]],.35,C.w)).join('')+rc(x-r,t-.4,w,.9,C.w,.25);
+  const n=w>15?4:2,pw=w/n;for(let i=0;i<n;i++){const x0=x-r+i*pw+.5,ww=pw-1;q+=rc(x0,t+1.4,ww,7,E.glassG(),.28)+E.iron(x0+.3,t+1.9,ww-.6,6,2)+rc(x0,t+9.4,ww,y-t-10.2,'#6A8395',.28)+E.shell(x0+ww/2,t+12.4,.7);if(i)q+=line([[x0-.5,t+.6],[x0-.5,y]],.35,'#26343F');}
+  q+=[-1,1].map(s=>el(x+s*.95,t+8.9,.42,.42,C.gold,.16)).join('');return g+clip(path(A(0),'#000'),q)+path(A(0),'none',.5);}
+function frontEu(V,x,len,open,o){const E=XN('euro'),L=Q(),{fr,X,Y}=L,C=E.C;seed(x+V+3);let g=E.wall(V,x,x+len,0,32)+fr(V,x,x+len,0,3.4,'#DDE2E7',.35);for(let u=x+5;u<x+len;u+=5)g+=L.line([L.P(u,V,0),L.P(u,V,3.4)],.16,C.ln);
+  const wins=[];open.forEach(q=>{const w=q.b-q.a,m=x+(q.a+q.b)/2;if(q.t==='door'){const dw=Math.min(w,20);g+=doorEu(E,L,V,m,dw);const r=(w-dw)/2;if(r>9)wins.push(m-dw/2-r/2-1,m+dw/2+r/2+1);}else split(q,13,0).forEach(z=>wins.push(x+(z.a+z.b)/2));});
+  let p=0;open.concat([{a:len,b:len}]).forEach(q=>{const w=q.a-p;if(w>34){const n=Math.floor(w/26);for(let i=0;i<n;i++)wins.push(x+p+w*(i+.5)/n);}p=q.b;});
+  wins.forEach((u,i)=>{g+=again('F'+i%2,u,V,()=>E.win(X(0),Y(0,7),6.8,16.4,{arch:1})+(i%2?'':E.flowerbox(X(0)-5,Y(0,6.4),10)));});
+  g+=fr(V,x,x+len,27.6,28.8,C.st,.25)+E.dent(V,x,x+len,28.8)+fr(V,x,x+len,30,32,'#EDF0F3',.35);
+  if(o.s0)g+=E.quoin(V,x,3.4,27,1);if(o.s1)g+=E.quoin(V,x+len,3.4,27,-1);
+  return g+L.wallSun(V,x,x+len,27.6,{h:11});}
+/* ===== 整棟共用 ===== */
+const greenAt=(M,L,x0,y0,x1,y1,z,v)=>again('g'+[f(x1-x0),f(y1-y0),z,v],x0,y0,()=>green(M,L,0,0,x1-x0,y1-y0,z)),skyAt=(M,L,x,y,z)=>again('s'+z,x,y,()=>sky(M,L,0,0,z)),solarAt=(L,x,y,z,n,m)=>again('p'+[z,n,m],x,y,()=>solar(L,0,0,z,n,m));
+const mv=(du,dv,g)=>'<g transform="translate('+f(du)+' '+f(dv*K)+')">'+g+'</g>';
+// 裁掉某條線以下（z 高度）：山牆翼下面剛好是門時，只留二樓以上，變成挑出去的山牆
+const above=(L,x0,x1,v,z,g)=>L.clip('<rect x="'+f(L.X(x0))+'" y="'+f(L.Y(v,z)-140)+'" width="'+f(x1-x0)+'" height="140"/>',g);
+// 屋頂分格：每格大約 cw×ch，留走道
+function cells(x0,y0,x1,y1,cw,ch,gap){const nx=Math.max(1,Math.round((x1-x0+gap)/(cw+gap))),ny=Math.max(1,Math.round((y1-y0+gap)/(ch+gap))),w=(x1-x0-gap*(nx-1))/nx,h=(y1-y0-gap*(ny-1))/ny,o=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)o.push({i,j,nx,ny,x:x0+i*(w+gap),y:y0+j*(h+gap),w,h});return o;}
+/* ===== 現代 ===== */
+function green(M,L,u0,v0,u1,v1,z){const {P,tp,path,el,rnd,mix}=L,pick=M.pick;let g=L.objSun([u0,v0,u1,v1],z)+L.box(u0,v0,u1,v1,z,z+.9,'#C3CDD5','#EDF1F4',.35)+tp(u0+.7,v0+.7,u1-.7,v1-.7,z+.9,'#86A083',.4);
+  const w=u1-u0-2,h=v1-v0-2,zz=z+.9,B={};let q='';for(let i=0;i<Math.min(26,w*h/60);i++){const p=P(u0+3+rnd()*(w-4),v0+3+rnd()*(h-4),zz),c=pick(['#7A9A7A','#9DB08D','#6F9078','#B4BE97']);q+=el(p[0],p[1],3+rnd()*4,1.6+rnd()*2.4,c,0,null,{'fill-opacity':.5});}g+=L.clip(tp(u0+.7,v0+.7,u1-.7,v1-.7,zz,'#000'),q);
+  const n=Math.min(700,w*h*.5);for(let i=0;i<n;i++){const p=P(u0+1.4+rnd()*(w-.8),v0+2+rnd()*(h-1),zz),c=pick(['#547264','#6E8A70','#8BA585','#A9BD9B','#C8CFA9','#D9DBB9','#7C9A8A']);B[c]=(B[c]||'')+'M'+f(p[0])+' '+f(p[1])+'l'+f(-.5+rnd())+' '+f(-.9-rnd()*.8);}
+  for(const c in B)g+=path(B[c],'none',.28,c);for(let i=0;i<w*h/34;i++){const p=P(u0+2+rnd()*(w-2),v0+3+rnd()*(h-2),zz);g+=el(p[0],p[1]-1,.42,.36,pick(['#FFFFFF','#DCCFE0','#F0E6C8','#E3C4CB']),.1);}
+  // 大塊的草坪加幾叢灌木與長草
+  if(w*h>2200){const N=XN('modern4'),m=Math.min(9,Math.round(w*h/900)),I=[];for(let i=0;i<m;i++){const s=i%2?-1:1;I.push([u0+w/2+s*(w*.18+rnd()*w*.26),v0+6+(h-10)*(i+.5)/m]);}I.sort((a,b)=>a[1]-b[1]).forEach((q,i)=>{g+=i%3===2?N.tuft(q[0],q[1],zz,14,9,3.4):N.ball(q[0],q[1],zz,3+rnd()*2.4)+(i%3?N.ball(q[0]+5,q[1]+1.6,zz,2.4):'');});}
+  const ns=Math.floor((v1-v0-8)/12);for(let i=0;i<ns;i++){const u=(u0+u1)/2-6+(i%2?3:0),v=v0+6+i*12;g+=L.objSun([u,v,u+9,v+5],zz)+L.box(u,v,u+9,v+5,zz,zz+.8,'#B5BBC0','#EEF0F1',.28);}return g;}
+function sky(M,L,u,v,z){const {P,rc,tp,fr,box,glint}=L,C=M.C;let g=L.objSun([u-1.4,v-1.4,u+28.4,v+27.4],z,5,4)+box(u,v,u+27,v+26,z,z+9,C.w,'#F8F9F9',.5)+M.glass(v+26,u+1.4,u+25.6,z+1.6,z+7.4,5,{cur:0})+tp(u-1.4,v-1.4,u+28.4,v+27.4,z+10,'#FAFBFB',.5)+fr(v+27.4,u-1.4,u+28.4,z+8.8,z+10,C.ch,.35)+tp(u+1,v+2,u+26,v+23.6,z+10,C.fr,.4);
+  for(let i=0;i<4;i++){const q=P(u+1.8+i*6.1,v+3,z+10);g+=rc(q[0],q[1],5.3,15.8,L.gradK([[0,'#D9EAF1'],[1,'#A9C5D3']]),.3)+glint(q[0],q[1],5.3,15.8,.9);}return g;}
+// 一格裡擺一到四座天窗
+function skies(M,L,c,z){const n=Math.max(1,Math.min(2,Math.floor((c.w+12)/40))),m=Math.max(1,Math.min(2,Math.floor((c.h+14)/46)));let g='';for(let j=0;j<m;j++)for(let i=0;i<n;i++)g+=skyAt(M,L,c.x+c.w*(i+.5)/n-13.5,c.y+c.h*(j+.5)/m-13,z);return g;}
+function solar(L,u,v,z,n,m){const {P,poly,line,sh}=L;let g='',a='';for(let r=0;r<m;r++)for(let c=0;c<n;c++){const x=u+c*13,y=v+r*15,p=[P(x,y,z+4.4),P(x+11.6,y,z+4.4),P(x+11.6,y+10,z+.8),P(x,y+10,z+.8)];g+=sh(p.map(q=>[q[0]+1.4,q[1]+3]))+poly(p,'#7388A0',.4);for(let i=1;i<4;i++)a+='M'+f(p[0][0]+2.9*i)+' '+f(p[0][1])+'L'+f(p[3][0]+2.9*i)+' '+f(p[3][1]);[.33,.66].forEach(t=>{const yy=p[0][1]+(p[3][1]-p[0][1])*t;a+='M'+f(p[0][0])+' '+f(yy)+'H'+f(p[1][0]);});}return g+L.path(a,'none',.18,'#B9CAD8');}
+// 露台一組：0＝棚架＋躺椅、1＝圓桌、2＝花台與長草、3＝沙發

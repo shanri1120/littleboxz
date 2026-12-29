@@ -1,0 +1,70 @@
+// 第633輪：參數順序是（值,情境），跟其他條件一樣；以前寫反，「關係階段」「身份」條件永遠不成立，寫了的內容從來不播
+function cndRelHas(v,X){if(!X.r)return false;return v.includes(X.r.st)||(X.r.ids||[]).some(t=>v.includes(t));}
+const cndF=(X,who,f)=>{if(!X.r)return null;const Y=who==='B'?X.B:X.A;if(!Y)return null;const d=effD(X.r,Y.id);return d?d[f]:null;};
+const cndMin=(who,f)=>(v,X)=>{const x=cndF(X,who,f);return x==null||x>=+v;},cndMax=(who,f)=>(v,X)=>{const x=cndF(X,who,f);return x==null||x<=+v;};
+
+// ---- 時段、天氣、情境、地點、風格、家具 ----
+cnd('tm','時段','時段','multi',()=>Object.keys(CT_TM).map(x=>[x,x]),(v,X)=>cndCt(X,{tm:v}));
+cnd('wx','天氣','天氣','multi',()=>Object.entries(WX).map(([a,b])=>[a,b.n]),v=>v.includes(curWx()));
+cnd('cx','情境','情境','multi',()=>DCTX.filter(x=>x[0]!=='any'),(v,X)=>{if(!X.B||!cndL(X.A)||!cndL(X.B))return true;let x=[];try{x=ctxOf(X.A,X.B);}catch(e){}return v.some(k=>x.includes(k));});
+cnd('rm','地點','地點','multi',()=>CT_RMN,(v,X)=>cndCt(X,{rm:v}));
+cnd('sy','風格','風格','multi',()=>Object.entries(CT_SYN),v=>{let y='modern';try{y=curStyle();}catch(e){}return syOK(v,y);});
+cnd('nf','需要的家具','家具','pick',cndFurn,(v,X)=>{const L=cndL(X.A)||cndIsPet(X.A)&&plive[X.A.id];return !L||scnNeedOK(v,L.room);},['家具']);
+// ---- 身份、關係 ----
+cnd('sid','身份','身份','pick',cndIdents,cndRelHas,['對象的身份','兩人的身份']);
+cnd('ag','長幼','身份','multi',()=>PEV_AGE,(v,X)=>!X.B||v.includes(pevAgeSt(X.A,X.B)));
+cnd('st','關係階段','關係','multi',()=>CT_ST.map(x=>[x,x]),cndRelHas,['跟對象的關係階段','跟對方的關係階段']);
+/* 第674輪（淺淺 12-24）：關係設得高，感情未必跟得上（先婚後愛）。內容只寫關係階段、沒寫好感時，另外要求好感達到該階段的門檻（05b 的 SIMN.rl）。
+   自己寫了任何好感條件，或寫了「好感不限」（afn）的照作者寫的。列出好幾個階段時取最低的門檻；戀人也可以用列有朋友、好友、知己的內容，友情到了就算。
+   陌生、認識、單戀、不和以下、前任、離異沒有門檻；玩家指揮時不受限；負面、衝突、前任、關係升級的內容不套用（X.af）。 */
+const AF_K=['fmin','fmax','lmin','lmax','fbmin','fbmax','lbmin','lbmax'],AF_LV=['曖昧','情侶','訂婚','結婚','恩愛'],AF_FR=['朋友','好友','知己'],AF_FREE=new Set(['neg','bk','ex','jl','up']);
+let AF_OFF=0;
+function afOff(fn){AF_OFF++;try{return fn();}finally{AF_OFF--;}}
+function afHas(k,v){return v!=null&&v!==''&&(!Array.isArray(v)||v.length>0);}
+function afOwn(c){return !!c&&(!!c.afn||AF_K.some(k=>afHas(k,c[k])));}
+function afMin(L,ks){const a=ks.filter(k=>L.includes(k)).map(k=>simV('rl.'+k));return a.length?Math.min(...a):null;}
+function afDefOK(L,A,B,r){if(AF_OFF||CND_SRC==='cmd'||!r||!A||!B||A.id===B.id||!L||!L.includes(r.st)||!simV('rl.on')||L.includes('陌生')||L.includes('認識'))return true;
+  const lv=AF_LV.includes(r.st);if(!lv&&!AF_FR.includes(r.st))return true;const v=relVals(r,A.id,B.id),f=afMin(L,AF_FR),l=afMin(L,AF_LV);
+  return f!=null&&v.F>=f||lv&&l!=null&&v.Ln>=l;}
+/* 程式裡「是戀人就會親近」的判斷用：雙方有心；one＝只看 A 對 B */
+function afWarm(r,A,B,one){if(!r||!ROMANTIC.has(r.st))return false;if(!simV('rl.on'))return true;const n=simV(r.st==='曖昧'?'rl.曖昧':'rl.情侶');return effD(r,A.id).l>=n&&(one||effD(r,B.id).l>=n);}
+/* 句首標籤（關係升級以外、轉成整句的內容）：階段寫在標籤裡，好感條件在 c:編號 裡 */
+function afTagOK(q,A,B){if(!q||!(q.st||[]).length||!A||!B||!cfg||!cndIsChar(A)||!cndIsChar(B)||(q.cc||[]).some(n=>PEV_CC[n]&&afOwn(PEV_CC[n].c)))return true;return afDefOK(q.st,A,B,rel(A.id,B.id));}
+/* 編輯畫面：目前選的階段會套用的門檻 */
+function afText(L){L=L||[];if(!simV('rl.on')||L.includes('陌生')||L.includes('認識'))return '';const f=afMin(L,AF_FR),l=afMin(L,AF_LV);return [l!=null?'戀愛 '+l+' 以上':'',f!=null?'友情 '+f+' 以上':''].filter(Boolean).join('或');}
+function afRowHTML(c,CK,base,px){if(afOwn(c)||!CK.some(x=>x[0]==='afn'))return '';const t=afText(c.st);if(!t)return '';const l=afMin(c.st,AF_LV),b=(k,n)=>'<button type="button" class="btn sm" data-afq="'+esc(px+'|'+k+'|'+base)+'" data-afv="'+(l!=null?l:afMin(c.st,AF_FR))+'">'+n+'</button>';
+  return '<div class="afrow"><span>預設'+t+'</span>'+b(l!=null?'l':'f','自訂')+b('afn','不限')+'</div>';}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-afq]');if(!b)return;e.preventDefault();const p=b.dataset.afq.split('|'),px=p[0],base=p.slice(2).join('|'),fire=x=>x.dispatchEvent(new Event('change',{bubbles:true}));
+  const add=(k,v)=>{const s=document.querySelector('select[data-'+px+'a="'+CSS.escape(base)+'"]');if(!s)return;s.value=k;if(s.value!==k)return;fire(s);if(v==null)return;const i=document.querySelector('input[data-'+px+'v="'+CSS.escape(base+'|'+k)+'"]');if(i){i.value=v;fire(i);}};
+  if(p[1]==='afn'){add('afn');return;}const v=+b.dataset.afv;add(p[1]+'min',v);add(p[1]==='l'?'lbmin':'fbmin',v);}); // 自訂＝帶入預設門檻，雙方各一欄
+cnd('afn','好感不限','關係','flag',null,()=>true);
+cnd('fmin','友情至少','關係','num',null,cndMin('A','f'));cnd('fmax','友情最多','關係','num',null,cndMax('A','f'));
+cnd('lmin','戀愛至少','關係','num',null,cndMin('A','l'));cnd('lmax','戀愛最多','關係','num',null,cndMax('A','l'));
+cnd('fbmin','{B} 的友情至少','關係','num',null,cndMin('B','f'));cnd('fbmax','{B} 的友情最多','關係','num',null,cndMax('B','f'));
+cnd('lbmin','{B} 的戀愛至少','關係','num',null,cndMin('B','l'));cnd('lbmax','{B} 的戀愛最多','關係','num',null,cndMax('B','l'));
+cnd('tgt','對方','關係','tgt',()=>PEV_TGT,(v,X)=>{if(X.o&&X.o.noTgt||!X.B||!cndL(X.B))return true;const aw=awake(X.B.id);return !(v==='awake'&&!aw||v==='sleep'&&aw);});
+cnd('fm','剛碰面','關係','flag',null,(v,X)=>!X.B||pevFmOK(X.A,X.B,X.r));
+/* 代領包裹後碰面（15l 的 shTalkTry）：只在那一刻成立，平常閒聊不會抽到。PX_TK＝代領的人對對方的相處方式，null＝不是這個時機 */
+let PX_TK=null;
+cnd('px','代領包裹後碰面','關係','multi',()=>[['any','不限（關係不佳除外）'],...FOLLOW_ORDER.map(t=>[t,t]),['bad','關係不佳']],v=>PX_TK!=null&&(PX_TK==='bad'?v.includes('bad'):v.includes('any')||v.includes(PX_TK)));
+// ---- 性格、興趣、技能、屬性、語氣、心情 ----
+cnd('ta','{A} 的性格','性格','pick',cndTraits,(v,X)=>v.every(t=>hasTrait(X.A,t)),['他的性格','說話的人的性格','A的性格']);
+cnd('tb','{B} 的性格','性格','pick',cndTraits,(v,X)=>!!X.B&&v.every(t=>hasTrait(X.B,t)),['對方的性格','對象的性格','B的性格']);
+cnd('na','{A} 不具備的性格','性格','pick',cndTraits,(v,X)=>!v.some(t=>hasTrait(X.A,t)),['他不具備的性格']);
+cnd('nb','{B} 不具備的性格','性格','pick',cndTraits,(v,X)=>!X.B||!v.some(t=>hasTrait(X.B,t)),['對方不具備的性格','對象不具備的性格']);
+cnd('ia','{A} 的興趣','興趣','pick',cndInts,(v,X)=>v.every(n=>likes(X.A,n)),['他的興趣','A的興趣']);
+cnd('ib','{B} 的興趣','興趣','pick',cndInts,(v,X)=>!!X.B&&v.every(n=>likes(X.B,n)),['對方的興趣','對象的興趣','B的興趣']);
+cnd('xa','{A} 不喜歡的項目','興趣','pick',cndInts,(v,X)=>v.every(n=>dislikes(X.A,n)),['他不喜歡的項目']);
+cnd('xb','{B} 不喜歡的項目','興趣','pick',cndInts,(v,X)=>!!X.B&&v.every(n=>dislikes(X.B,n)),['對方不喜歡的項目']);
+cnd('oa','{A} 不排斥的項目','興趣','pick',cndInts,(v,X)=>!v.some(n=>dislikes(X.A,n)),['他不排斥的項目']);
+cnd('ob','{B} 不排斥的項目','興趣','pick',cndInts,(v,X)=>!X.B||!v.some(n=>dislikes(X.B,n)),['對方不排斥的項目']);
+cnd('skm','技能熟練至少','技能','skm',()=>SKILLS.map(s=>[skKey(s),s.n]),(v,X)=>!v.k||cndSkOK(X.A,v),['{A} 的技能熟練至少','A的技能熟練至少']);
+/* 第793輪：請教時那個技能（CASUB＝這次請教的技能與請教前的熟練，只在請教與它的後續對話成立） */
+cnd('ask','請教的技能','技能','pick',()=>SKILLS.map(s=>[skKey(s),s.n]),v=>!!CASUB&&v.includes(CASUB.k));
+cnd('askv','{A} 請教的技能熟練至少','技能','num',null,v=>!!CASUB&&CASUB.v>=+v);
+/* 第793輪：相處方式。「黏人」含性格「依賴」，兩種符合一種即可 */
+const cndMnL=()=>MANNERS.map(t=>[t,t==='黏人'?'黏人（含性格「依賴」）':TAG_SHOW[t]||t]),cndMn=(v,X,Y)=>!!X&&!!Y&&cndIsChar(X)&&cndIsChar(Y)&&v.some(t=>isActor(X.id,Y.id,t)||t==='黏人'&&ptLv(X,'依賴')>0);
+cnd('mna','{A} 對 {B} 的相處方式','關係','multi',cndMnL,(v,X)=>cndMn(v,X.A,X.B),['A對B的相處方式']);
+cnd('mnb','{B} 對 {A} 的相處方式','關係','multi',cndMnL,(v,X)=>cndMn(v,X.B,X.A),['B對A的相處方式']);
+cnd('skb','{B} 的技能熟練至少','技能','skm',()=>SKILLS.map(s=>[skKey(s),s.n]),(v,X)=>!v.k||cndSkOK(X.B,v),['對方的技能熟練至少','對象的技能熟練至少']);
+cnd('at','屬性範圍','屬性','at',()=>AT_K,(v,X)=>!v.k||cndAtOK(X.A,v),['屬性','{A} 的屬性']);

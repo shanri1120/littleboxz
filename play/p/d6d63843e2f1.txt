@@ -1,0 +1,69 @@
+  BGM.cur=id;BGM.nextId='';a.loop=!(BGM.zone==='box'&&bgmCfg().rnd);a.src=(!keepBase&&BGM_BLOB[id])||BGM_BASES[BGM.base]+BGM_T[id].f;BGM.fade=0;BGM.fadeTo=1;if(bgmWant())bgmPlayNow();bgmRefresh();}
+// 換曲：先淡出，再載入下一首淡入
+function bgmSwitch(id){if(!id)return;BGM.waitT=0;BGM.fails=0;
+  if(BGM.cur&&BGM.a&&!BGM.a.paused&&BGM.fade>.05){BGM.nextId=id;BGM.fadeTo=0;BGM.after=()=>bgmLoad(id);}else{BGM.after=null;bgmLoad(id);}}
+function bgmPick(id){const B=bgmCfg();if(!BGM_T[id])return;B.pin=id;B.rnd=false;BGM.hold=false;if(!B.on)B.on=true;save();bgmSwitch(id);}
+function bgmShuffle(){const B=bgmCfg();B.rnd=!B.rnd;if(!B.on)B.on=true;BGM.hold=false;save();if(B.rnd)bgmSwitch(bgmRndPick());else if(BGM.a)BGM.a.loop=true;bgmRefresh();}
+function bgmStep(d){if(bgmCfg().rnd){bgmSwitch(bgmRndPick());return;}const O=bgmOrder(),c=bgmSel(),i=O.indexOf(c);bgmPick(O[((i<0?0:i)+d+O.length)%O.length]);}
+function bgmWant(){const B=bgmCfg();return !!(store&&B.on&&!document.hidden&&!BGM.hold&&window.__khStarted!==false);}
+function bgmTick(){if(!store)return;const B=bgmCfg(),want=bgmWant(),a=BGM.a;
+  if(!want){if(a&&!a.paused){BGM.fadeTo=0;if(BGM.fade<=.02)a.pause();}return;}
+  const z=bgmZone();if(z!==BGM.zone){BGM.zone=z;if(z==='out')BGM.homeId=BGM_HOME[bgmRnd(BGM_HOME.length)];BGM.waitT=0;BGM.fails=0;if(BGM.a)BGM.a.loop=!(z==='box'&&B.rnd);const t=bgmTarget();if(t!==BGM.cur)bgmSwitch(t);bgmRefresh();return;}
+  if(Date.now()<BGM.waitT)return;
+  if(!BGM.cur){bgmLoad(bgmTarget());return;}
+  if(a&&a.paused&&!BGM.blocked){BGM.fadeTo=1;bgmPlayNow();}else if(a&&!a.paused&&!BGM.after)BGM.fadeTo=1;}
+// 音量：淡入淡出與設定的音量在同一處算（iOS Safari 不能改網頁音量，只能開關）
+function bgmVolStep(){const a=BGM.a;if(!a)return;const d=BGM.fadeTo>BGM.fade?.04:-.08;
+  if(BGM.fade!==BGM.fadeTo){BGM.fade=d>0?Math.min(BGM.fadeTo,BGM.fade+d):Math.max(BGM.fadeTo,BGM.fade+d);}
+  if(BGM.fade<=0&&BGM.after){const f=BGM.after;BGM.after=null;f();return;}
+  const v=Math.pow(clamp(+bgmCfg().vol||0,0,100)/100,1.6)*BGM.fade;try{a.volume=clamp(v,0,1);}catch(e){}}
+setInterval(bgmVolStep,60);setInterval(bgmTick,500);
+document.addEventListener('visibilitychange',bgmTick);
+// 瀏覽器要先點過畫面才准出聲：被擋下時，下一次點擊再播
+// 第372輪（她 12-20：首頁音樂很慢才開始，點進遊戲了還沒播）：手機觸控的 pointerdown 不算「點過」（要放開手指 pointerup／touchend／click 才算），
+// 原本只聽 pointerdown，第一下一定失敗、要等下一輪 bgmTick 才播；改成這幾種都聽，點一下就播。第一次開播淡入加快。
+function bgmUnblock(){const a=BGM.a;if(!bgmWant()||!a||!BGM.cur||!a.paused||BGM.fadeTo===0)return;BGM.blocked=false;if(BGM.fade<.5){BGM.fade=.5;bgmVolStep();}bgmPlayNow();}
+['pointerdown','pointerup','touchend','click','keydown'].forEach(t=>document.addEventListener(t,bgmUnblock,true));
+// 手機瀏覽器常常不會先下載還沒播放的音檔（preload 被忽略），點了才開始下載一首 1MB 多的 mp3，要等好幾秒。
+// 開遊戲時先把首頁那兩首抓下來（fetch 不受「要先點過」限制），點下去就能馬上播。只抓同一處的 bgm/（私人版）；抓不到照舊用網址。
+const BGM_BLOB={};
+function bgmPrefetch(ids){if(typeof fetch!=='function'||!window.URL||!URL.createObjectURL||location.protocol==='file:')return;ids.forEach(id=>{const t=BGM_T[id];if(!t||id in BGM_BLOB)return;BGM_BLOB[id]='';
+  // 分享版同一處沒有 bgm/：照 BGM_BASES 順序抓到為止
+  const get=i=>i>=BGM_BASES.length?Promise.resolve(null):fetch(BGM_BASES[i]+t.f).then(r=>r.ok?r.blob():get(i+1),()=>get(i+1));
+  get(0).then(b=>{if(!b||!b.size)return;BGM_BLOB[id]=URL.createObjectURL(b);
+    // 還在等這首（沒在播）就換成已下載好的
+    const a=BGM.a;if(a&&BGM.cur===id&&a.paused){const was=BGM.blocked;a.src=BGM_BLOB[id];if(!was&&bgmWant())bgmPlayNow();}}).catch(()=>{});});}
+bgmPrefetch(BGM_HOME);
+
+/* ---- 設定頁「音樂」（⚙ → 音樂；第371輪改名、曲目依風格分頁、加隨機播放） ---- */
+const BGM_IC={prev:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5V19M19 5L9 12L19 19Z"/></svg>',
+  next:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5V19M5 5L15 12L5 19Z"/></svg>',
+  play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5L19 12L7 19.5Z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5V19M16 5V19"/></svg>',
+  rnd:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7H7.5C12 7 12 17 16.5 17H20M4 17H7.5C9.3 17 10.4 15.5 11.3 13.6M12.7 10.4C13.6 8.5 14.7 7 16.5 7H20M17.5 4.5L20 7L17.5 9.5M17.5 14.5L20 17L17.5 19.5"/></svg>'};
+KGI.music='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5L19 3.5V15.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>';
+function bgmPlaying(){return !!(BGM.a&&!BGM.a.paused&&BGM.cur);}
+function bgmNowHTML(){const B=bgmCfg(),t=BGM_T[bgmSel()];
+  const st=!B.on?'已關閉':BGM.waitT>Date.now()?'讀取失敗，稍後重試':BGM.blocked?'點擊畫面後開始播放':BGM.hold?'已暫停':t?(B.rnd?'隨機播放中':'循環播放中'):'-';
+  return '<div class="bgmnow"><div class="bgmt"><b>'+(t?esc(t.n):'無')+'</b><span>'+(t?esc(t.a)+'・':'')+st+'</span></div>'
+    +'<div class="bgmc"><button type="button" class="btn" data-bgmprev aria-label="上一首">'+BGM_IC.prev+'</button>'
+    +'<button type="button" class="btn" data-bgmhold aria-label="'+(B.on&&!BGM.hold?'暫停':'播放')+'">'+BGM_IC[B.on&&!BGM.hold?'pause':'play']+'</button>'
+    +'<button type="button" class="btn" data-bgmnext aria-label="下一首">'+BGM_IC.next+'</button>'
+    +'<button type="button" class="btn bgmrnd'+(B.rnd?' on':'')+'" data-bgmrnd aria-label="隨機播放" aria-pressed="'+(B.rnd?'true':'false')+'">'+BGM_IC.rnd+'</button></div></div>';}
+function bgmTab(){if(!BGM.tab||!BGM_GRP.some(g=>g[0]===BGM.tab))BGM.tab=bgmStyleKey().split('/')[0];if(!BGM_GRP.some(g=>g[0]===BGM.tab))BGM.tab='modern';return BGM.tab;}
+function bgmListHTML(){const P=bgmPool(),sel=bgmSel(),g=bgmTab(),mine=bgmStyleKey().split('/')[0];
+  const ids=Object.keys(BGM_T).filter(id=>BGM_T[id].g===g);
+  return '<div class="seg bgmseg">'+BGM_GRP.map(([k,n])=>'<span data-bgmtab="'+k+'"'+(k===g?' class="on"':'')+'>'+n+(k===mine?'<i class="bgmdot"></i>':'')+'</span>').join('')+'</div>'
+    +(ids.length?ids.map(id=>{const t=BGM_T[id],on=id===sel;
+      return '<div class="prow bgmrow'+(on?' on':'')+'" data-bgmpick="'+id+'"><b>'+esc(t.n)+'</b><span class="sub">'+esc(t.a)+'</span><span class="bgmst">'+(on?(bgmPlaying()?'播放中':'已選'):P.includes(id)?'符合風格':'')+'</span></div>';}).join(''):'<div class="sub" style="padding:10px 0">無</div>');}
+function bgmPageHTML(){const B=bgmCfg();
+  let h='<div class="card"><div class="hqh"><b>播放</b>'+hqBtn('bgm')+'</div>'
+    +'<label class="tg" style="margin-top:8px"><input type="checkbox" data-bgmon'+(B.on?' checked':'')+'><span></span>開啟音樂</label>'
+    +slRow('音樂音量','data-bgmv',B.vol,0,100,5,'%','')+'<div id="bgmNow">'+bgmNowHTML()+'</div></div>';
+  h+='<div class="card"><div class="hqh"><b>曲目</b>'+hqBtn('bgmlist')+'</div><div class="bgmkey">目前風格：'+esc(bgmKeyLabel(bgmStyleKey()))+'</div><div id="bgmList">'+bgmListHTML()+'</div></div>';
+  return h;}
+function bgmRefresh(){if(typeof tab==='undefined'||tab!=='bgm')return;const n=$('#bgmNow');if(n)n.innerHTML=bgmNowHTML();const l=$('#bgmList');if(l)l.innerHTML=bgmListHTML();}
+HQ_TXT.bgm=['播放','小盒子外：開啟遊戲或返回時，隨機選播 First Light Particles 或 Piano Melody，單曲循環。<br>小盒子內：單曲循環，切換曲目時才更換。<br>隨機播放：於目前風格的曲目中隨機接續播放；點選曲目即取消。<br><br>遊戲暫停時音樂不停；離開此頁面時停止。瀏覽器須先點擊畫面，才能播放聲音。iOS Safari 無法調整音量，僅能開關。<br><br>音樂、操作音效與提醒音效的設定，皆由所有小盒子共用。'];
+HQ_TXT.bgmlist=['曲目','圓點：目前小盒子的風格。<br>符合風格：適用於目前風格的曲目；子風格無曲目時沿用風格的曲目，風格無曲目時沿用現代。<br>曲目皆為 CC0 授權（OpenGameArt）。'];
+$('#ed').addEventListener('change',e=>{const t=e.target;if(!t.hasAttribute||!store)return;
+  if(t.hasAttribute('data-bgmon')){bgmCfg().on=t.checked;BGM.hold=false;save();bgmTick();bgmRefresh();return;}

@@ -1,0 +1,46 @@
+Object.assign(ICON_IMG,NB_ICO);Object.assign(ICON_NO,{"O261":"nb_cn2_b","O262":"nb_cn2_f","O263":"nb_cn3_b","O264":"nb_cn3_f","O265":"nb_cn4_b","O266":"nb_cn4_f","O267":"nb_kr2_b","O268":"nb_kr2_f","O269":"nb_kr4_b","O270":"nb_kr4_f","O271":"nb_eu2_b","O272":"nb_eu2_f","O273":"nb_eu3_b","O274":"nb_eu3_f","O275":"nb_xian2_b","O276":"nb_xian2_f"});
+/* ---------- 本本外觀（第775輪）：書框、紙、花草、頁邊、物品圖示 ----------
+   依 Arts 專案交接/給程式/本本內頁.md、本本圖示.md；素材在 15o0（tools/nb_assets.py 產生），樣式在 css/31。
+   疊法由下往上：封面（.nbdev 的底）→ 書框 .nbfr → 紙 → 花草 → 紙面的線 → 頁邊；後四層是 .nbpg 的多層背景，捲動時不動，翻頁動畫複製整頁時也一起帶著。
+   大圖在 nb/，打開本本才載入；還沒載到或讀不到時用同色的紙與細框線代替，功能不受影響。 */
+const NB_DIR='https://raw.githubusercontent.com/shanri1120/littleboxz/main/nb/'; // 圖檔位置；正式版由 build_public.py 換成 GitHub 網址
+const NB_FD={cn:'bamboo',kr:'plum',eu:'rose',xian:'lotus'};/* 各風格預設花草；物品可另設 d.cy.fl，角色選的存 c.cyp.nb.fl；'none'＝無 */
+const NB_BG={cn:'#F9F4EA',kr:'#F8EFDC',eu:'#F9F3E7',xian:'#EAF4EE'};/* 紙圖載入前的底色 */
+const NB_IM={};/* 檔名代號 → {im 圖, ok 1 已載入, 0 載入中, -1 失敗} */
+function nbUrl(k){return NB_DIR+NB_F[k];}
+function nbOk(k){const q=NB_IM[k];return !!q&&q.ok===1;}
+/* 載入：已有的不重載，失敗的下次打開再試；載到就更新開著的那一頁（不重畫內容，輸入中的字不受影響） */
+function nbLoad(L){L.forEach(k=>{if(!NB_F[k]||NB_IM[k]&&NB_IM[k].ok>=0)return;const q=NB_IM[k]={im:new Image(),ok:0};q.im.onload=()=>{const f=()=>{q.ok=1;nbPaint();};q.im.decode?q.im.decode().then(f,f):f();};q.im.onerror=()=>{q.ok=-1;};q.im.src=nbUrl(k);});}
+/* 目錄頁花草在中段（手帳在頁底）；其他頁一律在頁底、更淡 */
+function nbFl(L){return NB_FL.find(x=>x[0]===L.fl)||null;}
+function nbKeys(L){const home=DV&&DV.app==='home',def=L.pg===window.PH.NBDEF[L.st],F=nbFl(L);
+  return {home,def,fr:'frame_'+L.st,rim:'rim_'+L.st,pp:def?'paper_'+L.st:'',ln:def&&NB_F['line_'+L.st]&&(L.st!=='cn'||home||DV&&DV.app==='shop'&&IT.sv==='ord')?'line_'+L.st:'',fl:F?F[0]+(home?1:2):'',F};}
+/* 平塗的紙（載入前、或選了其他紙面）：裁成與紙圖相同的圓角範圍 */
+function nbFlat(st,k){const d=k?BG.B[k]:{bg:NB_BG[st]},x=st==='eu'?0:5.25,p=d.tile?'<defs><pattern id="p" x="'+x+'" width="'+d.tw+'" height="'+d.th+'" patternUnits="userSpaceOnUse">'+d.tile+'</pattern></defs>':'',r=f=>'<rect x="'+x+'" width="288.75" height="610.75" rx="2.5" fill="'+f+'"/>';
+  return BG.S(294,616,p+r(d.bg)+(d.tile?r('url(#p)'):''));}
+function nbCss(L){const K=nbKeys(L),A=[],u=k=>'url('+nbUrl(k)+')',at=' -.5px -.5px/294px 616px no-repeat';
+  if(nbOk(K.rim))A.push(u(K.rim)+at);if(K.ln&&nbOk(K.ln))A.push(u(K.ln)+at);
+  if(K.fl&&nbOk(K.fl))A.push(u(K.fl)+' -.5px '+(K.F[2]+(K.home&&L.st!=='eu'?0:250)-.5)+'px/294px '+K.F[3]+'px no-repeat');
+  A.push((K.pp&&nbOk(K.pp)?u(K.pp):nbFlat(L.st,K.def?'':L.pg))+at);
+  return 'background:'+A.join(',');}
+/* 把外觀套進 PH.nbWrap2 產生的內容 */
+function nbDress(h,L){const K=nbKeys(L);nbLoad([K.fr,K.rim,K.pp,K.ln,K.fl]);if(K.F)nbLoad([K.F[0]+(K.home?2:1)]);if(DV&&DV.app==='pg')nbLoad(['th']);const ok=nbOk(K.fr);
+  return h.replace(/(<div class="nbdev)(" style=")/,(m,a,b)=>a+(ok?' nbok':'')+b+'--bc:'+L.cc+';').replace(/(<div class="nbpg [^"]*" style=")[^"]*"/,(m,a)=>'<i class="nbfr"'+(ok?' style="background-image:url('+nbUrl(K.fr)+')"':'')+'></i>'+a+nbCss(L)+'"');}
+function nbPaint(){const c=DV&&charById(DV.id),d=c&&cyOf(c),el=$('#dvov');if(!d||d.cy.t!=='nb'||!el)return;const L=cyLook(c,d),dv=el.querySelector('.nbdev'),pg=dv&&dv.querySelector(':scope>.nbpg'),fr=dv&&dv.querySelector(':scope>.nbfr');if(!pg||!fr)return;
+  const K=nbKeys(L);if(nbOk(K.fr)&&!fr.style.backgroundImage){fr.style.backgroundImage='url('+nbUrl(K.fr)+')';dv.classList.add('nbok');}
+  const s=nbCss(L).slice(11);if(pg._bg!==s){pg._bg=s;pg.style.background=s;}
+  if(nbOk('th')&&DV.app==='pg')el.querySelector('.nbpk')?.style.setProperty('--th','url('+nbUrl('th')+')');}
+/* 「內頁」分頁：上面選花草，下面選紙面；本子自己的預設紙面用新的紙當縮圖 */
+function nbPick(L){const N=NB_FL.length,def=window.PH.NBDEF[L.st],o=(on,at,st,n)=>'<div class="o'+(on?' on':'')+'" '+at+'><i style="'+st+'"></i><span>'+esc(n)+'</span></div>',cap=(t,n)=>'<div class="nhm"><div class="cap">'+esc(t)+(n?'・'+n:'')+'</div></div>';
+  return '<div class="nbpk" style="--n0:'+NB_BG[L.st]+(nbOk('th')?';--th:url('+nbUrl('th')+')':'')+'">'+cap('花草')+'<div class="bgp sm fl">'+o(L.fl==='none','data-dvfl="none"','','無')+NB_FL.map(([k,n],i)=>o(k===L.fl,'data-dvfl="'+k+'"','background-image:var(--th);background-position:'+(i/(N-1)*100).toFixed(3)+'% 0',n)).join('')+'</div>'+
+    Object.entries(BGGRP).map(([g,ks])=>cap(g,ks.length)+'<div class="bgp sm">'+ks.filter(k=>BG.B[k]).map(k=>o(k===L.pg,'data-dvpg="'+esc(k)+'"',k===def?'background:'+(NB_F['line_'+L.st]?'url('+nbUrl('line_'+L.st)+') 0 0/98px auto,':'')+'var(--n0)':BG.css(k),BG.B[k].n)).join('')+'</div>').join('')+'</div>';}
+/* ---------- 物品圖示：同一件物品的立體、平面兩種外觀 ----------
+   選擇存 c.cyp.nb.ic（'f'＝平面，沒選＝立體），只影響該角色持有或裝著的本本；其他地方顯示立體。設定庫自行換過圖的物品照那張圖。 */
+const NB_IMG0=Object.fromEntries(CY_GOODS.map(g=>[g.k,g.img]));
+function nbIcOf(c){return c&&c.cyp&&c.cyp.nb&&c.cyp.nb.ic==='f'?'f':'b';}
+function nbIcHas(g){return !!(g&&NB_ICO[g.k+'_b']&&g.img===NB_IMG0[g.k]);}
+function nbImg(g){if(!nbIcHas(g))return g.img;const c=cfg&&typeof selId!=='undefined'&&selId?charById(selId):null;let v='b';if(nbIcOf(c)==='f'&&IT.mode!=='shop'&&(invCnt(c,g.k)>0||eqOf(c).some(e=>e.i===g.k)))v='f';return NB_ICO[g.k+'_'+v];}
+function nbIcPick(c,d){if(!nbIcHas(d))return '';const v=nbIcOf(c);return '<div class="nhm"><div class="cap">圖示</div></div><div class="dvfm">'+[['b','立體'],['f','平面']].map(([k,n])=>'<button type="button" class="o'+(k===v?' on':'')+'" data-dvic="'+k+'"><img class="ice" src="'+NB_ICO[d.k+'_'+k]+'" alt="" draggable="false"><span>'+n+'</span></button>').join('')+'</div>';}
+/* 小物件（線、底線、印章底、紙片）：小圖直接內嵌，放在 #dvov 的變數，css/31 使用 */
+function nbVars(el){for(const k in NB_S)el.style.setProperty('--nb-'+k,'url('+NB_S[k]+')');}
+/* 產生檔：tools/nb_font.py。本本的手寫字型切片（檔案在 font/，用到哪些字才下載哪幾份） */

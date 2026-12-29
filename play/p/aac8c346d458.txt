@@ -1,0 +1,55 @@
+        if(bx._b&&bx._b[O.k]!=null&&bx._b[O.k]!==v)bx._b[O.k]=null;save();O.edit=false;atERender();kgRef();}});
+    el.addEventListener('input',e=>{if(e.target.id==='atpIn'&&atEO){atEO.v=clamp(Math.round(+e.target.value||0),atMin(),atMax());atESync(true);}});
+    el.addEventListener('pointerdown',e=>{const m=e.target.closest('[data-atdrag]');if(!m||!atEO)return;if(!atEO.edit){atEO.edit=true;atEO.v=atRaw(charById(atEO.id),atEO.k);atERender();}
+      const R=$('#atpop .eprul');if(!R)return;e.preventDefault();const mv=ev=>{const r=R.getBoundingClientRect();atEO.v=atRV(ev.clientY-r.top);atESync();},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);};
+      addEventListener('pointermove',mv);addEventListener('pointerup',up);});}
+  const k=O.k,nm=(AT_K.find(x=>x[0]===k)||[])[1],v=O.edit?O.v:atN(c,k),q=AT_Q[atQ(v)],nx=AT_Q[atQ(v)+1],tod=atToday(c,k),grow=k!=='iq'&&k!=='look',S=grow?fxSrc(c).filter(x=>x.fx.gr):[],fxt=AT_FXT[k];
+  popInfo='0～1000，起始 500'+(cfg.atOver?'（此小盒子已開啟突破上限：最高可超過 1000、最低至 −1000；效果依 0～1000 計算）':'')+'。點選數字或刻度可修改，僅套用於此小盒子。階段：N '+atMin()+'、C 200、R 350、A 500、S 700、SS 850。'+(AT_FML[k]?'\n'+AT_FML[k]:'');
+  el.innerHTML='<div class="skpbox epbox"><div class="ep2"><div class="eprul">'+atRulerHTML(v,O.edit)+'</div><div class="epr">'+
+    '<div class="eph"><b>'+esc(nm)+'</b>'+hqBtn('popinfo')+'</div>'+
+    '<div class="epn">'+(O.edit?'<input id="atpIn" class="epin" type="number" inputmode="numeric" min="'+atMin()+'" max="'+atMax()+'" value="'+v+'">':'<button type="button" class="epnum" data-ate="ed">'+v+'</button>')+'<span class="epst" data-atst style="--k:'+q[2]+'">'+q[1]+'</span>'+
+    '<span class="epd">'+(grow?'<span>本日 <span class="n '+(tod>0?'efu':tod<0?'efd':'')+'">'+(tod>0?'+':'')+tod+'</span></span>':'')+(nx&&v<1000?'<span>尚需 <span class="n" data-atnd>'+(nx[0]-v)+'</span></span>':'')+'</span></div>'+
+    '<div class="eplab">效果</div>'+epFxHTML(atTx(k,'ef'),fxt?fxt(c):[])+
+    '<div class="eplab">途徑</div><div class="eptx">'+esc(atTx(k,'wy'))+'</div>'+
+    (S.length||(k==='body'&&satDefs().some(x=>x.k==='phys'))?'<div class="eplab">成長加成</div>'+(k==='body'&&satDefs().some(x=>x.k==='phys')?'<div class="eprw"><span>'+esc(satDefs().find(x=>x.k==='phys').n)+' '+satV(c,'phys')+'</span><span class="ev"><span>成長速度</span> <b class="'+fxCls('skg',satBodyMul(c))+'">'+fxFmt('skg',satBodyMul(c))+'</b></span></div>':'')+S.map(x=>'<div class="eprw"><span class="eic">'+bfSvg(x.k)+'</span><span>'+esc(fxTierName(c,x))+'</span><span class="ev"><span>成長速度</span> <b class="'+fxCls('gr',x.fx.gr)+'">'+fxFmt('gr',x.fx.gr)+'</b></span></div>').join(''):'')+eqPopRows(c,nm,k==='iq'?['智力','智慧']:null,O.edit)+
+    '</div></div>'+(O.edit?'<div class="epbt"><button type="button" class="btn" data-ate="rs">還原預設</button><button type="button" class="btn r" data-ate="x">取消</button><button type="button" class="btn ai" data-ate="ok">確定</button></div>':'')+'</div>';
+  el.style.display='flex';}
+function atESync(fromIn){const O=atEO,el=$('#atpop');if(!O||!el)return;const v=O.v,q=AT_Q[atQ(v)],nx=AT_Q[atQ(v)+1];
+  const R=el.querySelector('.eprul');if(R)R.innerHTML=atRulerHTML(v,true);const st=el.querySelector('[data-atst]');if(st){st.textContent=q[1];st.style.setProperty('--k',q[2]);}
+  const nd=el.querySelector('[data-atnd]');if(nd)nd.textContent=nx&&v<1000?nx[0]-v:'—';if(!fromIn){const i=$('#atpIn');if(i)i.value=v;}}
+/* 技能小視窗（E7）：點數字開原本的修改小視窗 */
+function skEdit(c,k){const sk=skOf(k);if(!c||!sk)return;const AD=(cfg.skAdj&&cfg.skAdj[c.id])||{},OR=(cfg.skOrig&&cfg.skOrig[c.id])||{},re=()=>{kgRef();const e=$('#skepop');if(e&&e.style.display!=='none')skEPop(c,k);};
+  skPop({t:skName(sk),info:'僅修改此小盒子的數值。',v:skPeek(c,sk),max:skSet().over?100000:1000,orig:OR[k],reset:AD[k]?()=>{skBox(c)[k]=OR[k]!=null?OR[k]:0;delete skBM('skAdj',c)[k];delete skBM('skOrig',c)[k];save();re();}:null,
+    save:v=>{const old=skVal(c,sk);if(v===old)return;const A=skBM('skAdj',c),O=skBM('skOrig',c);if(!A[k]){A[k]=1;O[k]=old;}skBox(c)[k]=v;const r=cfg.skD&&cfg.skD[c.id];if(r&&r.v[k]!=null)r.v[k]+=v-old;save();re();}});}
+function skEPop(c,k){const sk=skOf(k);if(!sk)return;let el=$('#skepop');
+  if(!el){el=document.createElement('div');el.id='skepop';el.className='eppop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const t=e.target;if(t===el){el.style.display='none';return;}if(t.closest('[data-ske]')){const cc=charById(el._id);if(cc)skEdit(cc,el._k);}});}
+  el._id=c.id;el._k=k;const v=skPeek(c,sk),st=skStage(v),col=skColor(v),nx=skNext(v)?skNext(v)-v:0,tod=skToday(c,sk),ks=AT_KNOW_SK.has(sk.k);
+  const p=skProbs(v,c);let ok=p[0]+p[1];if(ks){const K=clamp((atP(c,'know')-50)/5,-10,10)+fxSum(c,'skw');ok+=K>0?Math.min(K,p[3]+p[4]):-Math.min(-K,ok);}ok=clamp(Math.round(ok),0,100);
+  const S=fxSrc(c).filter(x=>x.fx.sk||(ks&&x.fx.skw)),Lk=skLuckOf(c),efx=dtxPick(sk,'ef'),wyx=dtxPick(sk,'wy'),hs=(sk.h||[]).filter(Boolean),ws=(sk.w||[]).filter(Boolean).slice(0,4),
+    way=wyx||[hs.length?'喜好活動：'+hs.join('、'):'',ws.length?'職務：'+ws.join('、'):''].filter(Boolean).join('；'); // 第558輪：說明改書面用語；設定庫可自填效果、途徑說明（古風、歐風各自一份）
+  popInfo='0～1000。未習 0・入門 100・進階 300・熟練 500・精通 700・極致 900。點選數值可修改，僅影響此小盒子。';
+  el.innerHTML='<div class="skpbox epbox"><div class="eph"><b>'+esc(skName(sk))+'</b>'+hqBtn('popinfo')+'</div>'+
+    '<div class="epn"><button type="button" class="epnum" data-ske>'+v+'</button><span class="epst zh" style="--k:'+col+'">'+skStageN(v)[0]+'</span><span class="epd"><span>本日 <span class="n '+(tod>0?'efu':'')+'">'+(tod>0?'+':'')+tod+'</span></span>'+(nx?'<span>尚需 <span class="n">'+nx+'</span></span>':'')+'</span></div>'+
+    '<div class="skbar">'+SK_COL.map((cc,i)=>'<i style="background:'+(i<=st?cc:'color-mix(in srgb,'+cc+' 22%,#fff)')+'"></i>').join('')+'<span class="skmk" style="left:'+Math.min(100,v/10)+'%"></span></div>'+
+    '<div class="skbl">'+SK_TH.map(t=>'<span>'+t+'</span>').join('')+'</div>'+
+    '<div class="eplab">效果</div>'+(efx?'<div class="eptx">'+esc(efx)+'</div>':'')+'<div class="eprw" style="border:0"><span>行動成功率</span><span class="ev"><b>'+ok+'%</b></span></div>'+
+    '<div class="eplab">途徑</div><div class="eptx">'+esc(way?way+(/[。！？）」]$/.test(way)?'':'。'):'無')+'</div>'+
+    (S.length||Lk?'<div class="eplab">加成</div>'+S.map(x=>{const f=(+x.fx.sk||0)+(ks?(+x.fx.skw||0):0);return '<div class="eprw"><span class="eic">'+bfSvg(x.k)+'</span><span>'+esc(fxTierName(c,x))+'</span><span class="ev"><span>成功率</span> <b class="'+fxCls('sk',f)+'">'+fxFmt('sk',f)+'</b></span></div>';}).join('')+
+      (Lk?'<div class="eprw"><span class="eic">'+bfSvg('hope')+'</span><span>運氣</span><span class="ev"><span>成功率</span> <b class="'+fxCls('sk',Lk)+'">'+fxFmt('sk',Lk)+'</b></span></div>':''):'')+'</div>';
+  el.style.display='flex';}
+/* 副屬性（她 12-15 04:10）：設定庫開分類、樣式照主屬性；幸運（＝運氣，第一百二十四輪）、體質。
+   定義 store.subAt=[{k,n,min,max,d}]（沒有＝SAT0）；每人的值 cfg.sat[角色id][k]（沒有＝預設 d）。
+   第541輪（她 12-21 14:54、15:05～15:27）：①欄位照特殊屬性（類型、風格、分類、獲得途徑、描述、顏色、階段、條件、初始值），編輯頁共用特殊屬性那一套（spLK＝'sat'）；
+   副屬性與特殊屬性分開兩份清單，副屬性在角卡排在前面、版面是大方塊。②新增創造力（成品品質）、執行力（效率）、決策力（應變）；成功率只看熟練＋幸運，這三項不動成功率。 */
+const SAT0=[{k:'luck',n:'幸運',t:'num',min:1,max:10,d:5},{k:'phys',n:'體質',t:'num',min:1,max:10,d:5},
+  {k:'cre',n:'創造力',t:'num',min:1,max:10,d:5},{k:'exe',n:'執行力',t:'num',min:1,max:10,d:5},{k:'dec',n:'決策力',t:'num',min:1,max:10,d:5}];
+/* 1221-1：說明改書面用語；效果逐項寫此角色的實際數值，公式收進說明鍵 */
+const SAT_FX={phys:'體魄的成長速度。',luck:'各項行動的成功率。',cre:'作品品質提升的機率。',exe:'職業級數進度與工作專注度。',dec:'失敗時的損失幅度。'};
+const SAT_FXR={phys:c=>[[LB('phys'),fxFmt('skg',satBodyMul(c)),fxCls('skg',satBodyMul(c)),'僅影響體魄的增加速度，不影響減少。']],
+  luck:c=>{const v=skLuckP(c);return [[LB('luck'),fxFmt('sk',v),fxCls('sk',v),'成功率為正時，部分失敗轉為成功；為負時相反。']];},
+  cre:c=>{const f=satF(c,'cre')*100;return [[LB('cre1'),fxFmt('sk',f),fxCls('sk',f),'成功時心情、熟練、好感的增加量；大成功為全額，成功為一半。'],[LB('cre2'),f?fxFmt('sk',f):'0%',fxCls('sk',f),'作品完成時，品質提升一階的機率；為負時為下降一階。']];},
+  exe:c=>{const f=satF(c,'exe')*100;return [[LB('exe1'),fxFmt('sk',f),fxCls('sk',f),'每完成一項事所增加的進度。'],[LB('exe2'),f?fxFmt('sk',f):'0%',fxCls('sk',f),'工作中離開座位、提早去吃飯的機率隨之降低。']];},
+  dec:c=>{const f=satF(c,'dec')*100;return [[LB('dec'),f?fxFmt('sk',-f):'0%',fxCls('sk',f),'失敗與大失敗時，心情、熟練、好感的減少量。']];}};
+const SAT_FML={phys:'體魄成長速度＝0.8＋0.04×體質：1 為 ×0.84，5 為 ×1，10 為 ×1.2。',luck:'行動成功率＝（幸運−5）×5%：1 為 −20%，10 為 +25%。成功率為正時，部分失敗轉為成功；為負時相反。',
+  cre:'加成＝（創造力−5）×2%，上下限 ±10%。大成功時心情、熟練、好感的增加量 ×（1＋加成），成功時加成減半；作品完成時以加成為機率上升一階（低於 5 為下降一階）。',

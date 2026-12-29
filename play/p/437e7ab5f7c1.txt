@@ -1,0 +1,66 @@
+function pkStyleClick(t){const b=t.closest('[data-pkst]');if(!b)return false;const [kind,key,id]=b.dataset.pkst.split('|'),P=packs();
+  if(kind==='int'||kind==='item'){const ik=kind==='int'?'int:'+key:key;
+    if(id==='auto')delete P.item[ik];
+    else if(id==='gen')P.item[ik]='gen';
+    else{const a=itemPacks(ik).filter(x=>x!=='gen'),i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);P.item[ik]=a.length>1?a:(a[0]||'gen');}}
+  else{P.sk=P.sk||{};
+    if(id==='gen')delete P.sk[key];
+    else{const sk=SKILLS.find(x=>skKey(x)===key),a=sk?skPacks(sk).filter(x=>x!=='gen'):(P.sk[key]||[]).slice(),i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);if(a.length)P.sk[key]=a;else delete P.sk[key];}}
+  CATMAP=null;PKV++;save();return true;}
+function packOpts(cur,excl){return '<option value="gen"'+(cur==='gen'?' selected':'')+'>通用</option>'+packs().list.filter(p=>p.id!=='gen'&&!(excl||[]).includes(p.id)).map(p=>'<option value="'+esc(p.id)+'"'+(cur===p.id?' selected':'')+'>'+esc(packPath(p.id))+'</option>').join('');}
+function renderPacks(){
+  const el=$('#lexIn'),P=packs();let h='';
+  if(lexCur==='__packs'){
+    $('#lexTitle').innerHTML='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L20 8L12 12L4 8ZM4 12L12 16L20 12M4 16L12 20L20 16"/></svg></i> 設定包';
+    h+='<div class="hint">設定包為樹狀結構：最上層為背景（現代、古風・華夏等），其下為制度或設定，可再細分。各職業分類、喜好與習慣分類屬於一個設定包，各小盒子於「首頁 › 小盒子設定 › 背景與設定包」選擇開啟的項目。「通用」固定開啟，未指定的內容皆歸於此。</div>';
+    const row=(p,d)=>'<div class="prow" data-pko="'+esc(p.id)+'" style="padding-left:'+(d*18)+'px"><b>'+(d?'└ ':'')+esc(p.n)+'</b><span class="sub">'+esc(pkRowSub(p))+'</span><span class="arr">›</span></div>'+(p.id==='gen'?'':packKids(p.id).map(k=>row(k,d+1)).join(''));
+    h+='<div class="card" style="padding:2px 12px">'+packKids(null).map(p=>row(p,0)).join('')+row(packById('gen'),0)+'</div>';
+    h+='<button class="btn wide" data-pk="addtop">＋ 新增背景</button>';
+    h+='<h3>一鍵套用的背景</h3><div class="card"><div class="hint" style="margin-top:0">內建：'+BG_PRESETS.map(p=>esc(p.n)).join('、')+'。自訂背景於「首頁 › 小盒子設定 › 背景與設定包」按「存成自訂背景」建立。</div>'+
+      (P.presets.length?P.presets.map(p=>'<div class="row"><input type="text" data-pkpre="'+esc(p.id)+'" value="'+esc(p.n)+'"><button class="btn sm danger" data-pkpdel="'+esc(p.id)+'">刪除</button></div>').join(''):'<div class="hint">尚無自訂背景。</div>')+'</div>';
+  } else {
+    const id=lexCur.slice(7),p=packById(id);if(!p){lexCur='__packs';renderPacks();return;}
+    $('#lexTitle').textContent=p.n;
+    const gen=id==='gen';
+    h+='<div class="hint">'+esc(packPath(id))+(gen?'：固定開啟，未指定設定包的內容皆歸於此。':'')+'</div>';
+    if(!gen){h+='<div class="card"><div class="row"><label>名稱</label><input type="text" data-pkname value="'+esc(p.n)+'"></div>';
+      h+='<div class="row"><label>所屬上層</label><select data-pkpar><option value="">（最上層，作為背景）</option>'+packs().list.filter(q=>q.id!=='gen'&&!packTree(id).includes(q.id)).map(q=>'<option value="'+esc(q.id)+'"'+(p.p===q.id?' selected':'')+'>'+esc(packPath(q.id))+'</option>').join('')+'</select></div>';
+      if(!p.p){const fl=pkFs(p);h+='<div class="row" style="flex-wrap:wrap"><label style="flex:1 1 100%">家具風格</label><div class="cmdg" style="flex:1 1 100%">'+Object.entries(STYLE_N).map(([k,n])=>{const i=fl.indexOf(k);return '<span class="chip'+(i>=0?' sel':'')+'" data-pkfsk="'+k+'">'+n+(i===0&&fl.length>1?'（主）':i>0?'（備用）':'')+'</span>';}).join('')+'</div></div><div class="hint" style="margin:0">可複選。最先選取者為主風格，其餘為備用；主風格無對應家具時，改用備用風格。均不選＝不指定。</div>';}
+      h+='<div class="cmdg" style="margin-top:8px"><button class="btn sm" data-pk="addkid">＋ 新增子設定包</button><button class="btn sm" data-pk="copy">⧉ 複製</button><button class="btn sm danger" data-pk="del">刪除</button></div></div>';}
+    const ks=packKids(id);if(ks.length&&!gen)h+='<div class="tl">子設定包</div><div class="card" style="padding:2px 12px">'+ks.map(k=>'<div class="prow" data-pko="'+esc(k.id)+'"><b>'+esc(k.n)+'</b><span class="sub">'+esc(pkRowSub(k))+'</span><span class="arr">›</span></div>').join('')+'</div>';
+    const cs=packCats(id);
+    h+='<div class="tl">分類</div><div class="card">'+(cs.length?cs.map(c=>'<div class="row" style="flex-wrap:wrap"><label style="flex:1 1 100%;width:100%">'+esc(c.n)+(catPacks(c.ck).length>1?'<small style="color:var(--sub);display:block;font-weight:400">也屬於 '+esc(catPacks(c.ck).filter(x=>x!==id).map(x=>(packById(x)||{n:'通用'}).n).join('、'))+'；於此修改後僅屬於一個</small>':'')+'</label><select data-pkcat="'+esc(c.ck)+'" style="flex:1 1 100%;width:100%">'+packOpts(id)+'</select></div>').join(''):'<div class="hint" style="margin:0">此處尚無分類。</div>');
+    const others=allCats().filter(c=>packOfCat(c.ck)!==id);
+    if(others.length)h+='<div class="row" style="margin-top:8px"><label>將分類移至此處</label><select data-pkadd><option value="">選擇分類</option>'+others.map(c=>'<option value="'+esc(c.ck)+'">'+esc(c.n)+'（目前位於'+esc(packById(packOfCat(c.ck))?packById(packOfCat(c.ck)).n:'通用')+'）</option>').join('')+'</select></div>';
+    h+='<div class="hint" style="margin:6px 0 0">之後於此分類新增的職業、喜好與習慣，自動歸屬此設定包。</div></div>';
+    const all=packItems(id);
+    // 內容（職業、喜好與習慣）只選大類；節日可以選到細項
+    [['內容',all.filter(x=>x.t!=='holi'),'點選項目可個別改至其他設定包（僅大類）。★＝單獨指定。'],['節日',all.filter(x=>x.t==='holi'),'點選項目可個別改至其他設定包（含子設定包）。★＝單獨指定。']].forEach(([ttl,its,hint])=>{
+      if(ttl==='節日'&&!its.length)return;
+      h+='<div class="tl">'+ttl+'（'+its.length+' 項）</div><div class="card"><div class="hint" style="margin-top:0">'+hint+'</div><div class="cmdg">'+its.map(x=>'<span class="chip'+(pkItemSel===x.ik?' sel':'')+'" data-pkit="'+esc(x.ik)+'">'+(x.own?'★ ':'')+pkLab(x)+'</span>').join('')+'</div>';
+      if(pkItemSel&&its.some(x=>x.ik===pkItemSel)){
+        h+='<div class="hint" style="margin:8px 0 0">「'+esc(ikNm(pkItemSel))+'」可複選，任一設定包開啟即顯示。</div>'+pkStyleHTML('item',pkItemSel,itemPacks(pkItemSel),!!packs().item[pkItemSel],ttl==='節日');}
+      h+='</div>';});
+    {const ss=packSkills(id);h+='<div class="tl">技能（'+ss.length+'）</div><div class="card">';
+      if(gen)h+='<div class="hint" style="margin-top:0">未指定設定包的技能，所有小盒子皆顯示。</div><div class="cmdg">'+(ss.length?ss.map(sk=>'<span class="chip">'+esc(sk.n)+'</span>').join(''):'<span class="hint">無</span>')+'</div>';
+      else h+='<div class="hint" style="margin-top:0">點選切換是否屬於此設定包。技能可屬於多個設定包，任一開啟即顯示；未屬於任何設定包＝通用。僅影響小盒子內角色卡的顯示。</div><div class="cmdg">'+SKILLS.map(sk=>{const on=skPacks(sk).includes(id),o=skPacks(sk).filter(x=>x!==id);return '<span class="chip'+(on?' sel':'')+'" data-pksk="'+esc(skKey(sk))+'"'+(o.length?' title="'+esc('另屬：'+o.map(x=>(packById(x)||{n:'通用'}).n).join('、'))+'"':'')+'>'+esc(sk.n)+(sk.na?'<small style="color:var(--sub)">／'+esc(sk.na)+'</small>':'')+'</span>';}).join('')+'</div>';
+      h+='</div>';}
+    if(!gen){const sw=p.sw||[],dl='<datalist id="pkswdl">'+Object.keys(INT_MAP).map(n=>'<option value="'+esc(intNm(n))+'">').join('')+'</datalist>',unk=n=>n&&!INT_MAP[n]?'<small class="sub" style="display:block">設定庫無此項目</small>':'';
+      h+='<div class="tl">替換（'+sw.length+'）'+hqBtn('pksw')+'</div><div class="card">'+dl+(sw.length?sw.map(([a,b],i)=>'<div class="row pksw"><div style="flex:1;min-width:0"><input type="text" list="pkswdl" data-pksw="'+i+'|0" value="'+esc(intNm(a||''))+'" placeholder="原項目">'+unk(a)+'</div><span class="sub">→</span><div style="flex:1;min-width:0"><input type="text" list="pkswdl" data-pksw="'+i+'|1" value="'+esc(intNm(b||''))+'" placeholder="替換為">'+unk(b)+'</div><button class="btn sm danger" data-pkswdel="'+i+'" aria-label="刪除">✕</button></div>').join(''):'<div class="hint" style="margin:0">無</div>')+
+        '<button class="btn sm" data-pk="swadd" style="margin-top:8px">＋ 新增替換</button></div>';}
+  }
+  el.innerHTML=h;}
+function copyPack(id,par){const P=packs(),map={};
+  const rec=(sid,pp)=>{const s=packById(sid),nid='k'+uid(),kids=packKids(sid);map[sid]=nid;const n={id:nid,n:s.n+(sid===id?'（複本）':'')};if(pp)n.p=pp;P.list.push(n);kids.forEach(k=>rec(k.id,nid));};
+  rec(id,par);if(P.sk)for(const k in P.sk){P.sk[k].slice().forEach(x=>{if(map[x]&&!P.sk[k].includes(map[x]))P.sk[k].push(map[x]);});}let nj=0;const cc=customCats();
+  JOBCATS.slice().forEach(([k,n])=>{if(k==='custom')return;const pk=packOfCat('job:'+k);if(!map[pk])return;
+    const nk='u'+uid(),nn=n+'（複本）';cc.job.push([nk,nn]);JOBS[nk]=JSON.parse(JSON.stringify(JOBS[k]||[]));JOBS[nk].forEach(a=>{if(trRow(a))a[12]=Object.assign({},a[12],{tr:1});});/* 換編號後仍是定位 */if(store.idv)JOBS[nk].forEach(a=>idSet('job',a,idNew('job')));/* 複本是另外一批職業，各有自己的編號 */JOBCATS.splice(JOBCATS.length-1,0,[nk,nn]);
+    store.lex=store.lex||{};store.lex['job_'+nk]=JSON.parse(JSON.stringify(JOBS[nk]));P.cat['job:'+nk]=map[pk];nj++;});
+  LEXC=lexCats();return {id:map[id],nj};}
+function delPack(id){const s=packById(id);if(!s||id==='gen')return;packMerge(id,s.p||'gen');}
+// 把設定包 id 併進 to（內容、子設定包、技能歸屬、小盒子開關都轉過去），再刪掉 id
+function packMerge(id,to){const P=packs(),s=packById(id);if(!s||id==='gen')return;PKV++;
+  packKids(id).forEach(k=>{if(to!=='gen')k.p=to;else delete k.p;});
+  if(P.sk)for(const k in P.sk){const a=[...new Set(P.sk[k].map(x=>x===id?to:x))].filter(x=>x!=='gen');if(a.length)P.sk[k]=a;else delete P.sk[k];}
+  for(const ck in P.cat){const v=P.cat[ck];if(Array.isArray(v)){const a=[...new Set(v.map(x=>x===id?to:x))].filter(x=>x!=='gen'||v.length===1);P.cat[ck]=a.length>1?a:(a[0]||'gen');}else if(v===id)P.cat[ck]=to;}
+  for(const ik in P.item){const v=P.item[ik];if(Array.isArray(v)){const a=[...new Set(v.map(x=>x===id?to:x))];P.item[ik]=a.length>1?a.filter(x=>x!=='gen'):(a[0]||'gen');}else if(v===id){if(to==='gen')delete P.item[ik];else P.item[ik]=to;}}

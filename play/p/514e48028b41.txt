@@ -1,0 +1,50 @@
+    store.uiw=uwL().concat(w);if(q.u)store.uix=Object.assign({},store.uix,{['#uw-'+id]:JSON.parse(JSON.stringify(q.u))});uwSync();uxApply();const e=UW.el[id];if(!e||!e.isConnected){store.uiw=uwL().filter(z=>z.id!==id);uwSync();return;}
+    if(w.t==='copy'){const k=q.vw/(e.getBoundingClientRect().width||q.vw);if(Math.abs(k-1)>.01){store.uix=Object.assign({},store.uix,{['#uw-'+id]:{n:'複製的元件',p:{sc:Math.round(k*100)}}});uxApply();}}
+    for(let i=0;i<2;i++){const r=e.getBoundingClientRect(),h=uwBy(id),H=w.host&&document.querySelector(w.host),R=H?H.getBoundingClientRect():null;/* 縮放以中心為準，量測後修正 */const a=R?(h.x/100*R.width+R.left):h.x/100*innerWidth,b=R?R.top+(h.y-H.scrollTop)*(H.offsetWidth?R.width/H.offsetWidth:1):h.y/100*innerHeight;uwMoveTo(w,a+x+q.dx-r.left,b+y+q.dy-r.top);}E.push(e);});
+  if(!E.length){UX.undo.pop();toast('此處無法放置');return;}save();uxTake(E[0]);UX.s0=s0;E.slice(1).forEach(e=>UX.ms.push(uxCurOf(e)));uxPop();uxBar();uxBox();}
+function uxFavAdd(){const C=uxClipOf();if(!C)return;store.uifav=(store.uifav||[]).concat({n:C.n,L:C.L});save();toast('已存入常用，可於「新增元件」加入');}
+function uxFavHTML(){const L=store.uifav||[];return '<div class="utl">常用元件</div>'+(L.length?'<div class="uxfv">'+L.map((f,i)=>'<span><button type="button" data-uxfv="'+i+'">'+esc(f.n)+'</button><button type="button" data-uxfx="'+i+'" aria-label="'+esc(f.n)+'移出常用">✕</button></span>').join('')+'</div>':'<div class="utv">無；選取元件後由「更多」存入</div>');}
+
+/* ---- 六、更換線條圖示 ---- */
+function uxSvg(){const el=uxEl();if(!el||UX.cur&&UX.cur.uw)return null;if(el.tagName==='svg')return el;const L=el.querySelectorAll('svg');return L.length===1&&!L[0].closest('.uw')?L[0]:null;}
+function uxIcSync(){const U=store&&store.uix,K=U?Object.keys(U).filter(s=>U[s].p&&U[s].p.ic):[];if(!K.length&&!UX.icN)return;const M=new Map();K.sort((a,b)=>uxAllR(U[b])-uxAllR(U[a])).forEach(s=>{let L=[];try{L=document.querySelectorAll(s);}catch(e){}L.forEach(e=>{const v=e.tagName==='svg'?e:(q=>q.length===1?q[0]:null)(e.querySelectorAll('svg'));if(v&&!v.closest('.uw'))M.set(v,U[s].p.ic);});});
+  if(UX.icN)[...UX.icN.keys()].forEach(v=>{if(!M.has(v)){if(v.isConnected&&v.__i){v.innerHTML=v.__i[0];v.setAttribute('viewBox',v.__i[1]);}delete v.__i;delete v.__ic;}});
+  M.forEach((k,v)=>{const h=/^ln:/.test(k)?hmIc(k.slice(3)):'';if(!h||v.__ic===k&&v.innerHTML===v.__h)return;const t=document.createElement('template');t.innerHTML=h;const n=t.content.querySelector('svg');if(!n)return;if(v.__ic==null||v.innerHTML!==v.__h)v.__i=[v.innerHTML,v.getAttribute('viewBox')||'0 0 24 24'];v.innerHTML=n.innerHTML;v.setAttribute('viewBox',n.getAttribute('viewBox')||'0 0 24 24');v.__h=v.innerHTML;v.__ic=k;});UX.icN=M.size?M:null;}
+new MutationObserver(()=>{if(store&&store.uix)uxIcSync();}).observe(document.body,{childList:true,subtree:true});
+function uxIcHTML(){const v=uxSvg();if(!v||UX.ms.length)return '';const cur=uxP().ic,L=[...new Set(Object.keys(HMI).concat(Object.keys(KGI)))].filter(k=>/^<svg/.test(hmIc(k)));return '<div class="utl">更換圖示</div><div class="uwics"><button type="button" data-uxic=""'+(cur?'':' class="on"')+'>預設</button>'+L.map(k=>'<button type="button" data-uxic="ln:'+k+'"'+(cur==='ln:'+k?' class="on"':'')+'>'+hmIc(k)+'</button>').join('')+'</div>';}
+/* 編輯視窗裡屬於此檔的操作；處理了就回傳 true */
+function uxPopX(t,e){let x;if(x=t.closest('[data-uxfx]')){store.uifav=(store.uifav||[]).filter((f,i)=>i!==+x.dataset.uxfx);if(!store.uifav.length)delete store.uifav;save();uwAddPanel();return true;}
+  if(x=t.closest('[data-uxfv]')){const f=(store.uifav||[])[+x.dataset.uxfv];if(f){UX.adding=0;utClose();UX.place={L:f.L};toast('請點選放置位置');uxBar();}return true;}
+  if(!UX.cur||!UX.cur.sel)return false;if(uxLzClick(t))return true;
+  if(x=t.closest('[data-ut="more"]')){const r=x.getBoundingClientRect();if(uxMenuOff())return true;uxMenu([r.right-172,r.bottom+4]);return true;}
+  if(x=t.closest('[data-uxhu]')){uxCommit();uxPut(Object.assign({[UX.col]:x.dataset.uxhu},UX.col==='sl'?{sh:1}:null));uxPop();return true;}
+  if(x=t.closest('[data-uxgo]')){const [a,k]=x.dataset.uxgo.split(':');if(a==='al')uxAlign(k);else if(a==='in')uxInside(k);else if(a==='od')uxReorder(+k);else if(a==='td')uxTidy();else if(a==='lk')uxAlike();else if(a==='ev')uxEven();else if(a==='mu')uxMulti(0);return true;}
+  if(x=t.closest('[data-uxic]')){uxCommit();const u=$('#utPop .uwics'),s=u?u.scrollTop:0;uxPut({ic:x.dataset.uxic||null});uxPop();const n=$('#utPop .uwics');if(n)n.scrollTop=s;return true;}
+  if(x=t.closest('[data-uxgs]')){const R=uxRows();if(R.length)uxSetGap(Math.max(0,Math.round((uxCellGap(R[0])||0)+ +x.dataset.uxgs)),'gs');uxPop();return true;}return false;}
+const uxGoB=(k,L)=>'<div class="seg">'+L.map(([a,n])=>'<span data-uxgo="'+k+':'+a+'">'+n+'</span>').join('')+'</div>';
+/* 放置分頁：多選時的對齊與排列 */
+function uxManyPanel(row,sg){const n=uxTs().length;return row('對齊',uxGoB('al',UX_AL.slice(0,3)))+row('',uxGoB('al',UX_AL.slice(3)))+row('大小',uxGoB('al',[['w','同寬'],['h','同高']]))+row('等距',(n>2?uxGoB('al',[['dx','橫向'],['dy','縱向']]):'')+uxEvB())+row('排列',uxTdB())+row('層次',sg('zi',uxP().zi,[['-1','下層'],['','預設'],['5','上層']]))+'<div class="uxg">'+uxStep('x')+uxStep('y')+'</div>';}
+const uxEvB=()=>{const f=uxEvFind();return '<button type="button" class="btn sm'+(f&&f.on?' ai':'')+'" data-uxgo="ev:"'+(f?'':' disabled')+'>同行等距</button>';};
+const uxTdB=()=>'<div class="seg"><span data-uxgo="td:">整齊排列</span><span data-uxgo="lk:">內部一致</span></div>';
+function uxGapHTML(){const R=uxRows();if(!R.length)return '';const v=uxCellGap(R[0]);if(v==null)return '';return '<label class="uxn'+(((store.uix||{})[uxSel(R[0])]||{p:{}}).p.gi?' set':'')+'"><span>格距</span><button type="button" data-uxgs="-1" aria-label="減少">−</button><input type="number" inputmode="decimal" data-uxgv value="'+Math.round(v)+'"><button type="button" data-uxgs="1" aria-label="增加">＋</button></label>';}
+/* ---------- 第684輪：介面編輯器——圖層清單（拖拉調整前後） ----------
+   由「放置」的「圖層」鍵開啟（UX.lay=2，與「層級」共用編輯視窗的清單位置）。列出與目前項目同一層的元件，最上方為最前。
+   現有元件與跟隨區塊的自訂元件：結果存於 uix 的 p.zi，與「層次」相同；固定於畫面的自訂元件：調整 store.uiw 的先後，與「順序」相同，不超出原本的圖層範圍。
+   盡量只改被拖動的那一項；放不進兩項之間時，才把上方的項目往上推。 */
+/* 前後位置：k＝自己（0 一般、.5 已定位或自成一層而無層次、其餘為 z-index），hi＝連同內部會浮到外面的最高值 */
+function uxLzK(e,n){const s=getComputedStyle(e),q=e.parentElement,fl=!!q&&/flex|grid/.test(getComputedStyle(q).display),pos=s.position!=='static',z=parseInt(s.zIndex),act=(pos||fl)&&!isNaN(z),
+  own=act||/fixed|sticky/.test(s.position)||+s.opacity<1&&!uxLzHd(e)||s.isolation==='isolate'||s.mixBlendMode!=='normal'||['transform','translate','scale','rotate','filter','backdropFilter','perspective','clipPath'].some(x=>s[x]&&s[x]!=='none'),k=act&&z?z:pos||own?.5:0;
+  let hi=k;if(!own&&(n||0)<8)for(const c of [...e.children].slice(0,80))if(uxVis(c)&&c.namespaceURI==='http://www.w3.org/1999/xhtml')hi=Math.max(hi,uxLzK(c,(n||0)+1).hi);return {k,hi,o:fl?+s.order||0:0};}
+const uxLzTie=(a,b)=>a.o-b.o||a.i-b.i,uxLzOver=(a,b)=>a.k>b.hi||a.k===b.hi&&uxLzTie(a,b)>0;
+/* 設定為隱藏（編輯時以虛線框顯示） */
+function uxLzHd(e){const U=(store&&store.uix)||{};return Object.keys(U).some(s=>{if(!U[s].p||!U[s].p.hd)return false;try{return e.matches(s);}catch(x){return false;}});}
+/* 內層的元件 */
+function uxLzIn(e){return (e.classList.contains('uw')?[]:uxLayKids(e)).concat([...e.children].filter(k=>k.classList.contains('uw')&&uxVis(k)));}
+/* 「排列」：同一排的先後，存 p.od，與「往前、往後」相同 */
+function uxLzOd(){return UX.lzm==='od'&&uxFlow(uxEl());}
+function uxLzCur(){const el=uxEl();if(!uxLzOd())return uxLzL(el);return [...el.parentElement.children].map((e,i)=>({e,i,o:+getComputedStyle(e).order||0})).filter(x=>uxVis(x.e)&&uxFlow(x.e)&&!x.e.matches('script,style')).sort(uxLzTie);}
+/* 同一層的元件，由前到後；直接放在畫面最外層的，只有自訂元件可互相調整 */
+function uxLzL(el){const p=el&&el.parentElement;if(!p||p.namespaceURI!=='http://www.w3.org/1999/xhtml')return [];const top=p===document.body;if(top&&!el.classList.contains('uw'))return [];
+  return [...p.children].map((e,i)=>({e,i})).filter(({e})=>uxVis(e)&&(e.classList.contains('uw')||!top&&uxCan(e)&&!e.matches('script,style,br')&&!e.classList.contains('mqi')&&!e.closest(UX_OWN))).map(x=>Object.assign(x,uxLzK(x.e))).sort((a,b)=>b.k-a.k||uxLzTie(b,a));}
+/* T 由後到前的新順序，m 被移動的一項；回傳要改的 [項目,層次] */
+function uxLzPlan(T,m){const j=T.indexOf(m),B=T.slice(0,j),A=T.slice(j+1),at=(x,z)=>Object.assign({},x,{k:z||.5,hi:z||.5}),ok=x=>B.every(b=>uxLzOver(x,b))&&A.every(a=>uxLzOver(a,x));if(ok(m))return [];

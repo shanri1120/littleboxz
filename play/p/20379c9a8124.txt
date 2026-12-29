@@ -1,0 +1,79 @@
+  const autos=others.filter(o=>!(bd(o)&&all.some(p=>p.room===bd(o))));
+  // 依序分配；情侶優先跟另一半同房
+  const got=new Map(),taken2=new Set();
+  autos.forEach(o=>{const mate=autos.find(x=>x!==o&&got.has(x)&&ROMANTIC.has((rel(o.id,x.id)||{}).st));
+    let p=mate?pool0.find(q=>q.room===got.get(mate).room&&!taken2.has(q)):null;
+    if(!p)p=pool.find(q=>!taken2.has(q));
+    if(!p){over.push(o);return;}
+    taken2.add(p);got.set(o,p);});
+  if(got.get(c))return got.get(c);
+  {const nf=fixed.filter(o=>{const mm=all.filter(p=>p.room===bd(o));return fixed.filter(x=>bd(x)===bd(o)).indexOf(o)>=mm.length;}).length,i=over.indexOf(c);if(i>=0)return noBed(nf+i);}
+  return pool[0];
+}
+/* ---------- 房間歸屬、訪客資格、專屬家具 ---------- */
+const FAMILY_WORDS=/家人|兄|弟|姊|姐|妹|父|母|爸|媽|兒|女|親/;
+function relLevel(a,b){ // 2：情侶、知己、家人；1：好友或很有好感；0：其他
+  const r=rel(a,b);if(!r)return 0;
+  if(['情侶','訂婚','結婚','恩愛','知己'].includes(r.st)||FAMILY_WORDS.test(r.label||'')||(r.ids||[]).some(t=>tcat(t)==='kin'))return 2;
+  if(r.st==='好友'||r.st==='曖昧'||aff(a,b)>=70)return 1;return 0;}
+function roomOwners(rid){
+  const m=cfg.roomOwn||{};const r0=roomById(rid);if(r0&&r0.t==='pub')return [];if(r0&&r0.t==='balcony'&&r0.of&&r0.of!==rid&&!Array.isArray(m[rid])&&roomById(r0.of))return roomOwners(r0.of);
+  if(Array.isArray(m[rid]))return m[rid].filter(id=>cfg.chars.some(c=>c.id===id));
+  const r=roomById(rid);if(!r||r.t!=='bed')return [];
+  return cfg.chars.filter(o=>{const p=sleepSlot(o);return p&&!p.bk&&p.room===rid;}).map(o=>o.id);}
+// 公共地：誰都能去，但內景要有出入口
+function pubOK(){const L=lay();return !!L&&L.rooms.some(r=>r.t==='pub')&&((L.doors||[]).some(d=>d.entry)||L.rooms.every(r=>r.t==='pub'));} // 第630輪：整塊都是公共地的地塊（公園）不需要出入口
+// 從 1F（地面那一層；有地下室時不是第 1 層）走樓梯到得了的樓層（單層＝null，不檢查）
+function flReach(){const L=lay(),n=flN(L);if(n<2)return null;const P=plan();if(P._reach)return P._reach;const S=P.stairs||[],r=new Set([flG(L)]);let ch=true;
+  while(ch){ch=false;S.forEach(q=>{if(r.has(q.fl)!==r.has(q.fl+1)){r.add(q.fl);r.add(q.fl+1);ch=true;}});}return P._reach=r;}
+function canEnter0(c,rid){
+  {const RR=rmReach();if(RR){const r0=roomById(rid);if(r0&&r0.t!=='pub'&&!RR.has(rid))return false;}else{const RC=flReach();if(RC){const r0=roomById(rid);if(r0&&!RC.has(flOf(lay(),r0.x)))return false;}}}
+  const rp=roomById(rid);if(rp&&rp.t==='pub')return pubOK();
+  const ow=roomOwners(rid);if(!ow.length||ow.includes(c.id))return true;
+  const lv=Math.max(...ow.map(o=>relLevel(c.id,o)));
+  if(lv>=2)return true;
+  if(lv>=1)return ow.some(o=>awake(o)&&live[o]&&live[o].room===rid);
+  return false;}
+// 專屬家具：自己的或沒有專屬者的優先；別人的只在沒有其他選擇、而且關係夠親時才用
+function prefOwn(c,cs){
+  const free=cs.filter(p=>{const o=spotOwner(p);return !o||o===c.id||!cfg.chars.some(x=>x.id===o);});
+  if(free.length)return free;
+  return cs.filter(p=>relLevel(c.id,spotOwner(p))>=2);}
+// 第七十六輪：自己做事時挑房間的順序：自己的房間、沒有主人的房間（公共）先；別人的房間只在前兩種都沒有時才去，
+// 而且房裡有其他人、或房間主人有戀人（自己不是那個戀人）就不去。找人、一起做事不受這條限制。
+const COUPLE_ST=new Set(['情侶','訂婚','結婚','恩愛']);
+function roomTier(c,rid){const ow=roomOwners(rid);if(!ow.length||ow.includes(c.id))return 0;
+  for(const id in live)if(id!==c.id&&live[id].room===rid)return 9;
+  if(ow.some(o=>cfg.chars.some(x=>{if(x.id===o||x.id===c.id)return false;const r=cfg.rel[relKey(o,x.id)];return r&&COUPLE_ST.has(r.st);})))return 9;
+  return 1;}
+function tierPick(c,arr,rf){if(!arr.length)return arr;const t=arr.map(x=>roomTier(c,rf(x))),m=Math.min(...t);return m>=9?[]:arr.filter((x,i)=>t[i]===m);}
+/* 第八十五輪（她 12-13）：浴室有人在洗澡、上廁所時算「使用中」，其他人不進去（除非是一起洗的情侶）。
+   走去浴室要洗澡、上廁所的人也算（先佔著）。一起洗：情侶、訂婚、結婚、恩愛的另一半，可能被叫進去一起洗或泡澡（浴缸不分單人雙人）。 */
+function bathOcc(rid,cid){for(const id in live){if(id===cid)continue;const L=live[id];if(L.room!==rid)continue;
+  if(L.act==='shower'||L.act==='toilet'||L.go&&(L.go.a==='shower'||L.go.a==='toilet')&&L.go.room===rid)return id;}return null;}
+function bathPpl(c,rid){for(const id in live){if(id===c.id)continue;const L=live[id];if(L.room!==rid&&!(L.go&&L.go.room===rid))continue;if(L.bathW===c.id||live[c.id]&&live[c.id].bathW===id)continue;if(L.act==='sleep'&&L.room!==rid)continue;return true;}return false;}
+function canEnter(c,rid){if(!canEnter0(c,rid))return false;const r=roomById(rid);
+  if(r&&r.t==='bath'&&c&&live[c.id]){const o=bathOcc(rid,c.id);if(o){const Lc=live[c.id];if(Lc.bathW!==o&&!(Lc.go&&Lc.go.pair===o))return false;}}return true;}
+const PAIR_ST=new Set(['情侶','訂婚','結婚','恩愛']);
+// 第342輪：兩人一起泡澡，第二人坐浴缸（浴桶）的另一頭：沿長邊與第一人對稱；第一人在正中就各往兩頭挪。找不到浴缸照舊（右邊 10）
+function tubMate(L){const P=plan();let best=null,bd=9;(P.spots||[]).forEach(p=>{const d=Math.hypot(p.x-L.x,p.y-L.y);if(d<bd&&p.f){bd=d;best=p;}});const F=best&&furnById(best.f);
+  if(!F||!/tub/.test(String(F.k))||!(F.w>0&&F.h>0))return [L.x+10,L.y];const cx=F.x+F.w/2,cy=F.y+F.h/2,hz=F.w>=F.h,lg=hz?F.w:F.h,dd=Math.max(lg*.22,10),o=hz?L.x-cx:L.y-cy;
+  const m=Math.abs(o)>=4?-o:dd;if(Math.abs(o)<4){if(hz)L.x=cx-dd;else L.y=cy-dd;}return hz?[cx+m,cy]:[cx,cy+m];}
+function tubAt(x,y){const P=plan();let best=null,bd=9;(P.spots||[]).forEach(p=>{const d=Math.hypot(p.x-x,p.y-y);if(d<bd&&p.f){bd=d;best=p;}});const F=best&&furnById(best.f);return !!(F&&/tub/.test(String(F.k)));}
+function bathPair(c,r){const L=live[c.id];if(!L||ng(c,'love')||cfg.chars.length<2)return false;
+  const cs=cfg.chars.filter(o=>{const Lo=live[o.id];if(o.id===c.id||!Lo||!awake(o.id)||walking(Lo)||ng(o,'love'))return false;const rr=cfg.rel[relKey(c.id,o.id)];
+    return !!(rr&&PAIR_ST.has(rr.st))&&Lo.n.hygiene<80&&sinceT(Lo.ateEnd)>=30&&Lo.act!=='eat'&&!['meal','mealx'].includes(Lo.hk)&&DROP_ACTS.has(Lo.act)&&settled(Lo)&&!(Lo.act==='custom'&&Lo.target)&&canEnter0(o,r.id);});
+  if(!cs.length)return false;const B=pickA(cs);let p=.2;if(isActor(c.id,B.id,'黏人')||isActor(B.id,c.id,'黏人'))p+=.12;if(Math.random()>=p)return false;
+  const tub=tubAt(L.x,L.y),w=tub?'泡澡':'洗澡';
+  L.label='和'+B.name+'一起'+w;L.bathW=B.id;L.emo=tub?'🛁':'🚿';L.until=Math.max(L.until,sim.t+20);
+  log(tub?envT('bath_pair_tub',c,B,null,'{A}放好了熱水，喊{B}一起泡澡'):envT('bath_pair',c,B,null,'{A}拉著{B}一起去洗澡'),[c.id,B.id],'sp');
+  bubble(c.id,tub?'🛁':'🚿');const lg=rnd(.3,1);bump(c.id,B.id,rnd(.3,.8),lg);bump(B.id,c.id,rnd(.3,.8),lg);
+  const LB=live[B.id];LB.bathW=c.id;const tm=tubMate(L);goAct(B,{a:'shower',room:r.id,spot:{x:tm[0],y:tm[1],k:L.sk},pair:c.id,quiet:1,lab:'和'+c.name+'一起'+w,why:c.name+'邀請一起'+w});return true;}
+function okSpots(c,cs){return prefOwn(c,tierPick(c,cs.filter(p=>!taken(p.x,p.y,c.id)&&!bedOfOther(p,c)&&canEnter(c,p.room)),p=>p.room));}
+/* 第440輪（她 12-20：柳河玟睡在床邊）：別人的床位（那個人晚上睡的那一點）不拿來做別的事；以前有人在別人的枕頭上「一個人安靜待著」，那人來睡覺時兩個頭像疊在同一點被推到床邊 */
+function bedOfOther(p,c){if(!p||p.k!=='sleep'||!cfg)return false;for(const o of cfg.chars){if(o.id===c.id)continue;const q=sleepSlot(o);if(q&&!q.bk&&Math.abs(q.x-p.x)<1&&Math.abs(q.y-p.y)<1)return true;}return false;}
+function bedOf(c){return roomById(sleepSlot(c).room)||lay().rooms[0];}
+function spotIn(r,pad){pad=pad==null?18:pad;return {x:rnd(r.x+pad,r.x+r.w-pad),y:rnd(r.y+pad+8,r.y+r.h-pad)};}
+function taken(x,y,me){for(const id in live){if(id===me)continue;const L=live[id];if(Math.abs(L.x-x)<9&&Math.abs(L.y-y)<9)return true;}return false;}
+function spotFor(c,act,room,tg){
+  const tags=tg||TAGS[act]||['floor'];

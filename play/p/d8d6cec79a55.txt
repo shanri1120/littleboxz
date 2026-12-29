@@ -1,0 +1,52 @@
+const dkk=(c,t)=>{const a=rgb(c);return hex(a.map((v,i)=>v*(1-t*[.82,.8,.68][i])));},ltt=(c,t)=>{const a=rgb(c),q=[255,248,232];return hex(a.map((v,i)=>v+(q[i]-v)*t));},ink=c=>dkk(c,.72);
+const pth=(d,c,w,a)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+f2(w)+'" stroke-opacity="'+f2(a)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+const FL=(d,c,a)=>'<path d="'+d+'" fill="'+c+'" fill-opacity="'+f2(a==null?1:a)+'"/>';
+const ol=(d,c,w=1,a=.85)=>pth(d,ink(c),w,a);
+/* 針腳：布邊壓線、回針 */const stitch=(d,c,w=.4,a=.5,k='1.800 1.500')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${a}" stroke-dasharray="${k}"/>`;
+
+/* ── 落影 ── gnd 貼地影：近處深、外圈淡，往右下。d＝著地輪廓，k＝大小 */
+const gnd=(d,k=1)=>[[4.2,3.2,.05],[3.5,2.7,.055],[2.8,2.2,.06],[2.1,1.7,.07],[1.4,1.1,.09],[.7,.6,.13]].map(([x,y,a])=>`<path d="${d}" transform="translate(${x*k} ${y*k})" fill="#23243A" fill-opacity="${a}"/>`).join('');
+/* cast 疊物影：上層壓在下層布面上（被子、枕頭） */const cast=(d,k=1,c='#2B2D42')=>[[4,3,.1],[2.6,2.2,.12],[1.2,1.3,.16]].map(([x,y,a])=>`<path d="${d}" transform="translate(${f2(x*k)} ${f2(y*k)})" fill="${c}" fill-opacity="${a}"/>`).join('');
+
+/* ── 共用花樣 ── 織紋、木紋、花緞各一份 pattern，全頁只放一次，各件用 tex() 引用，不逐件寫短線。
+   只畫半透明的深線與淺線、不填底色，疊在任何顏色上都能用；單位 160×100，長短、間距、濃淡都不規則，左右上下相接。
+   hkq-w1 布織紋（有色布）、hkq-w2 淡織紋（白、米白布）、hkq-h 橫木紋、hkq-v 直木紋、hkq-d 花緞大團花、hkq-ds 花緞小團花 */
+const PAT=(()=>{const W=160,H=100;let z=20261224;const r=(a,b)=>a+(b-a)*((z=(z*16807)%2147483647)/2147483647),n=v=>String(Math.round(v*10)/10),D='#1B1410',L='#FFF6E4',
+    P=(d,c,w,a)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${a}" stroke-linecap="round"/>`,
+    /* 超出右緣的線在左邊補一次，才接得起來 */ln=(v,y,x,l,b)=>{const g=(o)=>v?`M${n(y)} ${n(x+o)}q${n(b)} ${n(l/2)} 0 ${n(l)}`:`M${n(x+o)} ${n(y)}`+(b?`q${n(l/2)} ${n(b)} ${n(l)} 0`:`h${n(l)}`);const S=v?H:W;return g(0)+(x+l>S?g(-S):'');};
+  const cloth=(st,lo,hi,gap,ad,al)=>{const q=['','','',''];for(let y=st*.6,i=0;y<H-.4;y+=st*r(.8,1.2),i++){let x=r(0,8);const x0=x;while(x<W+x0-lo){const l=Math.min(r(lo,hi),W+x0-x-1);q[(i%2)*2+(r(0,1)<.5?1:0)]+=ln(0,y,x,l,0);x+=l+r(gap*.3,gap*1.8);}}return P(q[0],D,.42,ad)+P(q[1],D,.36,Math.round(ad*60)/100)+P(q[2],L,.42,al)+P(q[3],L,.36,Math.round(al*60)/100);};
+  const wood=v=>{const S=v?H:W,T=v?W:H,q=['','',''];for(let o=.6;o<T-.4;o+=r(.95,1.6)){let x=r(0,14);const x0=x;while(x<S+x0-6){const l=Math.min(r(5,v?24:32),S+x0-x-1),k=r(0,1);q[k<.42?0:k<.62?1:2]+=ln(v,o,x,l,r(-.7,.7));x+=l+r(1,8);}}return P(q[0],D,.4,.36)+P(q[1],D,.55,.2)+P(q[2],L,.36,.15);};
+  const silk=(sx,sy,R0)=>{let d='',e='';for(const [X,Y] of [[sx/4,sy/2],[sx*.75,sy*1.5]]){for(let k=0;k<6;k++){const t=k*Math.PI/3,p=(q,o)=>(Math.round((X+Math.cos(t+o)*R0*q)*100)/100)+' '+(Math.round((Y+Math.sin(t+o)*R0*q*.84)*100)/100);d+=`M${p(.3,0)}Q${p(.78,.42)} ${p(1,0)}Q${p(.78,-.42)} ${p(.3,0)}Z`;}const x=(X+sx/2)%sx;e+=`M${n(X-.7)} ${n(Y)}h1.4M${n(x-1.6)} ${n(Y)}q1.6 -1.8 3.2 0q-1.6 1.8 -3.2 0`;}return `<path d="${d}" fill="${L}" fill-opacity=".13" stroke="${D}" stroke-width=".3" stroke-opacity=".14"/>`+P(e,L,.5,.14);};
+  const p=(id,w,h,g)=>`<pattern id="hkq-${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${g}</pattern>`;
+  return {w1:p('w1',W,H,cloth(1.25,5,17,2.5,.15,.13)),w2:p('w2',W,H,cloth(1.7,4,22,7,.09,.3)),h:p('h',W,H,wood(0)),v:p('v',W,H,wood(1)),d:p('d',20,29,silk(20,14.5,5)),ds:p('ds',9,11.6,silk(9,5.8,2.2))};})();
+const DEFS=Object.values(PAT).join('');
+/* 掛進頁面（重複呼叫無妨）；單獨輸出成圖片時把 DEFS 放進該 svg 的 <defs> */
+const install=()=>{if(typeof document==='undefined'||!document.body||document.getElementById('hkq-w1'))return;const e=document.createElement('div');e.innerHTML='<svg id="hkqdefs" width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs>'+DEFS+'</defs></svg>';document.body.appendChild(e.firstChild);};install();
+/* tex 在輪廓 d 內鋪花樣；a＝濃淡（1 為標準） */const tex=(d,id,a=1)=>`<path d="${d}" fill="url(#hkq-${id}) none"${a===1?'':` fill-opacity="${f2(a)}"`}/>`;
+
+/* ── 布 ── weave 織紋：有色布 w1、白與米白布 w2 自動選。d＝布面輪廓 */
+const weave=(d,c,a=1)=>tex(d,lum(c)>175?'w2':'w1',a);
+/* fold 皺褶：兩頭尖的長條，暗在右下、亮在左上，由寬到窄疊幾層。從受力處（角、壓住的邊）出發，長短、間距都不要一樣。b＝彎、w＝寬、s＝強弱 .7～1.5 */
+function fold(x0,y0,x1,y1,b,w,c,s=1){const dx=x1-x0,dy=y1-y0,L0=Math.hypot(dx,dy)||1,nx=-dy/L0,ny=dx/L0,mx=(x0+x1)/2+nx*b,my=(y0+y1)/2+ny*b,ln=(p,q)=>`M${f2(x0)} ${f2(y0)}Q${f2(mx+nx*p)} ${f2(my+ny*p)} ${f2(x1)} ${f2(y1)}Q${f2(mx+nx*q)} ${f2(my+ny*q)} ${f2(x0)} ${f2(y0)}Z`,D=dkk(c,.55),H=ltt(c,.38);let u='';
+  for(const k of [1,.72,.46,.22])u+=FL(ln(0,w*1.25*k),D,.1*s);for(const k of [1,.6,.3])u+=FL(ln(0,-w*.8*k),H,.1*s);return s<1.4?u:u+pth(`M${f2(x0+dx*.06)} ${f2(y0+dy*.06)}Q${f2(mx)} ${f2(my)} ${f2(x1-dx*.12)} ${f2(y1-dy*.12)}`,D,.5,.35*s);}
+
+/* ── 絲 ── silk 花緞：織紋加暗紋團花，big＝大團花（被面）、否則小團花（枕、靠墊） */
+const silk=(d,c,big,a=1)=>weave(d,c)+tex(d,big?'d':'ds',a);
+/* rose 單朵團花暗紋：窄邊條上一朵一朵排（緣布、被領） */
+const rose=(X,Y,r,c,a=.4)=>{let d='';for(let k=0;k<6;k++){const t=k*Math.PI/3,p=(q,o)=>f2(X+Math.cos(t+o)*r*q)+' '+f2(Y+Math.sin(t+o)*r*q*.84);d+=`M${p(.3,0)}Q${p(.78,.42)} ${p(1,0)}Q${p(.78,-.42)} ${p(.3,0)}Z`;}return `<path d="${d}" fill="${ltt(c,.42)}" fill-opacity="${f2(a)}" stroke="${dkk(c,.45)}" stroke-width=".3" stroke-opacity="${f2(a)}"/>`;};
+/* emb 繡線：先一道深色墊底，再走本色，像凸起的線 */const emb=(d,c,w,a=.95)=>pth(d,dkk(c,.6),w+.35,.55)+pth(d,c,w,a);
+
+/* ── 木 ── bar 直料（v=1）或橫料（v=0）：左或上受光、右或下暗面，順向木紋，同色深線收邊。不反光、不畫節疤 */
+const grain=(d,v,a=1)=>tex(d,v?'v':'h',a);
+const bar=(x,y,w,h,c,v,r=.6)=>{const d=R(x,y,w,h,r);return FL(d,c)+(v?FL(R(x+w*.62,y,w*.38,h,r),dkk(c,.5),.55)+FL(R(x,y,w*.2,h,r),ltt(c,.3),.35):FL(R(x,y+h*.6,w,h*.4,r),dkk(c,.5),.5)+FL(R(x,y,w,h*.22,r),ltt(c,.3),.35))+grain(d,v)+ol(d,c,.85,.9);};
+/* plank 朝上的板面：平塗、順向木紋、左上亮邊 */
+const plank=(x,y,w,h,c,v=0,r=.8)=>{const d=R(x,y,w,h,r);return FL(d,c)+grain(d,v)+pth(`M${f2(x+.9)} ${f2(y+h-1)}V${f2(y+1)}H${f2(x+w-1)}`,ltt(c,.4),.5,.6)+ol(d,c,.85);};
+
+/* ── 銅 ── brass 圓珠、釘、鈕：右下一片深色月牙，左上不點白光。鉤、環用 wire */
+const brass=(x,y,rx,ry,c)=>FL(E(x+.6,y+.7,rx+.2,ry+.2),'#23243A',.3)+FL(E(x,y,rx,ry),c)+FL(`M${f2(x-rx*.48)} ${f2(y+ry*.84)}A${f2(rx)} ${f2(ry)} 0 0 0 ${f2(x+rx*.95)} ${f2(y-ry*.26)}Q${f2(x+rx*.48)} ${f2(y+ry*.63)} ${f2(x-rx*.48)} ${f2(y+ry*.84)}Z`,dkk(c,.6),.6)+ol(E(x,y,rx,ry),c,.6);
+const wire=(d,c,w=.75)=>pth(d,dkk(c,.6),w+.55,1)+pth(d,c,w,1);
+
+/* ── 紗 ── gauze 直筒紗燈身：分段色紗、骨架淡影、極細經緯、中間透火光。
+   o＝{x,y0,y1,r,q 橢圓扁度,segs:[[z0,z1,色]…] 由上而下,warm 光色,off 熄燈,ribs 直骨,hoop 中圈位置} ；最濃的一段（面積最大）當紗孔的底色。光暈一律寫成有結尾標籤的 ellipse，遊戲才關得掉 */
+function gauze(o){const {x,y0,y1,r,q=.21,segs,off}=o,ra=z=>r-.5*Math.pow(Math.abs(2*z-1),6),pt=(t,z)=>[x+ra(z)*t,y0+(y1-y0)*z+ra(z)*q*Math.sqrt(Math.max(0,1-t*t))],ts=(a,b,n)=>ser(n,k=>Math.max(-1,Math.min(1,a+(b-a)*(1-Math.cos(k*Math.PI))/2))),
+    reg=(a,b,z0,z1)=>ps([...ts(a,b,14).map(t=>pt(t,z0)),...ser(6,k=>pt(b,z0+(z1-z0)*k)),...ts(b,a,14).map(t=>pt(t,z1)),...ser(6,k=>pt(a,z1+(z0-z1)*k))])+'Z',ring=z=>ps(ts(-1,1,16).map(t=>pt(t,z)));

@@ -1,0 +1,66 @@
+const UX_NUM={x:['X',1,-900,900],y:['Y',1,-900,900],w:['寬',1,4,1200,8,390],h:['高',1,4,1600,8,300],sc:['縮放％',1,20,400,30,250],fs:['字級',1,6,80,8,48],bw:['粗細',.2,0,12,0,8],br:['圓角',1,0,200,0,60],pd:['內距',1,0,80,0,40],pv:['內距⇕',1,0,120],ph:['內距⇔',1,0,120],mv:['外距⇕',1,-60,120],mh:['外距⇔',1,-60,120],gp:['間隔',1,0,80],ls:['字距',.5,-3,20,-2,12],so:['偏移',.5,-20,30,0,12],sb:['模糊',1,0,60,0,30],lw:['圖示粗細',.1,.1,10,.2,5],ut:['底線粗細',.5,.5,8,.5,6],uo:['底線間距',1,-10,30,0,12],sa:['不透明度',1,0,100,0,100],op:['不透明度',1,10,100,10,100],ca:['不透明度',1,0,100,0,100],ba:['不透明度',1,0,100,0,100],ka:['不透明度',1,0,100,0,100]};
+function uxClampN(k,v){const [,,a,b]=UX_NUM[k];return Math.max(a,Math.min(b,Math.round(v*10)/10));}
+function uxEl(){const c=UX.cur;if(!c)return null;if(uxVis(c.el))return c.el;if(!c.sel)return null;let L=[];try{L=[...document.querySelectorAll(c.sel)];}catch(e){}const f=L.find(uxVis);if(f)c.el=f;return f||null;}
+
+/* ---- 選取框：拖動移動、控制點改寬高、右下角等比（文字為字級）、對齊線 ----
+   框貼合看得到的內容（uxVR）；拖動、鍵盤、多選、右鍵選單見 15i7 */
+function uxBox(){let b=$('#uxBox');const el=UX.on&&UX.mode==='u'&&!UX.db&&!UW.pick&&UX.cur&&UX.cur.sel&&!UX.cur.hb?uxEl():null;/* cur.hb＝隱藏選取框，仍為選取狀態；改選其他項目後恢復顯示 */uxMsBox(el);
+  if(!el){if(b&&b.style.display!=='none')b.style.display='none';return;}
+  if(!b){b=document.createElement('div');b.id='uxBox';b.innerHTML='<i class="uxm" data-uxh="m">'+UXI.move+'</i><i class="uxs" data-uxh="s">'+UXI.size+'</i><i class="uxw" data-uxh="w"></i><i class="uxh" data-uxh="h"></i><i class="uxo" data-uxo="1" role="button" aria-label="外層" title="外層"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V19M5 12H19"/></svg></i><em></em>';document.body.appendChild(b);uxBoxEv(b);
+    ['uxGx','uxGy'].forEach(id=>{const g=document.createElement('div');g.id=id;document.body.appendChild(g);});}
+  const r=uxVR(el),k=[r.left,r.top,r.width,r.height].map(v=>Math.round(v*2)/2).join();b.classList.toggle('big',r.height>innerHeight*.4&&r.width>innerWidth*.5);
+  b.classList.toggle('top',r.top<16);b.classList.toggle('few',r.width<54||r.height<54);b.classList.toggle('many',!!UX.ms.length);b.classList.toggle('txt',!!r.u||uxPlain(el));
+  if(b.dataset.k!==k||b.style.display!=='block'){b.dataset.k=k;const [x,y,w,h]=k.split(',');b.style.cssText='display:block;left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px';}uxOutBtn(b,r);}
+/* ---- 點選 ---- */
+function uxNorm(el){const u=el.closest('.uw');if(u)return u;const s=el.closest('svg');if(s)el=s;const q=el.closest('.mqi');if(q&&q.parentElement)el=q.parentElement;return el;}
+function uxCan(el){return el&&el.nodeType===1&&!el.closest('#house')&&!/^(HTML|BODY)$/.test(el.tagName)&&!['mask','home','game','lexv','bldv','uixCss','hwrap'].includes(el.id);}
+function uxPick(el,x,y,more){if(uwPick(el,x,y))return;if(UX.mode==='u'&&more&&!el.closest('#house')&&el.id!=='hwrap'){uxPickTo(el);return;}if(UX.mode==='t'){const n=utTextAt(x,y);if(!n){toast('此處無可修改的用語');return;}UX.cur={el:n.parentElement,node:n};UX.s0=uxState();uxPop();return;}
+  if(UX.mode==='d'){const h=udHits(el,utTextAt(x,y));UX.cur={el,node:null};UX.hits=h;if(h.length===1){utClose();udOpen(h[0].x);return;}uxPop();return;}
+  if(UX.mode==='u'){if(el.closest('#house')||el.id==='hwrap'){toast('地圖內的物件請於「佈置」調整');return;}el=uxNorm(el);/* 點到整組的空白處：選最近的元件；整組由「外層」鍵選 */const G=x!=null&&!uxHas(el)&&el.getBoundingClientRect().height>170?uxGroup(el):null;if(G){const D=e=>{const r=e.getBoundingClientRect();return Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));};el=G.map(e=>[D(e),e]).sort((a,b)=>a[0]-b[0])[0][1];}UX.deep=el;
+    /* 第一次點選看得到框或底的那一塊（按鈕、膠囊、卡片），再點一次才選到裡面的圖示、文字 */const c=UX.cur&&UX.cur.sel?uxEl():null,q=uxOuter(el);if(q&&uxCan(q)&&q!==c&&!(c&&q.contains(c)))el=q;if(!uxCan(el))return;uxTake(el);}}
+function uxOuter(el){const u=el.closest('.uw');if(u)return u;const b=el.closest('button,.btn,.card,.chip');for(let a=el;a&&a!==document.body&&!(b&&!b.contains(a));a=a.parentElement){if(b&&a===b)return b;if(!uxCan(a)||a.classList.contains('mqi')||/^(IMG|svg)$/.test(a.tagName))continue;const r=a.getBoundingClientRect();if(r.height>170)break;const h=uxHas(a);if(h&&(h[1].fr||h[1].op)&&(!b||!uxHas(b)&&r.width*r.height>=b.offsetWidth*b.offsetHeight*.25))return a;}return b;}
+/* 選取中／未選取：自己或上層與同一排的其他項目只差一個狀態 class */
+function uxState1(el){let a=el;for(let i=0;a&&a!==document.body&&i<4;i++,a=a.parentElement){const p=a.parentElement;if(!p)break;const S=[...p.children].filter(q=>q!==a&&q.tagName===a.tagName);for(const x of ['on','sel','cur','active']){const m=a.classList.contains(x);if(!S.some(q=>q.classList.contains(x)!==m&&uxPart(q,'all')===uxPart(a,'all')))continue;
+      return {on:m,s:a===el?(m?'.'+x:':not(.'+x+')'):(m?':is(':':not(')+uxPart(a,'all')+'.'+x+' *)'};}}return null;}
+/* 建立一個選取項目（不顯示視窗） */
+function uxCurOf(el){uxAnTake(el);const uw=uwOf(el),s1=uw?'#uw-'+uw.id:uxSel(el),sa=uw?s1:uxSelAll(el),M=store.uix||{},sq=uw?null:uxSelBlk(el);const disp=getComputedStyle(el).display;
+  const st=uw?null:uxState1(el),scan=uxScan(el);const na=uw?1:uxN(sa),sb=sq&&sq.n!==na?sq.s:null,c={el,s1,sa,sb,nb:sb?sq.n:0,na,uw:uw&&uw.id,all:0,sel:s1,n:uw?UW_T[uw.t]||'複製的元件':uxName(el),inl:disp==='inline'||!!(((M[s1]||M[sb]||M[sa]||{}).p||{}).ib),scan,st:st&&st.s,sn:st&&st.on,base:{c:scan.c},hb0:el.parentElement&&el.parentElement.classList.contains('hmmain')?[el.offsetHeight,parseFloat(getComputedStyle(el).marginBottom)||0]:null};
+  return uxWith(c,()=>{c.all=uxAllOf(c,st&&st.s);c.sel=uxScSel(c);
+    if(st){const b=((M[c.sel]||{}).p)||{};c.sx=!M[c.sel+st.s]&&UX_PK.some(k=>b[k]!=null||b.n&&b.n[k]!=null);}
+    c.self=!!uxP().sf;c.ps=['b','a'].filter(x=>{const q=getComputedStyle(el,x==='a'?'::after':'::before');return q.content!=='none'&&q.position==='absolute'&&+q.zIndex<0&&/gradient/.test(q.backgroundImage);}).join('')||uxP().ps||'';return c;});}
+function uxTake(el){uxCommit();UX.ms=[];uxNtShow('');UX.cur=uxCurOf(el);if(uxNtHas(UX.cur))UX.nt=nxFix=document.documentElement.classList.contains('ng')?'n':'d';if(!UX.layK)UX.lay=0;
+  UX.s0=uxState();UX.k='';if(!UX.fold)UX.fold='siz';uxPop();uxBox();}
+
+/* ---- 外層（第666輪）：「範圍」同一行的「外層」鍵選外面一層。只由此鍵往外選，畫面上的點選照原本規則 ----
+   到卡片或接近整個畫面為止；與內層同樣大小的包裝層略過 */
+function uxSteps(){const c=uxEl(),L=[];if(!c)return L;let a=UX.deep&&UX.deep.isConnected&&c.contains(UX.deep)?UX.deep:c,seen=false;
+  for(let q=null;a&&a!==document.body&&uxCan(a);a=a.parentElement){if(a.classList.contains('mqi'))continue;const r=a.getBoundingClientRect(),cur=a===c;if(seen&&r.height>innerHeight*.9)break;
+    if(cur||!q||Math.abs(r.width-q.width)>1||Math.abs(r.height-q.height)>1){L.push(a);q=r;}if(cur)seen=true;if(seen&&a.classList.contains('card'))break;}
+  return L;}
+function uxStepsHTML(){const L=UX.stL=uxSteps(),i=L.indexOf(uxEl()),n=L[i+1];return '<button type="button" class="uxup" data-uxst="'+(i+1)+'"'+(n?' title="'+esc(uxName(n))+'"':' disabled')+'>外層</button><button type="button" class="uxup" data-uxhb="1" aria-pressed="'+!!UX.cur.hb+'">'+(UX.cur.hb?'顯示選取框':'隱藏選取框')+'</button>';}
+function uxStepTo(i){const e=(UX.stL||[])[i];if(!e||!uxVis(e)||e===uxEl())return;const s=UX.s0;UX.layK=1;uxTake(e);UX.layK=0;UX.s0=s;}
+
+/* ---- 同列、同欄對齊（第666輪）---- 同列＝上下重疊的其他項目，同欄＝左右重疊的其他項目；由最近的外層找起，輸入框與按鈕互相對齊，其他元件對齊同一種標籤。
+   對齊位置取多數項目相同的位置，數量相同時取最近的。只移動目前項目（x、y） */
+function uxAlMates(ax){const el=uxEl();if(!el)return [];const CT='button,input,select,textarea,.btn,.chip',q=el.matches(CT)?CT:/^(DIV|SECTION)$/.test(el.tagName)&&el.classList.length?uxPart(el,'all'):el.tagName.toLowerCase(),r=el.getBoundingClientRect(),K=ax==='y'?['top','bottom']:['left','right'],O=ax==='y'?['left','right']:['top','bottom'];
+  for(let a=el.parentElement;a&&a!==document.body;a=a.parentElement){const L=[...a.querySelectorAll(q)].filter(e=>!e.contains(el)&&!el.contains(e)&&uxVis(e)&&!e.closest(UX_OWN)).map(e=>e.getBoundingClientRect()).filter(z=>z.width&&z.height&&Math.min(z[K[1]],r[K[1]])-Math.max(z[K[0]],r[K[0]])>Math.min(z[K[1]]-z[K[0]],r[K[1]]-r[K[0]])*.4&&(z[O[1]]<=r[O[0]]+2||z[O[0]]>=r[O[1]]-2));
+    if(L.length)return L;if(a.classList.contains('card'))break;}return [];}
+const uxAlAt=(r,ax,k)=>ax==='y'?(k===0?r.top:k===2?r.bottom:(r.top+r.bottom)/2):(k===0?r.left:k===2?r.right:(r.left+r.right)/2);
+function uxAlGo(ax,k){const el=uxEl();if(!el||UX.cur.all)return;uxCommit();const L=uxAlMates(ax),r=el.getBoundingClientRect();if(!L.length)return;const V=L.map(z=>uxAlAt(z,ax,k)),cnt=v=>V.filter(w=>Math.abs(w-v)<1).length,d0=z=>Math.abs(ax==='y'?(z.left+z.right-r.left-r.right)/2:(z.top+z.bottom-r.top-r.bottom)/2),
+    i=V.map((v,j)=>j).sort((a,b)=>cnt(V[b])-cnt(V[a])||d0(L[a])-d0(L[b]))[0],p=uxP(),sc=(p.sc||100)/100,ks=el.offsetWidth?r.width/el.offsetWidth/sc:1,d=(V[i]-uxAlAt(r,ax,k))/(ks>.05?ks:1);
+  if(Math.abs(d)>=.25)uxPut({[ax]:Math.round(((p[ax]||0)+d)*2)/2});uxPop();uxGuide(ax==='x'?V[i]:null,ax==='y'?V[i]:null);clearTimeout(UX.alT);UX.alT=setTimeout(()=>uxGuide(null,null),1600);}
+function uxAlHTML(row){const el=uxEl(),r=el&&el.getBoundingClientRect(),S=(ax,O)=>{const L=el&&!UX.cur.all?uxAlMates(ax):[];return '<div class="seg'+(L.length?'':' dis')+'">'+O.map((n,k)=>'<span data-uxal="'+ax+':'+k+'"'+(L.length&&L.some(z=>Math.abs(uxAlAt(z,ax,k)-uxAlAt(r,ax,k))<.5)?' class="on"':'')+'>'+n+'</span>').join('')+'</div>';};
+  return row('同列',S('y',['上','中','下']))+row('同欄',S('x',['左','中','右'])+(UX.cur.all?'':uxEvB()));}
+
+/* ---- 編輯視窗 ---- */
+function uwWhereN(w){return w.host?uxWhere(w.host):!w.scr?'所有畫面':/^home/.test(w.scr)?'首頁':/^lex/.test(w.scr)?'設定庫':w.scr==='bld'?'佈置':'遊戲畫面';}
+function utClose(){uxCommit();UX.ms=[];uxNtShow('');uxMenuOff();const rt=UX.rt;UX.rt=null;const p=$('#utPop');if(p){p.style.display='none';p._on=0;}UX.cur=null;UX.hits=null;uxDock();uxBox();if(rt&&UX.on&&UX.mode==='t'){UX.mode='u';if(uxVis(rt))uxTake(rt);uxBar();}/* 由版面雙擊改字：結束後回到版面 */}
+function uxStep(k){const p=uxP(),set=p[k]!=null;return '<label class="uxn'+(set?' set':'')+(uxNA(k)?' dis':'')+'"><span>'+UX_NUM[k][0]+'</span><button type="button" data-uxd="'+k+':-1" aria-label="減少">−</button><input type="number" inputmode="decimal" data-uxv="'+k+'" value="'+(uxV(k))+'"><button type="button" data-uxd="'+k+':1" aria-label="增加">＋</button></label>';}
+/* 滑桿列：名稱、−、滑桿、＋、數字。滑桿範圍依目前值放寬 */
+function uxSl(k,dis){dis=dis||uxNA(k);const p=uxP(),set=p[k]!=null,v=uxV(k),N=UX_NUM[k];let b=N[5];if(k==='w')b=Math.max(innerWidth,v);else if(k==='h')b=Math.min(1600,Math.max(120,Math.round(v*2)));else if(k==='br'){const [t]=uxAt('br'),r=t?Math.min(t.offsetWidth||0,t.offsetHeight||0)/2:0;b=Math.max(v,r>4?Math.ceil(r):b);}else b=Math.max(b,v);
+  return '<div class="uxsl'+(set?' set':'')+(dis?' dis':'')+'" data-uxk="'+k+'"><span>'+N[0]+'</span><button type="button" data-uxd="'+k+':-1" aria-label="減少">−</button><input type="range" data-uxr="'+k+'" min="'+N[4]+'" max="'+b+'" step="'+N[1]+'" value="'+v+'"><button type="button" data-uxd="'+k+':1" aria-label="增加">＋</button><input type="number" inputmode="decimal" data-uxv="'+k+'" value="'+v+'"></div>';}
+function uxVals(){const p=uxP();document.querySelectorAll('#utPop [data-uxv],#utPop [data-uxr]').forEach(i=>{if(i===document.activeElement&&i.type==='range')return;const k=i.dataset.uxv||i.dataset.uxr;i.value=uxV(k);i.parentElement.classList.toggle('set',p[k]!=null);});const r=$('#utPop [data-ut="rs"]');if(r)r.disabled=!uxEnt();}
+function uxStepBy(k,s){const p=uxP(),v=uxV(k);if(UX.ms.length&&/^[xy]$/.test(k))uxLive(c=>({[k]:uxClampN(k,(uxWith(c,uxP)[k]||0)+s*UX_NUM[k][1])}));else uxLive({[k]:uxClampN(k,v+s*UX_NUM[k][1])});uxValOne(k);uxLater();}
+function uxValOne(k){const p=uxP(),v=uxV(k);document.querySelectorAll('#utPop [data-uxv="'+k+'"],#utPop [data-uxr="'+k+'"]').forEach(i=>{if(+i.value!==v)i.value=v;i.parentElement.classList.add('set');});}
+function uxPopEl(){let p=$('#utPop');if(!p){p=document.createElement('div');p.id='utPop';document.body.appendChild(p);uxPopEv(p);}return p;}
+const uxFoldB=()=>'<button type="button" class="uxib uxfd" data-uxmin="1" aria-expanded="'+!UX.min+'" aria-label="'+(UX.min?'展開':'收合')+'" title="'+(UX.min?'展開':'收合')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5L12 15.5L18 9.5"/></svg></button>';

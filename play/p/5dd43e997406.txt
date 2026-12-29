@@ -1,0 +1,63 @@
+  toast(d.n+'：'+[T[0]&&T[0]+'已達使用上限，無效果',T[1]&&T[1]+'今日已達使用上限，無效果'].filter(Boolean).join('；'));}
+/* 配戴時的心情：每次最多 */
+function glMood(d,s){const m=glV(d,'md'),L=mdSpec(s);if(!m||!L.some(y=>Math.abs(y.v)>m))return s;
+  return L.map(y=>(y.w==='A'?'':y.w+' ')+(y.h?'心動時 ':'')+((MOOD_K[y.k]||{}).n||y.k)+' '+(y.v<0?'-':'+')+Math.min(m,Math.abs(y.v))).join('、');}
+/* 配戴中與使用中的物品：[物品, 效果字串] */
+function glSrc(c){return eqOf(c).map(e=>goodBy(e.i)).filter(Boolean).map(d=>[d,gFx(d,'wear')]).concat(itTm(c).map(x=>[goodBy(x.i),x.fx]));}
+/* 倍率相乘，不低於下限 */
+function glMul(c,k,pick){let p=1,own=1;glSrc(c).forEach(([d,L])=>{let v=1;itFxAll(L).forEach(x=>{if(pick(x)&&itLive(c,x))v*=x.v;});if(v===1)return;const o=glOwn(d,k);if(o===undefined)p*=v;else own*=Math.max(v,o);});return own*Math.max(p,simV('gl.'+k));}
+/* 加成：S＝[{d,fx}]，超過合計上限時各物品依比例縮小，來源清單上看到的就是實際數字 */
+function glFx(S){const P={};S.forEach(({d,fx})=>{const o=glOwn(d,'fx');Object.keys(fx).forEach(t=>{const x=fxX(t);if(o!==undefined){if(o>0)fx[t]=x?clamp(fx[t],Math.max(0,1-o/100),1+o/100):clamp(fx[t],-o,o);return;}
+    const q=P[t]=P[t]||{v:x?1:0,L:[]};if(x)q.v*=fx[t];else q.v+=fx[t];q.L.push(fx);});});
+  const m=simV('gl.fx');if(!(m>0))return;
+  Object.keys(P).forEach(t=>{const {v,L}=P[t];if(!fxX(t)){if(Math.abs(v)>m)L.forEach(f=>{f[t]*=m/Math.abs(v);});return;}
+    const lo=Math.max(0,1-m/100),hi=1+m/100;if(v>=lo&&v<=hi)return;
+    if(!(v>0)){let z=1;L.forEach(f=>{if(f[t]<=0&&z){f[t]=lo;z=0;}else f[t]=1;});return;}
+    const r=Math.log(v<lo?lo||1e-9:hi)/Math.log(v);L.forEach(f=>{f[t]=Math.pow(f[t],r);});});}
+/* 使用時的贈予者：消耗品看實際扣掉的那一份（自製、購買先扣，別人送的最後扣） */
+function glGiver(c,id){const E=invOf(c).filter(x=>x.i===id&&x.n>0).sort(gCx(goodBy(id))?invOrd:(a,b)=>a.t-b.t)[0];return E&&E.s==='gift'&&E.f||null;}
+/* 會改變關係的效果：回傳詢問的句子，不需詢問＝''。c＝使用或收到的人，gv＝贈予者 */
+function glRlAsk(c,d,k,gv){if(!d||!k||!glV(d,'rla'))return '';const x=itFxAll(gEf(d,k).fx).find(y=>y.t==='rl'&&itCdOk(c,y.cd));if(!x)return '';
+  const one=x.w==='giver'||glV(d,'rlw'),o=one&&gv?charById(gv):null;if(one&&(!o||o.id===c.id))return '';
+  return esc(c.name)+'與'+(one?esc(o.name):'其他所有角色')+'的關係'+(x.pr!=null?'可能':'將')+'改為「'+esc(x.n)+'」。';}
+function glUse(c,id,k,go){const d=goodBy(id);k=k||d&&gUse(d)[0];const C=gCat(k),w=!C||(C.w==='med'?medWhy(c):itUseWhy(c)),t=w?'':glRlAsk(c,d,k,glGiver(c,id));
+  if(!t){go();return;}bwAsk('使用「'+esc(d.n)+'」',t,[['x','取消'],['ok','使用','ai']],q=>{if(q==='ok')go();});}
+function glGift(c,o,d,go){const t=gW(d,'gift').map(k=>glRlAsk(o,d,k,c.id)).find(Boolean);if(!t){go();return;}bwAsk('贈送「'+esc(d.n)+'」',t,[['x','取消'],['ok','贈送','ai']],q=>{if(q==='ok')go();});}
+/* ---- 設定庫：物品卡的個別設定（只列這件物品用得到的） ---- */
+HQ_TXT.gd_lm=['使用上限','此物品單獨適用的上限，0＝不限；空白時採用「物品效果的使用上限」的預設，淺色數字為目前適用的值。僅列出此物品的效果所用到的項目。<br><br>加成、冷熱、購物價格另設後，此物品單獨計算，不併入合計。'];
+function glKeys(it){const S=new Set();gW(it,'use','med','gift').forEach(k=>{const E=gEf(it,k),du=itDu(E);itFxAll(E.fx).forEach(x=>{const q=glKey(x,du);if(q)S.add(q);if(x.t==='gf')S.add('gfw');if(x.t==='rl'){S.add('rlw');S.add('rla');}if(du&&['fx','cl','bp'].includes(x.t))S.add(x.t);if(x.t==='im')S.add('im');});});
+  gW(it,'wear').forEach(k=>itFxAll(gEf(it,k).fx).forEach(x=>{if(['md','fx','cl','bp'].includes(x.t))S.add(x.t);}));return S;}
+function glCardHTML(i,it){if(!DV_ED)return '';const S=glKeys(it),L=GL_F.filter(f=>S.has(f[0]));if(!L.length)return '';
+  return '<div class="row rowv"><label>使用上限'+hqBtn('gd_lm')+'</label><div class="gdlg">'+L.map(([k,n,u,O])=>{const v=glOwn(it,k),D=simV('gl.'+k),lm=GL_DAY.includes(k)&&gW(it,'use','med','gift').flatMap(q=>itFxAll(gEf(it,q).fx)).find(x=>x.t==='lim');
+    return '<div class="row"><label>'+n+(u?'<small>'+u+'</small>':'')+'</label>'+(O?'<select data-glf="'+i+':'+k+'"><option value="">預設（'+O[D?1:0]+'）</option>'+O.map((x,j)=>'<option value="'+j+'"'+(v===j?' selected':'')+'>'+x+'</option>').join('')+'</select>':
+      '<input type="number" inputmode="decimal" min="0" step="any" data-glf="'+i+':'+k+'" value="'+(v===undefined?'':v)+'" placeholder="'+(lm?lm.n:D)+'">')+'</div>';}).join('')+'</div></div>';}
+$('#lexIn').addEventListener('input',e=>{const c=lexC(),t=e.target;if(!c||c.type!=='good'||!t.dataset||!t.dataset.glf)return;const [i,k]=t.dataset.glf.split(':'),it=lexGet(c)[+i];if(!it)return;
+  const v=glOk(k,t.value),o=Object.assign({},it.lm);if(v===undefined)delete o[k];else o[k]=v;if(Object.keys(o).length)it.lm=o;else delete it.lm;lexSave(c);afterStruct(c);});
+/* 文字格式：「永久屬性 20、好感對象 不限」 */
+function glTxt(d){const o=glFix(d&&d.lm);return !o?'':GL_F.filter(f=>o[f[0]]!==undefined).map(([k,n,,O])=>n+' '+(O?O[o[k]?1:0]:o[k])).join('、');}
+function glParse(s){const o={};String(s||'').split(/[、,，]/).forEach(p=>{p=p.trim();const f=GL_F.find(x=>p.startsWith(x[1]+' '));if(!f)return;const v=p.slice(f[1].length).trim();if(f[3]){const j=f[3].indexOf(v);if(j>=0)o[f[0]]=j;}else o[f[0]]=v;});return glFix(o);}
+/* ---------- 第616輪：初始持有（她 12-22 22:05：每個人身上預設有什麼要能自己設，手機也要能在開局時選） ----------
+   風格預設：store.lex.start[風格]＝{ec 經濟狀況（空＝普通；0～3，見 15e2b）, m 直接指定的金錢（僅編輯者；空＝依經濟狀況）, cy 隨身道具（空＝物品的「風格預設」；'-'＝無）, g 物品 [[代號,數量]]}；跟著資料庫走，分享版讀得到，只有私人版能改。
+   開局：新增小盒子的「初始持有」可逐一改，存 cfg.start0[角色]（格式相同），角色第一次用到隨身道具時（cyOf）放到身上；之後才搬進來的角色照風格預設。
+   設定就放在新增小盒子的同一個地方（她 22:06：直接在對應的位置改，不必進設定庫）。 */
+const DV_ED=false; // 私人版：就地編輯風格預設、手機與本本的資料（15s）；分享版改 false
+/* 第625輪（她 12-23 01:55）：只有私人版開放的項目，名稱旁標「（僅編輯者）」；新增這類項目時一律接在名稱後面。分享版沒有這些項目，傳回空字串 */
+function edo(){return DV_ED?'<small class="edo">（僅編輯者）</small>':'';}
+function stDef(st){return (store&&store.lex&&store.lex.start&&store.lex.start[st])||{};}
+function stOf(c){return (cfg&&cfg.start0&&cfg.start0[c.id])||stDef(itSt());}
+/* 舊的小盒子（第758輪以前建立）的起始金錢：貨幣進位的一單位 */
+function stMoney0(c){const v=stOf(c);return v.m!=null?v.m:itStep();}
+function stCarry(v,st){if(v.cy==='-')return null;const g=v.cy&&goodBy(v.cy);return g&&cyIs(g)?g:cyDefGood(st);}
+function stGive(c){(stOf(c).g||[]).forEach(([i,n])=>{if(goodBy(i))invAdd(c,i,n,'get');});}
+/* 背包只算自己勾選的風格（華夏的不會自動算進修真） */
+function stFits(g,st){return (g.st||[]).some(x=>x===st||(st==='xian'&&x==='anc'&&!bgIs(g)));}
+function stGoodsTxt(L){L=(L||[]).filter(x=>goodBy(x[0]));return L.length?L.length>1?goodBy(L[0][0]).n+' 等 '+L.length+' 項':goodBy(L[0][0]).n+' ×'+L[0][1]:'無';}
+/* ---- 第769輪：設定庫物品上的「初始持有」勾選（淺淺 12-25）。與新增小盒子的「風格預設」是同一份資料 store.lex.start，不另存 ----
+   一般物品＝start[風格].g 有這一件；隨身道具每個風格只有一件＝start[風格].cy（沒有時看物品的 cy.def）。 */
+/* 背包：每個風格必有一款（bgDefGood）；取消勾選＝改用同風格的另一款，沒有另一款就維持 */
+function gsHas(it,st){return bgIs(it)?bgDefGood(st)===it:cyIs(it)?stCarry(stDef(st),st)===it:(stDef(st).g||[]).some(x=>x[0]===it.k);}
+function gsSts(it){return Object.keys(ITSTN).filter(s=>gsHas(it,s));}
+/* 可勾的風格：適用的風格，加上已經勾在別的風格的 */
+function gsAll(it){return Object.keys(ITSTN).filter(s=>stFits(it,s)||gsHas(it,s));}
+function gsPut(it,st,on){if(gsHas(it,st)===!!on)return;
+  if(bgIs(it)){const g=on?it:GOODS.find(x=>x!==it&&bgFits(x,st)&&!goodHid(x)&&!x.off);if(g)bgDefSet(st,g.k);return;}

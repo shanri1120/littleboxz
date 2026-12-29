@@ -1,0 +1,63 @@
+function rejRecent(L,id){const t=L&&L.rej&&L.rej[id];return t!=null&&sim.t-t>=0&&sim.t-t<90;}
+function pickTarget(c,hn){let best=null,bv=-999;const me=live[c.id];
+  if(aprOf(c.id))return null; // 第二百八十八輪：剛有人走來找他（或他剛走去找人），這幾分鐘不另外去找別人
+  cfg.chars.forEach(o=>{const Lo=live[o.id];if(o.id===c.id||rejRecent(me,o.id)||!Lo||!awake(o.id)||walking(Lo)||['shower','walk','stroll','toilet','cook','clean','laundry'].includes(Lo.act)||Lo.act==='custom'&&['cook','bake'].includes(Lo.hk)||ng(o,'clung')||!urgFree(c,o)||aprOf(o.id))return;
+    if(hn&&dislikesHob(o,hn)&&Math.random()<.95)return;
+    if(hn&&CLINGY_HOB.test(hn)&&!clingOK(c,o.id))return;
+    const r=rel(c.id,o.id);if(r&&ENEMY.has(r.st))return;if(!roomById(Lo.room)||!canEnter(c,Lo.room))return;
+    const v=tgtScore(c,o)+(Lo.room===me.room?10:0);if(v>bv){bv=v;best=o;}});
+  return bv>25?best:null;}
+// 黏人屬性要黏誰（第六十一輪）：c.clingTo＝'love' 只黏戀愛對象；沒設＝朋友也黏。相處方式直接設成「黏人」的那一對不受影響
+function clingOK(c,oid){const t=c.clingTo;if(t!=='love'&&t!=='friend')return true;if(isActor(c.id,oid,'黏人'))return true;return stKind(rel(c.id,oid).st)===t;}
+function bestFriend(c){
+  // 第一百四十三輪（B5）：最想黏的人通常是分數最高的那個（有戀人多半是戀人），四次裡有一次換成第二名（兩種都黏的人也會黏朋友）
+  const L=[];cfg.chars.forEach(o=>{ if(o.id===c.id||rejRecent(live[c.id],o.id)||!clingOK(c,o.id)||!awake(o.id)||['shower','walk','toilet','cook','clean','laundry'].includes(live[o.id].act)||ng(o,'clung')||!urgFree(c,o)) return; const v=tgtScore(c,o); if(v>40)L.push([o,v]); });
+  if(!L.length)return null;L.sort((a,b)=>b[1]-a[1]);return L.length>1&&Math.random()<.25?L[1][0]:L[0][0];
+}
+/* 第四十八輪：冷暖家具。房間裡有暖爐、火盆、壁爐、暖桌＝暖；有冷氣、電風扇＝涼。冷天（≤15 度）暖的房間加分，熱天（≥28 度）涼的房間加分。 */
+const WARM_K=['heater','brazier','fireplace','kotatsu'],COOL_K=['aircon','fan'];
+/* 第537輪（她 12-21 13:2x）：冷暖家具可以開關（cfg.pw＝這個小盒子開著的家具 id）。關著不算冷暖家具；停電時電暖爐、暖桌、冷氣、電風扇失效（壁爐、火盆、炭火爐照用）。
+   角色冷熱時自己去開（取暖、乘涼走到那裡就開），離開房間、睡前，房裡沒有其他醒著的人就關掉（日誌記一筆）。玩家點家具也能開關。 */
+function blkNow(){return !!(house&&house.blackout&&sim.t<house.blackout);}
+function isDev(F){return !!F&&WARM_K.concat(COOL_K).some(k=>sameFn(F.k,k));}
+function devWarm(F){return WARM_K.some(k=>sameFn(F.k,k));}
+function devElec(F){let vk=F.k;try{vk=viewKind(F,curStyle());}catch(e){}return ['heater','kotatsu','aircon','fan'].includes(vk);} // 照這個風格畫出來的是哪一種（古風的暖爐＝火盆，不是電器）
+function devUsable(F){return !(blkNow()&&devElec(F));}
+function devOn(F){return !!(F&&cfg&&cfg.pw&&cfg.pw[F.id])&&devUsable(F);}
+function devName(F){try{return FURN[viewKind(F,curStyle())].n;}catch(e){return FURN[F.k]?FURN[F.k].n:'';}}
+function roomDevs(rid){const P=plan();if(!P._dev){const m={};(P.furn||[]).forEach(F=>{if(!isDev(F))return;const r=furnRoom(F);if(r)(m[r]=m[r]||[]).push(F);});P._dev=m;}return P._dev[rid]||[];}
+function devSet(F,on,c,why){if(!F||!cfg)return false;cfg.pw=cfg.pw||{};const was=!!cfg.pw[F.id];if(on===was)return false;if(on)cfg.pw[F.id]=1;else delete cfg.pw[F.id];
+  if(c){const nm=devName(F),el=devElec(F);log(on?c.name+(el?'打開了':'點起了')+nm:c.name+(why==='sleep'?'睡前':'離開前')+'把'+nm+(el?'關了':'熄了'),[c.id],'');}return true;}
+// 房裡冷暖家具的狀態：w／c＝有開著（能用）的暖／涼家具，ac＝冷氣開著；hw／hc＝有能用的（不管開關）
+function climOf(rid){const o={};roomDevs(rid).forEach(F=>{const u=devUsable(F),on=u&&devOn(F),w=devWarm(F);if(w){if(u)o.hw=1;if(on)o.w=1;}else{if(u)o.hc=1;if(on){o.c=1;if(sameFn(F.k,'aircon')){o.ac=1;o.acT=Math.min(o.acT||99,acT(F));}}}});return o;}
+/* 第537輪（她 12-21 14:04 要）：冷氣溫度 16～30 度（cfg.acT，預設 26）。調得越低退熱越快；20 度以下待久了會覺得冷。兩人吹冷氣時「調低一度」會真的調低 */
+const AC_T0=26,AC_MIN=16,AC_MAX=30;
+function acT(F){const m=cfg&&cfg.acT,v=m&&m[F.id];return v>=AC_MIN&&v<=AC_MAX?v:AC_T0;}
+function acSet(F,v){cfg.acT=cfg.acT||{};v=clamp(Math.round(v),AC_MIN,AC_MAX);if(v===AC_T0)delete cfg.acT[F.id];else cfg.acT[F.id]=v;}
+// 走到取暖、乘涼的地方：把房裡一件能用的打開（點位那件優先）
+function devUseOn(c,rid,warm,pf){const L=roomDevs(rid).filter(F=>devWarm(F)===warm&&devUsable(F));if(!L.length||L.some(devOn))return;const F=L.find(F=>F.id===pf)||L[0];devSet(F,true,c);}
+// 離開房間或睡前：房裡沒有其他醒著的人，就把開著的關掉
+function devLeave(c,rid,why){if(!rid)return;const D=roomDevs(rid).filter(F=>cfg.pw&&cfg.pw[F.id]);if(!D.length)return;
+  if(cfg.chars.some(o=>o.id!==c.id&&live[o.id]&&live[o.id].room===rid&&awake(o.id)))return;D.forEach((F,i)=>devSet(F,false,i?null:c,why));}
+function cold(){return cfg&&cfg.temp!=null&&cfg.temp<=15;}
+function hot(){return cfg&&cfg.temp!=null&&cfg.temp>=28;}
+function climMul(a,room){if(!room||['warmup','cooloff','shower','toilet'].includes(a))return 1;const k=climOf(room.id);if(cold()&&(k.w||k.hw))return (1.2+(15-cfg.temp)*.03)*(k.w?1.1:1);if(hot()&&(k.c||k.hc))return (1.2+(cfg.temp-28)*.04)*(k.c?1.1:1);return 1;}
+// 能用的冷暖家具（停電時不算電器）
+// 取暖、乘涼的點位：停電時只留不是電器的家具那裡（家具沒有自己點位時，用同房間的座位＝那間有能用的才算）
+function devSpots(a,ks){const sp=needSpots(ks,TAGS[a]);if(a==='petcare')return sp;const w=a==='warmup';return sp.filter(p=>{const F=p.f&&furnById(p.f);if(F&&isDev(F))return devUsable(F);return roomDevs(p.room).some(G=>devWarm(G)===w&&devUsable(G));});}
+function devHas(warm){return (plan().furn||[]).some(F=>isDev(F)&&devWarm(F)===warm&&devUsable(F)&&furnRoom(F));}
+function furnNameIn(rid,ks){for(const k of ks){const F=(plan().furn||[]).find(F=>furnRoom(F)===rid&&sameFn(F.k,k));if(F)return FURN[viewKind(F,curStyle())].n;}return '';}
+/* 第537輪：照顧生病的人——不必有「愛照顧人」：戀人、家人、好感 50 以上的同住者都會去（送水、量體溫、陪著；手上有藥會拿給對方吃） */
+// 生病的人在自己房裡休養：好友以上（relLevel≥1）可以進去照顧
+function sickRoomOK(c,o){const Lo=o&&live[o.id];return !!(Lo&&moodTier(o,'sick')>=1&&roomOwners(Lo.room).includes(o.id)&&relLevel(c.id,o.id)>=1);}
+function sickNear(c){return cfg.chars.some(o=>{if(o.id===c.id||!live[o.id]||!(awake(o.id)||live[o.id].act==='nap')||moodTier(o,'sick')<1)return false;const r=rel(c.id,o.id);return COUPLE_ST.has(r.st)||caKin(r)||aff(c.id,o.id)>=50;});}
+const CARE_SICK=['{A}倒了杯溫水，放到{B}手邊','{A}伸手探了探{B}的額頭','{A}在{B}身邊坐下，陪了{B}一會兒','{A}幫{B}把毯子拉好'];
+function careSick(c,tc,L){const Lo=live[tc.id];log(rtxT('care_sick',c,tc,'lg',null,pickA(CARE_SICK)),[c.id,tc.id],'sp');bubble(c.id,rtxE('care_sick',c,null)||'💗');L.careT=sim.t;
+  try{mqCare(c,tc);}catch(e){console.error(e);}
+  try{const M=medHeld(c,1);if(M.length&&!(Lo.medT!=null&&sim.t-Lo.medT<480)&&!medHeld(tc).length)medTake(tc,M[0].d.k,{by:c});}catch(e){}
+  try{stCared(c,tc,'sick');mqCared(c,tc);}catch(e){}atAdd(c,'eq',.15);bump(c.id,tc.id,rnd(.3,1),0);bump(tc.id,c.id,likesK(tc,'被照顧')?rnd(1.5,3):rnd(.8,2),0);}
+function petcareSlot(){return day()+(hourF()<14?'a':'b');}
+/* ---------- 第七十八輪（15-11）：需求太低先去處理 ----------
+   門檻 25（看性格 20～30）：低於門檻時只選能補那項需求的事；正在做別的事、又再低 5 以上就中斷去處理。
+   需求很低的人不會被找去聊天、一起做、全員事件；正在跟很親的人（情侶、知己、家人）講話時可以多待一下（8 分鐘）再走。
+   深夜（自己的睡覺時間）精力不滿時，睡覺以外的事變得比較不想做（×0.5）。 */

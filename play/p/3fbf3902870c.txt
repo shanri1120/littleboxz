@@ -1,0 +1,51 @@
+  if((E.nx||[]).length){L.push('之後：');E.nx.forEach(x=>L.push('- '+x));}
+  if(E.ra){const t=raText(E.ra);if(t)L.push('結果：'+t);}
+  if(E.wk)L.push('B 睡著時：先醒來');
+  if((E.fu||[]).length)L.push('後續時間：'+fuText(E));
+  const sb=[];(E.fu||[]).forEach((R,i)=>sb.push([R,'後續對話'+pevNum(i)]));(E.jr||[]).forEach((R,i)=>sb.push([R,'吃醋反應'+pevNum(i)]));
+  sb.forEach(([R,nm])=>{L.push('','###### '+nm);{const cl=[];pevCondLines(R.c,cl);if(cl.length){L.push('條件：');L.push(...cl);}}if(R.jk)L.push('誰會吃醋：'+({love:'情人',crush:'單戀'}[R.jk]||'朋友'));
+    (R.g||[]).forEach((g,j)=>{const fl=[g.o!=null?'機率 '+g.o+'%':'',g.tw==='o'?'看對方語氣':''].filter(Boolean).join('，'),w='（'+(g.w==='B'?'B':'A')+(fl?'，'+fl:'')+'）';pevGcLines(L,g,j);pevCellLines(L,'動作'+pevNum(j)+w,g.a,g.at);pevCellLines(L,'音效'+pevNum(j)+w,g.f,null);pevCellLines(L,'台詞'+pevNum(j)+w,g.s,g.stn);});});}
+function pevMdExport(grp){const D=pevD(),kn={};CA.forEach(x=>kn[x.k]=x.n);const dg=grp==='dlg';
+  const L=dg?['# 成套對話','','> 類別（##：日常對話、戀人對話、衝突）→ 事（### 事：名字）→ 共用內容、各階段（####）→ 一段對話（#####）。事的「條件」＝此對話能否出現（例：情境：吃飯時）；一段對話裡的「條件」＝更細的限制。',
+    '> 一組＝「台詞一（A）」；A 為開口者，B 為回應者。回話分語氣：冒號後寫「分語氣」，底下「  語氣名：」再接「  - 句子」；依回應者的語氣選用，未填寫的語氣改用相近的語氣，最後改用平靜。',
+    '> 括號裡可以加「，機率 65%」＝這組出現機率為 65%，未出現時略過（常用於收尾；未填寫＝必定出現）；「，看對方語氣」＝此組依另一方的語氣選用（收尾依回應者的語氣）。拌嘴的「話題」寫入記錄「為了「○○」拌起嘴來」，空白則使用事的名稱。',
+    '> 條件可填：情境（吃飯時、做飯時、休閒娛樂、處理正事時、在陽台、深夜、早上、雨天、下雪、炎熱、寒冷）、關係階段、時段、地點、友情至少…、{B} 的友情至少…、心情／狀態、{B} 的心情／狀態、屬性、{A} 的性格、{B} 的性格、風格（現代、古風、歐風、日系、科幻；這個小盒子的風格）。']:['# 兩人互動','','> 類別（##）→ 事（### 事：名字）→ 共用內容、各階段（####）→ 事件（#####）。事最上面的「條件」＝此事能否發生；事件裡的「條件」＝選用哪一份內容。條件空白＝不限。',
+    '> 事件裡一組＝「動作一（A）」「台詞一（A）」，數字相同者為同一組，括號為執行者；台詞僅填寫說話內容（無須名稱與引號）。區分語氣時，於冒號後填寫「分語氣」，底下「  語氣名：」再接「  - 句子」。',
+    '> 效果寫「友情+1～2、戀愛+0～1」；事件的效果空白＝使用事的設定。玩家選單：出現／不出現。「內建作用」表示此事具有程式內建的作用（告白、求婚等），請勿刪除該行。',
+    '> 事件底下可以加「###### 吃醋反應一」（選填，可多組）：依此事件的內容撰寫，A＝吃醋的人、B＝A 在意的人、{C}＝事件中的另一方；可加「誰會吃醋：情人／朋友」，底下照樣寫動作一（A）、台詞一（B）…。僅填有吃醋反應的事件會引起旁人吃醋。',
+    '> 事件底下也可以加「###### 後續對話一」（選填，可多段）：事件發生一段時間後，由條件符合的內容選用一段接續；A、B 與事件相同，下方可填「條件：」與動作一（A）、台詞一（B）…。時間填於事件的「後續時間：事件後 30～120 分，最多等 120 分」，亦可填「B 醒來後 0～30 分，最多等 120 分」。成套對話不適用。',
+    '> 事的「吃醋反應：不會」（選填）＝此事的事件皆不會引起吃醋。',
+    '> 條件可填：友情至少、友情最多、戀愛至少、戀愛最多（看 {A} 對 {B}）、{B} 的友情至少、{B} 的友情最多、{B} 的戀愛至少、{B} 的戀愛最多（看 {B} 對 {A}）、關係階段、對方（醒著／睡著／不限）、時段、地點、心情／狀態（例：愉快 至少 高興；看 {A}）、{B} 的心情／狀態、屬性（例：魅力 400～1000）、{A} 的性格、{B} 的性格、風格（現代、古風…）、情境、剛碰面（是）、{A}／{B} 目前的行動（吃飯、吃點心、做飯、處理正事、休閒娛樂、閒暇）、{A}／{B} 的用餐狀態（已用餐、逾時未用餐）、長幼（{A}較年長、{A}較年輕；照年齡）；事的條件另可填每人每日一次、每對每日一次、僅發生一次（是）。'];
+  pevGrpCats(dg?'dlg':'rel').forEach(([cat,cn])=>{L.push('','## '+cn);(D.cats[cat]||[]).forEach(T=>{L.push('','### 事：'+T.n);
+    const cl=[];pevCondLines(T.c,cl);if(cl.length){L.push('條件：');L.push(...cl);}
+    if(dg){if(T.e)L.push('圖示：'+T.e);}else{const ft=pevFxText(T.fx);if(ft)L.push('效果：'+ft);if(T.e)L.push('圖示：'+T.e);if(T.mn)L.push('選單名稱：'+T.mn);L.push('玩家選單：'+(T.menu?'出現':'不出現'));if(T.k)L.push('內建作用：'+(kn[T.k]||T.k));}
+    if(T.bl!=null)L.push('程度：'+(T.bl?bkLvN(T.bl):'無'));if(T.jl==='no')L.push('吃醋反應：不會');
+    if((T.sh||[]).length){L.push('','#### 共用內容');T.sh.forEach((E,i)=>pevEvLines(E,i,L,cat));}
+    Object.keys(T.st||{}).forEach(s=>{const a=T.st[s]||[];if(!a.length)return;L.push('','#### 階段：'+s);a.forEach((E,i)=>pevEvLines(E,i,L,cat));});});});
+  return L.join('\n')+'\n';}
+function pevParseFx(s,no,raw){const fx={};String(s||'').split(/[、,，\s]+/).forEach(p=>{if(!p)return;const m=p.match(/^(友情|戀愛)\s*(.*)$/);if(!m)rdErr(no,raw,'的效果無法辨識（例：友情+1～2、戀愛+0～1）');
+  const v=m[2].replace(/^＋/,'+').trim();if(!/^[+\-－−]?\d+(\.\d+)?([～~][+\-－−]?\d+(\.\d+)?)?$/.test(v))rdErr(no,raw,'的效果數字無法辨識');fx[m[1]==='友情'?'df':'dl']=v;});return fx;}
+function pevParseCond(lines,no,raw){const c={};const RN={};CT_RMN.forEach(([k,n])=>RN[n]=k);Object.keys(CT_RM).forEach(n=>RN[n]=CT_RM[n]);
+  lines.forEach(({t,no})=>{const m=t.match(/^\s*-\s*(.+?)\s*[：:]\s*(.*)$/);if(!m)rdErr(no,t,'的條件格式須為「- 名稱：值」');const k=uwC(m[1]),v=m[2].trim(),list=()=>v.split(/[、,，\s]+/).filter(Boolean).map(uwV);
+    const num=()=>{if(!/^-?\d+(\.\d+)?$/.test(v))rdErr(no,t,'須填寫數字');return +v;};
+    if(k==='友情至少')c.fmin=num();else if(/^\{?B\}?\s*的?友情至少$/.test(k))c.fbmin=num();else if(/^\{?B\}?\s*的?友情最多$/.test(k))c.fbmax=num();else if(/^\{?B\}?\s*的?戀愛至少$/.test(k))c.lbmin=num();else if(/^\{?B\}?\s*的?戀愛最多$/.test(k))c.lbmax=num();
+    else if(/^\{?B\}?\s*的?(心情／狀態|心情|狀態)$/.test(k)){const q=v.match(/^(\S+)\s*(?:至少)?\s*(\S*)$/);const M=q&&MOOD.find(x=>x.n===q[1]||x.k===q[1]);if(!M)rdErr(no,t,'的心情／狀態無法辨識');
+      let lv=1;if(q[2]){const i=M.t.indexOf(q[2]);lv=i>=0?i+1:(/^\d$/.test(q[2])?+q[2]:0);if(!lv)rdErr(no,t,'的階無法辨識（'+M.t.join('、')+'）');}c.mdb={k:M.k,q:lv};}
+    else if(k==='友情最多')c.fmax=num();else if(k==='戀愛至少')c.lmin=num();else if(k==='戀愛最多')c.lmax=num();
+    else if(k==='關係階段'){c.st=list();c.st.forEach(x=>{if(!CT_ST.includes(x))rdErr(no,t,'的關係階段「'+x+'」無法辨識');});}
+    else if(k==='對方'){const f=PEV_TGT.find(x=>x[1]===uwV(v));if(!f)rdErr(no,t,'的對方須填寫 醒著／睡著／不限');c.tgt=f[0];}
+    else if(k==='時段'){c.tm=list();c.tm.forEach(x=>{if(!CT_TM[x])rdErr(no,t,'的時段「'+x+'」無法辨識（'+Object.keys(CT_TM).join('、')+'）');});}
+    else if(k==='情境'){c.cx=list().map(x=>{const f=DCTX.find(y=>y[1]===x||y[0]===x);if(!f||f[0]==='any')rdErr(no,t,'的情境「'+x+'」無法辨識（'+DCTX.slice(1).map(y=>y[1]).join('、')+'）');return f[0];});}
+    else if(k==='地點'){c.rm=list().map(x=>{if(!RN[x])rdErr(no,t,'的地點「'+x+'」無法辨識');return RN[x];});}
+    else if(k==='心情／狀態'||k==='心情'||k==='狀態'){const q=v.match(/^(\S+)\s*(?:至少)?\s*(\S*)$/);const M=q&&MOOD.find(x=>x.n===q[1]||x.k===q[1]);if(!M)rdErr(no,t,'的心情／狀態無法辨識');
+      let lv=1;if(q[2]){const i=M.t.indexOf(q[2]);lv=i>=0?i+1:(/^\d$/.test(q[2])?+q[2]:0);if(!lv)rdErr(no,t,'的階無法辨識（'+M.t.join('、')+'）');}c.md={k:M.k,q:lv};}
+    else if(k==='屬性'||k==='屬性範圍'){const q=v.match(/^(\S+)\s*(-?\d*)\s*[～~]\s*(-?\d*)$/);const a=q&&atKOf(q[1]);if(!a)rdErr(no,t,'的屬性格式須為「魅力 400～1000」');c.at={k:a[0]};if(q[2]!=='')c.at.min=+q[2];if(q[3]!=='')c.at.max=+q[3];}
+    else if(k==='{A} 的性格'||k==='{A}的性格'||k==='A的性格')c.ta=list().map(x=>idRd('pt',x,no,t));else if(k==='{B} 的性格'||k==='{B}的性格'||k==='B的性格')c.tb=list().map(x=>idRd('pt',x,no,t));
+    else if(k==='每人每日一次'){if(/^(是|要|有|1|on)$/i.test(v))c.d1=1;}
+    else if(k==='每對每日一次'){if(/^(是|要|有|1|on)$/i.test(v))c.p1=1;}else if(k==='僅發生一次'){if(/^(是|要|有|1|on)$/i.test(v))c.o1=1;}else if(k==='剛碰面'){if(/^(是|要|有|1|on)$/i.test(v))c.fm=1;}
+    else if(/^\{?[AB]\}?\s*的?\s*(目前的行動|的?用餐狀態)$/.test(k)||k==='長幼'){const w=/B/.test(k)?'b':'a',ml=/用餐狀態/.test(k),O=k==='長幼'?PEV_AGE:ml?PEV_MEALST:PEV_DOING,key=k==='長幼'?'ag':(ml?'ml':'d')+w,nz=x=>String(x).replace(/[\s{}]/g,'');
+      c[key]=v.split(/[、,，]+/).map(uwV).filter(Boolean).map(x=>{const f=O.find(y=>nz(y[1])===nz(x)||y[0]===x);if(!f)rdErr(no,t,'的「'+x+'」無法辨識（'+O.map(y=>y[1]).join('、')+'）');return f[0];});}
+    else if(k==='需要的家具'||k==='家具')c.nf=list();
+    else if(k==='風格'){c.sy=list().map(x=>{const y=CT_SY[x]||(CT_SYN[x]?x:null);if(!y)rdErr(no,t,'的風格「'+x+'」無法辨識（'+Object.keys(CT_SY).join('、')+'）');return y;});}
+    else{const ck=cndKeyOf(k);if(!ck)rdErr(no,t,'的條件「'+k+'」無法辨識');const x=cndParse(ck,v,no,t);if(x!=null)c[ck]=x;}});return c;}
+// 一塊（事或事件）的欄位：回傳 {f:{欄位:值或行}, cells:[{kind,i,w,toned,lines,by}]}

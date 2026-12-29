@@ -1,0 +1,97 @@
+    const lf = Q.map(([q, r]) => [q[0] - r, q[1]]).reverse(), rt = Q.map(([q, r]) => [q[0] + r, q[1]]);
+    const [q0, r0] = Q[0];
+    g += Pth(pd(lf, false) + 'A' + f(r0) + ' ' + f(r0 * K_()) + ' 0 0 0 ' + f(q0[0] + r0) + ' ' + f(q0[1]) + pd(rt, false).replace(/^M/, 'L'), { 'stroke-width': sw });
+    const [qt, rtp] = Q[Q.length - 1];
+    if (o.top === 'open') { const ri = rtp - (o.rim || .4); g += ell(qt, rtp, o.rimC || lt(face), { 'stroke-width': sw }) + ell(qt, ri, o.inner || dk(face, .5), { 'stroke-width': .3 }); if (o.fill) g += o.fill(Pp, qt, ri, false); }
+    else if (o.top !== false) g += ell(qt, rtp, o.top || lt(face), { 'stroke-width': sw });
+    if (o.after) g += o.after(Pp, cx, Q);
+    return g;
+  }, true);
+}
+// 圓柱的輪廓點（螢幕）：多邊形底面投影 + 高度，畫直立稜柱（每面分開，可加嵌板）
+function prism(Pp, pts, z0, z1, fill, o) {
+  o = o || {}; const n = pts.length, b = pts.map(p => Pp(p[0], p[1], z0)), t = pts.map(p => Pp(p[0], p[1], z1)); let g = '';
+  const cy = b.reduce((s, q) => s + q[1], 0) / n;
+  const faces = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n; const my = (b[i][1] + b[j][1]) / 2; faces.push([my, i, j]); }
+  faces.sort((a, c) => a[0] - c[0]).forEach(([my, i, j]) => {
+    if (my < cy - .01 && !o.all) return;
+    const dx = b[j][0] - b[i][0], sh = dx > 0 ? .95 : .82, col = dk(fill, Math.abs(dx) < .3 ? .88 : sh);
+    g += poly([b[i], b[j], t[j], t[i]], { fill: col, 'stroke-width': o.sw || .4 });
+    if (o.face) g += o.face(b[i], b[j], t[i], t[j], i);
+  });
+  if (o.top !== false) g += poly(t, { fill: o.top || lt(fill), 'stroke-width': o.sw || .4 });
+  return g;
+}
+const regPts = (cu, cv, r, n, a0) => { const o = []; for (let i = 0; i < n; i++) { const a = (a0 || 0) + i / n * 6.2832; o.push([cu + Math.cos(a) * r, cv + Math.sin(a) * r]); } return o; };
+// 煙：從 q 往上捲
+const smoke = (q, h, s, op) => Pth('M' + f(q[0]) + ' ' + f(q[1]) + 'c' + f(1.2 * s) + ' ' + f(-h * .25) + ' ' + f(-1.2 * s) + ' ' + f(-h * .45) + ' 0 ' + f(-h * .6) + 's' + f(1 * s) + ' ' + f(-h * .3) + ' ' + f(-.3 * s) + ' ' + f(-h * .4), { stroke: '#B9B6B0', 'stroke-width': .3, 'stroke-opacity': op || .8 });
+const glow = (q, r, op) => E(q[0], q[1], r, r * .8, '#F6C77A', { stroke: 'none', 'fill-opacity': op || .22 });
+const shad = (c, cu, cv, r) => c.C(cu, cv, r, 0, .01, 'none', { sw: .001, top: false, shadow: true });
+module.exports = { shad, C7, K7, pairA, ePt, ellP, farc, barc, ell, lathe, prism, regPts, smoke, glow };
+
+
+};
+__F['pool'] = (module, exports) => {
+
+// 第315輪 水池共用：池岸石條（照邊緣自動分段）、池壁、水面、蓮、蒸氣。可拉大小：形狀用參數算，石條照邊長排
+const { R, Cc, E, Pth, Ln, el, lt, dk, f, getK } = require('./engine');
+const { pd, poly } = require('./kit');
+const L0 = '#2B2B2B';
+function viewDir(Pp) { const K = getK(), o = Pp(0, 0, 0)[1], gu = Pp(1, 0, 0)[1] - o, gv = Pp(0, 1, 0)[1] - o; return [gu / K, gv / K, K]; }
+function nrm(P) { let n = [0, 0, 0]; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1]); } return n; }
+function convex(Pp, faces, o) {
+  o = o || {}; const d = viewDir(Pp), sw = o.sw || .4;
+  const all = [].concat(...faces.map(fc => fc.pts)), c = [0, 1, 2].map(i => all.reduce((s, p) => s + p[i], 0) / all.length);
+  let g = '';
+  faces.forEach(fc => {
+    const P = fc.pts; let n = nrm(P);
+    const fcC = [0, 1, 2].map(i => P.reduce((s, p) => s + p[i], 0) / P.length);
+    if (n[0] * (fcC[0] - c[0]) + n[1] * (fcC[1] - c[1]) + n[2] * (fcC[2] - c[2]) < 0) n = n.map(x => -x);
+    const L = Math.hypot(...n) || 1, vis = (n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) / L;
+    if (vis <= .02) return;
+    const at_ = { fill: fc.fill, 'stroke-width': fc.sw || sw }; if (fc.stroke) at_.stroke = fc.stroke; g += poly(P.map(p => Pp(...p)), at_);
+    if (fc.deco) { const q = (s, t) => { const [a, b, cc, dd] = P; const x = [0, 1, 2].map(i => (a[i] + (b[i] - a[i]) * s) * (1 - t) + (dd[i] + (cc[i] - dd[i]) * s) * t); return Pp(...x); }; g += fc.deco(q, vis); }
+  });
+  return g;
+}
+function boxF(u0, v0, u1, v1, z0, z1, col, deco) {
+  deco = deco || {}; const sh = { top: col, u0: dk(col, .86), u1: dk(col, .86), v0: dk(col, .9), v1: dk(col, .94) };
+  const F = { top: [[u0, v0, z1], [u1, v0, z1], [u1, v1, z1], [u0, v1, z1]], v1: [[u0, v1, z0], [u1, v1, z0], [u1, v1, z1], [u0, v1, z1]], v0: [[u1, v0, z0], [u0, v0, z0], [u0, v0, z1], [u1, v0, z1]], u1: [[u1, v1, z0], [u1, v0, z0], [u1, v0, z1], [u1, v1, z1]], u0: [[u0, v0, z0], [u0, v1, z0], [u0, v1, z1], [u0, v0, z1]] };
+  return Object.keys(F).map(k => ({ pts: F[k], fill: sh[k], deco: deco[k] }));
+}
+const box3 = (Pp, u0, v0, u1, v1, z0, z1, col, deco, o) => convex(Pp, boxF(u0, v0, u1, v1, z0, z1, col, deco), o);
+const ql = (q, pts, o) => Pth(pd(pts.map(p => q(p[0], p[1])), false), o);
+const depth = (Pp, u, v) => Pp(u, v, 0)[1];
+function col3(Pp, u, v, r, z0, z1, fill, o) {
+  o = o || {}; const K = getK(), b = Pp(u, v, z0), t = Pp(u, v, z1);
+  let g = Pth('M' + f(b[0] - r) + ' ' + f(t[1]) + 'V' + f(b[1]) + 'A' + f(r) + ' ' + f(r * K) + ' 0 0 0 ' + f(b[0] + r) + ' ' + f(b[1]) + 'V' + f(t[1]) + 'Z', { fill, 'stroke-width': o.sw || .35 });
+  g += Pth('M' + f(b[0] + r * .45) + ' ' + f(t[1]) + 'V' + f(b[1] + r * K * .9), { stroke: '#000', 'stroke-width': r * .5, 'stroke-opacity': .1 }) + Pth('M' + f(b[0] - r * .45) + ' ' + f(t[1]) + 'V' + f(b[1] + r * K * .9), { stroke: '#fff', 'stroke-width': r * .35, 'stroke-opacity': .18 });
+  if (o.top !== false) g += E(t[0], t[1], r, r * K, o.top || lt(fill), { 'stroke-width': .25 });
+  return g;
+}
+
+// ---- 形狀（池的內緣，逆時針不拘；回傳點陣列） ----
+function rrect(u0, v0, u1, v1, r, step) {
+  step = step || .5; const out = [], C = [[u1 - r, v0 + r, -1.5708], [u1 - r, v1 - r, 0], [u0 + r, v1 - r, 1.5708], [u0 + r, v0 + r, 3.1416]];
+  const seg = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / step)); for (let i = 0; i < n; i++) out.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
+  const arc = (cu, cv, a0) => { if (r < .01) return; const n = Math.max(2, Math.round(r * 1.5708 / step)); for (let i = 0; i < n; i++) { const a = a0 + i / n * 1.5708; out.push([cu + Math.cos(a) * r, cv + Math.sin(a) * r]); } };
+  seg([u0 + r, v0], [u1 - r, v0]); arc(...C[0]); seg([u1, v0 + r], [u1, v1 - r]); arc(...C[1]); seg([u1 - r, v1], [u0 + r, v1]); arc(...C[2]); seg([u0, v1 - r], [u0, v0 + r]); arc(...C[3]);
+  return out;
+}
+// 自然形：橢圓＋幾道起伏（固定亂數），n 點
+function blob(cu, cv, ru, rv, n, waves) { const out = []; for (let i = 0; i < n; i++) { const a = i / n * 6.2832; let k = 1; (waves || []).forEach(([m, amp, ph]) => k += amp * Math.cos(m * a + ph)); out.push([cu + Math.cos(a) * ru * k, cv + Math.sin(a) * rv * k]); } return out; }
+const centroid = R_ => [R_.reduce((s, p) => s + p[0], 0) / R_.length, R_.reduce((s, p) => s + p[1], 0) / R_.length];
+function normals(ring) {
+  const c = centroid(ring), n = ring.length;
+  return ring.map((p, i) => { const a = ring[(i - 1 + n) % n], b = ring[(i + 1) % n]; let t = [b[0] - a[0], b[1] - a[1]]; const L = Math.hypot(...t) || 1; let nn = [t[1] / L, -t[0] / L]; if (nn[0] * (p[0] - c[0]) + nn[1] * (p[1] - c[1]) < 0) nn = [-nn[0], -nn[1]]; return nn; });
+}
+const offset = (ring, w) => { const N = normals(ring); return ring.map((p, i) => [p[0] + N[i][0] * (typeof w === 'function' ? w(i) : w), p[1] + N[i][1] * (typeof w === 'function' ? w(i) : w)]); };
+
+// ---- 池岸石條：ring＝內緣，w＝寬（數或 i→數），z0～z1；o.len 每條長、o.col(k) 顏色、o.gap 縫、o.jit 高低差 ----
+function coping(Pp, ring, w, z0, z1, o) {
+  o = o || {}; const n = ring.length, outer = offset(ring, w), len = o.len || 2.2, gap = o.gap == null ? .07 : o.gap;
+  // 依弧長切段
+  const cum = [0]; for (let i = 1; i <= n; i++) cum.push(cum[i - 1] + Math.hypot(ring[i % n][0] - ring[i - 1][0], ring[i % n][1] - ring[i - 1][1]));
+  const P = cum[n], ns = Math.max(3, Math.round(P / len)), items = [];
+  const at = (R_, s) => { s = ((s % P) + P) % P; let i = 0; while (i < n - 1 && cum[i + 1] < s) i++; const t = (s - cum[i]) / ((cum[i + 1] - cum[i]) || 1), a = R_[i], b = R_[(i + 1) % n]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+  const s0 = o.start || 0;

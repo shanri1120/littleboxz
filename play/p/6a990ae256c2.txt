@@ -1,0 +1,104 @@
+function puff(S, o) {
+  const a = (o.lean || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), T = o.t, pin = o.pinch == null ? .07 : o.pinch;
+  const loop = [], n = 40;
+  for (let i = 0; i < n; i++) {
+    const th = i * 2 * Math.PI / n;
+    let s, t;
+    if (o.shape === 'rd') { s = Math.cos(th); t = Math.sin(th); }
+    else { const c = Math.cos(th), sn = Math.sin(th), pw = 7; s = Math.sign(c) * Math.pow(Math.abs(c), 2 / pw); t = Math.sign(sn) * Math.pow(Math.abs(sn), 2 / pw); const k = 1 - pin * (1 - Math.max(Math.abs(c), Math.abs(sn)) ** 2) * 2.2; s *= k; t *= k; }
+    loop.push([s, t]);
+  }
+  const P3 = (s, t, dv, sc) => { const lu = s * o.w / 2 * sc, lz = (t * sc + 1) * o.h / 2, lv = dv; return [o.cu + lu, o.cv + lv * ca - lz * sa, o.zb + lz * ca + lv * sa]; };
+  const F = loop.map(([s, t]) => P3(s, t, T / 2, .84)), M = loop.map(([s, t]) => P3(s, t, 0, 1)), B = loop.map(([s, t]) => P3(s, t, -T / 2, .84));
+  const cen = P3(0, 0, 0, 1);
+  const faces = [];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; faces.push({ pts: [F[i], M[i], M[j], F[j]], fill: o.col }); faces.push({ pts: [M[i], B[i], B[j], M[j]], fill: dk(o.col, .9) }); }
+  faces.push({ pts: F.slice().reverse(), fill: o.col, front: 1 });
+  faces.push({ pts: B, fill: dk(o.col, .93), back: 1 });
+  let s = '';
+  const mapF = (ss, tt) => P3(ss * .84, tt * .84, T / 2 + (1 - ss * ss) * (1 - tt * tt) * T * .12, 1), mapB = (ss, tt) => P3(ss * .84, tt * .84, -T / 2, 1);
+  const vis = F2 => { const c3 = F2.pts.reduce((a, q) => [a[0] + q[0] / F2.pts.length, a[1] + q[1] / F2.pts.length, a[2] + q[2] / F2.pts.length], [0, 0, 0]); return S.faces(F2.pts, [c3[0] - cen[0], c3[1] - cen[1], c3[2] - cen[2]]); };
+  let fv = false, bv = false;
+  faces.forEach(F2 => { if (!vis(F2)) return; s += S.poly(F2.pts, F2.fill, { stroke: F2.front || F2.back ? 'none' : F2.fill, 'stroke-width': .2 }); if (F2.front) fv = true; if (F2.back) bv = true; });
+  const fa = Math.abs(S.area(F)) / 2, fmax = o.w * o.h * .84 * .84 * (o.shape === 'rd' ? .785 : .95);
+  if (fv && fa < fmax * .35) fv = false;
+  if (bv && Math.abs(S.area(B)) / 2 < fmax * .35) bv = false;
+  if (fv) {
+    // 鼓起的柔光
+    const hl = loop.map(([a1, b1]) => mapF(a1 * .7 - .08, b1 * .7 + .1));
+    s += S.poly(hl, W, { stroke: 'none', 'fill-opacity': .16 });
+    if (o.decoF) s += o.decoF(mapF);
+    if (o.shape !== 'rd') [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([cs, ct]) => s += S.line([mapF(cs * .92, ct * .92), mapF(cs * .62, ct * .7)], { stroke: dk(o.col, .72), 'stroke-width': .2, 'stroke-opacity': .7 }));
+  }
+  if (bv && o.decoB) s += o.decoB(mapB);
+  s += S.line(M.concat([M[0]]), { stroke: L, 'stroke-width': (o.pipeW || .5) + .35 }) + S.line(M.concat([M[0]]), { stroke: o.pipe || dk(o.col, .85), 'stroke-width': o.pipeW || .5 });
+  return { svg: s, fv, bv, M, mapF, P3 };
+}
+// 平面（俯視）用：抱枕的投影
+function puffPlan(S, o) { const a = (o.lean || 0) * Math.PI / 180, dvb = o.h * Math.sin(a); const q = [[o.cu - o.w / 2, o.cv + o.t / 2], [o.cu + o.w / 2, o.cv + o.t / 2], [o.cu + o.w / 2, o.cv - o.t / 2 - dvb], [o.cu - o.w / 2, o.cv - o.t / 2 - dvb]].map(([u, v]) => [u, v, 0]); return S.poly(q, o.col, { 'stroke-width': .4 }) + S.line([[o.cu - o.w / 2, o.cv - dvb / 2, 0], [o.cu + o.w / 2, o.cv - dvb / 2, 0]], { stroke: o.pipe || dk(o.col, .85), 'stroke-width': .4 }); }
+
+/* ---------- 流蘇（畫面座標，往下垂） ---------- */
+function tassel(x, y, s, col) { let g = Cc(x, y + s * .25, s * .28, col, { 'stroke-width': .18 }); g += Pth('M' + f(x - s * .3) + ' ' + f(y + s * .45) + 'L' + f(x - s * .42) + ' ' + f(y + s * 1.6) + 'Q' + f(x) + ' ' + f(y + s * 1.75) + ' ' + f(x + s * .42) + ' ' + f(y + s * 1.6) + 'L' + f(x + s * .3) + ' ' + f(y + s * .45) + 'Z', { fill: col, 'stroke-width': .2 }); for (let i = -1; i <= 1; i++) g += Ln(x + i * s * .16, y + s * .7, x + i * s * .22, y + s * 1.55, { stroke: dk(col, .75), 'stroke-width': .1 }); return g + R(x - s * .32, y + s * .5, s * .64, s * .14, dk(col, .8), { 'stroke-width': .1 }); }
+
+// 3D 二次曲線上的錐形管（壺嘴）
+function taper(S, a, c, b, w0, w1, col) {
+  const N = 12, pts = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, m = (p, q, r) => (1 - t) * (1 - t) * p + 2 * t * (1 - t) * q + t * t * r; pts.push(S.p(m(a[0], c[0], b[0]), m(a[1], c[1], b[1]), m(a[2], c[2], b[2]))); }
+  const L1 = [], R1 = [];
+  pts.forEach((p, i) => { const q = pts[Math.min(N, i + 1)], o = pts[Math.max(0, i - 1)]; let dx = q[0] - o[0], dy = q[1] - o[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const w = (w0 + (w1 - w0) * i / N) / 2; L1.push([p[0] - dy * w, p[1] + dx * w]); R1.push([p[0] + dy * w, p[1] - dx * w]); });
+  const e = pts[N], dxx = pts[N][0] - pts[N - 1][0], dyy = pts[N][1] - pts[N - 1][1];
+  return poly(L1.concat(R1.reverse()), { fill: col, 'stroke-width': .32 }) + Pth('M' + f(L1[2][0]) + ' ' + f(L1[2][1]) + 'L' + f(L1[N - 2][0]) + ' ' + f(L1[N - 2][1]), { stroke: W, 'stroke-width': .2, 'stroke-opacity': .5 });
+}
+// 3D 曲線把手（描邊＋本色）
+function loop3(S, pts, col, w) { return S.line(pts, { stroke: L, 'stroke-width': w + .36 }) + S.line(pts, { stroke: col, 'stroke-width': w }); }
+const arcPts = (cu, cv, z, ang, r0, r1, zh, n) => { const ca = Math.cos(ang), sa = Math.sin(ang), out = []; for (let i = 0; i <= (n || 12); i++) { const t = i / (n || 12), th = Math.PI * t, rr = r0 + (r1 - r0) * Math.sin(th); out.push([cu + ca * rr, cv + sa * rr, z + zh / 2 - Math.cos(th) * zh / 2]); } return out; };
+// 橢圓厚片（托盤）：凸多邊形擠出
+function slabOval(S, cu, cv, ru, rv, z0, z1, fill, n, deco) { n = n || 28; const lo = [], hi = []; for (let i = 0; i < n; i++) { const t = i * 2 * Math.PI / n; lo.push([cu + Math.cos(t) * ru, cv + Math.sin(t) * rv, z0]); hi.push([cu + Math.cos(t) * ru, cv + Math.sin(t) * rv, z1]); } const fs = [{ pts: hi, fill, deco }]; for (let i = 0; i < n; i++) { const j = (i + 1) % n; fs.push({ pts: [lo[i], lo[j], hi[j], hi[i]], fill: lt(fill), o: { stroke: lt(fill), 'stroke-width': .2 }, deco: () => S.line([lo[i], lo[j]], { 'stroke-width': .38 }) }); } const top = fs.shift(); let s = S.solid(fs, [cu, cv, (z0 + z1) / 2]) + S.poly(hi, fill, { 'stroke-width': .38 }) + (deco ? deco() : ''); return s; }
+function slabRect(S, u0, v0, u1, v1, z0, z1, fill, deco) { const P4 = z => [[u0, v0, z], [u1, v0, z], [u1, v1, z], [u0, v1, z]], lo = P4(z0), hi = P4(z1); const fs = [{ pts: hi, fill, deco }]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; fs.push({ pts: [lo[i], lo[j], hi[j], hi[i]], fill: lt(fill) }); } return S.solid(fs, [(u0 + u1) / 2, (v0 + v1) / 2, (z0 + z1) / 2]); }
+
+
+// 第197輪・桌上物品第一批：果盤與點心、茶具、瓶花、抱枕
+const add = o => A.push(o);
+const C1 = '果盤與點心', C2 = '茶具', C3 = '瓶花', C4 = '抱枕';
+const shadowDisc = (c, u, v, r) => c.C(u, v, r, 0, .01, 'none', { shadow: true, top: false, sw: .001 });
+// 盤裡東西的前後：盤身(d0-1) < 盤內物品(d0±.5) < 盤前緣(d0+1)
+const inDepth = (S, d0, u, v, z) => d0 + (S.d(u, v) - d0) * .08 + z * .1;
+
+/* ======================== 果盤與點心 ======================== */
+function bowlScene(S, cu, cv, parts, fruits, hang) {
+  // parts：[{prof, fill, o}] 由下往上；最後一個是盛裝的盤（top:'open'）；fruits：[[type,du,dv,z,s,col]]；hang：盤緣外垂的東西 [{du,dv,z,fn}]
+  const d0 = S.d(cu, cv);
+  let lastFront = '';
+  parts.forEach((p, i) => { const r = lathe(S, cu, cv, p.prof, p.fill, p.o); S.add(d0 - 1.2 + i * .01, r.body); if (i === parts.length - 1) lastFront = r.front; });
+  fruits.forEach(([t, du, dv, z, s, col]) => { const u = cu + du, v = cv + dv; S.add(inDepth(S, d0, u, v, z), fruitAt(S, t, u, v, z, s, col)); });
+  if (!S.flat) S.add(d0 + 1, lastFront);
+  (hang || []).forEach(h => { const u = cu + h.du, v = cv + h.dv, d = S.d(u, v); S.add(d > d0 + .5 ? d0 + 2 : d0 - 2, h.fn(S, u, v)); });
+}
+add({
+  key: 'fruitcomp', name: '果盤・高腳', cat: C1, place: '桌面・櫃面・餐桌中央', lw: 10, lh: 10, h: 10, kind: '桌面擺設', main: 'eu',
+  slots: [{ k: 'dish', n: '盤身', eu: '#F6F3EC', med: '#EEF1F2' }, { k: 'rim', n: '金邊', eu: '#C9A86A', med: '#3A6EA5' }],
+  styles: ['eu', 'med'], note: '白瓷高腳果盤：圓足、細腰、淺口盤，口緣與足緣描金。盤裡疊著蘋果、西洋梨、檸檬，最上面再擱一顆蘋果，一串葡萄從盤緣垂出來。取代遊戲現有的「果盤」外觀（同一個功能）。點位＝無；可接「吃水果」「拿水果」（站在桌前）。地中海版為白藍瓷，配檸檬、柳橙與青葡萄。',
+  draw(c) {
+    shadowDisc(c, 5, 5, 2.6);
+    scene(c, 0, 0, 10, 10, 0, 1, S => {
+      const P = S.P, med = S.cx.pal.st === 'med', D = P('dish'), G = P('rim');
+      const fr = med ? [['orange', -1.5, -1.2, 5, 1.4, '#EBA65A'], ['lemon', 1.5, -1, 5.1, 1.25, '#EFD77A'], ['orange', 1.1, 1.3, 4.8, 1.35, '#E99A4E'], ['lemon', -1.3, 1.2, 4.8, 1.2, '#E9D06A'], ['orange', -.1, -.1, 6.4, 1.35, '#EBA65A']]
+        : [['apple', -1.5, -1.2, 5.1, 1.45, '#D46A64'], ['pear', 1.5, -1.1, 5.3, 1.3, '#C9CF7A'], ['apple', 1.2, 1.3, 4.9, 1.35, '#A9C47F'], ['lemon', -1.3, 1.3, 4.8, 1.15, '#EFD77A'], ['apple', -.1, -.1, 6.5, 1.35, '#C9554F']];
+      bowlScene(S, 5, 5, [
+        { prof: [[0, 2.4], [.25, 2.4], [.5, 1.7], [.85, .9], [1.15, .55]], fill: D, o: { top: 'none', bands: [[.12, G, .4]], gloss: false } },
+        { prof: [[1.1, .5], [1.9, .42], [2.6, .5], [3.1, .85]], fill: D, o: { top: 'none', gloss: false, bands: [[2.2, G, .3]] } },
+        { prof: [[3, .95], [3.3, 2.2], [3.9, 3.4], [4.6, 4.05], [4.9, 4.2]], fill: D, o: { top: 'open', inside: dk(D, .95), rim: G, bands: [[4.7, G, .45], [3.3, G, .25]] } },
+      ], fr, [{ du: 2.6, dv: 2.4, z: 4.8, fn: (S, u, v) => { const [x, y] = S.p(u, v, 5); S.g(x - 3, y - 2); S.g(x + 3, y + 7); return FR.grapes(x, y, .55, med ? '#B7C97E' : '#8E6F9E'); } }]);
+    });
+  }
+});
+
+add({
+  key: 'fruitbowl', name: '果盤・木碗', cat: C1, place: '桌面・中島・餐桌中央', lw: 11, lh: 11, h: 7, kind: '桌面擺設', main: 'mod',
+  slots: [{ k: 'wood', n: '木碗', mod: '#8A6A4E', nord: '#D9BE96' }, { k: 'inner', n: '碗內', mod: '#A9876A', nord: '#E6D2B2' }],
+  styles: ['mod', 'nord'], note: '寬口淺木碗，車出年輪紋，裡面堆三顆柳橙、兩顆青蘋果，一串香蕉橫躺在上面。廚房中島、餐桌、客廳茶几都能放。同「果盤」功能（換外觀）；點位＝無，可接「吃水果」。現代為胡桃木，北歐為淺色楓木。',
+  draw(c) {
+    shadowDisc(c, 5.5, 5.5, 2.4);
+    scene(c, 0, 0, 11, 11, 0, 1, S => {
+      const P = S.P, Wd = P('wood');
+      const rings = (x, y0, Pp) => { let g = ''; [.7, 1.3, 1.9].forEach(z => { const r = rAt(Pp, z); g += Pth('M' + f(x - r * .9) + ' ' + f(y0 - z + .2) + 'Q' + f(x) + ' ' + f(y0 - z + r * K * 1.05) + ' ' + f(x + r * .9) + ' ' + f(y0 - z + .2), { stroke: dk(Wd, .78), 'stroke-width': .18, 'stroke-opacity': .7 }); }); return g; };

@@ -1,0 +1,78 @@
+
+// 六角紗燈（中國）：o.horn＝翹角長、o.tas＝流蘇長、o.bottom＝底下大流蘇長
+function hexLan(Pp, cu, cv, r, z0, z1, MN, FR, TR, o) {
+  o = o || {}; const pts = regPts(cu, cv, r, 6, 0), cap = regPts(cu, cv, r * 1.16, 6, 0), c0 = depth(Pp, cu, cv);
+  const mid = Pp(cu, cv, (z0 + z1) / 2);
+  let g = glow(mid, r * (o.gl || 2.1), .24);
+  const horn = o.horn || .7, ztop = z1 + .7;
+  const corners = cap.map(p => { const a = Math.atan2(p[1] - cv, p[0] - cu), base = Pp(p[0], p[1], ztop - .2), tip = Pp(cu + Math.cos(a) * r * (1.16 + horn), cv + Math.sin(a) * r * (1.16 + horn), ztop + horn * 1.4); return { d: depth(Pp, p[0], p[1]), base, tip, a }; });
+  const hornSvg = k => { const { base, tip } = k, m = [(base[0] + tip[0]) / 2, Math.min(base[1], tip[1]) + .3]; let s = Pth('M' + f(base[0]) + ' ' + f(base[1]) + 'Q' + f(m[0]) + ' ' + f(m[1] + .6) + ' ' + f(tip[0]) + ' ' + f(tip[1]), { stroke: L0, 'stroke-width': .75, 'stroke-linecap': 'round' }) + Pth('M' + f(base[0]) + ' ' + f(base[1]) + 'Q' + f(m[0]) + ' ' + f(m[1] + .6) + ' ' + f(tip[0]) + ' ' + f(tip[1]), { stroke: FR, 'stroke-width': .45, 'stroke-linecap': 'round' }); s += Cc(tip[0], tip[1] - .2, .3, o.gold || GD, { 'stroke-width': .12 }); if (o.tas) s += tassel([tip[0], tip[1] + .1], o.tas, TR, o.knot); return s; };
+  corners.filter(k => k.d < c0 - .01).forEach(k => g += hornSvg(k));
+  // 底座
+  g += prism(Pp, regPts(cu, cv, r * 1.08, 6, 0), z0 - .55, z0, FR, { top: false, sw: .3 });
+  if (o.bottom) { const b = Pp(cu, cv, z0 - .55); g += prism(Pp, regPts(cu, cv, r * .45, 6, 0), z0 - 1.1, z0 - .55, FR, { top: false, sw: .25 }) + tassel([b[0], b[1] + .55], o.bottom, TR, o.knot); }
+  // 燈身
+  g += prism(Pp, pts, z0, z1, MN, { top: false, sw: .35, face: (bi, bj, ti, tj, i) => {
+    const Q = fq(bi, bj, ti, tj), w = Math.abs(bj[0] - bi[0]); let s = poly([Q(.1, .08), Q(.9, .08), Q(.9, .92), Q(.1, .92)], { fill: '#FFF6DC', stroke: 'none', 'fill-opacity': .35 });
+    s += Pth(pd([bi, ti], false), { stroke: FR, 'stroke-width': .55 }) + Pth(pd([bj, tj], false), { stroke: FR, 'stroke-width': .55 }) + Pth(pd([Q(0, .08), Q(1, .08)], false), { stroke: FR, 'stroke-width': .25 }) + Pth(pd([Q(0, .92), Q(1, .92)], false), { stroke: FR, 'stroke-width': .25 });
+    if (w > r * .7) s += (i % 2 ? plum(Q, INK, '#C8382E') : orchid(Q, INK));
+    return s; } });
+  // 頂蓋
+  g += prism(Pp, cap, z1, z1 + .7, FR, { top: lt(FR), sw: .3 });
+  const kn = Pp(cu, cv, z1 + .7); g += ell(kn, r * .55, dk(FR, .85), { 'stroke-width': .25 }) + Cc(kn[0], kn[1] - .7, .45, o.gold || GD, { 'stroke-width': .15 });
+  corners.filter(k => k.d >= c0 - .01).forEach(k => g += hornSvg(k));
+  return g;
+}
+// 方燈（韓國）：hw 半寬；face＝韓紙、띠살
+function boxLan(Pp, cu, cv, hw, z0, z1, MN, FR, o) {
+  o = o || {}; const pts = [[cu - hw, cv - hw], [cu + hw, cv - hw], [cu + hw, cv + hw], [cu - hw, cv + hw]];
+  let g = glow(Pp(cu, cv, (z0 + z1) / 2), hw * 2.6, .22);
+  g += prism(Pp, pts, z0, z1, MN, { top: false, sw: .35, face: (bi, bj, ti, tj) => {
+    const Q = fq(bi, bj, ti, tj); let s = poly([Q(.08, .1), Q(.92, .1), Q(.92, .9), Q(.08, .9)], { fill: '#FFF3D6', stroke: 'none', 'fill-opacity': .4 });
+    [[0, .1], [.9, 1]].forEach(([t0, t1]) => s += poly([Q(0, t0), Q(1, t0), Q(1, t1), Q(0, t1)], { fill: FR, 'stroke-width': .2 }));
+    s += Pth(pd([bi, ti], false), { stroke: FR, 'stroke-width': .6 }) + Pth(pd([bj, tj], false), { stroke: FR, 'stroke-width': .6 });
+    // 띠살：上下各一段密直櫺
+    [[.12, .3], [.7, .88]].forEach(([t0, t1]) => { for (let k = 1; k < 8; k++) s += Pth(pd([Q(k / 8, t0), Q(k / 8, t1)], false), { stroke: dk(FR, 1.1), 'stroke-width': .1 }); s += Pth(pd([Q(.04, t0), Q(.96, t0)], false), { stroke: FR, 'stroke-width': .12 }) + Pth(pd([Q(.04, t1), Q(.96, t1)], false), { stroke: FR, 'stroke-width': .12 }); });
+    if (o.motif) s += o.motif(Q);
+    return s; } });
+  return g;
+}
+// 四角攢尖頂：eave 半寬 he、z 簷高、apex 頂高
+function hipRoof(Pp, cu, cv, he, z, apex, col) {
+  const E4 = [[cu - he, cv - he], [cu + he, cv - he], [cu + he, cv + he], [cu - he, cv + he]], A = Pp(cu, cv, apex), it = [];
+  for (let i = 0; i < 4; i++) { const a = E4[i], b = E4[(i + 1) % 4], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], pa = Pp(a[0], a[1], z), pb = Pp(b[0], b[1], z); const sh = i === 2 ? 1 : i === 1 ? .88 : i === 3 ? .95 : .8; it.push([depth(Pp, m[0], m[1]), poly([pa, pb, A], { fill: dk(col, sh), 'stroke-width': .3 }) + Pth(pd([lerp(pa, A, .5), lerp(pb, A, .5)], false), { stroke: dk(col, .7), 'stroke-width': .12 })]); }
+  return paint(it);
+}
+// 線裝書：中心 (cu, cv)、長寬 w×d、轉角 an、z 底、厚 h；cover 封面色；o.label 題簽、o.stitch 訂線數、o.pat 花紋
+function bookP(Pp, cu, cv, w, d, an, z, h, cover, o) {
+  o = o || {}; const ca = Math.cos(an), sa = Math.sin(an), P2 = (x, y) => [cu + x * ca - y * sa, cv + x * sa + y * ca];
+  const pts = [P2(-w / 2, -d / 2), P2(w / 2, -d / 2), P2(w / 2, d / 2), P2(-w / 2, d / 2)];
+  let g = prism(Pp, pts, z, z + h, o.page || '#EFE6CF', { top: cover, sw: .3, face: (bi, bj, ti, tj) => { const Q = fq(bi, bj, ti, tj); let s = ''; for (let k = 1; k < 4; k++) s += Pth(pd([Q(.02, k / 4), Q(.98, k / 4)], false), { stroke: '#C9BC9C', 'stroke-width': .06 }); return s; } });
+  const T = (x, y) => Pp(...P2(x, y), z + h);
+  if (o.pat) for (let k = 1; k < 6; k++) g += Pth(pd([T(-w / 2 + k * w / 6, -d / 2 + .15), T(-w / 2 + k * w / 6 + d * .15, -d / 2 + .3)], false), { stroke: dk(cover, .85), 'stroke-width': .06 });
+  if (o.pat) { for (let k = 0; k < 3; k++) { const y = -d / 2 + d * (k + .5) / 3; for (let j = 0; j < 4; j++) { const x = -w / 2 + w * (j + .5) / 4 - w * .08; g += poly([T(x - .2, y), T(x, y - .2), T(x + .2, y), T(x, y + .2)], { fill: 'none', stroke: dk(cover, .82), 'stroke-width': .06 }); } } }
+  if (o.label) g += poly([T(-w / 2 + .25, -d / 2 + .2), T(-w / 2 + .62, -d / 2 + .2), T(-w / 2 + .62, d / 2 - .25), T(-w / 2 + .25, d / 2 - .25)], { fill: o.label, 'stroke-width': .08 }) + [.2, .45, .7].map(t => Pth(pd([T(-w / 2 + .43, -d / 2 + .2 + (d - .45) * t), T(-w / 2 + .43, -d / 2 + .2 + (d - .45) * t + .15)], false), { stroke: INK, 'stroke-width': .08 })).join('');
+  const n = o.stitch || 0; if (n) { const x = w / 2 - .32; for (let k = 0; k < n; k++) { const y = -d / 2 + d * (k + .5) / n; g += Pth(pd([T(x, y), T(w / 2, y)], false), { stroke: o.thread || '#E8E2D0', 'stroke-width': .1 }); } g += Pth(pd([T(x, -d / 2 + .05), T(x, d / 2 - .05)], false), { stroke: o.thread || '#E8E2D0', 'stroke-width': .08 }); }
+  if (o.mark) g += Pth(pd([T(w / 2 - .9, d / 2), Pp(...P2(w / 2 - .9, d / 2 + .5), z), Pp(...P2(w / 2 - .75, d / 2 + .9), z)], false), { stroke: o.mark, 'stroke-width': .25 });
+  return [depth(Pp, cu, cv), g];
+}
+
+/* ======================= 燈具 ======================= */
+
+/* ---------- 落地燈（只畫中國；韓國用青紗燈籠） ---------- */
+pairA({
+  key: 'flamp3', oldKey: 'flamp', old: '落地燈（flamp）', name: '落地燈', cat: CA, lw: 8, lh: 8, h: 30, place: '地面・廳堂、書房、臥室角落', kind: '燈具（落地）', onlyC: true,
+  slots: [{ k: 'main', n: '燈紗', cn: '#F3E7C8', cnp: '#F1D9A0' }, { k: 'frame', n: '燈架', cn: '#6E4A33', cnp: ZHU }, { k: 'trim', n: '流蘇', cn: '#B5413A', cnp: '#C9443A' }],
+  noteC: '立式宮燈（燈架）：十字墩座、四端雲頭，一根直柱上托圓盤，盤上立一盞六角紗燈——六面米黃絹紗、紫檀框，交替畫梅枝與蘭草；頂蓋六角翹出雲頭，各垂一束紅流蘇，頂上一顆寶珠。點燈時紗面透出暖光。宮廷配色＝朱漆架、明黃紗。舊版色塊 main（燈罩）沿用，多 frame（燈架）、trim（流蘇）。沒有點位；晚上點亮（之後接燈光）。韓國小盒子照舊用青紗燈籠。',
+  draw(c) {
+    const P = c.col, MN = P('main'), FR = P('frame'), TR = P('trim'), cu = 4, cv = 4, pal = c.pal.pal;
+    shad(c, cu, cv, 2.6);
+    x3(c, .3, .3, 7.4, 7.4, 0, 1.7, (cx, Pp, flat) => {
+      const it = [], arm = (dx, dy) => { const a = [[-.55, .9], [.55, .9], [.55, 3.5], [-.55, 3.5]].map(([s, t]) => [cu + dx * t - dy * s, cv + dy * t + dx * s]); const e = [[-.7, 3], [.7, 3], [.7, 3.7], [-.7, 3.7]].map(([s, t]) => [cu + dx * t - dy * s, cv + dy * t + dx * s]); return [depth(Pp, cu + dx * 2, cv + dy * 2), prism(Pp, a, 0, .9, FR, { sw: .3 }) + prism(Pp, e, 0, 1.4, FR, { sw: .3, top: lt(FR) }) + (flat ? '' : (() => { const q = Pp(cu + dx * 3.7, cv + dy * 3.7, 1.4); return Cc(q[0], q[1] + .1, .35, dk(FR, .7), { 'stroke-width': .1 }); })())]; };
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => it.push(arm(dx, dy)));
+      it.push([depth(Pp, cu, cv), prism(Pp, [[cu - .95, cv - .95], [cu + .95, cv - .95], [cu + .95, cv + .95], [cu - .95, cv + .95]], 0, 1.7, FR, { sw: .35, top: lt(FR) })]);
+      return paint(it);
+    }, true);
+    c.B(cu - .4, cv - .4, .8, .8, 1.7, 19.6, 'frame', { sw: .3, front: F => fL(F, F.along[0] + .2, 18.6, F.along[1] - .2, 18.6, { stroke: GD, 'stroke-width': .2 }) + fL(F, F.along[0] + .2, 1, F.along[1] - .2, 1, { stroke: GD, 'stroke-width': .2 }) });
+    // 站牙
+    x3(c, cu - 1.6, cv - 1.6, 3.2, 3.2, 1.7, 2, (cx, Pp, flat) => { if (flat) return ''; const it = []; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const a = Pp(cu + dx * .4, cv + dy * .4, 3.6), b = Pp(cu + dx * 1.4, cv + dy * 1.4, 1.7), m = Pp(cu + dx * .5, cv + dy * .5, 1.7); it.push([depth(Pp, cu + dx, cv + dy), Pth('M' + f(a[0]) + ' ' + f(a[1]) + 'Q' + f(m[0] + (b[0] - m[0]) * .2) + ' ' + f(m[1] - .8) + ' ' + f(b[0]) + ' ' + f(b[1]) + 'L' + f(m[0]) + ' ' + f(m[1]) + 'Z', { fill: FR, 'stroke-width': .25 })]); }); return paint(it); });

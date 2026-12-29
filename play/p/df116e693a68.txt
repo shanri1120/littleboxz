@@ -1,0 +1,55 @@
+    [1, 30.4].forEach(u => c.B(u, 1.2, 6.6, 6, 10.4, 11, 'gear', { rx: .5, front: F => fc(F, u + 3.3, 3.9, 2.5, '#5B626B', { 'stroke-width': .35 }) + fc(F, u + 3.3, 3.9, 1.7, P('cone'), { 'stroke-width': .3 }) + fc(F, u + 3.3, 3.9, .6, '#3A3D44', { 'stroke-width': .2 }) + fc(F, u + 3.3, 8.6, 1.2, '#5B626B', { 'stroke-width': .3 }) + fc(F, u + 3.3, 8.6, .5, '#C8CCCF', { 'stroke-width': .2 }), back: F => sideBox(F), side: F => sideBox(F) }));
+    c.C(33.4, 10.6, 1, 10.4, 2, '#F3F2F0', { sw: .3 });
+  }
+});
+addS({
+  key: 'wk_acoustic', name: '吸音板', cat: '練習室', place: '牆上・離地 9', lw: 36, lh: 2, h: 27, kind: '壁面', noShadow: true,
+  slots: [{ k: 'c1', n: '色一', mod: '#5F7488' }, { k: 'c2', n: '色二', mod: '#AEBBC6' }, { k: 'c3', n: '色三', mod: '#D3D8DC' }],
+  styles: ['mod'], note: '壁面；六角吸音棉拼組。練習室、錄音間、辦公室通用。',
+  draw(c) {
+    wall(c, -2, 38);
+    if (c.side === 'left' || c.side === 'right') { c.B(0, 0, 36, .9, 9, 17, 'c1', { sw: .4 }); return; }
+    c.B(0, 0, 36, .9, 9, 18, 'c2', { hide: true, side: () => '', back: () => '', front: F => { let g = ''; const r = 3.3, rx = r / 2, dx = rx * 1.5, dz = r * 1.732; for (let i = 0; i < 14; i++) for (let k = 0; k < 3; k++) { if ((i < 2 && k === 2) || (i > 11 && k === 0) || (i === 7 && k === 2)) continue; const a = 1.8 + i * dx, z = 3 + k * dz + (i % 2 ? dz / 2 : 0); if (z + dz / 2 > 18.4) continue; const q = []; for (let j = 0; j < 6; j++) q.push([a + Math.cos(j * Math.PI / 3) * (rx - .06), z + Math.sin(j * Math.PI / 3) * (r - .12)]); const col = c.col(['c1', 'c3', 'c2', 'c2', 'c1'][(i * 2 + k * 3) % 5]);
+      g += fp(F, q.map(([x, y]) => [x + .8, y - .6]), true, { fill: '#474F70', 'fill-opacity': .22, stroke: 'none' }) + fp(F, q, true, { fill: col, 'stroke-width': .4 }) + fp(F, [q[1], q[0], [a, z]], false, { fill: '#474F70', 'fill-opacity': .1, stroke: 'none' }) + fp(F, [q[0], q[5], q[4], [a, z]], true, { fill: '#474F70', 'fill-opacity': .16, stroke: 'none' }) + fl(F, a, z, q[2][0], q[2][1], { 'stroke-width': .25, 'stroke-opacity': .4 }) + fl(F, a, z, q[4][0], q[4][1], { 'stroke-width': .25, 'stroke-opacity': .4 }) + fl(F, a, z, q[0][0], q[0][1], { 'stroke-width': .25, 'stroke-opacity': .4 }); } return g; } });
+  }
+});
+/* 層次底稿（2026-12-28）：超商、市民中心、銀行新傢俱共用。放在這兩份 家具.js 之前（同一段 DZ 內，用該段的 f、K、snHull、snClipP）。
+   作法：每塊都有倒角、側邊與三階明暗；凹的地方有內影、凸的地方有落影；商品有頂面、正面、暗面，前後兩排。
+   座標：pb、cy、goods 用設計單位（u 左右、v 前後、e 離地、hh 高）；畫面函式一律用畫素（橫 1 單位＝2 畫素）。光自左上。自帶線條，外層包 d2x。 */
+const LV = (() => {
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)), hex = v => '#' + v.map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, t) => { const q = rgb(b); return hex(rgb(a).map((x, i) => x + (q[i] - x) * t)); }, lit = (c, t) => mix(c, '#FFFFFF', t), lum = c => { const a = rgb(c); return a[0] * .3 + a[1] * .59 + a[2] * .11; };
+  const shd = (c, t) => hex(rgb(c).map((v, i) => v * (1 - t * (1 - [128, 138, 176][i] / 255)))), lnC = c => mix(c, '#39404F', .72);
+  const NV = '#3B4568';
+  const at = o => (o.op != null ? ' fill-opacity="' + o.op + '"' : '') + (o.l ? ' stroke="' + (o.lc || lnC(o.c0)) + '" stroke-width="' + o.l + '" stroke-opacity="' + (o.lo || .9) + '" stroke-linejoin="round"' : '');
+  const rc = (x, y, w, h, c, o = {}) => w <= 0 || h <= 0 ? '' : '<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="' + f(h) + '"' + (o.rx ? ' rx="' + f(Math.min(o.rx, w / 2, h / 2)) + '"' : '') + ' fill="' + c + '"' + at({ ...o, c0: c === 'none' ? '#8A93A0' : c }) + '/>';
+  const pa = (d, c, o = {}) => '<path d="' + d + '" fill="' + c + '"' + at({ ...o, c0: c === 'none' ? '#8A93A0' : c }) + '/>';
+  const el2 = (x, y, a, b, c, o = {}) => '<ellipse cx="' + f(x) + '" cy="' + f(y) + '" rx="' + f(a) + '" ry="' + f(b) + '" fill="' + c + '"' + at({ ...o, c0: c === 'none' ? '#8A93A0' : c }) + '/>';
+  const ln = (d, c, w, op) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-opacity="' + (op == null ? 1 : op) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+  const pg = (P, c, o) => pa('M' + P.map(q => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z', c, o);
+  // 凹槽：上、左內影，右下亮邊
+  const rec = (x, y, w, h, c, o = {}) => { const d = o.d || Math.min(1.5, h * .2), e = d * .65, r = o.rx || .4; return rc(x - .25, y - .1, w + .75, h + .6, lit(o.lip || c, .55), { rx: r + .2, op: .8 }) + rc(x, y, w, h, o.raw ? c : shd(c, .2), { rx: r }) + pa(`M${f(x + r * .3)} ${f(y + r * .3)}H${f(x + w - r * .3)}V${f(y + d)}H${f(x + e)}V${f(y + h - r * .3)}H${f(x + r * .3)}Z`, NV, { op: o.k || .3 }) + rc(x, y, w, h, 'none', { rx: r, l: .3, lc: lnC(c) }); };
+  // 凸板：落影、受光邊、右下暗邊
+  const pan = (x, y, w, h, c, o = {}) => { const r = o.rx || .5, q = o.q || .7; return rc(x + q * .8, y + q, w, h, NV, { rx: r, op: .26 }) + rc(x, y, w, h, shd(c, .34), { rx: r }) + rc(x, y, w - .55, h - .6, c, { rx: r }) + ln(`M${f(x + .4)} ${f(y + h - .9)}V${f(y + .4)}H${f(x + w - .9)}`, '#FFFFFF', .28, lum(c) < 100 ? .35 : .75) + rc(x, y, w, h, 'none', { rx: r, l: .3, lc: lnC(c) }); };
+  const glass = (x, y, w, h, k = 1) => { const S = (a, b, op) => { const s = Math.min(h * .38, w * .3), x0 = x + w * a, x1 = x0 + w * b; return pg([[x0 + s, y], [x1 + s, y], [x1, y + h], [x0, y + h]], '#FFFDF4', { op: op * k }); }; return rc(x, y, w, h, '#BFDCE6', { op: .13 }) + S(.1, .2, .3) + S(.36, .06, .24) + ln(`M${f(x + .3)} ${f(y + h - .3)}V${f(y + .3)}H${f(x + w - .3)}`, '#FFFFFF', .3, .7) + ln(`M${f(x + w - .25)} ${f(y + .5)}V${f(y + h - .25)}H${f(x + .5)}`, '#5C7C8C', .28, .7); };
+  // 螢幕：外框、內凹、畫面
+  const scr = (x, y, w, h, body, inner, o = {}) => { const b = o.b || .9; return pan(x, y, w, h, body, { rx: o.rx || .8 }) + rec(x + b, y + b, w - 2 * b, h - 2 * b, o.bg || '#CFE5EE', { raw: 1, rx: .3, d: .7, lip: body, k: .34 }) + (inner ? inner(x + b, y + b, w - 2 * b, h - 2 * b) : '') + pg([[x + w * .16 + h * .24, y + b], [x + w * .34 + h * .24, y + b], [x + w * .34 - h * .2, y + h - b], [x + w * .16 - h * .2 > x + b ? x + w * .16 - h * .2 : x + b, y + h - b]], '#FFFFFF', { op: .16 }); };
+  const vent = (x, y, w, h, c, n) => { let g = rec(x, y, w, h, shd(c, .2), { d: .5 }); const s = h / n; for (let i = 0; i < n; i++) g += rc(x + .8, y + s * i + s * .22, w - 1.6, s * .4, shd(c, .85), { rx: .2 }) + rc(x + .8, y + s * i + s * .62, w - 1.6, s * .2, lit(c, .5)); return g; };
+  const screw = (x, y, r, c = '#C9D0D5') => el2(x + .2, y + .25, r, r, NV, { op: .3 }) + el2(x, y, r, r, c, { l: .22 }) + ln(`M${f(x - r * .5)} ${f(y + r * .3)}L${f(x + r * .5)} ${f(y - r * .3)}`, lnC(c), .2, .8);
+  // 木：拼板深淺不同，接縫一深一淺，少量長木紋
+  const wood = (x, y, w, h, c, n, vt) => { let g = ''; const T = [0, .09, .035, .12, .05, .08], L0 = vt ? h : w, S = (vt ? w : h) / n; for (let i = 0; i < n; i++) { const a = i * S; g += vt ? rc(x + a, y, S, h, shd(c, T[(i * 5 + 1) % 6])) : rc(x, y + a, w, S, shd(c, T[(i * 5 + 1) % 6])); const m = Math.max(1, Math.round(L0 / 26)); for (let j = 0; j < m * 2; j++) { const p = (j + .15 + snH(i, j) * .5) / (m * 2) * L0, q = Math.min(L0 - .5, p + 5 + snH(j, i + 3) * 8), t = a + S * (.28 + .5 * snH(i + 4, j)); g += vt ? ln(`M${f(x + t)} ${f(y + p)}V${f(y + q)}`, '#6A4527', .22, .28) : ln(`M${f(x + p)} ${f(y + t)}q${f((q - p) / 2)} ${f(snH(j, i) * .5 - .25)} ${f(q - p)} 0`, '#6A4527', .24, .3); } if (i) g += vt ? ln(`M${f(x + a)} ${f(y)}V${f(y + h)}`, '#6A4527', .24, .5) + ln(`M${f(x + a + .28)} ${f(y)}V${f(y + h)}`, '#FFF3DC', .2, .55) : ln(`M${f(x)} ${f(y + a)}H${f(x + w)}`, '#6A4527', .22, .4) + ln(`M${f(x)} ${f(y + a + .26)}H${f(x + w)}`, '#FFF3DC', .2, .5); } return g; };
+  // 落在平面上的影子（依高度往右下拉長，裁在平面內）
+  const cast = (c, M, p, e, hh, on, round) => { if (!on || hh < .3) return ''; const k = Math.min(7, .6 + hh * .5), x = p.x, y = p.y * K - e, w = p.W, h = p.H * K, B = round ? snEllP(x + w / 2, y + h / 2, w / 2, h / 2) : [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], H = snHull(B.concat(B.map(q => [q[0] + k, q[1] + k * .55]))); const a = M.P(on[0], on[1]), b = M.P(on[0] + on[2], on[1] + on[3]), X0 = Math.min(a[0], b[0]), X1 = Math.max(a[0], b[0]), Y0 = Math.min(a[1], b[1]) * K - e, Y1 = Math.max(a[1], b[1]) * K - e; const Q = snClipP(H, [[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]]); return Q.length > 2 ? pg(Q, NV, { op: .27 }) : ''; };
+  const wrap = g => '<g class="d2x">' + g + '</g>';
+  // 方塊。o：rx 圓角、top／front／back／side 畫面、oh 上方出簷的影、on 影子落在哪個平面、sh 地面影、b 倒角、np 不加暗邊
+  function pb(c, u, v, w, h, e, hh, col, o = {}) {
+    if (o.sh) c.B(u, v, w, h, e, hh, col, { hide: true, shadow: true });
+    c.X(u, v, w, h, e, hh, (cx, M, p) => {
+      const C = c.col(col), x = p.x, W = p.W, D = p.H * K; if (cx.flat) return { svg: wrap(rc(x, p.y * K, W, D, C, { l: .35, rx: o.rx })), box: [x, p.y * K, x + W, p.y * K + D] };
+      const yT = p.y * K - e - hh, yF = yT + D, yB = yF + hh, r = o.rx || .35, sd = cx.side, fn = o[sd] || (sd === 'left' || sd === 'right' ? o.side : null), b = Math.min(o.b == null ? .7 : o.b, hh * .3, D * .4), s = Math.min(2.4, W * .07);
+      let g = cast(c, M, p, e, hh, o.on);
+      g += rc(x, yT, W, yB - yT, shd(C, .2), { rx: r });
+      if (hh > .5) g += rc(x + W - s, yF, s, hh - r * .4, shd(C, .42)) + (hh > 3 ? rc(x + r * .4, yB - Math.min(1, hh * .1), W - r * .8, Math.min(1, hh * .1), shd(C, .4)) : '');
+      g += rc(x, yT, W, D, C, { rx: r }) + (r > .5 ? rc(x, yT + D * .5, W, D * .5, C) : '') + (D > 3 ? rc(x + W - s, yT + r, s, D - r, shd(C, .13)) + rc(x + r, yT + .1, W - 2 * r, Math.min(1.1, D * .1), shd(C, .13)) : '');
+      if (o.top) g += o.top({ x, y: yT, w: W, h: D, C, M, P: (a, q) => { const t = M.P(a, q); return [t[0], t[1] * K - e - hh]; }, r(a, q, ww, d) { const t = this.P(a, q), z = this.P(a + ww, q + d); return [Math.min(t[0], z[0]), Math.min(t[1], z[1]), Math.abs(z[0] - t[0]), Math.abs(z[1] - t[1])]; } });
+      if (b > .15) g += rc(x + .15, yF - b * .55, W - .3, b, lit(C, .62)) + ln(`M${f(x + .3)} ${f(yF + b * .5)}H${f(x + W - .3)}`, lnC(C), .22, .5);

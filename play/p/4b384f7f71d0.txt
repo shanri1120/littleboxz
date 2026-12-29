@@ -1,0 +1,62 @@
+function usOldGo(ks){let n=0;ks.forEach(k=>{const v=(store.lbl2||{})[k];if(v==null)return;const r=usOld(k,v);if(!r)return;const c=usWrite(r.h,r.q);if(c||usTok(r.q,r.h)===r.h.t){n++;const M=Object.assign({},store.lbl2);delete M[k];if(Object.keys(M).length)store.lbl2=M;else delete store.lbl2;}});save();utRefresh();return n;}
+/* 編輯視窗內容 */
+function usPanel(o,cu){const c=UX.cur,H=c.us;if(!H||!H.length)return '';let old=null;if(cu!=null)old=usOld(utNorm(o),cu);
+  return H.map((h,i)=>{const P=[...new Set(h.L.map(r=>r.path+(r.nm?' › '+r.nm:'')))];return '<div class="utl">'+esc(P[0]+'・'+h.L[0].fl)+(h.L.length>1?'<small>　共 '+h.L.length+' 處</small>':'')+'</div><textarea class="usin" rows="'+(h.t.length>22?2:1)+'" maxlength="200" data-usi="'+i+'">'+esc(old&&old.h.t===h.t?usNum(usTok(old.q,h),h.t):h.t)+'</textarea>';}).join('');}
+/* ---------- 第650輪：介面編輯器「叫出」——平時會自動消失或只出現一次的提醒與視窗 ----------
+   以範例顯示並停在畫面上，選取後照一般元件調整（存於 store.uix，隨資料庫帶到分享版）。範例與實際出現的共用同一段 HTML，所以設定直接套用。
+   要增加一種：在 UX_CALL 加一列 [分組, 代號, 名稱, 顯示並回傳要選取的元件]；收起時由 uxcOff 移除帶 data-uxcs 的範例。 */
+const UXC={k:''};
+const uxcOn=k=>UXC.k===k;
+function uxcCh(i){return ((cfg&&cfg.chars)||(store&&store.lib)||[])[i]||null;}
+const uxcAdd=(el,to)=>{el.dataset.uxcs='1';(to||document.body).appendChild(el);return el;};
+/* 範例不加進場用的 in（那是動畫狀態，不可寫進選擇器） */
+const uxcNm=i=>(uxcCh(i)||{}).name||'-';
+function uxcNt(tx,o,n){const el=ntEl(Object.assign({text:tx},o),n>0?uxcCh(0):null,n>1?uxcCh(1):null);el.style.cssText='opacity:1;transform:none';return uxcAdd(el,ntBox());}
+function uxcBan(k){const c=uxcCh(0);const el=phBanEl(k==='chat'?{k,av:c?chAv(c,38):'',n:c?c.name:'-',x:'晚餐想吃什麼？',t:570}:{k,av:'<span class="ri" style="--ac:#BFDCCB">'+window.PH.IC.box+'</span>',n:'商店名稱',x:'包裹已送達',t:570});el.style.animation='none';/* 編輯中動畫暫停，停在進場前會看不見 */return uxcAdd(el);}
+function uxcTut(dlg){if(TUR){toast('請先結束教學');return null;}const o=uxcAdd(tutOv()),i=view==='game'&&cfg?TUT_GAME[0]:0,S=TUT[i].s[0];/* 該章的第一步：置中、有遮罩，與實際相同 */
+  o.className='m-next nos';o.innerHTML='<div class="tblk" data-b="t" style="left:0;top:0;width:'+innerWidth+'px;height:'+innerHeight+'px"></div>'+tutCardHTML(tutTx(S.h),(i+1)+'-1 / '+TUT[i].s.filter(x=>{try{return !x.on||x.on();}catch(e){return true;}}).length,'<p>'+esc(tutTx(S.p)||'')+'</p>','下一步');
+  const c=o.querySelector('.tcard');uxcPos=()=>{c.style.width=Math.min(300,innerWidth-16)+'px';c.style.left=Math.round((innerWidth-c.offsetWidth)/2)+'px';c.style.top=Math.round(Math.max(8,(innerHeight-c.offsetHeight)/2))+'px';};uxcPos();
+  if(!dlg)return c;o.appendChild(tutDlgEl());return o.querySelector('#tutdlg .tcard');}
+let uxcPos=null;setInterval(()=>{if(uxcPos&&UXC.k)uxcPos();},160);/* 提示卡依實際寬高置中，調整大小時跟著重算（同 tutTick） */
+const UX_CALL=[
+  ['提醒','nt','畫面提醒',()=>uxcNt(uxcNm(0)+'的烹飪升為「進階」',{},1)],
+  ['提醒','nt2','畫面提醒（兩人）',()=>uxcNt(uxcNm(0)+'和'+uxcNm(1)+'成為朋友',{},2)],
+  ['提醒','nts','畫面提醒（失敗）',()=>uxcNt('存檔失敗',{stick:1},0)],
+  ['提醒','ntk','畫面提醒（疊起）',()=>uxcAdd(ntStackEl([0,1,2].map(i=>({id:(uxcCh(i)||{}).id,text:''}))))],
+  ['提醒','ntl','通知清單',()=>uxcAdd(ntListEl([0,1].map(i=>({id:(uxcCh(i)||{}).id,text:uxcNm(i)+'的烹飪升為「進階」',at:870-i*4}))))],
+  ['提醒','chat','手機橫幅（通訊）',()=>uxcBan('chat')],
+  ['提醒','sms','手機橫幅（簡訊）',()=>uxcBan('sms')],
+  ['提醒','toast','操作訊息',()=>{const t=$('#toast');clearTimeout(toast._t);t.textContent='已複製';t.style.display='block';return t;}],
+  ['新手教學','tutb','首頁橫幅',()=>{if(view==='game')leaveHouse();hmTab='menu';hmQ='';hmSrch=false;showView('home');renderHome();return $('#home .hmtut');}],
+  ['新手教學','tutc','提示卡',()=>uxcTut(0)],
+  ['新手教學','tutd','略過確認框',()=>uxcTut(1)]];
+function uxcOff(){const k=UXC.k;if(!k)return;UXC.k='';uxcPos=null;document.querySelectorAll('[data-uxcs]').forEach(e=>e.remove());
+  if(k==='toast')$('#toast').style.display='none';if(k==='tutb'&&view==='home')renderHome();}
+function uxcShow(k){const C=UX_CALL.find(x=>x[1]===k);if(!C)return;utClose();uxcOff();if(k==='tutb'&&view==='bld'){toast('請先離開佈置');return;}
+  UXC.k=k;let el=null;try{el=C[3]();}catch(e){console.warn(e);}if(!el){uxcOff();return;}uxcRt=el;UX.adding=0;UX.mode='u';uxTake(el);UX.cur.n=C[2];uxPop();uxBar();
+  const r=el.getBoundingClientRect();if(r.bottom<8||r.top>innerHeight-8||r.right<8||r.left>innerWidth-8)toast('目前設定的位置在畫面外，可按「還原預設」');}
+/* 還原預設：連同範例內各部分（文字、按鈕）的設定一併移除 */
+let uxcRt=null;const uxcEl=e=>!!(uxcRt&&uxcRt.isConnected&&uxcRt.contains(e));
+function uxcKeys(){return uxcRt?Object.keys(store.uix||{}).filter(k=>{try{return [...document.querySelectorAll(k)].some(uxcEl);}catch(e){return false;}}):[];}
+function uxcReset(){const K=uxcKeys();if(!K.length)return;uxPush();const M=Object.assign({},store.uix);K.forEach(k=>delete M[k]);if(Object.keys(M).length)store.uix=M;else delete store.uix;uxSave();uxApply();uxcShow(UXC.k);toast('已還原預設');}
+function uxcPanel(){uxCommit();UX.cur=null;UX.adding=1;UX.mode='u';const p=uxPopEl();p.classList.remove('fold');UX.min=false;let g='';
+  p.innerHTML='<div class="utt" data-utg="1"><i class="ui">'+UXI.grip+'</i><b>叫出提醒與視窗</b></div>'+UX_CALL.map(([gn,k,n])=>{const h=gn!==g?(g?'</div>':'')+'<div class="utl">'+gn+'</div><div class="uxcl">':'';g=gn;return h+'<button type="button" data-uxcl="'+k+'"'+(UXC.k===k?' class="on"':'')+'>'+n+'</button>';}).join('')+
+    '</div>'+(uxTrash().length?'<div class="utl">已刪除</div>'+uxTrashHTML():'')+'<div class="utb"><button type="button" class="btn" data-uxcl="-"'+(UXC.k?'':' disabled')+'>收起</button><button type="button" class="btn" data-uxcl="">返回</button></div>';
+  p.style.display='block';p.scrollTop=0;uxPlace(p);uxBox();}
+function uxcClick(t){const r=t.closest('[data-uxbk]');if(r){uxBack(r.dataset.uxbk);uxcPanel();uxBar();return true;}const b=t.closest('[data-uxcl]');if(!b)return false;const k=b.dataset.uxcl;if(k&&k!=='-'){uxcShow(k);return true;}if(k)uxcOff();UX.adding=0;utClose();uxBar();return true;}
+/* ---------- 第659輪：介面編輯器的修改單獨導出、導入 ----------
+   檔案＝{type:'khui',v:1,ver 版本,at 時間,lbl2 用語,uix 版面,uiw 元件,uimg 圖片,uifav 常用元件}，欄位與資料庫備份相同；資料庫備份檔也可導入，只取這些項目。
+   導入前先檢查並列出項數，再選「合併」（相同項目以檔案為準，其餘保留）或「取代」；導入後可復原一次（離開此頁前）。 */
+const UIO={d:null,prev:null,paste:0};
+/* 分享版開啟時讀公開倉的 ui.json（建置腳本的 uiFetch），比 db.json 新才採用，取代介面編輯器的四項 */
+const UIO_UP='https://github.com/shanri1120/littleboxz/upload/main';
+const UIO_K=['lbl2','uix','uiw','uimg','uifav'];
+const uioCopy=()=>JSON.parse(JSON.stringify(Object.fromEntries(UIO_K.filter(k=>store[k]).map(k=>[k,store[k]]))));
+function uioText(){uwGC();return JSON.stringify(Object.assign({type:'khui',v:1,ver:APP_VER,at:new Date().toISOString()},uioCopy()),null,1);}
+const uioN=d=>[['元件',(d.uiw||[]).length],['常用',(d.uifav||[]).length],['版面',Object.keys(d.uix||{}).filter(s=>!/^#uw-/.test(s)).length],['用語',Object.keys(d.lbl2||{}).length]];
+/* 讀取並檢查：格式不符的項目略過 */
+function uioRead(tx){let j=null;try{j=JSON.parse(String(tx||'').replace(/^\uFEFF/,'').trim());}catch(e){}if(!j||typeof j!=='object'||!['khui','khlex'].includes(j.type))return null;
+  const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?Object.entries(v):[],o={};
+  const put=(k,E)=>{if(E.length)o[k]=Object.fromEntries(E);};
+  put('lbl2',ob(j.lbl2).filter(([k,v])=>k&&typeof v==='string').map(([k,v])=>{if(k.search(UT_CODE)>=0)return [k,v];/* 舊檔案的用語可能含名稱：改為代入字（第660輪） */const K=utKey(k),nv=K.k!==k?utVal(v,K.k,K.m):null;return nv==null?[k,v]:[K.k,nv];}));
+  put('uix',ob(j.uix).filter(([s,u])=>!/[{}<]/.test(s)&&u&&typeof u==='object'&&u.p&&typeof u.p==='object'));

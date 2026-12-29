@@ -1,0 +1,87 @@
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main'), RG = P('ring');
+    c.B(2, 2.6, 6, 4.2, 0, 0, '#000', { shadow: true, top: false });
+    x3(c, 0, 0, 10, 10, 0, eu ? 18 : 17, (cx, Pp, flat) => {
+      const tilt = .26, n = v3.norm([0, 1, tilt]), up = v3.norm([0, -tilt, 1]), ex = [1, 0, 0];
+      if (flat) return poly(disc(Pp, [5, 4.4, 0], ex, [0, 1, 0], 3.6).map(q => q), { fill: '#E8E4DA', 'stroke-width': .3 }) + Pth(pd([Pp(1.2, 6.4, 0), Pp(8.8, 6.4, 0)], false), { stroke: MN, 'stroke-width': .5 });
+      const d = viewDir(Pp), faceVis = v3.dot(n, d) > 0, it = [];
+      const C0 = eu ? [5, 4.6, 10.4] : [5, 4.4, 9.6];
+      // 架子
+      const legF = eu ? [[1.4, 6.8, 0], [8.6, 6.8, 0]] : [[1.2, 6.4, 0], [8.8, 6.4, 0]], top = eu ? [5, 4.2, 15.2] : [5, 4.6, 14.4], back = eu ? [5, .6, 0] : [5, 1, 0];
+      const legs = legF.map(q => [depth(Pp, q[0], q[1]), tube(Pp, [q, [q[0] + (q[0] < 5 ? 1.8 : -1.8), q[1] - 1.6, 14]], MN, eu ? .5 : .4)]);
+      legs.push([depth(Pp, back[0], back[1]), tube(Pp, [back, top], MN, eu ? .5 : .4)]);
+      const shelf = tube(Pp, [[1.6, 6.1, 4.4], [8.4, 6.1, 4.4]], MN, eu ? .45 : .35);
+      it.push(...legs.filter(x => x[0] < depth(Pp, 5, 4.4)));
+      // 靶本體
+      let tg = '';
+      if (!eu) {
+        tg += tbox(Pp, C0, [ex, n, up], [3.9, .9, 4.4], '#B8B6B0', (k, q) => { if (k !== 'left' && k !== 'right' && k !== 'top') return ''; let g = ''; for (let i = 1; i < 6; i++) { const a = q(0, i / 6), b = q(1, i / 6); g += Ln(a[0], a[1], b[0], b[1], { stroke: '#8E8C86', 'stroke-width': .12 }); } return g; });
+        if (faceVis) { const fc0 = v3.add(C0, v3.mul(n, .92)); const cols = ['#FBFAF6', '#2E2E2C', '#4A8FD0', '#D8402E', RG]; cols.forEach((col, i) => { tg += poly(disc(Pp, fc0, ex, up, 3.5 - i * .68), { fill: col, 'stroke-width': .15, stroke: i === 1 ? '#FBFAF6' : '#2B2B2B' }); }); tg += poly(disc(Pp, fc0, ex, up, .25), { fill: 'none', stroke: '#2B2B2B', 'stroke-width': .08 }); [[.4, .3], [-.9, -.6], [1.2, -1.4]].forEach(([a, b], i) => { const base = v3.add(fc0, v3.add(v3.mul(ex, a), v3.mul(up, b))); tg += arrow(Pp, base, v3.norm([.12 * (i - 1), 1, .25]), 5.4, '#2E2E2C', '#FBFAF6'); }); }
+      } else {
+        const back0 = v3.add(C0, v3.mul(n, -.9)), front0 = v3.add(C0, v3.mul(n, .9)), r = 3.9;
+        const A = disc(Pp, back0, ex, up, r, 36), B = disc(Pp, front0, ex, up, r, 36);
+        tg += poly(hullOf(A.concat(B)), { fill: '#C9A86A', 'stroke-width': .4 });
+        for (let k = 1; k < 4; k++) { const ring = disc(Pp, v3.add(back0, v3.mul(n, 1.8 * k / 4)), ex, up, r, 36); tg += Pth(pd(ring.filter((p, i) => faceVis ? (i > 0 && i < 18) : (i > 18)), false), { stroke: '#9A7A44', 'stroke-width': .15 }); }
+        if (faceVis) { tg += poly(B, { fill: '#E9DFC8', 'stroke-width': .3 }); ['#FBFAF6', '#2E2E2C', '#FBFAF6', RG].forEach((col, i) => tg += poly(disc(Pp, front0, ex, up, 3.3 - i * .78, 30), { fill: col, 'stroke-width': .15, stroke: i === 1 ? '#FBFAF6' : '#2B2B2B' })); [[.5, .4], [-1.1, -.9]].forEach(([a, b], i) => { const base = v3.add(front0, v3.add(v3.mul(ex, a), v3.mul(up, b))); tg += arrow(Pp, base, v3.norm([.15 * (i ? -1 : 1), 1, .3]), 5.6, '#8A6440', i ? '#FBFAF6' : '#C8402E'); }); }
+        else tg += poly(A, { fill: '#B8955A', 'stroke-width': .3 });
+        // 麻繩綁紮
+        [0, 1].forEach(i => { const a = v3.add(C0, v3.mul(up, (i ? -1 : 1) * r * .92)); const p = Pp(...v3.add(a, v3.mul(n, -.95))), q = Pp(...v3.add(a, v3.mul(n, .95))); tg += Ln(p[0], p[1], q[0], q[1], { stroke: '#7A5E3A', 'stroke-width': .4 }); });
+        // 小旗
+        const pt = Pp(...top), pf = Pp(5, 4.2, 18); tg += Ln(pt[0], pt[1], pf[0], pf[1], { stroke: MN, 'stroke-width': .3 }) + Pth('M' + f(pf[0]) + ' ' + f(pf[1]) + 'l2.6 .9l-2.6 .9Z', { fill: RG, 'stroke-width': .15 });
+      }
+      it.push([depth(Pp, 5, 4.4), tg]);
+      it.push([depth(Pp, 5, 6.1) + .2, shelf]);
+      it.push(...legs.filter(x => x[0] >= depth(Pp, 5, 4.4)).map(x => [x[0] + .3, x[1]]));
+      return paint(it);
+    });
+  }
+});
+
+/* ---------- 樓梯 ---------- */
+pair({
+  key: 'stairs4', oldKey: 'stairs', old: '樓梯（stairs）', name: '樓梯', cat: CB, lw: 15, lh: 30, h: 21, place: '地面・樓中樓、透天、別墅（接上一層，可旋轉）', kind: '家具（樓層・可旋轉）',
+  slots: [
+    { k: 'main', n: '樓梯', mod: OAK, nord: '#E9DFCF' },
+  ],
+  slotsE: [
+    { k: 'main', n: '樓梯', eu: WE, med: WE },
+  ],
+  noteM: '懸浮直梯：十二片厚實的原木踏板（沒有踢板，看得到踏板之間的空隙），靠牆一側一道黑色鋼板斜梁，開放的一側是另一道鋼斜梁加黑色細鐵欄杆（直條、間距一致）、頂上一條扁鐵扶手；底端一根方柱收頭。往後（v 小那端）上升，上端接上一層。北歐配色＝白色鋼件、淺原木踏板。色塊照舊版（main 樓梯＝踏板）。沒有點位。',
+  noteE: '鋪地毯的白色樓梯：白色踢板與踏板（踏板前緣一道圓角線），中間鋪一條深紅地毯，每一階轉角壓一根黃銅地毯棍；開放的一側是白色車木欄杆、胡桃木曲線扶手，底端一根粗大的方形望柱頂著圓球，扶手在底端捲成一圈渦形。地中海配色＝藍色地毯。往後上升。沒有點位。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, med = c.pal.med, nord = c.pal.nord, MN = P('main'), STL = nord ? '#F2F2EF' : BK, RUG = med ? BL : '#8A2E3A';
+    const n = 12, H = 17, v0 = 1, v1 = 29, u0 = 1.2, u1 = 13.4, d = (v1 - v0) / n;
+    c.B(u0, v0, u1 - u0, v1 - v0, 0, H, 'none', { hide: true });
+    if (!eu) {
+      for (let i = 0; i < n; i++) { const vb = v1 - (i + 1) * d, zt = H * (i + 1) / n; c.B(u0 + .3, vb, u1 - u0 - .6, d + .25, zt - .9, .9, MN, { sw: .3, topDeco: () => Ln(u0 + .6, vb + .5, u1 - .6, vb + .5, { stroke: dk(MN, .85), 'stroke-width': .12 }) + Ln(u0 + .6, vb + d - .3, u1 - .6, vb + d - .3, { stroke: dk(MN, .85), 'stroke-width': .1 }) }); }
+    } else {
+      for (let i = 0; i < n; i++) { const vb = v1 - (i + 1) * d, zt = H * (i + 1) / n; c.B(u0, vb, u1 - u0, d, 0, zt, i % 2 ? MN : dk(MN, .97), { sw: .3, front: F => { const a0 = 4.2, a1 = 10.4; return fr(F, a0, a1, 0, zt, RUG, { 'stroke-width': .15 }) + fl(F, F.along[0] + .2, zt - .45, F.along[1] - .2, zt - .45, { stroke: dk(MN, .8), 'stroke-width': .15 }) + fl(F, a0 - .2, zt - .1, a1 + .2, zt - .1, { stroke: GD, 'stroke-width': .35 }); }, topDeco: () => R(4.2, vb, 6.2, d, RUG, { 'stroke-width': .12 }) + Ln(4, vb + d - .1, 10.6, vb + d - .1, { stroke: GD, 'stroke-width': .35 }) }); }
+    }
+    x3(c, 0, 0, 15, 30, 0, H + 6, (cx, Pp, flat) => {
+      const it = [], dd = (u, v) => depth(Pp, u, v), zAt = v => H * (v1 - v) / (v1 - v0), hr = 4.6;
+      if (flat) return rod([Pp(u1 + .4, v1, 0), Pp(u1 + .4, v0, 0)], eu ? WAL : STL, .5);
+      if (!eu) {
+        [u0, u1].forEach(u => it.push([dd(u, 15) + (u > 7 ? .2 : -.2), poly([Pp(u, v1 + .4, 0), Pp(u, v0, H - 1.6), Pp(u, v0, H + .2), Pp(u, v1 + .4, 1.6)], { fill: STL, 'stroke-width': .3 })]));
+        const u = u1 + .1; let g = '';
+        for (let v = v1 - 1; v > v0 + .3; v -= 1.15) g += Ln(...Pp(u, v, zAt(v) + .8), ...Pp(u, v, zAt(v) + hr), { stroke: STL, 'stroke-width': .2 });
+        g += rod([Pp(u, v1 - .2, zAt(v1 - .2) + hr + .2), Pp(u, v0 + .2, zAt(v0 + .2) + hr)], STL, .32);
+        const pb = Pp(u, v1 - .2, 0), pt = Pp(u, v1 - .2, hr + 1); g += R(pt[0] - .45, pt[1], .9, pb[1] - pt[1], STL, { 'stroke-width': .25 });
+        it.push([dd(u, 15) + .3, g]);
+      } else {
+        const u = u1 + .3; let g = '';
+        it.push([dd(u1, 15) + .1, poly([Pp(u1 + .05, v1, 0), Pp(u1 + .05, v0, H), Pp(u1 + .05, v0, H + .5), Pp(u1 + .05, v1, .8)], { fill: dk(MN, .92), 'stroke-width': .3 })]);
+        for (let v = v1 - 1.6; v > v0 + .4; v -= 1.15) { const b = Pp(u, v, zAt(v) + .3), t = Pp(u, v, zAt(v) + hr), m = [(b[0] + t[0]) / 2, (b[1] + t[1]) / 2]; g += Pth('M' + f(b[0]) + ' ' + f(b[1]) + 'L' + f(t[0]) + ' ' + f(t[1]), { stroke: '#2B2B2B', 'stroke-width': .5 }) + Pth('M' + f(b[0]) + ' ' + f(b[1]) + 'L' + f(t[0]) + ' ' + f(t[1]), { stroke: MN, 'stroke-width': .32 }) + E(m[0], m[1] + .5, .3, .45, MN, { 'stroke-width': .1 }) + E(m[0], b[1] - .4, .28, .25, MN, { 'stroke-width': .1 }); }
+        const rail = [Pp(u, v1 - .6, zAt(v1) + hr), Pp(u, v1 - 2, zAt(v1 - 2) + hr), Pp(u, v0 + .3, zAt(v0 + .3) + hr)];
+        g += rod(rail, WAL, .55);
+        const pb = Pp(u, v1 - .6, 0), pt = Pp(u, v1 - .6, hr + 1.6); g += R(pt[0] - .7, pt[1], 1.4, pb[1] - pt[1], MN, { 'stroke-width': .3 }) + R(pt[0] - .9, pt[1] - .4, 1.8, .5, MN, { 'stroke-width': .25 }) + fl0(pt, pb, MN) + Cc(pt[0], pt[1] - 1.2, .8, MN, { 'stroke-width': .25 }) + Cc(pt[0] - .25, pt[1] - 1.45, .22, '#FFFFFF', { stroke: 'none' });
+        const sc = Pp(u, v1 - .2, zAt(v1) + hr - .2); g += Pth('M' + f(sc[0]) + ' ' + f(sc[1] - .6) + 'a.9 .7 0 1 1 -.2 1.2', { stroke: WAL, 'stroke-width': .45 });
+        it.push([dd(u, 15) + .3, g]);
+      }
+      return paint(it);
+    }, true);
+  }
+});
+function fl0(pt, pb, col) { const y = (pt[1] + pb[1]) / 2; return R(pt[0] - .45, pt[1] + 1, .9, pb[1] - pt[1] - 2, 'none', { stroke: dk(col, .82), 'stroke-width': .12 }) + Ln(pt[0] - .7, y, pt[0] + .7, y, { stroke: dk(col, .82), 'stroke-width': .1 }); }
+/* ---------- 寬樓梯（第三百五十輪：大小選項另畫——遊戲 40×70＝設計圖 20×35；照第十二批 stairs4 加寬：十四級、踏板加寬，扶手照舊；oldKey 'stairs_w'＝不自動接進 RDW） ---------- */
+pair({
+  key: 'stairs4w', oldKey: 'stairs_w', old: '樓梯（stairs）・寬', name: '寬樓梯', cat: CB, lw: 20, lh: 35, h: 21, place: '地面・樓中樓、透天、別墅（接上一層，可旋轉）', kind: '家具（樓層・可旋轉）',

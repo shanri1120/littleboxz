@@ -1,0 +1,68 @@
+function applyCatOrder(){const o=(store.lex&&store.lex.__order)||{};
+  const srt=(arr,keyOf,list)=>{if(!list||!list.length)return;const ix=k=>{const i=list.indexOf(k);return i<0?1e6:i;};
+    const w=arr.map((x,j)=>[x,j]).sort((a,b)=>(ix(keyOf(a[0]))-ix(keyOf(b[0])))||(a[1]-b[1]));arr.splice(0,arr.length,...w.map(x=>x[0]));};
+  const obj=(O,pre,list)=>{if(!list||!list.length)return;const ks=Object.keys(O),ix=k=>{const i=list.indexOf(pre+k);return i<0?1e6:i;};
+    const ord=ks.map((k,j)=>[k,j]).sort((a,b)=>(ix(a[0])-ix(b[0]))||(a[1]-b[1])).map(x=>x[0]),cp=ord.map(k=>O[k]);ks.forEach(k=>delete O[k]);ord.forEach((k,j)=>{O[k]=cp[j];});};
+  if(o.job){const cu=JOBCATS.findIndex(x=>x[0]==='custom'),cust=cu>=0?JOBCATS.splice(cu,1)[0]:null;srt(JOBCATS,x=>'job_'+x[0],o.job);if(cust)JOBCATS.push(cust);}
+  srt(INTERESTS,x=>'int_'+x[0],o.interest);obj(PT_DATA,'pt_',o.ptag);obj(HOLI_DATA,'holi_',o.holi);}
+function catMove(c,d){const type=c.type,list=LEXC.filter(x=>x.type===type).map(x=>x.k),i=list.indexOf(c.k),j=i+(d==='u'?-1:1);
+  if(i<0)return;if(j<0||j>=list.length){toast(d==='u'?'已經是第一個':'已經是最後一個');return;}
+  list.splice(j,0,list.splice(i,1)[0]);store.lex.__order=store.lex.__order||{};store.lex.__order[type]=list;
+  applyCatOrder();if(type==='ptag')rebuildPtags();LEXC=lexCats();save();renderLex();toast('分類已移到第 '+(j+1)+' 個');}
+function dropOrder(k){const o=store.lex&&store.lex.__order;if(o)for(const t in o)o[t]=o[t].filter(x=>x!==k);}
+function dropCatStruct(c){
+  if(c.type==='job'){const k=c.k.slice(4),i=JOBCATS.findIndex(x=>x[0]===k);if(i>=0)JOBCATS.splice(i,1);JOBS[k]=[];}
+  if(c.type==='interest'){const i=INTERESTS.findIndex(x=>x[0]===c.n);if(i>=0)INTERESTS.splice(i,1);rebuildIntMap();}
+  if(c.type==='ptag'){delete PT_DATA[c.n];rebuildPtags();}
+  if(c.type==='holi')delete HOLI_DATA[c.n];}
+function applyDeletedCats(){((store.lex&&store.lex.__del)||[]).forEach(d=>dropCatStruct({type:d.t,k:d.k,n:d.n}));}
+function openDelCat(c){pasteCat=c;const v=lexGet(c),others=LEXC.filter(x=>x.type===c.type&&x.k!==c.k);
+  let h='<div class="shead"><b>刪除分類「'+esc(c.n)+'」</b><button class="btn" data-ps2="close">取消</button></div>';
+  if(!others.length)h+='<div class="hint">此為該類別唯一的分類，至少須保留一個。請先新增其他分類，再刪除此分類。</div>';
+  else{
+    if(v.length)h+='<div class="hint">此分類尚有 <b>'+v.length+'</b> 個項目，請先移至其他分類，以免一併刪除：</div><div class="row"><label>移到</label><select id="delTo">'+others.map(x=>'<option value="'+esc(x.k)+'">'+esc(x.n)+'</option>').join('')+'</select></div>';
+    else h+='<div class="hint">此分類無項目。</div>';
+    if(!isCustomCat(c))h+='<div class="hint">此為內建分類，刪除後可於設定庫該類別最下方的「找回已刪的內建分類」找回。</div>';
+    h+='<button class="btn wide danger" data-ps2="delcat">'+(v.length?'移過去，並刪除分類':'刪除分類')+'</button>';}
+  $('#lexsIn').innerHTML=h;openSheet('#lexs');}
+function doDeleteCat(c,toK){const k=c.k;
+  if(lexGet(c).length){if(!toK||!moveItems(c,lexGet(c).map((_,i)=>i),toK)){toast('項目移動失敗，分類未刪除');return;}}
+  c=LEXC.find(x=>x.k===k)||c;
+  if(isCustomCat(c)){deleteCat(c);dropOrder(k);save();return;}
+  const L=(store.lex.__del=store.lex.__del||[]);L.push({k:c.k,t:c.type,n:c.n});
+  dropCatStruct(c);delete store.lex[c.k];dropOrder(c.k);
+  LEXC=lexCats();lexCur=null;save();renderLex();toast('已刪除分類「'+c.n+'」');}
+function openRestoreCats(type){pasteCat={type};
+  $('#lexsIn').innerHTML='<div class="shead"><b>找回已刪的'+GNAME[type]+'分類</b><button class="btn" data-ps2="close">關閉</button></div><div class="hint">找回後恢復為內建內容；先前移至其他分類的內建項目一併歸位。</div>'+delOf(type).map(d=>'<div class="row"><label>'+esc(d.n)+'</label><button class="btn sm" data-ps2="restore" data-rk="'+esc(d.k)+'">找回</button></div>').join('');
+  openSheet('#lexs');}
+function restoreCat(k,quiet){const L=(store.lex&&store.lex.__del)||[],i=L.findIndex(d=>d.k===k);if(i<0)return;const d=L[i],def=JSON.parse(JSON.stringify(LEX_DEF[d.k]||[]));
+  if(d.t==='job'){const kk=d.k.slice(4);JOBS[kk]=def;if(!JOBCATS.some(x=>x[0]===kk))JOBCATS.splice(JOBCATS.length-1,0,[kk,d.n]);}
+  if(d.t==='interest'&&!INTERESTS.some(x=>x[0]===d.n))INTERESTS.push([d.n,def]);
+  if(d.t==='ptag')PT_DATA[d.n]=def;
+  if(d.t==='holi')HOLI_DATA[d.n]=def;
+  L.splice(i,1);store.lex[d.k]=JSON.parse(JSON.stringify(def));
+  if(d.t==='interest')rebuildIntMap();if(d.t==='ptag')rebuildPtags();
+  LEXC=lexCats();
+  const same=(a,b)=>d.t==='job'?JSON.stringify((a||[]).slice(0,8))===JSON.stringify((b||[]).slice(0,8)):itemName(a)===itemName(b);
+  LEXC.filter(x=>x.type===d.t&&x.k!==d.k).forEach(x=>{const v=lexGet(x),n0=v.length;for(let j=v.length-1;j>=0;j--){if(def.some(y=>same(y,v[j])))v.splice(j,1);}if(v.length!==n0)lexSave(x);});
+  if(d.t==='interest')rebuildIntMap();if(d.t==='ptag'){rebuildPtags();}
+  applyCatOrder();LEXC=lexCats();save();
+  if(!quiet){renderLex();toast('已找回「'+d.n+'」');}}
+// D 輪：技能卡上的「事」＝練到它的技能型興趣（資料只有一份，在喜好裡；點了直接打開那一項改）
+let LEX_FOCUS=null;
+/* 第558輪（她 12-21）：技能、主屬性小視窗的「效果」「途徑」說明文字，開放在設定庫自己改；空白＝自動帶出（placeholder 顯示目前會帶出的字）。
+   欄位 ef／efa／efe（效果：通用、古風、歐風）、wy／wya／wye（途徑：通用、古風、歐風）；古風＝華夏、朝鮮共用，其餘風格（現代、日系、科幻）用通用。
+   ph＝{ef,wy} 預設文字（顯示在空白欄位裡）；ap＝輸入欄屬性前綴（例：data-gf="3:）。 */
+function dtxFieldsHTML(ap,o,key,ph){ph=ph||{};const row=(f,lab)=>'<div class="row"><label>'+lab+'</label><input type="text" '+ap+f+'" value="'+esc(o[f]||'')+'" placeholder="'+esc((f[0]==='e'?ph.ef:ph.wy)||'自動')+'"></div>';
+  return '<details class="lxsub dtx"><summary>小視窗的說明文字（空白＝自動帶出）</summary><div class="tl" style="margin-top:8px">效果</div>'+row('ef','通用')+row('efa','古風')+row('efe','歐風')+'<div class="tl" style="margin-top:8px">途徑</div>'+row('wy','通用')+row('wya','古風')+row('wye','歐風')+'</details>';}
+/* 依目前風格取說明文字：古風（華夏、朝鮮）用 a、歐風用 e，沒寫就退回通用 */
+function dtxPick(o,f){if(!o)return '';const st=typeof curStyle==='function'?curStyle():'modern',v=st==='anc'||st==='kr'?o[f+'a']:st==='eu'?o[f+'e']:'';return String(v||o[f]||'').trim();}
+function skDsHTML(sk,lab){const k=skKey(sk),out=[];LEXC.filter(c=>c.type==='interest').forEach(c=>(lexGet(c)||[]).forEach((it,i)=>{if(it[1]&&it[1].sk===k)out.push([c,it,i]);}));
+  return '<div class="tl">'+lab+'</div>'+(out.length?'<div class="cmdg">'+out.map(([c,it,i])=>'<button class="btn sm" data-skjump="'+esc(c.k+'|'+i)+'">'+esc((it[1].h?it[1].h[1]+' ':'')+it[0])+'<span class="sub">（'+esc(c.n)+'）</span></button>').join(' ')+'</div>':'<div class="hint">無。於喜好項目選擇「練到的技能」後，列於此處。</div>');}
+function intSkHTML(c,i,e,res){let h='<div class="row" style="margin-top:8px"><label>練到的技能</label><select data-gi="'+i+':sk"><option value="">（純興趣，不練技能）</option>'+SKILLS.map(s=>'<option value="'+esc(skKey(s))+'"'+(e.sk===skKey(s)?' selected':'')+'>'+esc(s.n)+'</option>').join('')+'</select></div>';
+  if(e.sk&&res){h+='<div class="hint">此事的結果：優先使用此處內容，未填寫的結果使用技能「'+esc((skOf(e.sk)||{}).n||'')+'」的。</div>';[['g0','大成功'],['g1','成功'],['g2','普通'],['g3','失敗'],['g4','大失敗']].forEach(([k,n])=>{h+='<div class="tl" style="margin-top:10px">—— '+n+'</div>'+pevSFieldHTML(c,i,k);});}
+  return h;}
+function renderGeneric(c,v){
+  let h='';
+  if(c.type==='interest'){
+    const FO=LEX_FOCUS&&LEX_FOCUS.k===c.k?LEX_FOCUS.i:null,hideSk=intSec(c.n)==='興趣';

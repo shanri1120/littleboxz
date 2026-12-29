@@ -1,0 +1,45 @@
+const B=require('../現代與歐風房屋正面/lib'),M=require('../現代與歐風房屋正面/modern'),M4=require('../現代與歐風房屋正面/modern4'),E=require('../現代與歐風房屋正面/euro'),E4=require('../現代與歐風房屋正面/euro4');
+const {VW,SH,gradK,wallSun,cornerSun,inSun,winSun,groundSun,objSun,lw,loc,f,INK,rnd,setSeed,X,Y,P,path,poly,line,rc,el,fr,tp,grad,clip,glow,mix,foliage}=B;
+const {PW,wb,wt,wsh,tuft,ball,lit,wl}=M4,{pave,slats,stone,glass,shr,ao,pend,plant,sofa,shelf,art,planter}=M,mC=M.C,eC=E.C,{tiles,cull,area,ivy}=E4;
+const T=()=>!VW.Z, S=()=>VW.D==='s'||VW.D==='n', byV=L=>L.sort((a,b)=>a[0]-b[0]).map(x=>x[1]()).join('');
+const wbS=(L)=>L.map(a=>{const l=loc(...a.slice(0,4));return [l[3]+a[4]*.001,a]}).sort((p,q)=>p[0]-q[0]).map(p=>wb(...p[1])).join('');
+const W1=()=>grad([[0,'#FDFEFE'],[.45,'#EDF2F5'],[1,'#C6D2DC']]), W2=()=>grad([[0,'#FFFFFF'],[1,'#D5DCE2']]);
+// ── 外牆：四面共用外殼
+function wall(len,out,inn,cap,H=32){const l=loc(0,0,len,6),v=l[3],D=VW.D;let g=T()?wt(0,0,len,6,0,cap,.5):tp(...l,H,cap,.5);
+ if(T())return g+wt(5,1.8,15,4.2,0,'#BFD3DE',.3)+line([PW(5,3),PW(15,3)],.2,'#FFFFFF')+wt(24.4,0,33.8,6,0,'#F6F7F8',.3)+wt(24.4,2.2,33.8,3.6,0,cap==='#E3E9ED'?mC.wood:eC.door,.3);if(D==='s')return g+out(v);if(D==='n')return g+inn(v);return g+fr(v,l[0],l[2],0,H,grad([[0,'#DDE4EA'],[1,'#F1F4F6']]),.5)}
+const mWall={key:'wall_mx',name:'外牆',lw:40,lh:6,h:32,place:'房間外緣的牆',slots:[['白牆','w'],['木格柵','wood'],['石牆','ch2'],['框','fr'],['玻璃','gl']],note:'白板牆、木格柵、深色石牆三種牆面可換；窗為落地或橫窗，門為木格柵門配直立拉把。後面為室內側。',
+ draw(){let g=wall(40,v=>wl(v,0,40)+M4.win(v,3,15,10,26,2,{cur:1.6,in:[pend(.5,4),plant(.75,5)]})+slats(v,18.5,24,0,32)+fr(v,24,34,0,27,mC.ch3,.4)+slats(v,24.8,33.2,.3,26.2,1.05)+fr(v,24.8,33.2,.3,26.2,'none',.45)+fr(v,31.6,32.3,6,19,'#E3E6E8',.22)+stone(v,34,40,0,32)+lit(v,37,17)+fr(v,0,40,0,1,'#A9B4BE',.2)+wallSun(v,0,40,32),
+  v=>fr(v,0,40,0,32,grad([[0,'#EDF1F4'],[1,'#FAFBFB']]),.5)+fr(v,0,40,0,1.8,'#D5DCE2',.25)+fr(v,24.2,37.8,9.2,26.8,mC.ch,.35)+glass(v,25,37,10,26,2,{cur:1.6})+fr(v,6,16,0,27,mC.ch,.35)+slats(v,6.8,15.2,0,26.2,1.05)+fr(v,7.6,8.3,6,19,'#E3E6E8',.22),'#E3E9ED');return g}};
+const eWall={key:'wall_ex',name:'外牆',lw:40,lh:6,h:32,place:'房間外緣的牆',slots:[['白牆','w'],['石件','st'],['百葉','sage'],['門','door'],['金件','gold'],['玫瑰','rose0']],note:'牆端立牆角石，牆腳石座、牆頂齒飾線腳。窗為石框拱窗配花箱，門為深藍雙開拱門。後面為室內側。',
+ draw(){return wall(40,v=>E.wall(v,0,40,0,32)+fr(v,0,40,0,3.4,grad([[0,'#E8ECEF'],[1,'#C6CED6']]),.35)+Array.from({length:7},(_,i)=>line([P(5+i*5,v,0),P(5+i*5,v,3.4)],.16,eC.ln)).join('')+E.quoin(v,0,3.4,27,1)+E.win(X(12),Y(v,7),6.8,16.4,{arch:1})+E.flowerbox(X(12)-5,Y(v,6.4),10)+doorE(v,29)+E.quoin(v,40,3.4,27,-1)+fr(v,0,40,27.4,28.6,eC.st,.25)+E.dent(v,0,40,28.6)+fr(v,0,40,29.8,32,W2(),.35)+wallSun(v,0,40,27.4,{h:11}),
+  v=>fr(v,0,40,0,32,grad([[0,'#EEF1F4'],[1,'#FCFDFD']]),.5)+fr(v,0,40,0,2.4,'#FFFFFF',.3)+fr(v,0,40,28.4,30,'#FFFFFF',.3)+[[1.5,3.4],[34,38.5]].map(q=>fr(v,...q,5,26,'none',.2,eC.ln)).join('')+E.win(X(28),Y(v,7),6.8,16.4,{arch:1,sw:.8,key:0,warm:0})+doorE(v,11),'#EDF0F3')}};
+function doorE(v,a){const x=X(a),y=Y(v,.3),w=9.4,h=21.4,r=w/2,A=(x0,y0,w0,h0,rr)=>`M${f(x0)} ${f(y0+h0)}V${f(y0+rr)}A${f(w0/2)} ${f(rr)} 0 0 1 ${f(x0+w0)} ${f(y0+rr)}V${f(y0+h0)}Z`;let g=path(A(x-r-1.3,y-h-1.3,w+2.6,h+1.3,r+1.3),eC.w,.42),q=rc(x-r,y-h,w,h,grad([[0,'#3F5464'],[1,'#5F788B']]),0),t=y-h+r;
+ q+=path(`M${f(x-r)} ${f(t)}A${r} ${r} 0 0 1 ${f(x+r)} ${f(t)}Z`,E.glassG(),.3)+glow(x,t-1,5,4,'#FFE5A8',.8)+[-1,-.5,0,.5,1].map(k=>line([[x,t],[x+Math.sin(k*1.35)*r,t-Math.cos(k*1.35)*r]],.35,eC.w)).join('')+rc(x-r,t-.4,w,.9,eC.w,.25);
+ [-1,1].forEach(s=>{const x0=s<0?x-r+.7:x+.5,ww=r-1.2;q+=rc(x0,t+1.4,ww,7.4,E.glassG(),.28)+E.iron(x0+.3,t+1.9,ww-.6,6.4,2)+rc(x0,t+9.8,ww,y-t-10.6,'#6A8395',.28)+E.shell(x0+ww/2,t+13,.7)+el(x+s*.95,t+9.3,.42,.42,eC.gold,.16)});
+ return g+clip(path(A(x-r,y-h,w,h,r),'#000'),q+line([[x,t+.6],[x,y]],.35,'#26343F'))+path(A(x-r,y-h,w,h,r),'none',.5)}
+// ── 屋簷（內緣切齊牆內側，外緣挑出）
+const mEave={key:'eave_mx',name:'屋簷・直段',lw:40,lh:11,h:36,place:'牆頂外圈',slots:[['白框','w'],['石板','con'],['暗縫','ch']],note:'平簷白板，外緣一道深色收邊，簷下嵌燈。頂面石板逐塊色差，可連續拉長。',
+ draw(){const LL=this.lw;let g=wb(0,0,LL,11,31.4,36,W1(),mC.w2,.5);const l=loc(0,1.4,LL,9.2);g+=pave(...l,36,6.6,3.9)+tp(...l,36,grad([[0,'#FFFDF6',.3],[1,'#4B6680',.2]],'d'),.25);const o=loc(0,0,LL,11);if(!T()){g+=fr(o[3],o[0],o[2],31.4,32.2,mC.ch,.2);if(VW.D==='s')for(let u=5;u<LL;u+=10)g+=el(X(u),Y(11,31.4)+.1,1.4,.34,'#FFF1C9',.12)}return g}};
+const mCorner={key:'eave_corner_mx',name:'屋簷・轉角',lw:11,lh:11,h:36,place:'牆頂外角',slots:mEave.slots,note:'接兩段直簷的外角，收邊與石板繞過轉角。旋轉＝換到另外三個角。',
+ draw(){let g=wb(0,0,11,11,31.4,36,W1(),mC.w2,.5);const l=loc(1.8,0,11,9.2);g+=pave(...l,36,4.6,3.9)+tp(...l,36,grad([[0,'#FFFDF6',.3],[1,'#4B6680',.2]],'d'),.25);const o=loc(0,0,11,11);return g+(T()?'':fr(o[3],o[0],o[2],31.4,32.2,mC.ch,.2))}};
+const mCut={key:'eave_cut_mx',name:'前簷・切矮',lw:40,lh:13,h:7,place:'切矮的前牆頂',slots:mEave.slots,note:'前牆切矮時的低簷：白色壓頂、下緣燈帶，不擋室內。地上一條石板散水。',
+ draw(){const LL=this.lw;const l=loc(0,6,LL,13);let g=pave(...l,0,5,3.6)+tp(...l,0,'none',.35)+wb(0,0,LL,6,0,4.6,'#DDE4EA','#EEF2F5',.45)+(T()?'':(()=>{const o=loc(0,6,LL,9.4);return shr(X(o[0]),Y(o[3],0)-1,o[2]-o[0],2,.16)})());g+=wb(0,-0.6,LL,8.4,4.6,7,W1(),'#F4F7F9',.5);const o=loc(0,-.6,LL,8.4);return g+line([PW(0,7,7),PW(LL,7,7)],.2,'#B9C6D1')+(T()?'':fr(o[3],o[0]+1,o[2]-1,4.4,4.7,'#FFF0C4',.1))}};
+const EV={z0:32,rise:14};
+function slope(a,b,A,Bk){const Q=(w,t)=>PW(w,11-11*t,EV.z0+EV.rise*t);return {Q}}
+const eEave={key:'eave_ex',name:'屋簷・直段',lw:40,lh:11,h:46,place:'牆頂外圈',slots:[['石板（脊側）','r1'],['石板（簷側）','r2'],['鉛皮','lead'],['白線腳','w']],note:'外緣低、往屋內升高。石板逐片色差，簷口白色天溝與齒飾，頂端鉛皮壓條，可連續拉長。',
+ draw(){const LL=this.lw;const D=VW.D,Q=(w,t)=>PW(w,11-11*t,32+14*t);let g='';const face=[PW(0,0,46),PW(LL,0,46),PW(LL,0,30),PW(0,0,30)];
+  if(!T()){if(D==='n')g+=rc(PW(LL,0,46)[0],PW(LL,0,46)[1],LL,16,'#F6F8FA',.45)+line([PW(LL,0,43),PW(0,0,43)],.2,eC.ln)+line([PW(LL,0,33),PW(0,0,33)],.2,eC.ln);
+   if(D!=='n'){g+=wb(0,8.6,LL,10.2,28.6,31,W2(),eC.w2,.3);if(D==='s')g+=E.dent(10.2,0,LL,29)}}
+  const p=[Q(0,0),Q(LL,0),Q(LL,1),Q(0,1)];if(T()||D!=='n')g+=clip(poly(p,'#000'),tiles(Q,()=>0,()=>LL,6,2.5,eC.r2,eC.r1,D==='w'?.18:D==='e'?.05:0))+poly(p,'none',.4);
+  if(D==='e'||D==='w'){const u=D==='e'?0:LL;g+=poly([PW(u,11,32),PW(u,0,46),PW(u,0,31),PW(u,11,31)],W2(),.42)}
+  if(D!=='n')g+=wb(0,10.2,LL,11.4,30.8,32.8,W2(),'#F4F7F9',.38);return g+E.roll([PW(0,0,46.2),PW(LL,0,46.2)],1)}};
+const eCorner={key:'eave_corner_ex',name:'屋簷・轉角',lw:11,lh:11,h:46,place:'牆頂外角',slots:eEave.slots.concat([['金件','gold']]),note:'接兩段直簷的外角，斜脊包鉛皮，外角尖端一顆金球。旋轉＝換到另外三個角。',
+ draw(){const F=(w,t)=>PW(11*t+(w)*(1-t),11-11*t,32+14*t),A=(w,t)=>PW(11-11*(1-t),w,32+14*t),D=VW.D;let g='';
+  const f1=[PW(11,0,46),PW(11,11,32),PW(0,11,32)],f2=[PW(11,0,46),PW(0,11,32),PW(0,0,32)];const L=[];
+  const t1=()=>clip(poly(f1,'#000'),poly(f1,eC.r2,0)+tiles((w,t)=>PW(w,11-11*t,32+14*t),t=>11*t,()=>11,6,2.5,eC.r2,eC.r1,.02))+poly(f1,'none',.4);
+  const t2=()=>clip(poly(f2,'#000'),poly(f2,eC.r2,0)+tiles((w,t)=>PW(11*t,w,32+14*t),()=>0,t=>11-11*t,6,2.5,eC.r2,eC.r1,.16))+poly(f2,'none',.4);
+  const w1=[PW(11,0,46),PW(0,0,32),PW(0,0,31),PW(11,0,31)],w2=[PW(11,11,32),PW(11,0,46),PW(11,0,31),PW(11,11,31)];
+  if(!T()){[w1,w2].forEach(p=>{if(area(p)>.5)g+=poly(p,W2(),.42)})}
+  if(T()||area(f2)>.5)g+=t2();if(T()||area(f1)>.5)g+=t1();
+  const gut=[[0,10.2,11,11.4,30.8,32.8],[-.4,0,.8,11.4,30.8,32.8]].filter(b=>{const l=loc(...b.slice(0,4)),c=loc(0,0,11,11);return T()||S()&&l[3]>=c[3]-.2||!S()&&l[3]>=c[3]-.2});g+=gut.map(b=>wb(...b,W2(),'#F4F7F9',.38)).join('');
+  g+=E.roll([PW(11,0,46.2),PW(0,11,32.8)],.95);const c=PW(0,11.2,33.4);return g+el(c[0],c[1],1.3,1.3,eC.gold,.32)+el(c[0]-.4,c[1]-.4,.35,.3,'#FFF6DC',0)}};

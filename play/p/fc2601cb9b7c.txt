@@ -1,0 +1,88 @@
+      else if (!flat) { const q = Pp(cu + .6, cv - .2, H * .3); g += Ln(q[0], q[1], q[0], q[1] - 1.4, { stroke: WE, 'stroke-width': .6 }) + Ln(q[0], q[1], q[0], q[1] - 1.4, { 'stroke-width': .15, stroke: dk(WE, .7) }); const s = Pp(cu + .6, cv - .2, H * .3 + 1.6); g += Pth('M' + f(s[0] - 1.1) + ' ' + f(s[1]) + 'Q' + f(s[0]) + ' ' + f(s[1] + 1) + ' ' + f(s[0] + 1.1) + ' ' + f(s[1]) + 'Q' + f(s[0]) + ' ' + f(s[1] - .6) + ' ' + f(s[0] - 1.1) + ' ' + f(s[1]) + 'Z', { fill: WE, 'stroke-width': .25 }) + [-.7, 0, .7].map(d => Pth('M' + f(s[0] + d) + ' ' + f(s[1] + .4) + 'q' + f(d * .3) + ' .8 ' + f(d * .4) + ' 1.4', { stroke: '#FFFFFF', 'stroke-width': .2, 'stroke-opacity': .9 })).join('') + E(q[0], q[1] + .1, 1.2, .45, 'none', { stroke: '#FFFFFF', 'stroke-width': .18 }); }
+      return g;
+    });
+  }
+});
+
+/* ---------- 涼亭 ---------- */
+pair({
+  key: 'pavilion2', oldKey: 'pavilion', old: '涼亭（pavilion）', name: '涼亭', cat: CAT11, lw: 35, lh: 35, h: 26, hE: 32, place: '地面・院子、庭園、屋頂露台', kind: '家具（建物，人可進出）',
+  slots: [
+    { k: 'roof', n: '屋頂', mod: '#3A3A38', nord: WM },
+    { k: 'post', n: '柱子', mod: '#3A3A38', nord: OAK },
+  ],
+  slotsE: [
+    { k: 'roof', n: '圓頂', eu: WE, med: WE },
+    { k: 'post', n: '柱子', eu: WE, med: WE },
+  ],
+  noteM: '格柵涼亭：深灰鋼構，四支方柱撐起一圈薄框，頂上一整排平行的鋁格柵（看得到下面的人，陽光從縫裡透下），柱間一側掛白色紗簾；地面一塊略高的原木平台（板材分縫、前方一階）。北歐配色＝白鋼構、原木柱。舊版色塊 roof（屋頂）、post（柱子）沿用。點位＝無（人可走進去，放桌椅另擺）。',
+  noteE: '白色鐵藝圓亭：圓形白石平台（前方兩階），八根細白柱（柱頭柱腳線板），柱頂一圈雕花環樑，往上是鏤空的圓頂肋骨（八根弧肋收到頂上一顆尖飾），肋骨上攀著粉色玫瑰藤。地中海配色同色。點位同現代。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, RF = P('roof'), PO = P('post');
+    if (!eu) {
+      const FL = c.pal.nord ? '#E6D3B3' : OAK;
+      c.B(2, 2, 31, 31, 0, 1.2, FL, { sw: .45, front: F => fl(F, F.along[0] + .3, .4, F.along[1] - .3, .4, { 'stroke-opacity': .3 }), topDeco: () => { let g = ''; for (let u = 4.2; u < 33; u += 2.2) g += Ln(u, 2, u, 33, { stroke: dk(FL, .82), 'stroke-width': .18 }); return g; } });
+      c.B(12, 33, 11, 1.6, 0, .6, FL, { sw: .35 });
+      [[3, 3], [31, 3], [3, 31], [31, 31]].forEach(([u, v]) => c.B(u, v, 1, 1, 1.2, 22.8, 'post', { sw: .4, front: F => fl(F, F.along[0] + .25, .5, F.along[0] + .25, 22, { stroke: '#FFFFFF', 'stroke-opacity': .25, 'stroke-width': .2 }) }));
+      // 紗簾（後方一側）
+      x3(c, 4, 3, 27, 1, 1.2, 21, (cx, Pp, flat) => { if (flat) return ''; let g = ''; for (let i = 0; i < 9; i++) { const u = 4.2 + i * 3, a = Pp(u, 3.5, 22), b = Pp(u + 3, 3.5, 22), cc = Pp(u + 3, 3.5, 1.6), d = Pp(u, 3.5, 1.6); g += poly([a, b, cc, d], { fill: '#FBFAF6', 'fill-opacity': .78, 'stroke-width': .15, stroke: '#CFCBC2' }); g += Ln((a[0] + b[0]) / 2, a[1], (cc[0] + d[0]) / 2, cc[1], { stroke: '#E4E0D8', 'stroke-width': .2 }); } return g; });
+      // 頂框＋格柵
+      x3(c, 2, 2, 31, 31, 24, 2, (cx, Pp, flat) => {
+        const z = 24, t = 1.6; let g = '';
+        const beam = (u0, v0, u1, v1) => { const b = [[u0, v0, z], [u1, v0, z], [u1, v1, z], [u0, v1, z]], tp = b.map(q => [q[0], q[1], z + t]); let s = ''; if (!flat) s += poly(hullOf(b.concat(tp).map(q => Pp(...q))), { fill: dk(RF, .9), 'stroke-width': .35 }); return s + p3(Pp, tp, { fill: RF, 'stroke-width': .35 }); };
+        const bars = []; for (let u = 4.2; u < 31.5; u += 1.8) bars.push({ d: 0, s: (() => { const b = [[u, 2.6, z + t], [u + .4, 2.6, z + t], [u + .4, 32.4, z + t], [u, 32.4, z + t]], tp = b.map(q => [q[0], q[1], z + t + .45]); return (flat ? '' : poly(hullOf(b.concat(tp).map(q => Pp(...q))), { fill: dk(RF, .9), 'stroke-width': .15 })) + p3(Pp, tp, { fill: lt(RF), 'stroke-width': .15 }); })() });
+        g += beam(2, 2, 33, 3.2) + beam(2, 2, 3.2, 33) + beam(31.8, 2, 33, 33);
+        g += bars.map(b => b.s).join('');
+        g += beam(2, 31.8, 33, 33);
+        return g;
+      });
+    } else {
+      // 圓平台與階
+      shC(c, 17.5, 17.5, 16);
+      x3(c, 0, 0, 35, 35, 0, 1.8, (cx, Pp, flat) => flat ? Cc(...Pp(17.5, 17.5, 0), 16.5, '#EFEBE4', { 'stroke-width': .4 }) : lathe(Pp, 17.5, 17.5, [[16.5, 0], [16.5, 1.2], [16.2, 1.5], [16.2, 1.8]], '#EFEBE4', { topCol: '#F6F3EE', bands: [[1.35, '#D9D4CB', .2]] }) + (() => { let g = ''; const r = rng(2), q0 = Pp(17.5, 17.5, 1.8); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; g += Ln(q0[0], q0[1], q0[0] + Math.cos(a) * 16.2, q0[1] + Math.sin(a) * 16.2 * KK, { stroke: '#E2DDD4', 'stroke-width': .15 }); } return g + E(q0[0], q0[1], 8, 8 * KK, 'none', { stroke: '#E2DDD4', 'stroke-width': .15 }); })());
+      c.B(13.5, 33, 8, 1.4, 0, 1.2, '#EFEBE4', { sw: .35 });
+      c.B(14, 34.2, 7, .8, 0, .6, '#EFEBE4', { sw: .35 });
+      // 柱
+      const N = 8, rc = 14.6;
+      for (let i = 0; i < N; i++) { const a = i / N * 6.283 + Math.PI / N, u = 17.5 + Math.cos(a) * rc, v = 17.5 + Math.sin(a) * rc; x3(c, u - 1, v - 1, 2, 2, 1.8, 20, (cx, Pp, flat) => flat ? Cc(...Pp(u, v, 0), .7, PO, { 'stroke-width': .25 }) : lathe(Pp, u, v, [[.85, 1.8], [.85, 2.4], [.55, 2.8], [.5, 19.6], [.75, 20.2], [.9, 20.6]], PO, { hlw: .25, sw: .3 })); }
+      // 環樑＋肋骨圓頂＋玫瑰
+      x3(c, 1.5, 1.5, 32, 32, 20.6, 11.4, (cx, Pp, flat) => {
+        if (flat) return Cc(...Pp(17.5, 17.5, 0), 15.6, 'none', { stroke: RF, 'stroke-width': .6 });
+        const z = 20.6, cq = Pp(17.5, 17.5, z);
+        const band = (k, front) => { const r = 15.6 * k; return Pth('M' + f(cq[0] - r) + ' ' + f(cq[1]) + 'A' + f(r) + ' ' + f(r * KK) + ' 0 0 ' + (front ? 0 : 1) + ' ' + f(cq[0] + r) + ' ' + f(cq[1]), { stroke: RF, 'stroke-width': 1.3 }); };
+        const bandO = (front) => { const r = 15.6; return Pth('M' + f(cq[0] - r) + ' ' + f(cq[1]) + 'A' + f(r) + ' ' + f(r * KK) + ' 0 0 ' + (front ? 0 : 1) + ' ' + f(cq[0] + r) + ' ' + f(cq[1]), { stroke: '#2B2B2B', 'stroke-width': 1.8 }); };
+        const rib = a => { const pts = []; for (let k = 0; k <= 10; k++) { const t = k / 10, r = 15.6 * Math.cos(t * Math.PI / 2), zz = z + 1 + 9 * Math.sin(t * Math.PI / 2); pts.push(Pp(17.5 + Math.cos(a) * r, 17.5 + Math.sin(a) * r, zz)); } return pts; };
+        const R2 = '#E8A9B4', LV = '#6F9A5A', rr = rng(5);
+        const rose = pts => { let s = ''; pts.forEach((p, k) => { if (k % 2 || k > 8) return; s += E(p[0] + .6, p[1], .55, .3, LV, { 'stroke-width': .12 }) + E(p[0] - .5, p[1] + .3, .5, .28, dk(LV, .85), { 'stroke-width': .12 }); if (rr() < .55) s += Cc(p[0] + (rr() - .5), p[1] - .2, .42, R2, { 'stroke-width': .14 }) + Cc(p[0] + (rr() - .5) * .4, p[1] - .25, .16, dk(R2, .8), { stroke: 'none' }); }); return s; };
+        let back = '', front = '';
+        for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + Math.PI / 8, pts = rib(a), s = Pth(pd(pts, false), { 'stroke-width': .9 }) + Pth(pd(pts, false), { stroke: RF, 'stroke-width': .55 }) + rose(pts); if (Math.sin(a) > 0) front += s; else back += s; }
+        let g = bandO(false) + band(1, false) + back;
+        const tp = Pp(17.5, 17.5, z + 10); g += lathe(Pp, 17.5, 17.5, [[.9, z + 9.6], [.6, z + 10.4], [.15, z + 11.4]], RF, { sw: .3 });
+        g += front + bandO(true) + band(1, true);
+        // 環樑垂飾
+        for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; if (Math.sin(a) <= 0) continue; const q = Pp(17.5 + Math.cos(a) * 15.6, 17.5 + Math.sin(a) * 15.6, z - .9); g += Pth('M' + f(q[0] - .5) + ' ' + f(q[1]) + 'q.5 .9 1 0', { stroke: RF, 'stroke-width': .3 }); }
+        return g;
+      });
+    }
+  }
+});
+
+/* ---------- 撞球台 ---------- */
+pair({
+  key: 'pooltable2', oldKey: 'pooltable', old: '撞球台（pooltable）', name: '撞球台', cat: CAT12, lw: 24, lh: 42, h: 8, hE: 8.5, place: '地面・遊戲間、地下室、客廳、酒吧角', kind: '家具（遊戲）',
+  slots: [
+    { k: 'main', n: '檯面', mod: '#7D8C93', nord: '#6E9A86' },
+    { k: 'frame', n: '框', mod: '#2F2F2D', nord: OAK },
+  ],
+  slotsE: [
+    { k: 'main', n: '檯面', eu: '#4F8A63', med: BL },
+    { k: 'frame', n: '框', eu: WE, med: WE },
+  ],
+  noteM: '現代撞球台：深灰平直檯框（沒有雕花，六個黑色球袋），灰藍色檯呢，檯身底下是兩片厚實的板腳（前後各一片，像一個 ㄇ 形）。檯上一組三角排好的彩球、一顆母球、一支球桿斜擺在檯邊。北歐配色＝原木框、鼠尾草綠檯呢。舊版色塊 main（檯面）、frame（框）沿用。點位＝打球（站在兩側長邊）。',
+  noteE: '白色古典撞球台：白漆檯框（框邊一道金線、六個球袋包黃銅網），綠色檯呢，六支粗車旋桌腳（腳上兩道圓節、下面方腳座）。檯上三角排好的彩球與母球、一支球桿。地中海配色＝藍檯呢。點位同現代。',
+  spots: [[-1.5, 21, 0, '打球（左側）'], [25.5, 21, 0, '打球（右側）']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main'), FR = P('frame'), Z = 7;
+    if (!eu) {
+      [[3, 5], [3, 35]].forEach(([u, v]) => c.B(u, v, 18, 2.2, 0, Z - 1.2, 'frame', { sw: .45, front: F => fl(F, F.along[0] + .4, .4, F.along[1] - .4, .4, { stroke: '#FFFFFF', 'stroke-opacity': .25 }) }));
+      c.B(4, 7.2, 16, 27.8, 2.4, Z - 3.6, 'frame', { sw: .4 });

@@ -1,0 +1,42 @@
+  if(!T.cm){h+='<div class="tl">條件<span class="sub">　第二步：選用哪一份內容（空白＝不限）</span></div>'+pevCondHTML(E.c,ref,JOB_CK2);
+    h+='<div class="row"><label>效果</label><span class="pvfx" style="display:flex;flex-wrap:wrap;gap:4px 10px;flex:1;min-width:0">'+JOB_FXK.map(([k,n])=>'<span style="white-space:nowrap">'+n+' '+num(k,'用事的')+'</span>').join('')+'</span></div>';}
+  (E.g||[]).forEach((g,gi)=>{h+='<div class="pvg"><div class="pvgh"><button type="button" class="pvst" data-pga="'+esc(ref+'|'+gi+'|w')+'">'+'第'+pevNum(gi)+'組・'+(g.w==='B'?'對象':'他')+'</button>'+pevGcBtn(ref,gi,g)+'<span class="pvmv"><button class="btn sm" data-pga="'+esc(ref+'|'+gi+'|up')+'">↑</button><button class="btn sm" data-pga="'+esc(ref+'|'+gi+'|dn')+'">↓</button><button class="xb" data-pga="'+esc(ref+'|'+gi+'|del')+'" aria-label="刪除此組"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></svg></i></button></span></div>'+
+    pevGcHTML(ref,gi,g,JOB_CK2)+pevCellHTML(ref,gi,'a',g)+pevCellHTML(ref,gi,'f',g)+pevCellHTML(ref,gi,'s',g)+'</div>';});
+  return h+'<button class="btn sm" data-pga="'+esc(ref+'|add')+'" style="margin-top:6px">＋ 新增一組（動作＋音效＋台詞）</button></div>';}
+const JOB_ZN=[[2,'普通','開始時整組出現一次，進行中的自言自語亦由此選用'],[0,'大成功','做完時'],[1,'成功','做完時'],[3,'失敗','做完時'],[4,'大失敗','做完時']];
+function jobDHTML(c,i,row,j,D){const id='s|'+c.k+'|'+i+'|d'+j;jobT(D,id,row);PEV_JLV=[idKey('job',row)].concat((row[10]||[]).map(x=>String(x.n||'')));
+  let h='<div class="pvsf" data-pst="'+esc(id)+'">';
+  if(D.cm)h+='<div class="tl hqh" style="margin-top:0">共通'+hqBtn('jobcm')+'</div>';
+  else{const tg=D.tg||{};
+    h+='<div class="row"><label>事的名稱</label><input type="text" data-ptf="n" value="'+esc(D.n)+'"></div>';
+    h+='<div class="row"><label>對象</label><select data-ptf="tgk">'+JOB_TG.map(([k,n])=>'<option value="'+k+'"'+((tg.k||'')===k?' selected':'')+'>'+n+'</option>').join('')+'</select></div>';
+    if(tg.k==='id')h+='<div class="row"><label>哪種身份</label><select data-ptf="tgv"><option value="">（選一個）</option>'+IDENTS.concat(CT_ST).map(x=>'<option'+(tg.v===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></div>';
+    if(tg.k==='jn')h+='<div class="row"><label>指定職業</label><select data-ptf="tgv">'+idOptHTML('job',tg.v)+'</select></div>';
+    if(tg.k)h+='<div class="row"><label>找對象</label><select data-ptf="seek"><option value="0"'+(D.seek?'':' selected')+'>不會（僅於同一房間時發生）</option><option value="1"'+(D.seek?' selected':'')+'>會（上班前先前往對象身邊）</option></select></div>';
+    h+='<div class="row"><label>練到的技能</label><select data-ptf="sk"><option value="">（照名稱自動對）</option>'+SKILLS.map(s=>'<option value="'+esc(skKey(s))+'"'+(D.sk===skKey(s)?' selected':'')+'>'+esc(s.n)+'</option>').join('')+'</select></div>';
+    h+='<div class="tl">條件<span class="sub">　第一步：此事能否進行（空白＝不限）</span></div>'+pevCondHTML(D.c,'T',JOB_CK1);
+    const fx=D.fx||{};h+='<div class="row"><label>預設效果'+hqBtn('jfx')+'</label><span class="pvfx" style="display:flex;flex-wrap:wrap;gap:4px 10px;flex:1;min-width:0">'+JOB_FXK.map(([k,n])=>'<span style="white-space:nowrap">'+n+' <input type="text" class="pvn" data-ptf="fx.'+k+'" value="'+esc(fx[k]==null?'':fx[k])+'" placeholder="'+(k==='pg'?'照結果':'0')+'"></span>').join('')+'</span></div>';
+    h+='';}
+  const Z=D.cm?[[2,'事件','']]:JOB_ZN;
+  Z.forEach(([r,n,sub])=>{const idx=[];(D.sh||[]).forEach((E,k)=>{if(D.cm||jobRs(E)===r)idx.push(k);});
+    h+='<div class="tl" style="margin-top:10px">—— '+n+'</div>'+(idx.length?'':'<div class="hint" style="margin:0 0 4px">'+(r===2?'無。':'無。')+'</div>')+idx.map((k,q)=>jobEvHTML(D,D.sh[k],'sh|'+k,q)).join('')+'<button class="btn sm" data-pva="addE|sh|r'+r+'">＋ 加一個'+(D.cm?'':n)+'事件</button>';});
+  return h+'</div>';}
+function jobDsHTML(c,i){const row=lexGet(c)[i],X=jobX(row);let h='<div class="tl hqh" style="margin-top:12px">職業事件'+hqBtn('jds')+'</div>';
+  X.ds.forEach((D,j)=>{const n=(D.sh||[]).length,rs=JOB_RN.filter((x,r)=>r!==2&&(D.sh||[]).some(E=>jobRs(E)===r));
+    h+='<details class="card" style="margin:6px 0"><summary>'+esc(D.cm?'共通':D.n)+'<span class="sub">　'+(n?n+' 個事件':'尚無事件')+(rs.length?'・'+rs.join('、'):'')+(D.tg&&D.tg.k?'・對象：'+esc((JOB_TG.find(x=>x[0]===D.tg.k)||[])[1]||''):'')+(D.c&&D.c.jl&&(D.c.jl.v||[]).length?'・'+(D.c.jl.m==='min'?'至少':'只限')+esc(D.c.jl.v.map(jlNm).join('、')):'')+'</span></summary>'+jobDHTML(c,i,row,j,D);
+    if(!D.cm)h+='<div class="cmdg" style="margin-top:8px"><span class="chip" data-jaa="'+i+':'+j+':up">↑ 上移</span><span class="chip" data-jaa="'+i+':'+j+':dn">↓ 下移</span><span class="chip" data-jaa="'+i+':'+j+':del">刪除此事</span></div>';
+    h+='</details>';});
+  return h+'<button class="btn sm" data-jaa="'+i+':0:add" style="margin-top:6px">＋ 新增一件事</button>';}
+// 職業共同設定（設定庫，所有小盒子）：沒練到技能的事的結果機率、升級進度每次加多少
+// 搬家備份（D-b）：第一次開這一版時，把職業資料原樣存一份（舊的「在做的事〔音效；台詞〕」寫法），可以一鍵還原
+function jobBootD(){if(store.jobDV)return;store.jobBak={};(LEXC||[]).filter(c=>c.type==='job').forEach(c=>{store.jobBak[c.k]=JSON.parse(JSON.stringify((lexGet(c)||[]).map(r=>{const a=r.slice();delete a[11];return a;})));});store.jobDV=1;save();}
+function jobRestore(){const B=store.jobBak||{};let n=0;Object.keys(B).forEach(k=>{const c=LEXC.find(x=>x.k===k);if(!c)return;lexSet(c,JSON.parse(JSON.stringify(B[k])));lexSave(c);n++;});LEXC=lexCats();save();return n;}
+function jobSetHTML(){const S=jobSetD(),row=(k,lab,a)=>'<div class="row" style="flex-wrap:wrap"><label>'+lab+'</label>'+JOB_RN.map((n,r)=>'<span style="font-size:12px;margin-right:6px">'+n+' <input type="number" class="pvn" data-jset="'+k+'|'+r+'" value="'+a[r]+'" style="width:46px"></span>').join('')+'</div>';
+  const one=(k,lab,v,st)=>'<div class="row"><label>'+lab+'</label><input type="number" inputmode="decimal" class="pvn" data-jset2="'+k+'" value="'+v+'" step="'+st+'" style="width:70px;flex:none"></div>';
+  return '<details class="card lxd"><summary>職業的共同設定<span class="sub">　結果機率、級數進度、薪水、薪水叫法</span></summary>'+row('pr','結果機率（%）',S.pr)+'<div class="hint">事未對應技能，且設有大成功、成功、失敗、大失敗的事件時，完成後依此機率決定結果。對應技能者依熟練度決定。</div>'+row('pg','級數進度',S.pg)+'<div class="hint">每完成一項事增加的級數進度（滿 100 升一級，級數滿階升職；事件或事設有「進度」時以其為準）。執行力另有加成。</div>'+one('gpr','每級加成（%）',S.gpr,'0.5')+one('gup','升職倍率',S.gup,'0.1')+one('gmx','級數上限',S.gmx,'1')+one('adv','提前升職起算級數',S.adv,'1')+'<div class="nxd hint">各職業的「薪水」未填時沿用此處。提前升職：級數到起算級數以上，每升一級依創造力與決策力擲一次。</div>'+'<div class="tl hqh" style="margin-top:10px">薪水叫法'+hqBtn('jpayn')+'</div><div class="row" style="flex-wrap:wrap;gap:4px 10px">'+PAY_ST.map(([k,n])=>'<span style="font-size:12px">'+n+' <input type="text" data-jpn="'+k+'" value="'+esc(((store.jobSet||{}).pn||{})[k]||'')+'" placeholder="'+PAY_N0[k]+'" style="width:58px"></span>').join('')+'</div>'+(store.jobBak?'<div class="nxd hint" style="margin-top:10px">職業的事與事件由舊版格式轉換，舊資料另存一份。</div><button class="btn sm danger" data-jrest="1">還原為轉換前的職業資料</button>':'')+'</details>';}
+// 職業的等級編輯卡（第二十五輪）：一級一張小卡，欄位留空＝沿用職業的基本內容
+function jlvHTML(i,L){const so=o=>'<option value="">（沿用）</option>'+Object.entries(o).map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('');
+  const sel=(k,key,o,v)=>'<div class="row"><label>'+key[1]+'</label><select data-lvf="'+i+':'+k+':'+key[0]+'">'+so(o).replace('value="'+v+'"','value="'+v+'" selected')+'</select></div>';
+  const tx=(k,key,v)=>'<div class="row"><label>'+key[1]+'</label><input type="text" data-lvf="'+i+':'+k+':'+key[0]+'" value="'+esc(v||'')+'"></div>';
+  let h='<div class="tl hqh" style="margin-top:12px">職位（選填）'+hqBtn('jlv')+'</div>';
+  L.forEach((x,k)=>{h+='<details class="card" style="margin:6px 0"><summary><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11L12 5L18 11"/></svg></i> '+esc(x.n||'（未命名）')+'</summary>'+tx(k,['n','職位名稱'],x.n)+sel(k,['sch','作息'],SCH,x.sch||'')+sel(k,['loc','工作地點'],LOCS,x.loc||'')+tx(k,['d','說明'],x.d)+tx(k,['e','圖示（編號或 emoji）'],x.e)

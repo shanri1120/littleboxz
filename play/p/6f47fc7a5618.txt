@@ -1,0 +1,118 @@
+        return g;
+      }
+      if (side) { const a = Pp(3, 0, Z - 4.2), b = Pp(3, 1.2, Z + 3.6); return R(Math.min(a[0], b[0]) - .2, b[1], Math.abs(b[0] - a[0]) + .4, a[1] - b[1], MN, { 'stroke-width': .35 }); }
+      const box = [Pp(.2, 0, Z - 4.2), Pp(5.8, 0, Z - 4.2), Pp(5.8, 0, Z + 3.6), Pp(.2, 0, Z + 3.6)];
+      if (!nearF) return poly(box, { fill: MN, 'stroke-width': .4 });
+      let g = poly(box, { fill: MN, 'stroke-width': .4 }) + poly([Pp(.6, 1, Z - 3.8), Pp(5.4, 1, Z - 3.8), Pp(5.4, 1, Z + 3.2), Pp(.6, 1, Z + 3.2)], { fill: dk(MN, .7), 'stroke-width': .3 });
+      g += poly([Pp(-.2, 1.2, Z + 3.6), Pp(6.2, 1.2, Z + 3.6), Pp(6.2, 1.2, Z + 4.2), Pp(-.2, 1.2, Z + 4.2)], { fill: MN, 'stroke-width': .3 });
+      g += board(Pp, 3, 1.1, Z, 2.2);
+      g += poly([Pp(.6, 1.2, Z - 4.2), Pp(5.4, 1.2, Z - 4.2), Pp(5.4, 1.8, Z - 4), Pp(.6, 1.8, Z - 4)], { fill: lt(MN), 'stroke-width': .25 });
+      [-1, 1].forEach(s => { const h0 = s < 0 ? .2 : 5.8, a = 2.6 * .5, du = -s * 2.6 * Math.cos(1.05) * -1, dv = 2.6 * Math.sin(1.05); const d = [Pp(h0, 1, Z - 4.2), Pp(h0 + s * 2.6 * .5, 1 + dv, Z - 4.2), Pp(h0 + s * 2.6 * .5, 1 + dv, Z + 3.6), Pp(h0, 1, Z + 3.6)]; g += poly(d, { fill: '#3A3A38', 'stroke-width': .35 }) + poly(d, { fill: 'none', stroke: MN, 'stroke-width': .7 }); const p = (t, z) => { const x = d[0][0] + (d[1][0] - d[0][0]) * t, y0 = d[0][1] + (d[1][1] - d[0][1]) * t; return [x, y0 - (z - (Z - 4.2))]; }; [Z + 1.6, Z - .2, Z - 2].forEach(z => g += Ln(...p(.15, z), ...p(.85, z), { stroke: '#F2F2EF', 'stroke-width': .1, 'stroke-opacity': .7 })); g += Ln(...p(.5, Z + 2.6), ...p(.5, Z - 3.4), { stroke: '#F2F2EF', 'stroke-width': .1, 'stroke-opacity': .7 }); });
+      return g;
+    }, true);
+  }
+});
+
+/* ---------- 訓練假人（只有歐風） ---------- */
+pair({
+  key: 'dummy2', oldKey: 'dummy', old: '訓練假人（dummy，歐風）', name: '訓練假人', cat: CAT8, lw: 9, lh: 9, h: 18, place: '地面・院子、練武場、車庫', kind: '家具（點位在前方）', onlyEu: true,
+  slots: [
+    { k: 'main', n: '麻布', eu: '#D8C09A', med: '#E7E4DD' },
+    { k: 'frame', n: '木樁', eu: WAL, med: TEAK },
+    { k: 'acc', n: '罩袍', eu: '#9A3B34', med: BL },
+  ],
+  noteE: '騎士訓練假人：十字木底座（四支腳）、一根粗木樁，麻布填充的身軀用三道繩子捆緊、外罩一件無袖罩袍（胸前白色靶心圈），兩臂是一根橫木包麻布、尾端綁繩；頭是麻布袋縫成，臉上縫兩道十字眼與一條嘴線，頂上麻繩收口。地中海配色＝藍罩袍、淺麻布。歐風專屬（現代＝沙袋、古風＝木人樁，同一個功能）。舊版色塊 main（顏色）沿用到麻布。點位＝練劍、出拳（站在前方，照舊）。',
+  spots: [[4.5, 11.4, 0, '練劍、出拳（站在前方）']],
+  draw(c) {
+    const P = c.col, MN = P('main'), FR = P('frame'), AC = P('acc');
+    c.C(4.5, 4.5, 3.4, 0, .01, 'none', { top: false, sw: .001, shadow: true });
+    c.B(.4, 3.9, 8.2, 1.2, 0, .9, 'frame', { sw: .35 });
+    c.B(3.9, .4, 1.2, 8.2, 0, .9, 'frame', { sw: .35 });
+    c.C(4.5, 4.5, .6, .9, 6, 'frame', { sw: .35, front: F => fl(F, mid(F) - .1, .4, mid(F) + .1, 5.6, { 'stroke-opacity': .25 }) });
+    const ropes = F => [1.2, 3.6, 6].map(z => fl(F, F.along[0], z, F.along[1], z, { stroke: '#8A6A44', 'stroke-width': .45 })).join('');
+    c.C(4.5, 4.5, 2, 6.9, 7, 'main', { sw: .45, top: false, front: F => { let g = ropes(F); const x = F.fx(mid(F)); return g; }, side: ropes, back: ropes });
+    c.C(4.5, 4.5, 2.15, 8.6, 5, 'acc', { sw: .4, top: false, front: F => { const x = F.fx(mid(F)), y = F.fz(2.6); let g = Cc(x, y, 1.1, '#F2F2EF', { 'stroke-width': .25 }) + Cc(x, y, .65, AC, { 'stroke-width': .2 }) + Cc(x, y, .25, '#F2F2EF', { stroke: 'none' }); return g + fl(F, F.along[0], .1, F.along[1], .1, { stroke: GD, 'stroke-width': .3 }); }, side: F => fl(F, F.along[0], .1, F.along[1], .1, { stroke: GD, 'stroke-width': .3 }), back: F => fl(F, mid(F), .3, mid(F), 4.6, { stroke: dk(AC, .8), 'stroke-width': .25 }) });
+    c.C(4.5, 4.5, 2, 13.6, .3, 'main', { sw: .3 });
+    c.B(0, 4, 9, 1, 12.2, 1, 'frame', { sw: .35, front: F => fl(F, F.along[0] + .4, .5, F.along[1] - .4, .5, { 'stroke-opacity': .2 }) });
+    [[.2, 2.4], [6.4, 8.8]].forEach(([u0, u1]) => c.B(u0, 3.8, u1 - u0, 1.4, 12, 1.4, 'main', { sw: .35, rx: .5, front: F => [u0 + .6, u1 - .6].map(a => fl(F, a, 0, a, 1.4, { stroke: '#8A6A44', 'stroke-width': .35 })).join(''), side: F => fc(F, mid(F), .7, .35, dk(MN, .85), { 'stroke-width': .15 }) }));
+    c.C(4.5, 4.5, .5, 13.9, .6, 'main', { sw: .3 });
+    c.S(4.5, 4.5, 1.8, 14.4, 'main', { sw: .4 });
+    x3(c, 2.5, 2.5, 4, 4, 14.4, 4.6, (cx, Pp, flat) => {
+      if (flat) return '';
+      const nearF = depth(Pp, 4.5, 9) > depth(Pp, 4.5, 0) + .01, q = Pp(4.5, 4.5, 16.2), side = Math.abs(Pp(9, 4.5, 0)[0] - Pp(0, 4.5, 0)[0]) < 2;
+      let g = Pth('M' + f(q[0] - .5) + ' ' + f(q[1] - 1.7) + 'q.5 -.9 1 0', { stroke: '#8A6A44', 'stroke-width': .4 }) + Pth('M' + f(q[0] - .2) + ' ' + f(q[1] - 1.9) + 'l-.4 -.8M' + f(q[0] + .2) + ' ' + f(q[1] - 1.9) + 'l.4 -.8', { stroke: '#8A6A44', 'stroke-width': .25 });
+      if (nearF && !side) { [-.65, .65].forEach(d => g += Pth('M' + f(q[0] + d - .3) + ' ' + f(q[1] - .5) + 'l.6 .6M' + f(q[0] + d + .3) + ' ' + f(q[1] - .5) + 'l-.6 .6', { stroke: '#3E3A36', 'stroke-width': .2 })); g += Pth('M' + f(q[0] - .6) + ' ' + f(q[1] + .7) + 'h1.2', { stroke: '#3E3A36', 'stroke-width': .2, 'stroke-dasharray': '.2 .15' }); }
+      g += Pth('M' + f(q[0] - 1.6) + ' ' + f(q[1] + .2) + 'q1.6 .6 3.2 0', { stroke: dk(MN, .75), 'stroke-width': .2, 'stroke-dasharray': '.25 .2' });
+      return g;
+    });
+  }
+});
+
+
+};
+__F['b8'] = (module, exports) => {
+
+// 第290輪・已實裝家具重繪第八批：擺飾植物（盆花、盆景、鳥籠、燭台、台燈、相框、書本、羊皮紙與羽毛筆）、牆飾桌遊（掛鐘、壁掛畫、棋桌、祈禱台）
+const { R, Cc, E, Pth, Ln, el, lt, dk, f } = require('./engine');
+const { fr, fl, fc, fq, mid, fp, grain, hplanks, panel, x3: X3, pd, poly } = require('./kit');
+const x3 = (c, u, v, w, h, e, hh, fn) => X3(c, u, v, w, h, e, hh, fn, true);
+const { pair } = require('./common');
+const { rod, rng, ring3, leafS, depth, hullOf, cloud } = require('./helpers');
+const WM = '#F2F2EF', WE = '#F8F7F4', LN = '#E7E4DD', OAK = '#D9BE96', DK = '#3E3E3C', GD = '#C9A86A', BL = '#3A6EA5', LB = '#A9C6E0', CH = '#C8CCCF', TEAK = '#B98A5E', WAL = '#8B5A3C';
+const CAT9 = '擺飾植物', CAT10 = '牆飾桌遊';
+const KK = .8;
+let CLIPN = 0;
+
+// 旋轉體：prof＝[[半徑, 高], …]（高由低到高）；o.open＝開口（頂面畫內側暗色）、o.bands＝[[高, 色, 粗]]、o.hl＝亮邊
+function rAt(prof, z) { for (let i = 1; i < prof.length; i++) if (z <= prof[i][1]) { const a = prof[i - 1], b = prof[i], t = (z - a[1]) / ((b[1] - a[1]) || 1); return a[0] + (b[0] - a[0]) * t; } return prof[prof.length - 1][0]; }
+function lathe(Pp, cu, cv, prof, col, o) {
+  o = o || {}; const sw = o.sw || .35;
+  const pt = prof.map(([r, z]) => { const q = Pp(cu, cv, z); return [q[0], q[1], r]; });
+  const b = pt[0], t = pt[pt.length - 1];
+  let d = 'M' + f(b[0] - b[2]) + ' ' + f(b[1]) + 'A' + f(b[2]) + ' ' + f(b[2] * KK) + ' 0 0 0 ' + f(b[0] + b[2]) + ' ' + f(b[1]);
+  pt.slice(1).forEach(p => d += 'L' + f(p[0] + p[2]) + ' ' + f(p[1]));
+  d += 'A' + f(t[2]) + ' ' + f(t[2] * KK) + ' 0 0 0 ' + f(t[0] - t[2]) + ' ' + f(t[1]);
+  pt.slice(0, -1).reverse().forEach(p => d += 'L' + f(p[0] - p[2]) + ' ' + f(p[1]));
+  let g = Pth(d + 'Z', { fill: col, 'stroke-width': sw });
+  (o.bands || []).forEach(([z, c2, w]) => { const r = rAt(prof, z), q = Pp(cu, cv, z); g += Pth('M' + f(q[0] - r) + ' ' + f(q[1]) + 'A' + f(r) + ' ' + f(r * KK) + ' 0 0 0 ' + f(q[0] + r) + ' ' + f(q[1]), { stroke: c2, 'stroke-width': w || .3 }); });
+  if (o.hl !== false) { const hp = pt.filter((p, i) => i > 0 && i < pt.length - 1); if (hp.length) g += Pth(pd(hp.map(p => [p[0] - p[2] * .55, p[1]]), false), { stroke: '#FFFFFF', 'stroke-width': o.hlw || .35, 'stroke-opacity': .45 }); }
+  if (o.top !== false) g += E(t[0], t[1], t[2], t[2] * KK, o.open ? (o.inner || dk(col, .72)) : (o.topCol || lt(col)), { 'stroke-width': sw });
+  return g;
+}
+// 立體小火焰＋光暈
+function flame(x, y, s, glow) { return (glow === false ? '' : E(x, y - s * .6, s * 2.6, s * 2.2, '#FFE9A8', { stroke: 'none', 'fill-opacity': .35 })) + Pth('M' + f(x) + ' ' + f(y) + 'C' + f(x - s * .7) + ' ' + f(y - s * .3) + ' ' + f(x - s * .2) + ' ' + f(y - s * 1.2) + ' ' + f(x) + ' ' + f(y - s * 1.9) + 'C' + f(x + s * .25) + ' ' + f(y - s * 1.2) + ' ' + f(x + s * .7) + ' ' + f(y - s * .3) + ' ' + f(x) + ' ' + f(y) + 'Z', { fill: '#F5A54A', 'stroke-width': .15, stroke: '#C9702E' }) + E(x, y - s * .45, s * .22, s * .4, '#FFF1B8', { stroke: 'none' }); }
+// 掛牆件：u0～u1、厚 d（牆面在 v=0）、z0～z1；front(W, Pp)：W(u,z)＝正面上的點
+function wallItem(c, o) {
+  const { u0, u1, d, z0, z1 } = o, cu = (u0 + u1) / 2;
+  x3(c, u0, 0, u1 - u0, d, z0, z1 - z0, (cx, Pp, flat) => {
+    if (flat) return poly([Pp(u0, 0, 0), Pp(u1, 0, 0), Pp(u1, d, 0), Pp(u0, d, 0)], { fill: o.col, 'stroke-width': .3 });
+    const nearF = depth(Pp, cu, d) > depth(Pp, cu, 0) + .01, side = Math.abs(Pp(u1, 0, z0)[0] - Pp(u0, 0, z0)[0]) < 1.5;
+    if (side) { if (o.side) return o.side(Pp); const a = Pp(cu, 0, z0), b = Pp(cu, d, z1); return R(Math.min(a[0], b[0]), b[1], Math.max(.4, Math.abs(b[0] - a[0])), a[1] - b[1], o.col, { 'stroke-width': .35 }); }
+    if (!nearF) { if (o.back) return o.back(Pp); return poly([Pp(u0, 0, z0), Pp(u1, 0, z0), Pp(u1, 0, z1), Pp(u0, 0, z1)], { fill: dk(o.col, .9), 'stroke-width': .35 }); }
+    return o.front((u, z, v) => Pp(u, v == null ? d : v, z), Pp);
+  }, true);
+}
+// 正面上的矩形（W 座標）
+// 只投影不畫（x3 件用）
+const shC = (c, u, v, r) => c.C(u, v, r, 0, 0, '#000', { shadow: true, top: false });
+const shB = (c, u, v, w, h) => c.B(u, v, w, h, 0, 0, '#000', { shadow: true, top: false });
+const wq = (W, u0, z0, u1, z1, o, v) => poly([W(u0, z0, v), W(u1, z0, v), W(u1, z1, v), W(u0, z1, v)], o);
+// 薄板厚邊：正面矩形往外凸 t
+function wslab(W, u0, z0, u1, z1, t, col, sw, v) { v = v || 0; const a = [W(u0, z1, v + t), W(u1, z1, v + t), W(u1, z0, v + t), W(u0, z0, v + t)], b = [W(u0, z1, v), W(u1, z1, v), W(u1, z0, v), W(u0, z0, v)]; return poly([b[0], b[1], a[1], a[0]], { fill: lt(col), 'stroke-width': sw || .3 }) + poly([b[1], b[2], a[2], a[1]], { fill: dk(col, .88), 'stroke-width': sw || .3 }) + poly([b[0], b[3], a[3], a[0]], { fill: dk(col, .88), 'stroke-width': sw || .3 }) + poly(a, { fill: col, 'stroke-width': sw || .3 }); }
+
+/* ---------- 盆花 ---------- */
+// 繡球（一顆）：小四瓣花堆成球
+function hydra(x, y, r, col, seed) { const rr = rng(seed); let g = Cc(x, y, r, col, { 'stroke-width': .3 }) + E(x - r * .25, y - r * .3, r * .55, r * .4, lt(col), { stroke: 'none', 'fill-opacity': .8 }); for (let i = 0; i < 9; i++) { const a = rr() * 6.283, dd = rr() * r * .75, fx = x + Math.cos(a) * dd, fy = y + Math.sin(a) * dd * .9, s = r * .2; g += Pth('M' + f(fx - s) + ' ' + f(fy) + 'L' + f(fx + s) + ' ' + f(fy) + 'M' + f(fx) + ' ' + f(fy - s) + 'L' + f(fx) + ' ' + f(fy + s), { stroke: dk(col, .78), 'stroke-width': .14 }) + Cc(fx, fy, .1, '#FFFFFF', { stroke: 'none', 'fill-opacity': .7 }); } return g; }
+// 玫瑰（一朵）：外圈＋螺旋
+function rose(x, y, r, col) { return Cc(x, y, r, col, { 'stroke-width': .28 }) + Pth('M' + f(x + r * .1) + ' ' + f(y) + 'A' + f(r * .25) + ' ' + f(r * .22) + ' 0 1 1 ' + f(x - r * .2) + ' ' + f(y + r * .1) + 'A' + f(r * .5) + ' ' + f(r * .45) + ' 0 1 1 ' + f(x + r * .5) + ' ' + f(y - r * .15) + 'M' + f(x - r * .75) + ' ' + f(y + r * .25) + 'Q' + f(x - r * .3) + ' ' + f(y + r * .85) + ' ' + f(x + r * .55) + ' ' + f(y + r * .55), { stroke: dk(col, .72), 'stroke-width': .16 }) + E(x - r * .35, y - r * .35, r * .25, r * .15, '#FFFFFF', { stroke: 'none', 'fill-opacity': .45 }); }
+pair({
+  key: 'potflower2', oldKey: 'potflower', old: '盆花（potflower）', name: '盆花', cat: CAT9, lw: 7, lh: 7, h: 9, hE: 10, place: '地面・客廳、玄關、陽台、窗邊', kind: '家具（植物）',
+  slots: [
+    { k: 'pot', n: '盆', mod: '#CFCDC8', nord: WM },
+    { k: 'flower', n: '花', mod: '#AFC0E2', nord: '#EDC9D2' },
+  ],
+  slotsE: [
+    { k: 'pot', n: '瓷盆', eu: WE, med: WE },
+    { k: 'flower', n: '花', eu: '#F0C6CB', med: '#FBF6EE' },
+  ],
+  noteM: '繡球盆花：清水模直筒盆（盆口一圈厚邊、腰間一道凹線），盆裡一叢繡球——五顆花球擠成一個圓頂，每顆是許多四瓣小花，花球之間露出鋸齒大葉，幾片葉子垂過盆緣。北歐配色＝白盆、粉色繡球。舊版色塊 pot（盆）、flower（花）沿用。點位＝澆花（照舊）。',

@@ -1,0 +1,105 @@
+  const M=segs.reduce((a,b)=>b[1]-b[0]>a[1]-a[0]?b:a)[2],S2=segs[0][2],warm=o.warm||(lum(M)>150?'#FFE9B8':'#F2BE8C'),RB=o.ribs||[-.985,-.7,-.26,.26,.7,.985],cy=(y0+y1)/2+4.25,k0=r/13.4,h0=(y1-y0)/35.5,X=x-.3;let s='';
+  for(const [a,b,k] of segs)s+=FL(reg(-1,1,a,b),k);
+  for(let i=0;i<12;i++)s+='<ellipse cx="'+f2(X)+'" cy="'+f2(cy)+'" rx="'+f2(12.3*k0*(1-i*.075))+'" ry="'+f2(15.5*h0*(1-i*.075))+'" fill="'+warm+'" fill-opacity="'+(off?.012:.055)+'"></ellipse>';
+  if(!off)s+=`<g transform="translate(${f2(X)} ${f2(cy)}) scale(${f2(k0)} ${f2(h0)})">`+FL('M0 -5.5C1.3 -2.5 1.8 -1 1.2 .5C.6 1.7 -.7 1.7 -1.2 .5C-1.7 -1 -1 -2.5 0 -5.5Z','#FFF3D2',.55)+FL(R(-1.3,1.5,2.6,9.5,.5),'#FFE6C0',.28)+'</g>';
+  for(const [a,b,k] of segs){RB.slice(1).forEach((t,i)=>{const p=RB[i],w=t-p;s+=FL(reg(p+w*.62,t,a,b),dkk(k,.6),.1)+FL(reg(p+w*.82,t,a,b),dkk(k,.6),.1)+FL(reg(p+w*.04,p+w*.3,a,b),ltt(k,.6),.09);});for(const t of [.5,.68,.82,.92])s+=FL(reg(t,1,a,b),dkk(k,.7),.13);for(const t of [-.8,-.92])s+=FL(reg(-1,t,a,b),dkk(k,.7),.12);}
+  let d='',e='';for(let i=0;i<44;i++){const t=Math.sin((-1+2*(i+.5)/44)*1.5);d+=ps([pt(t,.005),pt(t,.995)]);}for(let z=.02;z<.99;z+=.03)e+=ring(z);s+=pth(d,ltt(M,.6),.2,.2)+pth(e,dkk(M,.7),.2,.2);
+  s+=pth(RB.slice(1,-1).map(t=>ps(ser(5,k=>pt(t,k)))).join(''),dkk(M,.72),.5,.36)+pth(ring(o.hoop==null?.51:o.hoop),dkk(M,.72),.4,.28);
+  /* 接色處：布邊回針 */for(let i=1;i<segs.length;i++){const z=segs[i][0],up=i<=segs.length/2?1:-1,k=segs[up>0?i-1:i][2];s+=pth(ps(ts(-1,1,16).map(t=>{const p=pt(t,z);return [p[0],p[1]+up*.6];})),'#1E1A22',.8,.22)+pth(ring(z),dkk(k,.62),.5,.9)+stitch(ps(ts(-.96,.96,16).map(t=>{const p=pt(t,z);return [p[0],p[1]-up*1.1];})),ltt(k,.5),.35,.7,'1.100 .9');}
+  return s+ol(reg(-1,1,0,1),mix(M,S2,.5),.7,.85);}
+
+/* ── 輸出 ── pack：路徑改成一位小數的相對座標，檔案約減半，畫面看不出差別。每件最後套一次 */
+const NA={M:2,L:2,H:1,V:1,C:6,Q:4,A:7,Z:0};
+function pd(d){let x=0,y=0,sx=0,sy=0,X=0,Y=0,SX=0,SY=0,o='',last='';/* 小寫＝已寫出的位置，大寫＝原路徑的位置 */const re=/([MLHVCQAZmlhvcqaz])([^MLHVCQAZmlhvcqaz]*)/g,n=v=>{const r=Math.round(v*10);return r===0?'0':String(r/10).replace(/^(-?)0\./,'$1.');};let m;
+  const out=(c,a)=>{let s=a.join(' ').replace(/ -/g,'-');o+=(c===last&&c!=='m'&&c!=='z'?(s[0]==='-'?'':' '):c)+s;last=c;},q=v=>Math.round(v*10)/10;
+  while((m=re.exec(d))){const C=m[1],U=C.toUpperCase(),rel=C!==U,a=(m[2].match(/-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g)||[]).map(Number),k=NA[U];if(U==='Z'){out('z',[]);last='z';x=sx;y=sy;X=SX;Y=SY;continue;}
+    for(let i=0;i+k<=a.length;i+=k){const p=a.slice(i,i+k),bx=rel?X:0,by=rel?Y:0;let c=U.toLowerCase();if(U==='M'&&i)c='l';
+      if(U==='H'){const e=q(p[0]+bx);out('h',[n(e-x)]);x=e;X=p[0]+bx;}else if(U==='V'){const e=q(p[0]+by);out('v',[n(e-y)]);y=e;Y=p[0]+by;}
+      else if(U==='A'){const e=q(p[5]+bx),g=q(p[6]+by);out('a',[p[0],p[1],p[2],p[3],p[4]].map((v,j)=>j<2?String(Math.round(v*100)/100):String(v)).concat(n(e-x),n(g-y)).map(v=>/^1[01]/.test(v)?'+'+v:v));/* 遊戲算影子的 d2Flat 會把弧線裡「 10.6」拆成 1、0、.6，影子拖成長條；加正號避開 */x=e;y=g;X=p[5]+bx;Y=p[6]+by;}
+      else{const r=[];for(let j=0;j<k;j+=2)r.push(n(q(p[j]+bx)-x),n(q(p[j+1]+by)-y));out(c,r);X=p[k-2]+bx;Y=p[k-1]+by;x=q(X);y=q(Y);if(U==='M'&&!i){sx=x;sy=y;SX=X;SY=Y;}}}}
+  return o;}
+/* ── 轉面向 ── tf 把畫好的圖形換座標（[a,b,c,d,e,f]，只收對齊座標軸的：轉 90 度、鏡射、縮放），線寬不跟著變形；落影的 translate 不受影響 */
+const tfd=(d,M)=>{const [a,b,c,e,g,h]=M,P=(x,y)=>f2(a*x+c*y+g)+' '+f2(b*x+e*y+h),flip=a*e-b*c<0;let x=0,y=0,sx=0,sy=0,o='',m;const re=/([MLHVCQAZmlhvcqaz])([^MLHVCQAZmlhvcqaz]*)/g;
+  while((m=re.exec(d))){const C=m[1],U=C.toUpperCase(),rel=C!==U,v=(m[2].match(/-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g)||[]).map(Number),k=NA[U];if(U==='Z'){o+='Z';x=sx;y=sy;continue;}
+    for(let i=0;i+k<=v.length;i+=k){const p=v.slice(i,i+k),bx=rel?x:0,by=rel?y:0;if(U==='H'){x=p[0]+bx;o+='L'+P(x,y);}else if(U==='V'){y=p[0]+by;o+='L'+P(x,y);}
+      else if(U==='A'){x=p[5]+bx;y=p[6]+by;const r1=Math.abs(a)>1e-6?[p[0]*Math.abs(a),p[1]*Math.abs(e)]:[p[1]*Math.abs(c),p[0]*Math.abs(b)];o+=`A${f2(r1[0])} ${f2(r1[1])} 0 ${p[3]} ${flip?1-p[4]:p[4]} ${P(x,y)}`;}
+      else{let q='';for(let j=0;j<k;j+=2)q+=(j?' ':'')+P(p[j]+bx,p[j+1]+by);o+=(U==='M'&&i?'L':U)+q;x=p[k-2]+bx;y=p[k-1]+by;if(U==='M'&&!i){sx=x;sy=y;}}}}return o;};
+const tf=(s,M)=>s.replace(/ d="([^"]*)"/g,(m,d)=>' d="'+tfd(d,M)+'"');
+const pack=s=>s.replace(/ d="([^"]*)"/g,(m,d)=>' d="'+pd(d)+'"').replace(/ fill-opacity="1"/g,'').replace(/<path d=""[^>]*\/>/g,'');
+return {seed,rnd,rr,f,f2,rgb,hex,lum,mix,R,E,ps,ser,dkk,ltt,ink,pth,FL,ol,stitch,gnd,cast,weave,fold,rose,silk,emb,grain,bar,plank,tex,DEFS,install,tf,tfd,brass,wire,gauze,pack};
+})();
+/* 第790輪：古風書架、古風燈籠、朝鮮燈籠、歐風長凳。Arts 07v 原檔，與原檔不同處見倉內 README（最外層群組加 hjd、共用底稿移到 02b15b） */
+/* 古風書架與燈籠、朝鮮青紗燈籠、歐風長凳（12-27）。由 設計稿/1227/傢俱各面向總圖/檢查/組交接檔.py 產生，勿直接修改。HKGF、HKK、HKEU 的 on=0 恢復舊款；off 內為 1 的件尚未通過，請保持 */
+/* 古風傢俱寫實版。由 組檔.py 產生，請改 分段/。HKGF.on=0 恢復舊款；HKGF.off.<bed|beds|cabinet|shelf|lantern>=1（beds＝單人床） 恢復單件 */
+var HKGF={on:1,off:{bed:1,beds:1,cabinet:1}};
+/* 傢俱質感共用底稿 HKQ：見 02b15b */
+(()=>{
+const Q0=HKQ,{seed,rnd,rr,f,f2,rgb,hex,lum,mix,R,E,ps,ser,dkk,ltt,ink,pth,FL,ol,gnd,fold,grain,bar,pack}=HKQ;let K=.8;const OWN=new Set();
+/* ── 古風共用 ── 布、木、線、影一律用傢俱質感共用底稿（HKQ）；這裡只補兩樣：大板的長木紋、四合如意雲暗花 */
+const SHC='#23243A',f3=v=>String(Math.round(v*1e4)/1e4);
+/* 底稿的 pack、tf 不認 S、T 兩種曲線（會漏掉一段），先換成 C、Q */
+const nmd=d=>{if(!/[sStT]/.test(d))return d;let x=0,y=0,X=0,Y=0,cx=0,cy=0,o='',pv='',m;const N={M:2,L:2,H:1,V:1,C:6,S:4,Q:4,T:2,A:7,Z:0},re=/([MLHVCSQTAZ])([^MLHVCSQTAZ]*)/gi;while((m=re.exec(d))){const U=m[1].toUpperCase(),rel=m[1]!==U,a=(m[2].match(/-?(?:\d+\.?\d*|\.\d+)/g)||[]).map(Number),k=N[U];if(U==='Z'){o+='Z';x=X;y=Y;pv='Z';continue;}
+  for(let i=0;i+k<=a.length;i+=k){let p=a.slice(i,i+k);const bx=rel?x:0,by=rel?y:0;let c=U==='M'&&i?'L':U;if(U==='H'){x=p[0]+bx;o+='H'+f2(x);}else if(U==='V'){y=p[0]+by;o+='V'+f2(y);}else if(U==='A'){x=p[5]+bx;y=p[6]+by;o+='A'+p.slice(0,5).join(' ')+' '+f2(x)+' '+f2(y);}
+    else{p=p.map((v,j)=>v+(j%2?by:bx));if(U==='S'){p=(/[CS]/.test(pv)?[2*x-cx,2*y-cy]:[x,y]).concat(p);c='C';}if(U==='T'){p=(/[QT]/.test(pv)?[2*x-cx,2*y-cy]:[x,y]).concat(p);c='Q';}o+=c+p.map(f2).join(' ');const n=p.length;if(n>2){cx=p[n-4];cy=p[n-3];}x=p[n-2];y=p[n-1];if(U==='M'&&!i){X=x;Y=y;}}pv=U;}}return o;},nm=s=>s.replace(/ d="([^"]*)"/g,(q,d)=>' d="'+nmd(d)+'"'),tf=(s,M)=>Q0.tf(nm(s),M);
+/* 平順的落影：兩份全頁共用的漸層，放法同底稿的共用花樣。sh 圓形落影、fa 由上往下漸淡 */
+const GRD=(()=>{const st=a=>a.map(([o,c,q])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${q}"/>`).join(''),D='#23243A';return '<radialGradient id="hkgf-sh">'+st([[0,D,.5],[.55,D,.34],[.8,D,.13],[1,D,0]])+'</radialGradient><linearGradient id="hkgf-fa" x1="0" y1="0" x2="0" y2="1">'+st([[0,'#1B1412',.95],[.35,'#1B1412',.62],[1,'#1B1412',0]])+'</linearGradient>';})();
+if(typeof document!=='undefined'&&document.body&&!document.getElementById('hkgf-sh')){const e=document.createElement('div');e.innerHTML='<svg id="hkgfdefs" width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs>'+GRD+'</defs></svg>';document.body.appendChild(e.firstChild);}
+const shd=(d,id='sh')=>`<path d="${d}" fill="url(#hkgf-${id}) none"/>`;
+/* 織紋：y0～y1 之間、左右邊由 xf(y) 決定的布面，鋪共用花樣 */
+const weave=(y0,y1,st,xf,c,a=.2)=>{const n=Math.max(1,Math.min(12,Math.round((y1-y0)/9))),P=ser(n,k=>{const y=y0+(y1-y0)*k;return [xf(y),y];});return Q0.weave(ps([...P.map(([q,y])=>[q[0],y]),...P.reverse().map(([q,y])=>[q[1],y])])+'Z',c,Math.min(1,a/.22));};
+/* 板面木紋：小件鋪共用花樣；大板（o.big）另畫隨木料起伏的長紋與濃淡寬帶 */
+const plank=(x,y,w,h,c,o={})=>o.big?board(x,y,w,h,c,o):grain(R(x,y,w,h,0),o.v?1:0);
+/* 板面木紋：紋線共用同一片起伏，順著木料走、彼此不相交，斷續不齊；big＝山紋的位置（0～1），只在大板上 */
+function board(x,y,w,h,c,o={}){const v=o.v,L=v?h:w,B=v?w:h,n=Math.max(2,Math.round(B/(o.st||1.45))),H=[];for(let i=0;i<(o.big?3:2);i++)H.push([L*rr(.08,.92),B*rr(.15,.85),L*rr(.12,.26),B*rr(.22,.45),B*rr(.03,.08)*(rnd()<.5?-1:1)]);if(o.big)H.push([L*o.big,B*(o.by||.56),L*.2,B*.32,B*.17]);
+  const D=(t,b)=>{let s=0;for(const [a,q,sx,sy,A] of H){const k=(b-q)/sy;s+=A*k*1.3*Math.exp(-(((t-a)/sx)**2)-k*k*.8)+A*.35*Math.exp(-(((t-a)/(sx*1.7))**2)-k*k*.4);}return s;};let d='',e='',g='';
+  for(let i=0;i<n;i++){const b=(i+.5+rr(-.3,.3))/n*B;let a=rnd()<.5?0:rr(0,.14)*L;while(a<L*.97){const z=Math.min(L,a+(o.big?rr(.25,1.1):rr(.12,.5))*Math.min(L,90)),N=Math.max(2,Math.round((z-a)/(o.big?9:11)));let s='',px=0,py=0;for(let j=0;j<=N;j++){const t=a+(z-a)*j/N,q=Math.max(.4,Math.min(B-.4,b+D(t,b)));const X=Math.round((v?x+q:x+t)*10),Y=Math.round((v?y+t:y+q)*10);s+=j?'l'+(X-px)/10+' '+(Y-py)/10:'M'+X/10+' '+Y/10;px=X;py=Y;}const r=rnd();r<.55?d+=s:r<.72?g+=s:e+=s;a=z+rr(1,9);}}
+  /* 木色濃淡：順著紋理的幾道寬帶 */let bd='';if(o.big)for(const [b0,wd,k] of [[.12,.12,1],[.36,.1,0],[.62,.15,1],[.86,.09,0]]){const P=[],Q=[];for(let j=0;j<=10;j++){const t=L*j/10,e=Math.sin(j/10*Math.PI)*.6+.4,q=u=>Math.max(0,Math.min(B,u));P.push([t,q(B*b0+D(t,B*b0)-B*wd*e/2)]);Q.unshift([t,q(B*b0+D(t,B*b0)+B*wd*e/2)]);}bd+=FL('M'+P.concat(Q).map(([t,q])=>v?f(x+q)+' '+f(y+t):f(x+t)+' '+f(y+q)).join('L')+'Z',k?dkk(c,.5):ltt(c,.4),k?.13:.08);}
+  return bd+pth(d,dkk(c,.72),.42,o.big?.42:.5)+pth(g,dkk(c,.78),.75,.42)+pth(e,ltt(c,.28),.4,.26);}
+/* 一塊板：底色、右下壓暗、左上微亮、木紋；t＝背光的立面壓暗幾成 */
+const slab=(d,x,y,w,h,c,o={})=>{const F=o.t?dkk(c,o.t):c;return FL(d,F)+plank(x+.6,y+.5,w-1.2,h-1,F,o)+(o.ol===0?'':ol(d,c,o.lw||.95,.9));};
+/* 往一邊漸暗：幾層硬邊疊起來，不暈 */
+const dim4=(g,c,ks,a=.11)=>ks.map(k=>FL(g(k),dkk(c,.7),a)).join('');
+/* 四合如意雲：四個如意頭相對，兩側各拖一道雲尾；w(x,y)＝隨布起伏 */
+function ruyi(x,y,s,w=(a,b)=>[a,b]){const P=(a,b,r)=>{const c=[1,0,-1,0][r],n=[0,1,0,-1][r],q=w(x+(a*c-b*n)*s,y+(a*n+b*c)*s*.9);return f(q[0])+' '+f(q[1]);};let d='',l='';
+  for(let r=0;r<4;r++){d+=`M${P(0,-1.4,r)}C${P(-3.4,-2.6,r)} ${P(-4,-4.4,r)} ${P(-3.2,-5.8,r)}C${P(-8,-4.6,r)} ${P(-9.4,-10.6,r)} ${P(-5.4,-11,r)}C${P(-5,-15,r)} ${P(-1.4,-15.4,r)} ${P(0,-13,r)}C${P(1.4,-15.4,r)} ${P(5,-15,r)} ${P(5.4,-11,r)}C${P(9.4,-10.6,r)} ${P(8,-4.6,r)} ${P(3.2,-5.8,r)}C${P(4,-4.4,r)} ${P(3.4,-2.6,r)} ${P(0,-1.4,r)}Z`;l+=`M${P(-3.2,-5.8,r)}Q${P(-1.4,-8.4,r)} ${P(-4,-8.8,r)}M${P(3.2,-5.8,r)}Q${P(1.4,-8.4,r)} ${P(4,-8.8,r)}`;}
+  for(const k of [0,2])l+=`M${P(13.5,-2,k)}C${P(17,-8,k)} ${P(24,-7,k)} ${P(22.5,-3,k)}C${P(21.5,-.6,k)} ${P(18,-1.6,k)} ${P(19,-3.6,k)}M${P(14,1.6,k)}C${P(20,4.6,k)} ${P(25,3,k)} ${P(31,-1,k)}`;return [d,l];}
+const yun=(pts,s,c,w,a=.3)=>{let d='',l='';for(const [x,y] of pts){const q=ruyi(x,y,s,w);d+=q[0];l+=q[1];}return FL(d,ltt(c,.42),a*.55)+pth(d,ltt(c,.42),.5,a*1.25)+pth(l,ltt(c,.42),.6,a*1.35);};
+/* ── 床（正面）── 羅漢床：後、左、右三扇圍子；束腰、壼門牙條、內翻馬蹄；床前腳踏。原點＝佔地左上，1 格＝8 單位；sg＝單人 */
+/* 圍子：外框格角相接，裡面攢接方格（遊戲原本的圖樣），空處透空；two＝兩排方格，foot＝下面看得到底棖 */
+function latC(HD,x0,x1,t,b,n,two,foot){let u='';
+  {const fw=8,ix0=x0+fw,ix1=x1-fw,iy0=t+fw,cw=(ix1-ix0)/n,r1=iy0+14.5,r2=iy0+39,q=6.6;let d='';const sq=(X,Y)=>`M${f(X-q)} ${f(Y-q)}H${f(X+q)}V${f(Y+q)}H${f(X-q)}Z`;
+    for(let j=0;j<n;j++){const X=ix0+cw*(j+.5);d+=sq(X,r1)+`M${f(X)} ${f(iy0)}V${f(r1-q)}M${f(X)} ${f(r1+q)}V${f(b)}`;}if(two)for(let j=1;j<n;j++){const X=ix0+cw*j;d+=sq(X,r2)+`M${f(X)} ${f(iy0)}V${f(r2-q)}M${f(X)} ${f(r2+q)}V${f(b)}`;}
+    for(let j=0;j<=n;j++)d+=`M${f(Math.max(ix0,ix0+cw*(j-.5)+q))} ${f(r1)}H${f(Math.min(ix1,ix0+cw*(j+.5)-q))}`;if(two)for(let j=0;j<n;j++)d+=`M${f(j?ix0+cw*j+q:ix0)} ${f(r2)}H${f(j<n-1?ix0+cw*(j+1)-q:ix1)}`;
+    const st=(w,k,a,p=0,s=0)=>`<path d="${d}"${p||s?` transform="translate(${p} ${s})"`:''} fill="none" stroke="${k}" stroke-width="${w}" stroke-opacity="${a}" stroke-linejoin="miter"/>`;
+    u+=st(4,SHC,.16,2.2,2.6)+st(4.9,ink(HD),.95)+st(3.4,HD,1)+st(1.1,dkk(HD,.55),.6,.7,.9)+st(.6,ltt(HD,.42),.5,-.8,-1);
+    u+=FL(`M${ix0} ${iy0}H${ix1}V${iy0+3}H${ix0+2.4}V${f(b)}H${ix0}Z`,SHC,.2)+bar(x0,t+6,fw,b-t-6,HD,1,.4)+bar(x1-fw,t+6,fw,b-t-6,HD,1,.4)+bar(x0,t,x1-x0,fw,HD,0,2)+plank(x0+8,t+1,x1-x0-16,fw-2,HD);
+    u+=pth(`M${x0+1} ${t+fw-.2}L${x0+fw-.4} ${t+1}M${x1-1} ${t+fw-.2}L${x1-fw+.4} ${t+1}`,ink(HD),.6,.8)+pth(`M${ix0-1.4} ${b}V${iy0-1.5}H${ix1+1.4}V${f(b)}`,dkk(HD,.7),.45,.7);}
+  return foot?u+bar(x0+7,b-5,x1-x0-14,5,HD,0,.2):u;}
+/* 床座：床底暗處、腿與牙條一木連做、束腰、大邊；z0＝牙條曲線的四個位置 */
+function baseC(FR,x0,x1,edge,gy,z0){const m=(x0+x1)/2;let u='';
+  /* 床座：床底暗處、腿與牙條一木連做、束腰、大邊 */
+  const y0=edge+1,q=y0+17,ly=gy;u+=FL(R(x0+8,q+5,x1-x0-16,ly-q-13,0),dkk(FR,.86))+shd(R(x0+12,ly-13.200,x1-x0-24,13.200,0),'fa');
+  const hf=s=>{const X=k=>f(m+s*(m-x0-k)),a=z0[0],z=z0[1];return `M${X(1.500)} ${f(q)}C${X(-.6)} ${f(q+10)} ${X(0)} ${f(ly-16)} ${X(1.500)} ${f(ly-5)}Q${X(2)} ${f(ly)} ${X(5.500)} ${f(ly)}H${X(17)}Q${X(19.500)} ${f(ly-2.500)} ${X(16)} ${f(ly-5)}Q${X(12.500)} ${f(ly-8)} ${X(12)} ${f(ly-13)}C${X(11.500)} ${f(ly-22)} ${X(14)} ${f(q+12)} ${X(24)} ${f(q+11.500)}C${X(a-16)} ${f(q+11)} ${X(a-12)} ${f(q+7.500)} ${X(a)} ${f(q+7.500)}H${X(z-z0[2])}C${X(z)} ${f(q+7.500)} ${X(z+z0[3])} ${f(q+13)} ${f(m)} ${f(q+13.500)}`;},A=dkk(FR,.12);
+  for(const s of [-1,1]){const d=hf(s);u+=FL(d+`V${f(q)}Z`,A);}
+  u+=plank(x0+20,q+.6,x1-x0-40,7,A)+plank(x0+2.500,q+3,8.500,ly-q-8,A,{v:1})+plank(x1-11,q+3,8.500,ly-q-8,A,{v:1})+FL(R(x0+1.500,q,x1-x0-3,3,0),SHC,.32)+FL(R(x0+1.500,q,x1-x0-3,1.500,0),SHC,.25);
+  for(const k of [4.500,2.600])u+=FL(`M${f(x1-1.500)} ${f(q)}C${f(x1+.6)} ${f(q+10)} ${x1} ${f(ly-16)} ${f(x1-1.500)} ${f(ly-5)}Q${x1-2} ${f(ly)} ${x1-5.500} ${f(ly)}H${f(x1-6-k)}Q${f(x1-3-k)} ${f(ly-14)} ${f(x1-2.500-k)} ${f(q)}Z`,dkk(FR,.6),.24);
+  const rv=hf(-1)+hf(1);u+=pth(rv,ltt(FR,.4),.5,.5).replace('<path ','<path transform="translate(0 -1.500)" ')+pth(`M${x0+2.500} ${f(q+1)}L${x0+16} ${f(q+12)}M${x1-2.500} ${f(q+1)}L${x1-16} ${f(q+12)}`,ink(FR),.55,.7)+ol(rv,FR,1);
+  u+=bar(x0+3,y0+10.500,x1-x0-6,7,dkk(FR,.34),0,.3)+FL(R(x0+3,y0+10.500,x1-x0-6,2.600,0),SHC,.35);
+  u+=FL(R(x0-3,y0-1,x1-x0+6,12,1.500),FR)+plank(x0-2,y0-.6,x1-x0+4,6.200,FR)+FL(R(x0-3,y0+6,x1-x0+6,5,1.500),dkk(FR,.6),.42)+FL(R(x0-2,y0+8.500,x1-x0+4,2.500,1),dkk(FR,.6),.3)+pth(`M${x0-2} ${f(y0+.2)}H${x1+1}`,ltt(FR,.4),.5,.5)+pth(`M${x0-2.500} ${f(y0+6)}H${x1+2.500}M${x0-2} ${f(y0+8.500)}H${x1+2}M${x0+12} ${f(y0-.6)}V${f(y0+6)}M${x1-12} ${f(y0-.6)}V${f(y0+6)}`,ink(FR),.5,.7)+ol(R(x0-3,y0-1,x1-x0+6,12,1.500),FR,.95,.9);
+  return u;}
+/* 寢具：褥、枕、被；flat＝要轉面向時枕頭不歪斜 */
+function beddC(c,sg,flat){const W=sg?176:256,x0=8,x1=W-8,m=W/2,S=c.sheet,edge=(sg?35.6:37)*6.4-65;let u='';
+  /* 褥：鋪滿床面，前緣看得到兩層厚度 */
+  const bx=x0+9,bw=x1-x0-18,X1=bx+bw,yb=edge+2,q0=`M${bx} -46Q${f(m)} -47.500 ${X1} -46V${f(yb-4)}Q${X1} ${f(yb)} ${X1-4} ${f(yb)}Q${f(m)} ${f(yb+1)} ${bx+4} ${f(yb)}Q${bx} ${f(yb)} ${bx} ${f(yb-4)}Z`;
+  u+=FL(q0,S)+weave(-44,32,1.350,()=>[bx+1,X1-1],S,.24)+weave(edge-17,yb-9,1.350,()=>[bx+1,X1-1],S,.24)+FL(`M${bx} ${f(yb-8)}Q${f(m)} ${f(yb-6.500)} ${X1} ${f(yb-8)}V${f(yb-4)}Q${X1} ${f(yb)} ${X1-4} ${f(yb)}H${bx+4}Q${bx} ${f(yb)} ${bx} ${f(yb-4)}Z`,dkk(S,.3))+weave(yb-6.500,yb-.6,1.200,()=>[bx+2,X1-2],dkk(S,.25),.3)+pth(`M${bx+1} ${f(yb-8)}Q${f(m)} ${f(yb-6.500)} ${X1-1} ${f(yb-8)}`,dkk(S,.65),.6,.8);
+  for(const k of [11,7.500,4.500])u+=FL(`M${bx} -46H${X1}V${-46+k*.8}Q${f(m)} ${f(-47+k*.8)} ${f(bx+k)} ${f(-46+k*.8)}V${f(yb-8)}H${bx}Z`,'#4A4C60',.12);u+=FL(`M${X1} -40H${X1-3}V${f(yb-8)}H${X1}Z`,'#4A4C60',.12)+fold(bx+10,14,bx+42,22,-2,4,S,.8)+fold(X1-12,17,X1-46,22,2,4,S,.8)+ol(q0,S,.8,.75);
+  if(sg)u+=pilC(m,-20,92,c,flat?0:-.6);else u+=pilC(m-51,-20,90,c,flat?0:-.8)+pilC(m+51,-19,90,c,flat?0:.7);
+  u+=quiltC(bx+3.500,25,bw-7,edge-11.500,c,sg,flat);
+  return u;}
+const railC=(HD,X,a,z,e)=>{const w=10;return (e?bar(X,z-1,w,e,dkk(HD,.3),1,.8)+FL(R(X,z,w,4,0),SHC,.3):'')+bar(X,a,w,z-a,HD,1,1.500)+pth(`M${X+2.100} ${f(a+2)}V${f(z-1.500)}M${X+w-2.100} ${f(a+2)}V${f(z-1.500)}`,dkk(HD,.7),.45,.65);};
+function bedC(c,sg){const W=sg?176:256,x0=8,x1=W-8,vf=sg?35.6:37,gy=vf*6.4,FR=c.frame,HD=c.head,edge=gy-65;let u=gnd(R(x0,gy-14,x1-x0,13,3),1.2)+latC(HD,x0,x1,-103,-42,sg?4:6,1)+beddC(c,sg);
+  for(const X of [x0-1.500,x1-8.500])u+=railC(HD,X,-89,edge-30,36);
+  u+=baseC(FR,x0,x1,edge,gy,sg?[42,62,10,4]:[50,94,0,12]);
+  return u+(sg?stoolC(28,148,(36.2*6.4-15.6)-1,c.throw):stoolC(32,224,223,c.throw));}
+/* 後面：後圍子在最前，隔著方格看得到枕頭與被子 */
+function bedN(c,sg){const W=sg?176:256,x0=8,x1=W-8,L=sg?320:336,gy=L*.8,edge=gy-65,FR=c.frame,HD=c.head,y0=gy-(sg?35.6:37)*6.4;let u=gnd(R(x0,gy-14,x1-x0,13,3),1.2);

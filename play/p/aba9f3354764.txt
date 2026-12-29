@@ -1,0 +1,93 @@
+    if(!Array.isArray(T.cmd)&&/^(pet|psolo)_/.test(T.lk)){const ks=Object.keys(PCA_MAP).filter(k=>PCA_MAP[k].includes(T.n));if(ks.length)T.cmd=ks;}});
+  if(addCpa)CPA.forEach(a=>{if(!(a.ev||[]).length)return;const id='x_cpa_'+a.k;if(P.some(T=>T.id===id))return;const ph={A:'{寵}',B:'{人}'};const T={id,n:a.n,e:a.e,lk:'pet_normal',c:{},sh:[],st:{},cmd:['h:'+a.k]};
+    a.ev.forEach(x=>{try{T.sh.push(...pevFromOld(pevXToAB(x,ph),'').map(E=>pevXFixE(E,ph)));}catch(e){T.sh.push({g:[{w:'A',a:[x],s:[]}]});}});P.push(T);});}
+// 指揮 k 的句子池：先找這隻寵物的區（個性、通用），沒有才找全部；wantP＝要不要有 {人}
+function pcaPool(k,p,wantP){const X=PCAX[k];if(!X)return [];const ok=x=>wantP==null||/\{人\}/.test(x)===wantP,a=[];
+  [p.cl,'base'].concat(p.ptags||[]).forEach(t=>(X[t]||[]).forEach(x=>{if(ok(x))a.push(x);}));if(!a.length)(k==='beg'&&X.貪吃?[X.貪吃]:Object.values(X)).forEach(L=>L.forEach(x=>{if(ok(x))a.push(x);}));return [...new Set(a)];}
+// 寵物對寵物：內建的事（pca_ 對寵物的那幾件）＋自己新增的（放在 pca_pp）
+function ppList(){return ((pevD().cats||{}).pet||[]).filter(T=>{const m=String(T.lk).match(/^pca_(.+)$/);if(!m)return false;if(m[1]==='pp')return true;const a=PCA.find(x=>x.k===m[1]);return !!(a&&a.to==='pet');});}
+const PP_W=[0,.03,.08,.15,.25,.4];
+function ppDo(p,T,q){const o=PFP;PFP=p;try{const P=plive[p.id],Q=q&&plive[q.id];if(!P||!Q)return;const r=roomById(Q.room);
+  if(r){P.room=r.id;P.x=clamp(Q.x+rnd(-10,10),r.x+8,r.x+r.w-8);P.y=clamp(Q.y+rnd(-4,4),r.y+12,r.y+r.h-8);}
+  if(T.mv==='sleep'){P.sleep=true;Q.sleep=true;P.next=Q.next=sim.t+ri(50,100);}else{P.sleep=false;Q.sleep=false;P.next=Q.next=sim.t+ri(25,45);}
+  const ph={A:'{寵}',B:'{對方}'},Ls=[];(T.sh||[]).forEach(E=>{try{Ls.push(...pevXLines(T,E,ph));}catch(e){}});
+  {const f=pevCcFilt(Ls,p,q);if(f.length)Ls.splice(0,Ls.length,...f);} // 第三百一十二輪：寵物對寵物的條件
+  {const f=scnPetCt(Ls,p);Ls.splice(0,Ls.length,...f);} // 第507輪：風格、時段不合的不用
+  if(Ls.length){const t=scnPickPet(Ls,p,null,x=>pcaTxt(ctStrip(x),p,null,q))||pickA(Ls);petLog(pcaTxt(ctStrip(t),p,null,q),[],[p.id,q.id]);}petPFAdd(p,q,T.pf?caRng(T.pf):rnd(1,2));}finally{PFP=o;}}
+// 第八十六輪（17-8）：人去找寵物（點角色 → 指揮 → 找寵物 → 選寵物 → 選動作）。做完人會陪在旁邊一陣子
+const CPA=[
+  {k:'pat',n:'摸摸牠',e:'✋',lb:'摸{寵}',ev:['{人}蹲下來，摸了摸{寵}的頭〔{寵}舒服地瞇起眼睛／{寵}用頭頂了頂{人}的手〕','{人}順著{寵}的背輕輕摸下去〔{寵}整個放鬆下來〕']},
+  {k:'play',n:'陪牠玩',e:'🧶',lb:'陪{寵}玩',ev:['{人}拿著玩具在{寵}面前晃來晃去〔{寵}撲了過去，玩得停不下來〕','{人}丟球給{寵}撿，一來一回玩了好一陣子']},
+  {k:'treat',n:'餵點心',e:'🍖',lb:'餵{寵}吃點心',ev:['{人}拿出點心，{寵}馬上衝了過來〔{寵}吃得津津有味〕','{人}把點心放在手心，讓{寵}慢慢吃']},
+  {k:'hold',n:'抱抱牠',e:'🫶',lb:'抱著{寵}',ev:['{人}把{寵}抱起來揉了揉〔{寵}乖乖待在{人}懷裡〕','{人}抱著{寵}坐了下來，一下一下地摸著']},
+  {k:'brush',n:'幫牠梳毛',e:'🪮',lb:'幫{寵}梳毛',fur:1,ev:['{人}拿梳子幫{寵}梳毛〔{寵}舒服得趴平了〕','{人}幫{寵}把打結的毛慢慢梳開']},
+  {k:'talkp',n:'跟牠說話',e:'💬',lb:'跟{寵}說話',ev:['{人}蹲在{寵}旁邊，小聲跟牠說了好多話〔{寵}歪著頭聽〕','{人}一邊摸{寵}，一邊跟牠聊今天發生的事']},
+  {k:'walkp',n:'帶牠散步',e:'🦮',walk:1,ev:[]}
+];
+const CPA_SHY=['{寵}往後縮了一下，躲開了{人}的手','{寵}警戒地盯著{人}，慢慢退到一邊','{寵}聞了聞{人}的手，又跑開了'];
+// 句子後面的〔反應〕拆出來，像其他事件一樣顯示在下一行（以前寵物指揮會把〔〕原樣印出來）
+function petLog(t,ids,pets){const o=rxSplit(t);const l0=cfg&&cfg.logs?cfg.logs[cfg.logs.length-1]:null;log(o.t,ids,'',{pets});if(!o.rx.length||!cfg||!cfg.logs)return;const en=cfg.logs[cfg.logs.length-1];if(en&&en!==l0){en.rx=[pickA(o.rx)];refreshLogEntry(en);}}
+function cpaFur(p){return !(p.kind==='bird'||p.kind==='chick'||/鳥|雞/.test(kindName(p)));}
+function cpaList(p){return CPA.filter(a=>(!a.fur||cpaFur(p))&&(!a.walk||petCanOut(p)));}
+function cpaGo(c,p,k){const a=CPA.find(x=>x.k===k),P=plive[p.id],L=live[c.id];if(!a||!P||!L||P.out||P.noHome)return false;
+  if(a.walk){if(wet()){toast('天氣不佳，無法外出');return false;}
+    L.act='walk';L.go=null;L.label='帶'+p.name+'去散步';L.emo='🦮';L.room='__out_'+c.id;L.st=sim.t;L.until=sim.t+ri(35,60);L.target=null;L.why='你指揮的';
+    L.walkPet=p.id;P.out=L.until;P.sleep=false;P.walked=day()+(hourF()<12?'a':'b');memPet(c,p,'walk');log(c.name+'牽著'+p.name+'出門散步了',[c.id],'sp',{pets:[p.id]});petBondAdd(p,c.id,rnd(2,3));return true;}
+  goAct(c,{a:'pet',room:P.room,pk:p.id,pcK:k,ca:1,quiet:1,why:'你指揮的',lab:a.lb.replace(/\{寵\}/g,p.name)});return true;}
+function cpaDo(c,ch){const a=CPA.find(x=>x.k===ch.pcK),p=cfg.pets.find(q=>q.id===ch.pk),P=p&&plive[p.id],L=live[c.id];if(!a||!P||!L)return;
+  const b=petBond(p,c.id),shy=(petShy(p)||p.cl==='cold')&&b<20&&a.k!=='treat'&&Math.random()<(25-b)/25;
+  memPet(c,p,shy?'':a.k==='treat'?'feed':a.k);const hp=pcaPool('h:'+a.k,p,null);petLog(petEv(ctStrip(pickA(shy?CPA_SHY:(hp.length?hp:a.ev))),p,c),[c.id],[p.id]);
+  petBondAdd(p,c.id,shy?1:rnd(2,3));L.fix=1;L.until=sim.t+ri(15,25);P.sleep=false;P.next=L.until+ri(5,15);L.n.fun=clamp(L.n.fun+8,0,100);
+  if(!shy&&Math.random()<.5)gLater(()=>{if(cfg&&live[c.id]&&awake(c.id))talk(c,fill(pickA(lines(c,'pet')),c,{pet:p.name}),petSay(p));},900);}
+function pcaTxt(s,p,c,q){return petEv(String(s||'').replace(/\{對方\}/g,q?q.name:''),p,c);}
+function pcaCat(p){return p.kind==='cat'||/貓/.test(kindName(p));}
+function pcaNear(P,L,dy){const r=roomById(L.room);if(!r)return;P.room=r.id;P.x=clamp(L.x+rnd(-12,12),r.x+8,r.x+r.w-8);P.y=clamp(L.y+(dy==null?12:dy),r.y+12,r.y+r.h-8);}
+function pcaList(p,P,to,other){return PCA.filter(a=>{if(a.to!==to)return false;if(a.cat&&!pcaCat(p))return false;
+  if(to==='self'){if(P.sleep)return a.k==='up';return a.k!=='up';}
+  if(a.bowl&&!petFurnList(['petbowl']).length)return false;
+  if(to==='pet'&&other&&plive[other.id]&&plive[other.id].sleep)return a.k==='psleep';return true;}).concat(to==='pet'&&!(other&&plive[other.id]&&plive[other.id].sleep)?ppList().filter(T=>T.lk==='pca_pp').map(T=>({k:'pp-'+T.id,to:'pet',n:T.n,e:T.e||'🐾'})):[]);}
+function pcaDo(p,k,tid){if(pzHold(p.id,{t:'pet',k,tid}))return;const o=PFP;PFP=p;try{return pcaDo0(p,k,tid);}finally{PFP=o;}}
+function pcaDo0(p,k,tid){if(String(k).startsWith('pp-')){const T=ppList().find(x=>'pp-'+x.id===k),q=cfg.pets.find(x=>x.id===tid);if(T&&q)ppDo(p,T,q);return;}
+  const P=plive[p.id],a=PCA.find(x=>x.k===k);if(!P||!a)return;let pool=(a.ev||[]).filter(Boolean);
+  {const wantP=a.to==='pet'?null:(a.to==='char'||a.to==='charS');pcaPool(k,p,wantP).forEach(x=>{if(!pool.includes(x))pool.push(x);});if(!pool.length)pool=(LEX_DEF['pca_'+k]||[]).slice();}
+  {const tc=charById(tid)||(cfg.pets||[]).find(x=>x.id===tid);const f=pevCcFilt(pool,p,tc||null);if(f.length||k==='beg')pool=f;}/* 討吃的：沒有一句對得上（例如對方在睡覺）就不寫，不硬播 */ // 第三百零八輪；對象可以是人或另一隻寵物
+  {const f=scnPetCt(pool,p);pool=f.length?f:pool.filter(x=>!ctParse(ctStr(x)));} // 第507輪：句首【風格｜時段】也要對上
+  const say=(t,ids,pets)=>{if(t)petLog(t,ids,pets);};
+  if(a.to==='self'){
+    if(k==='up'){P.sleep=false;P.next=sim.t+30;}
+    else if(k==='nest'){const s=petFurnSpot(p,'sleep')||petSpot(p,P);P.room=s.room;P.x=s.x;P.y=s.y;P.sleep=true;P.next=sim.t+ri(40,90);}
+    else{let s=null;const furn=ks=>{const L=petFurnList(ks);if(!L.length)return null;const F=pickA(L);return {room:furnRoom(F),x:F.x+F.w/2+rnd(-4,4),y:F.y+F.h/2+rnd(-4,4)};};
+      if(k==='eat')s=furn(['petbowl'])||(()=>{const r=roomsOfType('kitchen')[0];if(!r)return null;const q=spotIn(r,16);return {room:r.id,x:q.x,y:q.y};})();
+      if(k==='claw')s=furn(['cattower']);
+      if(k==='sun'){const rs=lay().rooms.filter(r=>['balcony','bed','study','living'].includes(r.t)&&r.t!=='pub');if(rs.length){const r=pickA(rs),q=spotIn(r,16);s={room:r.id,x:q.x,y:q.y};}}
+      if(!s)s=petSpot(p,P);P.room=s.room;P.x=s.x;P.y=s.y;P.sleep=false;P.next=sim.t+ri(25,45);}
+    say(pool.length?pcaTxt(pickA(pool),p,null):'',[],[p.id]);sfx(p.id,pickA(petCries(p)));return;}
+  if(a.to==='char'||a.to==='charS'){const c=charById(tid),L=c&&live[c.id];if(!L)return;if(L.act==='walk'){toast(c.name+'出門了');return;}
+    if(k==='lap'&&mqLap(p,c))return;pcaNear(P,L,a.to==='charS'?10:12);P.sleep=k==='sleepwith';P.next=sim.t+(k==='sleepwith'?ri(60,120):ri(30,50));if(k==='sleepwith')memPet(c,p,'nap',0);
+    const said=pool.length?pcaTxt(pickA(pool),p,c):'';say(said,[c.id],[p.id]);
+    petBondAdd(p,c.id,k==='mess'||k==='wakec'?.5:rnd(1,2));
+    if(awake(c.id)){L.n.fun=clamp(L.n.fun+(k==='mess'?-3:8),0,100);if(!petSaid(said)&&Math.random()<.6)gLater(()=>{if(live[c.id]&&awake(c.id))talk(c,fill(pickA(lines(c,'pet')),c,{pet:p.name}),petSay(p));},900);}
+    if(k==='wakec')gLater(()=>{if(live[c.id]&&!awake(c.id)){if(endAct(c)!==true)chooseAct(c);render();}},900);
+    return;}
+  if(a.to==='pet'){const q=cfg.pets.find(x=>x.id===tid),Q=q&&plive[q.id];if(!Q)return;
+    const r=roomById(Q.room);if(r){P.room=r.id;P.x=clamp(Q.x+rnd(-10,10),r.x+8,r.x+r.w-8);P.y=clamp(Q.y+rnd(-4,4),r.y+12,r.y+r.h-8);}
+    if(k==='psleep'){P.sleep=true;Q.sleep=true;P.next=Q.next=sim.t+ri(50,100);}else{P.sleep=false;Q.sleep=false;P.next=Q.next=sim.t+ri(25,45);}
+    say(pool.length?pcaTxt(pickA(pool),p,null,q):'',[],[p.id,q.id]);}
+}
+
+/* ---------- 全屋事件 ---------- */
+$('#openEv').onclick=()=>openSheet('#ev');
+$('#closeEv').onclick=closeSheets;
+$('#ev').addEventListener('click',e=>{
+  const b=e.target.closest('[data-ev]'); if(!b) return;
+  const ev=b.dataset.ev;
+  if(cfg.chars.length&&['takeout','blackout','movie','sleepall'].includes(ev)&&pzHold('@ev',{t:'ev',ev})){closeSheets();return;}
+  evRun(ev);
+});
+function evRun(ev){
+  const aw=cfg.chars.filter(c=>awake(c.id));
+  const living=roomsOfType('living')[0]||lay().rooms[0];
+  if(!cfg.chars.length){toast('住宅內尚無角色');return;}
+  if(ev==='takeout'){
+    house.meal={id:uid(),by:null,left:cfg.chars.length,until:sim.t+120};
+    log('🥡 外賣送到了，香味飄滿整間屋子',[], 'sp');

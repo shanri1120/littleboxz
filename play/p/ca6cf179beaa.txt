@@ -1,0 +1,65 @@
+  return g;
+}
+/* ===== 屋頂：歇山（build7 fullRoof） ===== */
+const AS = { kr: { yel: '#E3C46A', ridgeTop: '#55595D', glaze: null }, cn: { yel: '#D9B456', ridgeTop: '#5E6266', glaze: '#4F8A64' } };
+function xie(k) {
+  const { X0, X1, Ya, Yb, p, pe, es } = k, stl = es === 'cn' ? 'cn' : 'kr', cs = AS[stl], col = pe.roof, rid = pe.trim, raf = pe.fascia, gl = stl === 'cn' ? (pe.gutter || cs.glaze) : null;
+  const U0 = X0 - 10, U1 = X1 + 10, V0 = Ya - 10, V1 = Yb + 9, DH = Math.min(U1 - U0, V1 - V0) * .28, DR = (V1 - V0) / 2, EZ = 35, VC = (V0 + V1) / 2, sc = Math.min(1, 44.5 / DR);
+  const zf = d => { const e = d * sc; return EZ + e * .34 + e * e * .0062; };
+  const PL = (pts, fill, o) => Poly(pts.map(q => p(...q)), fill, Object.assign({ 'stroke-width': .7 }, o || {}));
+  const bands = [0, 4, 9, 15, 21, 26, 33, 40, 47].map(b => b * DR / 44.5);
+  let g = '';
+  const front = (d0, d1, v) => d1 <= DH ? [[U0 + d0, v(d0), zf(d0)], [U1 - d0, v(d0), zf(d0)], [U1 - d1, v(d1), zf(d1)], [U0 + d1, v(d1), zf(d1)]] : [[U0 + DH, v(d0), zf(d0)], [U1 - DH, v(d0), zf(d0)], [U1 - DH, v(d1), zf(d1)], [U0 + DH, v(d1), zf(d1)]];
+  const segs = []; for (let i = 0; i < bands.length - 1; i++) { const a = bands[i], b = bands[i + 1]; if (a < DH && b > DH) segs.push([a, DH], [DH, b]); else segs.push([a, b]); }
+  segs.forEach(([a, b]) => g += PL(front(a, b, d => V0 + d), dk(col, .8), { stroke: 'none' }));
+  g += PL([[U0, V0, EZ], [U1, V0, EZ], [U1 - DH, V0 + DH, zf(DH)], [U0 + DH, V0 + DH, zf(DH)]], 'none');
+  const hb = bands.filter(d => d < DH).concat([DH]);
+  for (let i = 0; i < hb.length - 1; i++) { const d0 = hb[i], d1 = hb[i + 1]; [[U0, 1], [U1, -1]].forEach(([u, s]) => g += PL([[u + s * d0, V0 + d0, zf(d0)], [u + s * d0, V1 - d0, zf(d0)], [u + s * d1, V1 - d1, zf(d1)], [u + s * d1, V0 + d1, zf(d1)]], dk(col, .9), { stroke: 'none' })); }
+  for (let v = V0 + 3.4; v < V1 - 1; v += 3.4) { const dm = Math.min(v - V0, V1 - v, DH); [[U0, 1], [U1, -1]].forEach(([u, s]) => { let d = ''; for (let kk = 0; kk <= 8; kk++) { const dd = dm * kk / 8, q = p(u + s * dd, v, zf(dd)); d += (kk ? 'L' : 'M') + f(q[0]) + ' ' + f(q[1]); } g += Pth(d, { stroke: dk(col, .66), 'stroke-width': .45 }); }); }
+  if (gl) [[U0, 1], [U1, -1]].forEach(([u, s]) => g += PL([[u, V0, EZ], [u, V1, EZ], [u + s * 2.6, V1 - 2.6, zf(2.6)], [u + s * 2.6, V0 + 2.6, zf(2.6)]], dk(gl, .9), { 'stroke-width': .4 }));
+  segs.forEach(([a, b]) => g += PL(front(a, b, d => V1 - d), col, { stroke: 'none' }));
+  for (let u = U0 + 1.7; u < U1 - 1; u += 1.7) { let dm = Math.min(u - U0, U1 - u); dm = dm >= DH && u > U0 + DH - .01 && u < U1 - DH + .01 ? DR : Math.min(dm, DH); let d = ''; for (let kk = 0; kk <= 12; kk++) { const dd = dm * kk / 12, q = p(u, V1 - dd, zf(dd)); d += (kk ? 'L' : 'M') + f(q[0]) + ' ' + f(q[1]); } g += Pth(d, { stroke: dk(col, .7), 'stroke-width': Math.round(u / 1.7) % 2 ? .75 : .32 }); }
+  g += PL([[U0, V1, EZ], [U1, V1, EZ]], 'none', { 'stroke-width': .8 });
+  if (gl) { g += PL([[U0, V1, EZ], [U1, V1, EZ], [U1 - 2.6, V1 - 2.6, zf(2.6)], [U0 + 2.6, V1 - 2.6, zf(2.6)]], gl, { 'stroke-width': .45 }); for (let u = U0 + 2; u < U1 - 1; u += 1.7) g += Ln(...p(u, V1, EZ), ...p(u, V1 - 2.4, zf(2.4)), { stroke: dk(gl, .7), 'stroke-width': .4 }); }
+  const y0 = d3y(V1) - EZ;
+  g += R(U0 + 1, y0, U1 - U0 - 2, 2.8, dk(raf, .6), { 'stroke-width': .45 });
+  for (let x = U0 + 1.8; x < U1 - 1.4; x += 1.5) g += Cc(x, y0 + 2, .55, raf, { 'stroke-width': .25 }) + Cc(x, y0 + 2, .2, gl ? '#FFFFFF' : cs.yel, { stroke: 'none' }) + R(x - .45, y0 + .2, .9, 1, gl ? '#3E7F6A' : raf, { 'stroke-width': .2 });
+  for (let u = U0 + 1.8; u < U1 - 1; u += 3.4) { const q = p(u, V1, EZ); g += Cc(q[0], q[1] - .3, .6, gl || dk(col, .8), { 'stroke-width': .25 }); }
+  const ridge = (a, b, w) => { w = w || 1; return Ln(...a, ...b, { stroke: L, 'stroke-width': 3.6 * w }) + Ln(...a, ...b, { stroke: rid, 'stroke-width': 2.6 * w }) + Ln(...a, ...b, { stroke: cs.ridgeTop, 'stroke-width': .7 * w }); };
+  const hipTop = (u, v) => p(u, v, zf(DH) + .4);
+  g += ridge(hipTop(U0 + DH, V0 + DH), p(U0 + 1.6, V0 + 1.6, zf(1.6)), .8) + ridge(hipTop(U1 - DH, V0 + DH), p(U1 - 1.6, V0 + 1.6, zf(1.6)), .8);
+  g += ridge(p(U0 + DH, VC, zf(DR) + .4), hipTop(U0 + DH, V1 - DH), .85) + ridge(p(U1 - DH, VC, zf(DR) + .4), hipTop(U1 - DH, V1 - DH), .85);
+  [[U0, 1], [U1, -1]].forEach(([u, s]) => { const a = hipTop(u + s * DH, V1 - DH); let d = 'M' + f(a[0]) + ' ' + f(a[1]); for (let kk = 1; kk <= 8; kk++) { const dd = DH - DH * kk / 8 * .94, q = p(u + s * dd, V1 - dd, zf(dd) + .4); d += 'L' + f(q[0]) + ' ' + f(q[1]); } g += Pth(d, { stroke: L, 'stroke-width': 3 }) + Pth(d, { stroke: rid, 'stroke-width': 2 }) + Pth(d, { stroke: cs.ridgeTop, 'stroke-width': .55 }); for (let kk = 0; kk < 4; kk++) { const dd = DH * .184 + kk * DH * .088, q = p(u + s * dd, V1 - dd, zf(dd) + 1.8); g += Pth('M' + f(q[0] - .7) + ' ' + f(q[1] + .6) + 'q.2 -2 .8 -2q.6 0 .6 1.2', { fill: '#4A4E52', 'stroke-width': .3 }); } });
+  [[U0, V1, -1, 1], [U1, V1, 1, 1], [U0, V0, -1, .6], [U1, V0, 1, .6]].forEach(([u, v, s, kk]) => { const a = p(u - s * 6, v, EZ), b = p(u, v, EZ), t = p(u + s * 1.8 * kk, v + (v > VC ? 1.8 : -1.8) * kk, EZ + 3.2 * kk); const d = 'M' + f(a[0]) + ' ' + f(a[1]) + 'Q' + f(b[0]) + ' ' + f(b[1]) + ' ' + f(t[0]) + ' ' + f(t[1]); g += Pth(d, { stroke: L, 'stroke-width': 2.2 * kk }) + Pth(d, { stroke: gl || col, 'stroke-width': 1.3 * kk }) + (gl ? '' : Pth(d, { stroke: rid, 'stroke-width': .45 * kk })); });
+  const r1 = p(U0 + DH - 1, VC, zf(DR) + .4), r2 = p(U1 - DH + 1, VC, zf(DR) + .4);
+  g += Ln(...r1, ...r2, { stroke: L, 'stroke-width': 5.2 }) + Ln(...r1, ...r2, { stroke: rid, 'stroke-width': 4 }) + Ln(r1[0], r1[1] - 1.3, r2[0], r2[1] - 1.3, { stroke: cs.ridgeTop, 'stroke-width': 1.1 });
+  [[r1, -1], [r2, 1]].forEach(([q, s]) => { const x = q[0], y = q[1]; g += stl === 'cn' ? Pth('M' + f(x) + ' ' + f(y + 2) + 'L' + f(x) + ' ' + f(y - 6) + 'Q' + f(x + s * 4) + ' ' + f(y - 7) + ' ' + f(x + s * 3.6) + ' ' + f(y - 3) + 'Q' + f(x + s * 1.6) + ' ' + f(y - 4) + ' ' + f(x + s * 1.8) + ' ' + f(y - 1) + 'L' + f(x + s * 1.8) + ' ' + f(y + 2) + 'Z', { fill: gl, 'stroke-width': .5 }) + Cc(x + s * 1.2, y - 4.6, .4, '#C9A24A', { stroke: 'none' }) : Pth('M' + f(x - s * .4) + ' ' + f(y + 2) + 'L' + f(x - s * .4) + ' ' + f(y - 3.6) + 'Q' + f(x + s * 1.8) + ' ' + f(y - 5.4) + ' ' + f(x + s * 2.6) + ' ' + f(y - 2.6) + 'L' + f(x + s * 2.6) + ' ' + f(y + 2) + 'Z', { fill: '#4A4E52', 'stroke-width': .5 }); });
+  return g;
+}
+/* ===== 屋頂：build8 北歐（山牆朝前雙坡）、日式（緩坡＋越屋根）、中世紀（蝴蝶） ===== */
+function roofM4(k) {
+  const { X0, X1, Ya, Yb, p, PL, mx, my, pe, pw } = k, s = .66, cx = (X0 + X1) / 2, half = Math.min(70, (X1 - X0) / 2 + 3), zr = 32 + half * s, ze = 32 - 4 * s, v0 = Ya - 7, v1 = Yb + 8, yw = Yb + 3, col = pe.roof, wall = pw.wall, trim = pw.trim;
+  const ua = cx - half, ub = cx + half, A = X0 - 7, Bx = X1 + 7, zAt = u => 32 + Math.max(0, half - Math.abs(u - cx)) * s;
+  const zW = u => zr - (Math.abs(u - cx) / (cx - A)) * (zr - ze), wa = X0 - 3, wb = X1 + 3;
+  let g = PL([[wa, yw, 32], [wb, yw, 32], [wb, yw, Math.max(32, zW(wb))], [cx, yw, zr], [wa, yw, Math.max(32, zW(wa))]], wall, { 'stroke-width': .6 });
+  for (let u = wa + 1.8; u < wb; u += 1.8) { const zt = zW(u); if (zt > 32.4) g += Ln(...p(u, yw, 32), ...p(u, yw, zt), { stroke: lt(wall), 'stroke-width': .35 }); }
+  const gw = 22 * half / 53;
+  g += PL([[cx - gw - 1.4, yw, 33.2], [cx + gw + 1.4, yw, 33.2], [cx, yw, 34.6 + gw * s]], trim, { 'stroke-width': .5 }) + PL([[cx - gw, yw, 34], [cx + gw, yw, 34], [cx, yw, 34 + gw * s]], '#D3E3EC', { 'stroke-width': .35 });
+  [-gw / 2, 0, gw / 2].forEach(d => { const zt = 34 + (gw - Math.abs(d)) * s; g += Ln(...p(cx + d, yw, 34), ...p(cx + d, yw, zt), { stroke: trim, 'stroke-width': .7 }); });
+  g += Ln(...p(cx - gw * .82, yw, 36.6), ...p(cx - gw * .55, yw, 41), { stroke: '#FFFFFF', 'stroke-width': .6 });
+  const zE = u => zr - (Math.abs(u - cx) / (cx - A)) * (zr - ze);
+  [[A, 1], [Bx, -1]].forEach(([u, sg]) => { g += PL([[u, v0, ze], [cx, v0, zr], [cx, v1, zr], [u, v1, ze]], sg > 0 ? col : dk(col, .9)); for (let v = v0 + 2; v < v1; v += 2) g += Ln(...p(u, v, ze), ...p(cx, v, zr), { stroke: lt(col), 'stroke-width': .45 }); });
+  g += Ln(...p(A, v0, ze - .6), ...p(A, v1, ze - .6), { stroke: L, 'stroke-width': 1.8 }) + Ln(...p(Bx, v0, ze - .6), ...p(Bx, v1, ze - .6), { stroke: L, 'stroke-width': 1.8 });
+  g += Pth('M' + p(A, v1, ze).map(f).join(' ') + 'L' + p(cx, v1, zr).map(f).join(' ') + 'L' + p(Bx, v1, ze).map(f).join(' '), { stroke: L, 'stroke-width': 2.4 });
+  g += Ln(...p(cx, v0, zr + .4), ...p(cx, v1, zr + .4), { stroke: L, 'stroke-width': 1.6 });
+  const chu = mx(74), cb = p(chu, my(30), zE(chu)); if (!k.off.chim) g += R(cb[0] - 1.2, cb[1] - 10, 2.4, 10, pe.trim || '#2A2B2D', { 'stroke-width': .5 }) + R(cb[0] - 2, cb[1] - 11.4, 4, 1.4, pe.trim || '#2A2B2D', { 'stroke-width': .4 });
+  return g;
+}
+function roofM5(k) {
+  const { X0, X1, Ya, Yb, p, PL, mx, pe, pw } = k, U0 = X0 - 13, U1 = X1 + 13, V0 = Ya - 13, V1 = Yb + 13, VC = (V0 + V1) / 2, z0 = 33, s = .33, zr = z0 + Math.min(V1 - VC, 70) * s, col = pe.roof;
+  let g = PL([[U0, V0, z0], [U1, V0, z0], [U1, VC, zr], [U0, VC, zr]], dk(col, .86));
+  for (let u = U0 + 1.6; u < U1; u += 1.6) g += Ln(...p(u, V0, z0), ...p(u, VC, zr), { stroke: col, 'stroke-width': .35 });
+  g += PL([[U0, V1, z0], [U1, V1, z0], [U1, VC, zr], [U0, VC, zr]], col);
+  for (let u = U0 + 1.6; u < U1; u += 1.6) g += Ln(...p(u, V1, z0), ...p(u, VC, zr), { stroke: lt(col), 'stroke-width': .3, 'stroke-opacity': .8 });
+  g += Ln(...p(U0, VC, zr + .3), ...p(U1, VC, zr + .3), { stroke: L, 'stroke-width': 1.4 });
+  const zv = zr - 4 * s, zt = zr + 4.4, a = mx(22), b = mx(78), a2 = mx(19), b2 = mx(81), wall = pw.wall || '#F3F1EC', wood = pw.trim || '#B98B5E';

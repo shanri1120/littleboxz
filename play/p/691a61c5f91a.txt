@@ -1,0 +1,66 @@
+  propose:(A,B,r)=>{const v=relVals(r,A.id,B.id),dB=effD(r,B.id),m=modeOf(r);mdFire('confessGo',A,B,'要跟'+B.name+'求婚');
+    if(m!=='fixed'&&m!=='down'&&dB.l>=70-atEqTh(A)&&v.F>=60){caRelTo(A,B,'訂婚','propose');return {noLine:1,noFx:1};}
+    r.pnT=sim.t;upPlay('propose_no',A,B,'情侶');notice('love',A.name+'向'+B.name+'求婚，未獲答應',A.id);bump(A.id,B.id,0,-3);return {noLine:1,noFx:1};},
+  breakup:(A,B,r)=>{const m=modeOf(r);if(m==='fixed'||m==='up')return {skip:1};const to=['結婚','恩愛'].includes(r.st)?'離異':'前任';
+    if(!(to==='離異'&&svPend(A.id,B.id,to,1)))caRelTo(A,B,to,'brk');[[A,B],[B,A]].forEach(([X,Y])=>{const d=rel(X.id,Y.id).d[X.id];d.l=clamp(d.l-20,0,100);d.f=clamp(d.f-10,-100,100);});return {noLine:1,noFx:1};},
+  wakeup:(A,B,r,it)=>{caSay(A,B,it,'sp');if(live[B.id]&&!awake(B.id)){if(endAct(B)!==true)chooseAct(B);}return {noLine:1};},
+  cosleep:(A,B,r,it)=>{const LA=live[A.id],LB=live[B.id],rm=roomById(LB.room);
+    Object.assign(LA,{act:'sleep',sk:'sleep',target:null,custom:null,emo:'💤',hobL:null,hobS:null,effMul:null,mv:0,run:0,fix:1,room:LB.room,st:sim.t,until:sim.t+60,minUntil:sim.t+60,label:'窩在'+B.name+'身邊睡'});
+    if(rm){LA.x=clamp(LB.x+10,rm.x+8,rm.x+rm.w-8);LA.y=clamp(LB.y+4,rm.y+12,rm.y+rm.h-8);}return {keep:1};}
+};
+function caFire(A,B,it){const LA=live[A.id],LB=live[B.id];if(!LA||!LB||LA.room!==LB.room)return;
+  const bAw=awake(B.id);if(it.k!=='call'&&!it.anyT&&(it.g==='slp')===bAw)return;
+  const r=rel(A.id,B.id),o0=[PKA,PKB,PKST,PKR];PKA=A;PKB=B;PKST=r.st;PKR=LA.room;CASUB=null;const call=it.k==='call'?1:0;SCN_CALL+=call;
+  try{const F=CA_FN[it.k];const res=(F&&F(A,B,r,it))||{};if(res.skip)return;
+    const recep=it.g!=='lv'||caRecep(A,B,r,it);if(it.pe)pevPrep(A,B,r,it,recep);
+    if(!res.noLine){if(it.pe)pevSay(A,B,it,it.g==='neg'?'bk':'sp');else{const P=caPool(it);if(P.length)caLine(A,B,P,it.g==='neg'?'bk':'sp',recep?null:fill2(pickA(CA_NO),A,B));}}
+    if(!res.noFx)caFx(A,B,r,it,recep);
+    if(it.pe&&recep)jlHook(A,B,it.T,it.cat,it.E);
+    if(it.pe&&recep&&!res.noFx)pevMd(A,B,it.T,it.E,it.cat);if(it.g==='lv'&&!recep&&!ROMANTIC.has(r.st))mdFire('noFeel',A,B,(X,Y)=>'對'+(Y?Y.name:'')+'示好沒回應');
+    bubble(A.id,pevE(it)||'✨');
+    let stayed=false;if(!res.keep&&recep&&(CA_STAY.has(it.k)||it.pe&&!it.T.k&&it.cat!=='neg')){try{stayed=caStay(A,B,it,r);}catch(e){stayed=false;}}
+    if(!stayed&&!res.keep&&it.k!=='call'){LA.label=caLab(it,B);LA.emo=it.e||null;LA.until=sim.t+ri(15,30);}
+    LA.n.social=clamp(LA.n.social+15,0,100);if(awake(B.id))LB.n.social=clamp(LB.n.social+10,0,100);
+    if(it.g!=='slp'){atAdd(A,'eq',.08);if(awake(B.id))atAdd(B,'eq',.04);}
+    LA.cool=LB.cool=Math.max(LA.cool||0,sim.t+ri(20,40));
+    try{stCaHook(A,B,it,recep);}catch(e){}
+    evolve(A.id,B.id);
+  }finally{[PKA,PKB,PKST,PKR]=o0;CASUB=null;SCN_CALL-=call;}}
+/* ---------- 第一百一十六輪：兩人互動（新的事件格式，見 claude/事件格式方案.md） ----------
+   store.pev={v:1,w:3,cats:{fr:[事],lv:[],neg:[],kin:[],ex:[],id:[]}}
+   事 T={id,n,e,menu,k(內建作用),c(第一步條件),fx:{df,dl},sh:[事件],st:{階段:[事件]}}
+   事件 E={lb(行為狀態),c(第二步條件),fx(空＝用事的),g:[組],nx:[之後],aff}
+   組 {w:'A'|'B',a:[動作],s:[台詞],at:{語氣:[…]}|null,stn:{語氣:[…]}|null}（at／stn 有值＝分語氣）
+   條件 {fmin,fmax,lmin,lmax,st:[],tgt:'awake'|'sleep'|'any',tm:[],rm:[],md:{k,q},at:{k,min,max},ta:[],tb:[]}
+   舊的操控動作（CA）、親密／友好／敵對事件、「對方沒那個意思時」第一次載入時搬進來；舊資料留在 store.lex 不刪，畫面上看不到。 */
+const PEV_CATS=[['fr','友好'],['lv','戀愛'],['neg','負面'],['kin','親情'],['ex','前任'],['id','其他身份'],['dl','日常對話'],['ld','戀人對話'],['bk','衝突']];
+// 第一百一十八輪：成套對話（日常、戀人、拌嘴）也是同一個格式，畫面上另一個入口（設定庫「成套對話」）
+const PEV_DLG=new Set(['dl','ld','bk']);
+function pevGrpCats(g){g=g==='dlg'||g==='oth'?g:'rel';return PEV_CATS.filter(([k])=>pevGrpOf(k)===g);}
+function pevGrpOf(k){return PEV_DLG.has(k)?'dlg':PEV_XS.has(k)?'oth':'rel';}
+const PEV_CN={};PEV_CATS.forEach(([k,n])=>PEV_CN[k]=n);
+const PEV_OLD=new Set(['ctrl','ca_no','ev_love','ev_friend','ev_enemy','dialogs','love_d','bicker']);
+const PEV_ICON={fr:'✨',lv:'💗',neg:'💢',kin:'🏠',ex:'🥀',id:'🤝',jl:'😒',dl:'💬',ld:'💞',bk:'😤'};
+const PEV_FX0={fr:{df:'+1.5～3',dl:'0'},lv:{df:'+1.5～3',dl:'+0.5～2.5'},neg:{df:'-1',dl:'0'},kin:{df:'+1～2',dl:'0'},ex:{df:'0～1',dl:'0'},dl:{df:'0',dl:'0'},ld:{df:'0',dl:'0'},bk:{df:'0',dl:'0'},id:{df:'+1～2',dl:'0'},jl:{df:'-1～0',dl:'0'}};
+// 第一百二十七輪（C 輪）：其他事件（關係升級、對睡著的人、相處、寵物事件、寵物操控）也用同一個格式。資料存在 store.pev.cats 的 up、slp、dir、pet、pca；
+// 遊戲還是讀舊的句子陣列，由 pevXCompile 從新格式轉回去（分語氣的格用 ⟪t:編號⟫ 代號，fill2／petEv 播的時候才照語氣挑）
+const PEV_XC=[['up','關係升級'],['dir','相處'],['pet','寵物事件']]; // 第一百四十三輪：寵物操控併進寵物事件
+const PEV_XS=new Set(PEV_XC.map(x=>x[0]));
+PEV_CATS.push(...PEV_XC);PEV_CN.pca='寵物操控';PEV_XC.forEach(([k,n])=>{PEV_CN[k]=n;PEV_FX0[k]={df:'0',dl:'0'};});
+Object.assign(PEV_ICON,{up:'💍',dir:'🤝',pet:'🐾',pca:'🦴'});
+// 自己做時不抽的事：有程式特別作用、要特別條件才合理的（只有玩家叫才會發生）
+const PEV_NOAUTO=new Set(['chat','bicker','ask','join','meal','play','cook2','movie','care','sofa','confess','propose','breakup','sorry','makeup','call','wakeup','cosleep','blanket']);
+const PEV_TONE_MAP={soft:'easy',tsun:'tsun',pep:'warm',cool:'flat'};
+const PEV_CK=[['fmin','友情至少','num'],['fmax','友情最多','num'],['lmin','戀愛至少','num'],['lmax','戀愛最多','num'],['fbmin','{B} 的友情至少','num'],['fbmax','{B} 的友情最多','num'],['lbmin','{B} 的戀愛至少','num'],['lbmax','{B} 的戀愛最多','num'],['st','關係階段','multi'],['tgt','對方','tgt'],['tm','時段','multi'],['rm','地點','multi'],['cx','情境','multi'],['md','心情／狀態','md'],['mdb','{B} 的心情／狀態','md'],['at','屬性範圍','at'],['ta','{A} 的性格','txt'],['tb','{B} 的性格','txt'],['sy','風格','multi'],['d1','每人每日一次','flag'],['nf','需要的家具','txt'],['fm','剛碰面','flag'],['da','{A} 目前的行動','multi'],['db','{B} 目前的行動','multi'],['mla','{A} 的用餐狀態','multi'],['mlb','{B} 的用餐狀態','multi'],['ag','長幼','multi'],['p1','每對每日一次','flag'],['o1','僅發生一次','flag']];
+/* 第一百八十四輪（她 12-18：打招呼沒限制會一直打、應該是當天看到第一眼才打）：兩人互動多幾個條件
+   剛碰面＝隔了 6 小時以上沒待在同一個房間（兩人都醒著才算碰到），碰面後 30 分鐘內、這次碰面還沒互動過；不在同一個房間時，上次碰面隔 6 小時以上也算（玩家叫他過去）。
+   {A}／{B} 在做的事：吃飯、吃點心、做飯、忙正事、看電視／玩、沒在忙。{A}／{B} 這一餐：剛吃過（2.5 小時內吃過正餐、現在沒在吃）、到飯點還沒吃。
+   長幼：照角色年齡（兩人都要填、不一樣大）。每對每天一次＝開口的人對同一個人一天最多一次；只發生一次＝發起者對同一對象僅發生一次（記在關係上）。後兩個只能寫在事上面。 */
+const PEV_DOING=[['eat','吃飯'],['snack','吃點心'],['cook','做飯'],['busy','處理正事'],['play','休閒娛樂'],['idle','閒暇']],PEV_MEALST=[['ate','已用餐'],['not','逾時未用餐']],PEV_AGE=[['old','{A}較年長'],['young','{A}較年輕']];
+const PEV_FLAGN={afn:'只看關係階段',tog:'兩人正在進行同一項活動（含陪同、邀請對方一起進行）',d1:'開口的人一天最多一次',p1:'開口的人對同一個人一天最多一次',o1:'發起者對同一對象僅發生一次',fm:'相隔 6 小時以上後碰面、碰面後 30 分鐘內、尚未互動'};
+function pevDoing(X){const L=live[X&&X.id];if(!L)return '';const a=L.act;if(a==='sleep'||a==='nap')return 'sleep';if(L.coa==='cook'&&a==='custom')return 'cook';
+  if(a==='snack'||L.hk==='snack')return 'snack';if(a==='eat'||L.hk==='meal'||L.hk==='mealx')return 'eat';if(a==='cook'||L.hk==='cook'||L.hk==='bake')return 'cook';
+  if(['work','read','clean','laundry','petcare'].includes(a))return 'busy';if(['tv','game','phone','custom'].includes(a))return 'play';return 'idle';}
+function pevMealSt(X){const L=live[X&&X.id];if(!L)return '';if(pevDoing(X)==='eat'||pevDoing(X)==='snack')return 'eating';if(sinceT(L.lastMeal)<150)return 'ate';let M=null;try{M=myMeal(X);}catch(e){}return M&&hourF()>=M.t?'not':'';}
+function pevAgeSt(A,B){let a=null,b=null;try{a=ageNow(A);b=ageNow(B);}catch(e){}return a==null||b==null||a===b?'':a>b?'old':'young';}
+// 同一個房間、兩人都醒著：每分鐘記一次（interactions 呼叫）；隔超過 2 分鐘＝新的一次碰面，記下前面隔了多久

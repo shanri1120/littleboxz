@@ -1,0 +1,78 @@
+    pullGroup(U,c);return;}
+  if(ch.a==='custom'&&ch.target&&ch.hob&&!ch.ca){const tc=charById(ch.target);
+    if(tc&&dislikesHob(tc,ch.name)){log(c.name+'想找'+tc.name+'一起'+String(ch.name).replace(/^一起/,'')+'，'+tc.name+'說今天不太想，'+c.name+'只好作罷',[c.id,tc.id]);
+      ch={a:'idle',room:ch.room,from:ch.from,quiet:1};}}
+  const L=live[c.id],A=ACTS[ch.a],r=roomById(ch.room);
+  const prevRoom=ch.from!=null?ch.from:L.room;L.go=null;const px0=L.x;
+  if(ch.a==='clean'||ch.a==='custom'&&ch.hob&&hobCls(ch.hob)==='tidy')L.lastClean=sim.t;
+  if(ch.a==='laundry'&&!ch.rs)ldAdd(L);if(ch.slf)slfStart(c,ch);if(ch.tw)L.tw=sim.t;hwStart(c,ch,L);
+  L.act=ch.a; L.target=ch.target||null; L.custom=ch.name||null; L.emo=null; L.hobL=null; L.hobS=null; L.effMul=null; L.pcr=ch.pcr||0; L.sk=null; L.mv=0; L.run=0; L.lap=null; L.fix=0; L.petId=null; L.mvT=sim.t+1; L.feed=0; L.hk=null; L.bathW=ch.pair||null; L.endF=0; L.skP=null; L.mealBad=0; L.qtS=0; L.jw=null;L.why=ch.why||(ch.ca?'你指揮的':ch.grp?'大家一起':'');L.ca=ch.ca?1:0;L.coa=ch.co||null;L.wkb=null;
+  L.room=r.id;
+  if(ch.a==='follow'){
+    const T=live[ch.target], tc=charById(ch.target);
+    const sg=px0<=T.x?-1:1; // 第一百四十三輪：站在靠自己這一邊（以前隨機一邊，會從對方身上穿過去）
+    L.x=clamp(T.x+sg*rnd(13,18),r.x+10,r.x+r.w-10); L.y=clamp(T.y+rnd(-6,6),r.y+12,r.y+r.h-8);
+    {const q=thrFront(T,sg);if(q){L.x=q.x;L.y=q.y;}}
+    L.label=ch.care?rtxT('care_'+ch.care,c,tc,'lb',null,'照顧{B}'):ch.mk?rtxT('mkup',c,tc,'lb',mkMs(c),'去找{B}和好'):fTxt(c,tc,'lb');if(ch.care)L.emo=rtxE('care_'+ch.care,c,null)||'💗';
+  } else if(ch.a==='sleep'){
+    const p=sleepSlot(c); L.x=p.x; L.y=p.y; L.sk=p.bk||'sleep'; L.label=actName('sleep');
+    for(const id in live){if(id===c.id)continue;const O=live[id];if(O.act!=='sleep'&&O.act!=='nap'&&!O.go&&Math.abs(O.x-p.x)<9&&Math.abs(O.y-p.y)<9){O.until=sim.t;O.why='';}} /* 第440輪：有人佔著自己的床位做別的事，讓他起來換件事 */
+    if(p.bk){L.effMul=.7;L.label=p.bk==='sofa'?'窩在沙發上睡覺':'在地上打地鋪';L.emo='💤';}
+  } else {
+    if(ch.a==='work')L.jq=wkPick(c,ch.jq);const J=ch.a==='work'?wkJ(c,L):null;
+    const p=(ch.spot&&(ch.spotOK||!taken(ch.spot.x,ch.spot.y,c.id)))?ch.spot:spotFor(c,ch.a,r,ch.tg||(ch.a==='custom'&&ch.hob?ch.hob.t:ch.a==='work'?workTags(c,L.jq):null)); L.x=p.x; L.y=p.y; L.sk=p.k||'floor';
+    L.label=placeLabel(actName(ch.a,ch.name),L.sk,r.t);
+    if(ch.a==='custom'&&ch.target&&!ch.ca&&!ch.spot&&live[ch.target]){const T=live[ch.target],sg=px0<=T.x?-1:1;L.x=clamp(T.x+sg*rnd(13,18),r.x+10,r.x+r.w-10);L.y=clamp(T.y+rnd(-6,6),r.y+12,r.y+r.h-8);{const q=thrFront(T,sg);if(q){L.x=q.x;L.y=q.y;}}L.sk='floor';L.label=placeLabel(actName(ch.a,ch.name),'floor',r.t);}
+    if(ch.pk&&plive[ch.pk]){const P=plive[ch.pk];L.x=clamp(P.x+14,r.x+10,r.x+r.w-10);L.y=clamp(P.y-6,r.y+12,r.y+r.h-8);}
+    if(ch.a==='petcare'){house.petcare=petcareSlot();const F=ch.pf?furnById(ch.pf):null,lit=!!(F&&sameFn(F.k,'litter')),ps=cfg.pets.filter(p=>!(p.fav||[]).includes('tank')),pp=ps.find(p=>p.cling===c.id)||pickA(ps),pn=pp?pp.name:'寵物';
+      L.label=lit?'幫'+pn+'清貓砂':'幫'+pn+'添飼料';L.emo=lit?'🧹':'🥣';L.pcLog=1;if(pp){memPet(c,pp,lit?'':'feed');petBondAdd(pp,c.id,1);}
+      const T0=TR(c),lazy=cfg.chars.filter(o=>o.id!==c.id&&live[o.id]&&awake(o.id)&&live[o.id].room===r.id&&TR(o).dil<T0.dil);
+      if(lazy.length&&Math.random()<.3){const o=pickA(lazy);log(envT(lit?'pet_lazy_litter':'pet_lazy_food',c,o,{P:pn},'{A}本來想叫{B}去'+(lit?'清貓砂':'餵{P}')+'，{B}假裝沒聽到，只好自己來'),[c.id,o.id],'sp');}
+      else log(envT(lit?'pet_litter':'pet_food',c,c,{P:pn},lit?'{A}蹲在貓砂盆前，幫{P}清貓砂':'{A}把{P}的碗裝滿了飼料')+(pp&&plive[pp.id]&&!plive[pp.id].sleep&&Math.random()<.5?'，'+pn+'馬上湊了過來':''),[c.id],'',pp?{pets:[pp.id]}:undefined);
+      if(pp&&plive[pp.id]&&!lit&&!plive[pp.id].sleep&&!plive[pp.id].out){const P=plive[pp.id];P.room=r.id;P.x=clamp(L.x+rnd(-8,8),r.x+8,r.x+r.w-8);P.y=clamp(L.y+rnd(6,10),r.y+12,r.y+r.h-8);P.next=Math.max(P.next||0,sim.t+12);}}
+    if(ch.a==='warmup'||ch.a==='cooloff')devUseOn(c,r.id,ch.a==='warmup',ch.pf);
+    if(ch.a==='warmup'){const PF=ch.pf&&furnById(ch.pf),hr=!!(PF&&L.sk==='kotatsu'&&viewKind(PF,curStyle())==='hwaro'),kt=L.sk==='kotatsu'&&!hr; // 第一百六十三輪：火爐四周也是 kotatsu 點位，名稱照火爐
+      const nm=kt?'':hr?FURN.hwaro.n:furnNameIn(r.id,WARM_K.filter(k=>k!=='kotatsu'));L.label=kt?'窩在暖桌裡取暖':hr?'圍著'+nm+'取暖':nm?'靠著'+nm+'取暖':'取暖';
+      const o=cfg.chars.find(o=>o.id!==c.id&&live[o.id]&&live[o.id].room===r.id&&awake(o.id)&&(live[o.id].sk==='kotatsu'||live[o.id].act==='warmup'));
+      if(o){bump(c.id,o.id,rnd(.2,.5),0);bump(o.id,c.id,rnd(.2,.5),0);} // 第537輪：一起取暖加一點好感
+      if(o&&house.warmLog!==day()&&(kt||hr||moodTier(c,'cold')>=1)){house.warmLog=day();log(kt?envT('warm_pair_kot',c,o,null,'{A}也鑽進了暖桌，跟{B}擠在一起，兩個人都不想出來了'):hr?'{A}搓著手湊到火爐邊，和{B}圍著炭火烤手'.replace('{A}',c.name).replace('{B}',o.name):envT('warm_pair',c,o,null,'{A}搓著手湊到{B}旁邊：「好冷好冷……」'),[c.id,o.id],'sp');}
+      else if(moodTier(c,'cold')>=1&&Math.random()<.6)log(kt?envT('warm_solo_kot',c,c,null,'{A}冷得鑽進暖桌裡'):hr?c.name+'冷得坐到火爐邊，伸手烤著炭火':envT('warm_solo',c,c,{O:L.label},'{A}冷得縮成一團，{物}'),[c.id]);}
+    if(ch.a==='cooloff'){const ac=climOf(r.id).ac,nm=furnNameIn(r.id,COOL_K);L.label=ac?'躲在冷氣房裡':nm?'對著'+nm+'吹':'吹風乘涼';L.emo='❄️';
+      const o=cfg.chars.find(o=>o.id!==c.id&&live[o.id]&&live[o.id].room===r.id&&awake(o.id)&&live[o.id].act==='cooloff');
+      if(o){bump(c.id,o.id,rnd(.2,.5),0);bump(o.id,c.id,rnd(.2,.5),0);}
+      if(o&&house.coolLog!==day()){house.coolLog=day();if(ac){const AF=roomDevs(r.id).find(F=>devOn(F)&&sameFn(F.k,'aircon'));if(AF&&acT(AF)>18)acSet(AF,acT(AF)-1);}log(ac?envT('cool_pair_ac',c,o,null,'{A}一進來就把冷氣調低了一度，{B}抱著手臂：「太冷了啦！」'):envT('cool_pair_fan',c,o,null,'{A}把電風扇轉向自己，{B}馬上又轉了回去'),[c.id,o.id],'sp');}
+      else if(moodTier(c,'hot')>=1&&Math.random()<.6)log(envT('cool_solo',c,c,{O:L.label},'{A}熱得受不了，{物}'),[c.id]);}
+    if(ch.a==='pet'){const pp=ch.pk?cfg.pets.find(q=>q.id===ch.pk):ch.petTo&&cfg.pets.find(q=>q.id===ch.petTo&&plive[q.id]&&!plive[q.id].out)||petFor(c),P=pp&&plive[pp.id];if(P){L.petId=pp.id;P.sleep=false;if(!ch.pk){memPet(c,pp,'play');petBondAdd(pp,c.id,rnd(1,2));}P.room=r.id;P.x=clamp(L.x+rnd(-12,12),r.x+8,r.x+r.w-8);P.y=clamp(L.y+rnd(8,14),r.y+12,r.y+r.h-8);P.next=Math.max(P.next||0,sim.t+20);}}
+    if(J){L.label=ch.jd||jobPickD(c,J);L.jd=L.label;L.jt=ch.jt||null;L.jE=null;L.jdT=sim.t+ri(35,70);L.emo=J.e;L.emoN=jbn(J);L.emoNE=J.e;if(ch.jw&&JWA[ch.jw]){L.jw=ch.jw;L.emo=JWA[ch.jw].e;L.emoN=JWA[ch.jw].n;L.emoNE=L.emo;}if(ch.target&&live[ch.target]){const T=live[ch.target];L.x=clamp(T.x+14,r.x+10,r.x+r.w-10);L.y=clamp(T.y,r.y+12,r.y+r.h-8);}}
+    L.hobPs=null;L.hobPre=null;L.hobB=null;L.hobSetN=undefined;if(ch.a==='custom'&&ch.hob){L.emo=ch.hob.e;L.emoN=ch.hob.name||ch.hob.n||'';L.emoNE=ch.hob.e;L.hobL=ch.hob.l||null;L.hobS=ch.hob.s||null;L.hobPs=ch.hob.ps&&ch.hob.ps.length?ch.hob.ps:null;
+      // D-c：先抽好這次的一套（跟被找的人回應、效果同一套），開始時就照它出
+      const TB=ch.target&&live[ch.target]?charById(ch.target):null;L.hobB=TB?TB.id:null;if(L.hobPs)L.hobPre=pevPsPick(psWhen(L.hobPs,'st'),c,TB);if(L.hobPre||ch.hob.dfx)habFxApply(c,L.hobPre,ch.hob.dfx,TB);}
+    if(ch.a==='custom'&&ch.target&&live[ch.target]&&!(ch.co&&ch.spot)){const T=live[ch.target],tc=charById(ch.target),sg=Math.random()<.5?-1:1;
+      L.x=clamp(T.x+sg*rnd(13,18),r.x+10,r.x+r.w-10);L.y=clamp(T.y+rnd(-6,6),r.y+12,r.y+r.h-8);{const q=thrFront(T,sg);if(q){L.x=q.x;L.y=q.y;}}L.label=tgtName(ch.name,tc);}
+    if(ch.back==='wash'){L.label='簡單擦洗';L.emo='🧼';L.effMul=.5;}
+    if(ch.back==='standeat'){L.label='隨便找地方吃飯';}
+    if(ch.a==='toilet'){L.wc=sim.t;L.wcGap=ri(150,300);}
+  }
+  L.until=sim.t+ri(A.d[0],A.d[1]);
+  L.st=sim.t; L.lk=ch.a==='custom'?!!(ch.hob&&ch.hob.lk):0; L.lid=null; L.sfxd=0;
+  if(RH_ACTS.has(ch.a)&&!ch.target&&!ch.ca&&!ch.quiet){L.rh=[rhKey(ch)].concat((L.rh||[]).filter(x=>x!==rhKey(ch))).slice(0,2);}
+  if(ch.a!=='sleep'&&ch.a!=='toilet'){const d=L.until-sim.t;L.until=sim.t+Math.max(8,Math.round(d*durMul(c,ch)*(['eat','with','cook'].includes(ch.a)?1:1.6)*(ch.a==='cook'?({b:.6,br:.8}[(myMeal(c)||{}).w]||1):1)));}
+  if(ch.a==='eat'&&house.meal){house.meal.left--;L.ate=house.meal.id;L.ateBy=house.meal.deliv?null:house.meal.by;L.mealBad=house.meal.g>=3?1:0;const w0=house.meal.w,MM=myMeal(c),w1=MM&&(!w0||mealFits(w0,MM.w))?MM.w:w0;if(w1){L.aw=L.aw||{};L.aw[w1]=day();if(w1==='br')L.aw.b=L.aw.l=day();}
+    L.lastEat=L.lastMeal=sim.t;if(house.meal.deliv){ch.lab='吃外送';ch.dlv=1;}}
+  if(ch.a==='snack')L.lastEat=sim.t;
+  if(ch.a==='eat'){L.lastEat=L.lastMeal=sim.t;if(!house.meal||L.ate!==house.meal.id){const MM=myMeal(c);if(MM){L.aw=L.aw||{};L.aw[MM.w]=day();if(MM.w==='br')L.aw.b=L.aw.l=day();}}}
+  {const sw=snackWin(),lb=String(L.label||'');L.cw=ch.a==='cook'?((myMeal(c)||{}).w||null):null;const w=ch.a==='cook'?L.cw:house.meal&&house.meal.w;
+   if(ch.a==='cook'&&w&&!ch.lab)L.label=lb.replace(/做飯|煮飯/,'做'+mealWord(w));
+   else if(ch.a==='eat'&&w&&mealNow(w)&&!ch.lab)L.label=lb.replace(/吃飯/,'吃'+mealWord(w));
+   else if(ch.a==='snack'&&sw&&!ch.lab)L.label=lb.replace(/零食|點心/,sw==='n'?'宵夜':'點心');}
+  // 第八十五輪：喜好與習慣也照分類算：吃的算吃過、煮的記下是哪一餐、點外送記下來等送到
+  if(ch.a==='custom'&&ch.hob){const k=hobCls(ch.hob),MM=myMeal(c);L.hk=k||null;
+    if(EAT_CLS.has(k)&&k!=='deliv'){const asMeal=k==='meal'||k==='mealx'&&MM;L.feed=asMeal?2.2:1.4;L.lastEat=sim.t;
+      if(asMeal){L.lastMeal=sim.t;if(MM){L.aw=L.aw||{};L.aw[MM.w]=day();if(MM.w==='br')L.aw.b=L.aw.l=day();}}}
+    if(k==='cook')L.cw=MM?MM.w:null;
+    if(k==='late')L.lateN=Math.floor((sim.t-720)/1440);
+    if(k==='deliv'&&!house.deliv)house.deliv={by:c.id,t0:sim.t,at:sim.t+ri(30,45),w:MM?MM.w:null};}
+  L.show=SHOW_RE.test(String(L.label||'')+' '+String(ch.name||''))?1:0;
+  if(L.show&&ch.a!=='with'){const d=L.until-sim.t;L.until=sim.t+(d<60?ri(60,120):Math.min(d,120));}
+  // 日誌
+  const lg0=cfg&&cfg.logs?cfg.logs[cfg.logs.length-1]:null;

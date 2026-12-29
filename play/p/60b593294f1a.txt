@@ -1,0 +1,68 @@
+/* 第493輪：物品（好讀格式、一鍵貼上） */
+const ITQO={0:'常見',1:'良品',2:'精品',3:'珍品',4:'極品',5:'孤品'};
+function serGood(r){const lm=glTxt(r),L=[r.n||'',r.e||'',gCs(r).map(gCatN).join('、'),ITQ[gQ(r)],String(gP(r)),(r.st||[]).map(x=>ITSTN[x]||x).join('、'),gCx(r)?'消耗品':'不消耗',(r.l||[]).map(intNm).join('、'),(r.sl||[]).map(x=>ITSL[x]||x).join('、'),gEfTxt(r,'fx'),r.ds||'',String(r.d||'').replace(/[｜\n]/g,' '),gEfTxt(r,'du'),r.dsa?'自動':'',r.sp==null?'':String(r.sp),r.ns?'不可出售':''];return lm?L.concat(lm).join('｜'):L.join('｜').replace(/｜｜$/,'');}
+function serGcat(r){return [r.n||'',r.e||'',GC_W[r.w||'']||'僅分類',r.b||'',r.v||''].join('｜');}
+function serPetKind(r){pkNorm(r);return [r.n,r.e,PSCH[r.sch]||'',PCL[r.cl]||'',PAREA[r.area]||'',r.area==='free'?PFOL[r.fol]||'':'',(r.pt||[]).join('、'),PSIZE[r.size]||'',(r.cry||[]).join('、')].join('｜');}
+function lexExportText(){
+  const J=a=>(a||[]).join('／'),out=['小盒子資料庫（'+new Date().toLocaleDateString()+' 導出）','各類別的格式與設定庫的「一鍵貼上」相同；「#」開頭的行為分類，「════」的行為大類，貼回時須保留。同一格有多句時以「／」分隔。',''];
+  // 設定包
+  const P=packs();out.push('════ 設定包 ════');
+  const tree=(id,dep)=>{const p=packById(id);if(!p)return;const cs=Object.entries(P.cat||{}).filter(([,v])=>(Array.isArray(v)?v:[v]).includes(id)).map(([k])=>k.startsWith('job:')?'職業：'+((JOBCATS.find(x=>x[0]===k.slice(4))||[0,k.slice(4)])[1]):k.replace(/^int:/,'喜好與習慣：').replace(/^holi:/,'節日：'));
+    out.push('　'.repeat(dep)+'・'+p.n+(p.fs?'（家具風格：'+pkFs(p).map(x=>STYLE_N[x]||x).join('、')+'）':'')+(cs.length?'　'+cs.join('、'):''));packKids(id).forEach(k=>tree(k.id,dep+1));};
+  P.list.filter(p=>!p.p&&p.id!=='gen').forEach(p=>tree(p.id,0));
+  const its=Object.entries(P.item||{});if(its.length)out.push('單項指定：'+its.map(([k,v])=>ikNm(k)+'→'+(Array.isArray(v)?v:[v]).map(x=>(packById(x)||{}).n||x).join('、')).join('；'));
+  out.push('');
+  // 家具功能
+  out.push('════ 家具功能與變體 ════');
+  out.push('（僅列出有多個變體或修改過名稱的項目）');
+  fnList().forEach(fn=>{const ms=fnMembers(fn);if(ms.length<2&&ms.every(k=>FURN[k].n===fnName(fn)&&FURN[k].n===FURN_N0[k]))return;out.push(fnName(fn)+'｜'+ms.map(k=>(FURN[k].n)+(stLabel(k)?'（'+stLabel(k)+'）':'')).join('、'));});
+  out.push('');
+  let g=null;
+  ['job','interest','ptag','holi'].forEach(type=>{out.push('════ '+GNAME[type]+' ════');out.push(exportText(type));out.push('');});
+  LEXC.forEach(c=>{if(['job','interest','ptag','holi'].includes(c.type))return;
+    if(c.g!==g){g=c.g;out.push('════ '+g+' ════');}
+    out.push('#'+c.n+(c.ph?'（代入字 '+c.ph+'）':''));const v=lexGet(c);
+    if(c.type==='petkind')v.forEach(r=>out.push(serPetKind(r)));
+    else if(c.type==='good')v.forEach(r=>out.push(serGood(r)));
+    else if(c.type==='gcat')v.forEach(r=>out.push(serGcat(r)));
+    else if(c.type==='ident')v.forEach(r=>out.push(r.n||''));
+    else if(c.type==='furnev')v.forEach(r=>out.push(serFurnEv(r)));
+    else if(c.type==='dact')v.forEach(r=>out.push(serDact(r)));
+    else if(c.type==='rtx')v.forEach(r=>out.push(serRtx(r)));
+    else if(c.type==='grp')v.forEach(r=>out.push(serGrp(r)));
+    else if(c.type==='ctrl')v.forEach(r=>out.push(serCa(r)));
+    else if(c.type==='skill')v.forEach(r=>out.push(serSkill(r)));
+    else if(c.type==='game')v.forEach(r=>out.push(serGm(r)));
+    else if(c.type==='line')v.forEach(s=>out.push(s));
+    else if(c.type==='tones')TONES.forEach(([t,n])=>(v[t]||[]).forEach(s=>out.push(n+'：'+s)));
+    else v.forEach(d=>{const r=d.r||{},seg=[J(r.soft),J(r.tsun),J(r.pep),J(r.cool)];
+      if(c.type==='bicker')out.push([d.t,d.a].concat(seg).join('｜'));
+      else out.push((d.c&&d.c!=='any'&&!c.noCtx?'['+((DCTX.find(x=>x[0]===d.c)||[0,d.c])[1])+']':'')+[d.a].concat(seg).concat(c.type==='dialog'&&(d.f||[]).length?[J(d.f)]:[]).join('｜'));});
+    out.push('');});
+  return nmTx(out.join('\n'));}
+// 貼回整份文字檔：檔案裡出現的分類，內容整個更換為檔案裡寫的；沒出現的分類不動。設定包、家具功能兩段只供參考，不會讀。
+function importLexText(txt){txt=nmTsunTx(txt);
+  const secs=[];let cur=null;
+  String(txt||'').split('\n').forEach(l=>{const m=l.match(/^\s*═+\s*(.+?)\s*═+\s*$/);if(m){cur={g:m[1],lines:[]};secs.push(cur);}else if(cur)cur.lines.push(l);});
+  const touched=new Set(),types=new Set();let nCat=0;
+  secs.forEach(sg=>{const g0=sg.g==='喜好'?'喜好與習慣':sg.g;const cs=LEXC.filter(c=>c.g===g0||(g0==='喜好與習慣'&&c.type==='interest')||(g0==='性格標籤'&&c.type==='ptag'));if(!cs.length)return;
+    const parts=[];let p=null;sg.lines.forEach(l=>{const m=l.match(/^\s*[#＃]\s*(.+?)\s*$/);if(m){p={h:m[1],lines:[]};parts.push(p);}else if(p)p.lines.push(l);});
+    const type=cs[0].type,isG=!!GKIND[type];
+    const old={};if(STRUCT.includes(type))LEXC.filter(c=>c.type===type).forEach(c=>lexGet(c).forEach(it=>{const nm=itemName(it);if(nm&&!old[nm])old[nm]=it;}));
+    parts.forEach(pt=>{let c=cs.find(x=>pt.h===x.n||pt.h.startsWith(x.n+'（'));if(!c&&isG)c=ensureCat(type,pt.h.replace(/（.*$/,''));if(!c)return;
+      const body=pt.lines.join('\n');let nv;
+      if(STRUCT.includes(c.type)){nv=parseGeneric(c,body);if(c.type===type)nv.forEach(it=>{const o=old[itemName(it)];if(o)keepSpec(type,o,it);});}
+      else nv=parsePaste(c,body);
+      lexSet(c,nv);touched.add(c);types.add(c);nCat++;});});
+  if(!nCat)return 0;
+  touched.forEach(c=>lexSave(c));[...types].forEach(c=>afterStruct(c));LEXC=lexCats();save();return nCat;}
+function openDbExport(){rdPend=null;
+  const GO=[];LEXC.forEach(c=>{if(!GO.includes(c.g)&&(!c.hid||c.g==='成套對話'))GO.push(c.g);});RD_VGROUPS.forEach(g=>GO.push(g));
+  const dlI='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V15M8 11L12 15L16 11M5 18H19"/></svg></i>',doc='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3H14L18 7V21H6ZM14 3V7H18M9 12H15M9 16H15"/></svg></i>';
+  $('#lexsIn').innerHTML='<div class="shead"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8L12 4L20 8V16L12 20L4 16ZM4 8L12 12L20 8M12 12V20"/></svg></i> 一鍵整理</b><button class="btn" data-ps2="close">關閉</button></div>'+
+  '<div class="card"><b>'+doc+' 好讀版</b><div class="hint">整個設定庫一份檔案：「# 大類」「## 分類」，每項事一個區塊，欄位標示名稱，一句一行。可自行修改或供 AI 撰寫，完成後導入。</div>'+
+  '<div class="row"><label>範圍</label><select id="rdOnly"><option value="">全部</option>'+GO.map(g=>'<option>'+esc(g)+'</option>').join('')+'</select></div>'+
+  '<div class="lexbar"><button class="btn sm" data-ps2="rdDl">'+dlI+' 下載好讀版</button><button class="btn sm" data-ps2="rdCp">複製</button></div></div>'+
+  '<div class="card"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8L12 4L16 8M5 14V19H19V14"/></svg></i> 導入</b><div class="hint">可選擇檔案或貼上內容，自動辨識格式：<b>好讀版</b>、舊版<b>文字檔</b>（含「════」）、<b>資料庫備份檔</b>（.json）。好讀版與文字檔：檔案包含的分類<b>整個更換為</b>檔案內容，未包含的維持不變。備份檔將<b>取代整個資料庫</b>。</div>'+
+  '<div class="lexbar"><button class="btn sm" data-ps2="rdPick"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H10L12 8H20V18H4Z"/></svg></i> 選檔案</button><input type="file" id="rdFile" accept=".md,.txt,.json,.markdown,text/plain,text/markdown,application/json" style="display:none"></div>'+
+  '<textarea id="rdIn" placeholder="或貼上內容" style="min-height:120px;font-size:12px;margin-top:8px"></textarea><button class="btn sm" data-ps2="rdChk" style="margin-top:6px">檢查貼上的內容</button><div id="rdMsg"></div></div>'+

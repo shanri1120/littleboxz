@@ -1,0 +1,100 @@
+    if((e.rs||[]).length)s+='- 原因：'+e.rs.join('、')+'\n';if(e.note)s+='- 補充：'+e.note+'\n';
+    if(e.ctx)s+='- 所在版本：\n'+e.ctx.split('\n').map(x=>'  - '+x).join('\n')+'\n';
+    if((e.chat||[]).length)s+='- 討論：\n'+e.chat.map(m=>'  - '+(m.r==='u'?'作者':'Claude')+'：'+String(m.x).replace(/\n+/g,' ')).join('\n')+'\n';});
+  return s;}
+function openRvExport(){helpPop('審核結果','<textarea readonly class="rvout" aria-label="審核結果">'+esc(rvSumText())+'</textarea><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm ai" data-rvcp="1">複製審核結果</button><button type="button" class="btn sm" data-rvdl="1">下載詳細紀錄</button><button type="button" class="btn sm danger" data-rvclr="1">清空改動紀錄</button></div>');
+  const el=$('#hlppop');if(!el||el._rv)return;el._rv=1;el.addEventListener('click',e=>{const t=e.target;
+    if(t.closest('[data-rvdl]')){dlFile('小盒子審核紀錄_'+todayStr()+'.md',rvExportText(),'text/markdown;charset=utf-8');return;}
+    if(t.closest('[data-rvcp]')){copyText(rvSumText());return;}
+    const c=t.closest('[data-rvclr]');if(c){if(c.dataset.arm!=='1'){c.dataset.arm='1';c.textContent='再按一次確認';return;}rvD().log=[];RV.undo=[];save();el.style.display='none';rvReAll();toast('改動紀錄已清空');}});}
+
+/* ---- 操作 ---- */
+function rvGo(f){if(RV.ed)rvCancel();RV.aid=null;f();renderRev(1);scrollTo(0,0);}
+function rvClick(t){let x;const R=rvD();
+  if((x=t.closest('[data-rvg]'))){const g=x.dataset.rvg;rvGo(()=>{const a=rvTabs().find(y=>y.g===g);if(a)RV.tab=a.k;RV.sub='';});return;}
+  if((x=t.closest('[data-rvc]'))){rvGo(()=>{RV.tab=x.dataset.rvc;RV.sub='';});return;}
+  if((x=t.closest('[data-rvsub]'))){rvGo(()=>{RV.sub=x.dataset.rvsub;});return;}
+  if((x=t.closest('[data-rvf]'))){rvGo(()=>{RV.flt=x.dataset.rvf;});return;}
+  if((x=t.closest('[data-rvdone]'))){const k=x.dataset.rvdone;if(RV.ed)rvCancel();const e=rvEnt(k);rvUndoAdd({st:[rvStOf(k)]});if(R.done[k])delete R.done[k];else{R.done[k]=Date.now();const m=R.mk[k];if(m){if(m.x)R.log.push({t:Date.now(),ek:k,cat:e.tab.n,tid:k,tn:e.n,kind:'note',part:'',x0:e.n,x1:'',n:1,note:m.x});delete R.mk[k];}}RV.opn.delete(k);save();rvRe1(k);return;}
+  if((x=t.closest('[data-rvmk]'))){const k=x.dataset.rvmk,e=rvEnt(k);if(RV.ed)rvCancel();rvUndoAdd({st:[rvStOf(k)]});if(R.mk[k])delete R.mk[k];else{R.mk[k]={x:'',p:rvPath(e),t:Date.now()};delete R.done[k];}save();rvRe1(k);const a=rvArt(k),ta=a&&a.querySelector('.rvop');if(ta)ta.focus({preventScroll:true});return;}
+  if((x=t.closest('[data-rvopn]'))){const k=x.dataset.rvopn;if(RV.opn.has(k))RV.opn.delete(k);else RV.opn.add(k);rvRe1(k);return;}
+  if((x=t.closest('[data-rvfull]'))){rvFull(rvEnt(x.dataset.rvfull));return;}
+  if((x=t.closest('[data-rvadd]'))){const k=x.dataset.rvadd,o=RV.add;if(RV.ed)rvCancel();RV.add=o===k?null:k;RV.addp=Math.max(0,rvEnt(k).parts(1).findIndex(p=>p.T.sh.some(E=>!rvEmpty(E))));RV.addx='';if(o&&o!==k&&rvArt(o))rvRe1(o);rvRe1(k);const a=$('#rvAd');if(a){a.focus({preventScroll:true});a.closest('.rvad').scrollIntoView({block:'nearest'});}return;}
+  if(t.closest('[data-rvadx]')){const k=RV.add;RV.add=null;rvRe1(k);return;}
+  if(t.closest('[data-rvado]')){rvAddGo();return;}
+  if((x=t.closest('[data-rvrp]'))){if(RV.ed)rvCancel();rvReplace(x,($('#rvRp')||{}).value||'');return;}
+  if((x=t.closest('[data-rvall]'))){const a=x.dataset.rvall;if(a==='exp'){openRvExport();return;}if(a==='ai'){rvAiAll();return;}
+    const L=rvShown().filter(e=>!R.done[e.key]&&!R.mk[e.key]&&rvArt(e.key));if(!L.length){toast('目前列出的項目皆已審');return;}if(x.dataset.arm!=='1'){x.dataset.arm='1';x.textContent='通過 '+L.length+' 項？';setTimeout(()=>{if(x.isConnected){x.dataset.arm='';x.textContent='其餘通過';}},4000);return;}
+    if(RV.ed)rvCancel();rvUndoAdd({st:L.map(e=>rvStOf(e.key))});L.forEach(e=>R.done[e.key]=Date.now());save();rvReAll();toast('已通過 '+L.length+' 項');return;}
+  if(t.closest('[data-rvstop]')){if(RV.abort)RV.abort.abort();return;}
+  if((x=t.closest('[data-rvaskop]'))){const k=x.dataset.rvaskop,o=RV.ask;if(RV.ed)rvCancel();RV.foc=null;RV.ask=o===k?null:k;if(o&&o!==k&&rvArt(o))rvRe1(o);rvRe1(k);rvAskShow();return;}
+  if((x=t.closest('[data-rvsg],[data-rvsk]'))){const k=x.closest('[data-rvent]').dataset.rvent,sk=x.dataset.rvsk,p=(sk||x.dataset.rvsg).split('|');if(sk){R.ask[k][+p[0]].sg[+p[1]].ok=2;save();rvRe1(k);}else rvSgApply(k,+p[0],+p[1]);return;}
+  if((x=t.closest('[data-rvq]'))){rvAsk(x.dataset.rvq);return;}
+  if(t.closest('[data-rvask]')){rvAsk(($('#rvQ')||{}).value);return;}
+  if(t.closest('[data-rvaclr]')){delete R.ask[RV.ask];save();rvRe1(RV.ask);return;}
+  if(!t.closest('.rvp')){if((x=t.closest('[data-rve]'))){const k=(RV.L[+x.dataset.rve]||{}).key;if(RV.ed&&RV.ed===k){rvKeepV();rvApply();return;}if(RV.ed)rvBlurSave();rvOpen(rvFindLine(k));}return;}
+  if((x=t.closest('[data-rvop]'))){const k=x.dataset.rvop;rvKeepV();if(RV.op.has(k))RV.op.delete(k);else RV.op.add(k);rvPan();return;}
+  if((x=t.closest('[data-rvr]'))){const r=x.dataset.rvr;if(RV.rs.has(r))RV.rs.delete(r);else RV.rs.add(r);rvKeep();return;}
+  if(t.closest('[data-rvcancel]')){rvCancel();return;}
+  if(t.closest('[data-rvok]')){rvApply();return;}
+  if((x=t.closest('[data-rvdel]'))){if(x.dataset.arm!=='1'){x.dataset.arm='1';x.textContent='再按一次刪除';return;}rvApply(1);return;}
+  if(t.closest('[data-rvasks]')){const o=rvEdL(),a=RV.ask;if(!o)return;const f={k:o.key,x:o.x},k=RV.aid;rvCancel();RV.foc=f;RV.ask=k;if(a&&a!==k&&rvArt(a))rvRe1(a);rvRe1(k);rvAskShow();return;}
+  // 條件（照 pevCondHTML 的 rc 前綴）
+  const o=RV.L[rvFindLine(RV.ed)],ct=o&&rvCondTarget(o);if(!ct)return;
+  if((x=t.closest('[data-rcm]'))){const p=x.dataset.rcm.split('|'),val=p.pop(),key=p.pop();ct.objs.forEach(ob=>{ob.c=ob.c||{};if(key==='jl'){const q=ob.c.jl=ob.c.jl||{m:'only',v:[]},a=q.v=q.v||[],i=a.indexOf(val);if(i>=0)a.splice(i,1);else{if(q.m==='min')a.length=0;a.push(val);}return;}const a=ob.c[key]=Array.isArray(ob.c[key])?ob.c[key]:[],i=a.indexOf(val);if(i>=0)a.splice(i,1);else a.push(val);});RV.show.add('rvc|'+key);rvKeep();return;}
+  if((x=t.closest('[data-rcx]'))){const key=x.dataset.rcx.split('|').pop();ct.objs.forEach(ob=>{if(ob.c)delete ob.c[key];});rvKeep();return;}}
+function rvAskShow(){const q=$('#rvQ');if(q){q.focus({preventScroll:true});q.closest('.rvai').scrollIntoView({block:'nearest'});}}
+// 編輯中改點另一句：先存目前這句（草稿頁的習慣：寫了就留著），空白則放棄
+function rvBlurSave(){rvKeepV();if(String(RV.txt||'').trim())rvApply();else rvCancel();}
+function rvKeepV(){const ta=document.querySelector('.rvta'),nt=document.querySelector('[data-rvnote]');if(ta)RV.txt=ta.value;if(nt)RV.note=nt.value;}
+function rvKeep(){rvKeepV();rvPan();}
+function rvChange(t){if(t.dataset&&t.dataset.rvlim!=null){const e=rvEnt(t.dataset.rvlim);if(RV.ed)rvCancel();if(e)rvLimSet(e,t.value);return;}
+  const d=t.dataset||{},v=t.value,o=RV.L[rvFindLine(RV.ed)],ct=o&&rvCondTarget(o);if(!ct)return;
+  if(d.rvra){const f=d.rvra.split('|').pop();ct.objs.forEach(ob=>{const r=raSet(ob.ra,f,v);if(r)ob.ra=r;else delete ob.ra;});rvKeep();return;}
+  if(d.rcp){if(!v)return;const key=d.rcp.split('|').pop();ct.objs.forEach(ob=>{const a=ob.c[key]=Array.isArray(ob.c[key])?ob.c[key]:[];if(!a.includes(v))a.push(v);});RV.show.add('rvc|'+key);rvKeep();return;}
+  if(d.rca!=null){if(!v)return;const ty=cndTy(v)||(PEV_CKA.find(x=>x[0]===v)||[])[2];ct.objs.forEach(ob=>{ob.c[v]=ty==='jl'?{m:'only',v:[]}:ty==='skm'?{k:skKey(SKILLS[0]),min:200}:ty==='num'?0:ty==='multi'||ty==='txt'||ty==='pick'?[]:ty==='tgt'?'awake':ty==='md'?{k:MOOD[0].k,q:1}:ty==='at'?{k:AT_K[0][0],min:400}:ty==='flag'?1:'';});if(ty==='multi'||ty==='txt'||ty==='pick')RV.show.add('rvc|'+v);rvKeep();return;}
+  if(d.rcv){const p=d.rcv.split('|');let sub=null;const cand=p[p.length-1];if(['k','q','min','max','m'].includes(cand)&&p.length>=3&&['md','mdb','at','atb','skm','skb','jl'].includes(p[p.length-2]))sub=p.pop();const key=p.pop(),ty=cndTy(key)||(PEV_CKA.find(x=>x[0]===key)||[])[2];
+    ct.objs.forEach(ob=>{const c=ob.c;if(sub==='m'){c[key]=c[key]||{v:[]};c[key].m=v;if(v==='min'&&(c[key].v||[]).length>1)c[key].v=c[key].v.slice(0,1);return;}
+      if(ty==='num'){if(v==='')delete c[key];else c[key]=+v;}else if(ty==='tgt')c[key]=v;else if(ty==='txt')c[key]=String(v).split(/[、,，\s]+/).filter(Boolean);
+      else if(sub){c[key]=c[key]||{};if(sub==='k'||sub==='q'){c[key][sub]=sub==='q'?+v:v;if((key==='md'||key==='mdb')&&sub==='k')c[key].q=1;}else{if(v==='')delete c[key][sub];else c[key][sub]=+v;}}});
+    if(sub==='m'||((key==='md'||key==='mdb')&&sub==='k'))rvKeep();return;}}
+$('#lexIn').addEventListener('click',e=>{if(lexCur!=='__rev')return;rvClick(e.target);});
+$('#lexIn').addEventListener('change',e=>{if(lexCur!=='__rev')return;const t=e.target;if(t.dataset.rvmx!=null)save();else if(t.dataset.rvadp){RV.addx=($('#rvAd')||{}).value||'';RV.addp=+t.value;rvRe1(RV.add);}else if(t.id!=='rvS'&&t.id!=='rvRp')rvChange(t);});
+let rvST=0;
+$('#lexIn').addEventListener('input',e=>{if(lexCur!=='__rev')return;const t=e.target;if(t.dataset.rvtx)RV.txt=t.value;else if(t.dataset.rvnote)RV.note=t.value;else if(t.dataset.rvmx!=null){const m=rvD().mk[t.dataset.rvmx];if(m)m.x=t.value;}
+  else if(t.id==='rvS'){RV.q=t.value;clearTimeout(rvST);rvST=setTimeout(()=>{if(lexCur!=='__rev'||e.isComposing)return;if(RV.ed)rvCancel();RV.aid=null;renderRev(1);const s=$('#rvS');s.focus({preventScroll:true});s.setSelectionRange(s.value.length,s.value.length);},450);}});
+$('#lexIn').addEventListener('keydown',e=>{if(lexCur!=='__rev'||e.isComposing)return;if(e.target.id==='rvQ'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();rvAsk(e.target.value);}else if(e.target.dataset.rvtx&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();rvApply();}else if(e.target.dataset.rvtx&&e.key==='Escape')rvCancel();});
+$('#lexHB').addEventListener('click',e=>{if(lexCur!=='__rev')return;if(e.target.closest('[data-rvh]'))rvUndo();});
+HQ_TXT.rev=['內容審核','每項一篇。「通過」後收合，點選標題可再展開；「修改」可填寫意見。按「其餘通過」，將目前列出且未標記的項目一次標為通過。<br><br><b>直接修改</b>　點選句子即可修改，換行＝同一格新增一句。條件、原因、刪除位於編輯區內。點選其他句子時，目前的修改自動儲存。「新增」可一次貼上多個事件：一行一人，空一行＝另一個事件。搜尋後可將列出句子中的文字一次取代。分語氣、效果等細項按「完整編輯」，返回後恢復原位。修改直接寫入設定庫，右上可復原。<br><br><b>問 AI</b>　可詢問整項，或於編輯區詢問單句；建議的句子按「套用」後寫入。「AI 檢查」每次檢查目前列出的數項未審內容，再按一次接續下一批。使用觀看者自己的 Claude 額度，首次需同意；僅在 Claude 開啟時可用。<br><br><b>自動標記</b>　句子提及時段、天氣、剛發生的事等，而條件未限制時標示，僅供參考。<br><br><b>審核結果</b>　可複製後交由 Claude 處理，或下載含前後文的詳細紀錄。'];
+HMI.rev='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1.5"/><path d="M8.5 9L10 10.5L12.5 8M8.5 14.5L10 16L12.5 13.5M14.5 9.5H16M14.5 15H16"/></svg>';
+LEX_TILES.dat.push(['k:__rev','rev','內容審核']);
+/* ---------- 第628輪：項目卡上的編號、指向其他項目的欄位（選單，不用打字）、「使用處」（點了直接過去） ---------- */
+const idChip=(kd,it)=>{const k=idGet(kd,it);return k?'<span class="idc" title="編號">'+esc(k)+'</span>':'';};
+function idOptHTML(kd,cur,skip){const o={pt:()=>Object.entries(PT_DATA),int:()=>INTERESTS,job:()=>JOBCATS.filter(x=>x[0]!=='custom').map(([k,n])=>[n,JOBS[k]||[]]),holi:()=>Object.entries(HOLI_DATA)}[kd]();let hit=!cur;
+  const h=o.map(([g,L])=>{const r=(L||[]).map(it=>{const k=idKey(kd,it);if(!k||skip&&skip.includes(k))return '';const s=k===cur;if(s)hit=true;return '<option value="'+esc(k)+'"'+(s?' selected':'')+'>'+esc(idNam(kd,it))+'</option>';}).join('');return r?'<optgroup label="'+esc(g)+'">'+r+'</optgroup>':'';}).join('');
+  return '<option value="">無</option>'+(hit?'':'<option value="'+esc(cur)+'" selected>'+esc(idNm(kd,cur))+'</option>')+h;}
+function idPickHTML(c,i,it,lab,kind,key,kd){
+  if(kind==='ido')return '<div class="row"><label>'+lab+'</label><select data-gf="'+i+':'+key+'">'+idOptHTML(kd,it[key]||'',[idKey(kd,it)])+'</select></div>';
+  const a=it[key]||[];return '<div class="row idm"><label>'+lab+'</label><div class="cmdg">'+a.map(k=>'<span class="chip sel" data-idx="'+esc(i+'|'+key+'|'+k)+'">'+esc(idNm(kd,k))+' ×</span>').join('')+'<select data-ida="'+i+'|'+key+'" aria-label="'+lab+'">'+idOptHTML(kd,'',a.concat(idKey(kd,it))).replace('>無<','>＋<')+'</select></div></div>';}
+function idmSet(i,key,fn){const c=lexC();if(!c)return;const it=lexGet(c)[+i];if(!it)return;it[key]=fn(it[key]||[]);const sc=window.scrollY;lexSave(c);afterStruct(c);renderLex();window.scrollTo(0,sc);}
+$('#lexIn').addEventListener('click',e=>{const t=e.target.closest('[data-idx]');if(!t)return;const [i,key,k]=t.dataset.idx.split('|');idmSet(i,key,a=>a.filter(x=>x!==k));});
+$('#lexIn').addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.ida||!t.value)return;const [i,key]=t.dataset.ida.split('|'),v=t.value;idmSet(i,key,a=>a.concat(v));});
+/* 使用處索引：第一次展開時整份掃一次，設定庫一改就作廢 */
+function iduIx(){if(IDU)return IDU;const M=new Map(),put=(kd,k,g,nm,go)=>{if(!k)return;const q=kd+'|'+idK(kd,k);let L=M.get(q);if(!L)M.set(q,L=[]);if(!L.some(x=>x.g===g&&x.nm===nm))L.push({g,nm,go});};
+  const CK={ta:'pt',tb:'pt',na:'pt',nb:'pt',ia:'int',ib:'int',xa:'int',xb:'int',oa:'int',ob:'int'},cond=(o,g,nm,go,d)=>{if(!o||typeof o!=='object'||d>14)return;if(Array.isArray(o)){o.forEach(x=>cond(x,g,nm,go,d+1));return;}for(const k in o){if(k==='ps'||k==='pvh')continue;const v=o[k];if(CK[k]&&Array.isArray(v)){v.forEach(x=>typeof x==='string'&&put(CK[k],x,g,nm,go));}else if(k==='tg'&&v&&v.k==='jn')put('job',v.v,g,nm,go);else if(v&&typeof v==='object')cond(v,g,nm,go,d+1);}};
+  (store.lib||[]).forEach(c=>{const go={t:'ch',id:c.id};(c.ptags||[]).forEach(k=>put('pt',k,'角色',c.name,go));(c.likes||[]).forEach(k=>put('int',k,'角色・喜歡',c.name,go));(c.dislikes||[]).forEach(k=>put('int',k,'角色・不喜歡',c.name,go));[c.job,c.tr].forEach(j=>{if(j)put('job',jobK(j),'角色',c.name,go);});});
+  (store.houses||[]).forEach(h=>{(h.residents||[]).forEach(r=>{const c=libChar(r.id);if(c)[r.job,r.tr].forEach(j=>{if(j)put('job',jobK(j),'小盒子',h.name+'・'+c.name,null);});});(h.itemOff||[]).forEach(k=>{const m=k.match(/^(pt|int|job|holi):(.*)$/s);if(m)put(m[1],m[2],'小盒子・關閉',h.name,null);});});
+  (LEXC||[]).forEach(c=>{if(c.hid)return;let v;try{v=lexGet(c);}catch(e){return;}if(!Array.isArray(v))return;v.forEach((it,i)=>{if(!it||typeof it!=='object')return;const nm=lxsName(it,i),go={t:'lex',k:c.k,i,interest:c.type==='interest'};
+    if(c.type==='ptag'&&it.opp)put('pt',it.opp,'對立',nm,go);if(c.type==='ptag'&&it.one)ptOneOf(idKey('pt',it)).forEach(k=>put('pt',k,'同組擇一',nm,go));if(c.type==='job')(it[9]||[]).forEach(k=>put('job',k,'可轉職成',nm,go));
+    if(c.type==='good'){(it.l||[]).forEach(k=>put('int',k,'物品・對應喜好',nm,go));(it.shi||[]).forEach(k=>put('int',k,'物品・上架條件',nm,go));(it.shh||[]).forEach(k=>put('holi',k,'物品・上架條件',nm,go));}
+    cond(it,c.g===c.n?c.g:c.g+'・'+c.n,nm,go,0);});});
+  try{const C=pevD().cats;PEV_CATS.forEach(([k,n])=>(C[k]||[]).forEach(T=>{const g=pevGrpOf(k);cond([T.c,T.sh],(g==='dlg'?'成套對話':g==='oth'?'其他事件':'兩人互動')+'・'+(PEV_CN[k]||n),T.n||'-',{t:'pev',k,id:T.id,g},0);}));}catch(e){console.warn(e);}
+  try{toneRules().forEach(r=>cond(r.c,'語氣',(TONE_L.find(t=>t.k===r.k)||{n:r.k}).n,{t:'k',k:'__tone'},0));}catch(e){}
+  packs().list.forEach(p=>(p.sw||[]).forEach(([a,b])=>[a,b].forEach(k=>put('int',k,'設定包・替換',p.n,{t:'k',k:'__pack:'+p.id}))));
+  (typeof shopAll==='function'?shopAll():[]).forEach(s=>(s.shh||[]).forEach(k=>put('holi',k,'商店・顯示條件',s.n,{t:'k',k:'__shop'})));
+  return IDU=M;}
+function iduHTML(kd,it){const k=idGet(kd,it);return k?'<details class="lxsub idu" data-idu="'+esc(kd+'|'+k)+'"><summary>使用處<span class="sub"></span></summary><div class="idub"></div></details>':'';}
+let IDU_GO=[];
+function iduFill(d){const L=iduIx().get(d.dataset.idu)||[],n=d.querySelector('summary .sub');if(n)n.textContent='　'+(L.length||'無');if(!d.open)return;const G=new Map(),st=!!UX.db;L.forEach(x=>{if(!G.has(x.g))G.set(x.g,[]);G.get(x.g).push(x);});
+  d.querySelector('.idub').innerHTML=[...G].map(([g,a])=>'<div class="idug"><small>'+esc(g)+'</small><div>'+a.map(x=>{if(!x.go||st)return '<span>'+esc(x.nm)+'</span>';IDU_GO.push(x.go);return '<button type="button" data-iduo="'+(IDU_GO.length-1)+'">'+esc(x.nm)+'</button>';}).join('')+'</div></div>').join('')||'<div class="hint" style="margin:0">無</div>';}
+$('#lexIn').addEventListener('toggle',e=>{const d=e.target;if(!d||!d.dataset)return;if(d.dataset.idu)iduFill(d);else if(d.open&&d.classList.contains('lxd'))d.querySelectorAll('[data-idu]').forEach(iduFill);},true);

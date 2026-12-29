@@ -1,0 +1,99 @@
+    keep();return;}
+  if(t.dataset.lk){const v=t.dataset.lk;
+    if(likes(c,v)){c.likes=c.likes.filter(x=>x!==v); if((c.dislikes||[]).length+(c.dislikesC||[]).length>=MAXLIKE){toast('不喜歡最多 10 個');}else c.dislikes=(c.dislikes||[]).concat(v);}
+    else if(dislikes(c,v)){c.dislikes=c.dislikes.filter(x=>x!==v);}
+    else{ if((c.likes||[]).length+(c.likesC||[]).length>=MAXLIKE){toast('喜歡最多 10 個');return;} c.likes=(c.likes||[]).concat(v);}
+    keep();return;}
+  if(t.dataset.addlike){const v=($('#cLikeIn').value||'').trim(); if(!v) return;
+    const isL=t.dataset.addlike==='like', arr=isL?'likesC':'dislikesC', cnt=isL?(c.likes||[]).length+(c.likesC||[]).length:(c.dislikes||[]).length+(c.dislikesC||[]).length;
+    if(cnt>=MAXLIKE){toast((isL?'喜歡':'不喜歡')+'最多 10 個');return;}
+    if(!(c[arr]||[]).includes(v)) c[arr]=(c[arr]||[]).concat(v); keep();return;}
+  if(t.dataset.rmlike){const [k,v]=t.dataset.rmlike.split(/:(.*)/s);const arr=k==='like'?'likesC':'dislikesC';c[arr]=(c[arr]||[]).filter(x=>x!==v);keep();return;}
+  if(t.dataset.ngc){const k=t.dataset.ngc;c.ng.cats=ng(c,k)?c.ng.cats.filter(x=>x!==k):c.ng.cats.concat(k);keep();return;}
+  if(t.hasAttribute('data-addng')){const v=($('#ngIn').value||'').trim(); if(!v) return; if(!c.ng.words.includes(v)) c.ng.words.push(v); keep();return;}
+  if(t.dataset.rmng){c.ng.words=c.ng.words.filter(x=>x!==t.dataset.rmng);keep();return;}
+  const a=t.dataset.ce;
+  if(a==='gear'){openCeGear(c);return;}
+  if(a==='close'){closeCharEd();return;}
+  if(a==='cancel'){if(ceNew){removeChar(c.id);closeCharEd();return;}if(ceSnap){const o=JSON.parse(ceSnap);Object.keys(c).forEach(k=>delete c[k]);Object.assign(c,o);}closeCharEd();return;}
+});
+
+/* ---------- 職業選擇 ---------- */
+let jp=null;
+/* o＝住戶或角色檔案；m＝'j' 職業、't' 定位（04b） */
+function openJobPicker(o,m,title,onDone,cid){
+  const cur=jobPair(o)[m]; let cat=(JOBCATS.find(([k])=>k!=='custom'&&jobCatOn(k))||['custom'])[0];
+  if(cur){const f=JOBCATS.find(([k])=>k!=='custom'&&(JOBS[k]||[]).some(a=>idKey('job',a)===jobK(cur)));cat=f?f[0]:'custom';}
+  jp={m,o,get:()=>jobPair(o)[jp.m],set:v=>{jobPut(o,jp.m,v);syncLib(v);},orig:JSON.stringify([o.job||null,o.tr||null]),title,onDone,cat,sub:'*',lib:null,cid:cid||null};
+  renderJob(); mask.style.display='block'; $('#jobp').style.display='block'; $('#jobp').scrollTop=0;
+}
+// 在分類裡直接新增的職業：編輯時同步寫回資料庫（jp.lib 指向那一筆）
+function syncLib(j){if(!jp||!jp.lib||!j)return;const L=JOBS[jp.lib.cat];if(!L||!L.includes(jp.lib.a)){jp.lib=null;return;}
+  const a=jp.lib.a;a[0]=j.n;a[1]=j.d||'';a[2]=j.sch;a[3]=j.loc;a[4]=j.e;a[5]=j.act||'';a[6]=(j.sfx||[]).slice();a[7]=(j.txt||[]).slice();
+  const c=LEXC&&LEXC.find(x=>x.k==='job_'+jp.lib.cat);if(c)lexSave(c);}
+/* n＝職業編號；沒有編號的舊資料、自訂職業用名稱找 */
+function findJobLib(n,pref){const ks=[pref].concat(JOBCATS.map(x=>x[0]));for(const f of [x=>x[13]===n,x=>x[0]===n])for(const k of ks){if(!k||k==='custom')continue;const a=(JOBS[k]||[]).find(f);if(a)return [k,a];}return null;}
+function jobLvHTML(j){const f=findJobLib(jobK(j),jp.cat),L=(f&&f[1][10])||[],cur=(j.lv>0&&j.lvd)?j.lv:0;
+  /* 第541輪：職位（原等級）＋級數；修改模式可直接切換（作弊）。小盒子內才有級數與進度 */
+  const inB=jp.cid&&cfg,pb=inB&&cfg.jpg&&(cfg.jpg[jpKey()]||jp.m==='t'&&cfg.jpg[jp.cid]),same=pb&&pb.k===jobK(j)+'|'+cur,pp=same?pb.p:(inB?0:null),gg=same&&pb.g>=1?pb.g:1;
+  const P=f?jobPosCfg(f[1]):[{n:j.n,pay:null,pr:3,mx:jobSetD().gmx,tb:{}}],Pc=P[Math.min(cur,P.length-1)],g=Math.min(gg,Pc.mx),pay=jobPayOf(Pc,Pc.nl?1:g);
+  let h='';
+  if(L.length||cur)h+='<div class="tl">'+(NX_ON?'職位':'職位（點選即切換，可升可降）')+'</div><div class="cmdg"><span class="chip'+(cur===0?' sel':'')+'" data-jpl="0">'+esc(j.n)+'</span>'+(L.length?L.map((x,i)=>'<span class="chip'+(cur===i+1?' sel':'')+'" data-jpl="'+(i+1)+'"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11L12 5L18 11"/></svg></i> '+esc(x.n||'未命名')+'</span>').join(''):'<span class="chip sel" data-jpl="'+cur+'"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11L12 5L18 11"/></svg></i> '+esc(j.lvd.n||'未命名')+'</span>')+'</div>'+(cur&&!NX_ON?'<div class="hint" style="margin:4px 0 0">下列欄位為此職業的基本內容（各職位共用），此職位另有的內容於設定庫修改。</div>':'');
+  const jc=inB&&cfg.chars.find(x=>x.id===jp.cid),pS=jc?payShow(jc,{P:Pc,pay}):{n:payNm(Pc),v:pay},gi=jp.m==='t'?'進度 '+Math.floor(pp)+'／100':(Pc.nl||Pc.tk==='priv'?'':'進度 '+Math.floor(pp)+'／100・')+pS.n+' '+(pS.v!=null?esc(moneyTxtL(pS.v)):'-');jp.gi=inB?gi:'';
+  if(inB&&!Pc.nl)h+='<div class="tl">級數'+(NX_ON?'':'<span class="sub">　'+gi+'</span>')+'</div><div class="cmdg">'+Array.from({length:Pc.mx},(_,k)=>'<span class="chip'+(g===k+1?' sel':'')+'" data-jgr="'+(k+1)+'">'+(k+1)+'</span>').join('')+'</div>';
+  return h;}
+function jobUpHTML(j){const f=findJobLib(jobK(j),jp.cat);if(!f)return '';const nx=f[1][9]||[];if(!nx.length)return '';
+  const ok=[],bad=[];nx.forEach(n=>{const g=findJobLib(n,f[0]);if(g)ok.push(g);else bad.push(jobNm(n));});
+  return '<div class="tl">轉職</div><div class="cmdg">'+ok.map(g=>'<span class="chip" data-jup="'+g[0]+':'+JOBS[g[0]].indexOf(g[1])+'"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19M13 6L19 12L13 18"/></svg></i> '+icE(g[1][4],g[1][0])+' '+esc(g[1][0])+'</span>').join('')+'</div>'+(bad.length?'<div class="hint" style="margin:4px 0 0">資料庫中無此職業：'+esc(bad.join('、'))+'</div>':'');}
+const jpKey=()=>jp.cid+(jp.m==='t'?'|t':'');
+function closeJob(){$('#jobp').style.display='none';const d=jp&&jp.onDone;jp=null;save();if(d)d();
+  if(!['#set','#relv','#info','#ev','#pair','#newh','#hedit','#data','#chared'].some(x=>$(x)&&$(x).style.display==='block')) mask.style.display='none';}
+function jobTrGrid(j){return '<div class="jgrid">'+trRows().map(([k,i,a])=>'<span class="jchip'+(j&&jobK(j)===idKey('job',a)?' sel':'')+'" data-jpick="'+k+':'+i+'">'+icE(a[4],a[0])+' '+esc(a[0])+'</span>').join('')+'</div>';}
+function renderJob(){
+  const j=normJob(jp.get());if(NX_ON){$('#jobpIn').innerHTML=n8Job(j);return;}
+  let h='<div class="shead"><b>'+esc(jp.title)+'</b><span class="shbtn"><button class="btn" data-jb="cancel">取消</button><button class="btn ai" data-jb="close">完成</button></span></div>';
+  const vis=JOBCATS.filter(([k])=>k!=='custom'&&(k===jp.cat||jobCatOn(k))),hid=JOBCATS.filter(([k])=>k!=='custom').length-vis.length;
+  if(jp.m==='t')h+=jobTrGrid(j);
+  else{h+='<div class="seg scroll cetabs jtabs">'+vis.map(([k,n])=>'<span data-jcat="'+k+'"'+(jp.cat===k?' class="on"':'')+'>'+n+'</span>').join('')+'</div>';
+  if(hid&&cfg)h+='<div class="hint" style="margin:4px 0 0">此小盒子的背景未開啟的 '+hid+' 個職業分類已隱藏（首頁 › 小盒子設定 › 背景與設定包）。</div>';
+  if(jp.cat!=='custom'){
+    const arr=JOBS[jp.cat],curN=j&&jobK(j),jOn=a=>trRow(a)?false:!a[8]||jobSubOn(jp.cat,a[8])||idKey('job',a)===curN,ss=jobSubs(jp.cat).filter(x=>jobSubOn(jp.cat,x)||arr.some(a=>a[8]===x&&idKey('job',a)===curN)),un=arr.some(a=>!a[8]&&!trRow(a));
+    if(!ss.length||(jp.sub!=='*'&&jp.sub!=='~'&&!ss.includes(jp.sub)))jp.sub='*';
+    if(ss.length)h+='<div class="kgtabs jsubt">'+'<button type="button" class="btn'+(jp.sub==='*'?' ai':'')+'" data-jsub="*">全部</button>'+ss.map(s=>'<button type="button" class="btn'+(jp.sub===s?' ai':'')+'" data-jsub="'+esc(s)+'">'+esc(s)+'</button>').join('')+(un?'<button type="button" class="btn'+(jp.sub==='~'?' ai':'')+'" data-jsub="~">未分類</button>':'')+'</div>';
+    h+='<div class="jgrid">'+arr.map((a,i)=>[a,i]).filter(([a])=>jOn(a)&&(jp.sub==='*'||(jp.sub==='~'?!a[8]:a[8]===jp.sub))).map(([a,i])=>'<span class="jchip'+(j&&jobK(j)===idKey('job',a)?' sel':'')+'" data-jpick="'+jp.cat+':'+i+'">'+icE(a[4],a[0])+' '+esc(a[0])+'</span>').join('')+'</div>';
+  }
+  else if(!j) h+='<div class="hint" style="margin-top:10px">自訂職業於首頁「設定庫 › 職業」新增。</div>';}
+  if(j){
+    const E=jobEff(jobLive(j));h+='<div class="card" style="margin-top:12px"><div class="cardhead"><span style="font-size:24px">'+icE(E.e,jbn(E))+'</span><b>'+esc(E.n||'（未命名）')+'<br><small style="color:var(--sub);font-weight:400">'+SCH[E.sch]+'・'+LOCS[E.loc]+(jobRow(E)?'・'+esc(jwTxt(jobRow(E))):'')+'</small></b><button class="btn sm danger" data-jb="clear">清除</button></div>';
+    h+=jobLvHTML(j);h+=jobUpHTML(j);
+    // 第一百零二輪：這裡只選職業，內容（名稱、作息、地點、工作內容、音效、台詞）到設定庫的職業改
+    {const acts=String(E.act||'').split('、').map(x=>x.replace(/〔[^〕]*〕/g,'').trim()).filter(Boolean);
+    if(E.d)h+='<div class="hint" style="margin:8px 0 0">'+esc(E.d)+'</div>';
+    if(acts.length)h+='<div class="tl">職業事件</div><div class="cmdg">'+acts.map(x=>'<span class="chip ro">'+esc(x)+'</span>').join('')+'</div>';
+    h+='<div class="hint" style="margin:10px 0 0">職業的內容於首頁「設定庫 › 職業」修改。</div></div>';}
+  }
+  $('#jobpIn').innerHTML=h;
+}
+$('#jobpIn').addEventListener('click',e=>{
+  if(e.target.closest('[data-jsty]')&&jp){n8JobSty();return;}
+  const t=e.target.closest('[data-jb],[data-jcat],[data-jpick],[data-jsub],[data-jup],[data-jpl],[data-jgr]'); if(!t||!jp) return;
+  const sc=$('#jobp').scrollTop, keep=()=>{renderJob();$('#jobp').scrollTop=sc;save();};
+  const j=normJob(jp.get());
+  if(t.dataset.jb==='close'){closeJob();return;}
+  if(t.dataset.jb==='cancel'){const [a,b]=JSON.parse(jp.orig);jp.o.job=a;if(b)jp.o.tr=b;else delete jp.o.tr;closeJob();return;}
+  if(t.dataset.jb==='clear'){jp.lib=null;jp.set(null);keep();return;}
+  if(t.dataset.jcat){jp.cat=t.dataset.jcat;jp.sub='*';keep();return;}
+  if(t.dataset.jsub!=null){jp.sub=t.dataset.jsub;keep();return;}
+  if(t.dataset.jup){const [k,i]=t.dataset.jup.split(':'),a=JOBS[k]&&JOBS[k][+i];if(a){const m=trRow(a)?'t':'j';jp.lib=null;if(m!==jp.m)jobPut(jp.o,m,jobFrom(a));else{jp.set(jobFrom(a));jp.cat=k;jp.sub='*';}toast(m==='t'?'定位設為「'+a[0]+'」':'轉職成「'+a[0]+'」');}keep();return;}
+  if(t.dataset.jpick!=null){const [k,i]=t.dataset.jpick.split(':');jp.lib=null;jp.cat=k;jp.set(jobFrom(JOBS[k][+i]));keep();return;}
+  if(!j) return;
+  if(t.dataset.jpl!=null){const f=findJobLib(jobK(j),jp.cat),L=(f&&f[1][10])||[],k=+t.dataset.jpl;
+    if(!k){delete j.lv;delete j.lvd;}else if(L[k-1]){j.lv=k;j.lvd=JSON.parse(JSON.stringify(L[k-1]));}else return;
+    if(jp.cid&&cfg){cfg.jpg=cfg.jpg||{};cfg.jpg[jpKey()]={k:jobK(j)+'|'+k,p:0,g:1};}
+    jp.set(j);const E=jobEff(j);toast(k?'職位切換為「'+E.n+'」':'回到「'+j.n+'」');keep();return;}
+  if(t.dataset.jgr!=null&&jp.cid&&cfg){const cur=(j.lv>0&&j.lvd)?j.lv:0,k0=jobK(j)+'|'+cur;cfg.jpg=cfg.jpg||{};let b=cfg.jpg[jpKey()];if(!b||b.k!==k0)b=cfg.jpg[jpKey()]={k:k0,p:0,g:1};b.g=+t.dataset.jgr;save();toast('級數設為第 '+b.g+' 級');keep();return;}
+});
+
+function removeChar(id){
+  store.lib=store.lib.filter(c=>c.id!==id);
+  store.lib.forEach(c=>{if(c.pair)delete c.pair[id];});

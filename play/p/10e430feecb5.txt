@@ -1,0 +1,145 @@
+  },
+  m3: {
+    face(F, a, b, H, P) { const C = P('wall'); return fr(F, a, b, 0, H, C, { 'stroke-width': .6 }) + bricks(F, a, b, Math.min(2.4, H), H, C, '#7E7F7B') + fr(F, a, b, 0, Math.min(2.4, H), P('base')); },
+    win(F, a, b, P) { let g = lintel(F, a, b, 27, P) + fr(F, a, b, 7, 27, BLK, { 'stroke-width': .6 }) + fr(F, a + .6, b - .6, 7.6, 26.4, '#C9D8E0', { 'stroke-width': .3 }); const n = Math.max(2, Math.round((b - a) / 4)); for (let i = 1; i < n; i++) { const x = a + .6 + (b - a - 1.2) * i / n; g += fl(F, x, 7.6, x, 26.4, { stroke: BLK, 'stroke-width': .55 }); } for (let j = 1; j < 5; j++) { const z = 7.6 + 18.8 * j / 5; g += fl(F, a + .6, z, b - .6, z, { stroke: BLK, 'stroke-width': .55 }); } return g + glassRef(F, a + .6, b - .6, 7.6, 26.4) + fr(F, a - .8, b + .8, 6, 7, '#8A8B88'); },
+    door(F, a, b, P) { const m = (a + b) / 2; let g = lintel(F, a, b, 27, P) + fr(F, a, b, 0, 27, BLK, { 'stroke-width': .6 }) + fr(F, a + .6, b - .6, 9, 26.4, '#C9D8E0', { 'stroke-width': .3 }) + fl(F, m, 9, m, 26.4, { stroke: BLK, 'stroke-width': .55 }); for (let j = 1; j < 3; j++) g += fl(F, a + .6, 9 + 17.4 * j / 3, b - .6, 9 + 17.4 * j / 3, { stroke: BLK, 'stroke-width': .55 }); return g + glassRef(F, a + .6, b - .6, 9, 26.4) + fr(F, a + .6, b - .6, .6, 8.4, '#3A3C3F', { 'stroke-width': .3 }); }
+  },
+  ven: {
+    face(F, a, b, H, P, s, e) { const C = P('wall'); let g = fr(F, a, b, 0, H, C, { 'stroke-width': .6 });
+      for (let x = a + 1; x < b; x += 2.3) for (let z = 4; z < H - 1; z += 2.7) if (hash(x, z) > .74) g += fc(F, x + hash(z, x), z + hash(x * 2, z), .18, dk(C, .9), { stroke: 'none' });
+      if (H > 4.8) g += fr(F, a, b, 3, 4.8, dk(C, .965), { stroke: 'none' });
+      g += stones(F, a, b, 0, Math.min(3, H), P('base'), 8);
+      if (H > 30) g += fr(F, a, b, 29.2, 30.2, P('trim')) + fl(F, a, 29.2, b, 29.2, { 'stroke-opacity': .3 });
+      if (H > 8) { if (s) g += fr(F, a, a + 2.2, 3, H, P('trim'), { 'stroke-width': .4 }); if (e) g += fr(F, b - 2.2, b, 3, H, P('trim'), { 'stroke-width': .4 }); }
+      return g; },
+    win(F, a, b, P) { const m = (a + b) / 2, w = b - a, sw = Math.min(3.6, w * .28), top = 21, at = top + w / 2; let g = '';
+      [[a - sw - .8, a - .8], [b + .8, b + sw + .8]].forEach(([p, q]) => { g += fr(F, p, q, 9, at - 1, '#B8CAD6', { 'stroke-width': .45 }); for (let z = 10.2; z < at - 1.6; z += 1.3) g += fl(F, p + .4, z, q - .4, z, { stroke: '#97AEBD', 'stroke-width': .35 }); });
+      g += Pth(archD(F, a - 1.2, b + 1.2, 8.4, top), { fill: P('trim'), 'stroke-width': .55 }) + Pth(archD(F, a, b, 9, top), { fill: '#D6E5EE', 'stroke-width': .4 });
+      g += fl(F, m, 9, m, at - .8, { stroke: W, 'stroke-width': .9 }) + fl(F, a, 15, b, 15, { stroke: W, 'stroke-width': .8 }) + fl(F, a, top, b, top, { stroke: W, 'stroke-width': .7 }) + glassRef(F, a, m, 9, top);
+      return g + fr(F, a - 1.6, b + 1.6, 7.6, 8.6, P('trim')); },
+    door(F, a, b, P) { const m = (a + b) / 2, top = 19; let g = Pth(archD(F, a - 1.6, b + 1.6, 0, top), { fill: P('trim'), 'stroke-width': .6 }) + Pth(archD(F, a, b, 0, top), { fill: '#8FAEC2', 'stroke-width': .55 });
+      g += fl(F, a, top, b, top, { 'stroke-width': .5 }) + fl(F, m, 0, m, top, { 'stroke-width': .5 });
+      return g + fc(F, m - 1.3, 10, .5, '#C9A24A', { 'stroke-width': .3 }) + fc(F, m + 1.3, 10, .5, '#C9A24A', { 'stroke-width': .3 }); }
+  }
+};
+
+/* 第364輪：外牆材質換牆身（記號色 XWS → 花紋；記號色加深變淺出來的顏色＝牆身紋路，拿掉） */
+const XWS = '#fe01fe';
+function xwDer(c) { const v = [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)); return v[0] === v[2] && v[1] <= 1 && v[0] >= 16; }
+function xwSwap(g, url) {
+  return g.replace(/<(rect|path|line|circle|ellipse|polygon|polyline)\b[^>]*>(?:<\/\1>)?/g, t => {
+    const fm = t.match(/ fill="(#[0-9a-fA-F]{6})"/), sm = t.match(/ stroke="(#[0-9a-fA-F]{6})"/), fs = fm && fm[1].toLowerCase(), ss = sm && sm[1].toLowerCase();
+    if (fs === XWS) { let u = t.replace(' fill="' + fm[1] + '"', ' fill="' + url + '"'); if (ss && xwDer(ss)) u = u.replace(' stroke="' + sm[1] + '"', ' stroke="none"'); return u; }
+    if ((fs && xwDer(fs)) || (ss && xwDer(ss))) return '';
+    return t; });
+}
+/* ============ 外牆 ============ */
+// 第604輪：屋簷落在前牆上的影（上緣＋右側轉角，倒 L）；淺色牆留一點暖
+function sunWall(F, a, b, H, c) { const x = Math.min(F.fx(a), F.fx(b)), w = Math.abs(F.fx(b) - F.fx(a)), y = F.fz(H), h = 12, r = Math.min(4.6, w * .2), v = d2RGB(c), dark = v && d2L(v) < .36, col = dark ? D2K.dkS : D2K.blu, P1 = (d, o) => '<path d="' + d + '" fill="' + col + '" fill-opacity="' + o + '"/>'; if (w < 8) return '';
+  return (v && d2L(v) > .72 ? '<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="' + f(H) + '" fill="#FFEFD2" fill-opacity=".1"/>' : '')
+    + P1('M' + f(x) + ' ' + f(y) + 'h' + f(w) + 'v' + f(H) + 'h' + f(-r) + 'V' + f(y + h) + 'H' + f(x + 2.4) + 'L' + f(x) + ' ' + f(y + h - 2) + 'Z', dark ? .36 : .24) + P1('M' + f(x) + ' ' + f(y) + 'h' + f(w) + 'v' + f(h * .55) + 'h' + f(-w) + 'Z', .12) + '<rect x="' + f(x + .5) + '" y="' + f(y + h + .4) + '" width=".7" height="' + f(H - h - 1) + '" fill="#FFFFFF" fill-opacity="' + (dark ? .3 : .7) + '"/>'; }
+// 局部座標：u＝沿牆，v＝深度（v＝6 那側＝屋外）。low＝切矮（高 5）。open：[{a,b,t:'door'|'win'}]
+function wallItem(o) {
+  const len = o.len, low = !!o.low, H = low ? 5 : 32, open = o.open || [];
+  return {
+    key: 'wall', o, lw: len, lh: 6, h: H, noShadow: true,
+    slots: [{ k: 'wall', mod: '#EDEDEB', eu: '#B9664F' }, { k: 'base', mod: '#7F8388', eu: '#CFC6B8' }, { k: 'trim', mod: '#3A3C3F', eu: '#EAE4D8' }, { k: 'pipe', mod: '#8E9297', eu: '#B07A4E' }],
+    draw(c) {
+      const P = c.col, eu = !!c.pal.eu, skin = P('wall'), mort = '#E6D8C6';
+      let segs = [[0, len]]; if (low) open.filter(x => x.t === 'door').forEach(d => { segs = segs.flatMap(([a, b]) => d.b <= a || d.a >= b ? [[a, b]] : [[a, d.a], [d.b, b]].filter(([p, q]) => q - p > .5)); });
+      segs.forEach(([a, b]) => {
+        // 第364輪：整棟外牆材質（L.xw，drawFront 畫的時候放在 EXT_XW）。照第363輪她同意的做法：只換牆身那層，牆腳、線板、壁柱、窗門照外觀款式。
+        // 做法：牆身色先用記號色 #fe01fe 畫一次，記號色本身換成材質花紋，由記號色加深變淺出來的（牆身上的接縫、斑點、磚縫）拿掉。
+        const exFace = F => {
+          const XW = typeof EXT_XW !== 'undefined' ? EXT_XW : null, pt = XW && typeof WALL_COL !== 'undefined' && WALL_COL[XW.m] ? XW.m : null;
+          const FP = pt ? (k => k === 'wall' ? XWS : P(k)) : P, fskin = FP('wall'), MX = MATX[c.pal.st];
+          let g;
+          if (MX) g = MX.face(F, a, b, H, FP, a === 0 && o.s0, b === len && o.s1, open);
+          else {
+            g = fr(F, a, b, 0, H, fskin, { 'stroke-width': .6 });
+            if (eu) { g += bricks(F, a, b, Math.min(4, H), H, fskin, mort) + stones(F, a, b, 0, Math.min(4, H), P('base'), 6); if (H > 22) g += fr(F, a, b, 21.6, 22.8, P('trim')); if (H > 8) { if (a === 0 && o.s0) g += quoins(F, a, 'lo', 4, H, P('trim')); if (b === len && o.s1) g += quoins(F, b, 'hi', 4, H, P('trim')); } }
+            else { g += fr(F, a, b, 0, Math.min(3.4, H), P('base')) + fl(F, a, Math.min(3.4, H), b, Math.min(3.4, H), { stroke: W, 'stroke-width': .5, 'stroke-opacity': .6 }); if (H > 12) { [12, 22].forEach(z => g += fl(F, a, z, b, z, { 'stroke-opacity': .18 })); for (let x = a + 20; x < b - 1; x += 20) g += fl(F, x, 3.4, x, H, { 'stroke-opacity': .14 }); g += fr(F, a, b, H - 1.1, H, P('trim'), { stroke: 'none' }); } }
+            if (eu && H > 22) g += fl(F, a, 21.6, b, 21.6, { 'stroke-opacity': .4 });
+          }
+          if (pt) g = xwSwap(g, wallFill(pt, XW.c, XW.c2));
+          if (!low) open.forEach(x => { if (x.a >= a && x.b <= b) g += MX ? (x.t === 'door' ? MX.door(F, x.a, x.b, P) : MX.win(F, x.a, x.b, P)) : (x.t === 'door' ? doorEx(F, x.a, x.b, P, eu) : winEx(F, x.a, x.b, P, eu)); });
+          return low ? g : g + sunWall(F, a, b, H, skin);
+        };
+        const inFace = F => fr(F, a, b, 0, H, W, { 'stroke-width': .6 }) + fr(F, a, b, 0, Math.min(2.6, H), '#E1E1E1', { stroke: 'none' }) + fl(F, a, 0, b, 0, { 'stroke-width': .9 });
+        c.B(a, 0, b - a, 6, 0, H, 'trim', {
+          face: 'wall', front: exFace, back: inFace,
+          topDeco: () => R(a, 4.6, b - a, 1.4, skin, { 'stroke-width': .3 }) + (low ? open.filter(x => x.t === 'win' && x.a >= a && x.b <= b).map(x => R(x.a, 1.4, x.b - x.a, 3.2, '#A9CBDD', { 'stroke-width': .4 }) + Ln((x.a + x.b) / 2, 1.4, (x.a + x.b) / 2, 4.6, { 'stroke-width': .4 })).join('') : '')
+        });
+      });
+      if (low) open.filter(x => x.t === 'door').forEach(d => c.B(d.a, 0, d.b - d.a, 6, 0, .6, eu ? '#D8D0C2' : '#BFBFBB', { sw: .5 }));
+      if (o.pipe && !low && len > 12) c.B(len - 4, 6, 1.4, 1.2, 0, H - .6, 'pipe', { rx: .5, sw: .5, front: F => fr(F, len - 4.2, len - 2.4, 0, 1.2, P('pipe')) + [8, 18, 27].map(z => fl(F, len - 4.2, z, len - 2.4, z, { 'stroke-width': .5 })).join('') });
+    }
+  };
+}
+/* 第二百輪：完整顯示的前牆（全高）——現代、歐風的門窗外側，照設計圖 items3 的 doorEx／winEx */
+function doorEx(F, a, b, P, eu) {
+  const m = (a + b) / 2;
+  if (!eu) {
+    let g = fr(F, a, b, 0, 23, P('trim'), { 'stroke-width': .6 }) + fr(F, a + 1, b - 4, 0, 22, '#B88A63', { 'stroke-width': .5 });
+    for (let x = a + 2; x < b - 4.5; x += 1.4) g += fl(F, x, .6, x, 21.4, { 'stroke-opacity': .25, 'stroke-width': .3 });
+    g += fr(F, b - 3.4, b - 1, .6, 22, '#D6E5EE', { 'stroke-width': .4 }) + fl(F, b - 2.6, 18, b - 1.8, 14, { stroke: W, 'stroke-width': .5 });
+    g += fr(F, b - 6, b - 5.2, 7, 15, '#2E3033', { stroke: 'none' });
+    return g;
+  }
+  let g = Pth(archD(F, a - 1.4, b + 1.4, 0, 20), { fill: P('trim'), 'stroke-width': .6 }) + Pth(archD(F, a, b, 0, 20), { fill: '#3E5B4B', 'stroke-width': .6 });
+  const x1 = Math.min(F.fx(a), F.fx(b)), x2 = Math.max(F.fx(a), F.fx(b)), r = (x2 - x1) / 2, cx = (x1 + x2) / 2, cy = F.fz(20);
+  g += Pth('M' + f(x1 + .8) + ' ' + f(cy) + 'A' + f(r - .8) + ' ' + f(r - .8) + ' 0 0 1 ' + f(x2 - .8) + ' ' + f(cy) + 'Z', { fill: '#D6E5EE', 'stroke-width': .4 });
+  for (let i = 1; i < 4; i++) { const an = Math.PI * i / 4; g += Ln(cx, cy, cx - Math.cos(an) * (r - .8), cy - Math.sin(an) * (r - .8), { 'stroke-width': .35 }); }
+  g += fl(F, a, 20, b, 20, { 'stroke-width': .5 }) + fl(F, m, 0, m, 20, { 'stroke-width': .5 });
+  [[a + 1.2, m - .8], [m + .8, b - 1.2]].forEach(([p, q]) => { g += fr(F, p, q, 11, 18.4, 'none', { 'stroke-opacity': .5 }) + fr(F, p, q, 2, 9.4, 'none', { 'stroke-opacity': .5 }); });
+  g += fc(F, m - 1.4, 10.4, .55, '#C9A24A', { 'stroke-width': .3 }) + fc(F, m + 1.4, 10.4, .55, '#C9A24A', { 'stroke-width': .3 });
+  g += fp(F, [[m - 1.2, 20 + r * .9 / 1], [m + 1.2, 20 + r * .9], [m + .8, 20 + r + 1.6], [m - .8, 20 + r + 1.6]].map(([p, z]) => [p, Math.min(z, 31)]), P('trim'));
+  return g;
+}
+function winEx(F, a, b, P, eu) {
+  const m = (a + b) / 2;
+  if (!eu) {
+    let g = fr(F, a, b, 9, 26, '#3F4347', { 'stroke-width': .6 }) + fr(F, a + .8, b - .8, 9.8, 25.2, '#D6E5EE', { 'stroke-width': .35 }) + fl(F, a + .8, 21, b - .8, 21, { stroke: '#3F4347', 'stroke-width': .9 }) + fl(F, m, 9.8, m, 21, { stroke: '#3F4347', 'stroke-width': .9 });
+    g += fl(F, a + 2, 24, a + 4.6, 22, { stroke: W, 'stroke-width': .6 }) + fl(F, a + 2, 19, a + 5.6, 15.6, { stroke: W, 'stroke-width': .6 });
+    return g + fr(F, a - .8, b + .8, 8.2, 9, P('trim'));
+  }
+  const sw = Math.min(4, (b - a) * .3); let g = '';
+  [[a - sw - .4, a - .4], [b + .4, b + sw + .4]].forEach(([p, q]) => { g += fr(F, p, q, 9, 25, '#5E7F6B', { 'stroke-width': .5 }); for (let z = 10.4; z < 24.4; z += 1.4) g += fl(F, p + .5, z, q - .5, z, { stroke: '#46604F', 'stroke-width': .35 }); });
+  g += Pth(archD(F, a, b, 9, 23), { fill: '#F3EDE2', 'stroke-width': .6 }) + Pth(archD(F, a + 1, b - 1, 10, 23), { fill: '#D6E5EE', 'stroke-width': .4 });
+  g += fl(F, m, 10, m, 23 + (b - a) / 2 - 1.2, { stroke: '#F3EDE2', 'stroke-width': .9 }) + fl(F, a + 1, 17, b - 1, 17, { stroke: '#F3EDE2', 'stroke-width': .9 }) + fl(F, a + 1, 23, b - 1, 23, { stroke: '#F3EDE2', 'stroke-width': .7 });
+  g += fl(F, a + 2, 21.6, a + 4, 19.6, { stroke: W, 'stroke-width': .6 });
+  g += fr(F, a - 1, b + 1, 8, 9.2, P('trim')) + fp(F, [[m - 1, 23 + (b - a) / 2 - .6], [m + 1, 23 + (b - a) / 2 - .6], [m + .7, 23 + (b - a) / 2 + 1.4], [m - .7, 23 + (b - a) / 2 + 1.4]], P('trim'));
+  return g;
+}
+
+/* ============ 屋簷 ============ */
+const EV = { z0: 31, z1: 37, d: 11 };
+const EAVE_SLOTS = [{ k: 'roof', mod: '#C2C5C9', eu: '#B4583A' }, { k: 'fascia', mod: '#F4F4F2', eu: '#F2EEE6' }, { k: 'trim', mod: '#3A3C3F', eu: '#6B4A35' }, { k: 'gutter', mod: '#8E9297', eu: '#B07A4E' }, { k: 'gravel', mod: '#C9C9C5', eu: '#CFC5B4' }];
+function tiles(bil, len, dep, col) {
+  let g = ''; const nS = Math.max(1, Math.round(len / 2.6)), nT = Math.max(2, Math.round(dep / 2));
+  for (let i = 1; i < nS; i++) { const s = i / nS; g += Ln(...bil(s, 0), ...bil(s, 1), { stroke: dk(col, .78), 'stroke-width': .45 }); }
+  for (let j = 1; j < nT; j++) { const t = j / nT; g += Ln(...bil(0, t), ...bil(1, t), { stroke: dk(col, .84), 'stroke-width': .3 }); }
+  for (let i = 0; i < nS; i++) { const a = bil(i / nS, 0), b = bil((i + 1) / nS, 0); g += Pth('M' + f(a[0]) + ' ' + f(a[1]) + 'Q' + f((a[0] + b[0]) / 2) + ' ' + f((a[1] + b[1]) / 2 + 1.1) + ' ' + f(b[0]) + ' ' + f(b[1]), { stroke: dk(col, .7), 'stroke-width': .45 }); }
+  return g;
+}
+function slabEave(c, P, len, D0, Z) {
+  c.B(0, 0, len, D0, 32, 2.4, 'roof', { face: 'fascia', z: Z(len / 2, D0 / 2, 1), front: F => fl(F, F.along[0], .5, F.along[1], .5, { stroke: P('trim'), 'stroke-width': .7 }), side: F => fl(F, F.along[0], .5, F.along[1], .5, { stroke: P('trim'), 'stroke-width': .7 }), back: F => fl(F, F.along[0], .5, F.along[1], .5, { stroke: P('trim'), 'stroke-width': .7 }), topDeco: () => { let g = ''; for (let x = 1.5; x < len - 1; x += 3.4) for (let y = 1.4; y < D0 - 1; y += 2.6) g += Cc(x + hash(x, y), y + hash(y, x) * .6, .2, dk(P('roof'), .82), { stroke: 'none' }); return g; } });
+}
+function eaveItem(o) {
+  const len = o.len, D0 = EV.d;
+  return {
+    key: 'eave', lw: len, lh: D0 + 1.6, h: 37, noShadow: true, slots: EAVE_SLOTS,
+    draw(c) {
+      const P = c.col, eu = !!c.pal.eu, D = (u, v) => c.p3(u, v, 0)[1], Z = (u, v, k) => D(u, v) + k * .001;
+      if (EAVEX[c.pal.st]) { EAVEX[c.pal.st](c, P, len, D0, Z, false); return; }
+      if (c.pal.slab) { slabEave(c, P, len, D0, Z); return; }
+      if (!eu) {
+        c.B(0, 0, len, D0 - 2, 32, 1.2, 'roof', { face: dk(P('roof'), .8), z: Z(len / 2, 4, 1), topDeco: () => { let g = ''; for (let x = 2.4; x < len - 1; x += 5) for (let y = 1.6; y < D0 - 2.4; y += 3) g += Cc(x + hash(x, y) * 2, y + hash(y, x) * .8, .18, dk(P('roof'), .75), { stroke: 'none' }); return g; } });
+        c.B(0, D0 - 2, len, 2, 29.6, 7.4, 'trim', { face: 'fascia', z: Z(len / 2, D0 - 1, 2), front: F => fl(F, F.along[0], 1, F.along[1], 1, { 'stroke-opacity': .25 }), back: F => fr(F, F.along[0], F.along[1], 2.6, 7.4, lt(P('fascia')), { 'stroke-width': .5 }) });
+        return;
+      }
+      c.Q([[0, 0, EV.z1], [len, 0, EV.z1], [len, 0, EV.z1 - 1.6], [0, 0, EV.z1 - 1.6]], 'trim', { z: Z(len / 2, 0, 0), deco: (cx, bil) => { let g = ''; for (let s = 2 / len; s < 1; s += 4 / len) g += Poly([bil(s - .5 / len, .15), bil(s + .5 / len, .15), bil(s + .5 / len, .85), bil(s - .5 / len, .85)], '#8A6046', { 'stroke-width': .3 }); return g; } });
+      if (o.e0) c.Q([[0, D0, EV.z0], [0, 0, EV.z1], [0, 0, EV.z1 - 1.6], [0, D0, EV.z0 - 1.5]], 'roof', { shade: 'dk', z: Z(0, D0 / 2, 3) });
+      if (o.e1) c.Q([[len, D0, EV.z0], [len, 0, EV.z1], [len, 0, EV.z1 - 1.6], [len, D0, EV.z0 - 1.5]], 'roof', { shade: 'dk', z: Z(len, D0 / 2, 3) });
+      c.Q([[0, D0, EV.z0], [len, D0, EV.z0], [len, 0, EV.z1], [0, 0, EV.z1]], 'roof', { z: Z(len / 2, D0 / 2, 2), deco: (cx, bil) => tiles(bil, len, D0, P('roof')) });
+      const ven = c.pal.st === 'ven';

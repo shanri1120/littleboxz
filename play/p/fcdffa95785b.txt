@@ -1,0 +1,67 @@
+if(NX_ON){const o=new ResizeObserver(nxpAsk);['#gdock','#nxL','#game'].forEach(s=>o.observe($(s)));
+  const m=new MutationObserver(nxpAsk),W=e=>/^uix(Css|Lv)$/.test(e.id)&&m.observe(e,{childList:true,characterData:true,subtree:true});
+  document.head.querySelectorAll('style').forEach(W);new MutationObserver(L=>L.forEach(r=>r.addedNodes.forEach(e=>{if(e.id){W(e);if(/^uix/.test(e.id))nxpAsk();}}))).observe(document.head,{childList:true});}
+/* ---------- 新外觀第四批：關係（規格：Arts 專案交接/給程式/全畫面介面.md，P6、P24；樣式在 css/22） ----------
+   關係頁與「詳細資料 › 關係」共用 nxRelHTML：上方距離圈、下方關係卡。NX_RB＝距離圈放大中（P6z）；NX_RP＝開啟中的小關係卡（P6p）。
+   只換介面：關係、身份、稱呼、相處的資料欄位與判斷都沿用原本的程式。 */
+let NX_RB=0,NX_RP='';
+function nxRelReset(){NX_RB=0;NX_RP='';relZ=1;}
+function nxRelDraw(){if($('#relv').style.display==='block')renderRelv();else if($('#info').style.display==='block'){const s=$('#info').scrollTop;buildInfo();$('#info').scrollTop=s;}}
+function nxRelHTML(c,others){RLAST[c.id]=others.map(o=>o.id);const big=NX_RB;
+  return '<div class="rgw rgn'+(big?' big':'')+'" data-rgc="'+esc(c.id)+'"><div class="rzw">'+relRingIn(c,others)+'</div><div class="rzb"><button type="button" data-rz="1" aria-label="放大"'+(big&&relZ>=3?' disabled':'')+'>＋</button><button type="button" data-rz="-1" aria-label="縮小"'+(big?'':' disabled')+'>－</button></div>'+(big?'':hqBtn('ring'))+'</div>'+(big?'':relCardsHTML(c,others));}
+/* 距離圈的＋－：第一次按＋換成大圈，之後才是倍率；倍率 1 再按－回到小圈 */
+function nxRelZoom(d){if(!NX_RB){if(d<0)return true;NX_RB=1;relZ=1;NX_RP='';nxRelDraw();return true;}
+  if(d<0&&relZ<=1){NX_RB=0;NX_RP='';nxRelDraw();return true;}return false;}
+/* 點圈裡的頭像：旁邊跳出該對象的小關係卡，再點小卡進入兩人關係頁 */
+function nxRelPop(b){const w=b.closest('.rgn'),k=b.dataset.rlopen;nxRelPopX();if(NX_RP===k){NX_RP='';return;}NX_RP=k;
+  const c=charById(w.dataset.rgc),o=charById(k.split('|').find(x=>x!==c.id));if(!c||!o)return;
+  const d=document.createElement('div');d.className='rgp';d.innerHTML=relCardsHTML(c,[o]);w.appendChild(d);
+  const W=w.getBoundingClientRect(),r=b.querySelector('.rav').getBoundingClientRect(),z=w.offsetWidth?W.width/w.offsetWidth:1,x=(r.right-W.left)/z+8,l=(r.left-W.left)/z-8-d.offsetWidth;
+  d.style.left=Math.max(0,x+d.offsetWidth<=w.offsetWidth?x:l>=0?l:w.offsetWidth-d.offsetWidth)+'px';
+  d.style.top=(x+d.offsetWidth<=w.offsetWidth||l>=0?(r.top-W.top)/z-10:(r.bottom-W.top)/z+22)+'px';}
+function nxRelPopX(){document.querySelectorAll('.rgp').forEach(e=>e.remove());}
+if(NX_ON)document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;const b=T.closest('.rgn .rp[data-rlopen]');
+  if(b){e.stopPropagation();nxRelPop(b);return;}
+  if(NX_RP&&!T.closest('.rgp')&&!T.closest('#numpop')){nxRelPopX();NX_RP='';}},true);
+/* 關係圖：高度依畫面伸縮（扣掉標題列、分頁、圖例與下方按鈕） */
+function nxGraphH(){if(!NX_ON)return 0;const w=Math.min(innerWidth,520)-26;return Math.round(clamp((innerHeight-206)*360/w,300,680));}
+
+/* 關係階段（P24b）：中間一條直線，左一般、右戀愛，拖動圓點或點名稱選擇；下方為單向關係的方向 */
+const RAX_H=31,RAX_X=56,RAX_L=['知己','好友','朋友','認識','陌生','不和','討厭','死對頭'],RAX_R=['恩愛','結婚','訂婚','情侶','曖昧','單戀','前任','離異'];
+function raxTh(st){const t=ST_TH[st]||[];if(st==='前任'||st==='離異')return '分手後';const s=[];if(st==='單戀')s.push('單向');if(st==='曖昧')s.push('雙向');if(t[0]!=null)s.push('友 '+t[0]);if(t[1]!=null)s.push('戀 '+t[1]);return s.join('　');}
+function raxHTML(){const b=(n,i,s)=>'<button type="button" class="rxn '+s+'" style="top:'+i*RAX_H+'px;--rxc:'+tcol(n)+'" data-rax="'+n+'"><i></i><span>'+n+'</span><small>'+raxTh(n)+'</small></button>';
+  return '<div class="rax"><div class="rxh"><span>一般</span><span>戀愛</span></div><div class="rxb" style="height:'+RAX_L.length*RAX_H+'px"><i class="rxl"></i>'+RAX_L.map((n,i)=>b(n,i,'l')+b(RAX_R[i],i,'r')+'<u style="top:'+(i+.5)*RAX_H+'px"></u>').join('')+
+    '<b class="rxa"></b><button type="button" class="rxk" aria-label="拖動選擇關係"></button></div><div class="rxd cmdg"></div></div>';}
+function raxPos(B,x,y,n){const R=B.parentElement;B.querySelector('.rxk').style.transform='translate('+x+'px,'+y+'px)';const A=B.querySelector('.rxa');A.style.top=y+'px';A.style.width=Math.abs(x)+'px';A.style.left='calc(50% + '+Math.min(0,x)+'px)';
+  R.style.setProperty('--rxs',tcol(n));B.querySelectorAll('.rxn').forEach(e=>e.classList.toggle('on',e.dataset.rax===n));}
+function raxSet(n){const P=rlPD,B=document.querySelector('#rlpop .rxb');if(!P||!B)return;const [A,C]=pairChars(pairKey);P.st=n;if(n==='單戀'&&!P.who)P.who=A.id;
+  let i=RAX_L.indexOf(n),s=-1;if(i<0){i=RAX_R.indexOf(n);s=1;}if(i>=0)raxPos(B,s*RAX_X,(i+.5)*RAX_H,n);
+  const op=[[A.id,A.name+' → '+C.name],[C.id,C.name+' → '+A.name]];if(n!=='單戀')op.push(['','雙向']);
+  B.parentElement.querySelector('.rxd').innerHTML=ST_DIR.has(n)?op.map(([v,t])=>'<span class="chip'+((P.who||'')===v?' sel':'')+'" data-raw="'+v+'">'+esc(t)+'</span>').join(''):'';}
+function raxDown(e){const k=e.target.closest&&e.target.closest('#rlpop .rxk');if(!k)return;e.preventDefault();const B=k.parentElement,R=B.parentElement;let n=rlPD.st;try{k.setPointerCapture(e.pointerId);}catch(er){}R.classList.add('drag');
+  const mv=v=>{const r=B.getBoundingClientRect(),y=clamp(v.clientY-r.top,RAX_H/2,r.height-RAX_H/2),x=clamp(v.clientX-r.left-r.width/2,-RAX_X,RAX_X);n=(x<0?RAX_L:RAX_R)[Math.round((y-RAX_H/2)/RAX_H)];raxPos(B,x,y,n);},
+    up=()=>{R.classList.remove('drag');['pointermove','pointerup','pointercancel'].forEach((t,i)=>k.removeEventListener(t,i?up:mv));raxSet(n);};
+  k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);}
+
+/* 身份的上下位（P24c）：每種身份兩方的名稱 [上位, 下位]；有兩個字的一方依性別（[男, 女]）。沿用關係的「上位」設定（r.up），不另存 */
+const ID_ROLE={父子:['父','子'],父女:['父','女'],母子:['母','子'],母女:['母','女'],兄弟姐妹:[['兄','姐'],['弟','妹']],祖孫:['祖','孫'],師徒:['師父','徒弟'],師兄弟:[['師兄','師姐'],['師弟','師妹']],師姐妹:[['師兄','師姐'],['師弟','師妹']],同門:[['師兄','師姐'],['師弟','師妹']],師祖孫:['師祖','徒孫'],師叔侄:['師叔','師侄'],上下級:['上級','下級'],師生:['老師','學生'],主僕:['主','僕'],雇傭:['雇主','受雇者'],前輩後輩:['前輩','後輩'],君臣:['君','臣'],委託人:['委託人','受託人']};
+/* 資料庫「稱呼」有用到上下位的身份（含她新增的），不在上表時以「上位、下位」表示 */
+function idRole(t){if(ID_ROLE[t])return ID_ROLE[t];return (DEF.callname||CALL_DEF).some(l=>{const m=String(l).split(/[｜|]/);return /\{(上下:|師門\})/.test(l)&&m.slice(0,-1).some(x=>x.split(/[、,，\s]+/).includes(t));})?['上位','下位']:null;}
+/* 目前誰在上位：P.up 有設定照設定，沒設定依年齡（callBUp 的規則） */
+function idUp(P,A,B){if(P.up)return P.up;const r=rel(A.id,B.id),u=r.up;delete r.up;const v=callBUp(A,B)?B.id:A.id;if(u)r.up=u;return v;}
+function idSwap(P,A,B){const to=idUp(P,A,B)===A.id?B.id:A.id;P.up='';if(idUp(P,A,B)!==to)P.up=to;}
+function nxIdHTML(P,A,B){const X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7L17 17M17 7L7 17"/></svg>',up=idUp(P,A,B),
+    nm=(R,c)=>{const v=R[up===c.id?0:1];return Array.isArray(v)?v[c.sex==='f'?1:0]:v;},side=(R,c)=>'<span class="rds">'+esc(c.name)+'<button type="button" class="btn" data-rlsw>'+nm(R,c)+'</button></span>';
+  const L=P.ids.map(t=>{const R=idRole(t);return '<div class="rdr"><b>'+esc(t)+'</b>'+(R?side(R,A)+'<button type="button" class="rdi" data-rlsw aria-label="互換"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9H19L15.5 5.5M20 15H5L8.5 18.5"/></svg></button>'+side(R,B):'<span class="rds"></span>')+'<button type="button" class="rdi" data-rli="'+esc(t)+'" aria-label="移除">'+X+'</button></div>';});
+  if(P.note)L.push('<div class="rdr"><b>'+esc(P.note)+'</b><span class="rds"></span><button type="button" class="rdi" data-rldn aria-label="移除">'+X+'</button></div>');
+  return L.length?'<div class="rdl">'+L.join('')+'</div>':'';}
+
+/* 四個小視窗的內容：沒有標題，取消、確定在右下。上下位在「稱呼」對任何一對都能設（淺淺 12-24 要求保留），「身份」的互換是同一個設定 */
+function nxRelPopHTML(){const P=rlPD,[A,B]=pairChars(pairKey),chip=(on,at,t)=>'<span class="chip'+(on?' sel':'')+'" '+at+'>'+t+'</span>',row=(l,b)=>'<div class="rdg"><div class="tl">'+l+'</div><div class="cmdg">'+b+'</div></div>',
+    ag=(()=>{const a=ageNow(A),b=ageNow(B);return a!=null&&b!=null&&a!==b?(a>b?A:B).name:'';})();let h='';
+  if(P.kind==='st')h=raxHTML();
+  else if(P.kind==='id'){h=nxIdHTML(P,A,B);const G={};IDENTS.concat(P.ids.filter(x=>!IDENTS.includes(x))).forEach(t=>{(G[tcat(t)]=G[tcat(t)]||[]).push(t);});G.etc=G.etc||[];
+    ['kin','friend','love','far','etc'].forEach(k=>{if(G[k])h+=row(TCAT_N[k],G[k].map(t=>chip(P.ids.includes(t),'data-rli="'+esc(t)+'"',esc(t))).join('')+(k==='etc'?chip(!!P.note,'data-rlnote',P.note?esc(P.note):'＋ 自訂'):''));});}
+  else if(P.kind==='call')h='<div class="rdc">'+[[A,B],[B,A]].map(([x,y])=>'<label for="rdc_'+x.id+'">'+esc(x.name)+' → '+esc(y.name)+'</label><input type="text" id="rdc_'+x.id+'" data-rdc="'+x.id+'" maxlength="10" autocomplete="off" value="'+esc(P.call[x.id]||'')+'" placeholder="'+esc(callDef(x,y))+'">').join('')+'</div><div class="rdd">'+row('上下位',chip(!P.up,'data-rlu=""','依年齡'+(ag?'（'+esc(ag)+'）':''))+[A,B].map(c=>chip(P.up===c.id,'data-rlu="'+c.id+'"',esc(c.name))).join(''))+'</div>';
+  else{h='<div class="cmdg">'+MANNERS.map(t=>chip(P.tags.includes(t),'data-rlt="'+t+'"',TAG_SHOW[t]||t)).join('')+'</div>';const [a,b]=pairKey.split('|').map(charById);
+    const D=Object.keys(DIR_TAGS).filter(t=>P.tags.includes(t));if(D.length)h+='<div class="rdd">'+D.map(t=>{const d=P.tagDir[t]||'both';return row(TAG_SHOW[t]||t,[['ab',a.name+' → '+b.name],['ba',b.name+' → '+a.name],['both',dirBoth(t)]].map(([v,n])=>chip(d===v,'data-rld="'+t+':'+v+'"',esc(n))).join(''));}).join('')+'</div>';}

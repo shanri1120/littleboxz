@@ -1,0 +1,132 @@
+}
+// 第三十七輪：操控不再寫進記錄（使用者要求）；舊存檔裡的 👆 記錄也不顯示
+function cmdLog(t,ids){}
+/* 要找人一起的事：指定了對象就找他；沒指定（從家具、指令點）照自己做時的挑法，挑不到再找任一位醒著、走得到的人 */
+function forceWith(c,hb,tid){const L=live[c.id],ok=o=>{const Lo=o&&live[o.id];return !!Lo&&o.id!==c.id&&awake(o.id)&&!walking(Lo)&&!!roomById(Lo.room)&&canEnter(c,Lo.room);};
+  let t=tid?charById(tid):pickTarget(c,hb.name);
+  if(!ok(t)&&!tid)t=hhNear().filter(ok).sort((a,b)=>(live[b.id].room===L.room)-(live[a.id].room===L.room)||aff(c.id,b.id)-aff(c.id,a.id))[0];
+  if(!ok(t)){toast(!tid||!t?'目前無可一同進行的對象':!awake(t.id)?t.name+'睡眠中':walking(live[t.id])?t.name+'出門了':'目前無法進入'+t.name+'所在的房間');return false;}
+  const nd=hb.nd&&hb.nd.length?namesToKinds(hb.nd):null;if(nd&&!hasFurn(nd)){toast('家中無'+nd.map(k=>(FURN[k]||ITEMS[k]).n).join('或')+'，無法進行');return false;}
+  goAct(c,{a:'custom',room:live[t.id].room,name:hb.name,hob:hb,target:t.id,minD:30});return true;}
+function forceAct(c,a,name,o){
+  const L=live[c.id];
+  let room;
+  if(a==='sleep') room=sleepSlot(c).room;
+  const hb=a==='custom'?hobbies(c).find(x=>x.name===name)||(name==='寫作'?bwHbDef():null):null;
+  if(a==='custom'&&hb&&hb.tgt)return forceWith(c,hb,o&&o.target); // 第694輪：要找人的事一定帶著對象
+  if(a==='custom'){const r=pickRoom(c,hb?hb.r:[favR(c)],'custom',hb&&hb.t)||pickRoom(c,[favR(c)],'custom')||pickRoom(c,['study','living'],'custom');room=r&&r.id;}
+  else if(a==='work'){const r=pickRoom(c,workRooms(c),'work',workTags(c))||pickRoom(c,ACTS.work.r,'work');room=r&&r.id;}
+  let spot=null,tg=null;
+  // 第537輪：取暖、乘涼＝到能用的冷暖家具那裡（從家具叫出來的就到那件）；到了會打開
+  if(a==='warmup'||a==='cooloff'){const ks=a==='warmup'?WARM_K:COOL_K;let cs=devSpots(a,ks).filter(p=>!taken(p.x,p.y,c.id)&&canEnter(c,p.room));
+    if(o&&o.fid){const F=furnById(o.fid),rm=F&&furnRoom(F);const own=cs.filter(p=>p.f===o.fid),inR=cs.filter(p=>p.room===rm);cs=own.length?own:inR;}
+    if(!cs.length){toast(devHas(a==='warmup')?'目前無空位可進行':blkNow()?'停電中，電器無法使用':'家中無可用的'+(a==='warmup'?'暖爐、暖桌這類家具':'冷氣、電風扇'));return false;}
+    const kt=a==='warmup'?cs.filter(p=>p.k==='kotatsu'):[],p=pickA(kt.length&&Math.random()<.7?kt:cs),oo=Object.assign({},o||{});delete oo.fid;
+    goAct(c,Object.assign({a,room:p.room,spot:{x:p.x,y:p.y,k:p.k},pf:o&&o.fid||p.f},oo,{minD:20}));return true;}
+  // 第590輪：睡前閱讀、賴床這類＝自己的床
+  if(a==='custom'&&BED_RE.test(name||'')&&!(o&&o.fid)){const p=sleepSlot(c);if(p&&p.room){goAct(c,Object.assign({a,room:p.room,name,hob:hb,spot:{x:p.x,y:p.y,k:p.bk||'sleep'},tg:['sleep']},o||{},{minD:30}));return true;}}
+  /* 第482輪：從家具叫出來的事＝到那件家具做（家具有自己的點位就用；沒有就用同房間能做的點位） */
+  if(o&&o.fid){const F=furnById(o.fid),tgs=a==='custom'?(hb&&hb.t):TAGS[a],own=F?plan().spots.filter(p=>p.f===F.id&&(!tgs||tgs.includes(p.k))):[];
+    if(own.length){const fr=own.filter(p=>!taken(p.x,p.y,c.id));if(!fr.length){toast('目前無空位可進行');return false;}const p=pickA(fr);
+      const oo=Object.assign({},o);delete oo.fid;goAct(c,Object.assign({a,room:p.room,name,hob:hb,spot:{x:p.x,y:p.y},tg},oo,{minD:a==='sleep'?0:30}));if(a==='sleep')L.minUntil=sim.t+90;return true;}
+    if(F){const rm=furnRoom(F),nd0=a==='custom'?(hb&&hb.nd&&hb.nd.length?namesToKinds(hb.nd):null):needOf(a);if(rm&&nd0){const cs=needSpots(nd0,tgs).filter(p=>p.room===rm&&!taken(p.x,p.y,c.id));
+      if(cs.length){const p=pickA(cs);const oo=Object.assign({},o);delete oo.fid;goAct(c,Object.assign({a,room:p.room,name,hob:hb,spot:{x:p.x,y:p.y},tg},oo,{minD:30}));return true;}}}
+    o=Object.assign({},o);delete o.fid;}
+  const nd=a==='custom'?(hb&&hb.nd&&hb.nd.length?namesToKinds(hb.nd):null):(a!=='sleep'&&a!=='work'?needOf(a):null);
+  if(nd&&!(NEED_SOFT[a]&&!hasFurn(nd))){const cs=needSpots(nd,a==='custom'?hb&&hb.t:TAGS[a]).filter(p=>!taken(p.x,p.y,c.id));
+    if(!cs.length){toast(hasFurn(nd)?'目前無空位可進行':'家中無'+nd.map(k=>(FURN[k]||ITEMS[k]).n).join('或')+'，無法進行');return false;}
+    const pref=cs.filter(p=>(a==='custom'?(hb.r||[]):ACTS[a].r).includes((roomById(p.room)||{}).t)),p=pickA(pref.length?pref:cs);room=p.room;spot={x:p.x,y:p.y};}
+  else if(a!=='sleep'&&a!=='custom'&&a!=='work'){const r=pickRoom(c,ACTS[a].r,a);room=r&&r.id;}
+  if(!room){toast('此內景無可進行的位置');return false;}
+  // 第八十輪：叫他去做的事也要走過去（換房間先「走去某處」）
+  goAct(c,Object.assign({a,room,name,hob:hb,spot,tg},o||{},{minD:a==='sleep'?0:30}));
+  if(a==='sleep'){L.minUntil=sim.t+90;}
+  return true;
+}
+$('#infoIn').addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.mdset;if(!k)return;const c=charById(infoId);if(!c)return;moodSet(c,k,e.target.value);
+  const o=$('#infoIn [data-mdv="'+k+'"]'),q=moodTier(c,k);if(o)o.innerHTML=(q?esc(MOOD_K[k].t[q-1]):'—')+' <b>'+moodV(c,k)+'</b>';});
+$('#infoIn').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.mdset){save();const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;return;}if(t.dataset&&t.dataset.pskm!=null){const c=charById(infoId);if(c){(cfg.skMul=cfg.skMul||{})[c.id]=clamp(+t.value||0,0,10);save();buildInfo();}}
+  if(t.dataset&&t.dataset.psklk!=null){const v=Math.round(clamp(+t.value||0,-50,50));cfg.skLuck=cfg.skLuck||{};if(v)cfg.skLuck[infoId]=v;else delete cfg.skLuck[infoId];save();buildInfo();}});
+function infoClick(e){
+  {const sb=e.target.closest('[data-mdsb]');if(sb){const c=charById(infoId);if(c){mdSickB(c,sb.dataset.mdsb);save();const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;}return;}}
+  if(e.target.closest('[data-mdtog]')){moodEdOpen=!moodEdOpen;const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;return;}
+  {const t=e.target;let x;const c0=charById(infoId);
+    if(c0){
+      if(x=t.closest('[data-kgtab]')){kgTab=x.dataset.kgtab;const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;return;}
+      if(x=t.closest('[data-pfsub]')){const [w,k]=x.dataset.pfsub.split('|');if(w==='b')pfBSub=k;else pfSSub=k;const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;return;}
+      if(x=t.closest('[data-agefzb]')){cfg.ageFz=cfg.ageFz||{};cfg.ageFz[x.dataset.agefzb]=!ageFz(c0);save();const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;return;}
+      if(x=t.closest('[data-cttpick]')){const id=x.dataset.cttpick,cur=(cfg.callTtl||{})[id]||'';kgPickPop({t:'他人的稱呼',sub:'僅用於同事、上司、師生等關係，僅套用於此小盒子。',v:cur,auto:1,opts:CTTL.map(([k,n])=>[k,k?n:'- 不帶（依一般稱呼）']),save:v=>{cfg.callTtl=cfg.callTtl||{};if(v)cfg.callTtl[id]=v;else delete cfg.callTtl[id];save();const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;}});return;}
+      if(x=t.closest('[data-pfjob],[data-pftr]')){const m=x.dataset.pftr?'t':'j',rr=cfg.residents.find(q=>q.id===(x.dataset.pftr||x.dataset.pfjob));if(rr)openJobPicker(rr,m,c0.name+' 在此小盒子的'+(m==='t'?'定位':'職業'),()=>{if(live[rr.id])live[rr.id].until=sim.t;save();const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;},rr.id);return;}
+      if(x=t.closest('[data-atv]')){atEPop(c0,x.dataset.atv);return;}
+      if(x=t.closest('[data-satv]')){satPop(c0,x.dataset.satv);return;}
+      if(x=t.closest('[data-spv]')){spPop(c0,x.dataset.spv);return;}
+      if(x=t.closest('[data-eq]')){eqClick(c0,x);return;}
+      if(t.closest('[data-ptg]')){ptGo(c0.id);return;}
+      if(x=t.closest('[data-jpg]')){jobPgClick(c0,x,()=>{const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;});return;}
+      if(x=t.closest('[data-skv]')){skEPop(c0,x.dataset.skv);return;}}}
+  const pt=e.target.closest('[data-ptab]');if(pt){profTab=pt.dataset.ptab;buildInfo();return;}
+  const pa=e.target.closest('[data-patset]');if(pa){const c=charById(infoId);if(c)atPop(c,pa.dataset.patset,buildInfo);return;}
+  const pq=e.target.closest('[data-pskse]');if(pq){const c=charById(infoId),k=pq.dataset.pskse,sk=skOf(k);if(!c||!sk)return;
+    const AD=(cfg.skAdj&&cfg.skAdj[c.id])||{},OR=(cfg.skOrig&&cfg.skOrig[c.id])||{};
+    skPop({t:skName(sk),info:'僅修改此小盒子的數值。',v:skPeek(c,sk),max:skSet().over?100000:1000,orig:OR[k],reset:AD[k]?()=>{skBox(c)[k]=OR[k]!=null?OR[k]:0;delete skBM('skAdj',c)[k];delete skBM('skOrig',c)[k];save();buildInfo();}:null,
+      save:v=>{const old=skVal(c,sk);if(v===old)return;const A=skBM('skAdj',c),O=skBM('skOrig',c);if(!A[k]){A[k]=1;O[k]=old;}skBox(c)[k]=v;save();buildInfo();}});return;}
+  if(e.target.closest('[data-pskrm]')){if(cfg.skMul)delete cfg.skMul[infoId];save();buildInfo();return;}
+  if(e.target.closest('[data-pskrl]')){if(cfg.skLuck)delete cfg.skLuck[infoId];save();buildInfo();return;}
+  if(e.target.closest('[data-pedit]')){openCharEd(infoId);return;}
+  {const fv=e.target.closest('[data-pfav]');if(fv){const c=charById(fv.dataset.pfav);if(!c)return;kgPickPop({t:c.name+' 最喜歡待',sub:'僅套用於此小盒子。未設定＝無偏好。',v:favOf(c),opts:[['','不設']].concat(Object.entries(TYPES).filter(([t])=>t!=='bath')),save:v=>{(cfg.favs=cfg.favs||{})[c.id]=v;save();buildInfo();}});return;}}
+  const rv=e.target.closest('[data-relv]');if(rv){relV=rv.dataset.relv;buildInfo();return;}
+  const ro=e.target.closest('[data-rlopen]');if(ro){kgPair(ro.dataset.rlopen);return;}
+  const ch=e.target.closest('[data-cmd]'); if(!ch) return;
+  const c=charById(infoId),L=live[infoId]; if(!c||!L) return;
+  cmdDo(c,ch.dataset.cmd);
+  render(); buildInfo(); save();
+}
+/* 第681輪（她 12-24）：暫停中下的指令先記著，繼續時間後才執行。同一角色（寵物）只留最後一個。
+   記在 cfg.pend（隨存檔），附下令時的家戶與地塊，執行時換回那裡。模擬自己跑的動作（SIM_IN）與新手教學的示範不受影響。 */
+function pzHold(key,q){if(speed!==0||SIM_IN||!cfg||(typeof TUR!=='undefined'&&TUR))return false;
+  (cfg.pend=cfg.pend||{})[key]=Object.assign(q,{h:HH_CUR,p:PL_CUR});save();return true;}
+function pzForce(c,a,name,o){return pzHold(c.id,{t:'act',a,name,o})?true:forceAct(c,a,name,o);}
+function pzRun(key,q){
+  if(q.t==='ev'){evRun(q.ev);return;}
+  if(q.t==='pet'){const p=cfg.pets.find(x=>x.id===key);if(p&&plive[p.id])pcaDo(p,q.k,q.tid);return;}
+  const c=charById(key);if(!c||!live[c.id])return;
+  if(q.t==='cmd')cmdDo(c,q.cmd);
+  else if(q.t==='act')forceAct(c,q.a,q.name,q.o);
+  else if(q.t==='gift'){const o=charById(q.to),d=goodBy(q.i);if(o&&d)giftGo(c,o,d,q.n);}
+  else if(q.t==='trip')plSend(c.id,q.to);
+  else if(q.t==='room'){if(live[c.id].room!==q.room&&roomById(q.room))goAct(c,{a:'idle',room:q.room,why:q.why});}
+  else if(q.t==='cancel'){if(live[c.id].act!=='walk'&&endAct(c)!==true){if(!qRun(c))chooseAct(c);}}}
+function pzFlush(){if(!cfg||!(speed>0)||SIM_IN||view!=='game'||!cfg.pend)return;const P=cfg.pend;delete cfg.pend;
+  Object.keys(P).forEach(key=>{const q=P[key],f=()=>plAll(()=>pzRun(key,q));
+    try{if(q.h===HH_CUR&&q.p===PL_CUR)f();else if(plOf(q.p)&&(!HH_C||hhOf(q.h)))hhDo(q.h,()=>plDo(q.p,f));}catch(e){console.error(e);}});
+  render();if(selId)fillCard();save();}
+
+/* 第482輪：指揮的實際動作抽成 cmdDo（指揮面板、環形選單、行程共用） */
+function cmdDo(c,cmd){if(!HH_C)return c&&pzHold(c.id,{t:'cmd',cmd})?true:cmdDo0(c,cmd);
+  // 第632輪：只指揮目前家戶的角色；對象是還不認識的其他家戶角色，先互相認識
+  if(!SIM_IN&&c&&hhOut(c.id)){toast('其他門戶的角色，切換門戶後可指揮');return false;}
+  if(c&&pzHold(c.id,{t:'cmd',cmd}))return true;
+  return plAll(()=>{const o=c&&HH_ALL.find(x=>x.id!==c.id&&String(cmd).split(/[:|@]/).includes(x.id));if(o&&live[o.id]&&!live[o.id].stub&&hhStr(c.id,o.id))hhMeet(c,o);return cmdDo0(c,cmd);});}
+function cmdDo0(c,cmd){const L=live[c.id];if(!c||!L)return false;
+  const [k,v]=String(cmd).split(/:(.*)/s);
+  if(k==='pla')return plCmdAct(c,v);
+  if(k==='trip'){const r=plSend(c.id,v);if(r){save();render();}return r;}
+  if(k==='wake'||k==='getup'){
+    // 第八十輪：玩家是透明的——他自己醒來（愛賴床的會在床上多待一下），沒有被叫醒的台詞
+    if(!awake(c.id)){if(endAct(c)!==true)chooseAct(c);}
+  } else if(k==='ca'){
+    const [oid,ck]=v.split('|'),o=charById(oid),it=caItem(ck);if(!o||!it)return;caGo(c,o,it);
+  } else if(k==='act'){
+    const [a,pid]=v.split('|'); // 第732輪：act:pet|寵物＝陪指定的那隻玩
+    if(forceAct(c,a,null,pid?{petTo:pid}:null)) cmdLog('你讓'+c.name+'去'+(a==='work'?live[c.id].label:actName(a)),[c.id]);
+  } else if(k==='custom'){
+    if(forceAct(c,'custom',v)) cmdLog('你讓'+c.name+'去'+v,[c.id]);
+  } else if(k==='hobt'){const [oid,nm]=v.split(/\|(.*)/s);return forceAct(c,'custom',nm,{target:oid});
+  } else if(k==='aifind'){
+    const o=charById(v),Lo=live[v]; if(!o||!Lo||Lo.act==='walk') return;
+    const r=roomById(Lo.room); startAct(c,{a:'follow',room:r.id,target:o.id}); L.until=sim.t+60;
+    cmdLog('你讓'+c.name+'去找'+o.name+'聊聊',[c.id,o.id]);
+    gLater(()=>{if(live[c.id]&&live[o.id])aiScene(c,o,'',{manual:true});},900);
+  } else if(k==='find'){ // 只是去找他，互動由角色自己決定。目前沒有按鈕（舊指揮面板第779輪移除，淺淺 12-27 選「先不加」到圓環），程式留著供日後接回
+    const o=charById(v),Lo=live[v]; if(!o) return;
+    if(Lo.act==='walk'){toast(o.name+'出門了');return;}

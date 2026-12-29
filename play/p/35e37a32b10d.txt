@@ -1,0 +1,79 @@
+ 愛面子:['{A}被{B}看到糗樣，紅著臉硬說是故意的'],
+ 敏感:['{A}察覺到{B}心情不好，什麼也沒問，只是默默坐到旁邊'],
+ 保護欲強:['{A}不由分說地把{B}擋到身後，說「交給我」']
+};
+const PT_HOBS={},PT_EV={};
+// 第八十一輪（17-7）：o 不喜歡這件喜好的事（名字對到喜好的活動名）
+function dislikesHob(o,name){return !!name&&(o.dislikes||[]).some(d=>{const e=INT_MAP[d];return e&&intOn(d)&&e.h&&e.h[0]===name;});}
+function dislikeSrc(c){const L=live[c.id];
+  return cfg.chars.find(x=>x.id!==c.id&&live[x.id]&&live[x.id].room===L.room&&live[x.id].act==='custom'&&(c.dislikes||[]).some(d=>{const e=INT_MAP[d];return e&&e.h&&e.h[0]===live[x.id].custom;}))||null;}
+
+/* ---------- 性格標籤 ---------- */
+const PTAGS=[['社交',[['話癆','社恐'],['黏人','獨立'],['熱情','冷淡']]],['情緒',[['暴脾氣','溫柔'],['樂天','悲觀'],['彆扭','直球'],['愛哭']]],['生活',[['夜貓子','早鳥'],['勤勞','懶散'],['潔癖','邋遢'],['大廚'],['吃貨']]],['特質',[['天然呆'],['毒舌'],['中二'],['腹黑'],['老好人'],['愛撒嬌'],['戲精'],['完美主義'],['好奇寶寶']]]];
+const PMOD={話癆:{out:25,chat:1.5},社恐:{out:-30,chat:.6,alone:1},黏人:{cling:30},獨立:{cling:-30},熱情:{out:15,tone:'pep'},冷淡:{out:-10,tone:'cool'},暴脾氣:{fight:1.8},溫柔:{fight:.5,tone:'soft'},彆扭:{tsun:35},直球:{tsun:-35},夜貓子:{night:30},早鳥:{night:-30},勤勞:{dil:25},懶散:{dil:-25},吃貨:{glut:30},老好人:{fight:.6,tone:'soft'},愛撒嬌:{cling:15},毒舌:{fight:1.3}};
+const PMONO={話癆:['欸你們知道嗎——','我跟你說喔','話說回來……'],社恐:['……人好多','我先回房間了……'],悲觀:['反正一定會出錯的……','唉……'],樂天:['今天也是好日子！','沒事沒事，船到橋頭自然直'],愛哭:['嗚……這也太好哭了','我才沒哭'],暴脾氣:['煩死了！','誰又亂動我東西！'],溫柔:['大家今天都辛苦了','要不要喝點熱的？'],天然呆:['咦，我剛剛要做什麼？','鑰匙……在手上？'],毒舌:['這也叫做好了？','嘖'],中二:['吾之右手又在隱隱作痛……','封印要解開了嗎？'],腹黑:['（微笑）','呵，有意思'],老好人:['有需要幫忙的嗎？','沒關係，我來就好'],愛撒嬌:['好無聊——有沒有人陪我','抱一下嘛'],戲精:['（對著鏡子）今天的我也無可挑剔','啊——命運啊——'],完美主義:['這裡歪了一點點……','重來'],好奇寶寶:['那是什麼？','為什麼會這樣啊？'],彆扭:['哼','才、才不是因為想你們'],冷淡:['……','嗯'],熱情:['大家要不要一起來！','好開心！'],大廚:['今天來做點好吃的','嗯，香！'],潔癖:['這裡有灰塵','誰沒擦桌子'],邋遢:['衣服明天再收','反正還能穿']};
+function TR(c){
+  const t=Object.assign({},c.traits);
+  (c.ptags||[]).forEach(p=>{const m=PMOD[p];if(!m)return;const f=c.pstr&&c.pstr[p]===1?.5:1;['out','dil','night','cling','tsun','glut'].forEach(k=>{if(m[k])t[k]=clamp(t[k]+m[k]*f,0,100);});});
+  if(likesK(c,'熬夜'))t.night=clamp(t.night+20,0,100); if(likesK(c,'早起'))t.night=clamp(t.night-20,0,100); if(dislikesK(c,'熬夜'))t.night=clamp(t.night-15,0,100); if(dislikesK(c,'早起'))t.night=clamp(t.night+15,0,100);
+  const j=cfg&&cfg.residents?wkOf(c):null;
+  if(j&&j.sch==='early')t.night=Math.min(t.night,15); if(j&&j.sch==='night')t.night=Math.max(t.night,88);
+  return t;
+}
+function pm(c,key,def){let v=def;(c.ptags||[]).forEach(p=>{const m=PMOD[p];if(m&&m[key]!=null)v=typeof m[key]==='number'&&typeof def==='number'?v*(c.pstr&&c.pstr[p]===1?1+(m[key]-1)*.5:m[key]):m[key];});return v;}
+function chatMul(c){let m=pm(c,'chat',1);if(likesK(c,'聊天'))m*=1.4;if(dislikesK(c,'聊天'))m*=.6;return m;}
+/* 第645輪：性格的「衝突・拌嘴×」「衝突・爭執×」「衝突・吵架×」（PMOD 的 fight1～fight3）：各程度發生的機率倍率，與三級共用的「衝突×」相乘。兩人取幾何平均；都沒寫＝1 */
+function bkLvMul(A,B,lv){const a=pm(A,'fight'+lv,1)*pm(B,'fight'+lv,1);return a===1?1:Math.sqrt(a);}
+function bkLvAny(A,B){return [A,B].some(c=>(c.ptags||[]).some(p=>{const m=PMOD[p];return m&&(m.fight1!=null||m.fight2!=null||m.fight3!=null);}));}
+function fightMul(c){let m=pm(c,'fight',1);if(likesK(c,'吵架'))m*=1.6;if(dislikesK(c,'吵架'))m*=.4;return m;}
+function socW(){const w=cfg.socW||{};return {crowd:w.crowd==null?1:w.crowd,night:w.night==null?1:w.night,cling:w.cling==null?1:w.cling};}
+function crowdPref(c){let v=1;if(likesK(c,'熱鬧'))v=2;if(dislikesK(c,'熱鬧')||likesK(c,'獨處')||hasTrait(c,'社恐')||ptLv(c,'內向')===1)v=-1;return v;}
+function toneTag(c){let t=null;(c.ptags||[]).forEach(p=>{if(PMOD[p]&&PMOD[p].tone)t=PMOD[p].tone;});return t;}
+const MONO_ON=true; // 第一百四十四輪先關掉；第一百四十九輪改好再打開：沒寫【做:…】的句子只在閒著（發呆、陽台、散步）時冒、不貼活動；寫了的只在做那件事時冒
+const MONO_FREE=new Set(['idle','balcony']); // 第一百五十三輪：散步在屋外，自言自語多半是屋裡的事，拿掉
+function monoSay(c){const L=live[c.id];if(!L||walking(L))return;PKR=L.room;
+  const pool=lines(c,'mono')||[],tagd=[],plain=[],exP=[],ak0=PKACT,pa0=PKA,pb0=PKB;PKACT=actKeys(c);PKA=c;PKB=null;
+  try{const one=(x,pl)=>{const q=ctParse(x);if(q&&(q.ac&&q.ac.length||ccDoing(q))){if(ctOK(q))tagd.push(x);}else if(!q||ctOK(q))pl.push(x);};pool.forEach(x=>one(x,plain));monoExtra(c).forEach(x=>one(x,exP));}finally{PKACT=ak0;PKA=pa0;PKB=pb0;}
+  const free=MONO_FREE.has(L.act)&&!L.target;
+  if(tagd.length&&(!free||Math.random()<.5)){const t=fill(ctStrip(tagd[Math.floor(Math.random()*tagd.length)]),c);if(t)monoTalk(c,t);return;}
+  if(!free)return;const ex=exP;
+  const t=ex.length&&Math.random()<(c.lines.mono?.15:.4)?fill(ctStrip(ex[Math.floor(Math.random()*ex.length)]),c):plain.length?fill(ctStrip(plain[Math.floor(Math.random()*plain.length)]),c):'';if(t)monoTalk(c,t,{noCtx:1});}
+/* 第800輪：單句台詞可以帶動作，寫成「動作「說的話」」：先記動作，說的話接在同一則 */
+function monoTalk(c,t,o){const m=t.match(/^([^「]+)「(.+)」\s*$/);if(!m){talk(c,t,o);return;}const act=m[1].trim().replace(/\{A\}|\{我\}/g,c.name),s=m[2],S=(live[c.id]||{}).saidT||{};
+  if(lineBad(c,s,o)||scnWhy(act+'「'+s+'」',[c.id])||!ngOK(act+s,[c.id]))return;if(S[s]!=null&&sim.t-S[s]>=0&&sim.t-S[s]<120)return;log(act,[c.id]);talk(c,s,o);}
+function monoExtra(c){
+  const pool=[];(c.ptags||[]).forEach(p=>{if(PMONO[p])pool.push(...PMONO[p]);});
+  cLikes(c).forEach(n=>{const e=INT_MAP[n];if(e&&e.x==='food')pool.push('好想吃'+intNm(n)+'……');});
+  return pool;
+}
+
+/* ---------- NG 與專屬事件 ---------- */
+const NGCATS=[['bicker','衝突'],['love','戀愛／親密事件'],['pet','受寵物打擾'],['clung','他人過度親近'],['wake','夜間醒來']];
+function ng(c,k){return !!(c&&c.ng&&(c.ng.cats||[]).includes(k));}
+function ngWords(c){return (c&&c.ng&&c.ng.words)||[];}
+function ngOK0(text,ids){for(const id of ids||[]){const c=charById(id);if(!c)continue;for(const w of ngWords(c)){if(w&&text.includes(w))return false;}}return true;} // 只看迴避事件
+function ngOK(text,ids){for(const id of ids||[]){const c=charById(id);if(!c)continue;for(const w of ngWords(c)){if(w&&text.includes(w))return false;}}return typeof scnOK==='function'?scnOK(text,ids):true;} // 第一百六十九輪：也看場景（家具、地點、時段、天氣、姿勢）
+function soloLines(c){return (c.solo||'').split('\n').map(s2=>s2.trim()).filter(Boolean);}
+
+
+/* ---------- 人物關係 ---------- */
+// 第七十五輪：友情 -100～100、戀愛 0～100；室友、鄰居改成身份；新增認識、朋友、討厭；門檻見 ST_TH
+const STATUS=['陌生','認識','朋友','好友','知己','不和','討厭','死對頭','單戀','曖昧','情侶','訂婚','結婚','恩愛','前任','離異'];
+const ROMANTIC=new Set(['曖昧','情侶','訂婚','結婚','恩愛']);
+const COMMITTED=new Set(['情侶','訂婚','結婚','恩愛']);
+const ENEMY=new Set(['不和','討厭','死對頭']);
+const IDENTS=['父子','父女','母子','母女','兄弟姐妹','祖孫','家人','師徒','師兄弟','師姐妹','師祖孫','師叔侄','青梅竹馬','摯友','靈魂伴侶','契約婚姻','同學','同事','上下級','師生','同門','冒險夥伴','主僕','雇傭','室友','鄰居'];
+const IDENT_NEW75=['師徒','師兄弟','師姐妹','師祖孫','師叔侄','摯友','室友','鄰居'];
+const IDENT_DEF=IDENTS.slice(),IDENT_DATA=[];
+function identFromDefaults(){IDENT_DATA.length=0;IDENT_DEF.forEach(n=>IDENT_DATA.push({n}));}
+function rebuildIdents(){const o=[];IDENT_DATA.forEach(r=>{const n=String((r&&r.n)||'').trim();if(n&&!o.includes(n))o.push(n);});IDENTS.splice(0,IDENTS.length,...o);}
+const MANNERS=['鬥嘴','互相照顧','黏人','客氣','默契','服從','崇拜'];
+// 新的一對、一鍵設定時的好感起點［友情, 戀愛］。手動換關係不會重設好感。
+const ST_INIT={'陌生':[0,0],'認識':[20,0],'朋友':[40,0],'好友':[65,5],'知己':[85,10],'不和':[-15,0],'討厭':[-40,0],'死對頭':[-70,0],'單戀':[45,50],'曖昧':[50,50],'情侶':[60,70],'訂婚':[75,85],'結婚':[80,90],'恩愛':[90,97],'前任':[10,30],'離異':[5,25]};
+// 自動變化的門檻［友情, 戀愛］（null＝沒有）。友情看兩人平均；戀愛：單戀＝一方、其他＝兩人都要到。往回掉要再低 10。
+const ST_TH={'陌生':[0,null],'認識':[10,null],'朋友':[30,null],'好友':[60,null],'知己':[80,null],'不和':[-10,null],'討厭':[-30,null],'死對頭':[-60,null],'單戀':[null,45],'曖昧':[null,45],'情侶':[30,60],'訂婚':[70,80],'結婚':[75,85],'恩愛':[85,95],'前任':[null,null],'離異':[null,null]};
+const ST_DIR=new Set(['單戀','不和','討厭']); // 有方向（r.who＝有這份心情的人；空字串＝互相）
+const ID_BONUS={'青梅竹馬':[35,0],'靈魂伴侶':[0,35]}; // 身份加成：算在看到的好感和門檻裡，拿掉就沒有
+const PRESETS={
+  '一家人':{st:'好友',ids:['家人'],romance:false},'好友合住':{st:'好友'},'合租室友':{st:'認識',ids:['室友']},'合租陌生人':{st:'陌生',ids:['室友']},
+  '兄弟姐妹':{st:'好友',ids:['兄弟姐妹'],romance:false},'死對頭':{st:'死對頭'},'冒險小隊':{st:'好友',ids:['冒險夥伴']}

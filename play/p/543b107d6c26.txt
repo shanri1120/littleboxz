@@ -1,0 +1,131 @@
+    e.x=x;e.a=Math.max(0,Math.round(+V.a||0));const t=chTs(V.d,V.tm);if(t!=null)e.t=t;smsAll().sort((a,b)=>b.t-a.t);},m&&(()=>{cfg.sms=smsAll().filter(x=>x!==m);}));}
+function dvaLed(c,e){dvaForm(e?'修改記帳':'新增記帳',[{k:'w',l:'項目',ty:'text',v:e?e.w:''},{k:'s',l:'類別',ty:'seg',v:e&&e.d>0?'1':'-1',o:[['1','收入'],['-1','支出']]},{k:'a',l:'金額',ty:'num',v:e?Math.abs(e.d):100}].concat(dvaTm(e?e.t:sim.t)),V=>{const w=String(V.w||'').trim(),a=Math.round(+V.a||0);if(!w||a<=0){toast('請填寫項目與金額');return false;}
+    const L=ledOf(c),x=e||{};x.w=w;x.d=a*(+V.s);const t=chTs(V.d,V.tm);x.t=t==null?sim.t:t;if(!e)L.push(x);L.sort((p,q)=>q.t-p.t);},e&&(()=>{const L=ledOf(c),i=L.indexOf(e);if(i>=0)L.splice(i,1);}));}
+/* ---- 點擊：回傳 true＝已處理 ---- */
+function dvaClick(t,c){if(!DV_ED)return false;let x;
+  if(x=t.closest('[data-dva]')){const k=x.dataset.dva;
+    if(k==='ord'){dvaMenu(shW().ord,[['n','新增一筆'],['d','加入範例（四種狀態）'],['c','清除全部紀錄','bwdg']])(q=>{if(q==='n')dvaOrd(c);else if(q==='d'){dvaDemo(c);dvaRd();}else if(q==='c')dvAsk('清除全部紀錄','此角色的訂單全部移除，無法復原；物品與餘額不變。',()=>{cfg.ord[c.id]=[];save();},'清除');});return true;}
+    if(k==='sms'){dvaMenu('簡訊',[['p','新增帳務簡訊'],['o','新增配送簡訊（連同訂單）']])(q=>q==='p'?dvaPay(c):dvaOrd(c));return true;}
+    if(k==='led'){dvaLed(c);return true;}if(k==='pt'){ptEdit(c);return true;}
+    if(k==='shop'){const i=shopAll().findIndex(s=>s.k===IT.sk);SHED.st=itSt();shEdPop(i<0?null:i,()=>{if(!shopBy(IT.sk))IT.sv='home';dvaRd();});return true;}
+    if(k==='shopn'){SHED.st=itSt();shEdPop(null,dvaRd);return true;}return true;}
+  if(x=t.closest('[data-odn]')){const o=ordOf(c).find(y=>y.no===x.dataset.odn);if(o)dvaOrd(c,o);return true;}
+  if(DV.app==='sms'&&(x=t.closest('[data-smid]'))){const m=smsAll().find(y=>y.id===x.dataset.smid),o=m&&m.k==='ord'&&ordOf(c).find(y=>y.no===m.no);if(o)dvaOrd(c,o);else if(m&&m.k==='pay')dvaPay(c,m);return true;}
+  if(DV.app==='ledger'&&(x=t.closest('[data-ledi]'))){const e=ledOf(c)[+x.dataset.ledi];if(e)dvaLed(c,e);return true;}
+  return false;}
+/* 電腦桌前實景（第609輪；Arts 設計稿/1222/電腦實景/room.js 原檔）。SVG 濾鏡很重：15r 轉成點陣圖才顯示 */
+// 桌前：夢幻水彩（紙白＋透明罩染＋顏料積邊＋同色系線）。全向量，不用 3D 圖。
+// WR.svg({w 牆, d 桌, c 窗簾, m 機身, k 鍵盤}, 機身, 時段)
+const WR=(()=>{
+const rgb=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)),mix=(a,b,t)=>{const p=rgb(a),q=rgb(b);return '#'+p.map((x,i)=>Math.round(x+(q[i]-x)*t).toString(16).padStart(2,'0')).join('');};
+const lum=c=>{const v=rgb(c);return (.3*v[0]+.59*v[1]+.11*v[2])/255},f=n=>Math.round(n*10)/10;
+let S=5;const r=(a=0,b=1)=>{S=S*16807%2147483647;return a+(b-a)*S/2147483647};
+// 顏料：深色改成透得出紙的灰藍、褐，白色改成淡藍灰的薄染
+const pig=c=>{const l=lum(c);return l<.34?mix(c,Math.max(...rgb(c))-Math.min(...rgb(c))<26?'#7C89A6':'#B08468',.42-l*.5):l>.93?'#EEF1F7':c;};
+const ink=c=>mix(lum(c)>.86?'#9AA6BC':c,'#4E5470',lum(c)>.86?.35:.52);
+const GL='#6E6B98';                                   // 罩染（影子、暗面）
+const DEF=`<filter id="wrA" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="3" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="g"/>
+<feColorMatrix in="g" type="saturate" values=".6" result="gs"/><feBlend in="g" in2="gs" mode="multiply" result="dk0"/><feBlend in="g" in2="g" mode="normal"/><feComposite in="dk0" in2="g" operator="arithmetic" k1="0" k2=".7" k3=".3" k4="0" result="dk"/>
+<feGaussianBlur in="g" stdDeviation="3.2" result="b"/><feComponentTransfer in="b" result="ib"><feFuncA type="table" tableValues=".8 .75 .5 .16 0"/></feComponentTransfer><feComposite in="dk" in2="ib" operator="in" result="ed"/><feComposite in="ed" in2="g" operator="in" result="edge"/>
+<feTurbulence type="fractalNoise" baseFrequency=".011 .016" numOctaves="4" seed="21" result="m"/><feColorMatrix in="m" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.4 0 0 0 -1.12" result="ma"/><feComposite in="dk" in2="ma" operator="in" result="pool"/>
+<feColorMatrix in="m" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 2.6 0 0 -1.3" result="wa"/><feComposite in="wa" in2="g" operator="in" result="bloom0"/><feComponentTransfer in="bloom0" result="bloom"><feFuncA type="linear" slope=".42"/></feComponentTransfer>
+<feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="3" seed="4" result="p"/><feColorMatrix in="p" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 3.2 0 -1.62" result="pa"/><feComposite in="pa" in2="g" operator="in" result="grain0"/><feComponentTransfer in="grain0" result="grain"><feFuncA type="linear" slope=".16"/></feComponentTransfer>
+<feMerge><feMergeNode in="g"/><feMergeNode in="pool"/><feMergeNode in="bloom"/><feMergeNode in="edge"/><feMergeNode in="grain"/></feMerge></filter>
+<filter id="wrS" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" result="g"/><feGaussianBlur in="g" stdDeviation="2" result="b"/><feComponentTransfer in="b" result="ib"><feFuncA type="table" tableValues="1 .8 .35 0"/></feComponentTransfer><feComposite in="g" in2="ib" operator="in" result="e0"/><feComponentTransfer in="e0" result="e"><feFuncA type="linear" slope=".45"/></feComponentTransfer>
+<feTurbulence type="fractalNoise" baseFrequency=".016" numOctaves="3" seed="12"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.2 0 0 0 -.25"/><feComposite in="g" operator="in" result="v"/><feMerge><feMergeNode in="v"/><feMergeNode in="e"/></feMerge></filter>
+<filter id="wrB" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="16"/></filter><filter id="wrC" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>`;
+const DEF2=DEF.match(/<filter id="wrA"[\s\S]*?<\/filter>/)[0].replace('wrA','wrD').replace('.011 .016','.0022 .021').replace('numOctaves="4"','numOctaves="3"').replace('2.4 0 0 0 -1.12','2 0 0 0 -.95').replace('2.6 0 0 -1.3','2.2 0 0 -1.12');
+const G=(u,x='')=>`<g ${x}>${u}</g>`,P=(d,c,x='')=>`<path d="${d}" fill="${c}" ${x}/>`;
+const box=(x,y,w,h,q=4)=>`M${f(x+q)} ${f(y)}H${f(x+w-q)}Q${f(x+w)} ${f(y)} ${f(x+w)} ${f(y+q)}V${f(y+h-q)}Q${f(x+w)} ${f(y+h)} ${f(x+w-q)} ${f(y+h)}H${f(x+q)}Q${f(x)} ${f(y+h)} ${f(x)} ${f(y+h-q)}V${f(y+q)}Q${f(x)} ${f(y)} ${f(x+q)} ${f(y)}Z`;
+const ell=(x,y,a,b)=>`M${f(x-a)} ${f(y)}A${a} ${b} 0 1 1 ${f(x+a)} ${f(y)}A${a} ${b} 0 1 1 ${f(x-a)} ${f(y)}Z`;
+// 圓角四邊形
+const quad=(p,q=3)=>p.map((b,i)=>{const a=p[(i+3)%4],c=p[(i+1)%4],k=(u,v)=>{const l=Math.hypot(v[0]-u[0],v[1]-u[1])||1,t=Math.min(q/l,.45);return [u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t].map(f).join(' ');};return (i?'L':'M')+k(b,a)+'Q'+b.map(f).join(' ')+' '+k(b,c);}).join('')+'Z';
+// 線：受光側一道，背光側再疊一道，粗細自然不同
+const line=(d,c,w=1,o=.85)=>`<g fill="none" stroke="${ink(c)}" stroke-linejoin="round" stroke-linecap="round" opacity="${o}"><path d="${d}" stroke-width="${f(w*.8)}"/><path d="${d}" stroke-width="${f(w*.75)}" transform="translate(.45 .55)"/></g>`;
+// 一塊：留紙白 → 顏料 → 線
+const put=(d,c,o={})=>P(d,'#fff')+P(d,o.raw||pig(c),`filter="url(#wrA)" opacity="${o.o||.82}"`)+(o.lw===0?'':line(d,c,o.lw||1));
+let cid=0;const clip=(d,u)=>{const i='wrc'+(++cid);return `<clipPath id="${i}"><path d="${d}"/></clipPath><g clip-path="url(#${i})">${u}</g>`;};
+const shade=(d,o=.26)=>P(d,GL,`filter="url(#wrS)" opacity="${o}"`);
+// 往右下拖出的實邊影
+const cast=(d,dx,dy,o=.3)=>{let u='';const n=Math.ceil(Math.max(dx,dy)/2.5);for(let i=0;i<=n;i++)u+=`<path d="${d}" transform="translate(${f(dx*i/n)} ${f(dy*i/n)})"/>`;return `<g fill="${GL}" filter="url(#wrS)" opacity="${o}">${u}</g>`;};
+const hi=(d,o=.75)=>clip(d,`<path d="${d}" fill="none" stroke="#fff" stroke-width="2.6" opacity="${o}" transform="translate(1.7 1.9)" filter="url(#wrA)"/>`);
+const DY=366,FY=706;
+const SKY={morn:['#BFD7EC','#F4E6DC','#F7E9C9'],day:['#A9CDE8','#D5E7F2','#EEF4F8'],dusk:['#B9B0D6','#EDBFC9','#F7D3B4'],night:['#46538A','#6A74A8','#8F8FBF']};
+const GLZ={morn:['#E9F0FA',.55],day:0,dusk:['#F6D9D6',.7],night:['#A3A9D6',.86]};
+function wall(H,t){let u='<rect width="390" height="372" fill="#fff"/>';const plain=H.w[0]==='#',w=plain?H.w:0;
+ u+=plain?P('M-9 -9H399V371H-9Z',lum(w)>.9?mix(w,'#D9E1EE',.55):w,'filter="url(#wrA)" opacity=".62"'):`<g transform="scale(2.6)" opacity=".8"><rect x="-4" y="-4" width="160" height="147" fill="${H.w}" filter="url(#wrA)"/></g>`;
+ u+=`<g filter="url(#wrB)" opacity=".5"><ellipse cx="330" cy="60" rx="80" ry="60" fill="#E3EDF6"/><ellipse cx="370" cy="210" rx="60" ry="80" fill="#ECE8F6"/><ellipse cx="240" cy="130" rx="60" ry="40" fill="#F7EAEF"/></g>`;
+ // 窗
+ const s=SKY[t],W=box(52,-20,140,330,2);u+=put(W,'#F3F5F9',{lw:1.1});
+ [[60,-14,60,62],[126,-14,60,62],[60,54,60,120],[126,54,60,120]].forEach(([x,y,w,h],i)=>{const g=box(x,y,w,h,1);u+=P(g,'#fff')+`<g opacity=".9">${P(g,s[y<0?0:1],'filter="url(#wrA)"')}</g>`+clip(g,`<ellipse cx="${x+34}" cy="${y+h*.72}" rx="34" ry="${h*.26}" fill="${s[2]}" opacity=".85" filter="url(#wrC)"/>`+P(`M${x+34} ${y-4}L${x+50} ${y-4}L${x-2} ${y+h}L${x-18} ${y+h}Z`,'#fff','opacity=".3" filter="url(#wrA)"')+shade(`M${x-3} ${y-3}h70v9h-61v${h}h-9Z`,.24))+line(g,'#C8D0DE',.8);});
+ // 窗簾
+ const cu=(x,w,sd)=>{const a=x,b=x+w,d=`M${a} -9H${b}Q${b-sd*3} 120 ${b+sd*2} 330H${a+sd*2}Q${a-sd*3} 150 ${a} -9Z`;let k=put(d,H.c,{o:.85,lw:1.1});const n=5;for(let i=0;i<n;i++){const q=a+w*(i+.45)/n+r(-1.5,1.5),z=r(4,8);k+=clip(d,shade(`M${f(q)} -9Q${f(q+sd*2)} 150 ${f(q+1)} 330H${f(q+z)}Q${f(q+z+1)} 140 ${f(q+z*.45)} -9Z`,.22))+`<path d="M${f(q)} -9Q${f(q+sd*2)} 150 ${f(q+1)} 330" fill="none" stroke="${ink(H.c)}" stroke-width=".7" opacity=".5"/>`;}return k;};
+ u+=shade('M246 -9H257V372H250Z',.2)+cu(-8,68,1)+cu(182,64,-1)+shade('M-9 -9H399V12H-9Z',.12);
+ return u;}
+function desk(H){const wd=lum(H.d)<.93,c=H.d,D=`M-9 ${DY}H399V${FY}H-9Z`;let u=`<rect y="${DY}" width="390" height="${844-DY}" fill="#fff"/>`;
+ u+=P(D,wd?pig(c):'#EDF0F5',`filter="url(#wrD)" opacity="${wd?.8:.7}"`);
+ // 木紋：同色再染一次，寬窄不一，乾筆收尾
+ let g='';for(let i=0;i<34;i++){const y=DY+8+Math.pow(r(),.9)*(FY-DY-14),x=r(-60,300),l=r(60,230),h=r(.5,2.6),b=r(-2.5,2.5);g+=`M${f(x)} ${f(y)}Q${f(x+l/2)} ${f(y+b-h)} ${f(x+l)} ${f(y+b*.6)}Q${f(x+l/2)} ${f(y+b+h)} ${f(x)} ${f(y)}Z`;}
+ u+=P(g,wd?mix(pig(c),'#7A5560',.42):'#A9B4C8',`filter="url(#wrA)" opacity="${wd?.36:.34}"`)+`<path d="M0 ${DY}H390" stroke="${ink(c)}" stroke-width="1.2" opacity=".75"/>`;
+ return u;}
+function front(H){const c=H.d,wd=lum(c)<.93,k=wd?mix(pig(c),'#7B7396',.16):'#E2E7F0';let u='';
+ // 桌緣、抽屜：往下漸漸收到紙白
+ const E=box(-9,FY,408,21,2);u+=P(E,'#fff')+P(E,k,'filter="url(#wrD)" opacity=".9"')+line(`M0 ${FY}H390M0 ${FY+21}H390`,c,1.1);
+ const B=`M-9 ${FY+21}H399V849H-9Z`;u+=`<mask id="wrF"><linearGradient id="wrFg" x2="0" y2="1"><stop offset=".25" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".28"/></linearGradient><rect x="-9" y="${FY+21}" width="408" height="130" fill="url(#wrFg)"/></mask><g mask="url(#wrF)">`+P(B,k,'filter="url(#wrD)" opacity=".86"')+shade(`M-9 ${FY+21}H399V${FY+35}H-9Z`,.32);
+ [[-20,88],[78,330]].forEach(([x,w])=>{const d=box(x,FY+40,w,110,3);u+=P(d,k,'filter="url(#wrD)" opacity=".4"')+line(d,c,.9,.75);});
+ const h=box(212,FY+80,62,9,4);u+=cast(h,3,5,.3)+put(h,'#7E8798',{lw:.9})+hi(h,.5)+'</g>';return u;}
+const ROWS=[[['esc',1]].concat([...'1234567890-='].map(x=>[x,1]),[['',1.5]]),[['tab',1.5]].concat([...'QWERTYUIOP[]'].map(x=>[x,1]),[['',1]]),[['caps',1.75]].concat([...'ASDFGHJKL;'].map(x=>[x,1]),[['',1],['enter',1.75]]),[['shift',2.25]].concat([...'ZXCVBNM,./'].map(x=>[x,1]),[['shift',2.25]]),[['ctrl',1.5],['',1.25],['alt',1.5],['',6],['alt',1.25],['',1],['',1],['',1]]];
+// 鍵盤：q＝四角（左後、右後、右前、左前）
+function keys(q,c,th,gap,shell){const L=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],Q=(u,v)=>L(L(q[0],q[1],u),L(q[3],q[2],u),v);const dk=lum(c)<.45;let top='',fr='',ln='',tx='';
+ ROWS.forEach((R,j)=>{let x=0;const v0=j/5+gap,v1=(j+1)/5-gap;R.forEach(([s,w])=>{const a=x/14.5+gap*.32,b=(x+w)/14.5-gap*.32;x+=w;const p=[Q(a,v0),Q(b,v0),Q(b,v1-th/60),Q(a,v1-th/60)],d=quad(p,2.4);top+=d;const e=[p[3],p[2],[p[2][0]+.4,p[2][1]+th],[p[3][0]-.4,p[3][1]+th]];fr+=quad(e,1.2);ln+=quad([p[0],p[1],e[2],e[3]],2.4)+`M${f(p[3][0]+1)} ${f(p[3][1])}L${f(p[2][0]-1)} ${f(p[2][1])}`;
+   if(s){const m=Q((a+b)/2,(v0+v1)/2-.012);tx+=`<text x="${f(m[0])}" y="${f(m[1]+(s.length>1?1.2:2.2))}" font-size="${s.length>1?4.6:7}" text-anchor="middle">${s==='<'?'&lt;':s}</text>`;}});});
+ const kc=dk?mix(c,'#7C89A6',.34):lum(c)>.88?mix(c,'#ffffff',.4):mix(c,'#ffffff',.25);
+ return P(top+fr,'#fff')+P(top,pig(kc),'filter="url(#wrA)" opacity=".85"')+P(fr,mix(pig(kc),GL,dk?.3:.3),'filter="url(#wrA)" opacity=".85"')+`<path d="${top}" fill="none" stroke="#fff" stroke-width=".8" opacity="${dk?.3:.8}" transform="translate(.7 .8)"/>`+line(ln,dk?mix(c,'#2C3350',.4):c,.7,.8)+`<g fill="${dk?'#fff':ink(c)}" opacity=".85" font-family="Special Elite,serif">${tx}</g>`;}
+function kbd(H){const q=[[21,482],[291,482],[307,563],[5,563]],c=H.k,o=quad(q,9),F=`M5.500 557Q4 566 12 566H300Q308 566 306.500 557L307 568Q306 577 298 577H14Q6 577 5 568Z`,T=`M5 556L5 568Q6 577 14 577H298Q306 577 307 568V556Z`,all=o+T;
+ return '<g transform="rotate(-1.4 156 530)">'+cast(o+T,7,6,.32)+P(T,'#fff')+P(T,mix(pig(c),GL,.26),'filter="url(#wrA)" opacity=".9"')+line(T,c,1.2)+put(o,mix(pig(c),GL,.12),{lw:1.1})+keys([[27,486],[285,486],[299.500,560],[12.500,560]],c,3.4,.022)+'</g>';}
+function mouse(H){const c=H.k,d='M352 499C370 499 381 518 382 536C383 555 373 566 357 566C341 566 331 555 331 536C331 518 338 499 352 499Z';
+ return cast(d,8,6,.32)+put(d,c,{lw:1.25})+clip(d,shade('M390 490L372 505Q376 548 340 562L330 580H400Z',.32)+`<path d="M340 515Q334 530 336 545" stroke="#fff" stroke-width="4" fill="none" opacity=".6" stroke-linecap="round" filter="url(#wrA)"/>`)+`<path d="M333 528Q356 520 381 527M355 499.500L357 523" fill="none" stroke="${ink(c)}" stroke-width=".9" opacity=".7"/>`+put(ell(355.500,511,2.3,5),mix(pig(c),'#5C6484',.4),{lw:.8});}
+const wire=(d)=>`<path d="${d}" fill="none" stroke="${GL}" stroke-width="3.6" opacity=".22" transform="translate(3 3)"/><path d="${d}" fill="none" stroke="#5A6280" stroke-width="3.6" stroke-linecap="round" filter="url(#wrA)"/><path d="${d}" fill="none" stroke="#C9D0E2" stroke-width=".9" opacity=".7" transform="translate(-.6 -.6)" stroke-linecap="round"/>`;
+function mug(x,y){const b=`M${x} ${y}C${x} ${y+30} ${x+1} ${y+50} ${x+6} ${y+63}Q${x+26} ${y+74} ${x+46} ${y+63}C${x+51} ${y+50} ${x+52} ${y+30} ${x+52} ${y}Z`,h=`M${x+2} ${y+13}C${x-24} ${y+8} ${x-26} ${y+48} ${x+4} ${y+48}L${x+3} ${y+41}C${x-15} ${y+41} ${x-14} ${y+18} ${x+2} ${y+20}Z`,t=ell(x+26,y,26,9.5),c='#F4F5F9';
+ return cast(`M${x+4} ${y+52}Q${x+26} ${y+74} ${x+48} ${y+56}Q${x+26} ${y+44} ${x+4} ${y+52}Z`,26,13,.34)+put(h,c,{lw:1})+put(b,c,{lw:1.2})+clip(b,shade(`M${x+36} ${y-4}Q${x+38} ${y+40} ${x+30} ${y+76}H${x+60}V${y-4}Z`,.3)+shade(`M${x-2} ${y+4}Q${x+26} ${y+19} ${x+54} ${y+4}L${x+54} ${y+8}Q${x+26} ${y+23} ${x-2} ${y+8}Z`,.1))+put(t,c,{lw:1.1})+clip(ell(x+26,y,22.500,7.2),P(ell(x+26,y,24,8.5),'#DDE2EC')+put(ell(x+26,y+4.5,22,6.6),'#8F6148',{lw:.7,o:.95})+shade(`M${x} ${y-10}H${x+24}Q${x+8} ${y+2} ${x+12} ${y+12}H${x}Z`,.28))+line(ell(x+26,y,22.500,7.2),c,.7,.6);}
+const OP={wide:[14.8,142.5,360.4,219.7],white:[14.8,142.5,360.4,219.7],blue:[14.8,142.5,360.4,219.7],retro:[34.6,149.9,320.9,199.9],laptop:[18.5,164.7,353,229.6]};
+function machine(H,M){const [x,y,w,h]=OP[M],c={wide:H.m,white:'#F2F4F8',blue:'#AFC6DE',retro:'#E0D3B8',laptop:'#CBD0DA'}[M],scr=box(x-1.5,y-1.5,w+3,h+3,3);let u='';
+ const rim=(d)=>put(d,c,{lw:1.4})+hi(d,lum(c)<.4?.35:.8);
+ if(M==='laptop'){const rimL=box(1.5,145.500,387,263,13),L=box(9.5,153.500,371,250,7),D=quad([[4,409],[386,409],[404,632],[-14,632]],12),F='M-14 622V634Q-13 641 -4 641H394Q404 641 404 634V622Z',kc='#5A6076';
+  return cast(D+F,3,9,.32)+P(F,'#fff')+P(F,mix(c,GL,.35),'filter="url(#wrA)"')+line(F,c,1.1)+put(D,c,{lw:1.2})+shade(quad([[4,409],[386,409],[387,419],[3,419]],1),.3)+put(quad([[17,421],[373,421],[381,516],[9,516]],5),mix(c,'#5A6076',.5),{lw:.8})+keys([[19,423],[371,423],[378.500,512],[11.500,512]],kc,2.6,.02)+put(quad([[126,532],[264,532],[269,602],[121,602]],6),mix(c,'#ffffff',.25),{lw:.9})+cast(rimL,2,4,.2)+put(rimL,c,{lw:1.3})+hi(rimL,.9)+put(L,'#4C5268',{lw:.9})+put(box(26,404,338,8,3),mix(c,GL,.4),{lw:.9});}
+ const chin=M==='white'||M==='blue',ret=M==='retro',bot=chin?396:ret?394:371;
+ // 底座落影、底座、頸
+ if(ret){const B=quad([[62,398],[328,398],[352,441],[38,441]],7),F='M38 432V446Q39 453 47 453H343Q352 453 352 446V432Z';u+=cast(B+F,14,8,.32)+P(F,'#fff')+P(F,mix(c,GL,.3),'filter="url(#wrA)"')+line(F,c,1.1)+put(B,c,{lw:1.1})+shade(quad([[70,398],[320,398],[330,417],[60,417]],1),.36);}
+ else{const bc=M==='white'?'#D9DEE8':c,B=quad([[134,398],[256,398],[272,437],[118,437]],10),F='M118 429V439Q119 446 127 446H263Q271 446 272 439V429Z',N=box(180,366,30,46,2);
+  u+=shade(`M34 ${DY+1}H399V${DY+38}H64Z`,.3)+cast(B+F,16,8,.32)+P(F,'#fff')+P(F,mix(pig(bc),GL,.3),'filter="url(#wrA)" opacity=".9"')+line(F,bc,1.1)+put(B,bc,{lw:1.2})+clip(B,shade('M182 396H214L262 420L236 428L206 412H182Z',.32))+put(N,bc,{lw:1.1})+clip(N,shade(`M180 360H212V${bot+11}H186L180 ${bot+6}Z`,.36)+shade('M202 366H212V414H202Z',.2));}
+ const B=ret?box(8,116,374,278,16):box(8,134,374,bot-134,8);u+=rim(B)+clip(B,shade(ret?'M368 130Q376 270 366 384H20V398H392V124Z':chin?`M8 389H372V130H392V402H8Z`:`M8 367H378V130H392V380H8Z`,.26));
+ if(ret){const I=box(24,138,342,223,14);u+=put(I,mix(c,'#A89678',.4),{lw:1})+clip(I,shade('M20 134H370V147H33V365H20Z',.34));for(let i=0;i<8;i++)u+=`<path d="M${34+i*6} 371v11" stroke="${ink(c)}" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>`;['#CF9BA5','#A9BEDA','#A5C3AE','#DCC48E'].forEach((k,i)=>u+=put(box(128+i*9,372,8,9,1),k,{lw:.6}));u+=put(ell(350,377,6,6),mix(c,'#A89678',.3),{lw:.9})+put(box(312,373,9,6,1),'#9CC9A2',{lw:.7});}
+ if(chin)u+=put(ell(195,380,5.5,5.5),mix(c,'#8C9AB4',.25),{lw:.9});if(M==='wide')u+=`<circle cx="195" cy="366.5" r="1.2" fill="#fff" opacity=".8"/>`;
+ return u+P(scr,'#4C5268');}
+// 外觀頁的機身縮圖
+function mini(H,M,img){S=5;const K={white:'#F2F4F8',blue:'#E3EBF4',retro:'#E8DFCA'}[M];if(K)H=Object.assign({},H,{k:K});const [x,y,w,h]=OP[M],vb=M==='laptop'?'-22 138 434 516':M==='retro'?'-20 104 430 366':'-20 122 430 340';
+ return `<svg class="mi" viewBox="${vb}"><defs>${DEF}${DEF2}</defs>${machine(H,M)}<image href="${img}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/></svg>`;}
+function svg(H,M,t){S=5;const K={white:'#F2F4F8',blue:'#E3EBF4',retro:'#E8DFCA'}[M];if(K)H=Object.assign({},H,{k:K});let u=wall(H,t)+desk(H);
+ if(M!=='laptop'){u+=wire('M78 372C70 392 66 396 60 400')+wire(M==='retro'?'M96 446C108 456 112 470 114 484':'M66 440C98 452 108 462 112 484')+wire('M328 370C336 386 348 392 344 408C338 428 326 424 334 446C340 460 368 456 368 474C368 488 352 484 355 501');}
+ u+=machine(H,M)+(M==='laptop'?'':mug(M==='retro'?8:17,M==='retro'?398:394)+kbd(H)+mouse(H));u+=front(H);
+ const g=GLZ[t];if(g)u+=`<rect width="390" height="844" fill="${g[0]}" opacity="${g[1]}" style="mix-blend-mode:multiply"/>`+(t==='night'?`<g style="mix-blend-mode:screen" filter="url(#wrB)"><ellipse cx="195" cy="440" rx="170" ry="90" fill="#5B6396" opacity=".6"/></g>`:'');
+ return `<svg class="wr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" width="390" height="844" style="isolation:isolate;display:block"><defs>${DEF}${DEF2}</defs>${u}</svg>`;}
+return {svg,mini,mix,lum,DEF,DEF2,OP,seed:()=>{cid=0;},put,shade,cast,clip,line,hi,box,ell,P,pig,ink};})();window.WR=WR;
+/* 書架畫面依家具換樣子（12-22）。
+   款式由家具的設計圖決定，顏色直接讀那件家具目前的色塊（含配色與自訂色），不另存資料。
+   bkCaseOf(F,st)＝{d 款式, c 顏色}；整座書櫃的畫法在 15q1。 */
+const BKD={ /* 設計圖代號 → 款式 */
+  r_shelf2:'mod',r_shelf2eu:'eu',r_shelf3cn:'cn',r_shelf3kr:'kr',b3_yujian:'jade'};
+const BKC=(()=>{
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),hex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+  const dk=(h,t)=>hex(rgb(h).map(v=>v*t)),lt=(h,t)=>hex(rgb(h).map(v=>v+(255-v)*t)),lum=h=>{const [r,g,b]=rgb(h);return (r*.299+g*.587+b*.114)/255;};
+  return {dk,lt,lum};})();
+/* 沒有從家具開啟（物品頁進入）：用小盒子裡第一件書架；一件都沒有就照小盒子風格的預設款 */
+function bkFurn(fid){const L=(lay()&&lay()._furn||[]).filter(F=>sameFn(F.k,'shelf'));return L.find(F=>F.id===fid)||L[0]||null;}
+function bkCaseOf(F,st){st=st||curStyle();F=F||{k:'shelf'};const vk=viewKind(F,st),bk=(FURN[vk]&&FURN[vk].base)||vk,k=(DZF[vk]&&DZF[vk].d)||rdPick(bk,st,F)||'r_shelf2',it=DZ_IT[k],p=dzPal(it,F,st);
+  /* 沒有專屬款式的書架（檔案櫃、班級置物櫃、之後的新家具）：款式照風格，缺的顏色由櫃身推算 */const b=hx3(p.body||p.wood)||'#F4F2EE';
+  return {d:BKD[k]||{eu:'eu',anc:st==='kr'?'kr':'cn'}[stBase(st)]||'mod',c:{b,k:hx3(p.back||p.jade||p.in)||BKC.dk(b,.93),a:hx3(p.acc||p.glow||p.door||p.file)||'#9FB6C9',s:hx3(p.scroll)||'#E9E4DA'}};}
+/* ---------- 書架實景的畫法（Arts 設計稿/1222/書架實景 scene.js、paper.js、intro.js，她 12-22 定案） ----------
+   夢幻水彩，與電腦桌前（15r0 的 WR）同一套顏料、線、影子。SVG 濾鏡很重，一律由 15q2 的 bsRas 轉成點陣圖才顯示。
+   BSV.svg(K, rows, 高, 房間)＝牆、地板、書櫃、擺件；BSP＝紙面元件（data-p：card 卡片、page 書頁、tag 名牌、chip 標籤、btn／btnk 鈕、bar／fill 進度、on 選取暈染），其他實景可共用；BSD.scene＝桌面。 */

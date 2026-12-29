@@ -1,0 +1,84 @@
+  setTimeout(step,800);}
+/* 換上圖片：外圍（.yim）與房屋圖底下（.ydin）是同一張 */
+const ydPic=(u,fade)=>{const m=new Image();m.alt='';m.draggable=false;m.decoding='sync';if(fade)m.className='in';m.src=u;return m;};
+function ydShow(fade){const y=$('#hyd'),R=YD.R;if(!y)return;y.children[0].style.backgroundColor=YD.gc||'';y.children[0].replaceChildren(...(R?[ydPic(R.u,fade)]:[]));y.querySelectorAll(':scope>b').forEach(b=>b.remove());if(R)y.append(...R.lamps.map(p=>{const b=document.createElement('b');b.className='k'+p[2];return b;}));ydUnder(houseEl.querySelector('.plan'),fade);ydPlace(y);}
+/* 房屋圖底下墊的院子：只有透空的地方看得到 */
+function ydUnder(pl,fade){if(!pl||!pl._ys)return;let d=pl.querySelector('.ydin');if(!d){d=document.createElement('div');d.className='ydin';pl.prepend(d);}const R=YD.R;d.style.backgroundColor=YD.gc||'';if(!R){d.replaceChildren();return;}const {o}=R,m=ydPic(R.u,fade),p=v=>(v*100).toFixed(4)+'%';m.style.cssText='left:'+p(-o.M.l/o.W)+';top:'+p(-o.M.t/o.H)+';width:'+p(o.TW/o.W)+';height:'+p(o.TH/o.H);d.replaceChildren(m);scfOff(900);}
+function ydPlace(y){const R=YD.R,G=YD.geo;if(!R||!G)return;const {o}=R,u=G.w/o.W,at=(e,x,v,w,h)=>{const s=e.style;s.left='calc(var(--nxl) + '+x*u+'px)';s.top='calc(var(--nxt) + '+v*u+'px)';s.width=w*u+'px';s.height=h*u+'px';},m=y.children[0].firstChild;if(m)at(m,-o.M.l,-o.M.t,o.TW,o.TH);y.querySelectorAll(':scope>b').forEach((b,i)=>{const p=R.lamps[i];at(b,p[0]-80,p[1]-80,160,160);});}
+/* 光影的色調（ltOut 的倍率）拆成兩層：變暗用相乘，變亮用加亮。路面全亮，草地依「草地日照」，同 ltDay；橫的路（B）、直的巷子（YD.ln）都算 */
+function ydTone(st,C,h,B){const px=(v,q)=>'calc(var('+(q||'--nxt')+') + var(--ydo,0px) + '+v.toFixed(1)+'px)',mul=c=>'rgb('+c.map(v=>Math.round(255*clamp(v,0,1))).join()+')',up=C.up.map((v,i)=>Math.max(0,1-1/Math.max(1,v,C.dn[i]))),g=simV('lt.gs')/100,
+    band=(c,m)=>{const lo=g*m,q=a=>'linear-gradient(rgba('+c+','+a.toFixed(4)+') 0 0)',hi=q((m-lo)/Math.max(.01,1-lo));return B.map(b=>hi+' 0 '+px(b[0])+'/100% '+(b[1]-b[0]).toFixed(1)+'px no-repeat').concat((YD.ln||[]).map(b=>hi+' '+px(b[0],'--nxl')+' 0/'+b[1].toFixed(1)+'px 100% no-repeat'),q(lo)).join();};
+  st.setProperty('--ydm','linear-gradient('+mul(C.up)+' '+px(0)+','+mul(C.dn)+' '+px(h)+')');st.setProperty('--ydd',band(up.map(v=>Math.round(255*v)).join(),1));
+  /* 雨、雪、停電的灰暗：與 #night 同色同濃度（此時沒有日照） */
+  st.setProperty('--yda',YD.n>0?'linear-gradient(rgba(24,32,74,'+YD.n.toFixed(2)+') 0 0)':band('255,255,255',C.add));st.setProperty('--ydb',YD.n>0?'normal':'plus-lighter');}
+/* 雨雪蓋滿看得到的範圍（含院子），隨捲動移動（sc＝捲動中，只移動圖層，不重新排版）；畫布只有畫面大小 */
+function ydWx(sc){const e=$('#wxfx');if(!e)return;const s=e.style,G=YD.geo;if(!G||!$('#hyd')){s.cssText='';return;}if(!WX_FALL.has(curWx())&&!sc){if(s.transform)s.cssText='';return;}const w=$('#hwrap');if(!sc){s.inset='0 auto auto 0';s.width=G.vw+'px';s.height=G.vh+'px';s.willChange='transform';}s.transform='translate('+(w.scrollLeft-G.x)+'px,'+(w.scrollTop-G.y)+'px)';}
+/* 重新排版前先收回雨雪圖層：它留在舊位置會把捲動範圍撐大，縮小後會停在房屋以外的空白處 */
+function ydWx0(){const e=$('#wxfx');if(e&&e.style.transform)e.style.transform='';}
+$('#hwrap').addEventListener('scroll',()=>{if($('#hyd')&&!GZOOM._pv&&WXFX.kind)ydWx(1);},{passive:true});
+/* 兩指縮放中：院子跟著房屋一起變形 */
+function ydPv(P,tf){const y=$('#hyd');if(!y)return;y.classList.toggle('pv',!!P);if(!P){y.style.transform=y.style.transformOrigin='';return;}y.style.transformOrigin=(P.ox+houseEl.offsetLeft-y.offsetLeft)+'px '+(P.oy+houseEl.offsetTop-y.offsetTop)+'px';y.style.transform=tf;}
+setTimeout(()=>{ydDb();(window.requestIdleCallback||setTimeout)(()=>ydWorker());},900);
+/* ---------- 定案畫風：線條、上色、積邊、暈染（她 12-23 定案「細線淡彩＋日照」） ----------
+   規格：專案交接/規格/最終畫風規格-細線淡彩日照.md 第二節。日照、葉影、投影、紙紋、夜晚由 07g 光影負責，本檔不重複。
+   作法：只看 SVG 字串。在房屋圖放上畫面之前整張轉一次（hjSVG），結果與原圖同尺寸、同結構、同 class，烤圖（BK）、開關燈、門、光影都照舊。
+   不改傢俱造型與資料；關閉 hj.on 即恢復原樣。同一張圖只轉一次（HJ.C）。
+   略過：天空、投影層（.gshd 由 07g 換色）、文字、房名、內嵌的畫（巢狀 svg）、clipPath。 */
+const HJ={keep:new Set(),C:new Map(),P:new Map(),wash:'',
+  // 數值；程式專案請登記進 05b 的 SIMN（hj.*）供規則頁調整
+  k:{on:1,furn:1,line:'#39404F',lineMix:.70,lineOp:.90,leafOp:.62,wMax:.31,wOut:.36,sat:1.2,white:.10,edge:.17,edgeW:.85,shade:'#7580AB',shadeOp:1.0,speck:.35,wash1:.42,wash2:.12,plank:2.6},
+  // 指定換色（原色 → 新色；大寫）。來源：現代樣板房配色表
+  map:{'#59616D':'#DDDEDB','#EEEEEE':'#F3F2EE','#E1E1E1':'#E3E4E1','#FFFFFF':'#FAF9F6'},
+  // 地板、陽台等花紋：以底色為準整張平移到新底色
+  floor:{'f-wood':'#EDDABD','f-wood2':'#EAD7BB','f-wood3':'#E7D5BB','f-deck':'#C6A881','f-tile':'#E4EAEB'}};
+const hjRGB=c=>{let m=/^#([0-9a-f]{6})$/i.exec(c);if(m){const n=parseInt(m[1],16);return [n>>16,n>>8&255,n&255];}m=/^#([0-9a-f]{3})$/i.exec(c);if(m)return [...m[1]].map(x=>parseInt(x+x,16));m=/^rgb\(\s*([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)\s*\)$/.exec(c);return m?[+m[1],+m[2],+m[3]]:null;};
+const hjHex=v=>'#'+v.map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join(''),hjMix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+const hjL=c=>(c[0]*.3+c[1]*.59+c[2]*.11)/255,hjS=c=>(Math.max(...c)-Math.min(...c))/255,hjInk=c=>hjL(c)<.42&&hjS(c)<.13;
+/* 本色：飽和度提一點、摻白；近黑、深灰不留黑塊：偏冷的改藍灰（金屬），偏暖的改深木色 */
+function hjCol(c){const k=HJ.k,m=HJ.map[c.toUpperCase()];if(m)return m;const a=hjRGB(c);if(!a)return c;const l=hjL(a),L=l*255,s=hjS(a);let v=a.map(x=>L+(x-L)*k.sat);
+  if(s<.12&&l>=.5)v=[v[0]*1.025,v[1]*1.012,v[2]*.975];/* 中性灰、白略偏暖：室內另有一層冷色相乘，否則整片發紫 */
+  else if(a[1]>a[0]+12&&a[1]>a[2]+8&&l<.62)v=hjMix(v,[176,200,160],.30);/* 葉子提亮，偏灰綠 */
+  else if(s<.12&&l<.5){const t=Math.pow(l/.5,1.6),wm=a[0]-a[2]>2;v=wm?hjMix([100,74,62],[182,166,154],t):hjMix([70,79,93],[166,172,178],t);}else if(l<.24)v=v.map(x=>x*1.12+5);/* 紫檀、紅木等深木：留住木頭本身的顏色，只略提亮 */
+  return hjHex(hjMix(v,[255,255,255],k.white));}
+/* 07k 用：重畫的傢俱已照定案配色，只提飽和、摻白 */
+function hjTone(c){const a=hjRGB(c);if(!a)return c;const L=hjL(a)*255;return hjHex(hjMix(a.map(x=>L+(x-L)*HJ.k.sat),[255,255,255],HJ.k.white));}
+const hjLine=c=>hjHex(hjMix(hjRGB(c)||[190,186,180],hjRGB(HJ.k.line),HJ.k.lineMix));
+/* 一段花紋（pattern）→ 換色後的新花紋，id 前加 hj- */
+function hjPat(id){if(HJ.P.has(id))return HJ.P.get(id);const e=document.getElementById(id);let s='';if(e&&e.tagName==='pattern'){s=e.outerHTML;const t=HJ.floor[id.replace(/^hj-/,'')],b=hjRGB((/fill="(#[0-9a-fA-F]{3,6})"/.exec(s)||[])[1]||''),T=t&&hjRGB(t);
+    s=s.replace(/ id="[^"]*"/,' id="hj-'+id+'"').replace(/ (fill|stroke)="(#[0-9a-fA-F]{3,6})"/g,(z,k,c)=>{const v=hjRGB(c);if(!v)return z;if(T&&b){const g=k==='stroke'?1.3:HJ.k.plank,q=v.map((x,i)=>(x-b[i])*g),n=Math.min(...q),j=n<-62?62/-n:1;return ' '+k+'="'+hjHex(q.map((x,i)=>T[i]+x*j))+'"';}return ' '+k+'="'+(/-[0-9a-f]{6}$/.test(id)?hjTone(c):hjCol(c))+'"';});}/* 尾碼是色碼＝玩家改過色的地板、牆面 */
+  HJ.P.set(id,s);return s;}
+/* 暈染：留白與淡灰綠，只鋪在地面 */
+function hjWash(){if(HJ.wash)return HJ.wash;const n=256,A=ltNoise(n,64,3,3),c=ltCv(n,n),x=c.getContext('2d'),d=x.createImageData(n,n),k=HJ.k,g=[172,180,170];
+  for(let i=0;i<n*n;i++){const v=A[i],j=i*4;if(v>0){d.data[j]=d.data[j+1]=d.data[j+2]=255;d.data[j+3]=Math.min(1,Math.max(0,v-.25)*.5)*k.wash1*255;}else{d.data[j]=g[0];d.data[j+1]=g[1];d.data[j+2]=g[2];d.data[j+3]=Math.min(1,Math.max(0,-v-.15)*.5)*k.wash2*255;}}
+  x.putImageData(d,0,0);return HJ.wash=c.toDataURL();}
+const HJ_SH={rect:1,path:1,circle:1,ellipse:1,polygon:1,line:1,polyline:1};
+function hjRun(svg){const k=HJ.k,re=/<(\/?)([a-zA-Z]+)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>/g,st=[],use=new Set();let out='',at=0,skip=0,leaf=0,sc=1,fin=null,last='#C9C6C0',m;const col=c=>fin||HJ.keep.has(String(c).toLowerCase())?hjTone(c):hjCol(c);
+  const at1=s=>s.replace(/url\(#([^)]+)\)/g,(z,id)=>{if(/^(f|w)-/.test(id)||HJ.P.has(id)){use.add(id);return hjPat(id)?'url(#hj-'+id+')':z;}return z;});
+  while((m=re.exec(svg))){const [all,cl,tag,a0,sf]=m;out+=svg.slice(at,m.index);at=re.lastIndex;
+    if(cl){let e;while((e=st.pop())){skip=e[1];leaf=e[2];sc=e[3];fin=e[4];if(e[0]===tag)break;}out+=all;continue;}
+    const cls=(/ class="([^"]*)"/.exec(a0)||[])[1]||'';
+    if(skip){out+=all;if(!sf)st.push([tag,skip,leaf,sc,fin]);continue;}
+    const a={};a0.replace(/([\w:-]+)="([^"]*)"/g,(z,n,v)=>{a[n]=v;});const s1=sc*(typeof d2Scl==='function'?d2Scl(a.transform):1);
+    if(!sf){st.push([tag,skip,leaf,sc,fin]);}
+    if(/^(clipPath|mask|text|image|foreignObject|filter|linearGradient|radialGradient|pattern|style)$/.test(tag)||tag==='svg'&&st.length>1||/\b(d3skyall|gshd|lglow|lunlit|tvpic|dcv)\b/.test(cls)||/ data-rl=/.test(a0)){out+=all;if(!sf)skip=1;continue;}
+    if(/\bhjd\b/.test(cls)){out+=all;if(!sf)skip=1;continue;}/* 已是定案畫風（07k） */
+    if(/\bhjo\b/.test(cls)&&!sf)fin=1;/* 玩家選過顏色的傢俱：顏色照選的 */
+    if(/\bd2x\b/.test(cls)&&!sf)leaf=1;
+    if(!HJ_SH[tag]){let t=all;if(a.fill&&a.fill[0]==='#'||a.stroke&&a.stroke[0]==='#')t=all.replace(/ (fill|stroke)="([^"]*)"/g,(z,n,c)=>{const v=hjRGB(c);if(!v)return z;if(n==='fill')return ' fill="'+col(c)+'"';return ' stroke="'+(hjInk(v)?hjLine(last):col(c))+'"';});out+=at1(t);if(!sf)sc=s1;continue;}
+    const F=a.fill,f=F&&hjRGB(F),S=a.stroke&&hjRGB(a.stroke),w0=parseFloat(a['stroke-width']||1),w=w0*s1,o={...a};let halo='';
+    if(f){const blu=Math.abs(f[0]-71)<4&&Math.abs(f[1]-79)<4&&Math.abs(f[2]-112)<4;
+      if(blu){o.fill=k.shade;if(a['fill-opacity'])o['fill-opacity']=+(Math.min(1,a['fill-opacity']*k.shadeOp)).toFixed(3);}
+      else{if(!leaf&&hjL(f)>.12&&!(a['fill-opacity']<.9))last=col(F);o.fill=col(F);}}
+    if(S){const blu=Math.abs(S[0]-71)<4&&Math.abs(S[1]-79)<4&&Math.abs(S[2]-112)<4;
+      if(blu)o.stroke=k.shade;
+      else if(hjInk(S)||leaf&&hjL(S)<.3){const thick=w>.5,b=leaf?(f?o.fill:last):f&&hjL(f)>.1?o.fill:last;
+        if(F==='none'&&w>1.5&&tag!=='line'){o.stroke=col(a.stroke);}/* 粗筆畫本身是物件（桌腳、管線） */
+        else{o.stroke=hjLine(b);let nw=thick?Math.min(k.wOut,w*.6):Math.min(k.wMax,w*.95);
+          if(thick&&F==='none'){const q=/^(?:<\/\w+>)?<\w+((?:\s+[\w:-]+="[^"]*")*)/.exec(svg.slice(at,at+4000)),g=t=>(t.match(/ (?:d|cx|cy|r|rx|ry|x1|y1|x2|y2|points)="[^"]*"/g)||[]).join(),w2=q&&g(q[1])===g(a0)?parseFloat((/ stroke-width="([\d.]+)"/.exec(q[1])||[])[1])*s1:0;if(w2>0&&w2<w)nw=Math.min(w,w2+.5);}/* 粗線墊底、同形淺線疊上（桿件的描邊）：墊底那條要比上面寬，否則描邊消失 */o['stroke-width']=+(nw/s1).toFixed(3);o['stroke-opacity']=+((a['stroke-opacity']||1)*(leaf?k.leafOp:k.lineOp)).toFixed(3);
+          if(k.edge&&!leaf&&tag!=='line'&&tag!=='polyline'&&w>.24&&(f||F==='none'&&/z\s*$/i.test(a.d||'z'))&&!a.class){const h={...a,fill:'none',stroke:o.stroke};delete h['stroke-opacity'];delete h['fill-opacity'];['data-p','data-door'].forEach(q=>delete h[q]);
+            halo=[[k.edgeW*2,.5],[k.edgeW,.7]].map(([W,q])=>hjTag(tag,{...h,'stroke-width':+(W/s1).toFixed(3),'stroke-opacity':+(k.edge*q).toFixed(3),'stroke-linejoin':'round'})).join('');}}}
+      else{o.stroke=col(a.stroke);
+        /* 補筆觸的碎短線（d2Free、牆面）：降到約三分之一，看起來是紙，不是刮痕 */
+        if(F==='none'&&a['stroke-opacity']<.3&&/h[\d.]+M/.test(a.d||''))o['stroke-opacity']=+(a['stroke-opacity']*k.speck).toFixed(3);}}
+    out+=at1(hjTag(tag,o,sf))+(sf?halo:'');
+    if(!sf){const e='</'+tag+'>';if(svg.startsWith(e,at)){out+=e+halo;at+=e.length;re.lastIndex=at;st.pop();}else sc=s1;}}

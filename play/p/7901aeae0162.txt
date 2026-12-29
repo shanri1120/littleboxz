@@ -1,0 +1,85 @@
+/* 途中的動作，依交通方式：h 起伏幾點、f 每秒幾步。載具各自加一列（淺淺 12-27：不同交通工具的動作要不同） */
+const WMK_MV={walk:{h:1.5,f:1.9}};
+const WMK={t:0,l:0,raf:0,ph:0,z:.8},WKF={on:0,ar:0,sp:0,x:0,y:0};
+/* 目前的時間，含不到一分鐘的部分：照速度往前走，再慢慢對齊模擬的時間；差太多（跳時間、剛開啟）直接對上 */
+function wmkRate(){return cfg&&view==='game'&&!uxHold()?(SPD[speed]||0)*2:0;}
+function wmkNow(){return WM?WMK.t:sim.t;}
+function wmkClock(dt){const r=wmkRate(),g=sim.t+Math.min(1,spdAcc);if(Math.abs(g-WMK.t)>Math.max(3,r)){WMK.t=g;return;}if(r)WMK.t+=r*dt+(g+r*.25-WMK.t)*Math.min(1,dt*2);}
+function wmkGoing(){return HH_ALL.map(c=>({c,M:wmMove(c.id)})).filter(q=>q.M);}
+/* 途中的人：內容有變才重建 */
+function wmkSet(){const v=wmQ('.wmvp');let el=v.querySelector('.wmwk');if(!el){el=document.createElement('div');el.className='wmwk';v.appendChild(el);}
+  const th=wmTh(),h=WM.md&&WM.md!=='list'?'':wmkGoing().map(({c})=>{const on=c.id===WM.who;return '<div class="wk'+(on?' up':'')+'" data-id="'+c.id+'"><i></i><div>'+(th?wmPin(c,on):on?'<span class="stand">'+wmAvB(c,WMS)+'<b class="nm">'+esc(c.name)+'</b></span>':wmAvB(c,24))+'</div></div>';}).join('');
+  if(el._h!==h){const old={};[...el.children].forEach(k=>old[k.dataset.id]=k._o);el._h=h;el.innerHTML=h;[...el.children].forEach(k=>k._o=old[k.dataset.id]);}
+  wmkPos(0);}
+/* 擺位置。靠太近的錯開（選取的人不讓位；先往左，右邊是名字），錯開的距離慢慢變，不會突然跳 */
+function wmkPos(dt){const el=WM&&wmQ('.wmwk');if(!el)return;const z=WM.z,fd=wmTh()==='fold',P=[],K=[...el.children].map(k=>({k,M:wmMove(k.dataset.id),up:k.dataset.id===WM.who})).sort((a,b)=>b.up-a.up);
+  K.forEach(({k,M,up})=>{const no=!M||M.e!==WM.e;if(k._no!==no){k._no=no;k.style.display=no?'none':'';}if(no)return;const x=M.x*z+WM.x,y=M.y*z+WM.y;
+    const s=[0,-30,-60,-90,100,130,160].find(o=>!P.some(q=>Math.hypot(x+o-q[0],y-q[1])<(q[2]?36:26)))||0;P.push([x+s,y,up]);k._o=k._o==null||!dt?s:k._o+(s-k._o)*Math.min(1,dt*7);
+    k.style.transform='translate('+(x+k._o).toFixed(1)+'px,'+y.toFixed(1)+'px)';const hd=fd&&y<112;if(k._hd!==hd){k._hd=hd;k.style.visibility=hd?'hidden':'';}
+    const m=WMK_MV.walk;k.lastChild.style.transform='translate(-50%,'+(wmkRate()?-m.h*(1-Math.cos(WMK.ph*Math.PI*2*m.f))/2:0).toFixed(2)+'px)';});}
+/* 鏡頭要對準的地圖位置在畫面上的落點：標題列與下方角色卡之間的中央 */
+function wmkAim(q){const [w,h]=wmSize(),a=wmQ('.ash'),b=a?h-(a._t||(a._t=h-a.getBoundingClientRect().top)):h-90;return [w/2-q.x*WM.z,(78+b)/2+18-q.y*WM.z];}
+function wmkDest(){const w=WM.who&&plWhere(WM.who),p=w&&w.pid&&plOf(w.pid),s=p&&(p.map===WM_E?1:0)===WM.e&&wmSlots(WM.e).find(q=>q.i===p.at);return s?{x:s.x,y:s.y-s.h/2}:null;}
+function wmkCam(dt){const M=wmMove(WM.who);let q=M;if(!M){if(!WKF.ar){WKF.ar=1;const d=wmkDest();if(!d){wmkEnd();return;}const a=wmkAim(d);WKF.x=WM.x-a[0];WKF.y=WM.y-a[1];}q=wmkDest();if(!q){wmkEnd();return;}}
+  else if(WMT.sw)return;
+  else if(M.e!==WM.e){wmtSwap(M.e?1:-1,()=>{const m=WM.who&&wmMove(WM.who);if(m)WM.e=m.e;WM.sel='';wmDraw();if(m){const a=wmkAim(m);WKF.x=WKF.y=0;WM.x=a[0];WM.y=a[1];wmView();}});return;}
+  const k=Math.exp(-dt*5),a=wmkAim(q);WKF.x*=k;WKF.y*=k;WM.x=a[0]+WKF.x;WM.y=a[1]+WKF.y;wmView();
+  if(WKF.ar&&Math.abs(WKF.x)+Math.abs(WKF.y)<1)wmkEnd();}
+/* 開始跟隨：從目前的畫面慢慢移到角色身上 */
+function wmkFollow(now){const M=WM&&WM.who&&wmMove(WM.who);if(!M)return false;if(M.e!==WM.e){WM.e=M.e;WM.sel='';wmDraw();now=1;}const a=wmkAim(M);WKF.on=1;WKF.ar=0;WKF.x=now?0:WM.x-a[0];WKF.y=now?0:WM.y-a[1];$('#wmap').classList.add('wkf');
+  if(speed>1&&!WKF.sp){WKF.sp=speed;setSpeed(1);}wmkCam(0);wmkRun();return true;}
+function wmkHold(){WKF.on=0;const el=$('#wmap');if(el)el.classList.remove('wkf');}
+function wmkEnd(){wmkHold();const s=WKF.sp;WKF.sp=0;WKF.ar=0;if(s&&speed===1)setSpeed(s);}
+/* 有人在走或鏡頭還在移動才逐格更新，其餘時間不佔用 */
+function wmkBusy(){return WM&&(WKF.on&&(wmkRate()||WKF.ar||Math.abs(WKF.x)+Math.abs(WKF.y)>.5)||wmkRate()&&(!WM.md||WM.md==='list')&&wmkGoing().some(q=>q.M.e===WM.e));}
+function wmkRun(){if(WMK.raf||!wmkBusy())return;WMK.l=performance.now();const f=t=>{WMK.raf=0;if(!WM)return;const dt=Math.max(0,Math.min(.1,(t-WMK.l)/1000));WMK.l=t;wmkClock(dt);if(wmkRate())WMK.ph+=dt;if(WKF.on)wmkCam(dt);wmkPos(dt);if(wmkBusy())WMK.raf=requestAnimationFrame(f);};WMK.raf=requestAnimationFrame(f);}
+/* 角色列點途中的角色：打開地圖並跟隨。地圖上沒有位置、走不到時回傳 false，照原本顯示文字 */
+function wmFollow(id){const w=plWhere(id);if(w.pid||w.job)return false;wmFix();if(!WM)WMK.t=sim.t+Math.min(1,spdAcc);if(!wmMove(id))return false;wmOpen(id);return true;}
+/* ---------- 地圖的過場動畫（第782輪，淺淺 12-27：切換時要有過場動畫，選定「拉遠、推近」） ----------
+   開地圖＝鏡頭從家裡往上拉遠；返回主畫面、進入地塊＝推近回去；換到相鄰地圖＝先滑出，換內容，再滑入。只動 transform、opacity，不重排版面。
+   畫面狀態在動畫開始前就已切換（WM），過場只是外觀，不擋點選；中途再切換時，直接結束上一個。系統設定「減少動態效果」時只淡入淡出。教學進行中不播（教學要量位置）。
+   WMT＝{n:第幾次, A:進行中的動畫, sw:正在換圖} */
+const WMT={n:0,A:[],sw:0};
+function wmtStop(){WMT.n++;WMT.sw=0;WMT.A.forEach(a=>{try{a.onfinish=null;a.cancel();}catch(e){}});WMT.A=[];}
+/* 過場的中心：正在看的角色，其次是目前的地塊，再來是畫面中央 */
+function wmtAt(){const [w,h]=wmSize(),M=WM&&WM.who&&wmMove(WM.who),p=plOf(PL_VIEW),s=M||WM&&p&&p.at&&(p.map===WM_E?1:0)===WM.e&&wmSlots(WM.e).find(q=>q.i===p.at);const x=s?s.x*WM.z+WM.x:w/2,y=s?s.y*WM.z+WM.y-(M?14:0):h/2;return [clamp(x,0,w),clamp(y,0,h)].map(Math.round);}
+/* 一段動畫：el 要動的元素、on 打開或遮住、c 中心、d 換圖的方向（0＝開關地圖），結束後做 fn */
+function wmtSeg(el,on,c,d,fn){const n=WMT.n,rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;let K,ms,ez='ease-out';
+  if(rm){K=[{opacity:0},{opacity:1}];ms=160;}
+  else if(d){K=[{opacity:0,transform:'translateX('+(on?1:-1)*d*7+'%)'},{opacity:1,transform:'none'}];ms=on?300:180;if(!on)ez='ease-in';}
+  else{el.style.transformOrigin=c[0]+'px '+c[1]+'px';K=[{opacity:0,transform:'scale(1.5)'},{opacity:1,transform:'scale(1.12)',offset:.55},{opacity:1,transform:'scale(1)'}];ms=on?420:300;ez=on?'cubic-bezier(.2,.7,.3,1)':'ease-in';if(!on)K[1].offset=.45;}
+  const a=el.animate(on?K:K.reverse(),{duration:ms,easing:ez,fill:'both'});WMT.A.push(a);a.onfinish=()=>{if(n===WMT.n)fn();};}
+/* 等地圖圖片可以畫了再打開，最多等 .35 秒 */
+function wmtReady(el,fn){const n=WMT.n,I=[...el.querySelectorAll('.wmwd img')].filter(i=>!i.complete),go=()=>{if(n===WMT.n){WMT.n++;fn();}};if(!I.length){fn();return;}setTimeout(go,350);Promise.all(I.map(i=>i.decode().catch(()=>{}))).then(go);}
+function wmtOpen(){const el=$('#wmap');wmtStop();el.style.pointerEvents='';el.style.opacity=0;wmtReady(el,()=>{el.style.opacity='';wmtSeg(el,1,wmtAt(),0,wmtStop);});}
+/* 關閉：c 為過場中心，沒有＝立刻關。地圖先留在畫面上，動畫結束才清空（off） */
+function wmtClose(c,off){const el=$('#wmap');if(!el)return;wmtStop();el.style.opacity='';if(!c||view!=='game'||el.style.display==='none'){off(el);return;}el.style.pointerEvents='none';wmtSeg(el,0,c,0,()=>{off(el);wmtStop();});}
+/* 換到相鄰地圖：fn 裡換內容 */
+function wmtSwap(d,fn){const el=wmQ('.wmvp');wmtStop();WMT.sw=1;wmtSeg(el,0,0,d,()=>{if(!WM){wmtStop();return;}fn();wmtReady(el,()=>{WMT.sw=0;wmtSeg(el,1,0,d,wmtStop);});});}
+/* ---------- 第794輪：地圖上的建築點了就能用 ----------
+   以前公共、工作建築要先由「新增」設立地塊才能進去。現在有內景的建築（WM_USE）點選後即可「觀看」「前往」，第一次使用時才設立地塊（wmUsePlot），不必先新增。
+   前往清單（圓環、角色卡）也列出還沒設立的建築，代號 bld:建築名，出發時由 plSend 換成地塊。 */
+/* 這個位置是還沒設立地塊、可以直接使用的公共或工作建築 */
+function wmFree(s){return !!s&&s.k==='pub'&&!!WM_USE[s.n]&&!wmPlot(s,WM?WM.e:0);}
+/* 在這個位置設立地塊。模擬中也會呼叫（上班的人要去的地方還沒設立），所以只改資料，不重畫 */
+function wmUsePlot(s,e){if(!s||s.k!=='pub'||!WM_USE[s.n])return null;const o=wmPlot(s,e);if(o)return o;const W=plWorld(),[u,y]=WM_USE[s.n];
+  let i=1,id='p_'+u;while(W.plots.concat(W.sf||[]).some(p=>p.id===id))id='p_'+u+(++i);const n0=wmSN(s),K=shSlotK(s.i);let n=n0,j=2;while(W.plots.some(p=>p.n===n))n=n0+' '+j++;
+  const p=plMk(u,W.plots.length,n);p.id=id;if(LAYOUTS[s.lay]&&LAYOUTS[s.lay].rooms.length)p.lay=s.lay;else if(y)p.lay=y;
+  if(e&&!W.maps.some(m=>m.id===WM_E))W.maps.push({id:WM_E,n:'東側',of:W.maps[0].id});p.map=e?WM_E:W.maps[0].id;p.at=s.i;p.wm=wmW();p.au=1;/* 自動設立，見 wmShelve */if(K)p.sh=K;W.plots.push(p);plSync();return plOf(id);}
+/* 還沒設立的建築在地圖上的名稱：店面寫店名 */
+function wmSN(s){const S=s.k==='pub'&&shopBy(shSlotK(s.i));return S?S.n:s.n;}
+/* 依建築名稱取得地塊：同一世界已有就回傳它，沒有就用地圖上的建築設立一個（先本區、後東側），這張地圖沒有這種建築時回傳 null。出門上班（07f）也用這個 */
+function wmPlotFor(n){if(!cfg||!WM_USE[n])return null;wmFix();const w=wmW(),o=plList().find(p=>p.wm===w&&p.at&&wmBld(p)===n);if(o)return o;
+  for(const e of [0,1]){const s=wmSlots(e).find(q=>q.k==='pub'&&q.n===n&&!wmPlot(q,e));if(s)return wmUsePlot(s,e);}return null;}
+/* 前往清單：這張地圖上有、但一個都還沒設立的建築種類 */
+function wmMore(){if(!cfg)return [];const H=new Set(plPubs().map(wmBld)),S=new Set(wmSlots(0).concat(wmSlots(1)).filter(s=>s.k==='pub').map(s=>s.n));
+  return Object.keys(WM_USE).filter(n=>S.has(n)&&!H.has(n)).map(n=>{const s=wmSlots(0).concat(wmSlots(1)).find(q=>q.k==='pub'&&q.n===n);return {id:'bld:'+n,i:PL_USE[WM_USE[n][0]].i,pn:n,n:'前往'+wmSN(s)};});}
+/* 選取還沒設立的建築（同 A9） */
+function wmInfoF(s){return '<div class="ash gl"><div class="ch">'+wmPic(s,104,84)+'<div><h3>'+esc(wmSN(s))+'</h3><p>'+wmIc(WM_IC[s.n])+WM_KN[wmKind(s)]+'<s></s>'+wmN(0)+'</p></div>'+(DV_ED?wmBtn('edit:s',WMI.pen,'ib','編輯'):'')+'</div>'+
+  wmFoot([['x','返回'],['view',WMI.eye+'觀看'],['send',WMI.walk+'前往','pr']])+'</div>';}
+/* ---------- 第799輪：市民中心、銀行、超商（淺淺 12-28、12-29）----------
+   只有現代（白石港）。建築、內景、傢俱由 Arts 設計稿/1228 提供；用途在 07d 的 PL_USE.svc／bank／cvs，內景 wk_gov／wk_bank／wk_cvs。
+   位置：SV_P 指定的空地；那塊空地已經被地塊使用時改用下一塊空地。編輯者存過的地圖（store.wmap）沒有這三棟，所以由 wmSlots 在取用時換上，地圖資料不改；空地被拖動過就跟著走。
+   市民中心：新增門戶、搬出門戶、結婚登記、離婚登記。原有的門戶入口照舊。
+   銀行：cfg.wal 仍是這個角色全部的錢（購物、收禮、薪水、記帳的算法都不變），cfg.bank[id].b＝其中存在帳戶裡的部分，錢包＝兩者相減。付款先用錢包，不足的由帳戶扣（walSet 之後帳戶不得多於總額）。
+     h＝存提紀錄，留最近 60 筆；和記帳（總額的增減）分開。薪水留在錢包，要存要自己存（她 12-28）。 */

@@ -1,0 +1,84 @@
+(()=>{const P=window.PH;
+let mkid=0;
+// 手繪記號：kind 'tick' 墨水筆勾（歐風）／'circ' 朱筆圈（古風）；p＝畫到幾 %（遮罩沿中心線描出，給動畫用）
+const MARK=(kind,col,p)=>{const M=MARKS[kind],id='mk'+(mkid++),pp=p==null?100:p;
+  return '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><defs><filter id="'+id+'f" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="5"/><feDisplacementMap in="SourceGraphic" scale=".55"/></filter><mask id="'+id+'m" maskUnits="userSpaceOnUse"><path d="'+M.c+'" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="'+(100-pp)+'"/></mask></defs>'+
+   '<g mask="url(#'+id+'m)" filter="url(#'+id+'f)"><path d="'+M.d+'" fill="'+col+'" opacity=".92"/>'+(M.g||[]).map(g=>'<path d="'+g+'" fill="none" stroke="#fff" stroke-width=".28" opacity=".75"/>').join('')+'</g></svg>';};
+const TICK=(col,p,st)=>MARK(st==='eu'?'tick':'circ',col,p);
+P.MARK=MARK;
+P.TICK=TICK;
+const NUM={cn:['一','二','三','四','五','六'],eu:['1.','2.','3.','4.','5.','6.']};
+const INK={cn:'#B5473D',kr:'#B5473D',xian:'#B5473D',eu:'#2E3D5C'},TXI={cn:'#2F2B2B',kr:'#2F2B2B',xian:'#2F2B2B',eu:'#2E3D5C'},STP={cn:'#B7616A',kr:'#B7616A',xian:'#5E8A80',eu:'#3E5A8A'};
+const LST={cn:[{g:'tea',n:2,s:0,st:'wait',d:0},{g:'scr',n:1,s:2,st:'go',d:0},{g:'silk',n:1,s:3,st:'go',d:0},{g:'insc',n:3,s:4,st:'done',d:-1},{g:'flw',n:1,s:1,st:'done',d:-1}],
+  eu:[{g:'mac',n:2,s:1,st:'wait',d:0},{g:'novel',n:1,s:2,st:'go',d:0},{g:'wine',n:1,s:5,st:'done',d:-1},{g:'pearl',n:1,s:4,st:'done',d:-2}]};
+const SN={wait:'待領取',go:'送貨中',done:'已領取'};
+P.nbList=(c,st)=>{const A=st==='eu'?'eu':'anc',S=P.ST2[A],L=LST[st==='eu'?'eu':'cn'],nums=NUM[st==='eu'?'eu':'cn'],days=[...new Set(L.map(o=>o.d))];let k=0;
+  return P.nbWrap(c,st,'<div class="phah" style="padding:0 0 10px"><button class="bk">'+P.IC.left+'</button><h3>採買</h3></div>'+P.seg([['商店',S.length],['採買清單',L.filter(o=>o.st!=='done').length]],1)+
+   days.map(d=>{const D=ymd(sim.t+d*1440);return '<div class="nblh">'+D.m+'/'+D.d+(d===0?'・本日':'')+'</div><div class="nbl">'+L.filter(o=>o.d===d).map(o=>{const g=P.gd(o.g),s=S[o.s],R=ymd(sim.t+(o.st==='wait'?o.d:o.d+(s.dd||1))*1440);
+     return '<div class="nbli'+(o.st==='done'?' done':'')+'" style="--ink:'+TXI[st]+';--stp:'+STP[st]+'"><span class="no">'+nums[k++]+'</span><span class="oi">'+gIc(g)+'</span><span class="om"><b>'+esc(g.n)+'<i> ×'+o.n+'</i></b><small>'+s.n+'・'+(o.st==='done'?R.m+'/'+R.d+' 領取':o.st==='wait'?R.m+'/'+R.d+' 送到':'預計 '+R.m+'/'+R.d+' 送到')+'</small></span>'+(o.st==='done'?TICK(INK[st],100,st):'<span class="stp">'+SN[o.st]+'</span>')+'</div>';}).join('')+'</div>';}).join(''));};
+P.nbBuy=(c,st,s,gk,n,phase)=>{const A=st==='eu'?'eu':'anc',d=P.gd(gk),w=walGet(c),tot=gP(d)*n,D=ymd(sim.t+(s.dd||1)*1440),ink=INK[st];
+  const inner=P.nbStore(c,st,s).replace(/^[\s\S]*?<div class="nbpg[^>]*>/,'').replace(/<\/div><\/div>$/,'');
+  const btn=phase==null?'<div class="skpbtn"><button class="btn">取消</button><button class="btn ai">記下</button></div>':
+    '<div class="nbdone">'+TICK(ink,phase,st)+'<span>'+(phase>=100?'已記入採買清單':'')+'</span></div>';
+  return P.nbWrap(c,st,inner+'<div class="phpop" style="position:absolute"><div class="skpbox ipbox">'+itPopHead(d)+itRows([['分類',itCat(d)],['數量','<span class="ipstep"><button type="button">−</button><b>'+n+'</b><button type="button">＋</button></span>'],['合計',moneyHTML(tot)],['餘額',moneyHTML(w-tot)],['送達','送貨上門・'+D.m+'/'+D.d]])+btn+'</div></div>');};
+})();
+// 第二輪追加（她 21:58）：採買清單改成手寫清單。古風直書（右起，朱絲欄一行一項），歐風橫書（Caveat 編號、手寫字）
+(()=>{const P=window.PH;
+const CN='〇一二三四五六七八九十';const cnum=n=>n<=10?CN[n]:n<20?'十'+CN[n-10]:CN[Math.floor(n/10)]+'十'+(n%10?CN[n%10]:'');
+const cday=D=>cnum(D.m)+'月'+(D.d<=10?'初'+CN[D.d]:D.d<20?'十'+CN[D.d-10]:D.d===20?'二十':D.d<30?'廿'+CN[D.d-20]:'三十'+(D.d>30?CN[D.d-30]:''));
+const LST={cn:[{g:'tea',n:2,s:0,st:'wait',d:0},{g:'scr',n:1,s:2,st:'go',d:0},{g:'silk',n:1,s:3,st:'go',d:0},{g:'insc',n:3,s:4,st:'done',d:-1},{g:'flw',n:1,s:1,st:'done',d:-1}],
+  eu:[{g:'mac',n:2,s:1,st:'wait',d:0},{g:'novel',n:1,s:2,st:'go',d:0},{g:'wine',n:1,s:5,st:'done',d:-1},{g:'pearl',n:1,s:4,st:'done',d:-2}]};
+const SN={wait:'待領取',go:'送貨中',done:'已領取'};
+P.nbList=(c,st)=>{const eu=st==='eu',S=P.ST2[eu?'eu':'anc'],L=LST[eu?'eu':'cn'],head='<div class="phah" style="padding:0 0 10px"><button class="bk">'+P.IC.left+'</button><h3>採買</h3></div>'+P.seg([['商店',S.length],['採買清單',L.filter(o=>o.st!=='done').length]],1);
+  const due=o=>{const s=S[o.s];return ymd(sim.t+(o.st==='wait'?o.d:o.d+(s.dd||1))*1440);};
+  if(!eu){let k=0;const days=[...new Set(L.map(o=>o.d))];
+    const cols=days.map(d=>{const D=ymd(sim.t+d*1440);return '<div class="vday">'+cday(D)+'</div>'+L.filter(o=>o.d===d).map(o=>{k++;const g=P.gd(o.g),s=S[o.s],R=due(o);
+      return '<div class="vit'+(o.st==='done'?' done':'')+'"><span class="vn">'+cnum(k)+'</span><b>'+esc(g.n)+cnum(o.n)+'份</b><small>'+s.n+'・'+(o.st==='done'?cday(R)+'收':cday(R)+'到')+'</small>'+(o.st==='done'?'<span class="vmk">'+P.MARK('circ','#B5473D')+'</span>':'<span class="vst">'+SN[o.st]+'</span>')+'</div>';}).join('');}).join('');
+    return P.nbWrap(c,st,head+'<div class="vlist"><div class="vtt">採買清單</div>'+cols+'</div>');}
+  const days=[...new Set(L.map(o=>o.d))];let k=0;
+  return P.nbWrap(c,st,head+'<div class="hlist"><div class="htt">Shopping list<span>採買清單</span></div>'+days.map(d=>{const D=ymd(sim.t+d*1440);return '<div class="hday">'+D.m+'/'+D.d+'</div>'+L.filter(o=>o.d===d).map(o=>{k++;const g=P.gd(o.g),s=S[o.s],R=due(o);
+    return '<div class="hit'+(o.st==='done'?' done':'')+'"><span class="hn">'+k+'.</span><span class="hb"><b>'+esc(g.n)+' <i>×'+o.n+'</i></b><small>'+s.n+' · '+R.m+'/'+R.d+(o.st==='done'?' 領取':' 送到')+'</small></span>'+(o.st==='done'?'<span class="hmk">'+P.MARK('tick','#2E3D5C')+'</span>':'<span class="hst">'+SN[o.st]+'</span>')+'</div>';}).join('');}).join('')+'</div>');};
+})();
+
+(()=>{const P=window.PH;
+P.nbTabs=(on,a,b)=>'<div class="nbtop"><button class="nbbk">'+P.IC.left+'<span>採買</span></button><span class="nbtab"><span'+(on===0?' class="on"':'')+'>商店</span><i>｜</i><span'+(on===1?' class="on"':'')+'>清單</span></span></div>';
+const old=P.nbWrap;
+P.nbWrap=(c,st,inner)=>{inner=inner.replace(/<div class="phah" style="padding:0 0 10px"><button class="bk">[\s\S]*?<\/h3><\/div>(<div class="phseg">[\s\S]*?<\/div>)?/,(m,seg)=>{const on=seg?(/<span class="on">採買清單/.test(seg)?1:0):0;return P.nbTabs(on);})
+  .replace(/<div class="phah" style="padding:0 0 6px"><button class="bk">[\s\S]*?<\/h3><\/div>/,P.nbTabs(0));
+  inner=inner.replace(/<div class="bn( big)?" style="([^"]*)">/g,(m,b,s)=>'<div class="bn'+(b||'')+'"><span class="bnbg" style="'+s+'"></span>');
+  return old(c,st,inner).replace('<div class="nbdev"','<svg width="0" height="0" style="position:absolute"><filter id="hdr" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter><filter id="hdr2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="3"/><feGaussianBlur stdDeviation=".25"/></filter><filter id="hdp" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></svg><div class="nbdev"');};
+})();
+// 她 22:05：記下小視窗＝融入本本風格的小紙箋；記號大大一個畫在右下、畫出視窗外
+(()=>{const P=window.PH;const MC={cn:'#B5473D',kr:'#B5473D',xian:'#B5473D',eu:'#2E3D5C'};
+P.nbBuy=(c,st,s,gk,n,phase)=>{const eu=st==='eu',d=P.gd(gk),w=walGet(c),tot=gP(d)*n,D=ymd(sim.t+(s.dd||1))*1;const R=ymd(sim.t+(s.dd||1)*1440);
+  const inner=P.nbStore(c,st,s).replace(/^[\s\S]*?<div class="nbpg[^>]*>/,'').replace(/<\/div><\/div>$/,'');
+  const row=(k,v)=>'<div class="sr"><span>'+k+'</span><span>'+v+'</span></div>';
+  const mk=phase==null?'':'<span class="slmk'+(eu?' eu':'')+'">'+P.MARK(eu?'tick':'circ',MC[st],phase)+'</span>';
+  const slip='<div class="slip '+(eu?'eu':'cn')+(phase!=null?' marking':'')+'">'+'<div class="sh">'+gIc(d)+'<b>'+esc(d.n)+'</b>'+itQ(gQ(d))+'</div>'+
+    row('數量','<span class="sstep"><i>−</i><b>'+n+'</b><i>＋</i></span>')+row('合計',moneyHTML(tot))+row('餘額',moneyHTML(w-tot))+row('送達','送貨上門・'+R.m+'/'+R.d)+
+    '<div class="sb">'+(phase==null?'<span>取消</span><span class="ok">記下</span>':(phase>=100?'<em>已記入採買清單</em>':''))+'</div>'+mk+'</div>';
+  return P.nbWrap(c,st,inner+'<div class="phpop" style="position:absolute;background:rgba(60,50,40,.12)">'+slip+'</div>');};
+})();
+// 她 22:07：本本內的店頁另做呈現（原版太花）。甲＝手寫價目單；乙＝大卡（一列兩張）＋細橫幅
+(()=>{const P=window.PH;
+const DEMO={anc:{k:'shu',n:'墨香書肆',z:'書',c:'#56698F',g:['scr','tea','insc','chime','silk','fruit'],dd:2,anc:1},eu:{k:'pat',n:'午茶甜點',z:'甜',c:'#C2A061',g:['mac','choc','chocbox','cookies','tart'],dd:1,anc:1}};
+P.DEMO=DEMO;
+const strip=s=>'<div class="nbstrip"><span class="bnl" style="'+P.banner(s).match(/style="([^"]*)"/)[1]+'"></span><span class="nm">'+P.zz(s)+'<b>'+s.n+'</b></span><small>送貨上門 '+(s.dd||1)+' 日</small></div>';
+P.nbStoreA=(c,st,s)=>{const G=s.g.map(P.gd).filter(Boolean),eu=st==='eu';
+  return P.nbWrap(c,st,P.nbTabs(0)+strip(s)+'<div class="phwal">'+walPills(c)+'</div><div class="plist'+(eu?' eu':'')+'"><div class="plh"><span>品名</span><span>價</span></div>'+
+   G.map(g=>'<div class="pli"><span class="oi">'+gIc(g)+'</span><span class="pn"><b>'+esc(g.n)+'</b>'+itQ(gQ(g))+'</span><span class="dots"></span><span class="pp">'+moneyShort(gP(g))+'</span></div>').join('')+'</div>');};
+P.nbStoreB=(c,st,s)=>{const G=s.g.map(P.gd).filter(Boolean);
+  return P.nbWrap(c,st,P.nbTabs(0)+strip(s)+'<div class="phwal">'+walPills(c)+'</div><div class="bigc">'+
+   G.map(g=>'<div class="bgc"><span class="oi">'+gIc(g)+'</span><b>'+esc(g.n)+'</b><span class="bm">'+itQ(gQ(g))+'<span class="pp">'+moneyShort(gP(g))+'</span></span></div>').join('')+'</div>');};
+})();
+// 她 22:08：本本首頁改手寫手繪風；按鈕融入風格；內頁背景可換（取自寫書背景 BG）、封面可換（書封花樣）
+(()=>{const P=window.PH;
+const DEF={cn:'xianzhuang',kr:'jingzhe',eu:'leather',xian:'yujian'};P.NBDEF=DEF;
+const CC={cn:'#B5473D',kr:'#B5473D',xian:'#5E8A80',eu:'#3E5A8A'};
+const wave=c=>'<svg class="nbwv" viewBox="0 0 240 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 4Q22 1 42 4T82 4T122 4T162 4T202 4T238 4" fill="none" stroke="'+c+'" stroke-width="1.2" stroke-linecap="round" filter="url(#hdr)" opacity=".6"/></svg>';
+P.nbWrap2=(c,st,inner,bk)=>P.nbWrap(c,st,inner).replace(/<div class="nbpg ([^"]*)"/,(m,cls)=>'<div class="nbpg hand '+cls+'" style="'+BG.css(bk||DEF[st])+'"');
+P.nbHome2=(c,st,bk)=>{const N=P.NB[st];const g=document.querySelector('#gtime'),T=g?g.innerText.split('\n').map(s=>s.trim()).filter(Boolean):[];
+  const E=[['note','記事','三則'],[N.accIc,'記帳','本日 -120'],['bell','提醒','無'],['hour','報時','無'],['letter','書信','草稿一'],['shop','採買','清單三筆']];
+  const ink=st==='eu'?'#2E3D5C':'#2F2B2B';
+  return P.nbWrap2(c,st,'<div class="nhh"><img src="'+PHI[N.ic]+'" alt=""><div class="t"><b>'+esc(c.name)+'的'+N.t+'</b><small>'+(T[1]||'')+'</small></div><span class="nhl"><span>封面</span><span>內頁</span></span></div>'+wave(CC[st])+
+   '<div class="nhg" style="--ink:'+ink+';--cc:'+CC[st]+'">'+E.map(([i,n,s])=>'<button class="nhe"><span class="ci"><i class="r2"></i>'+P.IC[i]+'</span><b>'+n+'</b><small>'+s+'</small></button>').join('')+'</div>'+wave(CC[st])+

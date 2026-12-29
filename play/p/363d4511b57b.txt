@@ -1,0 +1,71 @@
+  g += Pth(d, { fill: o.fc || shade(col, .96), 'stroke-width': sw, _g: 'gh' });
+  // 右側暗面、左側亮帶
+  const s = [], s2 = []; prof.forEach(p => { s.push([q[0] + p[0] * .98, q[1] - p[1]]); s2.push([q[0] + p[0] * .5, q[1] - p[1] + p[0] * K * .8 * (p === prof[n] ? .9 : 1)]); });
+  g += Pth(d2(s.concat(s2.reverse()), 1), { fill: SH.wall()[0], 'fill-opacity': isDark() ? .34 : .22, stroke: 'none' });
+  (o.bands || []).forEach(([z, c, w]) => { let rr = prof[0][0]; for (let i = 0; i < n; i++) if (z >= prof[i][1] && z <= prof[i + 1][1]) rr = prof[i][0] + (prof[i + 1][0] - prof[i][0]) * (z - prof[i][1]) / ((prof[i + 1][1] - prof[i][1]) || 1); g += Pth('M' + f(q[0] - rr) + ' ' + f(q[1] - z) + 'A' + f(rr) + ' ' + f(rr * K) + ' 0 0 0 ' + f(q[0] + rr) + ' ' + f(q[1] - z), { stroke: c, 'stroke-width': w || .4 }); });
+  const T = prof[n]; if (T[0] > .15) g += E(q[0], q[1] - T[1], T[0], T[0] * K, o.tc || col, { 'stroke-width': sw }) + (o.topIn ? E(q[0], q[1] - T[1] + .1, T[0] * .8, T[0] * K * .78, o.topIn, { 'stroke-width': .25 }) : '');
+  return g;
+}
+// 光：柔邊用三層透明圓疊（不用濾鏡，搬進遊戲不會變慢）
+const halo = (q, r, c, op) => [1, .7, .42].map((k, i) => Cc(q[0], q[1], r * k, c, { stroke: 'none', 'fill-opacity': (op || .3) * [.35, .5, .8][i] })).join('');
+const orb = (q, r, c) => halo(q, r * 2.5, c, .45) + Cc(q[0], q[1], r, c, { 'stroke-width': .3 }) + Cc(q[0], q[1], r * .62, up(c, .45), NS) + E(q[0] - r * .32, q[1] - r * .36, r * .26, r * .17, '#FFFFFF', { stroke: 'none', 'fill-opacity': .95 });
+// 如意雲頭：x,y 中心底；s＝半寬
+function ruyi(x, y, s, fill, o) {
+  const p = (a, b) => f(x + a * s) + ' ' + f(y + b * s);
+  return Pth('M' + p(-1, 0) + 'C' + p(-1.35, -.12) + ' ' + p(-1.3, -.62) + ' ' + p(-.86, -.58) + 'C' + p(-.86, -1.08) + ' ' + p(-.2, -1.2) + ' ' + p(0, -.8) + 'C' + p(.2, -1.2) + ' ' + p(.86, -1.08) + ' ' + p(.86, -.58) + 'C' + p(1.3, -.62) + ' ' + p(1.35, -.12) + ' ' + p(1, 0) + 'Z', Object.assign({ fill, 'stroke-width': .3 }, o || {}));
+}
+const ruyiIn = (x, y, s, c, w) => Pth('M' + f(x - .8 * s) + ' ' + f(y - .2 * s) + 'q' + f(-.2 * s) + ' ' + f(-.26 * s) + ' ' + f(.12 * s) + ' ' + f(-.24 * s) + 'M' + f(x + .8 * s) + ' ' + f(y - .2 * s) + 'q' + f(.2 * s) + ' ' + f(-.26 * s) + ' ' + f(-.12 * s) + ' ' + f(-.24 * s) + 'M' + f(x - .42 * s) + ' ' + f(y - .52 * s) + 'q' + f(.06 * s) + ' ' + f(-.34 * s) + ' ' + f(.42 * s) + ' ' + f(.06 * s) + 'q' + f(.36 * s) + ' ' + f(-.4 * s) + ' ' + f(.42 * s) + ' ' + f(-.06 * s), { stroke: c, 'stroke-width': w || .25 });
+// 飄雲：一條一條的長雲（地面霧氣、仙門的雲、鬼境的霧）
+function mist(x, y, w, c, op, seed) { let g = ''; for (let i = 0; i < 4; i++) { const ww = w * (.45 + hash(i, seed) * .5), xx = x + (hash(seed, i) - .5) * w * .7, yy = y + (i - 1.5) * 1.5; g += Pth('M' + f(xx - ww / 2) + ' ' + f(yy) + 'q' + f(ww * .12) + ' -2.2 ' + f(ww * .28) + ' -1q' + f(ww * .1) + ' -2.4 ' + f(ww * .26) + ' -.4q' + f(ww * .16) + ' -1.6 ' + f(ww * .46) + ' 1.4q' + f(-ww * .5) + ' 1.7 ' + f(-ww) + ' 0Z', { fill: c, stroke: 'none', 'fill-opacity': op * (.55 + .45 * hash(i, 3)) }); } return g; }
+// 脊
+const rline = (pts, w, c, noS) => { const d = d2(pts); return (noS || w < .9 ? '' : Pth(d2((pts.length > 10 ? pts.slice(0, -4) : pts).map(q => [q[0] + w * .85, q[1] + w * .6])), { stroke: SH.roof()[0], 'stroke-width': w + .5, 'stroke-opacity': SH.roof()[1] })) + Pth(d, { stroke: L, 'stroke-width': w + .8 }) + Pth(d, { stroke: c, 'stroke-width': w }) + Pth(d2(pts.map(q => [q[0] + w * .14, q[1] + w * .24])), { stroke: lum(c) < .4 ? '#3E0E18' : '#A9BBCB', 'stroke-width': w * .4, 'stroke-opacity': .8 }) + Pth(d2(pts.map(q => [q[0] - w * .1, q[1] - w * .2])), { stroke: up(c, lum(c) < .4 ? .3 : .7), 'stroke-width': w * .28 }); };
+
+/* 凹曲屋頂。T：x0,x1,y0,y1＝簷口外框；z0＝簷高；dh＝斜脊往內收多少；dm＝前後坡深（＝dh 時是一圈腰簷；更深＝歇山，兩側有山花）；
+   a,b＝坡度 z0+a·d+b·d²；up＝翼角上翹；fl＝翼角往外挑；C＝{roof,eave,edge,ridge,raf,orb}；step＝瓦壟間距；k＝粗細倍率 */
+const SS = [0, .02, .05, .09, .14, .2, .3, .5, .7, .8, .86, .91, .95, .98, 1];
+function roof(P, flat, T) {
+  const C = T.C, k = T.k || 1, dh = T.dh, dm = T.dm || dh, out = [], step = T.step || 1.7;
+  const prof = d => T.z0 + T.a * d + T.b * d * d, ff = d => d >= dh ? 0 : Math.pow(1 - d / dh, 3);
+  const sideDef = { front: [T.x0, T.x1, dm, 1], back: [T.x0, T.x1, dm, -1], left: [T.y0, T.y1, dh, 1], right: [T.y0, T.y1, dh, -1] };
+  const gx = T.gx || 0; // 山花外的挑出
+  const lo = (n, d) => { const [A] = sideDef[n]; return A + (d > dh + .001 ? dh - gx : d) - T.fl * ff(d); }, hi = (n, d) => { const [, B] = sideDef[n]; return B - (d > dh + .001 ? dh - gx : d) + T.fl * ff(d); };
+  const pos = (n, w, d) => { const a = lo(n, d), b = hi(n, d), q = Math.pow(Math.min(1, Math.abs(2 * (w - a) / (b - a) - 1)), 5), e = d - T.fl * ff(d) * q, z = prof(d) + T.up * ff(d) * q; return n === 'front' ? [w, T.y1 - e, z] : n === 'back' ? [w, T.y0 + e, z] : n === 'left' ? [T.x0 + e, w, z] : [T.x1 - e, w, z]; };
+  const at = (n, s, d) => pos(n, lo(n, d) + (hi(n, d) - lo(n, d)) * s, d), PP = q => P(q[0], q[1], q[2]);
+  const eps = .01, ed = T.edge || 1.1 * k;
+  const facing = {};
+  ['back', 'left', 'right', 'front'].forEach(n => {
+    const [A0, A1, D, dir] = sideDef[n], m0 = P(...at(n, .5, 0).slice(0, 2), 0), m1 = P(...at(n, .5, D).slice(0, 2), 0), dx = m0[0] - m1[0], dy = m0[1] - m1[1];
+    const face = flat ? (n === 'front' ? 'near' : n === 'back' ? 'far' : 'side') : Math.abs(dx) > Math.abs(dy) ? 'side' : dy > 0 ? 'near' : 'far'; facing[n] = [face, dx];
+    const sh = flat ? ({ front: .9, left: 1, right: .8, back: 1 })[n] : face === 'near' ? 1 : face === 'far' ? .9 : dx < 0 ? 1 : .8;
+    const ds = [0, ed]; const n1 = Math.max(3, Math.round(dh / (2.6 * k))); for (let i = 1; i <= n1; i++) { const d = ed + (dh - ed) * i / n1; ds.push(d); } if (D > dh) { const n2 = Math.max(2, Math.round((D - dh) / (3.2 * k))); for (let i = 1; i <= n2; i++) ds.push(dh + (D - dh) * i / n2); }
+    let g = '';
+    for (let i = 0; i < ds.length - 1; i++) {
+      const da = ds[i] + (Math.abs(ds[i] - dh) < eps && D > dh ? .002 : 0), db = ds[i + 1], s = dir > 0 ? SS : SS.slice().reverse();
+      const pts = s.map(q => PP(at(n, q, da))).concat(s.slice().reverse().map(q => PP(at(n, q, db)))); if (area(pts) > -.05) continue;
+      const base = i === 0 ? C.edge : mix(C.eave, C.roof, db / D < .3 ? .22 : .62), col = shade(base, sh);
+      g += Poly(pts, col, { stroke: col, 'stroke-width': .25 });
+      // 瓦片色差：約四分之一的瓦偏青、偏紫、偏亮、偏深
+      if (i > 0 && k > .8) { const tn = C.tint, dd2 = tn.map(() => ''); for (let j = Math.ceil(A0 / step); j <= A1 / step; j++) { const h = hash(j * 1.7 + (n === 'front' ? 0 : n === 'back' ? 31 : 57), i * 3.1 + T.z0); if (h > .34) continue; const w = j * step, w2 = w + step; if (w <= lo(n, db) || w2 >= hi(n, db)) continue; dd2[Math.floor(h / .34 * tn.length)] += d2([PP(pos(n, w, da)), PP(pos(n, w2, da)), PP(pos(n, w2, db)), PP(pos(n, w, db))], 1); } dd2.forEach((x, q) => { if (x) g += Pth(x, { fill: tn[q][0], stroke: 'none', 'fill-opacity': tn[q][1] }); }); }
+      // 瓦壟
+      let dA = '', dB = ''; const j0 = Math.ceil((A0 - T.fl) / step), j1 = Math.floor((A1 + T.fl) / step);
+      for (let j = j0; j <= j1; j++) [0, .42].forEach((o2, h) => { const w = (j + o2) * step; const ina = w > lo(n, da) && w < hi(n, da); if (!ina) return; let dd = db; if (!(w > lo(n, db) && w < hi(n, db))) { for (let t = 1; t <= 8; t++) { const x = da + (db - da) * t / 8; if (!(w > lo(n, x) && w < hi(n, x))) { dd = da + (db - da) * (t - 1) / 8; break; } } if (dd <= da + .01) return; } const a = PP(pos(n, w, da)), b = PP(pos(n, w, dd)), s2 = 'M' + f1(a[0]) + ' ' + f1(a[1]) + 'l' + f1(b[0] - a[0]) + ' ' + f1(b[1] - a[1]); if (h) dB += s2; else dA += s2; });
+      if (dA) g += Pth(dA, { stroke: lum(col) < .3 ? '#0E0B0C' : mix(col, '#2A3F66', .5), 'stroke-width': .5 * k }) + Pth(dB, { stroke: up(col, lum(col) < .3 ? .22 : .55), 'stroke-width': .28 * k, 'stroke-opacity': .8 });
+      if (i > 0) g += Pth(d2(SS.map(q => PP(at(n, q, da)))), { stroke: lum(col) < .3 ? '#0E0B0C' : mix(col, '#2A3F66', .35), 'stroke-width': .22 * k, 'stroke-opacity': .7 });
+    }
+    // 外框線（簷口）
+    const ev = SS.map(q => PP(at(n, q, 0)));
+    if (face === 'near' && !flat) {
+      const th = 2.3 * k, low = ev.map(q => [q[0], q[1] + th]); g += Pth(d2(ev.concat(low.slice().reverse()), 1), { fill: shade(C.raf, .72), 'stroke-width': .4 });
+      const N = Math.round((ev[ev.length - 1][0] - ev[0][0]) / (1.5 * k)); let x1 = '', M = Math.abs(N); const pt = t => PP(at(n, t, 0));
+      for (let i = 1; i < M; i++) { const q = pt(i / M); g += Cc(q[0], q[1] + th * .66, .42 * k, up(C.raf, .35), { 'stroke-width': .15 }); }
+      for (let i = 0; i <= M; i += 1) { const q = pt(i / M); if (i % 2 === 0) g += Cc(q[0], q[1] + .1 * k, .62 * k, C.edge, { 'stroke-width': .25 }); else x1 += 'M' + f(q[0] - .55 * k) + ' ' + f(q[1]) + 'l' + f(.55 * k) + ' ' + f(.95 * k) + 'l' + f(.55 * k) + ' ' + f(-.95 * k) + 'Z'; }
+      g += Pth(x1, { fill: up(C.edge, .25), 'stroke-width': .2 });
+    } else if (g) g += Pth(d2(ev), { 'stroke-width': .6 });
+    // 正脊落在前坡的影子：一條硬邊
+    if (D > dh && face === 'near' && !flat) { const a = PP(at(n, 0, D)), b = PP(at(n, 1, D)), l = Math.min(a[0], b[0]), r = Math.max(a[0], b[0]); g += shp('M' + f(l) + ' ' + f(a[1]) + 'H' + f(r) + 'V' + f(a[1] + 3.6 * k) + 'H' + f(l + 2.6 * k) + 'Z', 'roof'); }
+    const key = flat ? 1 : face === 'far' ? 0 : face === 'side' ? 2 : 3;
+    out.push([key, g]);
+  });
+  // 斜脊（四角）＋歇山垂脊
+  const hip = (n, s) => { const p = []; for (let i = 0; i <= 14; i++) p.push(PP(at(n, s, dh * (1 - i / 14)).map((x, j) => j === 2 ? x + .5 * k : x))); return p; };
+  [['front', 0], ['front', 1], ['back', 0], ['back', 1]].forEach(([n, s]) => {

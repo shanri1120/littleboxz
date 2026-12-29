@@ -1,0 +1,51 @@
+    else if(ty==='tgt')ctl='<select data-'+px+'v="'+esc(id)+'">'+PEV_TGT.map(([a,b])=>'<option value="'+a+'"'+(v===a?' selected':'')+'>'+b+'</option>').join('')+'</select>';
+    else if(ty==='jl')ctl='<select data-'+px+'v="'+esc(id+'|m')+'"><option value="only"'+(v.m!=='min'?' selected':'')+'>只限</option><option value="min"'+(v.m==='min'?' selected':'')+'>至少</option></select><div class="cmw" style="margin:2px 0 0">'+PEV_JLV.map(a=>'<span class="chip'+((v.v||[]).includes(a)?' on':'')+'" data-'+px+'m="'+esc(id+'|'+a)+'">'+esc(jlNm(a))+'</span>').join('')+'</div>';
+    else if(ty==='skm')ctl='<select data-'+px+'v="'+esc(id+'|k')+'">'+SKILLS.map(s=>'<option value="'+esc(skKey(s))+'"'+(v.k===skKey(s)?' selected':'')+'>'+esc(s.n)+'</option>').join('')+'</select> <input type="number" class="pvn" data-'+px+'v="'+esc(id+'|min')+'" value="'+esc(v.min==null?'':v.min)+'" placeholder="至少">';
+    else if(ty==='multi'){const opts=CND[k]?cndOpts(k):k==='cat'?pevGrpCats('rel'):k==='sw'?ST_SW.map(x=>[x.k,x.n]):[];ctl='<div class="cmw" style="margin:2px 0 0">'+opts.map(([a,b])=>'<span class="chip'+(v.includes(a)?' on':'')+'" data-'+px+'m="'+esc(id+'|'+a)+'">'+esc(b)+'</span>').join('')+'</div>';}
+    else if(ty==='pick')ctl=cndPickHTML(k,v,id,px);
+    else if(ty==='md'){const M=MOOD_K[v.k]||MOOD[0];ctl='<select data-'+px+'v="'+esc(id+'|k')+'">'+MOOD.map(m=>'<option value="'+m.k+'"'+(m.k===v.k?' selected':'')+'>'+esc(m.n)+'</option>').join('')+'</select> 至少 <select data-'+px+'v="'+esc(id+'|q')+'">'+M.t.map((t,i)=>'<option value="'+(i+1)+'"'+((+v.q||1)===i+1?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>';}
+    else if(ty==='at')ctl='<select data-'+px+'v="'+esc(id+'|k')+'">'+AT_K.map(([a,b])=>'<option value="'+a+'"'+(v.k===a?' selected':'')+'>'+b+'</option>').join('')+'</select> <input type="number" class="pvn" data-'+px+'v="'+esc(id+'|min')+'" value="'+esc(v.min==null?'':v.min)+'" placeholder="最低">～<input type="number" class="pvn" data-'+px+'v="'+esc(id+'|max')+'" value="'+esc(v.max==null?'':v.max)+'" placeholder="最高">';
+    else if(ty==='txt')ctl='<input type="text" data-'+px+'v="'+esc(id)+'" value="'+esc((v||[]).join('、'))+'" placeholder="'+(k==='ac'?'活動或興趣的名稱，以頓號分隔（例：吃、看書）':k==='nf'?'家具名稱，用、隔開（例：床、鏡子）':'性格名稱，以頓號分隔')+'">';
+    else if(ty==='flag')ctl='<span style="font-size:13px">'+(k==='tgp'?'需有對象（同一房間；可前往尋找時，找得到即符合）':PEV_FLAGN[k]||'是')+'</span>';
+    if(k==='st')ctl+=afRowHTML(c,CK,base,px);
+    h+='<div class="pvcr"><span class="pvcl">'+esc(n)+'</span><span class="pvcc">'+ctl+'</span><button class="xb" data-'+px+'x="'+esc(id)+'" aria-label="移除"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></svg></i></button></div>';});
+  const left=CK.filter(([k])=>(!['d1','p1','o1'].includes(k)||base==='T')&&(c[k]==null||Array.isArray(c[k])&&!c[k].length&&!show.has(base+'|'+k)));
+  return (h||'<div class="sub" style="font-size:12px;margin:2px 0 4px">不限</div>')+(left.length?cndAddHTML(left,px,base):'');}
+function pevCellHTML(ref,gi,kind,g){if(kind==='f'){const id=ref+'|'+gi+'|f';return '<div class="pvcell"><div class="pvch"><span>音效</span></div><textarea data-pgl="'+esc(id)+'" placeholder="一行一個，以灰色斜體顯示，例：噠噠噠（空白＝不顯示）">'+esc((g.f||[]).join('\n'))+'</textarea></div>';}const arr=kind==='a'?g.a:g.s,by=kind==='a'?g.at:g.stn,lab=kind==='a'?'動作':'台詞',id=ref+'|'+gi+'|'+kind;
+  let h='<div class="pvcell"><div class="pvch"><span>'+lab+'</span><button type="button" class="pvtg'+(by?' on':'')+'" data-pgt="'+esc(id)+'">分語氣</button></div>';
+  if(!by)h+='<textarea data-pgl="'+esc(id)+'" placeholder="'+(kind==='a'?'一句一行，例如：{A}牽起{B}的手':'一句一行，僅填寫說話內容')+'">'+esc((arr||[]).join('\n'))+'</textarea>';
+  else{const ks=TONE_L.filter(t=>by[t.k]);ks.forEach(t=>{h+='<div class="pvtn">'+esc(t.n)+'</div><textarea data-pgl="'+esc(id+'|'+t.k)+'">'+esc((by[t.k]||[]).join('\n'))+'</textarea>';});
+    const rest=TONE_L.filter(t=>!by[t.k]);if(rest.length)h+='<select class="pvadd" data-pgtadd="'+esc(id)+'"><option value="">＋ 語氣</option>'+rest.map(t=>'<option value="'+t.k+'">'+esc(t.n)+'</option>').join('')+'</select>';}
+  return h+'</div>';}
+// 第一百四十輪：吃醋反應寫在事件裡（跟著這個事件的內容）。A＝吃醋的人、B＝他在意的人、{C}＝另一個人
+HQ_TXT.pevra=['結果（行為）','事件結束後，角色接續執行的行動。<br>・兩人：一起做（同一項活動）、去睡覺、走到房間。<br>・A／B：去做（活動）、去睡覺、走到房間、跟隨對方、由對方陪著做（一人進行所選活動，另一人在旁陪同至結束）。<br>寵物事件：「人」為事件中的角色，可去做、去睡覺、走到房間；寵物可到人身邊、走到房間。<br>成套對話於對話結束後執行。<br>睡眠中的角色不執行；缺少家具或空位時略過，不顯示提示。'];
+HQ_TXT.pevjr=['吃醋反應','僅於此事件發生時使用，可依事件內容撰寫，例：牽手的事件填寫「看到兩人牽手」。<br>A＝吃醋的人，B＝A 在意的人（事件中的一方），{C}＝事件中的另一方。<br>可填寫多組，每次整組選用一組。「誰會吃醋」選擇情人或朋友時，僅用於該類吃醋。<br>未填寫反應的事件不會引起吃醋。'];
+function pevJrHTML(ref,E){const L=E.jr||[];let h='<div class="tl" style="margin-top:10px">吃醋反應<span class="sub">　選填</span>'+hqBtn('pevjr')+'</div>';
+  L.forEach((R,i)=>{const rf=ref+'|jr|'+i;h+='<div class="card pvev" style="margin:6px 0"><div class="cardhead"><b style="flex:1">反應'+pevNum(i)+'</b><button class="btn sm danger" data-pjr="'+esc(rf+'|del')+'">'+(PVN.arm===rf+'|del'?'再按一次刪除':'刪除')+'</button></div>'+
+    '<div class="row"><label>誰會吃醋</label><select data-pjk="'+esc(rf)+'">'+[['','情人、朋友皆適用'],['love','情人'],['crush','單戀'],['fr','朋友']].map(([v,n])=>'<option value="'+v+'"'+((R.jk||'')===v?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'+pevGrpsHTML(rf,R)+'</div>';});
+  return h+'<button class="btn sm" data-pjr="'+esc(ref+'|add')+'" style="margin-top:4px">＋ 新增一個吃醋反應</button>';}
+// 第793輪：後續對話（整段，機制在 08b）
+HQ_TXT.pevfu=['後續對話','事件發生一段時間後，兩人接著說的一整段對話；A、B 與事件相同。可寫多段，時間到時從條件符合的抽一段。<br><br><b>起算</b>：事件後，或 A、B 醒來後。<br><b>最多等</b>：時間到時，兩人須醒著、在同一房間，且場景符合內容（例：提及鏡子時，房間內須有鏡子）；不符合時於此時間內持續嘗試，逾時則不發生。<br><br>「請教」的後續對話亦可使用 {技}、「請教的技能」條件。不影響好感。'];
+function pevFuHTML(ref,E){const L=E.fu||[],D=fuD(E),n=(k,v,lab)=>'<input type="number" class="pvn" min="0" max="10080" data-pfd="'+esc(ref+'|'+k)+'" value="'+v+'" aria-label="'+lab+'">';
+  let h='<div class="tl" style="margin-top:10px">後續對話<span class="sub">　選填</span>'+hqBtn('pevfu')+'</div>';
+  if(L.length)h+='<div class="pvfu"><select data-pfd="'+esc(ref+'|w')+'" aria-label="起算">'+FU_W.map(([v,t])=>'<option value="'+v+'"'+(D.w===v?' selected':'')+'>'+t+'</option>').join('')+'</select><span>'+n('0',D.d[0],'最少')+'～'+n('1',D.d[1],'最多')+' 分</span><span>最多等 '+n('m',D.m,'最多等')+' 分</span></div>';
+  L.forEach((R,i)=>{const rf=ref+'|fu|'+i;h+='<div class="card pvev" style="margin:6px 0"><div class="cardhead"><b style="flex:1">後續'+pevNum(i)+'</b><button class="btn sm danger" data-pfu="'+esc(rf+'|del')+'">'+(PVN.arm===rf+'|del'?'再按一次刪除':'刪除')+'</button></div>'+
+    '<div class="tl">條件<span class="sub">　（空白＝不限）</span></div>'+pevCondHTML(R.c,rf)+pevGrpsHTML(rf,R)+'</div>';});
+  return h+'<button class="btn sm" data-pfu="'+esc(ref+'|add')+'" style="margin:4px 0 8px">＋ 新增一段後續對話</button>';}
+function pevGrpsHTML(ref,E){let h='';
+  (E.g||[]).forEach((g,gi)=>{h+='<div class="pvg"><div class="pvgh"><button type="button" class="pvst" data-pga="'+esc(ref+'|'+gi+'|w')+'">'+'第'+pevNum(gi)+'組・'+(g.w==='B'?'B':'A')+'</button><button type="button" class="pvtg'+(g.o!=null?' on':'')+'" data-pga="'+esc(ref+'|'+gi+'|o')+'">機率</button>'+pevGcBtn(ref,gi,g)+(g.o!=null?'<span class="pvop"><input type="number" class="pvn" min="1" max="100" data-pgo="'+esc(ref+'|'+gi)+'" value="'+esc(g.o)+'">%</span>':'')+(g.stn||g.at?'<button type="button" class="pvtg'+(g.tw==='o'?' on':'')+'" data-pga="'+esc(ref+'|'+gi+'|tw')+'">看對方語氣</button>':'')+'<span class="pvmv"><button class="btn sm" data-pga="'+esc(ref+'|'+gi+'|up')+'">↑</button><button class="btn sm" data-pga="'+esc(ref+'|'+gi+'|dn')+'">↓</button><button class="xb" data-pga="'+esc(ref+'|'+gi+'|del')+'" aria-label="刪除此組"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></svg></i></button></span></div>'+
+    pevGcHTML(ref,gi,g,PEV_CK)+pevCellHTML(ref,gi,'a',g)+pevCellHTML(ref,gi,'f',g)+pevCellHTML(ref,gi,'s',g)+'</div>';});
+  h+='<button class="btn sm" data-pga="'+esc(ref+'|add')+'" style="margin-top:6px">＋ 新增一組（動作＋音效＋台詞）</button>';
+  return h;}
+function pevEvHTML(T,E,ref,i){const cat=(pevFind(T.id)||{}).cat,dg=PEV_DLG.has(cat);if(PEV_XS.has(cat))return pevXEvHTML(T,E,ref,i,cat);let h='<div class="card pvev"><div class="cardhead"><b style="flex:1">'+(dg?'對話':'事件')+pevNum(i)+'</b><button class="btn sm" data-pea="'+esc(ref+'|up')+'">↑</button><button class="btn sm" data-pea="'+esc(ref+'|dn')+'">↓</button><button class="btn sm" data-pea="'+esc(ref+'|dup')+'">複製</button><button class="btn sm danger" data-pea="'+esc(ref+'|del')+'">'+(PVN.arm===ref+'|del'?'再按一次刪除':'刪除')+'</button></div>';
+  if(cat==='bk')h+='<div class="row"><label>話題</label><input type="text" data-pef="'+esc(ref+'|lb')+'" value="'+esc(E.lb||'')+'" placeholder="空白＝用事的名字"></div><div class="row"><label>程度'+hqBtn('bklv')+'</label><select data-pef="'+esc(ref+'|bl')+'">'+[1,2,3].map(k=>'<option value="'+k+'"'+((E.bl||1)===k?' selected':'')+'>'+BK_LV[k].n+'</option>').join('')+'</select></div>';
+  else if(!dg)h+='<div class="row"><label>行為狀態</label><input type="text" data-pef="'+esc(ref+'|lb')+'" value="'+esc(E.lb||'')+'" placeholder="角色卡「正在…」，例：牽著{B}的手"></div>';
+  h+='<div class="tl">條件<span class="sub">　'+(dg?'更細的限制':'用哪一份內容')+'（空白＝不限）</span></div>'+pevCondHTML(E.c,ref);
+  if(!dg)h+='<div class="row"><label>效果</label><span class="pvfx">友情 <input type="text" class="pvn" data-pef="'+esc(ref+'|fx.df')+'" value="'+esc((E.fx||{}).df||'')+'" placeholder="用事的"> 戀愛 <input type="text" class="pvn" data-pef="'+esc(ref+'|fx.dl')+'" value="'+esc((E.fx||{}).dl||'')+'" placeholder="用事的"></span></div>'+
+    '<div class="row"><label>心情'+hqBtn('mdspec')+'</label><input type="text" data-pef="'+esc(ref+'|fx.md')+'" value="'+esc((E.fx||{}).md||'')+'" placeholder="用事的"></div>';
+  if(!dg&&(E.wk||['sleep','any'].includes((T.c||{}).tgt)))h+='<div class="row"><label>B 睡著時</label><select data-pef="'+esc(ref+'|wk')+'"><option value="">維持睡著</option><option value="1"'+(E.wk?' selected':'')+'>先醒來，說完後繼續睡</option></select></div>';
+  h+=pevGrpsHTML(ref,E);
+  if(cat!=='jl')h+=pevJrHTML(ref,E);
+  if(!dg)h+='<div class="tl">之後<span class="sub">　選填，一段時間後接續發生（一行一句，選用一句）</span></div><textarea data-pef="'+esc(ref+'|nx')+'">'+esc((E.nx||[]).join('\n'))+'</textarea>'+pevFuHTML(ref,E);
+  h+='<div class="row"><label>結果'+hqBtn('pevra')+'</label>'+raHTML(E.ra,'data-pef',ref+'|ra')+'</div>';
+  return h+'</div>';}

@@ -1,0 +1,81 @@
+let RD_RCH3 = null; // 第三百三十三輪：古風圓桌的凳子
+let RD_PATS = null; // 第361輪：花紋 27 種（patUV），桌巾也用
+(()=>{
+const __M = {}, __F = {};
+const require = n => { n = n.replace(/^\.\//, ''); if (__M[n]) return __M[n]; const fn = __F[n]; if (!fn) throw new Error('rd2 module ' + n); const m = { exports: {} }; __M[n] = m.exports; fn(m, m.exports); __M[n] = m.exports = m.exports === __M[n] ? m.exports : m.exports; __M[n] = m.exports; return __M[n]; };
+__M.engine = { R, Cc, E, Pth, Ln, el, lt, dk, f, L, render, mapper, getK: () => K, setK: k => { K = k; } };
+__F['kit'] = (module, exports) => {
+// 第201輪 kit（照第198輪 kit.js）
+const T = .45;
+let CID = 0;
+function fr(F, a1, a2, z1, z2, fill, o) { const x1 = F.fx(a1), x2 = F.fx(a2); return R(Math.min(x1, x2), F.fz(z2), Math.abs(x2 - x1), z2 - z1, fill, Object.assign({ 'stroke-width': T }, o || {})); }
+function fl(F, a1, z1, a2, z2, o) { return Ln(F.fx(a1), F.fz(z1), F.fx(a2), F.fz(z2), Object.assign({ 'stroke-width': T }, o || {})); }
+function fc(F, a, z, r, fill, o) { return Cc(F.fx(a), F.fz(z), r, fill, Object.assign({ 'stroke-width': T }, o || {})); }
+const mid = F => (F.along[0] + F.along[1]) / 2;
+const backPanel = F => fl(F, mid(F), .8, mid(F), F.H - .8, { 'stroke-opacity': .3 });
+const sideBox = (F, m) => fr(F, F.along[0] + (m || .8), F.along[1] - (m || .8), .8, F.H - .8, 'none', { 'stroke-opacity': .35 });
+function fp(F, pts, close, o) { return Pth(pts.map((q, i) => (i ? 'L' : 'M') + f(F.fx(q[0])) + ' ' + f(F.fz(q[1]))).join('') + (close ? 'Z' : ''), o); }
+function fq(F, pts, close, o) { let d = 'M' + f(F.fx(pts[0][0])) + ' ' + f(F.fz(pts[0][1])); for (let i = 1; i + 1 < pts.length; i += 2) d += 'Q' + f(F.fx(pts[i][0])) + ' ' + f(F.fz(pts[i][1])) + ' ' + f(F.fx(pts[i + 1][0])) + ' ' + f(F.fz(pts[i + 1][1])); return Pth(d + (close ? 'Z' : ''), o); }
+const bar = (F, a1, a2, z, col) => fl(F, a1, z, a2, z, { stroke: col, 'stroke-width': .75, 'stroke-linecap': 'round' });
+const vbar = (F, a, z1, z2, col) => fl(F, a, z1, a, z2, { stroke: col, 'stroke-width': .75, 'stroke-linecap': 'round' });
+const grain = (u1, v1, u2, v2, op) => { let g = ''; const n = Math.max(2, Math.round((v2 - v1) / 1.8)); for (let i = 1; i < n; i++) { const v = v1 + (v2 - v1) * i / n; g += Pth('M' + f(u1 + .6) + ' ' + f(v) + 'q' + f((u2 - u1) * .25) + ' ' + f(-.35) + ' ' + f((u2 - u1) * .5) + ' 0t' + f((u2 - u1) * .5 - 1.2) + ' 0', { 'stroke-width': .25, 'stroke-opacity': op || .28 }); } return g; };
+function hplanks(F, a1, a2, z1, z2, n, o) { let g = ''; for (let i = 1; i < n; i++) { const z = z1 + (z2 - z1) * i / n; g += fl(F, a1, z, a2, z, Object.assign({ 'stroke-opacity': .4, 'stroke-width': .35 }, o || {})); } return g; }
+function tufts(F, a1, a2, z1, z2, nx, nz, col) { let g = ''; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = a1 + (a2 - a1) * (i + .5 + (j % 2) * .5) / (nx + .5), z = z1 + (z2 - z1) * (j + .5) / nz; g += fc(F, a, z, .22, col, { stroke: 'none' }); } return g; }
+function panel(F, a1, a2, z1, z2, col, o) { const d = Math.min(.9, (a2 - a1) * .12, (z2 - z1) * .12); return fr(F, a1, a2, z1, z2, col || 'none', o) + fr(F, a1 + d, a2 - d, z1 + d, z2 - d, 'none', Object.assign({ 'stroke-width': .3, 'stroke-opacity': .6 }, o || {})); }
+const isFB = F => F.side === 'front' || F.side === 'back';
+const cab = (F, a, z, s, col) => Pth('M' + f(F.fx(a)) + ' ' + f(F.fz(z)) + 'q' + f(s * .9) + ' ' + f(z * .45) + ' 0 ' + f(z * .8) + 'q' + f(-s * .3) + ' ' + f(z * .15) + ' ' + f(s * .5) + ' ' + f(z * .2), { stroke: col, 'stroke-width': .5 });
+function glint(x1, y1, x2, y2) { const w = x2 - x1, h = y2 - y1; return Ln(x1 + w * .2, y1 + h * .55, x1 + w * .55, y1 + h * .2, { stroke: '#FFFFFF', 'stroke-width': Math.max(.3, w * .07), 'stroke-opacity': .7 }) + Ln(x1 + w * .32, y1 + h * .62, x1 + w * .62, y1 + h * .32, { stroke: '#FFFFFF', 'stroke-width': Math.max(.2, w * .03), 'stroke-opacity': .7 }); }
+// 自由件：在畫面上以 (u,v,z) 錨點畫 svg；fn(x,y,s,cx) s＝左右翻轉號（朝後、朝左時 -1）
+function free(c, u, v, w, h, z, hh, fn) { c.X(u, v, w, h, z, hh, (cx, M) => { if (cx.flat) return { svg: '', box: null }; const q = M.P(u + w / 2, v + h / 2), x = q[0], y = q[1] * K - z; const r = fn(x, y, cx); return { svg: r[0], box: r[1] }; }); }
+// 3D 自由件：fn(cx, P, flat) 回傳 svg；P(u,v,z)＝螢幕座標（同時記錄邊界）；平面圖時 P 的 z 不計
+function x3(c, u, v, w, h, z, hh, fn, planToo) {
+  c.X(u, v, w, h, z, hh, (cx, M) => {
+    if (cx.flat && !planToo) return { svg: '', box: null };
+    const b = [1e9, 1e9, -1e9, -1e9];
+    const P = (uu, vv, zz) => { const q = M.P(uu, vv), x = q[0], y = q[1] * K - (cx.flat ? 0 : zz); b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); return [x, y]; };
+    const svg = fn(cx, P, cx.flat);
+    return { svg, box: b[0] < 1e9 ? b : null };
+  });
+}
+const _P = Pth, _f = f;
+const pd = (pts, close) => pts.map((q, i) => (i ? 'L' : 'M') + _f(q[0]) + ' ' + _f(q[1])).join('') + (close ? 'Z' : '');
+const poly = (pts, o, close) => _P(pd(pts, close !== false), o);
+
+module.exports = { T, fr, fl, fc, fq, mid, backPanel, sideBox, fp, bar, vbar, grain, hplanks, tufts, panel, isFB, cab, glint, free, x3, pd, poly };
+};
+__F['common'] = (module, exports) => {
+const M = [], EU = [];
+function pair(b) {
+  const mk = (isEu) => (isEu ? EU : M).push({
+    key: b.key + (isEu ? 'eu' : ''), oldKey: b.oldKey || b.key, old: b.old, name: b.name + (isEu ? '・歐風' : '・現代'),
+    cat: (isEu ? '歐風・' : '現代・') + b.cat, main: isEu ? 'eu' : 'mod', styles: isEu ? ['eu', 'med'] : ['mod', 'nord'],
+    lw: isEu && b.lwE ? b.lwE : b.lw, lh: isEu && b.lhE ? b.lhE : b.lh, h: isEu && b.hE ? b.hE : b.h, place: b.place, kind: b.kind || '家具',
+    slots: ((isEu && b.slotsE) || b.slots).map(s => isEu ? { k: s.k, n: s.n, eu: s.eu, med: s.med } : { k: s.k, n: s.n, mod: s.mod, nord: s.nord }),
+    note: isEu ? b.noteE : b.noteM, spots: isEu ? (b.spotsE || b.spots) : (b.spotsM || b.spots), vary: b.vary, spotsAt: b.spotsAt, draw: b.draw, noShadow: isEu && 'noShadowE' in b ? b.noShadowE : b.noShadow });
+  if (!b.onlyEu) mk(false); if (!b.onlyMod) mk(true);
+}
+module.exports = { M, EU, pair };
+};
+__F['helpers'] = (module, exports) => {
+
+const { R, Cc, E, Pth, Ln, el, lt, dk, f } = require('./engine');
+const { x3, pd, poly } = require('./kit');
+const rod = (pts, col, w) => Pth(pd(pts, false), { 'stroke-width': w + .5, 'stroke-linecap': 'round' }) + Pth(pd(pts, false), { stroke: col, 'stroke-width': w, 'stroke-linecap': 'round' });
+let CLIP = 0;
+// 固定亂數
+const rng = s => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+// 3D 圓（平面 'v'＝直立面向前、'z'＝水平）
+function ring3(Pp, cu, cv, cz, r, plane, n) { const pts = []; n = n || 28; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; pts.push(plane === 'z' ? Pp(cu + Math.cos(a) * r, cv + Math.sin(a) * r, cz) : Pp(cu + Math.cos(a) * r, cv, cz + Math.sin(a) * r)); } return pts; }
+// 葉片：螢幕上 b→t，寬 w
+function leafS(b, t, w, col, vein, o) { const dx = t[0] - b[0], dy = t[1] - b[1], L_ = Math.hypot(dx, dy) || 1, nx = -dy / L_ * w, ny = dx / L_ * w, mx = (b[0] + t[0]) / 2, my = (b[1] + t[1]) / 2; return Pth('M' + f(b[0]) + ' ' + f(b[1]) + 'Q' + f(mx + nx) + ' ' + f(my + ny) + ' ' + f(t[0]) + ' ' + f(t[1]) + 'Q' + f(mx - nx) + ' ' + f(my - ny) + ' ' + f(b[0]) + ' ' + f(b[1]) + 'Z', Object.assign({ fill: col, 'stroke-width': .3 }, o || {})) + (vein ? Ln(b[0], b[1], b[0] + dx * .85, b[1] + dy * .85, { stroke: vein, 'stroke-width': .2 }) : ''); }
+const depth = (Pp, u, v) => Pp(u, v, 0)[1];
+
+
+// 橢圓柱（用輪廓畫，側面不分格）：pts＝平面點，e 底高、hh 高；o.top 頂色、o.face 側色、o.band [z, 色] 前半圈線
+function hullOf(all) { const pts = all.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = []; pts.forEach(p => { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }); pts.slice().reverse().forEach(p => { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }); return lo.slice(0, -1).concat(up.slice(0, -1)); }
+function nearArc(Pp, pts, cu, cv, z) { const c0 = depth(Pp, cu, cv), n = pts.map(q => depth(Pp, q[0], q[1]) >= c0 - .01); let st = n.findIndex((v, i) => v && !n[(i - 1 + n.length) % n.length]); if (st < 0) st = 0; const out = []; for (let k = 0; k < pts.length; k++) { const i = (st + k) % pts.length; if (!n[i]) break; out.push(Pp(pts[i][0], pts[i][1], z)); } return out; }
+function oprism(c, pts, e, hh, o) { const us = pts.map(p => p[0]), vs = pts.map(p => p[1]), u0 = Math.min(...us), v0 = Math.min(...vs), cu = (u0 + Math.max(...us)) / 2, cv = (v0 + Math.max(...vs)) / 2; x3(c, u0, v0, Math.max(...us) - u0, Math.max(...vs) - v0, e, hh, (cx, Pp, flat) => { const P = c.col, b = pts.map(q => Pp(q[0], q[1], e)), t = pts.map(q => Pp(q[0], q[1], e + hh)); let g = ''; if (!flat) { g += poly(hullOf(b.concat(t)), { fill: P(o.face), 'stroke-width': o.sw || .5 }); (o.lines || []).forEach(([z, col, w]) => g += Pth(pd(nearArc(Pp, pts, cu, cv, z), false), { stroke: col, 'stroke-width': w || .3 })); if (o.deco) g += o.deco(Pp, cx); } if (o.top !== false) g += poly(t, { fill: P(o.top), 'stroke-width': o.sw || .5 }); return g; }, true); }
+
+
+// 樹冠團塊：波浪邊＋亮暗兩層＋邊緣小葉
+function cloud(x, y, r, col, seed, o) { o = o || {}; const rr = rng(seed || 1), n = o.n || 13; const pts = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rr() * .2; const k = 1 + (rr() - .5) * .16; pts.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k * (o.sq || .92)]); }

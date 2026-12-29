@@ -1,0 +1,55 @@
+function uxSpare(e){try{return UX.on&&(uxHold()||!!(e.target.closest&&e.target.closest(UX_OWN)));}catch(x){return false;}} /* 編輯器使用中：點外面不關閉小視窗 */
+const UXI={undo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4.5 10.5L9 15M4.5 10.5H14A5 5 0 0 1 14 20H10"/></svg>',redo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6L19.5 10.5L15 15M19.5 10.5H10A5 5 0 0 0 10 20H14"/></svg>',grip:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6V6.1M15 6V6.1M9 12V12.1M15 12V12.1M9 18V18.1M15 18V18.1"/></svg>',move:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V20M4 12H20M9.5 6.5L12 4L14.5 6.5M9.5 17.5L12 20L14.5 17.5M6.5 9.5L4 12L6.5 14.5M17.5 9.5L20 12L17.5 14.5"/></svg>',size:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7L17 17M17 11V17H11M7 13V7H13"/></svg>'};
+
+/* ---- 樣式表 ---- */
+/* 顏色乘上不透明度：吃 #hex、rgb()、rgba()，也能處理漸層字串裡的每個顏色 */
+function uxA(v,a){if(a==null||a>=100)return v;return String(v).replace(/#[0-9a-f]{6}\b/gi,h=>'rgba('+[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',')+','+a/100+')').replace(/rgba?\(([^)]+)\)/g,(m,q)=>{const x=q.split(/[\s,\/]+/).filter(Boolean),o=x[3]==null?1:/%$/.test(x[3])?parseFloat(x[3])/100:+x[3];return /^#/.test(v)?m:'rgba('+x.slice(0,3).join(',')+','+Math.round(o*a*10)/1000+')';});}
+/* live＝拖動預覽：直接寫在元件上，所以沒有位移、縮放時也要寫出來才蓋得掉樣式表 */
+function uxDecl(p,ed,live){const d=[],a=(k,v)=>d.push(k+':'+v+'!important');if(p.nw)a('white-space','nowrap');
+  if(live)a('transition','none');if(live||p.x||p.y)a('translate',(live?0:uxRxCss(p))||(p.x||0)+'px '+(p.y||0)+'px');if(live||(p.sc!=null&&p.sc!==100))a('scale',(p.sc==null?100:p.sc)/100);
+  if(p.ta){a('text-align',p.ta);if(p.fx)a(p.fx==='c'?'align-items':'justify-content',{left:'flex-start',center:'center',right:'flex-end'}[p.ta]);}
+  if(typeof p.gp==='number')a('gap',p.gp+'px');if(p.mv!=null){a('margin-top',p.mv+'px');a('margin-bottom',p.mv+'px');}if(p.mh!=null){a('margin-left',p.mh+'px');a('margin-right',p.mh+'px');}
+  {const M=(q,own)=>q?Math.round(((own!=null?own:q[0])+q[1])*10)/10+'px':0;if(p.mr)a('margin-right',M(p.mr,p.mh));if(p.mb)a('margin-bottom',M(p.mb,p.mv));}if(p.lh!=null)a('line-height',p.lh);
+  if(p.w!=null){a('width',p.w+'px');a('min-width','0');a('max-width','none');a('flex','none');}if(p.h!=null){a('height',p.h+'px');a('min-height','0');a('max-height','none');}
+  if(p.w!=null||p.h!=null)a('box-sizing','border-box');if(p.hb&&p.h!=null&&p.mv==null)a('margin-bottom',Math.round((p.hb[1]+p.hb[0]-p.h)*10)/10+'px');
+  if(p.od!=null)a('order',p.od);if(p.as)a('align-self',p.as);if(p.zi!=null){a('z-index',p.zi);if(p.zs)a('position','relative');}if(p.sk){a('position','sticky');a(p.sk==='t'?'top':'bottom','0');if(p.zi==null)a('z-index','4');}if(p.ac)a('cursor','pointer');
+  if(p.dl)a('display','none');else if(p.hd){if(ed){a('opacity','.28');a('outline','1.5px dashed #C75B66');}else a('display','none');}
+  else{if(p.op!=null||live)a('opacity',(p.op==null?100:p.op)/100);if(p.ib)a('display','inline-block');}
+  return d.join(';');}
+/* 外觀：寫在實際畫出來的那一層 */
+function uxPaint(S,p){const o=[],W=(x,L)=>{if(L.length)o.push(S+x+'{'+L.map(q=>q[0]+':'+q[1]+'!important').join(';').replace(/[{}<]/g,'')+'}');},F=p.tf||[''],B=p.tb||[''],T=p.tt||[['',1,'c']];
+  /* 文字、線條圖示 */const col=p.c||(p.ca!=null&&p.c0)?uxA(p.c||p.c0,p.ca):null,ff=p.ff&&UW_FONT.find(x=>x[0]===p.ff),tx=[];
+  if(ff&&ff[2])tx.push(['font-family',ff[2]]);if(p.fw)tx.push(['font-weight',p.fw]);if(p.ls!=null)tx.push(['letter-spacing',p.ls+'px']);
+  const ud=p.ud!=null?[['text-decoration',p.ud==='0'?'none':'underline '+(p.ud||'solid')]].concat(p.ud==='0'?[]:[['text-decoration-thickness',(p.ut!=null?p.ut:1)+'px'],['text-underline-offset',(p.uo!=null?p.uo:2)+'px']]):[];if(ud.length){W('',ud);T.forEach(([x,,k])=>{if(x&&k!=='s'&&k!=='f')W(x,ud);});}
+  T.forEach(([x,r,k])=>{if(k==='s'||k==='f'){if(k==='s'&&p.lw!=null){W(x,[['stroke-width',p.lw]]);W(x+' [stroke-width]',[['stroke-width',p.lw]]);}if(col){const n=k==='s'?'stroke':'fill';W(x,[[n,col],['color',col]]);W(x+' ['+n+']:not(['+n+'="none"])',[[n,col]]);}return;}
+    W(x,(col?[['color',col]]:[]).concat(p.fs!=null?[['font-size',Math.round(p.fs*(r||1)*10)/10+'px']]:[],tx));});
+  /* 底色 */const bg=p.bg?[['background',uxA(p.bg,p.ba)]]:[];if(!p.bg&&p.ba!=null&&p.b0){const [q,i]=p.b0.split('\n');bg.push(['background-color',uxA(q,p.ba)]);if(i&&i!=='none')bg.push(['background-image',uxA(i,p.ba)]);}
+  F.forEach(x=>W(x,bg.concat(p.br!=null&&!B.includes(x)?[['border-radius',p.br+'px']]:[])));
+  /* 框線、圓角、內距、陰影 */const L=[],k=p.tk||'b',bc=p.bc||(p.ka!=null&&p.k0)?uxA(p.bc||p.k0,p.ka):null;
+  if(k==='b'){if(bc)L.push(['border-color',bc]);else if(p.bw&&p.nb)L.push(['border-color','#2B2B2B']);if(p.bs)L.push(['border-style',p.bs]);
+    if(p.bw!=null||p.bd!=null){const bo=p.bo||[0,0,0,0],any=bo.some(v=>v),ins=uxIns(p),w=ins?bo:bo.map((v,i)=>(p.bd!=null?p.bd.includes('trbl'[i]):!any||v)?(p.bw!=null?p.bw:v||Math.max(...bo)||1.2):0);if(!ins){L.push(['border-width',w.join('px ')+'px']);if(!p.bs)L.push(['border-style',p.b1||'solid']);}
+      if(p.bp&&!ins)L.push(['padding',p.bp.map((v,i)=>Math.max(0,Math.round((v+bo[i]-w[i])*10)/10)+'px').join(' ')]);}}
+  if(k==='o'){if(bc)L.push(['outline-color',bc]);if(p.bw!=null)L.push(['outline-width',p.bw+'px']);if(p.bs)L.push(['outline-style',p.bs]);}
+  if(p.br!=null)L.push(['border-radius',p.br+'px']);if(p.pd!=null)L.push(['padding',p.pd+'px']);if(p.pv!=null)L.push(['padding-top',p.pv+'px'],['padding-bottom',p.pv+'px']);if(p.ph!=null)L.push(['padding-left',p.ph+'px'],['padding-right',p.ph+'px']);
+  if(p.sh!=null||(k==='r'&&(bc||p.bw!=null))||uxIns(p)){const s=[];if(uxIns(p))s.push('inset 0 0 0 '+Math.round((p.bw-p.bo[0])*10)/10+'px '+(bc||p.k1));if(k==='r'&&p.r0){const [q,n,c]=p.r0.split('|'),w=p.bw!=null?p.bw:+n;if(w)s.push((q?'inset ':'')+'0 0 0 '+w+'px '+(bc||c));}
+    if(p.sh==null){if(p.s0)s.push(p.s0);}else if(p.sh){const [x,y,b,c]=(p.s1||'2|2|0|rgba(0,0,0,.13)').split('|');s.push((p.so!=null?p.so:x)+'px '+(p.so!=null?p.so:y)+'px '+(p.sb!=null?p.sb:b)+'px '+uxA(p.sl||c,p.sa));}L.push(['box-shadow',s.join(', ')||'none']);}
+  B.forEach(x=>W(x,L));
+  /* 外殼改寬高時，裡面的框跟著撐開 */if(p.tb&&p.tb[0]&&p.tb[0][0]===' '&&(p.w!=null||p.h!=null))p.tb.forEach(x=>W(x,[['box-sizing','border-box']].concat(p.w!=null?[['flex','1 1 0'],['min-width','0'],['justify-content','center']]:[],p.h!=null?[['height','100%'],['align-items','center']]:[])));
+  return o.join('')+uxPs(S,p);}
+/* 內距不夠扣時（膠囊、圓鈕），加粗的部分往內畫，外圍大小不變 */
+function uxIns(p){const o=p.bo;return (p.tk||'b')==='b'&&p.k1&&p.bw!=null&&!p.bs&&p.bd==null&&o&&o[0]>0&&o.every(v=>v===o[0])&&p.bp&&p.bp.some(v=>v<p.bw-o[0]);}
+/* 日夜分開（p.n）：p 本身＝日間，p.n＝夜間的整組外觀（沒有列出的＝遊戲原樣），位置與尺寸日夜共用。沒有 p.n＝日夜相同，輸出與原本完全一致 */
+const UX_NK=['c','ca','bg','ba','bc','ka','bw','br','bs','bd','sh','so','sb','sl','sa','op'];/* 可分日夜的項目 */
+const UX_ND=['bm','km','tf','tb','tt','tk','bp','bo','b1','nb','r0','s0','s1','k1','c0','b0','k0','ps'];/* 跟著外觀的量測值 */
+function uxSlot(p,ng){if(!p||!p.n)return p;const o=Object.assign({},p);delete o.n;if(ng){UX_NK.concat(UX_ND).forEach(k=>delete o[k]);Object.assign(o,p.n);}return o;}
+function uxRule(S,p,ed){return p.n?uxRule1('html:not(.ng) '+S,uxSlot(p,0),ed)+uxRule1('html.ng '+S,uxSlot(p,1),ed):uxRule1(S,p,ed);}
+function uxRule1(S,p,ed){const d=uxDecl(p,ed);return (d?S+'{'+d.replace(/[{}<]/g,'')+'}':'')+uxPaint(S,p)+uxOc(p.oc)+(p.gi?S+'>*{width:max-content!important;min-width:0!important;flex:none!important}'+(p.gi>1?S+'{grid-template-columns:repeat('+(+p.gi)+',max-content)!important}':''):'')+(p.zp?p.zp+'{isolation:isolate}':'')+(p.ev?uxEvCss(S,p.ev):'');}
+const uxOcQ=s=>String(s).replace(/[{}<]/g,'');
+function uxOc(o){return !o?'':Array.isArray(o)?o.map(([s,m])=>uxOcQ(s)+'{overflow:visible!important'+(m?';min-width:0!important;min-height:0!important':'')+'}').join(''):uxOcQ(o)+'{overflow:visible!important}';}
+function uxPs(S,p){return p.ps?[...String(p.ps)].map(x=>S+(x==='a'?'::after':'::before')+'{opacity:'+(p.bg?0:(p.ba==null?100:p.ba)/100)+'!important}').join(''):'';}
+let uxSig=null;
+const uxAllR=u=>u.all===2?1:u.all?2:0;/* 範圍：0 僅此項、1 同項目（此區塊內的同一種）、2 同類（全部） */
+/* 第662輪：首頁主選單上固定位置的元件（重新載入、問題回報）依最近的畫面邊緣定位，螢幕大小不同時與該邊緣的距離不變。
+   x y 仍是編輯時的位移；p.an＝[原位左,原位上,外層寬,外層高] 記下調整當時的基準，顯示時換算成目前畫面的位移。沒有 an 的舊設定以 UX_AN0（淺淺的手機，360×645）為準 */
+const UX_AN0=[[/\.hmrld\b/,[310,10,360,645]],[/\.hmrep\b/,[256,614,360,645]]];
+function uxAnEl(e){return !!e&&!!e.parentElement&&e.parentElement.classList.contains('hmmenu')&&getComputedStyle(e).position==='absolute';}

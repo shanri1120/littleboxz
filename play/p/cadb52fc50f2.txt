@@ -1,0 +1,74 @@
+        g += R(15.4, 2.6, 4.6, 3.4, '#FFFFFF', { 'stroke-width': .3 }) + R(15.8, 3, 3.8, 2.6, sky, { 'stroke-width': .15 }) + Pth('M15.8 5.2l1.2 -1.2l1 .8l1.6 -1.4v1.8h-3.8z', { fill: mt, stroke: 'none' });
+        [[16, 7.4, sky], [18.4, 7.8, mt], [16.6, 9.6, lk], [18.8, 9.8, gr]].forEach(([x, y, col], k) => { for (let i = 0; i < 5; i++) g += R(x + (i % 3) * .6 - .3, y + Math.floor(i / 3) * .6 - .3 + (k % 2) * .1, .5, .5, col, { 'stroke-width': .08, transform: 'rotate(' + (i * 23 % 40 - 20) + ' ' + (x + (i % 3) * .6) + ' ' + (y + Math.floor(i / 3) * .6) + ')' }); });
+        return g; } });
+    [[11, 14.4], [11, -.4]].forEach(([u, v]) => { c.C(u, v, .35, 0, 4.4, 'frame', { sw: .3 }); c.C(u, v, 1.7, 4.4, .9, 'main', { sw: .4 }); });
+  }
+});
+
+/* ---------- 按摩椅 ---------- */
+pair({
+  key: 'massage', name: '按摩椅', cat: CM, lw: 10, lh: 16, h: 13, place: '地面・客廳、臥室', kind: '家具（坐・按摩）', onlyMod: true,
+  slots: [{ k: 'main', n: '椅身', mod: '#5E5A56', nord: '#CFC8BA' }, { k: 'pad', n: '坐墊', mod: '#9A958E', nord: '#F1ECE2' }, { k: 'acc', n: '飾邊', mod: '#B9AE98', nord: OAK }],
+  noteM: '全身按摩椅：大大的弧形椅背往後微躺，頂上一圈包頭的軟枕、兩肩各一片氣囊；兩側扶手是包覆手臂的長筒（內側一排按摩小凸點），右扶手前端一個遙控器；座墊厚、前方小腿槽往前斜伸到地上（兩條槽、腳底一片滾輪）；底座一圈霧面飾邊。北歐配色＝燕麥色布面、淺木飾邊。點位＝按摩（躺在椅上）。',
+  spots: [[5, 8.6, 5.4, '按摩（躺在椅上）']],
+  draw(c) {
+    const P = c.col, MN = P('main'), AC = P('acc'), PD = P('pad');
+    shB(c, .4, 1, 9.2, 14.4);
+    x3(c, 0, 0, 10, 16, 0, 14, (cx, Pp, flat) => {
+      if (flat) return p3(Pp, [[.6, .6, 0], [9.4, .6, 0], [9.4, 9.8, 0], [.6, 9.8, 0]], { fill: MN, 'stroke-width': .4 }) + p3(Pp, [[2.4, 9.8, 0], [7.6, 9.8, 0], [7.4, 15.4, 0], [2.6, 15.4, 0]], { fill: lt(MN), 'stroke-width': .35 }) + p3(Pp, [[2.4, 2.6, 0], [7.6, 2.6, 0], [7.6, 9.4, 0], [2.4, 9.4, 0]], { fill: PD, 'stroke-width': .3 });
+      const it = [], d = (u, v) => depth(Pp, u, v);
+      const slab = (pts, t, col, o) => { const top = pts.map(q => Pp(...q)), bot = pts.map(q => Pp(q[0], q[1], q[2] - t)); return poly(hullOf(top.concat(bot)), { fill: dk(col, .8), 'stroke-width': .4 }) + poly(top, Object.assign({ fill: col, 'stroke-width': .4 }, o || {})); };
+      // 底座
+      it.push([d(5, 9) - 2, p3(Pp, [[1, 2, .1], [9, 2, .1], [9, 11, .1], [1, 11, .1]], { fill: 'none', stroke: 'none' }) + (() => { const pts = [[1.2, 2.4], [8.8, 2.4], [8.8, 10.6], [1.2, 10.6]]; const b = pts.map(p => Pp(p[0], p[1], 0)), t = pts.map(p => Pp(p[0], p[1], 2.2)); return poly(hullOf(b.concat(t)), { fill: AC, 'stroke-width': .4 }); })()]);
+      // 小腿槽（斜）
+      it.push([d(5, 14), slab([[2.4, 10, 4.6], [7.6, 10, 4.6], [7.4, 15.4, 1], [2.6, 15.4, 1]], 1.6, PD) + p3(Pp, [[5, 10.2, 4.6], [5, 15.2, 1.1]], { stroke: dk(MN, .6), 'stroke-width': .3 }) + p3(Pp, [[2.8, 15.2, 1.1], [7.2, 15.2, 1.1], [7.2, 15.4, .2], [2.8, 15.4, .2]], { fill: dk(MN, .7), 'stroke-width': .3 })]);
+      // 座墊
+      it.push([d(5, 10), slab([[2.2, 4, 5.4], [7.8, 4, 5.4], [7.8, 10.2, 5], [2.2, 10.2, 5]], 2.8, PD, { rx: 1 })]);
+      // 椅背（往後躺）＋頭枕＋肩氣囊
+      it.push([d(5, 2), slab([[1.8, .8, 13.6], [8.2, .8, 13.6], [8.2, 4.4, 5.6], [1.8, 4.4, 5.6]], 1.8, MN) + slab([[2.8, 1.6, 13], [7.2, 1.6, 13], [7.2, 4.2, 7.4], [2.8, 4.2, 7.4]], .3, PD) + (() => { let s = ''; for (let k = 1; k < 5; k++) { const t = k / 5; s += p3(Pp, [[3, 1.6 + 2.6 * t, 13 - 5.6 * t + .05], [7, 1.6 + 2.6 * t, 13 - 5.6 * t + .05]], { stroke: dk(MN, .75), 'stroke-width': .2 }); } return s; })()
+        + slab([[2.2, .4, 15], [7.8, .4, 15], [7.8, 1.8, 12.4], [2.2, 1.8, 12.4]], 1.4, lt(MN), { rx: .8 })]);
+      [1.8, 8.2].forEach((u, i) => it.push([d(u, 3) + .1, (() => { const q = Pp(u + (i ? -.6 : .6), 2.4, 11.2); return E(q[0], q[1], 1.1, 1.6, lt(MN), { 'stroke-width': .35 }); })()]));
+      // 扶手（長筒）
+      [[.6, 2.4], [7.6, 9.4]].forEach(([u0, u1], i) => { const pts = [[u0, 3.4], [u1, 3.4], [u1, 10.8], [u0, 10.8]], b = pts.map(p => Pp(p[0], p[1], 2.2)), t = pts.map(p => Pp(p[0], p[1], 8.2));
+        it.push([d((u0 + u1) / 2, 10.8) + .2, poly(hullOf(b.concat(t)), { fill: MN, 'stroke-width': .45 }) + poly(t, { fill: lt(MN), 'stroke-width': .4 }) + p3(Pp, [[u0, 10.8, 2.6], [u1, 10.8, 2.6], [u1, 10.8, 3.2], [u0, 10.8, 3.2]], { fill: AC, 'stroke-width': .2 })
+          + (i ? (() => { const q = Pp(8.5, 9.6, 8.3); return R(q[0] - .5, q[1] - 1.2, 1, 2, '#F1EFE6', { 'stroke-width': .25, rx: .4 }) + Cc(q[0], q[1] - .6, .25, '#3A6EA5', { stroke: 'none' }); })() : '')]); });
+      return paint(it);
+    }, true);
+  }
+});
+
+/* ======================= 歐風 ======================= */
+
+/* ---------- 豎琴 ---------- */
+pair({
+  key: 'harp', name: '豎琴', cat: CE, lw: 12, lh: 10, h: 21, place: '地面・客廳、音樂室、沙龍', kind: '家具（樂器）', onlyEu: true,
+  slots: [{ k: 'main', n: '琴身', eu: '#C9A27A', med: '#F4F1EA' }, { k: 'acc', n: '金飾', eu: GD, med: GD }],
+  noteE: '踏板豎琴：大三角形琴身——前面一根直立的圓柱（頂上雕花柱頭、鍍金），後面一個由下往上漸寬的共鳴箱斜靠向演奏者，上方一道 S 形彎曲的琴頸；四十多根琴弦從琴頸垂到共鳴箱（紅、藍色弦點綴）；底座一排金色踏板。前面一張軟墊圓凳。地中海配色＝白漆琴身、金飾。點位＝彈豎琴（坐凳上）。',
+  spots: [[6, 7.8, 4, '彈豎琴（坐凳上）']],
+  draw(c) {
+    const P = c.col, MN = P('main'), AC = P('acc');
+    shB(c, 2, 1, 8, 4);
+    x3(c, 0, 0, 12, 10, 0, 21, (cx, Pp, flat) => {
+      const v = 3;
+      if (flat) return p3(Pp, [[2.4, 1.6, 0], [9.6, 1.6, 0], [9.6, 4.4, 0], [2.4, 4.4, 0]], { fill: MN, 'stroke-width': .35 }) + Cc(...Pp(6, 7.8, 0), 1.6, '#A8323A', { 'stroke-width': .3 });
+      const it = [], P2 = (u, z) => Pp(u, v, z);
+      // 底座＋踏板
+      it.push([depth(Pp, 6, 4.4), (() => { const pts = [[2.4, 1.6], [9.6, 1.6], [9.6, 4.4], [2.4, 4.4]], b = pts.map(p => Pp(p[0], p[1], 0)), t = pts.map(p => Pp(p[0], p[1], 1.4)); let s = poly(hullOf(b.concat(t)), { fill: dk(MN, .85), 'stroke-width': .4 }) + poly(t, { fill: lt(MN), 'stroke-width': .35 }); for (let i = 0; i < 7; i++) { const a = Pp(3 + i, 4.4, .5), b2 = Pp(3 + i, 5.2, .3); s += Ln(a[0], a[1], b2[0], b2[1], { stroke: L0, 'stroke-width': .5 }) + Ln(a[0], a[1], b2[0], b2[1], { stroke: AC, 'stroke-width': .28 }); } return s; })()]);
+      // 琴：在 u-z 平面上（v＝3）
+      it.push([depth(Pp, 6, v), (() => { let s = '';
+        const sb = [[3.4, 1.4, .9], [9.2, 17.2, 1.9]]; // 共鳴箱：下端 u3.4 z1.4 → 上端 u9.2 z17.2，半寬
+        const ax = sb[0], bx = sb[1], nx = -(bx[2] - ax[2]), dx = bx[0] - ax[0], dz = bx[1] - ax[1], Lg = Math.hypot(dx, dz), ux = dx / Lg, uz = dz / Lg, px = -uz, pz = ux;
+        const box = [[ax[0] + px * ax[2], ax[1] + pz * ax[2]], [bx[0] + px * bx[2], bx[1] + pz * bx[2]], [bx[0] - px * bx[2], bx[1] - pz * bx[2]], [ax[0] - px * ax[2], ax[1] - pz * ax[2]]];
+        // 柱
+        const col = [[2.6, 1.4], [2.6, 18.6]]; s += rod(col.map(q => P2(...q)), MN, 1.2);
+        // 琴頸（S 形）
+        const nk = []; for (let i = 0; i <= 16; i++) { const t = i / 16, u = 2.6 + (bx[0] - 2.6) * t, z = 19 + Math.sin(t * 6.283) * 1.1 - t * 1.6; nk.push(P2(u, z)); }
+        // 琴弦
+        for (let i = 0; i <= 30; i++) { const t = .05 + i / 30 * .9, au = ax[0] + dx * t, az = ax[1] + dz * t, top = nk[Math.min(16, Math.round(((au - 2.6) / (bx[0] - 2.6)) * 16))]; const a = P2(au, az); s += Ln(a[0], a[1], top[0], top[1], { stroke: i % 7 === 0 ? '#C8382E' : i % 7 === 4 ? '#3A6EA5' : '#E9E2D2', 'stroke-width': .1 }); }
+        s += poly(box.map(q => P2(...q)), { fill: dk(MN, .9), 'stroke-width': .45 }) + Pth(pd([P2(ax[0], ax[1]), P2(bx[0], bx[1])], false), { stroke: lt(MN), 'stroke-width': .5 });
+        for (let k = 1; k < 5; k++) { const t = k / 5, q = P2(ax[0] + dx * t, ax[1] + dz * t); s += Cc(q[0], q[1], .25 + t * .3, dk(MN, .55), { 'stroke-width': .1 }); }
+        s += Pth(pd(nk, false), { stroke: L0, 'stroke-width': 1.7, 'stroke-linecap': 'round' }) + Pth(pd(nk, false), { stroke: MN, 'stroke-width': 1.1, 'stroke-linecap': 'round' }) + Pth(pd(nk, false), { stroke: AC, 'stroke-width': .25, 'stroke-dasharray': '.4 .5' });
+        // 柱頭
+        const ch = P2(2.6, 18.8); s += Pth('M' + f(ch[0] - 1.1) + ' ' + f(ch[1] + .4) + 'q0 -1.6 1.1 -2.2q1.1 .6 1.1 2.2z', { fill: AC, 'stroke-width': .3 }) + Cc(ch[0], ch[1] - 2, .45, AC, { 'stroke-width': .2 }) + E(ch[0], ch[1] + .6, 1, .4, AC, { 'stroke-width': .2 });
+        const cb = P2(2.6, 1.6); s += E(cb[0], cb[1], 1, .4, AC, { 'stroke-width': .2 });
+        return s; })()]);

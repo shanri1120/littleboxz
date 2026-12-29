@@ -1,0 +1,74 @@
+  else {F.w=d[0];F.h=d[1];if(D.ex==='o')F.o=d[2];else if(D.ex==='color')F.color=d[2];else if(D.ex==='tag')F.tag=d[2];else if(D.ex==='fs'&&d[2])F.fs=d[2];}
+  F.x=Math.round((cx-F.w/2)/5)*5;F.y=Math.round((cy-F.h/2)/5)*5;
+  if(k==='desk'&&!isAncSt(style))F.items=['pc'];
+  fbFitNew(F,style);
+  return F;
+}
+function orient(x,y,w,h,o){
+  let r=0,lw=w,lh=h; if(o==='s')r=180; else if(o==='w'){r=-90;lw=h;lh=w;} else if(o==='e'){r=90;lw=h;lh=w;}
+  const cx=x+w/2,cy=y+h/2,a=r*Math.PI/180,co=Math.round(Math.cos(a)),si=Math.round(Math.sin(a));
+  return {lw,lh,g:s=>'<g transform="translate('+cx+' '+cy+') rotate('+r+') translate('+(-lw/2)+' '+(-lh/2)+')">'+s+'</g>',
+    pt:(lx,ly)=>{const dx=lx-lw/2,dy=ly-lh/2;return [cx+dx*co-dy*si,cy+dx*si+dy*co];}};
+}
+/* ---------- 第三百三十七輪：家具框跟著風格變 ----------
+   她 12-19：框照「當下風格的設計圖」算，各風格可以長不一樣；換風格後重疊就讓它重疊（佈置頁標紅），不自動推開。
+   F.bb＝基準框 {x,y,w,h,st}（她在 st 這個風格擺的樣子，已含轉向）；F.cb＝上次照風格算出來、套在 F 上的框。
+   F 的 x,y,w,h 跟 F.cb 不一樣＝她在佈置頁動過（移動、轉向、換大小）→ 基準改成現在這個、風格＝當時的風格。
+   別的風格的框＝基準框照兩個風格設計圖「畫出來的範圍」寬、深各自的比例換算；靠牆的背面那條邊固定、沿牆置中，不靠牆的置中。
+   沒有設計圖的風格：同功能另一款（第六十六輪，例：三角鋼琴換一般鋼琴）用那一款的預設大小，其他維持基準框。 */
+function fbKK(F,st){const vk=viewKind(F,st),bk=(FURN[vk]&&FURN[vk].base)||vk;return [vk,bk==='tv'?'tvstand':bk];}
+// 某風格設計圖畫出來的寬、深（畫面軸向，照基準框的朝向）；沒有設計圖或不適用＝null
+/* 1221-3：回傳遊戲單位（設計圖 ×2；DZF 照它的 s）。朝鮮補缺（KR_FILL）這種一邊是 RDW、一邊是 DZF 的，DZF 那邊也算（原本 null＝框不換算，中國款被塞進韓國款的框） */
+function fbCD(F,st,G,L){if(typeof rdPick!=='function')return null;const s=st==='kr'?'kr':stBase(st),[vk,kk]=fbKK(F,st),D=FURN[kk]||{};
+  if(!RDW[kk]&&!(typeof TTW!=='undefined'&&TTW[kk]))return null;if(RD_EXP[kk]||D.geo==='round')return null;
+  const T=Object.assign({},G,{k:vk}),d=rdPick(kk,s,T);if(!d||!DZ_IT[d])return (typeof KR_FILL!=='undefined'&&KR_FILL.has(kk))?fbCDz(vk,G,L):null;
+  let fd;try{fd=rdAxis(dzFd(T,L),DZ_IT[d],G.x,G.y,G.w,G.h,L);}catch(e){fd='s';}const c=rdCBs(d,fd);const cw=c[2]-c[0],ch=c[3]-c[1];return cw>0&&ch>0?[cw*2,ch*2]:null;}
+function fbCDz(vk,G,L){const z=DZF[vk],D=FURN[vk]||{};if(!z||z.ext||z.wall||D.size!=='fixed'||D.geo!=='rect'||typeof dzCBs!=='function'||!dzItem(vk))return null;
+  let fd='s';try{fd=dzFd(Object.assign({},G,{k:vk}),L);}catch(e){}let c;try{c=dzCBs(vk,fd);}catch(e){return null;}const k=z.uni?1:(z.s||2),cw=(c[2]-c[0])*k,ch=(c[3]-c[1])*k;return cw>0&&ch>0?[cw,ch]:null;}
+// 基準框有沒有轉過（照同功能各款的預設大小判斷；舊的 F.bs 換算也用）
+function fbRot(F,w,h){const D=FURN[F.k]||{};if(D.ex==='o')return F.o==='e'||F.o==='w';const cs=Object.keys(FURN).filter(q=>sameFn(q,F.k)).map(q=>FURN_DEF[q]);
+  for(const c of cs){if(!Array.isArray(c)||c[0]===c[1])continue;if(w===c[0]&&h===c[1])return false;if(w===c[1]&&h===c[0])return true;}return F.fs==='e'||F.fs==='w';}
+// 某風格的框（純計算，不改 F）：回傳 [x,y,w,h]。朝向一律照基準框算（畫的時候 rdGeom 的 rdFdB 也是），新框的長寬比不會讓朝向換軸
+function fbBox(F,st,L){const B0=F.bb;if(!B0)return [F.x,F.y,F.w,F.h];const G=Object.assign({},F,{x:B0.x,y:B0.y,w:B0.w,h:B0.h});if(B0.st===st)return [B0.x,B0.y,B0.w,B0.h];
+  const c0=fbCD(F,B0.st,G,L);let fd='s';try{fd=dzFd(G,L);}catch(e){}let r=null;try{r=roomAt(L,B0.x+B0.w/2,B0.y+B0.h/2);}catch(e){}
+  const put=(w,h)=>{if(fbCirc(F))w=h=Math.max(w,h);w=Math.round(w*10)/10;h=Math.round(h*10)/10;let x=B0.x+(B0.w-w)/2,y=B0.y+(B0.h-h)/2;
+    // 錨點：背面靠牆（6 以內）＝背面那條邊固定
+    if(r){if(fd==='s'&&B0.y-r.y<=6)y=B0.y;else if(fd==='n'&&r.y+r.h-B0.y-B0.h<=6)y=B0.y+B0.h-h;else if(fd==='e'&&B0.x-r.x<=6)x=B0.x;else if(fd==='w'&&r.x+r.w-B0.x-B0.w<=6)x=B0.x+B0.w-w;}
+    return [Math.round(x*10)/10,Math.round(y*10)/10,w,h];};
+  if(FB_CR.has(F.k))return fbCR(F,st,B0,put);
+  const c1=fbCD(F,st,G,L),nf=fbNoFit(G);
+  // 第三百三十八輪：算出來的框再等比例縮到這個風格畫出來的長寬比（基準框跟基準風格的畫面比例不合、或基準風格沒有設計圖時）
+  const fit=(w,h)=>{if(!c1||nf||fbCirc(F))return [w,h];const s=Math.min(w/c1[0],h/c1[1]);return [c1[0]*s,c1[1]*s];};
+  if((c0&&c1)||(c1&&!nf)){const b=put(...fit(c0?B0.w*c1[0]/c0[0]:B0.w,c0?B0.h*c1[1]/c0[1]:B0.h));
+    return Math.abs(b[2]-B0.w)<.05&&Math.abs(b[3]-B0.h)<.05?[B0.x,B0.y,B0.w,B0.h]:b;}
+  if(!c1){const vk=viewKind(F,st),V=FURN[vk],d=FURN_DEF[vk];if(vk!==F.k&&V&&V.geo==='rect'&&Array.isArray(d)){const rt=fbRot(F,B0.w,B0.h);return put(rt?d[1]:d[0],rt?d[0]:d[1]);}}
+  return [B0.x,B0.y,B0.w,B0.h];}
+// 第三百四十輪：瓶花（圓框）也跟著風格變（框永遠是正圓）
+function fbCirc(F){return F&&F.k==='dvase';}
+// 第507輪（她 12-21）：圓框的衣帽架、落地燈在朝鮮換成橫長的朝鮮衣架、朝鮮燈籠，框原本不換算（varFit 只處理長方形），衣架只畫到框寬的 23%
+const FB_CR=new Set(['coatrack','flamp']);
+function fbCR(F,st,B0,put){const vk=viewKind(F,st),V=FURN[vk]||{},d=FURN_DEF[vk];
+  if(V.geo==='rect'&&Array.isArray(d)){const rt=F.fs==='e'||F.fs==='w';return put(rt?d[1]:d[0],rt?d[0]:d[1]);}
+  const D0=FURN[B0.k0]||{};if(Math.abs(B0.w-B0.h)<.05)return [B0.x,B0.y,B0.w,B0.h];const dm=(typeof d==='number'?d:4)*2;return put(dm,dm);}
+function fbOn(F){const D=FURN[F.k];return !!(D&&(D.geo==='rect'||fbCirc(F)||FB_CR.has(F.k))&&D.size==='fixed'&&typeof F.x==='number'&&F.w>0&&F.h>0);}
+function varFit(FL,st,L){(FL||[]).forEach(F=>{if(!fbOn(F))return;const C=F.cb,near=(a,b)=>Math.abs(a-b)<.05;
+  if(!F.bb){if(F.bs){const r=fbRot(F,F.bs[0],F.bs[1]),w=r?F.bs[1]:F.bs[0],h=r?F.bs[0]:F.bs[1];F.bb={x:Math.round((F.x+F.w/2-w/2)*10)/10,y:Math.round((F.y+F.h/2-h/2)*10)/10,w,h,st:L?lst(L):st};delete F.bs;}
+    else F.bb={x:F.x,y:F.y,w:F.w,h:F.h,st:(C&&C.st)||(L?lst(L):st)};}
+  else if(C&&!(near(F.x,C.x)&&near(F.y,C.y)&&near(F.w,C.w)&&near(F.h,C.h)))F.bb={x:F.x,y:F.y,w:F.w,h:F.h,st:C.st};
+  if(C&&C.st===st&&near(F.x,C.x)&&near(F.y,C.y)&&near(F.w,C.w)&&near(F.h,C.h))return;
+  let b;try{b=fbBox(F,st,L);}catch(e){b=[F.bb.x,F.bb.y,F.bb.w,F.bb.h];}F.x=b[0];F.y=b[1];F.w=b[2];F.h=b[3];F.cb={x:b[0],y:b[1],w:b[2],h:b[3],st};});}
+// 第三百三十七輪：換風格後框重疊的家具（只標、不動）——地毯、擺飾、懸空、屋頂零件、底座類照擺放檢查的規則不算
+// 第344輪：樹冠不擋地——樹（含第343輪植物頁的樹、矮梅林）只有樹幹那一塊算佔位置與擋路，樹冠下可以擺東西、走過去
+const CANOPY_K=new Set(['parasol','xr_umbrella',/* 第361輪：遮陽傘只有傘柱佔位置，傘下可放家具 */'tree','sakura','maple','cedar','ginkgo','willow','blackpine','plumtree','birchtree','palmtree','fruittree','plumgrove']);
+// 第353輪：盆栽（盆樹三款、大型盆栽）只有盆子那塊佔位置、擋路（她 12-19 21:00：現代盆樹盆子外空很多）；比例＝各風格設計圖盆子寬÷框寬取最大再加一點（盆樹 .82、發財樹款 .80、天堂鳥款 .64、大型盆栽 .84）。盆栽、盆花、盆景盆子本來就接近填滿，不改
+const POT_K={pottree:.85,pottreeb:.85,pottreec:.7,bigplant:.9};
+function solidR(F){const pf=POT_K[F.k];if(pf){const s=Math.min(F.w,F.h)*pf,cx=F.x+F.w/2,cy=F.y+F.h/2;return {x:cx-s/2,y:cy-s/2,w:s,h:s};}if(!CANOPY_K.has(F.k))return {x:F.x,y:F.y,w:F.w,h:F.h};const s=Math.max(6,Math.min(F.w,F.h)*(F.k==='plumgrove'?.5:.25)),cx=F.x+F.w/2,cy=F.y+F.h/2;return {x:cx-s/2,y:cy-s/2,w:s,h:s};}
+function fbOverlaps(L,FL){const ok=G=>!AREA_KINDS.has(G.k)&&!DECO_KINDS.has(G.k)&&!OVH_KINDS.has(G.k)&&!(FURN[G.k]||{}).pil&&typeof G.x==='number'&&!tvHost(G,FL),ids=new Set(),A=(FL||[]).filter(ok);
+  for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if((a.floor||1)!==(b.floor||1))continue;if(BASE_KINDS.has(a.k)!==BASE_KINDS.has(b.k))continue;
+    if(typeof roofOn==='function'&&L&&(roofOn(L,a)||roofOn(L,b)))continue;const A2=solidR(a),B2=solidR(b);if(A2.x<B2.x+B2.w-.5&&B2.x<A2.x+A2.w-.5&&A2.y<B2.y+B2.h-.5&&B2.y<A2.y+A2.h-.5){ids.add(a.id);ids.add(b.id);}}return ids;}
+/* 第二百八十輪：抬高的點位（上下舖的上舖）：頭像在 2.5D 往上抬 z（08 的 tokLT） */
+const UPZ=new Map();function upzKey(x,y){return Math.round(x*2)+'|'+Math.round(y*2);}function upZ(x,y){let P=null;try{P=plan();}catch(e){}if(!P)return UPZ.get(upzKey(x,y))||0;if(!P._upz){P._upz=new Map();P.spots.forEach(p=>{if(p.z)P._upz.set(upzKey(p.x,p.y),p.z);});}return P._upz.get(upzKey(x,y))||0;}/* 第739輪：只看目前這個內景的點位。以前所有內景共用一張表，別的內景同一座標的高度會蓋過來 */
+/* 佈置頁拖動時只重算手上那幾件（11a）：{id:只畫這些傢俱的 Set, WS:牆（沿用）}；平常是 null */
+let D3PART=null;
+function buildPlan(id,sv){
+  // 第一百六十三輪：sv＝小盒子真正的風格（選外觀用，朝鮮 kr）；st＝畫法用的風格（朝鮮照古風畫）

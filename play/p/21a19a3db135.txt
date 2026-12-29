@@ -1,0 +1,51 @@
+  if(type==='ident')return it.n||'';
+  return '';}
+function serRtx(r){const S=a=>(a||[]).join('／');return [RTX_K[r.k]||r.k,r.m?RTX_M[r.m]||r.m:'不分',rtxWhoName(r.who),S(r.lb),r.e||'',S(r.lg)].join('｜');}
+function serGm(r){return [GM_GO[r.g||'']||r.g,GM_K[r.k]||r.k,r.sty?GM_STY[r.sty]||r.sty:'不分',r.e||'',(r.lg||[]).join('／')].join('｜');}
+function serSkill(r){const S=a=>(a||[]).join('／');return [r.n,r.na||'',(r.h||[]).join('／'),(r.w||[]).join('／'),S(r.g0),S(r.g1),S(r.g2),S(r.g3),S(r.g4),r.ne||'',r.ef||'',r.efa||'',r.efe||'',r.wy||'',r.wya||'',r.wye||''].join('｜');} // 第558輪：小視窗「效果、途徑」說明文字（空白＝自動帶出）
+function serCa(r){return [r.n,r.e||'',CA_G[r.g]||'',r.lb||'',[r.f,r.fm,r.l,r.lm].map(x=>x==null?'':x).join('、'),(r.st||[]).join('、'),r.df||'0',r.dl||'0',(r.ev||[]).join('／')].join('｜');}
+function caCond(r){const n=caNum,a=[];if(n(r.f)!=null)a.push('友≥'+r.f);if(n(r.fm)!=null)a.push('友≤'+r.fm);if(n(r.l)!=null)a.push('戀≥'+r.l);if(n(r.l)==null&&n(r.lm)!=null)a.push('戀≤'+r.lm);else if(n(r.lm)!=null)a.push('戀≤'+r.lm);if((r.st||[]).length)a.push(r.st.join('、'));return a.join(' ');}
+function serGrp(r){const S=a=>(a||[]).join('／');return [r.n,GRP_K[r.k]||r.k,r.sty?DACT_STY[r.sty]||r.sty:'不分',(r.min||3)+'人',r.e||'',r.lb||'',S(r.st),S(r.tx),S(r.ed),r.p===undefined||r.p===''?'':r.p+'%'].join('｜');}
+function serDact(r){const S=a=>(a||[]).join('／');return [DACT_ACT[r.a]||r.a,r.sty?DACT_STY[r.sty]||r.sty:'不分',S(r.st),S(r.sf),S(r.tx)].join('｜');}
+function exportText(type){return LEXC.filter(x=>x.type===type).map(c=>'#'+c.n+'\n'+lexGet(c).map(it=>serItem(type,it)).join('\n')).join('\n\n');}
+function openExport(type){const t=rdExport([...new Set(LEXC.filter(x=>x.type===type).map(x=>x.g))]);
+  $('#lexsIn').innerHTML='<div class="shead"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8L12 4L16 8M5 14V19H19V14"/></svg></i> 目前所有'+GNAME[type]+'</b><button class="btn" data-ps2="close">關閉</button></div><div class="hint">目前資料庫的全部內容（好讀版）。可複製供 AI 對照撰寫，避免重複或覆蓋既有內容；完成後貼入「一鍵貼上」或「導入」。具內建效果的項目（例：賴床、聊天）貼回時保留效果。</div><textarea id="expTxt" readonly style="min-height:300px;font-size:12px">'+esc(t)+'</textarea><button class="btn wide" data-ps2="copyexp" style="margin-top:12px;background:var(--accent);color:#fff;border-color:var(--accent)">複製全部</button>';
+  openSheet('#lexs');}
+function openGroupPaste(type){const base=LEXC.find(x=>x.type===type);pasteCat=Object.assign({},base,{group:true,n:'所有'+GNAME[type]+'分類'});
+  $('#lexsIn').innerHTML='<div class="shead"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5H6V20H18V5H15.5M9 3H15V7H9Z"/></svg></i> 一次貼上：所有'+GNAME[type]+'分類</b><button class="btn" data-ps2="close">取消</button></div><div class="hint">用 <b>#分類名</b> 開頭的一行標示分類，其下的新項目歸入該分類（分類不存在時自動建立）。<br>既有的同名項目於原分類更新，不會重複；勾選「保留舊的」時略過。未標示分類且無同名項目時，歸入「自訂」分類。<br><br>'+pasteFmt(base)+'</div><textarea id="pasteTxt" style="min-height:220px" placeholder="#現代\n名稱｜……"></textarea><label class="tg"><input type="checkbox" id="pasteKeep" checked><span></span>同名項目保留舊的，不覆蓋（修改舊項目時請取消勾選）</label><button class="btn wide" data-ps2="go" style="margin-top:12px;background:var(--accent);color:#fff;border-color:var(--accent)">加入</button>';
+  openSheet('#lexs');}
+function openPaste(c){pasteCat=c;
+  $('#lexsIn').innerHTML='<div class="shead"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5H6V20H18V5H15.5M9 3H15V7H9Z"/></svg></i> 一鍵貼上：'+esc(c.n)+'</b><button class="btn" data-ps2="close">取消</button></div><div class="hint">'+pasteFmt(c)+(GKIND[c.type]?'<br>同名項目不論所屬分類皆直接更新（勾選「保留舊的」時略過）。亦可使用 <b>#分類名</b> 一行，將其後的內容歸入其他分類。':'')+'</div><textarea id="pasteTxt" style="min-height:180px" placeholder="貼上整批內容"></textarea>'+(GKIND[c.type]||c.type==='petkind'?'<label class="tg"><input type="checkbox" id="pasteKeep" checked><span></span>同名項目保留舊的，不覆蓋（修改舊項目時請取消勾選）</label>':'')+'<label class="tg"><input type="checkbox" id="pasteReplace"><span></span>取代現有全部內容（未勾選＝加於後方）</label><button class="btn wide" data-ps2="go" style="margin-top:12px;background:var(--accent);color:#fff;border-color:var(--accent)">加入</button>';
+  openSheet('#lexs');}
+/* ---------- 第九十七輪：好讀版（整個設定庫）導出／導入 ----------
+   # 大類 / ## 分類 / ### 小分類或「事：」/ #### 一件事或一個項目 / 欄位寫名字、一句一行（「- 」開頭）。
+   職業沿用第九十三輪的寫法（#### 職業、##### 事件）。成套對話：### 情境 / #### 事 / ##### 開場句，底下四種語氣的回答和收尾。
+   結構類（喜好、性格、節日…）借用一鍵貼上的「｜」格式來讀寫：句子裡的「／」先換成暫代字，讀完再換回來，所以句子裡可以有「／」。 */
+const RD_TONE=TONES;
+const RD_PH={'／':'','/':'','｜':'','|':''},RD_PHR={};Object.entries(RD_PH).forEach(([k,v])=>RD_PHR[v]=k);
+function rdHide(s){return String(s==null?'':s).replace(/[／/｜|]/g,ch=>RD_PH[ch]);}
+function rdShow(s){return String(s==null?'':s).replace(/[-]/g,ch=>RD_PHR[ch]);}
+function rdDeep(o,f){if(typeof o==='string')return f(o);if(Array.isArray(o))return o.map(x=>rdDeep(x,f));if(o&&typeof o==='object'){const r={};for(const k in o)r[k]=rdDeep(o[k],f);return r;}return o;}
+// 結構類的欄位：[名稱, 種類]。種類 t＝標題（#### 後面那段）、g＝小分類（### 後面那段）、s＝一格、L＝一句一行、I＝一行用「、」列出、C4＝四個門檻
+const RD_F={
+ interest:{t:0,cols:[['名稱','t'],['在做的事','s'],['圖示','s'],['地點','s'],['時段','s'],['台詞','L'],['音效','L'],['需要的家具','I'],['找人','s'],['受邀者回應','L'],['練到的技能','s']]},
+ ptag:{t:0,cols:[['名稱','t'],['相反','s'],['效果','s'],['自言自語','L'],['專屬行動','s'],['行動圖示','s'],['行動地點','s'],['行動台詞','L'],['行動音效','L'],['雙人事件','L'],['需要的家具','I'],['找人','s'],['受邀者回應','L']]},
+ holi:{t:0,cols:[['名稱','t'],['圖示','s'],['日期','s'],['誰','s'],['地點','s'],['時間','s'],['事件','L']]},
+ petkind:{t:0,cols:[['名稱','t'],['圖示','s'],['作息','s'],['親人程度','s'],['活動區域','s'],['出門','s'],['預設個性','I'],['體型','s'],['叫聲','s']]},
+ good:{t:0,cols:[['名稱','t'],['圖示','s'],['分類','I'],['品質','s'],['價格','s'],['風格','I'],['消耗','s'],['對應喜好','I'],['可放的格','I'],['效果','I'],['效果說明','s'],['描述','s'],['持續時間','s'],['效果說明來源','s'],['出售價','s'],['可否出售','s'],['使用上限','s']]},
+ gcat:{t:0,cols:[['名稱','t'],['圖示','s'],['生效時機','s'],['按鈕文字','s'],['日誌動詞','s']]},
+ dact:{g:0,t:1,cols:[['事','g'],['風格','t'],['描述','L'],['音效','L'],['台詞','L']]},
+ rtx:{g:0,t:1,cols:[['類型','g'],['相處方式','t'],['誰','s'],['地圖標籤','L'],['圖示','s'],['句子','L']]},
+ game:{g:1,t:0,cols:[['遊戲','t'],['時機','g'],['風格','s'],['圖示','s'],['句子','L']]},
+ skill:{t:0,cols:[['名稱','t'],['古風名稱','s'],['可提升的喜好','L'],['相關的職業工作','I'],['大成功','L'],['成功','L'],['普通','L'],['失敗','L'],['大失敗','L'],['歐風名稱','s'],['效果說明','s'],['古風效果說明','s'],['歐風效果說明','s'],['途徑說明','s'],['古風途徑說明','s'],['歐風途徑說明','s']]},
+ grp:{g:1,t:0,cols:[['名稱','t'],['時機','g'],['風格','s'],['人數','s'],['圖示','s'],['地圖標籤','s'],['開場','L'],['全員台詞','L'],['結尾','L'],['機率','s']]},
+ ctrl:{g:2,t:0,cols:[['名稱','t'],['圖示','s'],['分類','g'],['地圖標籤','s'],['門檻','C4'],['關係階段','s'],['友情','s'],['戀愛','s'],['句子','L']]},
+ furnev:{cols:[['類型','s'],['家具','I'],['句子','L'],['對象','s'],['在做的事','s'],['一起做的事','s'],['圖示','s']]}
+};
+const RD_C4=['友情至少','友情最多','戀愛至少','戀愛最多'];
+function rdSer(type,it){
+  if(type==='petkind')return serPetKind(it);if(type==='good')return serGood(it);if(type==='gcat')return serGcat(it);if(type==='dact')return serDact(it);if(type==='rtx')return serRtx(it);if(type==='game')return serGm(it);
+  if(type==='skill')return serSkill(it);if(type==='grp')return serGrp(it);if(type==='ctrl')return serCa(it);if(type==='furnev')return serFurnEv(it);
+  return serItem(type,it);}
+// 一個項目 → [[欄位,值或陣列],…]；第一格是標題
+function rdFields(type,it){const F=RD_F[type],p=rdSer(type,rdDeep(JSON.parse(JSON.stringify(it)),rdHide)).split('｜'),out=[];

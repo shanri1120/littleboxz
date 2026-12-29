@@ -1,0 +1,90 @@
+  else if(to==='前任'||to==='離異') msg='💔 '+A.name+'和'+B.name+'分開了（'+to+'）';
+  else if((to==='不和'||to==='討厭')&&r.who){const X=r.who===a?A:B,Y=X===A?B:A;msg='🔄 '+X.name+'對'+Y.name+'的感覺變成了「'+to+'」';}
+  else msg='🔄 '+A.name+'和'+B.name+'的關係從「'+old+'」變成了「'+to+'」';
+  // 第七十九輪：升級先播「關係升級」事件（告白、求婚、結婚……），再記一行結果；AI 拿實際發生的事當情境
+  const uk=nq?null:upKind(old,to,hit.g);let evt='';
+  if(uk){let X=A,Y=B;if(uk==='crush'){X=r.who===b?B:A;Y=X===A?B:A;}else if(['amb','confess','propose','wed','sweet','brk'].includes(uk)){const w=upWho(r,a,b);X=charById(w);Y=X===A?B:A;}
+    else if(uk==='enemy'&&r.who){X=r.who===a?A:B;Y=X===A?B:A;}
+    try{evt=upPlay(uk,X,Y,to);}catch(e){evt='';}}
+  log(msg,[a,b],'sp rel',{big:true});ntRel(msg,old,to,A,B);
+  if(cn0){[[A,B,0],[B,A,1]].forEach(([X,Y,i])=>{const n1=callName(X,Y);if(n1!==cn0[i]&&!callCustom(X,Y))log('💬 '+X.name+'之後改叫'+Y.name+'「'+n1+'」了',[X.id,Y.id]);});}
+  aiMoment(A,B,(evt?'剛剛發生的事：'+evt+'。':'')+'兩人的關係因此從「'+old+'」變成「'+to+'」，兩個人都清楚這件事，不要寫成有人事後才發現');
+}
+/* 第七十九輪（15-14、15-8）：關係升級事件——資料庫「關係升級」。{A}＝主動的人、{B}＝對方。
+   句子開頭可以加【條件】：關係階段（例如【好友】【知己】）、性格（【A:彆扭】【B:害羞】），也能跟時段地點寫在一起（【晚上｜A:直率】）。
+   抽的時候先找條件對得上的；都對不上就用沒寫條件的。分享版沒有 AI，這些事件兩個版本都有。 */
+const UP_EV={
+ crush:['{A}看著{B}的側臉出了神，被叫到名字才回過神','{A}發現自己總是不自覺地在找{B}在哪裡','【A:彆扭】{B}隨口誇了{A}一句，{A}嘴上說「少來」，耳朵卻紅了','【A:害羞】{B}靠近的時候，{A}連話都說不完整了'],
+ amb:['{A}和{B}的手不小心碰在一起，兩人都沒有馬上抽開','{A}和{B}對上視線，又同時別開了頭','{A}替{B}留了一盞燈，等到人回來才去睡〔{B}看著那盞燈，站了好一會兒〕','【晚上、深夜】{A}和{B}聊到很晚，誰都沒有先說要睡'],
+ confess:['{A}叫住了{B}＞{A}：「我喜歡你，不是朋友的那種。」〔{B}：「我等這句話很久了。」／{B}：「……嗯，我也是。」〕',
+  '【A:彆扭】{A}別開視線，聲音越說越小＞{A}：「要不要跟我交往……我只說一次。」〔{B}：「好，我聽見了。」／{B}忍著笑點了點頭〕',
+  '【A:害羞】{A}把寫好的紙條塞給{B}，轉身就想走＞{B}看完紙條，伸手拉住了{A}〔{B}：「當面再說一次給我聽。」／{B}：「我答應你。」〕',
+  '【A:直率】{A}走到{B}面前，直視著{B}＞{A}：「我喜歡你。我們在一起吧。」〔{B}愣了一下，然後笑著說了「好」／{B}：「……你每次都這麼突然。好啦。」〕',
+  '【晚上、深夜】{A}和{B}並肩坐著，{A}忽然開口＞{A}：「我們在一起，好不好？」〔{B}輕輕握住了{A}的手／{B}：「好。」〕'],
+ propose:['{A}把{B}約到一個安靜的地方，深吸了一口氣＞{A}：「以後的日子，我想都跟你一起過。你願意跟我結婚嗎？」〔{B}紅了眼眶，用力點頭／{B}：「我願意。」〕',
+  '{A}單膝跪下，拿出準備很久的戒指＞{A}：「跟我結婚吧。」〔{B}伸出手，讓{A}把戒指套上／{B}：「……你什麼時候準備的？我願意。」〕',
+  '【A:彆扭】{A}把戒指盒往{B}手裡一塞，視線飄向別處＞{A}：「……要不要，隨你。」〔{B}：「這是在求婚嗎？我要。」／{B}笑著打開盒子：「好，我收下了。」〕',
+  '【A:直率】{A}在吃飯吃到一半時放下筷子＞{A}：「我們結婚吧，我是認真的。」〔{B}看了{A}很久，點了頭／{B}：「好，我們結婚。」〕',
+  '【晚上｜陽台、庭院】夜風裡，{A}牽起{B}的手＞{A}：「我想照顧你一輩子。」〔{B}：「那就說好了，一輩子。」／{B}靠在{A}肩上，輕聲說了「我願意」〕'],
+ propose_no:['{A}鼓起勇氣向{B}求婚＞{B}沉默了很久＞{B}：「對不起……我還沒有準備好。」〔{A}勉強笑了笑：「沒關係，我等你。」／{A}點點頭，沒有再說什麼〕',
+  '{A}拿出戒指，{B}卻往後退了一步＞{B}：「現在還太早了。」〔{A}把戒指收了回去：「我知道了。」〕'],
+ wed:['{A}和{B}在大家的祝福下交換了誓言＞{A}：「往後的每一天，都請多指教。」〔{B}：「你也是。」／{B}笑著吻了{A}〕',
+  '{A}和{B}結婚了。換上禮服的那一刻，兩人看著彼此都說不出話〔{B}：「你今天好好看。」／{A}伸手替{B}整理了衣領〕',
+  '{A}牽著{B}的手，鄭重地說＞{A}：「從今天起，我們就是一家人了。」〔{B}：「嗯，一家人。」〕'],
+ sweet:['{A}和{B}之間已經不用多說什麼，一個眼神就懂了','{A}習慣性地把{B}喜歡的那份留下來〔{B}：「你又記得。」〕','{A}和{B}窩在一起，安安靜靜地過了一個下午'],
+ brk:['{A}和{B}坐在兩頭，誰也沒有先開口＞{A}：「我們……就到這裡吧。」〔{B}沒有挽留，只是點了點頭／{B}：「……好。」〕','{A}把屬於{B}的東西收好，放在了{B}門口','{A}和{B}吵完最後一架，都知道回不去了'],
+ friend:['{A}和{B}聊開了，才發現兩人有好多共同話題','【朋友】{A}很自然地把{B}算進了自己的行程裡','【好友】{A}有事第一個想到的就是{B}〔{B}：「找我就對了。」〕','【知己】{A}還沒開口，{B}就已經知道{A}想說什麼了','【知己】{A}和{B}聊到深夜，把心裡話都說了出來'],
+ enemy:['{A}看{B}越來越不順眼','【討厭】{A}和{B}在走廊擦肩而過，誰也沒看誰一眼','【死對頭】{A}和{B}之間的火藥味，連旁人都察覺到了']
+};
+const UP_CAT=[['crush','心動（→單戀）'],['amb','曖昧'],['confess','告白（→情侶）'],['propose','求婚（→訂婚）'],['propose_no','求婚被拒'],['wed','結婚'],['sweet','越來越恩愛'],['brk','分手（→前任、離異）'],['friend','友情變好'],['enemy','關係變差']];
+// 句子條件裡的 A／B 性格（PKA、PKB）與目前階段（PKST）：只有抽關係升級、兩人互動時才設
+function hasTrait(c,t){return !!c&&!!c.ptags&&c.ptags.includes(idK('pt',t));}
+function upWho(r,a,b){const sc=id=>{const c=charById(id),d=effD(r,id);let s=d.l+TR(c).out/10;if(['直率','熱情','外向','大方','行動派'].some(t=>hasTrait(c,t)))s+=10;if(['害羞','社恐','內向','寡言','彆扭'].some(t=>hasTrait(c,t)))s-=10;return s;};return sc(a)>=sc(b)?a:b;}
+function upKind(old,to,g){if(to==='單戀')return 'crush';if(to==='曖昧')return 'amb';if(to==='情侶')return 'confess';if(to==='訂婚')return 'propose';if(to==='結婚')return 'wed';if(to==='恩愛')return 'sweet';if(to==='前任'||to==='離異')return 'brk';
+  if(['認識','朋友','好友','知己'].includes(to)&&g)return 'friend';if(['不和','討厭','死對頭'].includes(to))return 'enemy';return null;}
+// 播一則升級事件，回傳寫出來的第一句（給 AI 當情境用）
+function upPlay(k,A,B,st){return afOff(()=>upPlay0(k,A,B,st));}
+function upPlay0(k,A,B,st){if(A&&B&&(k==='propose_no'||k==='brk')){const r=rel(A.id,B.id);if(r)r[k==='brk'?'lbr':'lrj']=sim.t;} // 第633輪：條件「剛發生過」用
+  if(A&&B)mdFire('up_'+k,A,B,(X,Y)=>((UP_CAT.find(z=>z[0]===k)||[0,''])[1].replace(/（.*）/,''))+(Y?'（'+Y.name+'）':''));const pool=pevCcFilt(UP_EV[k]||[],A,B);if(!pool||!pool.length)return '';const o0=[PKA,PKB,PKST];PKA=A;PKB=B;PKST=st;let ox=null;
+  try{for(let i=0;i<6;i++){ox=evFill(pickA(pool),A,B);if(ox.t&&ngOK(ox.t,[A.id,B.id]))break;ox=null;}}finally{[PKA,PKB,PKST]=o0;}
+  if(!ox)return '';logEv(ox,[A.id,B.id],'sp',A,B);return [ox.t].concat(ox.more||[],ox.rx?[ox.rx]:[]).join('　');}
+const EV_LOVE=['{A}把自己的外套披到{B}肩上〔{B}：「……你不冷嗎？」／{B}把外套拉緊了一點，小聲說了謝謝〕','{A}和{B}並肩坐著，誰也沒說話〔過了一會兒，{B}輕輕靠了過去〕','{A}幫{B}整理了一下亂掉的頭髮〔{B}：「……幹嘛啦。」／{B}愣了一下，耳朵有點紅〕','{A}靠在{B}肩上滑手機〔{B}：「很重欸。」嘴上這樣說，卻一動也沒動／{B}偷偷調整姿勢，讓{A}靠得舒服一點〕','{A}偷偷看了{B}好幾眼〔{B}：「看什麼？」／被{B}抓個正著，{A}趕緊移開視線〕','{A}和{B}的手不小心碰在一起，誰都沒有縮回去〔{A}假裝沒事，嘴角卻壓不下來〕','{A}和{B}對看了一眼，同時笑出來'];
+const EV_FRIEND=['{A}把耳機分一邊給{B}〔{B}：「這首好聽欸，再放一次」／{B}跟著節奏輕輕點頭〕','{A}和{B}一起笑到停不下來','{A}幫{B}拿了一瓶飲料〔{B}：「欸謝啦！」／{B}：「你怎麼知道我剛好想喝」〕','{A}和{B}默默擊了個掌','{A}把最後一塊點心讓給了{B}〔{B}：「真的嗎？那我不客氣了」／{B}：「你人也太好了吧」〕','{A}偷偷把{B}的杯子倒滿水〔{B}過了好久才發現，愣愣地看向{A}〕'];
+const EV_ENEMY=['{A}故意從{B}面前慢慢走過〔{B}：「……擋到了。」／{B}嘖了一聲〕','{A}和{B}同時伸手拿同一樣東西，互瞪了一眼〔{A}：「我先的。」／{B}：「放手。」〕','{A}看到{B}進來，轉身就走〔{B}：「我是有多可怕？」〕','{A}對著{B}的背影翻了個白眼'];
+
+/* ---------- 定位（第761輪，她 12-26：劍修、丹修等是定位，不是職業；拆成兩格，沒選職業＝沒有職業） ----------
+   定位與職業共用設定庫「職業」的資料列（日常、台詞、圖示、技能的寫法相同），以 row[12].tr 區分：1＝定位、0＝職業；沒寫時編號在 TR0 內的是定位。
+   之後要把其他列改為定位（例：妖修、靈獸師），於設定庫把「歸類」改成定位即可，不必改程式。
+   存法：住戶 r.job／r.tr、角色檔案與套裝 c.job／c.tr，格式相同。舊存檔的定位寫在 job，由 jobPair 讀取時換算，存檔不批次改寫；重新選擇時才以新格式寫入。
+   定位不給薪水（jobPosCfg），級數與進度另存 cfg.jpg[角色id+'|t']。L.jq＝這次上班做的是哪一格（'j' 職業、't' 定位）。 */
+const TR0=new Set(['j156','j157','j158','j159','j160','j161','j169','j170']);
+function trRow(r){if(!Array.isArray(r))return false;const B=r[12];return B&&typeof B==='object'&&B.tr!=null?!!B.tr:TR0.has(r[13]);}
+/* 選到的這一份是不是定位（照資料庫現在的歸類；快取隨 catMap 重建） */
+let trMap=null,trKey=null;
+function trIs(j){if(!j)return false;const k=typeof j==='string'?j:jobK(j),m=catMap();if(trKey!==m){trKey=m;trMap=new Map();}
+  let v=trMap.get(k);if(v===undefined){const f=findJobLib(k);v=f?trRow(f[1]):TR0.has(k);trMap.set(k,v);}return v;}
+/* 讀：把 o（住戶、角色、套裝內容）的兩格依歸類分好，只讀不寫 */
+function jobPair(o){const a=normJob(o&&o.job),b=normJob(o&&o.tr),ta=trIs(a),tb=trIs(b);return {j:a&&!ta?a:b&&!tb?b:null,t:b&&tb?b:a&&ta?a:null};}
+/* 寫：m＝'j' 職業、't' 定位；另一格保留 */
+function jobPut(o,m,v){const p=jobPair(o);p[m]=v||null;o.job=p.j;if(p.t)o.tr=p.t;else delete o.tr;}
+/* 複製兩格（搬入、換套裝、新增小盒子） */
+function jobCopy(to,from,pick){const p=jobPair(from),cp=x=>x?JSON.parse(JSON.stringify(x)):null;to.job=!pick||pick.job?cp(p.j):null;const t=!pick||pick.tr?cp(p.t):null;if(t)to.tr=t;else delete to.tr;return to;}
+function trRaw(c){return jobPair(resOf(c)).t;}
+/* 角色現在的定位內容（同 jobOf；背景關掉的暫不出現）。tr＝1 供進度與紀錄分辨 */
+function trOf(c){const t=trRaw(c);return t&&jobOn(t)?Object.assign({},jobEff(jobLive(t)),{tr:1}):null;}
+/* 作息、地點、圖示：以職業為準，沒有職業才看定位 */
+function wkOf(c){return jobOf(c)||trOf(c);}
+function wkJ(c,L){if(L&&L.jq==='p')return ptJ(c);return L&&L.jq==='t'?trOf(c)||jobOf(c):wkOf(c);}
+/* 開始做事時選哪一格：只有一個就用那個（不擲骰）；兩個都有時依機率。q＝指定的那一格 */
+function wkPick(c,q){if(q==='p')return q;const J=jobOf(c),T=trOf(c);if(!J||!T)return T?'t':'j';return q||(Math.random()*100<simV('jw.tr')?'t':'j');}
+function wkOn(c,h){const J=jobOf(c),T=trOf(c);return J&&T?workHours(J,h)||workHours(T,h):workHours(J||T,h);}
+/* 顯示用「劍修・長老」 */
+function wkTx(c){return [trOf(c),jobOf(c)].filter(Boolean).map(x=>x.n).join('・');}
+/* 哪裡出現定位這一格：修真風格（含古風的修仙）；其他風格只在已有定位時出現，資料才看得到、清得掉 */
+function trGen(h){const g=genOf(h);return g==='xian'||(g==='cn'&&h&&h.gen===g&&h.gsub==='修仙');}
+function trShow(c){return trGen(cfg)||!!trRaw(c);}
+function trShowLib(c){return charGens(c).includes('xian')||housesOf(c.id).some(trGen)||!!jobPair(c).t;}
+/* 所有定位列：[分類鍵, 序號, 列] */
+function trRows(){const o=[];JOBCATS.forEach(([k])=>{if(k!=='custom')(JOBS[k]||[]).forEach((a,i)=>{if(a&&a[0]&&trRow(a))o.push([k,i,a]);});});return o;}
+/* 設定庫的「歸類」：修真分類，或已是定位的列才出現 */
+function trKindHTML(c,i,row){if(tplPub()||c.k!=='job_xian'&&!trRow(row)&&!(row[12]&&row[12].tr!=null))return '';const t=trRow(row);

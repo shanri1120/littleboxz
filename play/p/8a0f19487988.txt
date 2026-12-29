@@ -1,0 +1,66 @@
+  if(!n){/* 朝前：看得到椅背內側 */
+    const face=band(inn,cur(th,()=>zs-4)),y=g0-zs+7,b=g1-zs-y+1;
+    u+=put(R(x+3,g1-zs+2,w-6,10,4),dk(S,.12),{v:1,s:4,lw:.85})+fl;
+    u+=put(face,S,{v:1,s:6,lw:.8})+dim(band(inn,cur(th,t=>top(t)-5)),S,.42,.55)
+      +pth(`M${f(cx-sw*.17)} ${f(g0-zb+15)}Q${f(cx-sw*.155)} ${f(g0-zs-4)} ${f(cx-sw*.14)} ${f(g0-zs+8)}M${f(cx+sw*.17)} ${f(g0-zb+15)}Q${f(cx+sw*.155)} ${f(g0-zs-4)} ${f(cx+sw*.14)} ${f(g0-zs+8)}`,tone(seam(S)),.95,.42);
+    u+=cush(y,b)+crease(sx+6,y+b-6,sx+13,y+b-13,sx+20,y+b-13,3,S,.2)+crease(sx+sw-7,y+7,sx+sw-13,y+12,sx+sw-13,y+20,-3,S,.22);
+    /* 扶手前端 */for(const s of [-1,1]){const p=pt(s,th/2,top(s)),e=g1-zs+4;u+=put(R(p[0]-th/2,p[1]-1,th,Math.max(12,Math.min(e-p[1],20)),3.2),S,{v:1,s:2,lw:.8});}
+    u+=put(band(out,inn),up(S,.08),{lw:.95})+hiR(out,inn,S);
+  }else{/* 朝後：看得到椅背外側 */
+    const y=g0-zs+1,b=g1-zs-y-3;
+    u+=put(R(sx+1,y+4,sw-2,b,6),S,{v:1,lw:.8})+put(C(sx,y,sw,b,1.8),S,{s:8,lw:.9})+'<path d="'+sm(inn.slice(9,-9))+sm(inn.slice(9,-9).map(q=>[q[0],q[1]-4.5]).reverse(),1)+'Z" fill="'+shade(tone(S),.4)+'" opacity=".7"/>'+crease(sx+8,y+6,sx+14,y+10,sx+15,y+17,3,S,.2);
+    const bt=t=>11+3*Math.abs(t),face=band(out,cur(1.2,bt));
+    /* 椅腳伸進椅底；椅底一道暗面，蓋住腳的上端 */
+    u+=fl+put(band(cur(3,t=>bt(t)+8),cur(4.5,t=>bt(t)-3.6)),dk(S,dimC(S)?.35:.3),{v:1,lw:.7});
+    /* 受光面：沿著殼頂左半，往下收成尖；左上再疊一階 */
+    const lit=(t0,t1,te,e)=>{const A=[];for(let i=0;i<=10;i++){const t=t0+(t1-t0)*i/10;A.push(pt(t,.8,top(t)-4.5));}const a=A[0],b=A[10],q=pt(te,1,bt(te)+e),m=(a[1]+q[1])/2;return sm(A)+`C${f(b[0]-1)} ${f(m)} ${f(q[0]+(b[0]-q[0])*.7)} ${f(q[1]-3)} ${f(q[0])} ${f(q[1])}C${f(a[0]+2)} ${f(q[1]-6)} ${f(a[0]+.5)} ${f(m)} ${f(a[0])} ${f(a[1])}Z`;};
+    u+=put(face,S,{v:1,s:9,lw:.95})+(dimC(S)?glow(lit(-.66,.26,-.3,3),S,.13,.85)+glow(lit(-.56,-.06,-.36,9),S,.24,.6)+dim(band([.42,.5,.6,.7,.8,.9].map(t=>pt(t,.8,top(t)-4)),[.3,.42,.54,.66,.78,.9].map(t=>pt(t,1.4,bt(t)+1))),S,.5,.55):'')
+      /* 由上往下收的兩道縫、下緣一道收邊 */
+      +[-1,1].map(s=>{const p=pt(s*.27,0,top(s*.27)-6),r=pt(s*.21,1,13);return dim(`M${f(p[0])} ${f(p[1])}Q${f(p[0]+1)} ${f((p[1]+r[1])/2)} ${f(r[0])} ${f(r[1])}L${f(r[0]+3.4)} ${f(r[1])}Q${f(p[0]+4)} ${f((p[1]+r[1])/2)} ${f(p[0])} ${f(p[1])}Z`,S,.44,.8)+pth(`M${f(p[0])} ${f(p[1])}Q${f(p[0]+1)} ${f((p[1]+r[1])/2)} ${f(r[0])} ${f(r[1])}`,tone(seam(S)),.95,.5);}).join('')
+      +pth(sm(cur(1.4,t=>bt(t)+3.6,.62)),tone(seam(S)),.9,.42);
+    u+=put(band(out,inn),up(S,.08),{lw:.95})+hiR(inn,out,S);
+  }
+  return u;}
+/* 殼頂受光：靠左一道、右側一階暗 */
+/* 深色布的受光面：同色提亮，不描邊 */
+const glow=(d,c,k,a)=>'<path d="'+d+'" fill="'+lt(tone(c),k)+'" fill-opacity="'+f2(a)+'"/>';
+const hiR=(p,r,c)=>{const m=(i,k)=>[p[i][0]+(r[i][0]-p[i][0])*k,p[i][1]+(r[i][1]-p[i][1])*k],N=p.length,A=[],B=[],D=[];for(let i=3;i<N*.6;i++)A.push(m(i,.36));for(let i=Math.floor(N*.7);i<N-1;i++){B.push(m(i,.42));D.push(m(i,.96));}
+  return (dimC(c)?glow(band(p.map((q,i)=>m(i,.2)).slice(2,-2),p.map((q,i)=>m(i,.8)).slice(2,-2)),c,.22,.85):'')+dim(band(B,D),c,.24)+pth(sm(A),tone(lt(c,.6)),1.7,dimC(c)?.75:.7);};
+
+/* ── 桌上小物：平底、貼底影、線條一致 ── */
+/* 餐墊：織布，兩端流蘇邊，右下露厚度 */
+/* 餐墊：nf＝不要流蘇（丙） */
+const mat=(x,y,w,h,c,un,nf)=>{let fr='';const m=nf?-1:Math.round(h/5);for(let i=0;i<=m;i++){const v=y+2+(h-4)*i/m;fr+=`M${f(x-2.6)} ${f(v)}H${f(x+1)}M${f(x+w-1)} ${f(v)}H${f(x+w+2.6)}`;}
+  return shOn(R(x,y,w,h,1.5),2.4,3,.75,un)+(fr?pth(fr,tone(dk(c,.24)),1.1,.9):put(R(x,y+1.8,w,h,1.5),dk(c,.14),{v:1,lw:.6}))+put(R(x,y,w,h,1.5),c,{s:3,lw:.7})+pth(`M${f(x+4.5)} ${f(y+1.5)}V${f(y+h-1.5)}M${f(x+w-4.5)} ${f(y+1.5)}V${f(y+h-1.5)}`,tone(seam(c)),1,.5);};
+/* 盤：盤緣、凹下的盤心、底下一圈厚度 */
+const dish=(x,y,a,un)=>{const c='#FFFFFF',b=a*K;return shOn(E(x+.6,y+1.6,a*.96,b*.96),2.6,2.6,.8,un)+put(E(x,y+1.7,a,b),dk(c,.14),{lw:.6})+put(E(x,y,a,b),c,{lw:.65})+'<path d="'+E(x,y+.5,a*.66,b*.66)+'" fill="'+shade(c,.36)+'"/><path d="'+E(x+.7,y+1.3,a*.61,b*.59)+'" fill="'+shade(c,.12)+'"/>'+L(E(x,y+.5,a*.66,b*.66),dk(c,.3),.55,.45);};
+/* 餐巾：對摺兩層的長方布，叉子放在上面 */
+const napkin=(x,y,w,h,c,metal,un)=>{const cx=x+w/2;return shOn(R(x,y,w,h,1),1.6,2,.7,un)+put(R(x+.6,y+1.4,w,h,1),dk(c,.12),{lw:.5})+put(R(x,y,w,h,1),c,{s:1.8,lw:.6})
+  +'<path d="'+`M${f(cx-1.9)} ${f(y+4)}h1v5h.5v-5h.9v5h.5v-5h1v6.4q0 1.6-1.1 2.1l.4 ${f(h-15.5)}q-.7.8-1.5 0l.4 ${f(-h+15.5)}q-1.1-.5-1.1-2.1Z`+'" fill="'+tone(metal)+'"/>';};
+/* 直筒陶杯：平底，杯口內側較暗 */
+const tumbler=(x,y,r,h,c,un)=>{if(FLT){y-=3;h=0;}const b=r*(FLT?1:K*.8),q=dimC(c),k=.8,s=`M${f(x-r)} ${f(y-h)}L${f(x-r*k)} ${f(y-.6)}A${f(r*k)} ${f(b*.7)} 0 0 0 ${f(x+r*k)} ${f(y-.6)}L${f(x+r)} ${f(y-h)}Z`,
+  st=(u0,u1)=>`M${f(x+r*u0)} ${f(y-h+b*.95)}L${f(x+r*k*u0)} ${f(y+.4)}L${f(x+r*k*u1)} ${f(y+1)}L${f(x+r*u1)} ${f(y-h+b*1.05)}Z`;
+  /* 杯身左亮右暗；杯口一圈亮邊，杯內較深 */
+  return shOn(E(x+.6,y-.4,r*.9,b*.8),5,2.6,.8,un)+(FLT?'':put(s,q?lt(c,.12):c,{v:1,s:3.4,lw:.6})+'<path d="'+st(-.74,-.34)+'" fill="'+tone(lt(c,q?.55:.6))+'" fill-opacity=".8"/>')+put(E(x,y-h,r,b),q?mix(c,'#FFFFFF',.62):up(c,.3),{lw:.55})+'<path d="'+E(x,y-h+.3,r*.76,b*.72)+'" fill="'+(q?tone(c):shade(tone(c),.6))+'"/><path d="'+`M${f(x-r*.7)} ${f(y-h+.6)}A${f(r*.76)} ${f(b*.72)} 0 0 0 ${f(x+r*.7)} ${f(y-h+.6)}Q${f(x)} ${f(y-h+b*.5)} ${f(x-r*.7)} ${f(y-h+.6)}Z`+'" fill="'+(q?lt(c,.24):shade(tone(c),.35))+'"/>';};
+
+/* 桌巾花紋：直接取遊戲畫好的那一份，貼到新桌面上 */
+const pat=(s,m)=>{const i=s.search(/<clipPath id="rcl\d+"/);if(i<0)return '';let j=s.indexOf('</clipPath>',i)+11,d=0;const re=/<g\b|<\/g>/g;re.lastIndex=j;let q;while((q=re.exec(s))){d+=q[0]==='</g>'?-1:1;if(!d)break;}if(!q)return '';return '<g transform="matrix('+m.map(f2).join(' ')+')">'+s.slice(i,q.index+4).replace(/rcl\d+/g,'hktc'+uid)+'</g>';};
+/* 桌面拼板：每片兩三道長而淡的木紋，不畫結眼；玩家自選色至少留一片原色 */
+const boards=(x,y,w,h,c,n,v)=>{const g=dimC(c)?lt(c,.4):mix(c,sat(c)<26?'#4B4C4E':'#3A1F10',sat(c)<26?.5:.62),len=v?h:w,bw=(v?w:h)/n,P=(a,b)=>v?f(x+b)+' '+f(y+a):f(x+a)+' '+f(y+b);let u='<path d="'+R(x,y,w,h,3)+'" fill="'+tone(c)+'"/>';
+  for(let i=0;i<n;i++){const b0=i*bw;if(i%3)u+='<path d="'+(v?R(x+b0,y+1,bw,h-2,0):R(x+1,y+b0,w-2,bw,0))+'" fill="'+tone(i%3===1?dk(c,.05):dk(c,.025))+'"/>';
+    for(const k of v?[.5]:[.24,.5,.78]){const a=len*rr(.02,.3),e=len*rr(.6,.97),b=b0+bw*(k+rr(-.05,.05)),q=bw*rr(.05,.13)*(rnd()<.5?-1:1);u+=pth(`M${P(a,b)}C${P(a+(e-a)*.3,b+q)} ${P(a+(e-a)*.6,b-q)} ${P(e,b+q*.5)}`,g,1,rr(.3,.46));}
+    if(i)u+=pth('M'+P(1,b0)+'L'+P(len-1,b0),g,1.3,.75);}
+  return u+pth(R(x,y,w,h,3),line(tone(c)),1.3,.9);};
+/* ── 長桌 ── 實木拼板、兩端封邊板；桌腳外斜，桌面下有一圈內縮的牙板 */
+/* fd 為 e、w 時桌子直放：w、d＝畫面上的寬、深 */
+function table(fd,W,Dp,c,N,b,old){const side=fd==='e'||fd==='w',w=side?Dp:W,d=(side?W:Dp)*K,Z=47,y=-Z,e=8,m=c.main,G=c.leg,cw=Math.min(W/5,W/N*.86,64),cd=Math.min(Dp*4.6/11,58),cv=-2.7/11*Dp;
+  /* 餐椅款式：c.sq＝方塊餐椅，否則圓背餐椅 */const X=i=>W*(i+.5)/N,CH=c.sq?chairC:chair,CS=c.sq?chairCS:chairSide;let u='';
+  if(side)for(let i=0;i<N;i++)u+=CS(1,cv,X(i),cd,cw,c.chair,G)+CS(-1,Dp-cv,X(i),cd,cw,c.chair,G);
+  else for(let i=0;i<N;i++)u+=CH('s',X(i),cv,cw,cd,c.chair,G);
+  const li=Math.max(11,w*.045);
+  for(const s of [0,1]){const q=v=>s?w-v:v;u+=leg(q(li+5),d-Z-6,q(li-3),Math.min(d*.42,d-22),7,5,dk(G,.25));}
+  u+=put(R(li,d-Z+2,w-2*li,13,1.5),dk(G,.1),{v:1,lw:.8});
+  for(const s of [0,1]){const q=v=>s?w-v:v;u+=leg(q(li+5),d-Z+4,q(li-3),d-3,10,6,G,.85);}
+  u+='<path d="'+R(li+1,d-Z+e-1,w-2*li-2,5,1)+'" fill="#0E1012" fill-opacity=".3"/>';
+  /* 桌面：厚邊＋拼板 */
+  u+=put(R(0,y+4,w,d+e-4,5),dk(m,.08),{v:1,s:3,lw:.95})+planks(w,d,y,side,m)+dim(R(w-4.5,y+3,3.4,d-5,1.5)+R(4,y+d-3.8,w-8,2.8,1.4),m,.24,.8)+pth(`M3 ${f(y+2.6)}H${f(w-5)}`,'#FFFFFF',1.6,dimC(m)?.3:.75);

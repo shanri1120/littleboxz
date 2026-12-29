@@ -1,0 +1,141 @@
+  relPopR();}
+function graphClick(e,after){
+  const pl=e.target.closest('[data-pair]'); if(pl){openPair(pl.dataset.pair);return true;}
+  const nd=e.target.closest('[data-node]'); if(nd){gFocus=gFocus===nd.dataset.node?null:nd.dataset.node;after();return true;}
+  const gm=e.target.closest('[data-gm]'); if(gm){gMode=gm.dataset.gm;after();return true;}
+  return false;
+}
+$('#ed').addEventListener('click',e=>{
+  if(tab!=='rel') return;
+  if(graphClick(e,renderEd)) return;
+  const pr=e.target.closest('[data-preset]');
+  if(pr){const P=PRESETS[pr.dataset.preset],cs=cfg.chars;
+    for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){const r=rel(cs[i].id,cs[j].id);r.ids=(P.ids||[]).slice();initStatus(cs[i].id,cs[j].id,P.st);r.romance=P.romance!==false;}
+    toast('已套用「'+(pr.dataset.preset==='一家人'?'家人':pr.dataset.preset)+'」');renderEd();save();return;}
+});
+$('#ed').addEventListener('click',e=>{const rm=e.target.closest('[data-relmode]');if(!rm||!cfg)return;cfg.relMode=rm.dataset.relmode;save();const sc=$('#set').scrollTop;renderEd();$('#set').scrollTop=sc;});
+$('#ed').addEventListener('change',e=>{ if(e.target.hasAttribute('data-multilove')){cfg.multiLove=e.target.checked;save();} });
+$('#ed').addEventListener('change',e=>{const t=e.target;if(!cfg||!t.hasAttribute)return;if(t.hasAttribute('data-jlfx')){cfg.jealFx=t.checked;save();return;}
+  const k=t.dataset&&t.dataset.jlp;if(!k)return;const v=Math.round(clamp(+t.value||0,0,100)/5)*5;if(k==='love')cfg.jealLove=v;else cfg.jealFr=v;save();});
+$('#ed').addEventListener('change',e=>{const t=e.target;
+  if(t.hasAttribute('data-atfreeze')){cfg.atFreeze=t.checked;save();renderEd();return;}
+  if(t.hasAttribute('data-jobauto')){cfg.jobAuto=t.checked;save();renderEd();return;}
+  if(t.hasAttribute('data-atover')){cfg.atOver=t.checked;save();renderEd();return;}
+  if(t.dataset.sks){cfg.skSet=cfg.skSet||{};const k=t.dataset.sks;if(k==='over')cfg.skSet.over=t.checked;else if(k==='mul')cfg.skSet.mul=clamp(+t.value||0,0,10);else cfg.skSet.luck=Math.round(clamp(+t.value||0,-50,50));save();renderEd();return;}
+  if(t.dataset.skm){const c=store.lib.find(x=>x.id===t.dataset.skm);if(c){(cfg.skMul=cfg.skMul||{})[c.id]=clamp(+t.value||0,0,10);save();renderEd();}return;}
+  if(t.dataset.sklk){const id=t.dataset.sklk,v=Math.round(clamp(+t.value||0,-50,50));cfg.skLuck=cfg.skLuck||{};if(v)cfg.skLuck[id]=v;else delete cfg.skLuck[id];save();renderEd();return;}
+  if(t.dataset.skv){const [id,k]=t.dataset.skv.split('|'),c=store.lib.find(x=>x.id===id),sk=skOf(k);if(!c||!sk)return;const old=skVal(c,sk);
+    const AD=skBM('skAdj',c),OR=skBM('skOrig',c);if(!AD[k]){AD[k]=1;OR[k]=old;}skBox(c)[k]=Math.max(0,Math.round(+t.value||0));save();renderEd();return;}
+});
+$('#ed').addEventListener('click',e=>{const q=e.target.closest('[data-skse]');if(!q)return;const [id,k]=q.dataset.skse.split('|'),c=store.lib.find(x=>x.id===id),sk=skOf(k);if(!c||!sk)return;
+  const AD=(cfg.skAdj&&cfg.skAdj[id])||{},OR=(cfg.skOrig&&cfg.skOrig[id])||{};
+  skPop({t:skName(sk),info:'僅修改此小盒子的數值。',v:skPeek(c,sk),max:skSet().over?100000:1000,orig:OR[k],reset:AD[k]?()=>{skBox(c)[k]=OR[k]!=null?OR[k]:0;delete skBM('skAdj',c)[k];delete skBM('skOrig',c)[k];save();renderEd();}:null,
+    save:v=>{const old=skVal(c,sk);if(v===old)return;const A=skBM('skAdj',c),O=skBM('skOrig',c);if(!A[k]){A[k]=1;O[k]=old;}skBox(c)[k]=v;save();renderEd();}});});
+$('#ed').addEventListener('click',e=>{const t=e.target.closest('[data-skr],[data-skrm],[data-skrs],[data-skrl]');if(!t)return;
+  if(t.dataset.skrl){if(cfg.skLuck)delete cfg.skLuck[t.dataset.skrl];save();renderEd();return;}
+  if(t.dataset.skrs){cfg.skSet=cfg.skSet||{};if(t.dataset.skrs==='mul')cfg.skSet.mul=1;else cfg.skSet.luck=0;}
+  else if(t.dataset.skrm){if(cfg.skMul)delete cfg.skMul[t.dataset.skrm];}
+  else{const [id,k]=t.dataset.skr.split('|'),c=store.lib.find(x=>x.id===id);if(c){const AD=skBM('skAdj',c),OR=skBM('skOrig',c);if(AD[k]){skBox(c)[k]=OR[k]!=null?OR[k]:0;delete AD[k];delete OR[k];}}}
+  save();renderEd();});
+/* 主畫面的關係視窗 */
+$('#openRel').onclick=()=>{ if((HH_C?HH_ALL:cfg.chars).length<2){toast('需有兩位以上角色');return;} nxRelReset();renderRelv(); openSheet('#relv'); };
+$('#closeRelv').onclick=closeSheets;
+$('#relTabs').onclick=e=>{const t=e.target.dataset.rt;if(!t)return;rtab=t;nxRelReset();[...$('#relTabs').children].forEach(x=>x.classList.toggle('on',x.dataset.rt===t));renderRelv();};
+function renderRelv(){
+  let h='';
+  if(rtab==='graph'){
+    h+='<div class="seg rvt">'+[['rel','關係'],['id','身份'],['all','全部']].map(([v,n])=>'<span data-gm="'+v+'"'+(gMode===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div>';
+    h+='<div class="graph">'+relGraph(gFocus,gMode,nxGraphH())+'</div><div class="nxd hint">點選頭像僅顯示該角色的關係，點選連線上的標籤修改兩人的關係。</div>';
+    h+='<div class="glg">'+['friend','love','ex','kin','hate','far','etc'].map(k=>'<span><i style="border-color:'+(k==='far'?'#C4C4C4':TCAT[k])+(k==='ex'?';border-top-style:dashed':'')+'"></i>'+TCAT_N[k]+'</span>').join('')+'</div>';
+  } else {
+    if(!hSel||!charById(hSel)) hSel=(cfg.chars[0]||HH_ALL[0]).id;
+    const c=charById(hSel);
+    h+='<div class="rsel">'+(hhOut(hSel)?cfg.chars.concat(c):cfg.chars).map(o=>'<button type="button" class="'+(o.id===hSel?'on':'')+'" data-hs="'+o.id+'">'+avHTML(o,22)+esc(o.name)+'</button>').join('')+'</div>';
+    const ot=hhKnown(c.id);
+    if(!NX_ON)h+='<div class="seg2">'+[['ring','距離圈'],['list','關係卡']].map(([k,n])=>'<button type="button" class="'+(relV===k?'on':'')+'" data-relv="'+k+'">'+n+'</button>').join('')+'</div>';
+    h+=NX_ON?nxRelHTML(c,ot):relV==='ring'?relRingHTML(c,ot):relCardsHTML(c,ot);
+  }
+  const vs=$('#relvIn .rlsv'),st=vs?vs.scrollTop:0;if(NX_ON)h='<div class="rlsv">'+h+'</div>';
+  h+='<button class="btn wide" data-kgrset style="margin-top:12px">編輯與一鍵設定</button>';
+  $('#relvIn').innerHTML=h;if(st)$('#relvIn .rlsv').scrollTop=st;
+}
+$('#relvIn').addEventListener('click',e=>{
+  const hs=e.target.closest('[data-hs]'); if(hs){hSel=hs.dataset.hs;renderRelv();return;}
+  const rv=e.target.closest('[data-relv]');if(rv){relV=rv.dataset.relv;renderRelv();return;}
+  const ro=e.target.closest('[data-rlopen]');if(ro){kgPair(ro.dataset.rlopen);return;}
+  graphClick(e,renderRelv);
+});
+
+/* ---------- 頭像 ---------- */
+function avHTML(c,size){
+  size=size||26;
+  const base='width:'+size+'px;height:'+size+'px;';
+  if(c.avMode==='img'&&c.img) return '<span class="av" style="'+base+'background-image:url('+c.img+')"></span>';
+  if(c.avMode==='emoji') return '<span class="av emo" style="'+base+'font-size:'+Math.round(size*.78)+'px">'+esc(c.emoji||'🙂')+'</span>';
+  return '<span class="av" style="'+base+'background:'+esc(c.color)+(colLight(c.color)?';color:#3b332c':'')+(colPale(c.color)?';box-shadow:inset 0 0 0 1px #c9bfb2':'')+';font-size:'+Math.round(size*.46)+'px">'+esc(c.icon||c.name[0]||'')+'</span>';
+}
+function applyAv(el,c){
+  const ic=el.querySelector('.ic');
+  el.classList.remove('emo','img');
+  el.style.backgroundImage='';el.style.color='';el.style.borderColor='';
+  if(c.avMode==='img'&&c.img){el.classList.add('img');el.style.background='';el.style.backgroundImage='url('+c.img+')';ic.textContent='';}
+  else if(c.avMode==='emoji'){el.classList.add('emo');el.style.background='transparent';ic.textContent=c.emoji||'🙂';}
+  else{el.style.background=c.color;if(colLight(c.color))el.style.color='#3b332c';if(colPale(c.color))el.style.borderColor='#b9ae9f';ic.textContent=c.icon||c.name.slice(0,1);}
+}
+let AVSVGN=0;
+function avSvg(c,x,y,R,stroke,sw){
+  const ring='<circle cx="'+x+'" cy="'+y+'" r="'+R+'" fill="none" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
+  const cpid='cp-'+c.id+'-'+(++AVSVGN);if(c.avMode==='img'&&c.img) return '<clipPath id="'+cpid+'"><circle cx="'+x+'" cy="'+y+'" r="'+R+'"/></clipPath><image href="'+c.img+'" x="'+(x-R)+'" y="'+(y-R)+'" width="'+(2*R)+'" height="'+(2*R)+'" clip-path="url(#'+cpid+')" preserveAspectRatio="xMidYMid slice"/>'+ring;
+  if(c.avMode==='emoji') return '<circle cx="'+x+'" cy="'+y+'" r="'+R+'" fill="#FFFFFF"/>'+ring+'<text x="'+x+'" y="'+(y+R*.36)+'" font-size="'+(R*1.05)+'" text-anchor="middle">'+esc(c.emoji||'🙂')+'</text>';
+  return '<circle cx="'+x+'" cy="'+y+'" r="'+R+'" fill="'+esc(c.color)+'" stroke="'+stroke+'" stroke-width="'+sw+'"/><text x="'+x+'" y="'+(y+5)+'" font-size="15" font-weight="700" text-anchor="middle" fill="'+(colLight(c.color)?'#2B2B2B':'#fff')+'">'+esc(c.icon||c.name[0])+'</text>';
+}
+/* ---------- 頭像裁切：拖曳移動、滑桿或兩指縮放 ----------
+   原圖縮到最長 480 存成 imgSrc，裁切參數 imgCrop={z,x,y}（x、y 以框的寬度為單位），輸出 160×160 存成 img */
+function loadSrc(file,cb,M0){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const M=M0||480,k=Math.min(1,M/Math.max(im.width,im.height)),cv=document.createElement('canvas');
+  cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',M0?.9:.82));};im.onerror=()=>toast('無法讀取此圖片');im.src=fr.result;};fr.readAsDataURL(file);}
+let CR=null;const CV=240,CRZMAX=3;
+/* 第572輪：裁切框可指定比例——opt={asp 寬/高,out:[寬,高],t 標題,h 提示,q 品質,top 疊在手機上}；沒給 opt ＝ 頭像（正方形 240、輸出 160） */
+function crDim(opt){const a=opt&&opt.asp||1;return a>=1?[CV,Math.round(CV/a)]:[Math.round(300*a),300];}
+function openCrop(src,crop,round,done,opt){const im=new Image();im.onload=()=>{const [fw,fh]=crDim(opt);CR={im,src,fw,fh,opt:opt||null,z:Math.min((crop&&crop.z)||1,CRZMAX),x:crop?crop.x*fw:0,y:crop?crop.y*fw:0,done,round,pts:{}};
+  $('#cropIn').innerHTML='<div class="shead"><b>'+((opt&&opt.t)||'調整頭像')+'</b>'+(opt&&opt.hq?hqBtn(opt.hq):'')+'<button class="btn" data-crop="cancel">取消</button><button class="btn" data-crop="ok" style="background:var(--accent);color:#fff;border-color:var(--accent)">完成</button></div>'+
+   (opt&&opt.hq?'':'<div class="hint">'+((opt&&opt.h)||'拖曳移動位置，以滑桿或兩指縮放。框內範圍即為頭像。')+'</div>')+'<div class="crstage'+(round?' round':'')+'" id="crStage" style="width:'+fw+'px;height:'+fh+'px"><img id="crImg" draggable="false"><span class="crmask"></span></div>'+
+   '<div class="tl">大小</div><input type="range" class="cpr crz" id="crZ" min="1" max="'+CRZMAX+'" step="0.01" value="'+CR.z+'"><div class="lexbar"><button class="btn sm" data-crop="reset">↺ 置中</button></div>';
+  $('#crImg').src=src;crClamp();crDraw();const cp=$('#crop');cp.style.zIndex=opt&&opt.top?'10000':'61';mask.style.zIndex=opt&&opt.top?'9999':'';cp.style.display='block';mask.style.display='block';$('#crop').scrollTop=0;crBind();};im.onerror=()=>toast('無法讀取此圖片');im.src=src;}
+function closeCrop(){const tp=CR&&CR.opt&&CR.opt.top;$('#crop').style.display='none';mask.style.zIndex='';CR=null;if(tp&&typeof DV!=='undefined'&&DV){mask.style.display='none';return;}if(!['#set','#relv','#info','#ev','#pair','#newh','#hedit','#data','#chared','#jobp','#peted','#colp'].some(x=>$(x)&&$(x).style.display==='block'))mask.style.display='none';}
+function crScale(){const {im,fw,fh}=CR;return Math.max(fw/im.width,fh/im.height)*CR.z;}
+function crClamp(){const s=crScale(),mx=Math.max(0,(CR.im.width*s-CR.fw)/2),my=Math.max(0,(CR.im.height*s-CR.fh)/2);CR.x=clamp(CR.x,-mx,mx);CR.y=clamp(CR.y,-my,my);}
+function crDraw(){const s=crScale(),w=CR.im.width*s,h=CR.im.height*s,el=$('#crImg');el.style.width=w+'px';el.style.height=h+'px';el.style.left=(CR.fw/2-w/2+CR.x)+'px';el.style.top=(CR.fh/2-h/2+CR.y)+'px';}
+function crBind(){const st=$('#crStage');
+  st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);CR.pts[e.pointerId]={x:e.clientX,y:e.clientY};CR.d0=null;};
+  st.onpointermove=e=>{const P=CR&&CR.pts[e.pointerId];if(!P)return;const ids=Object.keys(CR.pts);
+    if(ids.length===1){CR.x+=e.clientX-P.x;CR.y+=e.clientY-P.y;}
+    P.x=e.clientX;P.y=e.clientY;
+    if(ids.length>=2){const a=CR.pts[ids[0]],b=CR.pts[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y);if(CR.d0){CR.z=clamp(CR.z*d/CR.d0,1,CRZMAX);$('#crZ').value=CR.z;}CR.d0=d;}
+    crClamp();crDraw();};
+  const up=e=>{if(CR){delete CR.pts[e.pointerId];CR.d0=null;}};st.onpointerup=up;st.onpointercancel=up;
+  st.onwheel=e=>{e.preventDefault();CR.z=clamp(CR.z*(e.deltaY<0?1.06:1/1.06),1,CRZMAX);$('#crZ').value=CR.z;crClamp();crDraw();};}
+function crOut(){const o=CR.opt,[OW,OH]=(o&&o.out)||[160,160],k=OW/CR.fw,s=crScale(),w=CR.im.width*s,h=CR.im.height*s,cv=document.createElement('canvas');cv.width=OW;cv.height=OH;const g=cv.getContext('2d'),q=(o&&o.q)||.85;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  g.fillStyle='#fff';g.fillRect(0,0,OW,OH);g.drawImage(CR.im,(CR.fw/2-w/2+CR.x)*k,(CR.fh/2-h/2+CR.y)*k,w*k,h*k);
+  let url;try{url=cv.toDataURL('image/webp',q);}catch(e){}if(!url||url.indexOf('image/webp')<0)url=cv.toDataURL('image/jpeg',q);return url;}
+$('#cropIn').addEventListener('input',e=>{if(e.target.id==='crZ'&&CR){CR.z=+e.target.value;crClamp();crDraw();}});
+$('#cropIn').addEventListener('click',e=>{const b=e.target.closest('[data-crop]');if(!b||!CR)return;const a=b.dataset.crop;
+  if(a==='cancel'){closeCrop();return;}
+  if(a==='reset'){CR.z=1;CR.x=0;CR.y=0;$('#crZ').value=1;crDraw();return;}
+  if(a==='ok'){const url=crOut(),cr={z:+CR.z.toFixed(3),x:+(CR.x/CR.fw).toFixed(4),y:+(CR.y/CR.fw).toFixed(4)},d=CR.done,src=CR.src;closeCrop();d(url,src,cr);}});
+// 上傳新圖：先縮小原圖，再開裁切；舊資料沒有 imgSrc 時就用目前的小圖當原圖
+function pickAvatar(file,obj,after){loadSrc(file,src=>openCrop(src,null,true,(url,s,cr)=>{obj.img=url;obj.imgSrc=s;obj.imgCrop=cr;obj.avMode='img';save();after();}));}
+function editAvatar(obj,after){if(!obj.img)return;openCrop(obj.imgSrc||obj.img,obj.imgSrc?obj.imgCrop:null,true,(url,s,cr)=>{obj.img=url;obj.imgSrc=s;obj.imgCrop=cr;save();after();});}
+function shrinkImage(file,cb){
+  const fr=new FileReader();
+  fr.onload=()=>{const im=new Image();im.onload=()=>{const S=128,cv=document.createElement('canvas');cv.width=S;cv.height=S;const g=cv.getContext('2d');
+    const m=Math.min(im.width,im.height);g.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);
+    let url;try{url=cv.toDataURL('image/webp',.85);}catch(e){}
+    if(!url||url.indexOf('image/webp')<0) url=cv.toDataURL('image/jpeg',.85);
+    cb(url);};im.onerror=()=>toast('無法讀取此圖片');im.src=fr.result;};
+  fr.readAsDataURL(file);
+}
+
+/* ---------- 角色檔案編輯 ---------- */
+let charEdId=null;
+let ceSnap=null,ceNew=false;
+function openCharEd(id,isNew){charEdId=id;{const c0=libChar(id);ceSnap=c0?JSON.stringify(c0):null;ceNew=!!isNew;}$('#chared').classList.toggle('full',view!=='game');renderCharEd();mask.style.display='block';$('#chared').style.display='block';$('#chared').scrollTop=0;}

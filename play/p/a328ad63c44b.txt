@@ -1,0 +1,75 @@
+function planStool(fd,W,c,b){const s=W/48,S=c.seat,a=23.6*s,q=c.cush,cur=r=>Array.from({length:17},(_,i)=>{const g=(i-8)/8*1.02;return [r*s*Math.sin(g),-r*s*Math.cos(g)];}),ink=dimC(S)?lt(S,.4):mix(S,'#3A1F10',.6);let u='';
+  for(const i of [-1,1])for(const j of [-1,1])u+=put(R(i*17.5*s-2.4,j*17.5*s-2.4,4.8,4.8,1),c.frame,{lw:.7});
+  u+=put(E(0,0,a),S,{s:5,lw:.95});for(const [v,p,r] of [[-.55,-.8,.5],[-.2,-.92,.78],[.2,-.6,.94],[.55,-.9,.4]]){const k=Math.sqrt(1-v*v)*(a-3);u+=pth(`M${f(k*p)} ${f(v*a)}H${f(k*r)}`,ink,1,.36);}
+  if(b)u+=put(E(0,0,a*.86),q,{s:6,lw:.85})+dim(E(-.6,-.8,a*.26),q,.1)+put(E(0,0,2.2),dk(q,.14),{lw:.5});
+  u+=put(band(cur(23.4),cur(18.6)),up(S,.14),{lw:.85});return `<g transform="translate(${f(W/2)} ${f(W/2)}) rotate(${{s:0,w:90,n:180,e:-90}[fd]})">`+u+'</g>';}
+/* ── 丙：遊戲現在的造型，提升細節 ── 圓角薄桌、方塊餐椅、方框踏桿吧台椅；造型、預設色、擺設照遊戲 */
+const post=(x,y0,w,y1,c,lw=.8)=>put(R(x,y0,w,y1-y0,1.2),c,{v:OWN.has(c)?0:1,s:2,lw})+pth(`M${f(x+w*.3)} ${f(y0+3)}V${f(y1-3)}`,tone(lt(c,.42)),1.1,dimC(c)?.65:.5);
+/* 深色方塊餐椅的受光：座面靠左上一片、左緣與前緣各一道亮邊；靠背頂那一捲提亮。只用同色提亮，不描邊 */
+const seatLit=(x,y,w,h,S)=>!dimC(S)?'':glow(`M${f(x+3)} ${f(y+3)}H${f(x+w*.74)}Q${f(x+w*.5)} ${f(y+h*.55)} ${f(x+w*.3)} ${f(y+h-4)}H${f(x+3.4)}Q${f(x+1.6)} ${f(y+h*.5)} ${f(x+3)} ${f(y+3)}Z`,S,.12,.85)+pth(`M${f(x+2.6)} ${f(y+h-5)}Q${f(x+1.4)} ${f(y+h*.5)} ${f(x+2.8)} ${f(y+4)}`,tone(lt(S,.55)),1.1,.55)+pth(`M${f(x+4)} ${f(y+h-1.4)}Q${f(x+w/2)} ${f(y+h+.4)} ${f(x+w-5)} ${f(y+h-1.4)}`,tone(lt(S,.55)),1.2,.6);
+const rollLit=(x,y,w,h,S)=>dimC(S)?glow(R(x+2,y+1.6,w-4,h-3.4,3),S,.24,.9):'';
+function chairC(dir,cx,cy,w,d,S,G){const x=cx-w/2,g0=(cy-d/2)*K,g1=(cy+d/2)*K,zs=23,zb=45,y0=g0-zs,y1=g1-zs,h=y1-y0,sd=seam(S);let u='';
+  for(const a of [x+3.5,x+w-11.5])u+=post(a,y1+3,8,g1,G);
+  u+=[x+4,x+w-11].map(a=>'<path d="'+R(a,y1+8,7,4.4,.5)+'" fill="#0E1012" fill-opacity=".34"/>').join('');
+  /* 坐墊：木框上一塊厚軟墊，滾邊把頂面與側面分開 */
+  u+=put(R(x+.5,y1-1,w-1,10,2.5),dk(S,.16),{v:1,s:3,lw:.85})+put(C(x,y0+3,w,h+3.5,.8),S,{v:1,s:5,lw:.9})+put(C(x,y0,w,h+1,.9),S,{s:8,lw:.9})+seatLit(x,y0,w,h,S)+L(`M${f(x+5)} ${f(y1-3.4)}Q${f(cx)} ${f(y1-1.8)} ${f(x+w-6)} ${f(y1-3.4)}`,sd,.75,.36);
+  /* 靠背：上緣一捲、下面一片，兩道車縫 */
+  const back=(yt,fh)=>{const a=x+2.6,bw=w-5.2;return put(C(a,yt+6,bw,fh-6,.7),S,{v:1,s:7,lw:.9})+(dimC(S)?glow(`M${f(a+3)} ${f(yt+11)}H${f(a+bw*.72)}Q${f(a+bw*.56)} ${f(yt+fh*.62)} ${f(a+bw*.3)} ${f(yt+fh-3)}H${f(a+4)}Q${f(a+2)} ${f(yt+fh*.6)} ${f(a+3)} ${f(yt+11)}Z`,S,.15,.9):'')
+    +[.34,.66].map(k=>dim(`M${f(a+bw*k)} ${f(yt+13)}Q${f(a+bw*k+1)} ${f(yt+fh*.6)} ${f(a+bw*k)} ${f(yt+fh-3)}l3 0Q${f(a+bw*k+3)} ${f(yt+fh*.6)} ${f(a+bw*k)} ${f(yt+13)}Z`,S,.42,.7)+pth(`M${f(a+bw*k)} ${f(yt+13)}Q${f(a+bw*k+1)} ${f(yt+fh*.6)} ${f(a+bw*k)} ${f(yt+fh-3)}`,tone(sd),.9,.42)).join('')
+    +put(R(a-1,yt,bw+2,11,4.6),up(S,.08),{s:4,lw:.9})+rollLit(a-1,yt,bw+2,11,S)+pth(`M${f(a+6)} ${f(yt+3.4)}H${f(a+bw*.62)}`,tone(lt(S,.6)),1.6,dimC(S)?.4:.65);};
+  if(dir==='s')return u+'<path d="'+R(x+4,y0+6,w-7,9,3)+'" fill="'+shade(tone(S),.38)+'" opacity=".6"/>'+back(g0-zb,zb-zs+7)+crease(x+w-8,y1-5,x+w-13,y1-12,x+w-20,y1-13,3,S,.2);
+  return u+crease(x+8,y0+5,x+13,y0+9,x+14,y0+15,3,S,.2)+'<path d="'+R(x+5,g1-zb-3.4,w-10,6,2)+'" fill="'+shade(tone(S),.34)+'" opacity=".6"/>'+back(g1-zb,zb-13);}
+/* 側面的餐椅：m＝1 朝東（靠背在左）、-1 朝西。靠背只看得到頂面與近端的厚度 */
+function chairCS(m,cx,cy,dx,wy,S,G){const x=cx-dx/2,g0=(cy-wy/2)*K,g1=(cy+wy/2)*K,zs=23,zb=45,y0=g0-zs,y1=g1-zs,h=y1-y0,th=9.5,xb=m>0?x:x+dx-th,sd=seam(S);let u='';
+  for(const a of [x+3.5,x+dx-11.5])u+=post(a,y1+3,8,g1,G);
+  u+=[x+4,x+dx-11].map(a=>'<path d="'+R(a,y1+8,7,4.4,.5)+'" fill="#0E1012" fill-opacity=".34"/>').join('');
+  u+=put(R(x+.5,y1-1,dx-1,10,2.5),dk(S,.16),{v:1,s:3,lw:.85})+put(C(x,y0+3,dx,h+3.5,.8),S,{v:1,s:5,lw:.9})+put(C(x,y0,dx,h+1,.9),S,{s:8,lw:.9})+seatLit(x,y0,dx,h,S)+L(`M${f(x+5)} ${f(y1-3.4)}Q${f(cx)} ${f(y1-1.8)} ${f(x+dx-6)} ${f(y1-3.4)}`,sd,.75,.36);
+  u+='<path d="'+R(m>0?x+th-1:x+dx-th-8,y0+3,9,h-7,3)+'" fill="'+shade(tone(S),.36)+'" opacity=".6"/>'+(m>0?crease(x+dx-8,y1-5,x+dx-13,y1-11,x+dx-20,y1-12,3,S,.2):crease(x+7,y1-5,x+12,y1-11,x+19,y1-12,3,S,.2));
+  const yt=g0-zb,ht=wy*K;return u+put(R(xb,yt+ht-6,th,zb-zs+15,3.4),S,{v:1,s:3,lw:.9})+(dimC(S)?glow(R(xb+1.6,yt+ht+3,3,zb-zs+2,1.4),S,.16,.8):'')+L(`M${f(xb+1.5)} ${f(yt+ht+12)}Q${f(xb+th/2)} ${f(yt+ht+13.4)} ${f(xb+th-1.5)} ${f(yt+ht+12)}`,sd,.8,.42)
+    +put(R(xb-.5,yt,th+1,ht+4,4.4),up(S,.08),{s:3,lw:.9})+rollLit(xb-.5,yt,th+1,ht+4,S)+pth(`M${f(xb+3)} ${f(yt+6)}V${f(yt+ht*.62)}`,tone(lt(S,.6)),1.6,dimC(S)?.4:.65);}
+/* 平面圖的餐椅 */
+const planChairC=(dir,cx,cy,w,d,S)=>`<g transform="translate(${f(cx)} ${f(cy)}) rotate(${{s:0,w:90,n:180,e:-90}[dir]})">`+put(C(-w/2,-d/2+4,w,d-4,.9),S,{s:7,lw:.9})+put(R(-w/2+2.4,-d/2,w-4.8,10.5,4.2),up(S,.08),{s:3,lw:.9})+rollLit(-w/2+2.4,-d/2,w-4.8,10.5,S)+pth(`M${f(-w/2+7)} ${f(-d/2+3.4)}H${f(w*.18)}`,tone(lt(S,.6)),1.6,dimC(S)?.4:.65)+'</g>';
+function tableC(fd,W,Dp,c,N,old){const side=fd==='e'||fd==='w',w=side?Dp:W,d=(side?W:Dp)*K,Z=FLT?0:47,y=-Z,e=5,m=c.main,G=c.leg,r=Math.min(16,Dp*K*.16),cw=Math.min(W/5,W/N*.86,64),cd=Math.min(Dp*4.6/11,58),cv=-2.7/11*Dp,X=i=>W*(i+.5)/N;let u='';
+  if(FLT)for(let i=0;i<N;i++)u+=side?planChairC('e',cv,X(i),cw,cd,c.chair)+planChairC('w',Dp-cv,X(i),cw,cd,c.chair):planChairC('s',X(i),cv,cw,cd,c.chair)+planChairC('n',X(i),Dp-cv,cw,cd,c.chair);
+  else if(side)for(let i=0;i<N;i++)u+=chairCS(1,cv,X(i),cd,cw,c.chair,G)+chairCS(-1,Dp-cv,X(i),cd,cw,c.chair,G);
+  else for(let i=0;i<N;i++)u+=chairC('s',X(i),cv,cw,cd,c.chair,G);
+  const lx=side?w*.085:W*1.2/30,lw=side?Math.max(8,w*.062):Math.max(7,W*.8/30*1.15);if(!FLT)for(const a of [lx,w-lx-lw])u+=post(a,d-Z,lw,d-(side?7:11),G,.85);
+  if(!FLT)u+=[lx,w-lx-lw].map(a=>'<path d="'+R(a+.6,d-Z+e,lw-1.2,6,.5)+'" fill="#0E1012" fill-opacity=".34"/>').join('');
+  /* 桌面：一整片薄板，倒角受光，淡木紋順著長邊 */
+  u+=(FLT?'':put(R(0,y+e,w,d,r),dk(m,.1),{v:1,s:3,lw:.95}))+put(R(0,y,w,d,r),m,{lw:.95});
+  const g=dimC(m)?lt(m,.4):mix(m,sat(m)<26?'#4B4C4E':'#3A1F10',sat(m)<26?.5:.62),T=side?w:d,Q=side?d:w,P=(a,b)=>side?f(b)+' '+f(y+a):f(a)+' '+f(y+b),n=Math.max(6,Math.round(T/11));
+  for(let i=0;i<n;i++){const v=(i+.55+rr(-.3,.3))/n,skip=rnd()<.22,yy=T*v,in0=Math.max(0,r-Math.min(T*v,T*(1-v)))*.7+7,k=rr(0,1),a=in0+(Q-2*in0)*(k<.5?rr(0,.3):rr(.3,.6)),b=k<.5?in0+(Q-2*in0)*rr(.5,.9):Q-in0-rr(0,Q*.12),q=rr(-2.6,2.6);if(!skip)u+=pth(`M${P(a,yy)}C${P(a+(b-a)*.3,yy+q)} ${P(a+(b-a)*.62,yy-q)} ${P(b,yy+q*.4)}`,g,1,rr(.2,.42));}
+  u+=pth(`M${f(w-3)} ${f(y+r)}V${f(y+d-r)}Q${f(w-3)} ${f(y+d-3)} ${f(w-r)} ${f(y+d-3)}H${f(r)}`,shade(tone(m),.26),3.2,.75)+pth(`M3 ${f(y+d-r)}V${f(y+r)}Q3 ${f(y+3)} ${f(r)} ${f(y+3)}H${f(w-r)}`,'#FFFFFF',2,dimC(m)?.3:.9);
+  if(c.cl)u+=cloth(fd,W,Dp,w,d,y,c,old);
+  else for(const k of [4.4/30,25.6/30]){const mw=side?Math.min(Dp*3.6/11,58):W*4.8/30,h=side?W*4.8/30*K:Math.min(Dp*3.6/11*K,46/.8*K),X0=side?w/2:W*k,x=X0-mw/2,yy=(side?y+d*k:y+d*.5)-h/2;u+=mat(x,yy,mw,h,c.acc,m,1)+dish(X0,yy+h/2,Math.min(mw*.32,h*.48/K*.8),c.acc);}
+  if(!side&&!FLT)for(let i=0;i<N;i++)u+=chairC('n',X(i),Dp-cv,cw,cd,c.chair,G);
+  return u;}
+function stoolC(fd,W,c){if(FLT)return planStoolC(fd,W,c);const n=fd==='n',m=fd==='e'?1:fd==='w'?-1:0,s=W/48,X=W/2,cy=W/2*K,S=c.seat,G=c.frame,zt=62.4,ys=cy-zt,a=23.4*s,b=a*K,e=8,lw=5.2,xs=[7.4*s,W-7.4*s-lw],f0=11.5*s*K,f1=40.5*s*K,ink=dimC(S)?lt(S,.4):mix(S,'#3A1F10',.6);let u='';
+  const bar=(yy,c2)=>put(R(xs[0]+1,yy,xs[1]-xs[0]+lw-2,4.4,1),c2,{v:1,lw:.75})+pth(`M${f(xs[0]+lw+2)} ${f(yy+1.5)}H${f(xs[1]-2)}`,tone(lt(G,.42)),1,.55);
+  /* 後腳、後踏桿、前踏桿、前腳 */
+  for(const x of xs)u+=post(x,ys+e,lw,f0,dk(G,.25),.7);if(!m)u+=bar(f0-22,dk(G,.2))+bar(f1-22,G);for(const x of xs)u+=post(x,ys+e+b*.6,lw,f1,G,.85)+'<path d="'+R(x+.5,ys+e+b*.62,lw-1,9,.5)+'" fill="#0E1012" fill-opacity=".34"/>';
+  /* 圓木座：厚邊、一圈車溝、順紋 */
+  u+=put(`M${f(X-a)} ${f(ys)}V${f(ys+e)}A${f(a)} ${f(b)} 0 0 0 ${f(X+a)} ${f(ys+e)}V${f(ys)}A${f(a)} ${f(b)} 0 0 0 ${f(X-a)} ${f(ys)}Z`,S,{v:1,s:5,lw:.95})+put(E(X,ys,a,b),S,{s:4,lw:.85});
+  for(const [v,p,q] of [[-.5,-.8,.5],[-.24,-.6,.88],[.02,-.92,.4],[.28,-.5,.9],[.54,-.8,.36]]){const w=Math.sqrt(1-v*v)*a*.72;u+=pth(`M${f(X+w*p)} ${f(ys+v*b)}Q${f(X+w*(p+q)/2)} ${f(ys+v*b+(v<.1?-1.5:1.3))} ${f(X+w*q)} ${f(ys+v*b)}`,ink,1,.34);}
+  u+=pth(E(X,ys,a*.77,b*.77),ink,1.5,.5)+pth(`M${f(X-a*.74)} ${f(ys+1.4)}A${f(a*.74)} ${f(b*.74)} 0 0 0 ${f(X+a*.5)} ${f(ys+b*.56)}`,tone(lt(S,.5)),1.1,.5)+pth(`M${f(X-a+2.6)} ${f(ys-1)}A${f(a-2.6)} ${f(b-2.4)} 0 0 1 ${f(X+a*.2)} ${f(ys-b*.9)}`,tone(lt(S,.5)),1.6,.65);
+  if(m){/* 側面：靠背只看得到頂面與近端的厚度，近側一根直柱 */
+    const th=7,xb=X-m*(20*s)-th/2,t0=4.8*s*K-84,t1=43.2*s*K-84,pv=39.4*s*K;
+    u+='<path d="'+`M${f(xb+th/2+m*3)} ${f(ys-b*.5)}Q${f(xb+th/2+m*14)} ${f(ys)} ${f(xb+th/2+m*4)} ${f(ys+b*.62)}L${f(xb+th/2)} ${f(ys+b*.5)}V${f(ys-b*.4)}Z`+'" fill="'+shade(tone(S),.4)+'" opacity=".55"/>'+post(xb+1.4,pv-72,4.2,pv-zt+3,G,.75);
+    return u+put(R(xb,t1-5,th,18.4,2.4),S,{v:1,s:2,lw:.85})+pth(`M${f(xb+1.6)} ${f(t1+7)}H${f(xb+th-1.6)}M${f(xb+1.6)} ${f(t1+10)}H${f(xb+th-2.4)}`,ink,.9,.42)+put(R(xb-.3,t0,th+.6,t1-t0+3,2.6),up(S,.12),{lw:.8})+pth(`M${f(xb+2.3)} ${f(t0+4)}V${f(t0+(t1-t0)*.6)}`,tone(lt(S,.6)),1.4,.6);}
+  /* 靠背：兩根直柱托一塊方木 */
+  const bv=(n?39.5:3.2)*s*K,yt=bv-84,px=[8.6*s,W-8.6*s-4.6],hh=9;if(!n)u+='<path d="'+`M${f(X-a*.6)} ${f(ys-b*.62)}Q${f(X)} ${f(ys-b*.98)} ${f(X+a*.62)} ${f(ys-b*.6)}L${f(X+a*.66)} ${f(ys-b*.3)}Q${f(X)} ${f(ys-b*.6)} ${f(X-a*.56)} ${f(ys-b*.34)}Z`+'" fill="'+shade(tone(S),.4)+'" opacity=".55"/>';
+  for(const x of px)u+=post(x,yt+hh+2,4.6,bv-zt+4,G,.75);
+  return u+put(R(4.8*s,yt+3,38.4*s,hh+4.4,2.8),S,{v:1,s:4,lw:.9})+pth(`M${f(9*s)} ${f(yt+hh+.6)}Q${f(X)} ${f(yt+hh+2)} ${f(30*s)} ${f(yt+hh+.6)}M${f(20*s)} ${f(yt+hh+4)}H${f(39*s)}`,ink,1,.42)+put(R(4.8*s,yt-1,38.4*s,7.4,2.8),up(S,.12),{lw:.8})+pth(`M${f(8.5*s)} ${f(yt+1.4)}H${f(30*s)}`,tone(lt(S,.6)),1.5,.6);}
+function planStoolC(fd,W,c){const s=W/48,S=c.seat,a=23.4*s,ink=dimC(S)?lt(S,.4):mix(S,'#3A1F10',.6);let u='';
+  for(const i of [-1,1])for(const j of [-1,1])u+=put(R(i*17*s-2.6,j*17*s-2.6,5.2,5.2,1),c.frame,{lw:.7});
+  u+=put(E(0,0,a),S,{s:5,lw:.95});for(const [v,p,q] of [[-.4,-.8,.5],[-.1,-.6,.88],[.2,-.92,.4],[.52,-.5,.8]]){const w=Math.sqrt(1-v*v)*a*.72;u+=pth(`M${f(w*p)} ${f(v*a)}H${f(w*q)}`,ink,1,.34);}
+  u+=pth(E(0,0,a*.77),ink,1.4,.45)+put(R(-19.2*s,-23.6*s,38.4*s,7.6,2.6),up(S,.12),{v:1,s:2,lw:.85})+pth(`M${f(-15*s)} ${f(-23.6*s+2.6)}H${f(6*s)}`,tone(lt(S,.6)),1.4,.6);
+  return `<g transform="translate(${f(W/2)} ${f(W/2)}) rotate(${{s:0,w:90,n:180,e:-90}[fd]})">`+u+'</g>';}
+/* ── 接上遊戲：甲、乙、丙，四面向與平面圖 ── */
+const KIND={table:'r_table2',barstool:'barstool'},ALT={tablma:'a',tablmb:'b',bstma:'a',bstmb:'b',tablmas:'a',tablmbs:'b',bstmc:'c'},verOf=F=>ALT[F.v]||ALT[F.k]||HKT.def,/* 餐椅款式：外型代號結尾 s＝方塊餐椅；沒選外型時照 HKT.sq */SQ={tablmas:1,tablmbs:1},sqOf=F=>ALT[F.v]?!!SQ[F.v]:ALT[F.k]?!!SQ[F.k]:!!HKT.sq;
+const onTop=(F,L)=>(F.items||[]).length||((L&&L._furn)||[]).some(G=>G!==F&&G.id!==F.id&&DECO_KINDS.has(G.k)&&(G.floor||1)===(F.floor||1)&&G.x+G.w/2>=F.x&&G.x+G.w/2<=F.x+F.w&&G.y+G.h/2>=F.y&&G.y+G.h/2<=F.y+F.h);
+/* 乙版預設色：黑、白、中間灰 */
+/* 遊戲描線會把近黑的中性色摻三成藍灰（02a d2Line）；乙版先反向扣掉，畫面上才是純黑灰。玩家自選色不動 */
+const inkFix=g=>!NEU?g:g.replace(/fill="(#[0-9a-f]{6})"/gi,(m,c)=>{const a=rgb(c);if(OWN.has(c)||lum(c)>80||Math.max(...a)-Math.min(...a)>12)return m;return 'fill="'+hex([92,102,118].map((v,i)=>(a[i]-v*.3)/.7))+'"';});
+const DB={table:{main:'#F6F6F5',leg:'#29292B',chair:'#3A3A3C',cloth:'#E3E3E2',acc:'#9A9B9D'},barstool:{seat:'#3A3A3C',frame:'#29292B'}},ADD={nap:'#F0F0EE',fork:'#29292B',cup:'#2E2E30',cush:'#F0F0EE'};
+function draw(k,CX,old){const F=CX.F,sv=CX.sv||CX.st;if(!F||(sv!=='modern'&&sv!=='mod')||HKT.off[k])return null;const ver=verOf(F),flat=!!D3.FL;const a=instArgs(F);let x,y,w,h,N=0,fd;

@@ -1,0 +1,169 @@
+      const cu = 4, cv = 2.7, z0 = 6.7, z1 = 8.2, rr = 1.75;
+      const sec = (u, s) => { const o = []; for (let i = 0; i <= 10; i++) { const t = Math.PI * i / 10; o.push([u, cv - Math.cos(t) * rr * s, z0 + Math.sin(t) * (z1 - z0) * s]); } return o; };
+      if (flat) return Cc(...Pp(4, 2.7, 0), 1.4, BS, { 'stroke-width': .3 }) + p3(Pp, [[.6, 1.1, 0], [7.4, 1.1, 0], [7.4, 4.3, 0], [.6, 4.3, 0]], { fill: MN, 'stroke-width': .35 });
+      let g = pool(Pp, 4, 3.6, .55, 3.6);
+      g += lathe(Pp, cu, cv, [[.32, .55], [.32, 1.2], [.22, 1.4], [.22, 5.6], [.35, 5.9]], BS, { bands: [[1.2, dk(BS, .8), .2]] });
+      g += tube(Pp, [[2.8, cv, 6.4], [3.2, cv, 5.9], [4, cv, 5.9], [4.8, cv, 5.9], [5.2, cv, 6.4]], BS, .3);
+      // 拉鍊
+      const ch = []; for (let z = 6.2; z > 4.2; z -= .35) ch.push(Cc(...Pp(4.6, 3.9, z), .1, BS, { 'stroke-width': .06 }));
+      const A = sec(.7, 1), B = sec(7.3, 1), Pa = A.map(q => Pp(...q)), Pb = B.map(q => Pp(...q));
+      const shell = poly(hullOf(Pa.concat(Pb)), { fill: MN, 'stroke-width': .38 });
+      const lip = Pth(pd([Pp(.7, cv + rr, z0), Pp(7.3, cv + rr, z0)], false), { stroke: '#F4F0DC', 'stroke-width': .35 });
+      const end = depth(Pp, .7, cv) > depth(Pp, 7.3, cv) ? Pa : Pb, fromSide = Math.abs(Pp(7.3, cv, 0)[0] - Pp(.7, cv, 0)[0]) < 3;
+      let endFace = ''; if (fromSide) endFace = poly(end, { fill: dk(MN, .85), 'stroke-width': .3 }) + poly(end.map((q, i) => [q[0] + (Pp(cu, cv, z0)[0] - q[0]) * .18, q[1] + (Pp(cu, cv, z0)[1] - q[1]) * .18]), { fill: '#F4F0DC', 'stroke-width': .15 });
+      const glowIn = depth(Pp, cu, cv + 2) > depth(Pp, cu, cv) ? E(...Pp(cu, cv + rr * .7, z0 - .1), 2.6, .45, LIT, { stroke: 'none', 'fill-opacity': .85 }) : '';
+      const hl = Pth(pd([Pp(1.4, cv - .5, z1 - .12), Pp(6.6, cv - .5, z1 - .12)], false), { stroke: '#FFFFFF', 'stroke-width': .3, 'stroke-opacity': .45 });
+      g += ch.join('') + shell + endFace + glowIn + lip + hl;
+      return g;
+    });
+  }
+});
+
+/* =====================================================================
+   燈具：落地燈、吊燈、壁燈（現代＋歐風）
+   ===================================================================== */
+
+/* ---------- 落地燈 ---------- */
+pair({
+  key: 'flamp2', oldKey: 'flamp', old: '落地燈（flamp）', name: '落地燈', cat: CB, lw: 8, lh: 8, h: 27, hE: 29, place: '地面・沙發旁、角落、床邊', kind: '燈具', noShadow: true,
+  slots: [
+    { k: 'main', n: '燈罩', mod: WM, nord: LN },
+    { k: 'base', n: '燈桿', mod: BK, nord: OAK },
+  ],
+  slotsE: [
+    { k: 'main', n: '燈罩', eu: '#F4EEE2', med: '#DCE9F3' },
+    { k: 'base', n: '燈桿', eu: GD, med: WE },
+  ],
+  noteM: '三腳落地燈：三支細長腳在燈罩下方收攏成一點（腳底有小圓墊），上面一只亞麻布鼓形燈罩（上下一圈收邊、側面細直紋），罩下看得到燈泡、地上一片暖光；一條電線從腳邊拖出。北歐配色＝原木三腳、米麻燈罩。舊版色塊 main（燈罩）、base（燈桿）沿用。亮燈規則照舊（房間有醒著的人）。',
+  noteE: '帝國式立燈：三層圓階底座、黃銅車花燈柱（中段一個球節、兩道環），上面一只百褶帝國燈罩（上窄下寬、上下滾邊、下緣一圈流蘇），頂上一顆小尖鈕。地中海配色＝白色燈柱、淡藍燈罩。點位：無。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main'), BS = P('base');
+    shC(c, 4, 4, eu ? 2.4 : 3.2);
+    x3(c, 0, 0, 8, 8, 0, eu ? 29 : 27, (cx, Pp, flat) => {
+      bound(Pp, 4, 4, 3.8, 0, 0);
+      if (flat) return Cc(...Pp(4, 4, 0), 3.4, MN, { 'stroke-width': .35 }) + Cc(...Pp(4, 4, 0), .6, BS, { 'stroke-width': .2 });
+      let g = bound(Pp, 4, 4, 3.8, 0, eu ? 28.4 : 26.8);
+      if (!eu) {
+        const top = [4, 4, 19.4], feet = [0, 2.094, 4.189].map(a => [4 + Math.cos(a + .5) * 2.5, 4 + Math.sin(a + .5) * 2.5, 0]);
+        g += pool(Pp, 4, 4, 0, 4.6);
+        const cb = Pp(...feet[1]); g += Pth('M' + f(cb[0]) + ' ' + f(cb[1]) + 'q-1.4 .6 -3 .2', { stroke: '#8A8A86', 'stroke-width': .2 });
+        const legs = feet.map(q => [depth(Pp, q[0], q[1]), tubeT(Pp, [q, v3.add(v3.mul(v3.sub(top, q), .98), q)], BS, .34) + E(...Pp(...q), .35, .25, dk(BS, .8), { 'stroke-width': .12 })]);
+        g += paint(legs.filter(x => x[0] <= depth(Pp, 4, 4)));
+        g += Cc(...Pp(...top), .45, dk(BS, .85), { 'stroke-width': .15 });
+        g += lathe(Pp, 4, 4, [[.18, 19.4], [.18, 20.6]], '#8A8A86', { hl: false, top: false });
+        const qb = Pp(4, 4, 20.2); g += E(qb[0], qb[1] + .2, 2.4, 1.6, LIT, { stroke: 'none' }) + Cc(qb[0], qb[1] - .4, .8, '#FFFFFF', { 'stroke-width': .15 });
+        g += lathe(Pp, 4, 4, [[3.3, 20.2], [3.3, 26.4]], MN, { bands: [[20.5, dk(MN, .88), .3]], topCol: '#E6E3DC' });
+        const qa = Pp(4, 4, 20.2); for (let i = -5; i <= 5; i++) { const t = i / 5.5, x = qa[0] + t * 3.3, y0 = qa[1] + Math.sqrt(1 - t * t) * 3.3 * KK; g += Ln(x, y0 - .5, x, y0 - 5.8, { stroke: dk(MN, .93), 'stroke-width': .1 }); }
+        const qt = Pp(4, 4, 26.4); g += E(qt[0], qt[1], 3.3, 3.3 * KK, dk(MN, .78), { 'stroke-width': .3 }) + E(qt[0], qt[1] + .3, 2.6, 2.6 * KK, '#FFF4D2', { stroke: 'none', 'fill-opacity': .7 });
+        g += paint(legs.filter(x => x[0] > depth(Pp, 4, 4)));
+      } else {
+        g += pool(Pp, 4, 4, 0, 4.4);
+        g += lathe(Pp, 4, 4, [[2.4, 0], [2.4, .4], [1.9, .5], [1.9, .9], [1.3, 1], [1.3, 1.4], [.7, 1.5]], BS, { bands: [[.45, dk(BS, .8), .2], [.95, dk(BS, .8), .2]] });
+        g += lathe(Pp, 4, 4, [[.55, 1.5], [.4, 2.4], [.32, 7], [.6, 8], [.85, 9.2], [.6, 10.4], [.3, 11.4], [.28, 19], [.45, 19.6], [.45, 20]], BS, { bands: [[7, dk(BS, .8), .2], [11.4, dk(BS, .8), .2], [19, dk(BS, .8), .2]] });
+        const qb = Pp(4, 4, 20.8); g += E(qb[0], qb[1] + .3, 2.8, 1.8, LIT, { stroke: 'none' });
+        const sh = [[3.6, 20.4], [1.8, 26.4]]; g += lathe(Pp, 4, 4, sh, MN, { topCol: dk(MN, .85), hl: false });
+        const qa = Pp(4, 4, 20.4), qt = Pp(4, 4, 26.4);
+        for (let i = -9; i <= 9; i++) { const t = i / 9.6, s = Math.sqrt(1 - t * t); g += Ln(qa[0] + t * 3.6, qa[1] + s * 3.6 * KK, qt[0] + t * 1.8, qt[1] + s * 1.8 * KK, { stroke: dk(MN, .87), 'stroke-width': .12 }); }
+        g += Pth('M' + f(qa[0] - 3.6) + ' ' + f(qa[1]) + 'A3.6 ' + f(3.6 * KK) + ' 0 0 0 ' + f(qa[0] + 3.6) + ' ' + f(qa[1]), { stroke: dk(MN, .7), 'stroke-width': .4 }) + Pth('M' + f(qt[0] - 1.8) + ' ' + f(qt[1]) + 'A1.8 ' + f(1.8 * KK) + ' 0 0 0 ' + f(qt[0] + 1.8) + ' ' + f(qt[1]), { stroke: dk(MN, .7), 'stroke-width': .35 });
+        for (let i = 0; i <= 22; i++) { const t = -1 + i / 11, s = Math.sqrt(Math.max(0, 1 - t * t)), x = qa[0] + t * 3.55, y = qa[1] + s * 3.55 * KK; g += Ln(x, y, x, y + 1, { stroke: GD, 'stroke-width': .14 }); }
+        g += Pth('M' + f(qa[0] - 3.6) + ' ' + f(qa[1] + .95) + 'A3.6 ' + f(3.6 * KK) + ' 0 0 0 ' + f(qa[0] + 3.6) + ' ' + f(qa[1] + .95), { stroke: GD, 'stroke-width': .18 });
+        g += lathe(Pp, 4, 4, [[.3, 26.4], [.3, 26.9], [.5, 27.3], [.1, 28.2]], BS, { hl: false, top: false });
+      }
+      return g;
+    });
+  }
+});
+
+/* ---------- 吊燈 ---------- */
+pair({
+  key: 'plamp2', oldKey: 'plamp', old: '吊燈（plamp）', name: '吊燈', cat: CB, lw: 8, lh: 8, lwE: 11, lhE: 11, h: 38, place: '天花板・餐桌上方、客廳中央（不佔地）', kind: '燈具（吊掛）', noShadow: true,
+  slots: [
+    { k: 'main', n: '燈罩', mod: BK, nord: WM },
+    { k: 'base', n: '吊桿', mod: BK, nord: OAK },
+  ],
+  slotsE: [
+    { k: 'main', n: '燈身', eu: GD, med: WE },
+    { k: 'base', n: '吊鍊', eu: GD, med: GD },
+  ],
+  noteM: '金屬穹頂吊燈：天花板一個小圓吸頂座，一條細長吊線垂下，末端一只啞光金屬圓頂燈罩（頂上一個短頸、下緣一圈翻邊），罩口露出一顆圓燈泡，正下方地上一片暖光。掛在 30 左右的高度，不佔地。北歐配色＝白燈罩、原木吸頂座與燈頸。舊版色塊 main（燈罩）、base（吊桿）沿用。',
+  noteE: '小水晶燈：吸頂座下一段金色吊鍊，中心一根車花燈柱，往外伸出五支 S 形彎臂，每支末端一個蠟燭燈座（白蠟燭管＋燭火燈泡），燈臂下掛一圈水晶珠串與垂墜，最底下一顆大水晶。地中海配色＝白色燈身、金色吊鍊。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main'), BS = P('base');
+    const O = eu ? 5.5 : 4, S = eu ? 11 : 8;
+    x3(c, 0, 0, S, S, 24, 14, (cx, Pp0, flat) => {
+      const Pp = (u, v, z) => Pp0(u + O - 4, v + O - 4, z);
+      bound(Pp, 4, 4, eu ? 5.6 : 3.8, 26, 38.4);
+      if (flat) return Cc(...Pp(4, 4, 0), eu ? 4.6 : 3.2, MN, { 'stroke-width': .35, 'fill-opacity': .9 }) + Cc(...Pp(4, 4, 0), .8, BS, { 'stroke-width': .2 });
+      let g = bound(Pp, 4, 4, eu ? 5.6 : 3.8, 26, 38.4);
+      if (!eu) {
+        g += lathe(Pp, 4, 4, [[1.2, 37.4], [1.2, 38]], BS, { hl: false });
+        g += seg(Pp, [4, 4, 37.4], [4, 4, 31.4], '#5A5A58', .14);
+        const q = Pp(4, 4, 27.8); g += halo(q[0], q[1] + .6, 4.4);
+        g += lathe(Pp, 4, 4, [[.35, 30.6], [.35, 31.6]], BS, { hl: false, top: false });
+        g += lathe(Pp, 4, 4, [[3.6, 27.6], [3.5, 27.9], [3.2, 28.4], [2.4, 29.6], [1, 30.4], [.4, 30.7]], MN, { top: false, bands: [[27.9, dk(MN, .8), .25]], hlw: .45 });
+        const qm = Pp(4, 4, 27.6); g += Pth('M' + f(qm[0] - 3.5) + ' ' + f(qm[1]) + 'A3.5 ' + f(3.5 * KK) + ' 0 0 0 ' + f(qm[0] + 3.5) + ' ' + f(qm[1]), { stroke: '#F5D58A', 'stroke-width': .3 });
+        const bul = Pp(4, 4, 27.2); g += E(bul[0], bul[1] + .5, 1.2, .5, LIT, { stroke: 'none', 'fill-opacity': .9 });
+      } else {
+        const zH = 30, rr = 4.6;
+        g += lathe(Pp, 4, 4, [[1.1, 37.3], [.9, 38]], BS, { hl: false });
+        for (let z = 37.2; z > 32.6; z -= .55) g += E(...Pp(4, 4, z), .22, .3, 'none', { stroke: BS, 'stroke-width': .14 });
+        const q0 = Pp(4, 4, 29); g += halo(q0[0], q0[1], 5.2);
+        const arms = [0, 1, 2, 3, 4].map(i => { const a = i / 5 * 6.283 + .3, cu = 4 + Math.cos(a) * rr, cv = 4 + Math.sin(a) * rr; return { a, cu, cv, d: depth(Pp, cu, cv) }; });
+        const armSvg = A => {
+          const pts = []; for (let t = 0; t <= 1.001; t += .125) { const r = rr * t, z = zH - .2 + Math.sin(t * Math.PI) * -1.6 + t * 1.4; pts.push([4 + Math.cos(A.a) * r, 4 + Math.sin(A.a) * r, z]); }
+          let s = tubeT(Pp, pts, MN, .3);
+          s += lathe(Pp, A.cu, A.cv, [[.35, zH + 1.1], [.7, zH + 1.5]], MN, { hl: false, sw: .18 });
+          s += lathe(Pp, A.cu, A.cv, [[.22, zH + 1.5], [.22, zH + 2.6]], '#FBFAF6', { hl: false, sw: .18 });
+          const fl0 = Pp(A.cu, A.cv, zH + 2.6); s += Cc(fl0[0], fl0[1] - .45, 1.1, GLOW, { stroke: 'none', 'fill-opacity': .5 }) + Pth('M' + f(fl0[0]) + ' ' + f(fl0[1]) + 'q-.35 -.4 0 -1q.35 .6 0 1', { fill: '#FFF1B8', 'stroke-width': .12, stroke: '#D9A24A' });
+          // 水晶垂墜
+          const dp = Pp(4 + Math.cos(A.a) * rr * .7, 4 + Math.sin(A.a) * rr * .7, zH - 1.1); s += Ln(dp[0], dp[1], dp[0], dp[1] + 1.2, { stroke: '#BFD6E4', 'stroke-width': .1 }) + poly([[dp[0], dp[1] + 1.1], [dp[0] + .28, dp[1] + 1.6], [dp[0], dp[1] + 2.3], [dp[0] - .28, dp[1] + 1.6]], { fill: '#EAF4FA', 'stroke-width': .1, stroke: '#9DB8C8' });
+          return s;
+        };
+        // 珠串（前後兩半）
+        const garland = front => { let s = ''; for (let i = 0; i < 5; i++) { const a0 = arms[i].a, a1 = arms[(i + 1) % 5].a + (i === 4 ? 6.283 : 0); for (let k = 0; k <= 6; k++) { const a = a0 + (a1 - a0) * k / 6, sag = Math.sin(k / 6 * Math.PI) * 1.2, uu = 4 + Math.cos(a) * rr * .82, vv = 4 + Math.sin(a) * rr * .82, isF = depth(Pp, uu, vv) > depth(Pp, 4, 4); if (isF !== front) continue; s += Cc(...Pp(uu, vv, zH + .6 - sag), .14, '#EAF4FA', { stroke: '#9DB8C8', 'stroke-width': .06 }); } } return s; };
+        const back = arms.filter(A => A.d <= depth(Pp, 4, 4)), front = arms.filter(A => A.d > depth(Pp, 4, 4));
+        g += back.sort((a, b) => a.d - b.d).map(armSvg).join('') + garland(false);
+        g += lathe(Pp, 4, 4, [[.3, 32.6], [.3, 32], [.6, 31.4], [.9, 30.4], [.5, 29.6], [.3, 28.6], [.55, 28], [.15, 27.4]], MN, { top: false });
+        const bt = Pp(4, 4, 27.4); g += poly([[bt[0], bt[1]], [bt[0] + .55, bt[1] + .9], [bt[0], bt[1] + 2], [bt[0] - .55, bt[1] + .9]], { fill: '#EAF4FA', 'stroke-width': .15, stroke: '#9DB8C8' }) + Ln(bt[0] - .2, bt[1] + .7, bt[0], bt[1] + 1.7, { stroke: '#FFFFFF', 'stroke-width': .12 });
+        g += front.sort((a, b) => a.d - b.d).map(armSvg).join('') + garland(true);
+      }
+      return g;
+    });
+    // 地上光（吊燈正下方）
+    x3(c, 0, 0, S, S, 0, .1, (cx, Pp, flat) => flat ? '' : pool(Pp, O, O, 0, eu ? 4.8 : 3.8));
+  }
+});
+
+/* ---------- 壁燈 ---------- */
+pair({
+  key: 'wlamp2', oldKey: 'wlamp', old: '壁燈（wlamp）', name: '壁燈', cat: CB, lw: 5, lh: 4, lwE: 6, h: 24, place: '牆上・床頭兩側、走廊、樓梯（掛牆，離地約 20）', kind: '燈具（掛牆）', noShadow: true,
+  slots: [
+    { k: 'main', n: '燈罩', mod: BK, nord: WM },
+    { k: 'base', n: '燈座', mod: BK, nord: OAK },
+  ],
+  slotsE: [
+    { k: 'main', n: '燈罩', eu: '#F4EEE2', med: '#DCE9F3' },
+    { k: 'base', n: '燈座', eu: GD, med: WE },
+  ],
+  noteM: '上下照筒燈：牆上一塊小圓壁座，一支短橫臂伸出，末端一只直立圓筒燈罩，上下兩端各打出一道扇形暖光照在牆上（光暈畫在牆面上）。北歐配色＝白燈筒、原木壁座。舊版色塊 main（燈罩）、base（燈座）沿用。從牆後（朝後）只看到壁座背板。',
+  noteE: '雙臂燭台壁燈：牆上一塊盾形黃銅背板（上下各一個捲草尖飾），左右兩支 S 形彎臂往外伸，每支末端一個燭杯、白色蠟燭管與燭火燈泡，上面各戴一只小百褶燈罩；燈罩上方牆面一片暖光。地中海配色＝白色背板與燈臂、淡藍燈罩。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main'), BS = P('base');
+    x3(c, 0, 0, eu ? 6 : 5, 4, 13.6, 11, (cx, Pp, flat) => {
+      bound(Pp, eu ? 3 : 2.5, 2, eu ? 3.6 : 2.6, 13.6, 24.6);
+      if (flat) return p3(Pp, eu ? [[1.9, 0, 0], [4.1, 0, 0], [4.1, .6, 0], [1.9, .6, 0]] : [[1, 0, 0], [4, 0, 0], [4, .6, 0], [1, .6, 0]], { fill: BS, 'stroke-width': .3 }) + (eu ? [.6, 5.4].map(u => Cc(...Pp(u, 2.4, 0), .9, MN, { 'stroke-width': .25 })).join('') : Cc(...Pp(2.5, 2.6, 0), 1, MN, { 'stroke-width': .3 }));
+      bound(Pp, eu ? 3 : 2.5, 2, eu ? 3.6 : 2.6, 13.6, 24.6);
+      const fwd = wallFront(Pp), side = wallSide(Pp);
+      if (!fwd && !side) return eu ? p3(Pp, [[1.9, 0, 14], [4.1, 0, 14], [4.1, 0, 20.8], [1.9, 0, 20.8]], { fill: dk(BS, .85), 'stroke-width': .3 }) : E(...Pp(2.5, 0, 19.4), 1.1, 1.1, dk(BS, .85), { 'stroke-width': .3 });
+      let g = '';
+      if (!eu) {
+        const W = (u, z) => Pp(u, 0, z);
+        const top = W(2.5, 24.4), bot = W(2.5, 14.4);
+        if (!side) g += Pth('M' + f(top[0] - 2.6) + ' ' + f(top[1]) + 'L' + f(W(2.1, 21.6)[0]) + ' ' + f(W(2.1, 21.6)[1]) + 'L' + f(W(2.9, 21.6)[0]) + ' ' + f(W(2.9, 21.6)[1]) + 'L' + f(top[0] + 2.6) + ' ' + f(top[1]) + 'Z', { fill: GLOW, stroke: 'none', 'fill-opacity': .55 }) + Pth('M' + f(bot[0] - 2.6) + ' ' + f(bot[1]) + 'L' + f(W(2.1, 17.2)[0]) + ' ' + f(W(2.1, 17.2)[1]) + 'L' + f(W(2.9, 17.2)[0]) + ' ' + f(W(2.9, 17.2)[1]) + 'L' + f(bot[0] + 2.6) + ' ' + f(bot[1]) + 'Z', { fill: GLOW, stroke: 'none', 'fill-opacity': .55 });
+        g += side ? p3(Pp, [[2.5, 0, 18.3], [2.5, .4, 18.3], [2.5, .4, 20.5], [2.5, 0, 20.5]], { fill: BS, 'stroke-width': .3 }) : E(...Pp(2.5, .4, 19.4), 1.1, 1.1, BS, { 'stroke-width': .3 });
+        g += tube(Pp, [[2.5, .4, 19.4], [2.5, 1.9, 19.4]], BS, .4);
+        g += lathe(Pp, 2.5, 2.6, [[.85, 17.4], [.85, 21.4]], MN, { open: true, inner: LIT });
+        const qb = Pp(2.5, 2.6, 17.4); g += E(qb[0], qb[1], .85, .85 * KK, 'none', { stroke: '#F5D58A', 'stroke-width': .2 });
+      } else {
+        const zc = 19.4, C0 = 3, SP = 2.4;
+        const plate = side ? p3(Pp, [[C0, 0, 13.8], [C0, .4, 14], [C0, .4, 20.4], [C0, 0, 20.6]], { fill: BS, 'stroke-width': .3 }) : (() => { const pts = [[2.2, 19.8], [3, 20.8], [3.8, 19.8], [4.1, 18.6], [3.9, 16], [3.4, 14.8], [3, 14], [2.6, 14.8], [2.1, 16], [1.9, 18.6]].map(([u, z]) => Pp(u, .4, z)); const cc = Pp(C0, .4, 17.2); return Pth('M' + pts.map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'Z', { fill: BS, 'stroke-width': .35 }) + Pth('M' + pts.map(p => f(p[0] + (cc[0] - p[0]) * .28) + ' ' + f(p[1] + (cc[1] - p[1]) * .28)).join('L') + 'Z', { stroke: dk(BS, .8), 'stroke-width': .15 }) + Cc(...Pp(C0, .5, 17.2), .45, dk(BS, .85), { 'stroke-width': .15 }); })();

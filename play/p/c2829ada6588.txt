@@ -1,0 +1,49 @@
+/* ---------- 新外觀第三批：圓環、角色卡、物品、書架（樣式在 css/21；規格 Arts 專案交接/給程式/全畫面介面.md 第三批） ---------- */
+/* ---- 圓環（操作圓環.md）：第一圈一頁八項，行程、前往排最後（自然落在第二頁）；行程另可長按頭像開啟，兩種入口並存；點傢俱用半環。NX_ON 關閉時恢復原本的圓環 ---- */
+const RG_HMAX=5,RG_LPT=500;/* 半環一頁幾項、長按頭像多久（毫秒） */
+let RG_LP=0;
+/* 對寵物的互動在圓環上的名稱（日誌照原名） */
+const RG_PN={call:'呼喚',pat:'撫摸',play:'陪玩',treat:'點心',hold:'擁抱',brush:'梳毛',talkp:'說話',walkp:'散步'};
+/* gi＝介面編輯器認得的固定編號（沿用改版前的順序：手機 0、日常 1…物品 7、行程 8、前往 9），項目換位置時她的設定跟著項目走 */
+function rgRoot2(c){const J=typeof joinFor==='function'?joinFor(c):null,dv=cyOf(c),j=wkOf(c),H=plHome(),q=rgQ({t:'c',id:c.id}),cat=(k,n,ic,gi)=>({ic,n,gi,go:{t:'cat',k}});
+  return {cen:'av',items:(J?[{ic:icE(J.e,J.n),n:'加入…',gi:10,join:J,noq:1,hl:1}]:[]).concat(dv?[{ic:gIc(dv,'ice'),n:cyName(dv),gi:0,dv:1,noq:1}]:[],
+    [cat('daily','日常',icE('💤','睡覺'),1),cat('leis','休閒',icE('📺','看電視'),2)],H?[cat('hob','興趣',icE('🎨','興趣'),3),cat('work','工作',j?icE(j.e,jbn(j)):icE('💼','工作'),4),cat('grow','培養',icE('📖','看書'),5)]:[],
+    [{ic:KGI.ppl,n:'尋找',gi:6,go:{t:'find'}},{ic:itIc(itS().bag)||KGI.bag,n:'物品',gi:7,go:{t:'items'}},{ic:KGI.list,n:'行程'+(q.length?' '+q.length:''),gi:8,go:{t:'queue'}}],plList().length>1?[{ic:KGI.lot,n:'前往',gi:9,go:{t:'plots'}}]:[])};}
+/* 傢俱在畫面上的範圍 */
+function rgFurnBox(F){const h=houseEl.getBoundingClientRect(),V=vr(),X=x=>h.left+(x-V.x)/V.w*h.width,up=D3V?rgUpH(F,curStyle(),lay(),plan().furn||[]):0,
+  Y=y=>D3V?h.top+(y*D3.K+D3.T+d3Top()-V.y*D3.K)/(V.h*D3.K+D3.T+d3Top())*h.height:h.top+(y-V.y)/V.h*h.height;
+  return {x:X(F.x),y:Y(F.y-up),w:F.w/V.w*h.width,h:Y(F.y+F.h)-Y(F.y-up)};}
+/* 半環朝向與圓心：圓心在傢俱上，朝房間空曠的一側（該側離牆最遠），需要內移越多越不選；內移只算展開的一側 */
+function rgHalf(){const lv=RG.stack[0];if(!lv||lv.t!=='furn'&&lv.t!=='fpw')return null;const F=furnById(lv.fid);if(!F)return null;
+  const fr=rgFurnBox(F),c=[fr.x+fr.w/2,fr.y+fr.h/2],rm=roomById(furnRoom(F)),b=rm?rgFurnBox({x:rm.x,y:rm.y,w:rm.w,h:rm.h}):{x:0,y:0,w:innerWidth,h:innerHeight},W=innerWidth,H=innerHeight,T=NXM.top;
+  const S=[[0,b.x+b.w-c[0]],[90,b.y+b.h-c[1]],[180,c[0]-b.x],[270,c[1]-b.y]].map(([d,sp])=>{const x=clamp(c[0],d===0?56:132,W-(d===180?56:132)),y=clamp(c[1],T+(d===90?56:128),H-NXM.nav-(d===270?56:124));
+    return {d,c:[x,y],v:Math.min(sp,170)-2*Math.hypot(x-c[0],y-c[1])};});
+  const B=S.reduce((m,x)=>x.v>m.v+4?x:m);return {d:B.d,c:B.c,fr};}
+function rgArc(d){return '<svg viewBox="-88 -88 176 176" style="transform:rotate('+d+'deg)"><path d="M0 -88A88 88 0 0 1 0 88"/></svg>';}
+function rgHDots(np){return '<button type="button" class="rghd'+(RG.half%180?'':' vt')+'" data-rgpg aria-label="下一頁，第 '+(RG.pg+1)+' 頁，共 '+np+' 頁">'+Array.from({length:np},(_,i)=>'<i class="'+(i===RG.pg?'on':'')+'"></i>').join('')+'</button>';}
+/* 點選的傢俱：細琉璃框（Arts 設計稿/1223/夜間選取/選取框.js，不含框外遮罩） */
+function rgFrame(b){if(!b)return '';const n=document.documentElement.classList.contains('ng'),rr=(o,r)=>{const x=b.x-o,y=b.y-o+1,w=b.w+2*o,h=b.h+2*o-2;return 'M'+(x+r)+' '+y+'h'+(w-2*r)+'a'+r+' '+r+' 0 0 1 '+r+' '+r+'v'+(h-2*r)+'a'+r+' '+r+' 0 0 1 '+-r+' '+r+'h'+-(w-2*r)+'a'+r+' '+r+' 0 0 1 '+-r+' '+-r+'v'+-(h-2*r)+'a'+r+' '+r+' 0 0 1 '+r+' '+-r+'z';},
+  g=(k,S)=>'<linearGradient id="rgf'+k+'" gradientUnits="userSpaceOnUse" x1="'+b.x+'" y1="'+b.y+'" x2="'+(b.x+b.w)+'" y2="'+(b.y+b.h)+'">'+S.map(([o,c,a])=>'<stop offset="'+o+'" stop-color="'+c+'" stop-opacity="'+a+'"/>').join('')+'</linearGradient>';
+  return '<svg class="rgfrm" aria-hidden="true"><defs>'+g('a',[[0,'#fff',1],[.3,n?'#CBD9F2':'#EAF2F8',.72],[.62,n?'#A6B8E0':'#C9DBE8',.66],[1,n?'#F6DBAE':'#FDF3E4',.95]])+g('b',[[0,'#fff',1],[.4,'#fff',.4],[.7,'#fff',.3],[1,'#fff',.95]])+'</defs><path d="'+rr(4.4,8.6)+rr(2.4,6.6)+'" fill-rule="evenodd" fill="url(#rgfa)"/><path d="'+rr(4.15,8.35)+'" fill="none" stroke="url(#rgfb)" stroke-width=".5"/><path d="'+rr(4.8,9)+rr(2.1,6.3)+'" fill="none" stroke="'+(n?'#26366A':'#4A6B84')+'" stroke-opacity=".6" stroke-width=".5"/></svg>';}
+/* 長按頭像＝行程：場景中的角色、圓環中央的頭像 */
+if(NX_ON){let S=null;const off=()=>{if(S)clearTimeout(S.t);S=null;};
+  document.addEventListener('pointerdown',e=>{off();if(!cfg||view!=='game'||e.button>0||NXU.ed||!e.target.closest)return;const t=e.target.closest('#house .tok:not(.pet)'),c=!t&&e.target.closest('#rgm .rgc.av');if(!t&&!c)return;
+    const id=t?Object.keys(toks).find(k=>toks[k]===t):RG&&RG.who.t==='c'?RG.who.id:null;if(!id||!charById(id)||!live[id])return;
+    S={x:e.clientX,y:e.clientY,p:e.pointerId,t:setTimeout(()=>{S.on=1;RG_LP=Date.now()+1500;if(c){if(RG)rgPush({t:'queue'});}else rgOpen({t:'c',id},{t:hhOut(id)?'root':'queue'},t);},RG_LPT)};},true);
+  document.addEventListener('pointermove',e=>{if(S&&!S.on&&e.pointerId===S.p&&Math.hypot(e.clientX-S.x,e.clientY-S.y)>9)off();},true);
+  document.addEventListener('pointerup',()=>{if(S&&S.on){RG_LP=Date.now()+350;rgEat();}off();},true);document.addEventListener('pointercancel',off,true);
+  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#house .tok'))e.preventDefault();});}
+/* ---- 角色卡（角色卡.md）：底部面板，內容沿用原本的資料與點選（data-*），只換排法。類別：.cxh 頁首、.c2t 上半（.c2l 狀態與需求、.c2r 右上裝備）、.c2b 分頁內容、.c2s 小標、.c2g 三欄 ---- */
+const C2_BG=new Map();/* 小包包圖：款式＋配色 → 圖 */
+/* 角色目前的包包（款式、換色），裁掉四周空白 */
+function c2Bag(c){return bagPic(c,igKey(c,igSt()));}
+/* th＝款式（IG_BAG 的鍵） */
+function bagPic(c,th){const cs=igCols(c,th),k=th+cs.join('');const u=C2_BG.get(k);if(typeof u==='string')return '<img class="c2bg" src="'+u+'" alt="" draggable="false">';
+  if(!u){C2_BG.set(k,1);igPx(th,5).then(({W,H,b,A})=>{const o=new ImageData(W,H),d=o.data;let x0=W,x1=0,y0=H,y1=0;const K=cs.map(x=>[1,3,5].map(t=>(parseInt(x.substr(t,2),16)/200-1)/255));
+      for(let i=0,j=0;i<b.length;i+=4,j++){const a=b[i+3];if(!a)continue;for(let t=0;t<3;t++){let v=b[i+t];for(let n=0;n<A.length;n++)v*=1+A[n][j]*K[n][t];d[i+t]=v;}d[i+3]=a;if(a>40){const x=j%W,y=j/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}
+      const s=document.createElement('canvas');s.width=W;s.height=H;s.getContext('2d').putImageData(o,0,0);const w=x1-x0+1,h=y1-y0+1,m=Math.min(1,132/Math.max(w,h)),q=document.createElement('canvas');q.width=Math.round(w*m);q.height=Math.round(h*m);const g=q.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(s,x0,y0,w,h,0,0,q.width,q.height);
+      if(C2_BG.size>24)C2_BG.clear();C2_BG.set(k,q.toDataURL());document.querySelectorAll('.c2bg[data-k="'+k+'"]').forEach(e=>{e.src=C2_BG.get(k);e.removeAttribute('data-k');});}).catch(()=>C2_BG.delete(k));}
+  return '<img class="c2bg" data-k="'+k+'" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" draggable="false">';}
+/* 右上四格：隨身道具、包包、信物 */
+function c2Side(c){const dv=cyOf(c),X=eqRules().find(r=>r.ks.includes('xin')),L=eqOf(c).map((e,i)=>[e,i,goodBy(e.i)]).filter(x=>x[0].s==='xin'&&x[2]).slice(0,2),b=(a,n,q,h)=>'<button type="button" class="c2q'+(q?'':' e')+'" '+a+' aria-label="'+esc(n)+'"'+(q?' style="--q:'+q+'"':'')+'>'+h+'</button>';
+  return '<div class="c2r"><button type="button" class="btn" data-kgtab="eq">所有裝備'+KGI.down+'</button><div>'+(dv?b('data-cc="dv"',cyName(dv),EQ_QC[gQ(dv)],gIc(dv,'eqi')):b('data-kgtab="eq"','隨身','','＋'))+b('data-cc="items"','物品',EQ_QC[0],c2Bag(c))+

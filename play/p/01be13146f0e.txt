@@ -1,0 +1,79 @@
+  styles: ['mod', 'eu'], note: '三層階梯花架，由前往後一層比一層高，每層擺三盆（多肉、開花的、垂下來的藤蔓）。靠牆或欄杆放。點位＝站 1（正面「澆花」「照顧植物」；接既有的澆花活動，花架上每盆都算一盆植物）。物品槽：盆栽 9。歐風為白漆鐵花架＋白瓷盆＋紅花。',
+  draw(c) {
+    const P = c.col;
+    wall(c, -1, 17);
+    [0, 15.3].forEach(u => { c.B(u, 0, .7, .7, 0, 14.4, 'wood', { sw: .35 }); c.B(u, 3.2, .7, .7, 0, 9.4, 'wood', { sw: .35 }); c.B(u, 9.3, .7, .7, 0, 4.4, 'wood', { sw: .35 }); c.B(u, 6.2, .7, .7, 0, 4.4, 'wood', { sw: .35 }); });
+    [[6.6, 3.4, 3.8], [3.4, 3.2, 8.8], [0, 3.4, 13.8]].forEach(([v, d, z]) => c.B(0, v, 16, d, z, .6, 'wood', { sw: .35, topDeco: () => [4, 8, 12].map(u => Ln(u, v + .2, u, v + d - .2, { 'stroke-width': .2, 'stroke-opacity': .35 })).join('') }));
+    [[8.3, 4.4], [5, 9.4], [1.7, 14.4]].forEach(([v, z], j) => [2.8, 8, 13.2].forEach((u, i) => {
+      const k = (i + j) % 3;
+      c.C(u, v, 1.3, z, 2, 'pot', { on: true, sw: .3, topDeco: () => Cc(u, v, 1.1, '#5A4030', { 'stroke-width': .15 }) });
+      if (k === 0) { c.S(u, v, 1.4, z + 1.6, 'leaf', { on: true, sw: .25 }); [[-.6, -.2], [.5, .3], [0, -.7]].forEach(([du, dv]) => c.C(u + du, v + dv, .35, z + 4.2, .1, 'bloom', { on: true, sw: .15 })); }
+      else if (k === 1) { [[-.6, 0], [.6, 0], [0, -.5], [0, .5]].forEach(([du, dv]) => c.C(u + du, v + dv, .55, z + 2, .9, 'leaf', { on: true, sw: .2 })); c.C(u, v, .5, z + 2, 1.4, dk(P('leaf'), .85), { on: true, sw: .2 }); }
+      else { c.S(u, v, 1.1, z + 1.8, 'leaf', { on: true, sw: .25 }); c.B(u - 1.2, v + .9, .5, .4, z - 2.6, 4.4, 'leaf', { on: true, sw: .2, rx: .2, noShadow: true }); c.B(u + .6, v + .9, .5, .4, z - 1.4, 3.2, 'leaf', { on: true, sw: .2, rx: .2, noShadow: true }); }
+    }));
+  }
+});
+
+add({
+  key: 'hangplant', name: '懸掛盆栽', cat: C.bal, place: '天花板・陽台・窗邊・客廳', lw: 8, lh: 8, h: 30, kind: '家具',
+  slots: [{ k: 'pot', n: '盆', mod: '#E9E5DF', eu: '#C98A4B' }, { k: 'rope', n: '吊繩', mod: '#D9C7A0', eu: '#6B4226' }, { k: 'leaf', n: '葉', mod: '#6E9A6A', eu: '#7FA06A' }],
+  styles: ['mod', 'eu'], note: '從天花板垂下來的編繩吊盆，盆裡的常春藤往下垂成幾條。掛在天花板（擺放方式＝天花板，不佔地板，可放在家具上方）；陽台、窗邊、客廳都適用。點位＝無（「澆花」時站在下方）。算一盆植物（澆花清單）。另一色為陶盆＋深色麻繩。',
+  draw(c) {
+    const P = c.col;
+    ceil(c, 8, 8, 30);
+    scene(c, 0, 0, 8, 8, 8, 22, S => {
+      const top = [4, 4, 30];
+      [[4 + 2.1, 4], [4 - 2.1, 4], [4, 4 + 2.1], [4, 4 - 2.1]].forEach(([u, v]) => { S.add(S.d(u, v) - 50, S.line([top, [u, v, 22], [u, v, 18.6]], { stroke: L, 'stroke-width': .5 }) + S.line([top, [u, v, 22], [u, v, 18.6]], { stroke: S.P('rope'), 'stroke-width': .3 })); });
+      S.add(S.d(4, 4), S.cyl(4, 4, 2.2, 16, 19.4, S.P('pot')) + (() => { const a = S.p(4, 4, 19.4); return E(a[0], a[1], 1.9, 1.5, '#5A4030', { 'stroke-width': .2 }); })());
+      S.add(S.d(4, 4) + .01, (() => { let s = ''; const a = S.p(4, 4, 19.6); [[-1, -.6], [.9, -.4], [0, -1.1], [-.4, .2], [.6, .3]].forEach(([dx, dy]) => s += E(a[0] + dx, a[1] + dy, .7, .45, S.P('leaf'), { 'stroke-width': .2 })); return s; })());
+      [[2, 4, 8], [6, 4.5, 10], [4.4, 6.2, 6.5], [3, 2.2, 11.5], [5.5, 2.4, 12.5]].forEach(([u, v, zb]) => {
+        const pts = []; for (let z = 19.4; z >= zb; z -= 1.2) pts.push([u + Math.sin(z) * .25, v, z]);
+        let s = S.line(pts, { stroke: dk(S.P('leaf'), .7), 'stroke-width': .2 });
+        pts.forEach((q, i) => { if (i % 1 === 0) { const r = S.p(q[0], q[1], q[2]); s += E(r[0] + (i % 2 ? .45 : -.45), r[1], .55, .35, S.P('leaf'), { 'stroke-width': .15 }); } });
+        S.add(S.d(u, v) + .02, s);
+      });
+    }, S => { const a = S.p(4, 4, 0); S.add(0, Cc(a[0], a[1], 2.2, S.P('pot'), { 'stroke-width': .4 }) + Cc(a[0], a[1], 1.5, S.P('leaf'), { 'stroke-width': .25 })); });
+  }
+});
+
+add({
+  key: 'stringlights', name: '燈串', cat: C.bal, place: '牆上・天花板・陽台・庭院・臥室（節日共用）', lw: 30, lh: 2, h: 26, kind: '家具',
+  slots: [{ k: 'wire', n: '電線', mod: '#2B2B2B', eu: '#3F6B4A' }, { k: 'bulb', n: '燈泡', mod: '#FFE9A8', eu: '#FFE9A8' }, { k: 'bulb2', n: '燈泡二', mod: '#FFE9A8', eu: '#E9A99B' }],
+  styles: ['mod', 'eu'], note: '掛在牆上或欄杆上的球泡燈串，兩段弧線垂下來，每段八顆圓燈泡。陽台、庭院、臥室、節日佈景共用同一件（房間軸多標；季節軸同時標聖誕、新年）。點位＝無。燈規則：晚上有人醒著就亮（亮時燈泡外圈一圈暖光）；可接「看燈」（與聖誕樹同一個活動）。另一色為綠線＋暖白、粉色相間（節日款）。',
+  draw(c) {
+    const P = c.col;
+    wall(c, -1, 31);
+    scene(c, 0, 0, 30, 2, 16, 10, S => {
+      let s = '';
+      [[0, 15], [15, 30]].forEach(([a, b]) => {
+        const pts = []; for (let i = 0; i <= 20; i++) { const t = i / 20, u = a + (b - a) * t; pts.push([u, .6, 24.4 - Math.sin(t * Math.PI) * 4]); }
+        s += S.line(pts, { stroke: S.P('wire'), 'stroke-width': .35 });
+        for (let i = 1; i <= 8; i++) { const t = i / 9, u = a + (b - a) * t, z = 24.4 - Math.sin(t * Math.PI) * 4, r = S.p(u, .6, z); s += Cc(r[0], r[1] + 1.1, 1.3, S.P(i % 2 ? 'bulb' : 'bulb2'), { stroke: 'none', 'fill-opacity': .3 }) + R(r[0] - .22, r[1], .44, .5, '#8A8A86', { 'stroke-width': .1 }) + Cc(r[0], r[1] + 1.05, .6, S.P(i % 2 ? 'bulb' : 'bulb2'), { 'stroke-width': .2 }) + Cc(r[0] - .2, r[1] + .85, .15, '#FFFFFF', { stroke: 'none' }); }
+      });
+      [0, 15, 30].forEach(u => { const r = S.p(u, .6, 24.4); s += Cc(r[0], r[1], .35, '#8A8A86', { 'stroke-width': .2 }); });
+      S.add(0, s);
+    }, S => { let s = S.line([[0, .6, 0], [30, .6, 0]], { stroke: S.P('wire'), 'stroke-width': .35 }); for (let i = 1; i < 18; i++) { const r = S.p(i * 30 / 18, .6, 0); s += Cc(r[0], r[1], .45, S.P('bulb'), { 'stroke-width': .2 }); } S.add(0, s); });
+  }
+});
+
+/* ---------- 庭院 ---------- */
+add({
+  key: 'fountain', name: '噴水池', cat: C.yard, place: '地面・庭院・公園', lw: 22, lh: 22, h: 20, kind: '家具',
+  slots: [{ k: 'stone', n: '石材', mod: '#D6D2C8', eu: '#E9E1D0' }, { k: 'water', n: '水', mod: '#8FC3D6', eu: '#7FB3C9' }, { k: 'trim', n: '飾邊', mod: '#B8B2A6', eu: '#C9A86A' }],
+  styles: ['mod', 'eu'], note: '八角形石砌噴水池：寬池緣可坐，中間一根柱子撐起兩層水盤，頂端小球噴水，水從上層水盤四周落下。點位＝坐 4（池緣四邊各一，面朝外）；可接「坐在噴泉邊」「丟硬幣許願」（小動作）。水流是持續動畫（外觀狀態：水停）。歐風為米色石＋金色飾邊。',
+  draw(c) {
+    const P = c.col;
+    c.G(ngon(11, 11, 11, 8, Math.PI / 8), 0, 3.4, 'stone', { shadow: true, sw: .45, topDeco: () => el('polygon', { points: ngon(11, 11, 9.6, 8, Math.PI / 8).map(q => f(q[0]) + ',' + f(q[1])).join(' '), fill: P('water'), stroke: L, 'stroke-width': .3 }) + [3.4, 5.6, 7.6].map(r => E(11, 11, r, r * .9, 'none', { stroke: '#FFFFFF', 'stroke-width': .2, 'stroke-opacity': .55 })).join(''), front: F => fl(F, F.along[0], 2.6, F.along[1], 2.6, { stroke: P('trim'), 'stroke-width': .4 }) });
+    c.C(11, 11, 1.6, 3.4, .8, 'trim', { sw: .35, on: true });
+    c.C(11, 11, 1.1, 4.2, 6, 'stone', { sw: .4, on: true, front: F => [1.5, 3, 4.5].map(z => fl(F, F.along[0], z, F.along[1], z, { 'stroke-opacity': .3 })).join('') });
+    c.C(11, 11, 4.6, 10.2, 1.6, 'stone', { sw: .4, on: true, topDeco: () => Cc(11, 11, 4, P('water'), { 'stroke-width': .25 }) + Cc(11, 11, 2.4, 'none', { stroke: '#FFFFFF', 'stroke-width': .2, 'stroke-opacity': .6 }), front: F => fl(F, F.along[0], .8, F.along[1], .8, { stroke: P('trim'), 'stroke-width': .35 }) });
+    c.C(11, 11, .7, 11.8, 3.6, 'stone', { sw: .35, on: true });
+    c.C(11, 11, 2.2, 15.4, .9, 'stone', { sw: .35, on: true, topDeco: () => Cc(11, 11, 1.8, P('water'), { 'stroke-width': .2 }) });
+    c.S(11, 11, .6, 16.3, 'trim', { sw: .3, on: true });
+    scene(c, 4, 4, 14, 14, 3, 15.5, S => {
+      for (let i = 0; i < 12; i++) {
+        const t = i * Math.PI / 6, cu = Math.cos(t), sv = Math.sin(t), d0 = S.d(11 + cu * 4.6, 11 + sv * 4.6), dc = S.d(11, 11);
+        const pts = []; for (let k = 0; k <= 8; k++) { const s = k / 8; pts.push([11 + cu * (4.6 + s * 2.4), 11 + sv * (4.6 + s * 2.4), 11.6 - s * s * 8.2]); }
+        if (!c.pal._off) S.add(d0 > dc - .01 ? 10 : -10, '<g class="dzwf">' + S.line(pts, { stroke: '#FFFFFF', 'stroke-width': .5, 'stroke-opacity': .75 }) + S.line(pts, { stroke: S.P('water'), 'stroke-width': .25, 'stroke-dasharray': '.9 .5' }) + '</g>'); /* 第365輪：水流動畫（dzwf）、_off＝水停 */
+      }
+      const top = []; for (let k = 0; k < 6; k++) { const t = k * Math.PI / 3; const pts = []; for (let j = 0; j <= 6; j++) { const s = j / 6; pts.push([11 + Math.cos(t) * s * 1.9, 11 + Math.sin(t) * s * 1.9, 17.6 + Math.sin(s * Math.PI) * 1.2 - s * 1.4]); } top.push(S.line(pts, { stroke: S.P('water'), 'stroke-width': .35 })); }

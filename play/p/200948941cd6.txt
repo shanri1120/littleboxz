@@ -1,0 +1,106 @@
+  {k:'brood',n:'有心事',d:0,fx:{fun:.7,solo:1.5},ds:'壓力或低落持續過久，較易失眠，旁人更常前來關心。'},
+  {k:'heart',n:'失戀',d:10080,fx:{crush:0,out:.8},ds:'感情受挫，低落難以平復。'},
+  {k:'cwar',n:'冷戰',d:2880,fx:{soc:.3},tg:1,ds:'吵架後與對方冷戰，互相避開。道歉或和好後消失。'},
+  {k:'inlove',n:'熱戀',d:10080,fx:{love:10,soc:1.5},tg:1,ds:'關係確立不久，與對方同處時心情愉快。'},
+  {k:'debt',n:'欠人情',d:4320,fx:{soc:1.3},tg:1,ds:'曾受對方幫助，傾向回報，不拒絕其邀約。回報一次後消失。'},
+  {k:'sulk',n:'鬧彆扭',d:240,fx:{soc:.5},tg:1,ds:'與伴侶鬧彆扭，言語疏遠，實則期待安撫。對方示好後消失。'}];
+const ST_TM_K={};ST_TM0.forEach(x=>ST_TM_K[x.k]=x);
+function stTmDef(k){const b=ST_TM_K[k];if(!b)return null;const o=(store&&store.moodDef&&store.moodDef['tm_'+k])||{};
+  return {k,n:o.n||b.n,d:o.d!=null&&o.d!==''&&!isNaN(+o.d)?Math.max(1,Math.round(+o.d)):b.d,fx:o.fx||b.fx,tg:b.tg,ds:b.ds,ic:'st_'+k};}
+function stL(c){return c&&live[c.id];}
+function tmOn(c,k){const L=stL(c),x=L&&L.tm&&L.tm[k];return !!(x&&(!x.e||sim.t<x.e));}
+function tmSet(c,k,dur,why){const L=stL(c);if(!L)return;const D=stTmDef(k);if(!D)return;L.tm=L.tm||{};const d=dur!=null?dur:D.d;const was=tmOn(c,k);
+  L.tm[k]={s:was?L.tm[k].s:sim.t,e:d?sim.t+d:0,w:why||(L.tm[k]&&L.tm[k].w)||''};}
+function tmOff(c,k){const L=stL(c);if(L&&L.tm){delete L.tm[k];if(!Object.keys(L.tm).length)delete L.tm;}}
+/* 第683輪（她 12-24）：環境給的計時狀態（冷暖家具）＝條件成立就一直掛著、不設時長，離開即移除（標 env）；
+   物品給的同名狀態照物品自己的時間或穿戴，不受影響 */
+function tmEnv(c,k,on,why){const L=stL(c),x=L&&L.tm&&L.tm[k];
+  if(!on){if(x&&x.env)tmOff(c,k);return;}
+  if(tmOn(c,k)){if(x.env&&why)x.w=why;return;}
+  tmSet(c,k,0,why);if(L.tm&&L.tm[k])L.tm[k].env=1;}
+function tgOn(c,k,oid){const L=stL(c),x=L&&L.tg&&L.tg[k]&&L.tg[k][oid];return !!(x&&(!x.e||sim.t<x.e));}
+function tgSet(c,k,o,dur){const L=stL(c);if(!L||!o||o.id===c.id)return;const D=stTmDef(k);if(!D)return;L.tg=L.tg||{};const T=L.tg[k]=L.tg[k]||{},d=dur!=null?dur:D.d;T[o.id]={s:T[o.id]&&tgOn(c,k,o.id)?T[o.id].s:sim.t,e:d?sim.t+d:0};}
+function tgOff(c,k,oid){const L=stL(c);if(!L||!L.tg||!L.tg[k])return;if(oid==null)delete L.tg[k];else delete L.tg[k][oid];if(L.tg[k]&&!Object.keys(L.tg[k]).length)delete L.tg[k];if(!Object.keys(L.tg).length)delete L.tg;}
+function tgList(c,k){const L=stL(c),T=L&&L.tg&&L.tg[k];return T?Object.keys(T).filter(id=>tgOn(c,k,id)):[];}
+function stClean(L){if(L.tm)Object.keys(L.tm).forEach(k=>{const x=L.tm[k];if(x&&x.e&&sim.t>=x.e)delete L.tm[k];});if(L.tm&&!Object.keys(L.tm).length)delete L.tm;
+  if(L.tg)Object.keys(L.tg).forEach(k=>{const T=L.tg[k];Object.keys(T).forEach(id=>{if(T[id].e&&sim.t>=T[id].e||!charById(id))delete T[id];});if(!Object.keys(T).length)delete L.tg[k];});if(L.tg&&!Object.keys(L.tg).length)delete L.tg;}
+// ---- 三、新的開關 ----
+ST_SW0.push({k:'crowd',n:'擁擠',e:'👥'},{k:'noisy',n:'吵雜',e:'🔊'},{k:'blk',n:'停電',e:'🕯️'},{k:'fest',n:'節日',e:'🎉'},{k:'bday',n:'生日',e:'🎂'});
+ST_SW=JSON.parse(JSON.stringify(ST_SW0));
+const ST_SW_LB={alone:'同房間無他人醒著',rain:'下雨、雷雨、下雪',crowd:'同房間醒著 4 人以上',noisy:'同房有人發出聲響，而自己需要安靜',blk:'停電期間',fest:'節日當天',bday:'自己的生日當天'};
+const NOISE_RE=/彈|琴|鼓|吉他|唱|練歌|樂器|卡拉|KTV|音響|錄音|吹奏|笛|簫/,QUIET_RE=/讀|念書|唸書|寫作|寫字|書法|作業|研究|靜心|冥想|打坐/;
+function stNoisy(c){const L=stL(c);if(!L)return false;const q=L.act==='sleep'||L.act==='nap'||L.act==='read'||L.act==='work'||QUIET_RE.test(String(L.label||''));if(!q)return false;
+  return cfg.chars.some(o=>{if(o.id===c.id)return false;const O=live[o.id];return O&&O.room===L.room&&awake(o.id)&&!walking(O)&&(O.act==='tv'||O.act==='game'||O.act==='custom'&&NOISE_RE.test(String(O.label||O.custom||'')));});}
+function stSw2(c,k){const L=stL(c);
+  if(k==='crowd'){let n=1;cfg.chars.forEach(o=>{if(o.id!==c.id&&live[o.id]&&live[o.id].room===L.room&&awake(o.id))n++;});return n>=4;}
+  if(k==='noisy')return stNoisy(c);
+  if(k==='blk')return !!(house&&house.blackout);
+  if(k==='fest'){try{return holidaysOf(sim.t).length>0;}catch(e){return false;}}
+  if(k==='bday'){try{return birthdaysOf(sim.t).includes(c);}catch(e){return false;}}
+  return false;}
+// ---- 四、共用判斷 ----
+const DRINK_RE=/酒|小酌|乾杯|調酒|啤酒|清酒|燒酒|馬格利|威士忌|微醺/,CAFF_RE=/咖啡|濃茶|手沖|拿鐵|濃縮|提神/,EXER_RE=/運動|健身|跑步|慢跑|重訓|瑜珈|瑜伽|練舞|跳舞|練功|練武|練拳|游泳|打球|籃球|網球|羽球|踢球|劍|伏地|仰臥|爬山|騎車|單車|拳擊|武術|舉重|跳繩/,
+  BATH_RE=/泡澡|溫泉|泡湯|浴缸|足湯/,MASSAGE_RE=/按摩/,ART_RE=/音樂|香道|焚香|茶藝|品茶|泡茶|聽歌|唱片|插花/,HORROR_RE=/恐怖|鬼片|驚悚|靈異/,
+  INSP_RE=/散步|看雨|夜景|閱讀|看書|聽音樂|賞月|看星|觀星|望著窗外|發呆|看海|看雲/,CREATE_RE=/畫|寫作|寫詩|作詩|作曲|編曲|寫歌|書法|手作|編織|刺繡|雕|陶|插花|攝影|彈|琴|譜|設計|寫小說|填詞/;
+function stLab(L){return String((L&&(L.label||L.custom))||'');}
+function stOutdoor(L){if(!L)return 0;if(L.act==='walk'||L.act==='stroll')return 1;const r=roomById(L.room);if(!r)return 0;if(r.yard||r.t==='pub')return 1;if(r.t==='balcony')return .5;return 0;}
+function stBodyF(c,per){return clamp(1-((atP(c,'body')||50)-50)/10*(per||.1),.4,1.6);}
+function stAdd(c,k,v,why){if(!v)return;const md=mdOf(c),M=MOOD_K[k];if(!M)return;const b0=md[k]||0;md[k]=clamp(b0+v,0,100);if(md[k]<=.01)delete md[k];if(why&&md[k]&&md[k]-b0>.005)mdWhyAdd(c,k,why,md[k]-b0);}
+function stCap(c,k,q){const M=MOOD_K[k],md=mdOf(c);if(!M||!md[k])return;const cut=mdCut(M);if(q<cut.length&&md[k]>=cut[q])md[k]=cut[q]-1;} // 最多到第 q 階
+function stNight(c){try{return TR(c).night;}catch(e){return 50;}}
+function stHorly(k,c,why){mdFire(k,c,null,why,1/60);}
+// 第537輪：室內每小時退多少（寒冷 w、炎熱 c）：一般 10／12；房裡開著冷暖家具 20／25；主動取暖、乘涼 50／60（暖桌、壁爐、冷氣 65／75）；暖和、涼爽再 ×1.3
+function climA(c,L,cl){cl=cl||{};let w=10,h=12;if(cl.w)w=20;if(cl.c)h=25;const acF=cl.ac?clamp(1+(AC_T0-(cl.acT||AC_T0))*.1,.6,2):1;if(cl.ac)h*=acF;
+  if(L.act==='warmup'&&!walking(L)){w=(L.sk==='kotatsu'||roomDevs(L.room).some(F=>devOn(F)&&sameFn(F.k,'fireplace')))?65:50;}
+  if(L.act==='cooloff'&&!walking(L)){h=cl.ac?75*acF:60;}
+  if(tmOn(c,'cozy'))w*=1.3;if(tmOn(c,'chill'))h*=1.3;return {w,c:h};}
+// ---- 五、健康分支（提案第二節「健康分支細節」）----
+// lv＝出現時健康線至少多少；d＝持續分鐘 [最短,最長]；fx＝加在健康線本身之上的效果
+const SICK_D={感冒:{lv:40,d:[2880,4320],fx:{en:1.2}},發燒:{lv:60,d:[1440,2880],fx:{wrk:0,sk:-10,out:0}},頭痛:{lv:30,d:[720,720],fx:{wrk:.6}},
+  肚子痛:{lv:30,d:[720,720],fx:{}},過敏:{lv:28,d:[240,480],fx:{out:.6}},受傷:{lv:40,d:[2880,5760],fx:{sk:-5}},中暑:{lv:60,d:[720,720],fx:{out:0}}};
+function sickStart(c,b,why){const L=stL(c),D=SICK_D[b];if(!L||!D||!awake(c.id)&&b!=='感冒')return;if(L.immU&&sim.t<L.immU)return;const f=stBodyF(c),md=mdOf(c),v=Math.min(100,D.lv*f);
+  if((md.sick||0)>=v&&L.sickB&&L.sickB!=='頭痛')return;
+  const b0=md.sick||0;md.sick=Math.max(b0,v);if(md.sick>b0)mdWhyAdd(c,'sick',why||b,md.sick-b0);L.sickB=b;L.sickU=sim.t+Math.round(ri(D.d[0],D.d[1])*clamp(f,.6,1.4));
+  if(view==='game')bubble(c.id,MOOD_K.sick.e[Math.max(0,moodTier(c,'sick')-1)]);log(c.name+'身體不適（'+b+'）',[c.id],'');notice('sick',c.name+'身體不適（'+b+'）',c.id);L.ntSq=moodTier(c,'sick');}
+// ---- 六、每分鐘 ----
+/* 天氣的對應（添衣、消暑、撐傘、換衣）的溫度、時間、日誌在 05b 的 SIMN.wx */
+function wxTx(k,c){return simV(k).replace(/\{A\}/g,c.name);}
+function stTick(c){const L=stL(c);if(!L)return;const md=mdOf(c),n=L.n||{},aw=awake(c.id),lb=stLab(L),out=stOutdoor(L),t=sim.t,h=hourF(),M=t%1440;
+  stClean(L);
+  // 活動開始／結束（比對開始時間）
+  if(L._sa!==L.st){const pv={a:L._pa,lb:L._pl||'',st:L._ps,hk:L._ph||''};L._sa=L.st;L._pa=L.act;L._pl=lb;L._ps=L.st;L._ph=L.hk||'';if(pv.a)stEnd(c,pv);stStart(c);}
+  else if(lb&&L._pl!==lb)L._pl=lb;
+  // 寒冷、炎熱
+  const T=cfg.temp,snow=curWx()==='snow',sl=L.act==='sleep'||L.act==='nap';let cl=null;try{cl=climOf(L.room);}catch(e){cl={};}
+  // 第471輪：添衣（她 12-20 19:49：天氣冷了不會自己穿衣服、冷到感冒）。入睡時不脫（睡覺本來就不累積寒冷），醒著且回暖才脫
+  if(aw&&T!=null&&!sl){if(simV('wx.co')&&!tmOn(c,'coat')&&(T<simV('wx.co1')||T<simV('wx.co2')&&(md.cold||0)>=15)){tmSet(c,'coat',0,'天氣轉涼');log(wxTx('wx.cos',c),[c.id],'');}
+    else if(tmOn(c,'coat')&&T>=Math.max(simV('wx.co0'),simV('wx.co1'))&&(md.cold||0)<10){tmOff(c,'coat');log(wxTx('wx.cox',c),[c.id],'');}}
+  /* 第537輪（她 12-21 13:22～13:26）：寒冷、炎熱改版。
+     室內：平常不累積，只有很低溫（≤5 度）沒外套、沒開暖氣才緩慢累積，上限停在「微涼」；停電加速、上限「發冷」；室內一律會慢慢退。
+     戶外：照舊累積，但有上限——穿外套（或氣溫 ≥10 度、沒淋濕）最多到「發冷」，不會凍僵感冒；沒外套又很冷、或淋濕才可能凍僵。
+     退的速度三階：室內一般（慢）＜房裡開著冷暖家具＜主動取暖／乘涼（最快；暖桌、壁爐、冷氣再快一點）；暖和／涼爽（計時）再快一些。炎熱同理。 */
+  const rwC=eqClM(c,'cold','r'),rwH=eqClM(c,'hot','r'),cA=climA(c,L,cl),acCold=!out&&aw&&!sl&&!!(cl&&cl.ac&&cl.acT<=20)&&!(md.hot>0)&&!tmOn(c,'coat');
+  if(T!=null&&T<15){const blk=house.blackout&&sim.t<house.blackout,coat=tmOn(c,'coat'),wetN=tmOn(c,'wet');let g=0,cap=100,why='';
+    if(out){g=.5*out;if(snow)g*=1.5;if(coat)g*=simV('wx.cok')/100;why='在戶外受寒';cap=wetN?100:coat||T>=10?79:100;}
+    else if(!sl&&!(cl&&cl.w)&&L.act!=='warmup'){if(blk&&T<10){g=.12;cap=79;why='停電沒有暖氣';}else if(T<=5&&!coat){g=.05;cap=54;why='天氣太冷，屋裡沒開暖氣';}}
+    if(g&&(c.dislikes||[]).includes(idI('寒冷')))g*=1.5;if(g&&tmOn(c,'cozy'))g*=.5;if(g)g*=eqClM(c,'cold','g');
+    if(g&&(md.cold||0)<cap)stAdd(c,'cold',Math.min(g,cap-(md.cold||0)),why);else if(!g||(md.cold||0)>cap){if(md.cold&&!out)stAdd(c,'cold',-cA.w*rwC/60);else if(md.cold&&(md.cold||0)>cap)stAdd(c,'cold',-5/60);}}
+  else if(md.cold&&!acCold)stAdd(c,'cold',-(out?20:Math.max(20,cA.w))*rwC/60);
+  // 第472輪：消暑（炎熱的對應措施）。氣溫≥28 醒著時自行換薄衣、喝冰飲；<26 且炎熱退了才恢復
+  if(aw&&T!=null&&!sl){if(simV('wx.cl')&&!tmOn(c,'cool')&&(T>=simV('wx.cl1')||house.blackout&&T>=simV('wx.cl2'))){tmSet(c,'cool',0,'天氣炎熱');log(wxTx('wx.cls',c),[c.id],'');}
+    else if(tmOn(c,'cool')&&T<Math.min(simV('wx.cl0'),simV('wx.cl1'))&&!house.blackout&&(md.hot||0)<10){tmOff(c,'cool');log(wxTx('wx.clx',c),[c.id],'');}}
+  if(T!=null&&T>=30||house.blackout&&sim.t<house.blackout&&T!=null&&T>=26){const blk=house.blackout&&sim.t<house.blackout,coolT=tmOn(c,'cool');let g=0,cap=100,why='';
+    if(out){g=.5*out;if(coolT)g*=simV('wx.clk')/100;why='在戶外曬太久';cap=coolT||T<35?79:100;}
+    else if(!sl&&!(cl&&cl.c)&&L.act!=='cooloff'){if(blk){g=.15*2;cap=79;why='停電沒有冷氣';}else if(T>=34){g=coolT?.04:.08;cap=54;why='室內悶熱';}}
+    if(g&&(c.dislikes||[]).includes(idI('酷熱')))g*=1.5;if(g&&tmOn(c,'chill'))g*=.5;if(g)g*=eqClM(c,'hot','g');
+    if(g&&(md.hot||0)<cap)stAdd(c,'hot',Math.min(g,cap-(md.hot||0)),why);else if(!g||(md.hot||0)>cap){if(md.hot&&!out)stAdd(c,'hot',-cA.c*rwH/60);else if(md.hot&&(md.hot||0)>cap)stAdd(c,'hot',-5/60);}}
+  else if(md.hot)stAdd(c,'hot',-(out?25:Math.max(25,cA.c))*rwH/60);
+  // 冷氣調到 20 度以下、人又不熱：待久了覺得冷（最多到微涼）
+  if(acCold&&(md.cold||0)<54)stAdd(c,'cold',Math.min((21-cl.acT)*.03,54-(md.cold||0)),'冷氣太冷');
+  // 舒適 buff（第683輪）：房裡開著冷暖家具，或正在取暖、乘涼時給暖和／涼爽；離開即失效。入睡時不新增，已有的維持到離開或家具關掉
+  [['cozy','w','warmup',!(T!=null&&T>=24),'身體暖和'],['chill','c','cooloff',!(T!=null&&T<=18),'身體涼爽']].forEach(([k,d,a,ok,why])=>{
+    const doing=L.act===a&&!walking(L),x=L.tm&&L.tm[k];tmEnv(c,k,ok&&!!(cl&&cl[d]||doing)&&(aw||!!(x&&x.env)),doing&&L.label||why);});
+  if(tmOn(c,'cozy')){stHorly('cozyJoy',c,'身體暖和');if(T!=null&&T>=24)tmOff(c,'cozy');}
+  if(tmOn(c,'chill')){stHorly('chillJoy',c,'身體涼爽');if(T!=null&&T<=18)tmOff(c,'chill');}
+  // 冷暖家具：離開房間、入睡時，房裡沒有其他醒著的人就關掉
+  if(L._rm&&L._rm!==L.room){try{devLeave(c,L._rm,'leave');}catch(e){}}L._rm=L.room;

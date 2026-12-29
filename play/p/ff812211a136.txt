@@ -1,0 +1,104 @@
+   
+    if(cg>=3)jvMark(c,'fail');house.meal.g=cg; // 第二百九十六輪（B2：煮失敗端上桌，吃的人還「滿足地瞇起眼」）：記下這頓煮得怎麼樣，吃的人據此挑句子
+    // 第二百九十一輪（C2 錯事件）：煮失敗、大失敗（燒焦、加錯糖、冒黑煙）後面不再接「香味飄滿」「鹽放得剛剛好吧？」這種煮成功的話
+    const mn=mealWord(w)||(wasCook?'飯':L.custom||'飯');
+    if(cg>=3)log(c.name+(cg===4?'手忙腳亂收拾完，總算把':'重新補救了一下，還是把')+mn+'端上桌了',[c.id]);
+    else log(c.name+'做好了'+mn+'，香味飄滿整間屋子',[c.id],'sp');let cl=cg>=3?null:say(c,'cook');try{if(mqCook(c))cl=null;}catch(e){console.error(e);}
+    L.eatNext=sim.t;if(grpMeal(c)){if(cl)talk(c,cl);return true;}
+    talk(c,cl);
+  }
+  if(L.act==='sleep'||L.act==='nap'){
+    if(L.act==='sleep'){log(c.name+'醒了',[c.id]);{let t=say(c,'wake');/* 第440輪：睡沙發、打地鋪的人醒來不說睡得好、枕頭舒服 */if(L.sk==='sofa'||L.sk==='floor')for(let k=0;k<8&&/睡得(不錯|很好|很沉|真好|好香)|枕頭|床/.test(String(t||''));k++)t=say(c,'wake');talk(c,t);}
+      // 第四十六輪：醒來先在床上待一下（喜歡賴床的待比較久），不會一醒就瞬間離開床
+      const x0=L.x,y0=L.y,k0=L.sk||(sleepSlot(c).bk||'sleep'),rm=L.room,lz=likesK(c,'賴床')||hasTrait(c,'賴床');L.wokeT=sim.t;
+      if(roomById(rm)){startAct(c,{a:'idle',room:rm,spot:{x:x0,y:y0,k:k0},back:'wake',quiet:1});L.x=x0;L.y=y0;L.sk=k0;L.fix=1;L.label=lz?(k0==='sleep'?'賴床':'賴著不想起來'):'剛睡醒';L.emo=lz?'🛏️':'🥱';L.until=sim.t+(lz?ri(10,25):ri(2,5));return true;}}
+  }
+}
+/* 第八十三輪：三餐、點心、宵夜有大概的時段。早餐 7～9:30、午餐 11:30～13:30、晚餐 18～20:30；下午茶 15～16:30、宵夜 22～1 點。
+   這個時段家裡還沒開飯，就會有人去煮；開飯了，還沒吃的人就去吃。時段外不太會煮正餐，餓了先吃點東西。 */
+function mealWin(h){h=h==null?hourF():h;return h>=7&&h<10.5?'b':h>=12&&h<13.5?'l':h>=17&&h<21?'d':null;}
+/* 第八十四輪（她 12-13）：早餐 7～10:30、早午餐 10～13、午餐 12～13:30、晚餐 17～21。
+   每個人有早晚之分：夜貓值＋每人固定的偏好＋每天一點浮動（mealLate 0～1，越大越晚吃）；早餐也不會早於起床。
+   起得晚（早餐排到 10 點以後）或 10:30 還沒吃早餐的人，改吃早午餐（吃了就不另外吃午餐）。
+   吃過哪一餐記在 L.aw（餐→日）。家裡有一份做好的飯（house.meal），餐別對得上就能吃；沒有就自己去做。 */
+function mealLate(c){const T=TR(c),k=(cnHash(c.id+'|meal')%1000)/1000;return clamp(T.night/100*.55+k*.35+sleepJit(c,'m')*.1,0,1);}
+function wakeT(c){const T=TR(c);return 7+T.night/100*4+(likesK(c,'賴床')||hasTrait(c,'賴床')?1.2:0)+sleepJit(c,'w')/3;}
+function mealT(c,w){const lt=mealLate(c),wk=wakeT(c);
+  return w==='b'?Math.max(7.25+lt*2.5,wk+.3):w==='br'?Math.min(12.5,Math.max(10.25,wk+.3)+lt):w==='l'?12+lt*.9:17.4+lt*3.2;}
+// 餐名只在那一餐的時段（多半小時）裡用；太晚才吃就只寫「吃飯」
+function mealNow(w,h){h=h==null?hourF():h;const W={b:[7,11],br:[10,13.5],l:[12,14],d:[17,21.5]}[w];return !!W&&h>=W[0]&&h<W[1];}
+function ateW(c,w){const L=live[c.id];return !!(L&&L.aw&&L.aw[w]===day());}
+// 現在這個人該吃哪一餐（還沒吃過、在時段裡）；回傳 {w,t}，t＝他自己習慣吃的時間
+function myMeal(c,h){h=h==null?hourF():h;const b=ateW(c,'b')||ateW(c,'br');
+  if(!b&&h>=7&&h<10.5){const t=mealT(c,'b');if(t<10)return {w:'b',t};}
+  if(!b&&h>=10&&h<13)return {w:'br',t:mealT(c,'br')};
+  if(h>=12&&h<14.5&&!ateW(c,'l')&&!ateW(c,'br'))return {w:'l',t:Math.min(mealT(c,'l'),h<13.5?99:13.5)};
+  if(h>=17&&h<22.5&&!ateW(c,'d'))return {w:'d',t:mealT(c,'d')};
+  return null;}
+function mealFits(mw,w){if(!mw||!w)return false;if(mw===w)return true;const g=x=>x==='d'?2:x==='l'?1:x==='b'?0:.5;return Math.abs(g(mw)-g(w))<=.5;}
+// 煮的時段比吃的時段早一點開始，才來得及在飯點吃到
+function cookWin(h){h=h==null?hourF():h;return h>=7&&h<9?'b':h>=11&&h<13?'l':h>=17.5&&h<20?'d':null;}
+function snackWin(h){h=h==null?hourF():h;return h>=15&&h<16.5?'t':(h>=22||h<1)?'n':null;}
+const MEAL_N={b:['早餐','早飯'],br:['早午餐','早午飯'],l:['午餐','午飯'],d:['晚餐','晚飯']};
+function mealWord(w){return w&&MEAL_N[w]?MEAL_N[w][anc()?1:0]:'';}
+/* 第八十五輪：行為分類（她 12-13：「不能因為是喜好與習慣裡面的事，他就完全沒有牽連邏輯」）。
+   每件事歸一類：meal 吃正餐、deliv 點外送、mealx 可當一餐也可當點心（烤肉、泡麵）、snack 吃點心、cook 煮來吃的、bake 做點心或便當（不算一餐）、
+   late 熬夜、bed 睡前、morn 起床後；其他照舊。喜好與習慣先用代號（喜歡的名字）查表，再用活動名稱，查不到就看名稱猜。
+   規則（hobMul）：吃正餐算這一餐吃過了；吃過正餐 2.5 小時內不會再煮正餐、點外送；點心吃過 1.5 小時內不再吃（很餓例外）；
+   煮來吃的只在自己的飯點、家裡還沒飯、來得及在時段裡煮好時才做，做好了＝家裡有一份飯；熬夜只在過了自己睡覺時間才做；起床後的事只在剛起床時做。 */
+const HOB_CLS={'吃早餐':'meal','坐下來好好吃早餐':'meal','點外送':'deliv','烤肉':'mealx','泡麵':'mealx','吃泡麵':'mealx',
+  '甜食':'snack','吃甜點':'snack','宵夜':'snack','吃宵夜':'snack','吃冰':'snack','吃冰淇淋':'snack','辣的':'snack','吃辣的':'snack','水果':'snack','切水果':'snack',
+  '青菜':'cook','炒青菜':'cook','煮粥':'cook','熬粥':'cook','做沙拉':'cook','烤吐司':'cook',
+  '烘焙':'bake','烤餅乾':'bake','做便當':'bake','做明天的便當':'bake',
+  '熬夜':'late','夜深了還不肯睡':'late','睡前閱讀':'bed','睡前看一會兒書':'bed','看睡前書':'bed','早起':'morn','早早起床整理自己':'morn','起床梳洗':'morn'};
+function hobCls(hb){if(!hb)return '';const k=(hb.k&&HOB_CLS[intOg(hb.k)])||HOB_CLS[hb.name]||HOB_CLS[acOg(hb.name)];if(k)return k;const n=String(hb.name||'');
+  if(/外送|外賣/.test(n))return 'deliv';if(/早餐|午餐|晚餐|早飯|午飯|晚飯|用膳/.test(n))return 'meal';if(/宵夜|甜點|零食|冰淇淋|吃點心/.test(n))return 'snack';
+  if(/炒菜|做菜|煮飯|下廚|煮麵|熬湯|煮湯/.test(n))return 'cook';
+  // 第二百九十一輪（A5 頻率失真：泡咖啡、喝奶茶一做兩小時以上）：喝東西是一杯的事；貪吃「動不動就餓」這類找東西吃的算點心
+  if(/咖啡|泡茶|喝茶|奶茶|飲料|果汁|可可|手搖|下午茶|品茶/.test(n))return 'drink';if(/整理房間|收拾房間|打掃|大掃除|整理家裡|收拾家裡/.test(n))return 'tidy';if(/泡溫泉|泡湯/.test(n))return 'soak';if(/嘴饞|就餓|找吃的|找零食|餅乾/.test(n))return 'snack';return '';}
+const EAT_CLS=new Set(['meal','deliv','mealx','snack']),MEALISH=new Set(['meal','mealx','deliv','cook']);
+const POSTMEAL_RE=/練舞|練功|練武|練拳|跑|健身|運動|舞|掃|洗衣|整理|收拾|搬|拳|重訓|瑜珈|伏地|仰臥|游泳|球|劍|武|爬|跳/;
+function sinceT(v){return v==null?1e9:sim.t-v;}
+// 煮來吃的要在那一餐的時段裡煮得好（大約要 40 分鐘）
+function cookFits(w,h){const e={b:10.5,br:13,l:13.75,d:21}[w];return e!=null&&h+.6<=e;}
+function delivMine(c){return !!(house.deliv&&house.deliv.by===c.id);}
+// 喜好與習慣的分數倍率：0＝現在不會做
+function hobMul(c,hb,X){const k=hobCls(hb);if(!k)return 1;const L=live[c.id],n=L.n,h=X.h,MM=X.MM,ateM=sinceT(L.lastMeal),ateE=sinceT(L.lastEat);
+  const nameW=String(hb.name||'');
+  if(delivMine(c)&&(EAT_CLS.has(k)||k==='cook'))return 0; // 等外送的人不另外吃、不煮
+  switch(k){
+    case 'meal':{if(!MM||ateM<120||X.ready||X.cooking||delivMine(c))return 0;if(/早/.test(nameW)&&MM.w!=='b'&&MM.w!=='br')return 0;if(/午/.test(nameW)&&MM.w!=='l'&&MM.w!=='br')return 0;if(/晚/.test(nameW)&&MM.w!=='d')return 0;return 2.2*(.3+X.rpE);}
+    case 'deliv':{if(house.deliv||X.ready||X.cooking||ateM<150)return 0;if(MM)return 2.6*(.3+X.rpE)*(1.4-TR(c).dil/100)+(X.lateM?.6:0);if((h>=21.5||h<1.5)&&n.hunger<50&&ateE>120)return .7;return 0;}
+    case 'mealx':{if(MM&&ateM>=120&&!X.ready&&!X.cooking&&!delivMine(c))return 1;if(n.hunger<55&&ateE>90&&ateM>120)return .5;return 0;}
+    case 'snack':{if(ateE<90&&n.hunger>40)return 0;if(MM&&X.ready)return 0;if(/宵夜/.test(nameW)&&!(h>=21.5||h<2))return 0;return (MM&&X.rpE>.3?.2:1)*(n.hunger<70?1:.4);}
+    case 'cook':{if(ateM<150&&n.hunger>=45)return 0; // 第一百二十二輪：吃過正餐 2.5 小時內不煮（炒青菜這類習慣以前沒擋）
+      if(MM&&!X.ready&&!X.cooking&&!delivMine(c)&&cookFits(MM.w,h))return 1.2*(.3+X.rpC);return 0;}
+    case 'drink':return sinceT(L.lastDrink)<150?0:1;
+    case 'soak':{if(sinceT(L.lastSoak)<1440||ateM<60||h>=23||h<6)return 0;return h>=17?1:.35;} // 第345輪：泡溫泉一天最多一次、吃飽一小時內不泡、深夜不泡，傍晚以後比較常泡
+    case 'tidy':{const all=Object.values(live),last=all.reduce((m,x)=>Math.max(m,x.lastClean==null?-1e9:x.lastClean),-1e9); // 第二百九十一輪（A5：「找某人整理房間」一天好幾次、半夜也整理）：跟打掃同一套冷卻，全屋隔 12 小時、自己隔 24 小時，晚上 11 點到早上 7 點不做
+      if(h>=23||h<7||sim.t-last<720||sinceT(L.lastClean)<1440||all.some(x=>x.act==='clean'))return 0;return 1;} // 第二百九十一輪：喝完一杯 2.5 小時內不再泡
+    case 'bake':return ateM<60?.3:1;
+    case 'late':return inSleep(c,h)&&L.lateN!==Math.floor((sim.t-720)/1440)?4:0; // 過了睡覺時間才熬夜，一晚一次
+    case 'morn':return sinceT(L.wokeT)<90&&!(L.wsM===day()&&HW_MORN.test(nameW))?1:0;
+    case 'bed':return inSleep(c,h)||inSleep(c,(h+1.2)%24)?1:.15;
+  }return 1;}
+// 為什麼在做這件事（角色小卡上顯示）
+function whyOf(c,ch,MM,h){const a=ch.a,L=live[c.id],n=L.n,k=ch.hob?hobCls(ch.hob):'',r0=x=>Math.round(x);
+  const uk=urgNeed(c);if(uk&&URG_ACT[uk].includes(a))return {hunger:'飢餓（飽足 '+r0(n.hunger)+'）',energy:'疲勞（精力 '+r0(n.energy)+'）',hygiene:'需要清潔（清潔 '+r0(n.hygiene)+'）'}[uk];
+  if(a==='eat'){if(house.meal&&house.meal.deliv)return '外送到了';if(MM)return '慣常的'+(mealWord(MM.w)||'用餐')+'時間';return '飢餓（飽足 '+r0(n.hunger)+'）';}
+  if(a==='cook')return MM?'接近'+(mealWord(MM.w)||'用餐')+'時間，家中尚無餐點':'略感飢餓，家中無食物';
+  if(a==='snack')return '想吃點心（飽足 '+r0(n.hunger)+'）';
+  if(a==='sleep')return inSleep(c,h)?'就寢時間':'過度疲勞';
+  if(a==='nap')return '略感疲勞（精力 '+r0(n.energy)+'）';
+  if(a==='shower')return '清潔需求（清潔 '+r0(n.hygiene)+'）';
+  if(a==='toilet')return '如廁需求';
+  if(a==='custom'&&ch.hob){const t=ch.hob.k?'喜好與習慣「'+intNm(ch.hob.k)+'」':'個性';
+    if(k==='meal'||k==='mealx'&&MM||k==='cook')return t+'，'+(MM?mealWord(MM.w):'用餐')+'時間';if(k==='deliv')return t+(MM?'，尚未用'+mealWord(MM.w):'，飢餓');if(k==='late')return t+'，尚無睡意';return t;}
+  if(a==='custom')return ch.target?'尋求陪伴':'個人意願';
+  if(a==='follow'){const o=charById(ch.target);return ch.care?'照顧'+(o?o.name:'對方'):ch.mk?'希望和解':'希望與'+(o?o.name:'對方')+'相處';}
+  if(a==='with')return '陪伴'+(ch.join&&ch.join.U?ch.join.U.name:'對方');
+  if(a==='work')return jobOf(c)?'工作時間':'處理事務';
+  if(['tv','game','phone','read'].includes(a))return '休閒需求（娛樂 '+r0(n.fun)+'）';
+  if(a==='clean'||a==='laundry')return '住宅需要整理';if(a==='dish')return '碗盤待洗';if(a==='wash')return '清潔需求';
+  if(a==='stroll')return '外出散步';if(a==='pet')return '陪伴寵物';if(a==='petcare')return '寵物用餐時間';
+  if(a==='warmup')return '體感寒冷';if(a==='cooloff')return '體感炎熱';

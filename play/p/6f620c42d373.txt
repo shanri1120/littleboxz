@@ -1,0 +1,176 @@
+      if(k==='rot'||k==='turn'){const rd=bRiders(F).map(o=>({G:o.G,px:(o.G.x+o.G.w/2-F.x)/F.w,py:(o.G.y+o.G.h/2-F.y)/F.h})),f0=D.ex==='o'&&D.geo!=='round'?(F.fs||'s'):furnCurFd(F,bL(),bStyle())/* 1221-3：縱長設計圖的 DZF 家具照畫出來的方向轉 */,cx=F.x+F.w/2,cy=F.y+F.h/2,w=F.w;F.w=F.h;F.h=w;F.x=snap(cx-F.w/2);F.y=snap(cy-F.h/2);
+        bRideRot(rd,F);
+        const NX={n:'e',e:'s',s:'w',w:'n'};if(D.ex==='o')F.o=NX[F.o||'n'];else if(D.ex==='fs'||(k==='rot'&&D.geo!=='pt'&&D.geo!=='line'))F.fs=NX[f0];/* 第七十二輪：正面要用轉之前的（之前在轉完才算，長條家具會轉錯邊） *//* 第六十九輪：旋轉一次轉 90 度，連正面一起轉，按四次回原位（拿掉「換正面」鈕） */
+        if(checkPlace(F))toast('目前無法放置（紅框），請拖曳至空位後再按完成');}
+      if(k==='face'){F.fs={n:'e',e:'s',s:'w',w:'n'}[F.fs||frontDir(bL(),F)];toast('正面朝'+{n:'上',e:'右',s:'下',w:'左'}[F.fs]);}
+      bDirty();save();renderBuild();return;}
+    const bv=t.closest('[data-bvar]');if(bv){bSnap();if(bv.dataset.bvar)F.v=bv.dataset.bvar;else delete F.v;bSqFix(F);bDirty();save();renderBuild();return;}
+    const col=t.closest('[data-bcol]');if(col){bSnap();if(col.dataset.bcol)F.color=col.dataset.bcol;else delete F.color;bDirty();save();renderBuild();return;}
+    const it=t.closest('[data-bitem]');if(it){const k=it.dataset.bitem;F.items=F.items||[];bSnap();
+      if(F.items.includes(k))F.items=F.items.filter(x=>x!==k);else{if(F.items.length>=(D.surf||0)){toast('此家具最多放置 '+D.surf+' 件');bUnpush();return;}F.items.push(k);}
+      bDirty();save();renderBuild();return;}
+    const ow=t.closest('[data-bown]');if(ow){if(ow.classList.contains('dis'))return;bSnap();bOwnSet(F,ow.dataset.bown);bDirty();save();renderBuild();return;}
+    const pw=t.closest('[data-bpown]');if(pw){bSnap();if(pw.dataset.bpown)F.pown=pw.dataset.bpown;else delete F.pown;bDirty();save();renderBuild();return;}
+    const tg=t.closest('[data-btag]');if(tg){bSnap();F.tag=tg.dataset.btag;bDirty();save();renderBuild();return;}
+    const st=t.closest('[data-bseat]');if(st){bSnap();F.n=Number(st.dataset.bseat);bDirty();save();renderBuild();return;}
+}
+function saveAsDef(){const L=bL();return (L.box?L.name.replace(/的擺設$/,''):L.name.replace(/（自訂）$|（複本）$/,''))+'（新）';}
+function openSaveMenu(){if(NX_ON){n9Save();return;}
+  const changed=bChanged(),game=B.from==='game';
+  $('#lexsIn').innerHTML='<div class="shead"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4H16L19 7V20H5Z"/><path d="M8 4V9H15V4M8 20V14H16V20"/></svg></i> 保存</b><button class="btn" data-bc="close">繼續編輯</button></div><div class="svm">'+
+    '<div class="tl">離開佈置</div>'+
+    '<button class="btn wide" data-bsv="exit" style="background:var(--accent);color:#fff;border-color:var(--accent)"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4H16L19 7V20H5Z"/><path d="M8 4V9H15V4M8 20V14H16V20"/></svg></i> 保存並退出</button><div class="hint">'+(game?'返回小盒子，角色依新的擺設活動。':'返回此內景的頁面。')+'</div>'+
+    '<button class="btn wide" data-bsv="asexit"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3H14L18 7V21H6ZM14 3V7H18M9 12H15M9 16H15"/></svg></i> 另存新檔並退出</button><div class="hint">'+(game?'將本次修改存為新內景（其他小盒子亦可選用），此小盒子的擺設恢復至本次編輯前。':'將本次修改存為新內景，原有的「'+esc(bL().name)+'」恢復至本次編輯前。')+'</div>'+
+    '<button class="btn wide danger" data-bsv="cancel"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></svg></i> 取消並退出</button><div class="hint">放棄本次所有修改，恢復至編輯前。</div>'+
+    '<div class="tl" style="margin-top:14px">留在此頁</div>'+
+    '<button class="btn wide" data-bsv="copy">⧉ 儲存複本</button><div class="hint">將目前內容另存一份至「內景」清單，並繼續編輯原有內景。</div>'+
+    '<button class="btn wide" data-bsv="revert"'+(changed?'':' disabled')+'>↺ 還原本次編輯</button><div class="hint">恢復至本次編輯前並繼續編輯（可按「還原」鍵撤回）。</div>'+
+    '<div class="row" style="margin-top:14px"><label>新內景名稱</label><input type="text" id="bsaName" value="'+esc(saveAsDef())+'"></div><div class="hint">用於「另存新檔」與「儲存複本」。</div></div>';
+  openSheet('#lexs');
+}
+function doSaveAs(name,how){
+  const cur=JSON.parse(JSON.stringify(bF())),L=bL(),cg=bG()?JSON.parse(JSON.stringify(bG())):null;
+  const u={id:'L'+uid(),base:L.custom?L.base:B.id,aptW:1,name:name||saveAsDef(),desc:L.desc,box:null,furn:cur.map(F=>furnReId(F))};if(cg)u.geo=cg;layXCopy(bU(),u);
+  store.layouts.push(u);
+  if(how==='exit'){if(bU())bOrigBack();regLayouts();bDirty();save();closeSheets();toast('已存成「'+u.name+'」');
+    if(B.from==='game')closeBuild();else layReturn(u.id);return;}
+  regLayouts();save();closeSheets();renderBuild();toast('已存一份「'+u.name+'」，繼續編輯原有內景');
+}
+// 第一百八十五輪：目錄＝搜尋＋四軸篩選（類型、房間、擺放方式、場所與季節）＋可連結物品＋風格；結果按類型分區
+const CAT_ST=['modern','eu','anc','kr'];/* 目錄列出的風格；日系、科幻沒有專屬家具，不列（淺淺 12-24），用這兩種風格的內景看「現代」 */
+function catStyle(){const s=B.from==='game'&&B.cst&&STYLE_N[B.cst]?B.cst:bStyle();return CAT_ST.includes(s)?s:'modern';}
+function catEntries(){const style=catStyle(),mix=!!store.bmix,out=[];
+  fnList().forEach(fn=>{const k=fnVariant(fn,style)||(mix?fnMembers(fn)[0]:null);if(!k)return;out.push(k);
+    fnMembers(fn).forEach(m=>{if(m!==k&&(mix||(FN_ALT.has(m)&&stOk(m,style))))out.push(m);});});
+  return [...new Set(out)];}
+// 第二百八十二輪：目錄改版——類型收成小分頁（一次只看一類）；同一類裡照下層類型分組，組內由大到小；搜尋收成按鈕；遊玩中也看得到、可切換風格（只換目錄，不改小盒子）
+function catSub(k,tp,f){const tg=ftxOf(k,'ty'),sel=f&&f.ty||[];const c=tg.filter(x=>x.indexOf(tp+'/')===0);return (c.find(x=>!sel.length||sel.includes(x))||c[0]||'');}
+/* 目錄的家具圖：畫法同家具總表，依放進這間房子後的樣子；捲到才畫，畫過的留著 */
+const CAT_PIC=new Map();let catIO=null;
+function catPic(k,i){const st=bStyle();try{const F=newFurn(k,600,600,st,i);if((FN_ALT.has(k)||store.bmix||catStyle()!==st)&&k!==fnVariant(fnOf(k),st))F.v=k;const key=[st,k,i,F.v||''].join('|');
+  if(!CAT_PIC.has(key)){try{varFit([F],st,LAYOUTS.tower);}catch(e){}CAT_PIC.set(key,fdxPic(F,st));}return CAT_PIC.get(key);}catch(e){return '';}}
+function catPics(){if(catIO)catIO.disconnect();const fill=m=>{const [k,i]=m.dataset.ctp.split('|'),u=catPic(k,i===''?null:+i);m.removeAttribute('data-ctp');if(u)m.src=u;else m.remove();},L=[...document.querySelectorAll('#lexsIn img[data-ctp]')];
+  if(!('IntersectionObserver' in window)){L.forEach(fill);return;}
+  catIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){catIO.unobserve(e.target);fill(e.target);}}),{root:$('#lexs'),rootMargin:'160px 0px'});L.forEach(m=>catIO.observe(m));}
+function openCatalog(){
+  const bst=bStyle(),style=catStyle(),mix=!!store.bmix;B.cf=B.cf||ftxNew();const f=B.cf;
+  const ex=B.mode==='ext',TL=ex||mix?[]:(STYLE_THM[style]||[]),thm=TL.includes(store.bthm)?store.bthm:'',all=ex?Object.keys(FURN).filter(isExtK):catEntries().filter(k=>!thm||thmOf(k).includes(thm)),hit=all.filter(k=>ftxMatch(k,f,FURN_VAR[k]?FURN_VAR[k].map(v=>v[0]).join(' '):''));
+  const sqOn=!!f.sq||!!(f.q||'').trim(),nSel=ftxCount(f)+(thm?1:0),fold=NX_ON&&!f.op;
+  let h='<div class="shead"><b>'+(ex?'新增外觀零件':'新增家具')+'</b><span style="flex:1"></span>'+(NX_ON?'<button type="button" class="btn ctflt'+(f.op?' on':'')+'" data-cfop aria-expanded="'+!!f.op+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7H20M7 12H17M10 17H14"/></svg>篩選'+(nSel?'<em>'+nSel+'</em>':'')+(ex?'':'<b>'+(mix?'不分':STYLE_N[style].replace('古風・',''))+'</b>')+'</button>':'')+'<button type="button" class="btn ftxsbh'+(sqOn?' on':'')+'" data-ftxsq aria-label="搜尋">'+hmIc('srch')+'</button><button class="btn" data-bc="close">取消</button></div><div class="hint">點選後，家具放置於畫面中央，再拖曳至所需位置。'+(ex?'外觀零件不分風格，全部列出。':mix?'已開啟「不分風格」，列出所有風格的家具。':'只列出所選風格有的家具。')+(B.from==='game'?'於小盒子內切換風格僅更換目錄，不改變小盒子的家具風格（於「首頁 › 小盒子設定 › 背景與設定包」修改）。':'')+'類型分頁每次顯示一類，類別內依細項分組，由大至小排列。篩選：同一軸複選時，符合其一即列出；不同軸須同時符合。</div>';
+  // 第二百八十七輪：風格也收成篩選列裡的一顆按鈕（點開才列出各風格），古風兩支直接寫「古風・華夏」「古風・朝鮮」
+  const stRow=()=>'<div class="cmdg">'+CAT_ST.map(k=>'<span class="chip'+(!mix&&style===k?' sel':'')+'" data-bst="'+k+'">'+STYLE_N[k]+(B.from==='game'&&k===(CAT_ST.includes(bst)?bst:'modern')?'<small class="ftxmine">本盒</small>':'')+'</span>').join('')+'<span class="chip'+(mix?' sel':'')+'" data-bmix>'+(mix?'✓ ':'')+'不分風格</span></div>';
+  const stBtn=ex?'':'<button type="button" class="'+(f.stp?'on':'has')+'" data-cstp>風格<b>'+(mix?'不分':STYLE_N[style])+'</b></button>';
+  if(!fold||sqOn||nSel)h+='<div class="ftxsticky">'+(TL.length&&!fold?'<div class="cmdg ftxst"><span class="ftxgrp">主題</span>'+[['','全部']].concat(TL.map(t=>[t,t])).map(([v,n])=>'<span class="chip'+(thm===v?' sel':'')+'" data-bthm="'+v+'">'+n+'</span>').join('')+'</div>':'')+ftxBarHTML(f,'搜尋家具名稱或分類',{sbtn:1,nosb:1,pre:stBtn,prePan:f.stp&&!ex?stRow():'',fold,act:NX_ON&&thm?'<span class="chip sel" data-bthm="">'+thm+' ✕</span>':''})+'</div>';
+  if(!all.length)h+='<div class="hint" style="margin:8px 0 0">'+STYLE_N[style]+'風格尚無家具。開啟「不分風格」可使用其他風格的家具。</div>';
+  else if(!hit.length)h+='<div class="hint" style="margin:8px 0 0">無符合的家具。</div>';
+  // 每一個可點的選項（變體各一個），帶大小
+  const ents=[];hit.forEach(k=>{const vs=FURN_VAR[k];(vs?vs.map(([vn],i)=>({k,i,n:vn})):[{k,i:null,n:(FURN[k]||{}).n||k}]).forEach(e=>{let a=0;try{const F=newFurn(e.k,0,0,style,e.i);a=(F.w||0)*(F.h||0);}catch(_){}e.a=a;e.tp=ftxTop(e.k,f);e.sub=catSub(e.k,e.tp,f);ents.push(e);});});
+  const tops=ftxTags('ty').filter(t=>!t.p),tagIx={};ftxTags('ty').forEach((t,i)=>tagIx[t.id]=i);
+  const cnt={};ents.forEach(e=>cnt[e.tp]=(cnt[e.tp]||0)+1);const tl=tops.filter(t=>cnt[t.id]);
+  if(tl.length){
+    const q=(f.q||'').trim();let cur=B.ctab;if(cur!=='*'&&!cnt[cur])cur=q&&tl.length>1?'*':tl[0].id;if(cur==='*'&&tl.length===1)cur=tl[0].id;B.ctab=cur;
+    h+=(NX_ON?'<div class="ctrow'+(B.ctall?' all':'')+'">':'')+'<div class="cttabs">'+(tl.length>1?'<button type="button" class="'+(cur==='*'?'on':'')+'" data-ctab="*">全部<small>'+ents.length+'</small></button>':'')+tl.map(t=>'<button type="button" class="'+(cur===t.id?'on':'')+'" data-ctab="'+esc(t.id)+'">'+esc(t.n)+'<small>'+cnt[t.id]+'</small></button>').join('')+'</div>'+(NX_ON?(tl.length>1?'<button type="button" class="btn ctmore" data-ctall aria-expanded="'+!!B.ctall+'" aria-label="'+(B.ctall?'收合分類':'列出全部分類')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(B.ctall?'M6 15L12 9L18 15':'M6 9L12 15L18 9')+'"/></svg></button>':'')+'</div>':'');
+    const chip=e=>'<span class="chip" data-bnew="'+e.k+'"'+(e.i!=null?' data-bv="'+e.i+'"':'')+'>'+(NX_ON?'<img alt="" data-ctp="'+e.k+'|'+(e.i==null?'':e.i)+'"><i>'+esc(e.n)+'</i>':esc(e.n))+'</span>';
+    const one=t=>{const l=ents.filter(e=>e.tp===t.id);let g='';
+      const subs=[...new Set(l.map(e=>e.sub))].sort((a,b)=>(a?tagIx[a]:1e9)-(b?tagIx[b]:1e9));
+      const many=subs.length>1||(subs.length===1&&subs[0]);
+      subs.forEach(sb=>{const m=l.filter(e=>e.sub===sb).sort((a,b)=>b.a-a.a||a.n.localeCompare(b.n,'zh-Hant'));
+        if(many){const st=sb?ftxTag('ty',sb):null;g+='<div class="ctsub">'+esc(st?st.n:'其他')+'<small>'+m.length+'</small></div>';}
+        g+='<div class="cmdg'+(NX_ON?' ctg':'')+'">'+m.map(chip).join('')+'</div>';});
+      return g;};
+    if(cur==='*')tl.forEach(t=>{h+='<div class="tl ctgrp">'+esc(t.n)+' <small>'+cnt[t.id]+'</small></div>'+one(t);});
+    else h+=one(tl.find(t=>t.id===cur));
+  }
+  const si=$('#lexsIn'),sp=si&&si.parentNode?si.parentNode.scrollTop:0,tx0=($('#lexsIn .cttabs')||{}).scrollLeft||0;
+  $('#lexsIn').innerHTML=h;if($('#lexs').style.display!=='block')openSheet('#lexs');else if(si&&si.parentNode)si.parentNode.scrollTop=sp;
+  {const sh=$('#lexs'),hd=$('#bldv header');sh.classList.add('lcat');sh.classList.toggle('ctop',!!f.op);const y0=hd?Math.round(hd.getBoundingClientRect().bottom):60;
+    // 新外觀：佔下半部，上方看得到房子；搜尋時拉高，避免被鍵盤遮住；畫面太矮時同樣拉高
+    sh.style.top=(NX_ON&&!sqOn&&innerHeight>=520?Math.max(y0,Math.round(innerHeight*.465)):y0)+'px';}
+  if(NX_ON){const w=$('#lexsIn .cttabs'),o=w&&w.querySelector('.on');if(o&&!B.ctall){w.scrollLeft=tx0;const a=o.offsetLeft-w.offsetLeft,b=a+o.offsetWidth;if(a<w.scrollLeft||b>w.scrollLeft+w.clientWidth-24)w.scrollLeft=Math.max(0,a-(w.clientWidth-o.offsetWidth)/2);}catPics();}
+  ftxKeepFocus($('#lexsIn'));
+}
+$('#lexsIn').addEventListener('input',e=>{if(view!=='bld'||!e.target.hasAttribute('data-ftxq')||!B.cf)return;B.cf.q=e.target.value;ftxKeepFocus.on=true;openCatalog();});
+document.addEventListener('click',e=>{
+  if(!$('#lexs')||$('#lexs').style.display!=='block'||view!=='bld')return;
+  const t=e.target;
+  if(t.closest('[data-bc="close"]')){closeSheets();return;}
+  const sv=t.closest('[data-bsv]');if(sv){const k=sv.dataset.bsv,nm=(($('#bsaName')||{}).value||'').trim();
+    if((k==='exit'||k==='asexit'||k==='copy')&&!bSelOk()){closeSheets();return;}
+    if(k==='exit'){closeSheets();closeBuild();return;}
+    if(k==='cancel'){if(bChanged()&&!sv.dataset.arm){sv.dataset.arm=1;sv.textContent='再按一次：放棄所有修改並退出';return;}bOrigBack();bSelClear();closeSheets();closeBuild();toast('已取消本次修改');return;}
+    if(k==='asexit'||k==='copy'){doSaveAs(nm,k==='asexit'?'exit':'copy');return;}
+    if(k==='revert'){closeSheets();bClick(fk('data-brevert',''));return;}
+    return;}
+  if(t.closest('[data-cfop]')&&B.cf){B.cf.op=B.cf.op?0:1;if(!B.cf.op){B.cf.stp=0;B.cf.ax='';}openCatalog();$('#lexs').scrollTop=0;return;}
+  if(t.closest('[data-ctall]')){B.ctall=B.ctall?0:1;openCatalog();return;}
+  const bs=t.closest('[data-bst]');if(bs){const k=bs.dataset.bst;if(!STYLE_N[k])return;if(k===catStyle()&&k!==bStyle()&&B.from!=='game'&&!store.bmix)return;/* 日系、科幻的內景看的是「現代」，再點一次不改內景的風格 */if(store.bmix){store.bmix=0;save();}if(B.from==='game'){B.cst=k===bStyle()?null:k;openCatalog();return;}const u=bU();if(u&&u.style!==k){B.preSel=bState();bSnap();u.style=k;regLayouts();bF().forEach(G=>bSqFix(G,k));bDirty();save();renderBuild();}openCatalog();return;}
+  const ctb=t.closest('[data-ctab]');if(ctb){B.ctab=ctb.dataset.ctab;openCatalog();const sc=$('#lexsIn')&&$('#lexsIn').parentNode;if(sc){const st=$('#lexsIn .ftxsticky'),tb=$('#lexsIn .cttabs');if(tb&&sc.scrollTop>tb.offsetTop-(st?st.offsetHeight:0))sc.scrollTop=Math.max(0,tb.offsetTop-(st?st.offsetHeight:0)-4);}return;}
+  if(t.closest('[data-bmix]')){store.bmix=store.bmix?0:1;save();openCatalog();return;}
+  const bth=t.closest('[data-bthm]');if(bth){store.bthm=bth.dataset.bthm;save();openCatalog();return;}
+  if(t.closest('[data-cstp]')){if(B.cf){B.cf.stp=B.cf.stp?0:1;if(B.cf.stp)B.cf.ax='';}openCatalog();return;}
+  if(t.closest('[data-ftxsq]')&&B.cf){ftxBarClick(t,B.cf);openCatalog();return;}
+  if(NX_ON&&t.closest('[data-ftxclr]')&&store.bthm){store.bthm='';save();}
+  if(t.closest('.ftxbar')){if(B.cf&&ftxBarClick(t,B.cf))openCatalog();return;}
+  const n=t.closest('[data-bnew]');if(!n)return;
+  const L=bL();const [cx,cy]=bCenter();
+  B.preSel=bState();bSnap();const F=newFurn(n.dataset.bnew,cx,cy,bStyle(),n.dataset.bv!=null?Number(n.dataset.bv):null);if((FN_ALT.has(F.k)||store.bmix||catStyle()!==bStyle())&&F.k!==fnVariant(fnOf(F.k),bStyle()))F.v=F.k;
+  // 找一個放得下的位置：從中間往外試
+  let ok=!checkPlace(F);
+  if(!ok){outer:for(let rad=10;rad<Math.max(L.W,L.H);rad+=10)for(let a=0;a<16;a++){const x=snap(cx-F.w/2+Math.cos(a/16*Math.PI*2)*rad),y=snap(cy-F.h/2+Math.sin(a/16*Math.PI*2)*rad);if(flN(L)>1&&flOf(L,x+F.w/2)!==(B.fl||1))continue;const T=Object.assign({},F,{x,y});bF().push(T);const err=checkPlace(T);bF().pop();if(!err){F.x=x;F.y=y;ok=true;break outer;}}}
+  bF().push(F);B.sel=F.id;bDirty();save();closeSheets();renderBuild();
+  if(!ok)toast('無可用空位，已置於中央，請拖曳至適當位置');
+});
+
+bindBuild();
+// 佈置頁換樓層（先檢查目前選中的有沒有放好）
+$('#bldIn').addEventListener('click',e=>{const b=e.target.closest('[data-bfl]');if(!b)return;e.stopPropagation();const f=+b.dataset.bfl;if(f===B.fl)return;if(!bSelOk())return;B.fl=f;B.sel=null;B.rsel=null;B.osel=null;B.drawArm=false;B.flDel=0;renderBuild();},true);
+$('#bldBack').onclick=()=>openSaveMenu();
+$('#bpubtg').onclick=()=>{const m=ioNext(bIO(),bIOFull());B.pubHide=m==='in';B.extFull=m==='full';renderBuild();};
+// 第六十六輪（⑭ 14-4 前半）：佈置頁右上角「預覽立體」：用遊玩時的 2.5D 畫法看目前擺好的樣子
+$('#b3d').onclick=()=>{if(!B.id)return;B.v3=!B.v3;renderBuild();};
+/* 建新小盒子 */
+let nh=null;
+function openNewH(){['gen','col','ncreg','nres','npet','nstart'].forEach(k=>delete GPF[k]);nh={name:'新小盒子',layout:'apt',res:[],sets:{},pets:[],bg:'p_all',gen:'',gsub:'',fic:false,col:'',creg:''};nhPrevReset();openSheet('#newh');renderNewH();}
+function renderNewH(){
+  /* 第480輪（她 12-20 21:30）：建立視窗佔滿畫面；內景依風格分頁、點選即預覽（預覽與小圖在 11b，她 12-26 同意）；背景不在此顯示（跟著風格）；稱呼、住戶、寵物收進收合按鈕 */
+  const nSt=GEN_LST[nh.gen]||'',ch=layChoices(null),sts=Object.keys(STYLE_N).filter(k=>ch.some(([id,l])=>lst(l)===k));
+  if(!nh.lt||!sts.includes(nh.lt))nh.lt=sts.includes(lst(LAYOUTS[nh.layout]))?lst(LAYOUTS[nh.layout]):(sts.includes(nSt)?nSt:sts[0]);
+  let h='<div class="shead"><b>新增小盒子</b><button class="btn" data-nh="close">取消</button></div>';
+  /* 第481輪（她 12-20 21:46）：代表色移到名稱旁、稱呼習慣移到風格旁 */
+  {const P=genPickHTML(nh,'nh',true),cr=nh.gen?(nh.creg||callRegAuto(nh)):'';
+   h+='<div class="tl hqh nh2t">基本設定'+hqBtn('newh')+'</div>';
+   h+='<div class="gpbox"><div class="lyfold"><div class="cef bfr"><label>名稱</label><button type="button" class="btn sm ceb" data-nhnamep>'+esc(nh.name)+'</button></div>'+P.cB+'</div>'+P.cP+'</div>';
+   h+='<div class="gpbox"><div class="lyfold">'+P.gB+gpFb('ncreg','稱呼習慣',cr?esc(cr):'-')+'</div>'+P.gP+'<div class="bfpop lyfb" data-gpfp="ncreg"'+(GPF.ncreg?'':' style="display:none"')+'>'+(nh.gen?'<div class="cmdg">'+callRegs().map(k=>'<span class="chip'+(cr===k?' sel':'')+'" data-ncreg="'+esc(k)+'">'+esc(k)+'</span>').join('')+'</div>':'<div class="hint" style="margin:0">請先選擇風格。</div>')+'</div></div>';}
+  h+=nhPrevHTML()+nhLayHTML(sts,ch);
+  const rn=nh.res.map(libChar).filter(Boolean),pn=(nh.pets||[]).map(petOf).filter(Boolean);
+  const lst2=a=>a.length?(a.length>2?esc(a[0].name)+' 等 '+a.length+' 位':a.map(x=>esc(x.name)).join('、')):'無';
+  h+='<div class="gpbox nh2b"><div class="lyfold">'+gpFb('nres','門戶',lst2(rn))+gpFb('npet','寵物',lst2(pn))+'<div style="display:flex;align-items:center;gap:2px;min-width:0">'+gpFb('nstart','初始持有',nhStartN()?'自訂 '+nhStartN()+' 位':'預設')+hqBtn('nstart')+'</div></div><div class="bfpop lyfb" data-gpfp="nstart"'+(GPF.nstart?'':' style="display:none"')+'>'+nhStartHTML()+'</div>';
+  h+='<div class="bfpop lyfb" data-gpfp="nres"'+(GPF.nres?'':' style="display:none"')+'><div class="cmdg">'+store.lib.map(c=>'<span class="chip'+(nh.res.includes(c.id)?' sel':'')+'" data-nres="'+c.id+'">'+avHTML(c,18)+' '+esc(c.name)+'</span>').join('')+'</div>';
+  {const S=rn.filter(c=>c.sets&&c.sets.length>1);if(S.length)h+='<div class="tl" style="margin-top:8px">套裝</div>'+S.map(c=>'<div class="row"><label>'+esc(c.name)+'</label><select data-nset="'+esc(c.id)+'">'+c.sets.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===(nh.sets[c.id]||c.sets[0].id)?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select></div>').join('');}
+  h+='</div><div class="bfpop lyfb" data-gpfp="npet"'+(GPF.npet?'':' style="display:none"')+'>'+((store.petLib||[]).length?'<div class="cmdg">'+store.petLib.map(p=>'<span class="chip'+(nh.pets.includes(p.id)?' sel':'')+'" data-npet="'+p.id+'">'+petAvHTML(p,18)+' '+esc(p.name)+'</span>').join('')+'</div>':'<div class="hint" style="margin:0">無</div>')+'</div></div>';
+  h+='<div class="nhgo"><button class="btn wide" data-nh="go" style="background:var(--accent);color:#fff;border-color:var(--accent)">建立並進入</button></div>';
+  nhPaint(h);
+}
+$('#newhIn').addEventListener('input',e=>{if(genPickInput(e.target,nh,'nh'))return;if(e.target.hasAttribute('data-nhname'))nh.name=e.target.value;});
+$('#newhIn').addEventListener('click',e=>{
+  if(nhPrevClick(e.target))return;
+  if(e.target.closest('[data-nhnamep]')){kgTxtPop({t:'小盒子名稱',v:nh.name,save:v=>{nh.name=v||'新小盒子';renderNewH();}});return;}
+  {const g=e.target.closest('[data-nhgen],[data-nhgsub],[data-nhfic],[data-nhcol],[data-cpf],[data-cpv],[data-cpx]');if(g&&genPickClick(g,nh,'nh')){renderNewH();return;}}
+  {const s=e.target.closest('[data-nst]');if(s){nhStartClick(s.dataset.nst);return;}}
+  const t=e.target.closest('[data-nh],[data-nlay],[data-nlt],[data-nres],[data-nbg],[data-ncreg],[data-npet]'); if(!t) return;
+  if(t.dataset.npet){const id=t.dataset.npet;nh.pets=nh.pets.includes(id)?nh.pets.filter(x=>x!==id):nh.pets.concat(id);renderNewH();return;}
+  if(t.dataset.nbg){nh.bg=t.dataset.nbg;renderNewH();return;}
+  if(t.dataset.ncreg){nh.creg=t.dataset.ncreg;GPF.ncreg=false;renderNewH();return;}
+  if(t.dataset.nlay){nh.layout=t.dataset.nlay;renderNewH();return;}
+  if(t.dataset.nlt){nh.lt=t.dataset.nlt;renderNewH();return;}
+  if(t.dataset.nres){const id=t.dataset.nres;nh.res=nh.res.includes(id)?nh.res.filter(x=>x!==id):nh.res.concat(id);renderNewH();return;}
+  if(t.dataset.nh==='close'){closeSheets();return;}
+  if(t.dataset.nh==='go'&&!nh.gen){toast('請先選擇風格');return;}
+  if(t.dataset.nh==='go'){const hh=newHouse({name:nh.name.trim()||'新小盒子',layout:nh.layout,residents:nh.res.map(id=>{const lc=libChar(id),si=nh.sets[id],sf=si&&lc&&lc.sets&&si!==lc.sets[0].id?setById(lc,si):null,r=jobCopy({id,job:null,bed:''},sf?sf.f:lc);if(sf)r.set=si;return r;}),petRes:(nh.pets||[]).filter(id=>petOf(id)).map(id=>({id,cling:''}))});{const pr=allPresets().find(x=>x.id===nh.bg);if(pr&&pr.id!=='p_all')applyBg(hh,pr);}hh.gen=nh.gen;hh.callReg=nh.creg||callRegAuto(nh);if(nh.gsub)hh.gsub=nh.gsub;if(nh.fic)hh.fic=true;if(nh.col)hh.col=nh.col;(hh.residents||[]).forEach(r=>{if(!r.set)return;const lc=libChar(r.id),sf=lc&&setById(lc,r.set);if(sf&&sf.f.title){hh.titles=hh.titles||{};hh.titles[r.id]=sf.f.title;}});{const S0={};nh.res.forEach(id=>{S0[id]=Object.assign({},stDef(nhSt()),nhOwn(id));});hh.start0=S0;hh.eco={lv:{}};nh.res.forEach(id=>{hh.eco.lv[id]=S0[id].ec!=null?S0[id].ec:1;});}store.houses.push(hh);save();closeSheets();enterHouse(hh.id);try{cfg.chars.forEach(c=>cyOf(c));save();}catch(e){}}
+});
+/* 小盒子改名／刪除 */
+let heId=null;
+function openHEdit(id){heId=id;bgArm=null;bgNaming=false;const hh=store.houses.find(x=>x.id===id);
+  renderHEdit();openSheet('#hedit');}
+function renderHEdit(){const hh=store.houses.find(x=>x.id===heId);if(!hh)return;const o={gen:genOf(hh),gsub:hh.gen?hh.gsub||'':'',fic:!!hh.fic,col:hh.col||''};
+  $('#heditIn').innerHTML='<div class="shead"><b>小盒子設定</b><button class="btn" data-he="close">完成</button></div><div class="card"><div class="row"><label>名稱</label><button type="button" class="btn namebtn" data-he="name">'+esc(hh.name)+'<span class="nbic">'+hmIc('edit')+'</span></button></div><div class="row"><label>貨幣進位</label><button type="button" class="btn namebtn" data-he="cur">1：'+itStep(hh).toLocaleString('en-US')+'<span class="nbic">'+hmIc('edit')+'</span></button></div><div class="tl" style="margin-top:6px">風格</div>'+genPickHTML(o,'he')+'</div>'+bgSettingsHTML(hh)+'<button class="btn wide" data-he="dup">複製（角色與關係相同，自第 1 天開始）</button><div style="height:8px"></div><button class="btn wide danger" data-he="del">刪除小盒子</button><div class="nxd hint">刪除小盒子不影響角色檔案。</div>';}

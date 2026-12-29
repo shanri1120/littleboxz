@@ -1,0 +1,94 @@
+  if(WM.md==='list')WM.md='';
+  if(WM.who&&plWhere(WM.who).pid){if(!p&&s&&!hhOut(WM.who))p=wmUsePlot(s,WM.e);if(!p)return;if(hhOut(WM.who)){toast('其他門戶的角色，切換門戶後可指揮');return;}if(!wmMine(p)){toast('無法前往其他門戶的住宅');return;}if(plWhere(WM.who).pid===p.id){toast(charById(WM.who).name+'已在此地塊');return;}WM.to=i;wmPaint();wmFit();return;}
+  if(!p&&wmFree(s)&&!WM.who){if(WM.sel===i){p=wmUsePlot(s,WM.e);if(p)wmEnter(p.id);}else wmPick(i,1);return;}
+  if(!p){if(s&&DV_ED&&!WM.who){if(WM.sel!==i)wmPick(i,1);return;}if(WM.sel||WM.who||WM.md)wmPick('');return;}
+  if(WM.sel===i){wmEnter(p.id);return;}wmPick(i,1);}
+function wmAct(k){if(!WM||!cfg)return;const m=/^([a-z0-9]+):?(.*)$/i.exec(k),a=m[1],v=m[2],s=wmSlot(),o=WM.pop;let p=s&&wmPlot(s,WM.e);
+  if(!p&&s&&(a==='view'||a==='send'))p=wmUsePlot(s,WM.e);
+  if(a==='slot')wmTap(v);
+  else if(a==='who'){if(WM.md)return;const w=plWhere(v),M=wmMove(v),q=w.pid&&plOf(w.pid),e=M?M.e:q&&q.map===WM_E?1:0;if(WM.who===v){if(!WKF.on&&wmkFollow())return;wmPick('');return;}wmkHold();const same=e===WM.e;Object.assign(WM,{who:v,sel:'',pop:null,to:same&&w.pid&&WM.who&&WM.to&&WM.to!==(q&&q.at)?WM.to:''});if(!same&&!M&&WM.to==='' ){WM.e=e;wmDraw();}else if(!same){WM.e=e;wmDraw();}else wmPaint();if(!wmkFollow()){if(WKF.sp)wmkEnd();wmFit();}}
+  else if(a==='back'){if(o){WM.pop=null;wmPaint();}else if(WM.md||WM.sel||WM.who){if(WM.md==='edit'&&WM.sel){WM.sel='';wmPaint();}else{WM.md='';wmPick('');}}else wmClose(1);}
+  else if(a==='x'){if(WM.md==='edit'){WM.sel='';wmPaint();}else{WM.md='';wmPick('');}}
+  else if(a==='px'){WM.pop=null;wmPaint();}
+  else if(a==='help'){WM.pop={t:'help'};wmUI();}
+  else if(a==='theme'){WM.pop={t:'theme',v:wmTh()};wmUI();}
+  else if(a==='th'&&o){o.v=v;wmUI();}
+  else if(a==='thok'&&o){const W=plWorld();if(o.v===wmThA())delete W.wt;else W.wt=o.v;/* 選回與風格相同的＝恢復跟著風格 */WM.pop=null;save();wmPaint();}
+  else if(a==='world')wmChoose({k:'world',h:'世界',v:wmW(),L:Object.entries(WM_W).map(([k,x])=>({v:k,n:x.n,ic:WMI.all})),f:k=>{if(k===wmW())return;const W=plWorld();if(k===wmAuto())delete W.wm;else W.wm=k;/* 選回與風格相同的＝恢復跟著風格 */save();WM.pop=null;WM.e=0;WM.sel='';wmDraw();wmHere();}});
+  else if(a==='here'){wmkHold();wmHere();}
+  else if(a==='cat'){WM.cat=v;wmPaint();}
+  else if(a==='map')wmMap(+v);
+  else if(a==='view'&&p)wmEnter(p.id);
+  else if(a==='pv')wmEnter(v);
+  else if(a==='send'&&p){const L=wmMay(p).filter(q=>!q.off);if(!L.length){toast('目前無可指定的角色');return;}WM.pop={t:'send',pid:p.id,v:L.length===1?[L[0].c.id]:[]};wmPaint();wmFit();}
+  else if(a==='pk'&&o){const i=o.v.indexOf(v);if(i<0)o.v.push(v);else o.v.splice(i,1);wmPaint();wmFit();}
+  else if(a==='sendok'&&o){if(!o.v.length)return;const q=plOf(o.pid);let n=0;o.v.forEach(id=>{n+=wmGoTo(id,q);});WM.pop=null;if(n){save();render();}if(WM)wmPaint();}
+  else if(a==='go'&&WM.who&&wmTo()){const q=wmPlot(wmTo(),WM.e);if(q&&wmGoTo(WM.who,q)){WM.to='';save();render();}if(WM){wmPaint();wmFit();}}
+  else if(a==='add'){const [w,h]=wmSize(),cx=(w/2-WM.x)/WM.z,cy=(h*.33-WM.y)/WM.z;Object.assign(WM,{md:'add',sel:'',use:'住宅',sk:wmSkins()[0],pop:null});const L=wmSlots(WM.e).filter(q=>wmCan(q)).sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy)),q=L.find(z=>z.k==='lot')||L[0];if(!q){WM.md='';toast('無可新增的位置');wmPaint();return;}WM.sel=q.i;wmPaint();wmFit();}
+  else if(a==='use'){WM.use=v;wmPaint();}
+  else if(a==='sk'){WM.sk=v;wmUI();}
+  else if(a==='mk'&&WM.md==='add')wmMake();
+  else if(a==='pen'&&p){WM.pop={t:'pen',pid:p.id,n:p.use==='home'?hhNamed(hhPlot(p.id)):plN(p.id),n0:p.use==='home'?hhNamed(hhPlot(p.id)):plN(p.id),use:p.use,lay:p.use==='home'?(H=>H?hhLay(H):'')(hhPlot(p.id)):p.lay,b:wmBld(p)};wmUI();}
+  else if(a==='puse'&&o){if(wmBusy(o.pid))return;wmChoose({k:'use',h:'用途',L:wmUses().slice(1).map(n=>({v:n,n,ic:wmIc(WM_IC[n])})),v:o.b,f:n=>{if(n===o.b)return;const [u,l]=WM_USE[n];if(o.n===o.b||o.n===o.n0)o.n=n;o.b=n;o.use=u;o.lay=l||PL_USE[u].lay;}});}
+  else if(a==='play'&&o)wmChoose({k:'lay',h:'內景',L:wmLayL(o.use==='home'?hhLayOpts():plLays({use:o.use}).map(([id,l])=>[id,l.name])),v:o.lay,f:v=>{o.lay=v;}});
+  else if(a==='pkv'&&o){o.v=v;wmUI();}
+  else if(a==='pkst'&&o){o.st=v;wmUI();const n=wmQ('.ics');if(n)n.scrollTop=0;}
+  else if(a==='pkm'&&o){WM.lm=o.m=o.m==='x'?'v':'x';wmUI();}
+  else if(a==='pkx'&&o){WM.pop=o.back;wmPaint();}
+  else if(a==='pkok'&&o){WM.pop=o.back;o.f(o.v);if(WM)wmPaint();}
+  else if(a==='pmv'&&o){Object.assign(WM,{md:'move',mv:o.pid,sel:'',pop:null});if(!wmSlots(WM.e).some(q=>wmCan(q))&&!wmSlots(WM.e?0:1).some(q=>wmCan(q))){WM.md='';toast('無可移動的位置');}else{const c=wmSlots(WM.e).find(z=>z.i===plOf(WM.mv).at)||{x:500,y:700},L=wmSlots(WM.e).filter(z=>wmCan(z)).sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y));if(L[0])WM.sel=L[0].i;}wmPaint();wmFit();}
+  else if(a==='mvok'){const q=plOf(WM.mv);if(!s||!q||!wmCan(s))return;if(s.k!=='lot')delete q.sk;wmPlace(q,s);WM.md='';save();wmDraw();wmFit();}
+  else if(a==='prm'&&o)plRemove(o.pid,()=>{if(!WM)return;WM.pop=null;WM.sel='';wmDraw();});
+  else if(a==='pok'&&o){const q=plOf(o.pid),n=(o.n||'').trim();if(!q)return;if(n!==o.n0){if(q.use!=='home'){if(n)q.n=n;}else hhName(hhPlot(q.id),n,1);}if(q.use!=='home'){if(q.use!==o.use||q.lay!==o.lay){q.use=o.use;q.lay=o.lay;delete PLAN[o.lay];}plAfter(q.id);}else{const H=hhPlot(q.id);if(H&&o.lay&&hhLay(H)!==o.lay){hhSetLay(H.id,o.lay);hhAfter();}}save();WM.pop=null;wmDraw();render();}
+  else if(a==='skin'&&s){const i=s.i,h=p?p.use==='home':s.k==='home';if(!h){toast(s.k==='lot'&&!p?'請先選擇用途':'此用途目前僅有一款外觀');return;}if(s.k!=='lot'&&!DV_ED)return;
+    wmChoose({k:'skin',h:'外觀',L:wmSkinL(),v:wmArt(s).b,f:b=>{if(s.k==='lot'){const q=plOf(p.id);q.sk=b;save();wmDraw();}else{wmSkin(wmEdS(i),b);wmSaved();}}});}
+  else if(!DV_ED)return;
+  else if(a==='edit'){const on=WM.md!=='edit';Object.assign(WM,{md:on?'edit':'',sel:v&&on?WM.sel:'',who:'',to:'',pop:null,cx:0});wmPaint();}
+  else if(a==='cx'){WM.cx=!WM.cx;wmUI();}
+  else if(a==='adr'){WM.pop={t:'adr'};wmUI();}
+  else if(a==='adok'&&o)wmAdSave();
+  else if(a==='done'){WM.md='';wmPick('');}
+  else if(a==='up')wmUp(v);
+  else if(a==='dn')wmDn(v);
+  else if(a==='reset')bwAsk('還原初始值','將「'+wmNm(WM.e)+'」地圖的地塊數量、位置與外觀還原為初始值。',[['x','取消'],['ok','還原','ai']],k=>{if(k!=='ok'||!WM)return;if(store.wmap){delete store.wmap[wmW()+(WM.e?'e':'')];if(!Object.keys(store.wmap).length)delete store.wmap;}WM.sel='';wmSaved();});
+  else if(a==='tolot'&&s){if(p){toast('使用中的地塊不可改為空地');return;}if(s.k==='lot'){toast('已是空地');return;}wmPut(wmEdS(s.i),'lot');wmSaved();}
+  else if(a==='use2'&&s){const i=s.i;if(p&&p.use==='home'){toast('門戶使用中，無法更換用途');return;}if(p&&wmBusy(p.id))return;
+    wmChoose({k:'use',h:'用途',L:p?wmUseL(0).filter(q=>WM_USE[q.v]):wmUseL(1),v:p?wmBld(p):s.k==='home'?'住宅':s.k==='lot'?'':s.n,f:n=>{const q=wmEdS(i);if(!q||!n||(p?wmBld(p):q.k==='home'?'住宅':q.n)===n)return;
+      if(p){const P=plOf(p.id),o=wmBld(P),[u,l]=WM_USE[n];if(P.n===o||/^\d*$/.test(P.n.slice(o.length).trim())&&P.n.startsWith(o))P.n=n;P.use=u;P.lay=l||PL_USE[u].lay;delete PLAN[P.lay];if(q.k!=='lot')wmPut(q,'pub',n);plAfter(P.id);}else wmPut(q,n==='住宅'?'home':'pub',n);wmSaved();}});}
+  else if(a==='lay2'&&s){const i=s.i,h=p?p.use==='home':s.k==='home',w=!h&&(p?p.use:(WM_USE[s.n]||[])[0]);if(!h&&!w){toast(s.k==='lot'?'請先選擇用途':'此用途尚無內景');return;}
+    wmChoose({k:'lay',h:'內景',L:wmLayL(h?hhLayOpts():plLays({use:w}).map(([id,l])=>[id,l.name])),v:wmLayOf(s,p)||(h?cfg.layout:''),f:v=>{if(!LAYOUTS[v])return;if(!p){wmEdS(i).lay=v;wmSaved();return;}if(h){const H=hhPlot(p.id);if(H&&hhLay(H)!==v){hhSetLay(H.id,v);hhAfter();}}else{const P=plOf(p.id);P.lay=v;delete PLAN[v];plAfter(P.id);}if(WM)wmDraw();}});}
+  else if(a==='sz'&&s){const q=wmEdS(s.i),k=+v>0?1.1:1/1.1;if(s.k==='lot'){if(!p){toast('空地尚無建築');return;}const z=(q.z||1)*k;if(z<.4||z>2.5)return;q.z=Math.round(z*100)/100;}else{const w=q.w*k;if(w<30||w>220)return;q.w=Math.round(w*10)/10;q.h=Math.round(q.h*k*10)/10;}wmSaved();}}
+function wmHit(px,py){const x=(px-WM.x)/WM.z,y=(py-WM.y)/WM.z,g=6/WM.z;return wmSlots(WM.e).map(s=>wmArt(s)).filter(s=>Math.abs(x-s.x)<s.w/2+g&&y>s.y-s.h-g&&y<s.y+g).sort((a,b)=>b.y-a.y)[0]||null;}
+/* 拖曳、兩指縮放、滾輪、點選 */
+function wmDrag(v){const T=new Map();let hit=null,mv=0,dg=null,pd=0,ds=0;const at=e=>{const r=v.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];},zoom=(f,x,y)=>{const z=WM.z;WM.z=Math.min(Math.max(2.4,wmMinZ()),Math.max(wmMinZ(),z*f));WM.x=x-(x-WM.x)*WM.z/z;WM.y=y-(y-WM.y)*WM.z/z;wmView();};
+  v.addEventListener('pointerdown',e=>{if(!WM)return;const p=at(e);T.set(e.pointerId,p);try{v.setPointerCapture(e.pointerId);}catch(x){}if(T.size===1){hit=e.target;mv=0;ds=0;const s=WM.md==='edit'&&wmHit(p[0],p[1]);dg=s?s.i:null;}else{dg=null;mv=99;const [a,b]=[...T.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);}});
+  v.addEventListener('pointermove',e=>{const o=T.get(e.pointerId);if(!o||!WM)return;const p=at(e),dx=p[0]-o[0],dy=p[1]-o[1];T.set(e.pointerId,p);
+    if(T.size>1){const [a,b]=[...T.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd&&d)zoom(d/pd,(a[0]+b[0])/2,(a[1]+b[1])/2);pd=d;return;}
+    mv+=Math.abs(dx)+Math.abs(dy);if(mv<6)return;
+    if(dg){const q=wmEdS(dg);if(!q)return;if(!ds)$('#wmap').classList.add('drg');ds=1;q.x=Math.max(20,Math.min(980,q.x+dx/WM.z));q.y=Math.max(40,Math.min(1390,q.y+dy/WM.z));if(!WM.rf)WM.rf=requestAnimationFrame(()=>{if(!WM)return;WM.rf=0;wmWorld();wmMarks();wmOver();wmView();});}
+    else{if(WKF.on)wmkHold();/* 拖動＝停止跟隨 */WM.x+=dx;WM.y+=dy;wmView();}});
+  const up=e=>{const p=T.get(e.pointerId);if(!p)return;T.delete(e.pointerId);if(!WM)return;if(ds){const q=wmEdS(dg);if(q){q.x=Math.round(q.x);q.y=Math.round(q.y);}ds=0;wmSaved();}else if(e.type==='pointerup'&&mv<6&&!T.size){const h=hit&&hit.isConnected&&hit.closest('[data-wm]'),s=h?null:wmHit(p[0],p[1]);if(h)wmAct(h.dataset.wm);else wmTap(s?s.i:'');}if(!T.size)dg=null;};
+  v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up);
+  v.addEventListener('wheel',e=>{if(!WM)return;e.preventDefault();const p=at(e);zoom(e.deltaY<0?1.12:1/1.12,p[0],p[1]);},{passive:false});}
+window.addEventListener('resize',()=>{if(WM){wmUI();wmView();}});
+/* 地塊鍵：住戶、地圖、設定（淺淺 12-23）；個別地塊只在地圖裡選 */
+$('#gPl').onclick=e=>kgMenu(e.currentTarget,[{i:'ppl',n:'門戶',f:n9Hhs},{i:'map',n:'地圖',f:()=>wmOpen()},{i:'rule',n:'設定',f:()=>kgSet('plots','地塊設定')}]);
+/* 開著地圖時跟著遊戲更新；離開遊戲畫面時關閉 */
+{const r=render;render=function(){r.apply(this,arguments);if(WM)wmTick();};
+ const c=closeSheets;closeSheets=function(){c.apply(this,arguments);if(WM)wmTick();};
+ const s=showView;showView=function(v){if(v!=='game')wmClose();return s.apply(this,arguments);};}
+/* ---------- 地圖名稱與門戶地址（淺淺 12-24 定寫法） ----------
+   地圖名稱：整個世界一個名字，東側＝名稱＋「東」（白石港、白石港東）；名稱本身有城、市、鎮、港就帶著，沒有不硬加。初始值 WM_W 的 t，取用一律經 wmNm。
+   地址＝地圖名稱＋街巷。現代：「白石港東 楓林街 1 號」。古風：「臨江城東 梅花巷 東首第三家」，玩家取過名的門戶＝「臨江城東 梅花巷 聽雨居」（可改選前者）。
+   歐風：「洛維恩城東 橡樹街 12 號 玫瑰莊園」，取了名也保留號碼。
+   奇幻：「月鏡城 過湖心橋，島上的城堡」，取過名＝「月鏡城 過湖心橋，島上的玫瑰莊園」；指路句見 WM_FD。
+   修真：「浮玉洲 飛瀑峰 溪畔洞府」，取過名＝「浮玉洲 飛瀑峰 聽雨居」；見 WM_XD。
+   待淺淺確認：歐風的街名與離島名，奇幻、修真東側的句子，修真的島名與位置詞。
+   WM_AD[世界＋東側e]：[街或巷, [道路序號…], 離島[中心x,y,橫半徑,縱半徑]]…；道路序號＝WM_DATA 的 R／RE。落在離島範圍內的位置不看道路，用島名另編號。沒列入的道路不當門牌街道。
+   位置歸到最近的那條街，沿路編號；整條街的位置都編號（含空地、公共建築），所以新增門戶不影響別戶的號碼。
+   編輯者改過的名稱存 store.wmap.ad{代號:名稱}，代號＝世界（地圖名稱）、地圖.街序（街、巷）；隨地圖資料發布，玩家不可改。 */
+const WM_AD={
+ m:[['梧桐街',[0]],['濱海街',[9,10,11,16,3,20,22]],['青山街',[4,7,5,17,15]],['銀杏街',[2,8,18,1,21]],['湖畔街',[12,6,13,14,19]]],
+ me:[['楓林街',[2,8,7,21,19]],['白樺街',[17,15]],['紫藤街',[9,1]],['茉莉街',[10]],['海棠街',[3]],['石榴街',[12,13,16]],['海風街',[0]]],
+ a:[['竹葉巷',[3,17,11,16]],['青石巷',[0,1,10]],['杏花巷',[2,14,18,20,6,7,8]],['浣紗巷',[9,12,13]],['桂花巷',[4,19,5,15]]],
+ ae:[['松風巷',[3,22,4]],['梅花巷',[0,10,8,6,7]],['蓮塘巷',[1,9,21,23]],['棗樹巷',[14,15,13,12,11]],['楊柳巷',[2,16,20,17,18,19]]],

@@ -1,0 +1,113 @@
+  const C=new Set([0]);B.forEach(b=>[0,1].forEach(d=>C.add(Math.floor(b.hi)+d)));A.forEach(a=>[0,-1].forEach(d=>C.add(Math.ceil(a.k)+d)));
+  const z=[...C].sort((a,b)=>(a<0)-(b<0)||Math.abs(a)-Math.abs(b)).find(z=>ok(at(m,z)));if(z!=null)return [[m,z]];
+  const o=[],D=B.slice();T.slice(j).forEach(x=>{if(x===m||!D.every(b=>uxLzOver(x,b))){let v=Math.max(0,...D.map(b=>Math.floor(b.hi)));while(!D.every(b=>uxLzOver(at(x,v),b)))v++;o.push([x,v]);x=at(x,v);}D.push(x);});return o;}
+/* 把清單（由前到後）第 a 項移到第 b 項的位置，復原算一次 */
+function uxLzMove(a,b,z){uxCommit();const el=uxEl(),od=!z&&uxLzOd(),L=od?uxLzCur():uxLzL(el),m=L[a];if(!m||a===b||b<0||b>=L.length)return;L.splice(a,1);L.splice(b,0,m);
+  if(od){uxMany(L.map(({e},n)=>{const c=uxCurOf(e);uxOne(c);return [c,{od:n}];}));return;}const T=L.slice().reverse();
+  if(el.parentElement===document.body){uxPush();const W=uwL().slice(),I=T.map(x=>x.e.id.slice(3)),P=W.map((w,i)=>I.includes(w.id)?i:-1).filter(i=>i>=0),N=I.map(uwBy);P.forEach((i,n)=>W[i]=N[n]);store.uiw=W;/* 其他設在下層的元件維持原狀 */uxLzOff(I.filter(id=>'uw-'+id===m.e.id||!((((store.uix||{})['#uw-'+id]||{}).p||{}).zi<0)));uwSync();uxApply();uxSave();uxBar();uxBox();uxPop();return;}
+  const S=uxLzPlan(T,m);if(!S.length){uxPop();return;}const E=[...el.parentElement.querySelectorAll('*')].slice(0,600),R=E.map(e=>e.getBoundingClientRect());uxPush();uxPutL(S.map(([x,z])=>{const c=uxCurOf(x.e);uxOne(c);return [c,{zi:z}];}));
+  /* 改變前後不可牽動位置：內部有依外層定位的元件時，取消這次調整 */if(E.some((e,i)=>{const r=e.getBoundingClientRect();return Math.abs(r.left-R[i].left)>1||Math.abs(r.top-R[i].top)>1||Math.abs(r.width-R[i].width)>1;})){uxLoad(UX.undo.pop());uxBar();toast('調整後會移動位置，已取消');}
+  uxPop();}
+/* 清除自訂元件的層次設定，改依先後順序 */
+function uxLzOff(I){const M=Object.assign({},store.uix||{});let n=0;I.forEach(id=>{const s='#uw-'+id,u=M[s];if(!u||!u.p||u.p.zi==null)return;const p=Object.assign({},u.p);['zi','zs','zp'].forEach(k=>delete p[k]);if(Object.keys(p).length)M[s]=Object.assign({},u,{p});else delete M[s];n=1;});if(!n)return;if(Object.keys(M).length)store.uix=M;else delete store.uix;}
+/* 「前移、後移」：同一層有項目設定過層次時，依圖層清單移動一格；否則回傳 false，照原本的先後順序 */
+function uxLzStep(d){const el=uxEl(),L=uxLzL(el);if(!L.some(x=>(((store.uix||{})['#'+x.e.id]||(x.e.classList.contains('uw')?0:(store.uix||{})[uxSel(x.e)])||{}).p||{}).zi!=null))return false;const i=L.findIndex(x=>x.e===el);uxLzMove(i,i-d,1);return true;}
+
+/* ---- 清單 ---- */
+/* 每列右側：隱藏只改該項；取消隱藏依原本設定的範圍。處理了就回傳 true */
+function uxLzClick(t){let x;if(x=t.closest('[data-uxlm]')){UX.lzm=x.dataset.uxlm;uxPop();uxLaySee(1);return true;}
+  if(x=t.closest('[data-uxlh]')){const e=UX.layL[+x.dataset.uxlh];if(!e||!e.isConnected)return true;uxCommit();const h=uxLzHd(e);if(!h&&!e.classList.contains('uw')&&uxLock(e)){toast('此項為設定入口，不可隱藏');return true;}const c=uxCurOf(e);if(!h)uxOne(c);uxPush();uxPutL([[c,{hd:h?null:1}]]);uxPop();return true;}
+  if(x=t.closest('[data-uxli]')){const e=UX.layL[+x.dataset.uxli],k=e&&uxLzIn(e)[0];if(k){const s=UX.s0;UX.layK=1;uxTake(k);UX.layK=0;UX.s0=s;const p=$('#utPop');p.scrollTop=0;}return true;}return false;}
+const uxLzB=()=>'<button type="button" class="btn sm" data-uxlz="1">圖層</button>';
+/* 拖拉：觸控按住左側把手（其餘位置可捲動清單），滑鼠可按住整列。拖到上下緣時自動捲動 */
+let uxLz=null;
+function uxLzEv(p){const end=(e,ok)=>{const d=uxLz;if(!d||e.pointerId!==d.id)return;uxLz=null;cancelAnimationFrame(d.raf);d.R.forEach(r=>{r.style.transform='';r.classList.remove('mv');});p.classList.remove('uxlzd');if(!d.on)return;UX.lzT=Date.now();if(ok&&d.b!==d.a)uxLzMove(d.a,d.b);},
+    draw=()=>{const d=uxLz;if(!d)return;const q=p.getBoundingClientRect(),dy=Math.max(-d.a*d.h,Math.min((d.R.length-1-d.a)*d.h,d.cy-d.y+p.scrollTop-d.s));d.b=d.a+Math.round(dy/d.h);
+      d.R.forEach((r,i)=>r.style.transform='translateY('+(i===d.a?dy:i>d.a&&i<=d.b?-d.h:i<d.a&&i>=d.b?d.h:0)+'px)');const v=d.cy<q.top+110?-1:d.cy>q.bottom-46?1:0;if(v&&d.R.length*d.h>120)p.scrollTop+=v*5;d.raf=requestAnimationFrame(draw);};
+  p.addEventListener('pointerdown',e=>{const r=e.target.closest('.uxlz button');if(!r||e.button>0||uxLz||e.pointerType!=='mouse'&&!e.target.closest('.uxgr'))return;const R=[...r.parentElement.children];if(R.length<2)return;uxLz={id:e.pointerId,r,R,a:R.indexOf(r),b:R.indexOf(r),h:r.offsetHeight,y:e.clientY,cy:e.clientY,s:p.scrollTop,on:0,raf:0};});
+  p.addEventListener('pointermove',e=>{const d=uxLz;if(!d||e.pointerId!==d.id)return;d.cy=e.clientY;if(d.on||Math.abs(d.cy-d.y)<4)return;d.on=1;d.r.classList.add('mv');p.classList.add('uxlzd');try{d.r.setPointerCapture(d.id);}catch(_){}draw();});
+  p.addEventListener('pointerup',e=>end(e,1));p.addEventListener('pointercancel',e=>end(e,0));p.addEventListener('dragstart',e=>{if(e.target.closest?.('.uxlz'))e.preventDefault();});
+  p.addEventListener('click',e=>{if(UX.lzT&&Date.now()-UX.lzT<150&&e.target.closest('.uxlz')){e.stopImmediatePropagation();e.preventDefault();}UX.lzT=0;},true);}
+/* ---------- 第559輪：風格清單可在設定庫編輯 ----------
+   角色「風格」鈕、小盒子風格選單共用 GENRES。store.genCfg={off:[鍵…]（不啟用）, n:{鍵:改名}, add:[{k,n,b}]（自訂風格；b＝沿用哪個內建風格的設定包與背景）}。
+   不啟用＝選單不再列出（既有資料仍保留、仍顯示名稱）；改名、新增只影響顯示與分類。 */
+const GEN0=JSON.parse(JSON.stringify(GENRES));let genSig='';
+function genApply(){const C=store&&store.genCfg||{},sig=JSON.stringify(C);if(sig===genSig)return;genSig=sig;GENRES.length=0;GEN0.forEach(g=>GENRES.push(Object.assign({},g,{n:(C.n||{})[g.k]||g.n})));
+  (C.add||[]).forEach(a=>{if(!a||!a.k)return;GENRES.push({k:a.k,n:a.n||a.k,subs:[]});GEN_BG[a.k]=GEN_BG[a.b]||GEN_BG.modern;GEN_KEEP[a.k]=GEN_KEEP[a.b]||GEN_KEEP.modern;});
+  Object.keys(GEN_N).forEach(k=>delete GEN_N[k]);GENRES.forEach(g=>{GEN_N[g.k]=g.n;});}
+function genList(keep){genApply();const off=(store.genCfg&&store.genCfg.off)||[],ks=Array.isArray(keep)?keep:keep?[keep]:[];return GENRES.filter(g=>!off.includes(g.k)||ks.includes(g.k));}
+function genCfgSet(f){const C=JSON.parse(JSON.stringify(store.genCfg||{}));f(C);['off','add'].forEach(k=>{if(C[k]&&!C[k].length)delete C[k];});if(C.n&&!Object.keys(C.n).length)delete C.n;if(Object.keys(C).length)store.genCfg=C;else delete store.genCfg;genApply();save();}
+const GEN_BASE=[['modern','現代'],['cn','古風・華夏'],['kr','古風・朝鮮'],['eu','歐風'],['sf','科幻']];
+function renderGenLex(){genApply();const el=$('#lexIn');$('#lexTitle').textContent='風格清單';const off=(store.genCfg&&store.genCfg.off)||[];$('#lexSub').textContent=genList().length+' 項啟用';$('#lexHB').innerHTML=hqBtn('genlex');
+  HQ_TXT.genlex=['風格清單','角色「風格」鈕與小盒子風格選單所列的風格。未勾「啟用」的風格不再列出（已使用的資料保留）；名稱可修改；可新增自訂風格，並選擇沿用哪個內建風格的設定包與背景。<br>內建風格的名稱改動只影響顯示。'];
+  el.innerHTML=GENRES.map(g=>{const cu=(store.genCfg&&store.genCfg.add||[]).some(a=>a.k===g.k);return '<div class="card"><div class="row"><label>名稱</label><input type="text" maxlength="10" data-gnn="'+g.k+'" value="'+esc(g.n)+'">'+(cu?'<button type="button" class="btn sm" data-gndel="'+g.k+'">刪除</button>':'')+'</div><div class="row"><label>啟用</label><input type="checkbox" data-gnon="'+g.k+'"'+(off.includes(g.k)?'':' checked')+'></div></div>';}).join('')+
+  '<div class="card"><div class="tl">新增風格</div><div class="row"><label>名稱</label><input type="text" maxlength="10" id="gnNewN" placeholder="名稱"></div><div class="row"><label>沿用</label><select id="gnNewB">'+GEN_BASE.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')+'</select></div><button type="button" class="btn wide" data-gnadd="1">新增</button></div>';}
+function genLexChange(t){const d=t.dataset||{};if(d.gnn){const k=d.gnn,v=t.value.trim(),b=GEN0.find(g=>g.k===k);genCfgSet(C=>{if((C.add||[]).some(a=>a.k===k)){C.add.find(a=>a.k===k).n=v||k;}else{C.n=C.n||{};if(v&&v!==(b&&b.n))C.n[k]=v;else delete C.n[k];}});return;}
+  if(d.gnon){const k=d.gnon;genCfgSet(C=>{C.off=(C.off||[]).filter(x=>x!==k);if(!t.checked)C.off.push(k);});renderGenLex();}}
+$('#lexIn').addEventListener('click',e=>{if(lexCur!=='__gen')return;const a=e.target.closest('[data-gnadd]'),x=e.target.closest('[data-gndel]');
+  if(a){const n=($('#gnNewN').value||'').trim();if(!n)return;genCfgSet(C=>{C.add=C.add||[];let i=1;while(C.add.some(q=>q.k==='u'+i))i++;C.add.push({k:'u'+i,n,b:$('#gnNewB').value});});renderGenLex();return;}
+  if(x){const k=x.dataset.gndel;genCfgSet(C=>{C.add=(C.add||[]).filter(q=>q.k!==k);C.off=(C.off||[]).filter(q=>q!==k);});renderGenLex();}});
+/* ---------- 第三百二十五輪：背景音樂（單曲循環，玩家切換才換；音檔放在 bgm/，全部 CC0）；⚙ →「背景音樂」切換曲目（store.bgm） ---------- */
+// 音檔位置：先找同一處的 bgm/（私人版 artifact、本機開啟），找不到再用公開 repo（分享版）。
+const BGM_BASES=['bgm/','https://raw.githubusercontent.com/shanri1120/littleboxz/main/bgm/'];
+// 曲目：f＝檔名、n＝曲名、a＝作者、g＝曲目清單上的分組。授權一律 CC0（OpenGameArt）。
+// 新增曲子：音檔放進 bgm/，這裡加一行，再放進下面 BGM_MAP 的風格。
+const BGM_T={
+  calm1:{f:'calm1.mp3',n:'A Place I Call Home',a:'Juhani Junkala',g:'modern'},
+  jrpgpiano:{f:'jrpg-piano.mp3',n:'JRPG Piano',a:'Joth',g:'modern'},
+  pianomel:{f:'piano-melody.mp3',n:'Piano Melody',a:'bramd',g:'modern'},
+  etirwer:{f:'etirwer.mp3',n:'Etirwer',a:'Kistol',g:'modern'},
+  firstlight:{f:'first-light-particles.mp3',n:'First Light Particles',a:'Yoiyami',g:'modern'},
+  morning1:{f:'morning-sky-piano.mp3',n:'Morning Sky（鋼琴版）',a:'Centurion_of_war',g:'modern'},
+  morning2:{f:'morning-sky.mp3',n:'Morning Sky',a:'Centurion_of_war',g:'modern'},
+  snowtheme:{f:'through-the-snow.mp3',n:'Through the Snow',a:'Cleyton Kauffman',g:'cn'},
+  snowfall:{f:'snowfall.mp3',n:'Snowfall',a:'Kistol',g:'cn'},
+  kings:{f:'kings-feast.mp3',n:'King\'s Feast',a:'RandomMind',g:'cn'},
+  sunset:{f:'sunset-plains.mp3',n:'Sunset Plains',a:'Yoiyami',g:'cn'},
+  calm3:{f:'calm3.mp3',n:'Peaceful Days',a:'Juhani Junkala',g:'cn'},
+  calm4:{f:'calm4.mp3',n:'Sand Castles',a:'Juhani Junkala',g:'kr'},
+  calm2:{f:'calm2.mp3',n:'Childhood Friends',a:'Juhani Junkala',g:'eu'},
+  calm5:{f:'calm5.mp3',n:'Summer Memories',a:'Juhani Junkala',g:'eu'},
+  calm6:{f:'calm6.mp3',n:'Innocence',a:'Juhani Junkala',g:'eu'},
+  minstrel:{f:'minstrel-dance.mp3',n:'Minstrel Dance',a:'RandomMind',g:'eu'},
+  smallfire:{f:'a-small-fire.mp3',n:'A Small Fire Will Do',a:'Trex0n',g:'fan'}};
+// 風格對照：鍵是「風格」或「風格/子風格」。子風格沒有曲子退回風格，風格沒有曲子退回現代。
+const BGM_MAP={
+  modern:['calm1','jrpgpiano','pianomel','etirwer','firstlight','morning1','morning2'],
+  cn:['snowtheme','snowfall','calm3','kings'],
+  'cn/武俠':['sunset','calm3'],
+  'cn/修仙':['calm4'],'cn/仙門':['calm4'],
+  kr:['calm4'],
+  eu:['calm1','calm2','calm3','calm5','calm6','minstrel'],
+  fan:['smallfire'],sf:[]};
+// 第371輪：小盒子外（首頁、角色、寵物、設定庫等）的曲子：每次從小盒子回到外面（含開遊戲）隨機抽一首，單曲循環（她 12-20）
+const BGM_HOME=['firstlight','pianomel'];
+const BGM_GRP=[['modern','現代'],['cn','古風・華夏'],['kr','古風・朝鮮'],['eu','歐風'],['fan','奇幻']];
+// 單曲循環：同一首一直重複，只有玩家按上一首、下一首或點曲目才換（她 12-19 06:23）。
+// 第一次播放（還沒選過曲目）時，從小盒子風格對應的曲目中抽一首當起點；之後換小盒子、換風格都不自動換曲。
+const BGM={zone:'',homeId:'',tab:'',a:null,cur:'',nextId:'',base:0,fails:0,waitT:0,fade:1,fadeTo:1,after:null,hold:false,blocked:false};
+function bgmCfg(){if(!store)return {on:true,vol:35,pin:''};const b=store.bgm||(store.bgm={});
+  if(b.on===undefined)b.on=true;if(b.rnd===undefined)b.rnd=false;if(b.vol===undefined)b.vol=35;if(b.pin&&!BGM_T[b.pin])b.pin='';return b;}
+function bgmStyleKey(){if(!cfg)return 'modern';const g=genOf(cfg),s=cfg.gen===g?cfg.gsub||'':'';
+  for(const k of (s?[g+'/'+s,g,'modern']:[g,'modern']))if((BGM_MAP[k]||[]).length)return k;return 'modern';}
+function bgmKeyLabel(k){const [g,s]=k.split('/');return [GEN_N[g]||g,s].filter(Boolean).join('・');}
+function bgmPool(){return BGM_MAP[bgmStyleKey()]||BGM_MAP.modern;}
+// 抽起點用自己的亂數，不動到遊戲的 Math.random（固定亂數的檢查結果才不會變）
+function bgmRnd(n){try{const u=new Uint32Array(1);crypto.getRandomValues(u);return u[0]%n;}catch(e){return Math.floor((performance.now()*7919)%n);}}
+function bgmOrder(){return BGM_GRP.flatMap(([g])=>Object.keys(BGM_T).filter(id=>BGM_T[id].g===g));}
+function bgmSel(){return BGM.zone==='box'?(BGM.nextId||BGM.cur||bgmCfg().pin):bgmCfg().pin;}
+function bgmZone(){return view==='game'&&cfg?'box':'out';}
+// 隨機：在目前風格的曲目裡抽一首（不重複上一首），每首播完換下一首
+function bgmRndPick(){const P=bgmPool(),c=BGM.cur;const Q=P.length>1?P.filter(x=>x!==c):P;return Q[bgmRnd(Q.length)];}
+function bgmTarget(){const B=bgmCfg();if(BGM.zone!=='box')return BGM.homeId;
+  if(B.rnd){if(BGM.cur&&bgmPool().includes(BGM.cur)&&!BGM.nextId)return BGM.cur;return BGM.nextId&&bgmPool().includes(BGM.nextId)?BGM.nextId:bgmRndPick();}
+  if(!B.pin){const P=bgmPool();B.pin=P[bgmRnd(P.length)];save();}return B.pin;}
+function bgmEl(){if(BGM.a)return BGM.a;const a=new Audio();a.preload='auto';a.loop=true;BGM.a=a;
+  a.addEventListener('error',()=>{if(!BGM.cur)return;if(BGM.base<BGM_BASES.length-1){BGM.base++;bgmLoad(BGM.cur,true);return;}
+    BGM.fails++;BGM.base=0;BGM.cur='';BGM.waitT=Date.now()+(BGM.fails>=3?60000:3000);bgmRefresh();});
+  a.addEventListener('playing',()=>{BGM.fails=0;BGM.blocked=false;bgmRefresh();});
+  a.addEventListener('pause',bgmRefresh);
+  a.addEventListener('ended',()=>{if(BGM.zone==='box'&&bgmCfg().rnd)bgmLoad(bgmRndPick());});
+  return a;}
+function bgmPlayNow(){const a=bgmEl();const p=a.play();if(p&&p.catch)p.catch(err=>{if(err&&err.name==='NotAllowedError')BGM.blocked=true;});}
+function bgmLoad(id,keepBase){const a=bgmEl();if(!BGM_T[id])return;if(!keepBase)BGM.base=0;

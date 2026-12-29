@@ -1,0 +1,93 @@
+// 第608輪：工作地塊
+Object.assign(FTX_MAP,{wkdisptable:"table,store|shop|big|work",wkglasscase:"store/cab|shop|big|work",wkwallshelf:"store/shelf|shop|big|work",wkpromocart:"store|shop,street|small|work",wkbaskets:"store|shop|small|work",wkfitting:"store/ward|shop,closet|big|work",wkaboard:"out,deco/orn|shop,cafe,street|small|work,pub",
+ wkteamdesk:"table/desk|office|big|work",wkfilecab:"store/cab|office,study|big|work,home",wkreception:"table/desk|office,entry,clinic|big|work",wkphonebooth:"arch|office|big|work",wkserver:"elec|office|small|work",wkshredder:"elec|office|small|work,home",
+ wkschooldesk:"table/desk,seat/chair|class|big|school",wkblackboard:"deco/hang|class|wall|school",wklectern:"table/desk|class|big|school",wkstage:"arch|class|floor|school",wkcubbies:"store/cab|class,kids|big|school,home",wknotice:"deco/hang|class,office|wall|school,work",
+ wkmirrorwall:"deco/hang|practice,gym|wall|work,home",wkbarre:"sport|practice,gym|big|work,home",wkamp:"music,elec/av|practice,music|small|work,home",wkkeyboard:"music|practice,music,living|big|work,home",wkmixer:"elec/av,table/work|practice|big|work",wkacoustic:"deco/hang|practice,music,theater|wall|work,home"});
+const FTX_CAT={臥室:'bed|bed|big',客廳:'seat|living|big',書房:'table/desk|study|big',餐廳:'table/dine|dining|big',戶外:'out|yard|big',衛浴:'bath/fix|bath|big',娛樂:'music|music|big',區域:'out|yard|floor',載具:'veh|garage|big',廚房:'kitch|kitchen|big',收納:'store|any|big',燈具:'light|any|small',家飾:'deco|any|small',玄關:'store|entry|small',植物:'plant|any|small',休憩:'seat/lounge|living|big',運動:'sport|gym|small',手作:'craft/art|studio|big',桌遊:'craft/game|game|big',冷暖:'elec/climate|any|small',寵物:'pet|pet|small',修行:'ritual|shrine|small',擺飾:'deco/orn|any|desk',樓層:'arch|any|big',家電:'elec|any|small'};
+const FTX_AXI={ty:0,rm:1,pl:2,sc:3};
+function ftxRaw(){const V=fvRaw();return V.tx||{};}
+function ftxStore(){const V=furnv();V.tx=V.tx||{};V.tx.of=V.tx.of||{};return V.tx;}
+const FTX_ADD={ty:['fest']};// 第二百八十七輪：後來加的固定類型，改過標籤的存檔也補上
+function ftxTags(ax){const T=ftxRaw().tags;let a=(T&&Array.isArray(T[ax])&&T[ax].length?T[ax]:FTX_DEF[ax]);const f=FTX_FIX[ax];
+  if(a!==FTX_DEF[ax]&&FTX_ADD[ax]){const miss=FTX_ADD[ax].filter(id=>!a.some(t=>t.id===id)).map(id=>FTX_DEF[ax].find(t=>t.id===id)).filter(Boolean);if(miss.length){const oi=a.findIndex(t=>t.id==='other');a=oi>=0?a.slice(0,oi).concat(miss,a.slice(oi)):a.concat(miss);}}
+  if(f&&!a.some(t=>t.id===f)){const d=FTX_DEF[ax].find(t=>t.id===f);return a.concat(d?[d]:[]);}return a;}
+function ftxTag(ax,id){return ftxTags(ax).find(t=>t.id===id)||null;}
+function ftxName(ax,id){const t=ftxTag(ax,id);if(!t)return id;if(ax==='ty'&&t.p){const p=ftxTag('ty',t.p);return (p?p.n+'・':'')+t.n;}return t.n;}
+function ftxDefStr(k){if(FTX_MAP[k])return FTX_MAP[k];const D=FURN[k]||{};if(D.base&&FTX_MAP[D.base])return FTX_MAP[D.base];return FTX_CAT[D.cat]||'other|any|big';}
+function ftxDefOf(k,ax){const s=ftxDefStr(k).split('|')[FTX_AXI[ax]];return s?s.split(',').filter(Boolean):(ax==='sc'?['home']:[]);}
+function ftxOf(k,ax){const o=(ftxRaw().of||{})[k];let a=o&&Array.isArray(o[ax])?o[ax]:ftxDefOf(k,ax);const ids=new Set(ftxTags(ax).map(t=>t.id));a=a.filter(x=>ids.has(x));
+  if(!a.length&&FTX_FIX[ax])a=[FTX_FIX[ax]];return a;}
+function ftxSet(k,ax,arr){const T=ftxStore(),d=ftxDefOf(k,ax),same=arr.length===d.length&&arr.every(x=>d.includes(x));T.of[k]=T.of[k]||{};if(same)delete T.of[k][ax];else T.of[k][ax]=arr.slice();if(!Object.keys(T.of[k]).length)delete T.of[k];}
+// 可連結物品：現在＝有表面槽（之後 ⑯ 物品槽做好再擴大）
+function ftxLink(k){const D=FURN[k]||{};return !!(D.surf||(D.slots&&D.slots.length));}
+/* 篩選：f＝{ty:[],rm:[],pl:[],sc:[],q:'',lk:0}；同軸或、跨軸且 */
+function ftxNew(){return {ty:[],rm:[],pl:[],sc:[],q:'',lk:0,ax:''};}
+function ftxAxHit(k,ax,sel){if(!sel||!sel.length)return true;const tg=ftxOf(k,ax);return sel.some(s=>tg.some(t=>t===s||(ax==='ty'&&t.indexOf(s+'/')===0)));}
+function ftxMatch(k,f,extra){if(!f)return true;for(const [ax] of FTX_AX)if(!ftxAxHit(k,ax,f[ax]))return false;if(f.lk&&!ftxLink(k))return false;
+  const q=(f.q||'').trim();if(q){const D=FURN[k]||{},hay=[D.n,fnName(fnOf(k)),extra||''].concat(FTX_AX.flatMap(([ax])=>ftxOf(k,ax).map(id=>ftxName(ax,id)))).join(' ');if(!hay.includes(q))return false;}return true;}
+function ftxCount(f){return FTX_AX.reduce((a,[ax])=>a+(f[ax]||[]).length,0)+(f.lk?1:0);}
+// 第一個符合篩選的上層類型（目錄分區用）
+function ftxTop(k,f){const tg=ftxOf(k,'ty'),sel=f&&f.ty||[];let t=tg.find(x=>!sel.length||sel.some(s=>x===s||x.indexOf(s+'/')===0))||tg[0];return t.split('/')[0];}
+function ftxChipsHTML(ax,sel){const tg=ftxTags(ax),on=id=>sel.includes(id),ch=(t,lab)=>'<span class="chip'+(on(t.id)?' sel':'')+'" data-ftxt="'+ax+'|'+esc(t.id)+'">'+esc(lab||t.n)+'</span>';
+  if(ax==='ty'){const tops=tg.filter(t=>!t.p);let h='<div class="cmdg">'+tops.map(t=>ch(t)).join('')+'</div>';
+    tops.filter(t=>on(t.id)||tg.some(s=>s.p===t.id&&on(s.id))).forEach(t=>{const subs=tg.filter(s=>s.p===t.id);if(subs.length)h+='<div class="ftxsub"><small>'+esc(t.n)+'</small><div class="cmdg">'+subs.map(s=>ch(s)).join('')+'</div></div>';});return h;}
+  const gs=[...new Set(tg.map(t=>t.g||''))];
+  return gs.map(g=>(g?'<div class="ftxg">'+esc(g)+'</div>':'')+'<div class="cmdg">'+tg.filter(t=>(t.g||'')===g).map(t=>ch(t)).join('')+'</div>').join('');}
+// 第二百八十二輪：o.sbtn＝搜尋收成按鈕（點了才出現輸入框；有字時一直顯示）；o.fold＝篩選鍵收起，只留搜尋框與選過的篩選；o.act＝排在選過的篩選最前面的標籤
+function ftxBarHTML(f,ph,o){o=o||{};const n=ftxCount(f),sq=!o.sbtn||!!f.sq||!!(f.q||'').trim();
+  let h='<div class="ftxbar">'+(sq?'<input type="search" class="ftxq" data-ftxq placeholder="'+esc(ph||'搜尋名稱或分類')+'" value="'+esc(f.q||'')+'">':'');
+  if(!o.fold)h+='<div class="ftxaxs">'+(o.pre||'')+(o.sbtn&&!o.nosb?'<button type="button" class="ftxsb'+(sq?' on':'')+'" data-ftxsq aria-label="搜尋">'+(typeof hmIc==='function'?hmIc('srch'):'')+'搜尋</button>':'')+FTX_AX.map(([ax,nm])=>{const c=(f[ax]||[]).length;return '<button type="button" class="'+(f.ax===ax?'on':c?'has':'')+'" data-ftxax="'+ax+'">'+nm+(c?'<b>'+c+'</b>':'')+'</button>';}).join('')
+    +'<button type="button" class="'+(f.lk?'has':'')+'" data-ftxlk>'+(f.lk?'✓ ':'')+'可連結物品</button></div>';
+  if(o.fold);else if(o.prePan)h+='<div class="ftxpan">'+o.prePan+'</div>';else if(f.ax)h+='<div class="ftxpan">'+ftxChipsHTML(f.ax,f[f.ax]||[])+'</div>';
+  if(n||o.act)h+='<div class="ftxact">'+(o.act||'')+FTX_AX.flatMap(([ax])=>(f[ax]||[]).map(id=>'<span class="chip sel" data-ftxt="'+ax+'|'+esc(id)+'">'+esc(ftxName(ax,id))+' ✕</span>')).join('')+(f.lk?'<span class="chip sel" data-ftxlk>可連結物品 ✕</span>':'')+'<button type="button" class="btn sm" data-ftxclr>清除篩選</button></div>';
+  return h+'</div>';}
+// 共用點擊：改了 f 回 true（呼叫端重畫）
+function ftxBarClick(t,f){if(t.closest('[data-ftxax]'))f.stp=0;if(t.closest('[data-ftxsq]')){const on=!!f.sq||!!(f.q||'').trim();f.sq=on?0:1;if(on)f.q='';else ftxKeepFocus.on=true;return true;}const a=t.closest('[data-ftxax]');if(a){f.ax=f.ax===a.dataset.ftxax?'':a.dataset.ftxax;return true;}
+  const c=t.closest('[data-ftxt]');if(c){const [ax,id]=c.dataset.ftxt.split('|');const s=f[ax]=f[ax]||[];const i=s.indexOf(id);if(i>=0)s.splice(i,1);else{s.push(id);
+      if(ax==='ty'){const tg=ftxTag('ty',id);if(tg&&tg.p){const j=s.indexOf(tg.p);if(j>=0)s.splice(j,1);}else f.ty=s.filter(x=>!x.startsWith(id+'/')).concat(s.includes(id)?[]:[id]);}}return true;}
+  if(t.closest('[data-ftxlk]')){f.lk=f.lk?0:1;return true;}
+  if(t.closest('[data-ftxclr]')){FTX_AX.forEach(([ax])=>{f[ax]=[];});f.lk=0;f.q='';return true;}
+  return false;}
+// 搜尋框打字：重畫後把游標放回去
+function ftxKeepFocus(root){const q=root&&root.querySelector('[data-ftxq]');if(!q||!ftxKeepFocus.on)return;q.focus();try{const n=q.value.length;q.setSelectionRange(n,n);}catch(e){}ftxKeepFocus.on=false;}
+/* 一件家具的分類摘要與編輯小視窗（設定庫「家具功能與變體」用） */
+function ftxSumHTML(k){return '<div class="ftxsum" data-ftxed="'+esc(k)+'">'+FTX_AX.map(([ax,nm])=>'<span><small>'+nm+'</small>'+ftxOf(k,ax).map(id=>esc(ftxName(ax,id))).join('、')+'</span>').join('')+'<i>✎</i></div>';}
+let FTXE=null;
+function ftxSheet(){let el=$('#ftxs');if(!el){el=document.createElement('div');el.className='sheet';el.id='ftxs';el.style.zIndex='62';el.innerHTML='<div class="in" id="ftxsIn"></div>';document.body.appendChild(el);el.addEventListener('click',ftxSheetClick);}return el;}
+function ftxSheetClose(){const el=$('#ftxs');if(el)el.style.display='none';const m=document.getElementById('mask');const others=[...document.querySelectorAll('.sheet')].some(s=>s!==el&&s.style.display==='block');if(m&&!others)m.style.display='none';FTXE=null;}
+function ftxEdit(k,done){FTXE={mode:'item',k,done};ftxSheet();ftxRender();openSheet('#ftxs');}
+function ftxManage(done){FTXE={mode:'tags',ax:'ty',done,arm:''};ftxSheet();ftxRender();openSheet('#ftxs');}
+function ftxRender(){const el=$('#ftxsIn');if(!el||!FTXE)return;let h='';
+  if(FTXE.mode==='item'){const k=FTXE.k,D=FURN[k]||{},o=(ftxRaw().of||{})[k];
+    h+='<div class="shead"><b>分類・'+esc(D.n||k)+'</b><button class="btn ai" data-ftxe="x">完成</button></div>';
+    FTX_AX.forEach(([ax,nm])=>{h+='<div class="tl" style="margin-top:10px">'+nm+(o&&o[ax]?' <small style="color:var(--sub)">已改</small>':'')+'</div>'+ftxChipsHTML(ax,ftxOf(k,ax)).replace(/data-ftxt=/g,'data-ftxe-t=');});
+    h+='<div class="hint">類型未選＝「'+esc(ftxName('ty','other'))+'」、房間未選＝「'+esc(ftxName('rm','any'))+'」。同一軸可複選。</div>';
+    h+='<div class="cmdg" style="margin-top:12px"><button class="btn sm" data-ftxe="reset"'+(o?'':' disabled')+'>還原預設分類</button><button class="btn sm" data-ftxe="tags">管理分類標籤</button></div>';}
+  else{const ax=FTXE.ax,tg=ftxTags(ax),cnt=id=>Object.keys(FURN).filter(k=>ftxOf(k,ax).some(x=>x===id||(ax==='ty'&&x.indexOf(id+'/')===0))).length;
+    h+='<div class="shead"><b>分類標籤</b><button class="btn ai" data-ftxe="x">完成</button></div>';
+    h+='<div class="lytabs" style="margin:0 0 10px">'+FTX_AX.map(([a,nm])=>'<button type="button" class="'+(a===ax?'on':'')+'" data-ftxe-ax="'+a+'">'+nm+'</button>').join('')+'</div>';
+    const row=(t,ind)=>{const fx=FTX_FIX[ax]===t.id,arm=FTXE.arm===t.id;return '<div class="ftxrow'+(ind?' sub':'')+'"><b>'+esc(t.n)+'</b><small>'+cnt(t.id)+' 件</small><span class="ftxrb">'
+      +'<button type="button" data-ftxe-mv="'+esc(t.id)+'|-1" aria-label="上移">↑</button><button type="button" data-ftxe-mv="'+esc(t.id)+'|1" aria-label="下移">↓</button><button type="button" data-ftxe-rn="'+esc(t.id)+'">改名</button>'
+      +(ax==='ty'&&!t.p&&!fx?'<button type="button" data-ftxe-add="'+esc(t.id)+'">＋子類</button>':'')
+      +(fx?'':'<button type="button" class="dg'+(arm?' arm':'')+'" data-ftxe-del="'+esc(t.id)+'">'+(arm?'再按一次':'刪除')+'</button>')+'</span></div>';};
+    if(ax==='ty')tg.filter(t=>!t.p).forEach(t=>{h+=row(t,0);tg.filter(s=>s.p===t.id).forEach(s=>{h+=row(s,1);});});
+    else{const gs=[...new Set(tg.map(t=>t.g||''))];gs.forEach(g=>{if(g)h+='<div class="ftxg">'+esc(g)+'<button type="button" data-ftxe-add="g:'+esc(g)+'">＋ 新增</button></div>';tg.filter(t=>(t.g||'')===g).forEach(t=>{h+=row(t,0);});});}
+    if(ax==='ty'||ax==='pl')h+='<div class="cmdg" style="margin-top:10px"><button class="btn sm" data-ftxe-add="">＋ 新增'+(ax==='ty'?'類型':'擺放方式')+'</button></div>';
+    h+=hqNote('ftx');
+    h+='<div class="cmdg" style="margin-top:8px"><button class="btn sm" data-ftxe="tagreset"'+((ftxRaw().tags||{})[ax]?'':' disabled')+'>此軸還原預設標籤</button></div>';}
+  el.innerHTML=h;}
+function ftxTagsW(ax){const T=ftxStore();T.tags=T.tags||{};if(!T.tags[ax])T.tags[ax]=JSON.parse(JSON.stringify(ftxTags(ax)));return T.tags[ax];}
+function ftxSave(){fvChanged();ftxRender();if(FTXE&&FTXE.done)FTXE.done();}
+function ftxSheetClick(e){const t=e.target;if(!FTXE)return;
+  const b=t.closest('[data-ftxe]');if(b){const a=b.dataset.ftxe;if(b.disabled)return;
+    if(a==='x'){ftxSheetClose();return;}
+    if(a==='reset'){const T=ftxStore();delete T.of[FTXE.k];ftxSave();return;}
+    if(a==='tags'){FTXE.mode='tags';FTXE.ax='ty';FTXE.arm='';ftxRender();return;}
+    if(a==='tagreset'){const T=ftxStore();if(T.tags)delete T.tags[FTXE.ax];ftxSave();return;}return;}
+  const c=t.closest('[data-ftxe-t]');if(c&&FTXE.mode==='item'){const [ax,id]=c.dataset.ftxeT.split('|');let a=ftxOf(FTXE.k,ax).filter(x=>x!==FTX_FIX[ax]);
+    if(a.includes(id))a=a.filter(x=>x!==id);else{a.push(id);if(ax==='ty'){const tg=ftxTag('ty',id);if(tg&&tg.p)a=a.filter(x=>x!==tg.p);else a=a.filter(x=>x.indexOf(id+'/')!==0||x===id);}}
+    if(id===FTX_FIX[ax])a=[];ftxSet(FTXE.k,ax,a);ftxSave();return;}
+  const x=t.closest('[data-ftxe-ax]');if(x){FTXE.ax=x.dataset.ftxeAx;FTXE.arm='';ftxRender();return;}
+  const ax=FTXE.ax;
+  const mv=t.closest('[data-ftxe-mv]');if(mv){const [id,d]=mv.dataset.ftxeMv.split('|');const L=ftxTagsW(ax),i=L.findIndex(q=>q.id===id),T0=L[i];
+    const peer=q=>ax==='ty'?(q.p||'')===(T0.p||''):(q.g||'')===(T0.g||'');let j=i+(+d);while(j>=0&&j<L.length&&!peer(L[j]))j+=(+d);

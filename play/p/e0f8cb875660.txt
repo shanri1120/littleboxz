@@ -1,0 +1,94 @@
+  if(t.dataset.pe==='export'){const q=Object.assign({},p);delete q.cling;copyText(JSON.stringify({type:'pet',pet:q}));return;}
+  if(t.dataset.pe==='out'){if(!cfg)return;cfg.petRes=cfg.petRes.filter(r=>r.id!==p.id);syncPets();closePetEd();toast('已移出（寵物檔案保留）');return;}
+  if(t.dataset.pe==='del'){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='再按一次：自所有小盒子移除';setTimeout(()=>{t.dataset.arm='';t.textContent='刪除這隻寵物（從寵物檔案刪除）';},3000);return;}
+    removePet(p.id);closePetEd();toast('已刪除');return;}
+});
+
+/* ---------- 寵物個人頁 ---------- */
+let petInfoId=null,petCL='',petFold={bond:1};
+function openPetInfo(id){petInfoId=id;petCL='';buildPetInfo();openSheet('#pinfo');}
+function petLogs(id,n){return (cfg.logs||[]).filter(e=>(e.pets||[]).includes(id)).slice(-n).reverse();}
+function charLogs(id,n){return (cfg.logs||[]).filter(e=>(e.ids||[]).includes(id)&&e.kind!=='day').slice(-n).reverse();}
+function miniLog(list){return list.length?list.map(e=>'<div class="ml"><span class="tm">'+itDN(Math.floor(e.t/1440)+1,'')+' '+hhmm(e.t)+'</span>'+icLead(e.text)+'</div>').join(''):uiEmpty('尚無事件紀錄');}
+function buildPetInfo(){
+  const p=cfg.pets.find(x=>x.id===petInfoId),P=plive[petInfoId]; if(!p||!P){closeSheets();return;}
+  if(NX_ON){$('#pinfoIn').innerHTML=n8PetInfo(p,P);return;}
+  const room=roomById(P.room), cl=charById(p.cling);
+  const now=P.noHome?'<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8L12 4L20 8V16L12 20L4 16ZM4 8L12 12L20 8M12 12V20"/></svg></i> 家裡沒有'+tankWhere(p)+'，目前不顯示（於佈置中擺放後出現）':P.out?'<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="10" r="1.8"/><circle cx="10.5" cy="6.5" r="1.8"/><circle cx="14.5" cy="6.5" r="1.8"/><circle cx="18" cy="10" r="1.8"/><path d="M12 11.5C9 11.5 7 15.5 8 17.5C9 19.5 11 18.5 12 18.5C13 18.5 15 19.5 16 17.5C17 15.5 15 11.5 12 11.5Z"/></svg></i> 出門散步中':P.sleep?'<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 14.5A7 7 0 0 1 9.5 5.5A7.2 7.2 0 1 0 18.5 14.5Z"/></svg></i> 在'+(room?room.n:'')+'睡覺':'<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="10" r="1.8"/><circle cx="10.5" cy="6.5" r="1.8"/><circle cx="14.5" cy="6.5" r="1.8"/><circle cx="18" cy="10" r="1.8"/><path d="M12 11.5C9 11.5 7 15.5 8 17.5C9 19.5 11 18.5 12 18.5C13 18.5 15 19.5 16 17.5C17 15.5 15 11.5 12 11.5Z"/></svg></i> 在'+(room?room.n:'')+'晃來晃去';
+  // 第八十六輪（17-15）：照角色卡重新排——大頭像＋名字、種類、個性一行、現在在做什麼；親近度兩個一排；指揮收在游標鈕裡；最近的日誌
+  const tags=[PSCH[p.sch],PCL[p.cl],PAREA[p.area]].concat(p.ptags).filter(Boolean);
+  // 第八十七輪：名字自己一行（可換行、不截斷），種類一行，個性改成下面一排小標籤
+  let h='<div class="pxcard"><div class="cxh"><span class="cxav">'+petAvHTML(p,60)+'</span><div class="cxi"><div class="pxnm">'+esc(p.name)+'</div><div class="cxj">'+esc(kindName(p))+'・體型'+PSIZE[p.size]+'</div><div class="cxs pxnow">'+now+'</div></div>'+
+    '<div class="cxhb">'+(!P.out&&!P.noHome&&!petTank(p)?'<button class="gb sm'+(petCL?' on':'')+'" data-pi="cmdt" aria-label="指揮">'+KGI.cur+'</button>':'')+'<button class="gb sm" data-pi="edit" aria-label="編輯">'+KGI.card+'</button><button class="ccx" data-pi="close" aria-label="關閉">'+KGI.down+'</button></div></div>';
+  // 指揮（點游標鈕才展開）：去做、去找人、去找寵物
+  if(petCL&&!P.out&&!P.noHome&&!petTank(p)){
+    const chip=(a,to,id)=>'<span class="chip" data-pi="pa:'+a.k+(id?':'+id:'')+'">'+icE(a.e)+' '+esc(a.n)+'</span>';h+='<div class="pxcmd">';
+    if(petCL.startsWith('c:')||petCL.startsWith('q:')){const id=petCL.slice(2),isC=petCL[0]==='c',o=isC?charById(id):cfg.pets.find(x=>x.id===id);
+      if(o){const to=isC?(awake(o.id)?'char':'charS'):'pet';h+='<div class="cmh"><button class="cmbk" data-pi="pb">'+KGI.left+'<span>'+esc(p.name)+' → '+esc(o.name)+(isC&&!awake(o.id)?'（睡眠中）':'')+'</span></button></div><div class="cmw">'+pcaList(p,P,to,isC?null:o).map(a=>chip(a,to,id)).join('')+'</div>';}
+      else petCL='m';}
+    if(petCL==='m'){h+='<div class="cmt">去做</div><div class="cmw">'+pcaList(p,P,'self').map(a=>chip(a,'self')).join('')+'</div>';
+      if(cfg.chars.length)h+='<div class="cmt">去找人</div><div class="cmw">'+cfg.chars.map(c=>'<span class="chip" data-pi="pc:'+c.id+'">'+icE(live[c.id]&&live[c.id].act==='walk'?'🚶':awake(c.id)?'💬':'💤')+' '+esc(c.name)+'</span>').join('')+'</div>';
+      const op=cfg.pets.filter(q=>q.id!==p.id&&plive[q.id]&&!plive[q.id].out&&!plive[q.id].noHome&&!petTank(q));
+      if(op.length)h+='<div class="cmt">去找寵物</div><div class="cmw">'+op.map(q=>'<span class="chip" data-pi="pq:'+q.id+'">'+petIc(q.icon)+' '+esc(q.name)+'</span>').join('')+'</div>';}
+    h+='</div>';}
+  if(tags.length)h+='<div class="pxtags">'+tags.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>';
+  // 親近度：每個人一格（最親的排前面），陌生／熟悉／親近／最黏；設了「最黏」的人標出來
+  // 第八十七輪：人和寵物用同一種條、收在同一個可收合的區塊；收起時只寫最熟的是誰
+  {const cs=cfg.chars.filter(c=>live[c.id]).slice().sort((a,b)=>petBond(p,b.id)-petBond(p,a.id));
+    const mates=petTank(p)?[]:cfg.pets.filter(q=>q.id!==p.id&&!petTank(q)).sort((a,b)=>petPF(p,b)-petPF(p,a));
+    if(cs.length||mates.length){
+      // 第一百四十三輪（她 12-17）：「跟誰熟」改叫「好感度」；每一行點了跳小視窗（拉桿＋數字都能改）
+      const top=cs[0]?cs[0].name+' '+petBondSt(petBond(p,cs[0].id)):mates[0].name+' '+petPFSt(petPF(p,mates[0]));
+      h+='<button class="pxfold" data-pi="fold:bond"><span>好感度</span><small>'+(petFold.bond?'':'最高：'+esc(top))+'</small>'+(petFold.bond?KGI.up||KGI.down:KGI.down)+'</button>';
+      if(petFold.bond)h+=petFavGrid(cs.map(c=>petFavRow('data-pi="fav:c:'+c.id+'"',c.name,petBond(p,c.id),p.cling===c.id)).join(''),mates.map(q=>petFavRow('data-pi="fav:q:'+q.id+'"',q.name,petPF(p,q))).join(''));
+    }}
+  {const all=petLogs(p.id,400),lg=all.slice(0,4);h+='<div class="cxlog"><div class="cxlt">最近的日誌</div>'+(lg.length?lg.map(e=>'<div class="cxl"><span class="tm">'+hhmm(e.t)+'</span><span>'+icLead(e.text)+'</span></div>').join(''):uiEmpty('尚無紀錄','sm'))+
+    (all.length>4?'<details><summary class="sub" style="cursor:pointer;margin:6px 0">看全部（'+all.length+' 則）</summary>'+all.slice(4).map(e=>'<div class="cxl"><span class="tm">'+hhmm(e.t)+'</span><span>'+icLead(e.text)+'</span></div>').join('')+'</details>':'')+'</div>';}
+  h+='</div>';
+  $('#pinfoIn').innerHTML=h;
+}
+$('#pinfoIn').addEventListener('click',e=>{
+  const t=e.target.closest('[data-pi]'); if(!t) return;
+  const p=cfg.pets.find(x=>x.id===petInfoId),P=plive[petInfoId]; if(!p) return;
+  const a=t.dataset.pi;
+  if(a==='close'){closeSheets();return;}
+  if(a==='edit'){$('#pinfo').style.display='none';openPetEd(p.id);return;}
+  if(a==='wake'){pcaDo(p,'up');buildPetInfo();render();save();return;}
+  if(a==='cmdt'){petCL=petCL?'':'m';buildPetInfo();return;}
+  if(a.startsWith('fold:')){const k=a.slice(5);petFold[k]=petFold[k]?0:1;buildPetInfo();return;}
+  if(a.startsWith('fav:')){const [,k,id]=a.split(':');petFavPop(p,k,id,buildPetInfo);return;}
+  if(a==='pb'){petCL='m';buildPetInfo();return;}
+  if(a.startsWith('pc:')){petCL='c:'+a.slice(3);buildPetInfo();return;}
+  if(a.startsWith('pq:')){petCL='q:'+a.slice(3);buildPetInfo();return;}
+  if(a.startsWith('pa:')){const [,k,id]=a.split(':');pcaDo(p,k,id);petCL='';buildPetInfo();render();save();return;}
+  if(a.startsWith('go:')){const c=charById(a.slice(3)),L=live[c.id];if(!L||L.act==='walk'){toast('該角色目前不在家');return;}
+    const r=roomById(L.room);P.sleep=false;P.room=r.id;P.x=clamp(L.x+rnd(-14,14),r.x+8,r.x+r.w-8);P.y=clamp(L.y+12,r.y+12,r.y+r.h-8);P.next=sim.t+40;
+    curPet=p.id;cmdLog('你讓'+p.name+'去找'+c.name,[c.id]);
+    const pool=PET_EV[p.cl].slice();p.ptags.forEach(tg=>{if(PET_EV[tg])pool.push(...PET_EV[tg]);});
+    gLater(()=>{curPet=p.id;const t0=scnPickPet(pool,p,c,x=>petEv(x,p,c));if(t0==null){curPet=null;return;}const wp=/\{人\}/.test(String(t0));log(petEv(t0,p,wp?c:null),wp?[c.id]:[]);curPet=null;if(wp&&!petSaid(t0)&&awake(c.id))talk(c,fill(pickA(lines(c,'pet')),c,{pet:p.name}),petSay(p));},1200);
+    curPet=null;render();buildPetInfo();save();}
+});
+
+/* ---------- 回憶錄 ---------- */
+function isMemo(en){return (cfg.memo||[]).some(m=>m.id===en.id);}
+function addMemo(en,auto){cfg.memo=cfg.memo||[];if(!en.id)en.id='e'+uid();if(isMemo(en))return;cfg.memo.push(memMeta({id:en.id,t:en.t,text:entFull(en),ids:(en.ids||[]).slice(),pets:(en.pets||[]).slice(),auto:!!auto,note:''},en,auto));if(auto)memTrim();}
+function rmMemo(id){cfg.memo=(cfg.memo||[]).filter(m=>m.id!==id);}
+logEl.addEventListener('click',e=>{
+  const s=e.target.closest('.star'); if(!s) return;
+  const id=s.dataset.eid, en=(cfg.logs||[]).find(x=>x.id===id); if(!en) return;
+  if(isMemo(en)){rmMemo(id);s.textContent='☆';s.classList.remove('on');toast('已從回憶錄移除');}
+  else{addMemo(en);s.textContent='★';s.classList.add('on');toast('已收錄至回憶錄');}
+  save();
+});
+function openMemo(){renderMemo();openSheet('#memo');}
+function memoText(){
+  const ms=(cfg.memo||[]).slice().sort((a,b)=>a.t-b.t);let out='【'+cfg.name+'】回憶錄\n',d=null;
+  ms.forEach(m=>{const dd=Math.floor(m.t/1440)+1;if(dd!==d){d=dd;out+='\n'+itDN(dd)+'\n';}out+=hhmm(m.t)+'　'+m.text+(m.note?'\n　　（'+m.note+'）':'')+'\n';});
+  return out;
+}
+function renderMemo(){
+  const ms=(cfg.memo||[]).slice().sort((a,b)=>a.t-b.t);
+  if(NX_ON){$('#memoIn').innerHTML=n8MemoPg(ms);return;}
+  let h='<div class="shead"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6C14.5 4.5 17.5 4.5 20 5.5V19C17.5 18 14.5 18 12 19.5C9.5 18 6.5 18 4 19Z"/><path d="M12 6V19.5"/></svg></i> 回憶錄</b><button class="btn" data-mm="close">關閉</button></div>';
+  h+='<div class="hint">於生活日誌點選 ☆ 即可收錄事件，亦可於兩人的關係頁點選「＋ 新增」自行撰寫。關係變化、各種第一次、搬入搬離、升職、生病時的照顧，以及與寵物的事，會自動收錄。各項可加上註記，並可一次複製全部文字。</div>';
+  h+='<label class="tg" style="margin:4px 0 10px"><input type="checkbox" data-mm="auto"'+(cfg.autoMemo!==false?' checked':'')+'><span></span>自動收錄重要事件</label>';

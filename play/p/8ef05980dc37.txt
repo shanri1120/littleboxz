@@ -1,0 +1,59 @@
+  const dw=F.x-r.x,de=r.x+r.w-(F.x+F.w);return dw<de?'e':dw>de?'w':'e';}
+// 角色用的點位：先放在外觀正面前；那邊站不下（出了房間或被別的家具擋住）才挪到別的邊，外觀不變
+function frontPts(L,F,n,FL){
+  const D=FURN[F.k]||{},gap=9;
+  if(D.on){const out=[];for(let i=0;i<n;i++){const t=(i+.5)/n;out.push(F.w>=F.h?[F.x+F.w*t,F.y+F.h/2]:[F.x+F.w/2,F.y+F.h*t]);}return out;}
+  const side=dir=>{const out=[];for(let i=0;i<n;i++){const t=(i+.5)/n;
+    if(dir==='s')out.push([F.x+F.w*t,F.y+F.h+gap]); else if(dir==='n')out.push([F.x+F.w*t,F.y-gap]);
+    else if(dir==='e')out.push([F.x+F.w+gap,F.y+F.h*t]); else out.push([F.x-gap,F.y+F.h*t]);}return out;};
+  const fd=faceDir(L,F);if(!FL)return side(fd);
+  let r0=null;try{r0=roomAt(L,F.x+F.w/2,F.y+F.h/2);}catch(e){}
+  const bad=([x,y])=>{let r=null;try{r=roomAt(L,x,y);}catch(e){}if(!r||(r0&&r!==r0))return true;
+    return !!blk(x,y);};
+  // 跟這件疊在一起的家具（例如爐灶放在流理台上）不算擋住
+  const ov=G=>G.x<F.x+F.w&&G.x+G.w>F.x&&G.y<F.y+F.h&&G.y+G.h>F.y,blk=(x,y)=>FL.find(G=>G!==F&&!AREA_KINDS.has(G.k)&&!isTopF(G)&&!ov(G)&&x>G.x-1&&x<G.x+G.w+1&&y>G.y-1&&y<G.y+G.h+1);
+  // 掛牆的薄家具（鏡子）前面擋著洗手台這類：站到那件前面
+  if(Math.min(F.w,F.h)<=6){const p=side(fd),G=p.map(q=>blk(q[0],q[1])).find(Boolean);if(G){const q2=p.map(([x,y])=>fd==='s'?[x,G.y+G.h+gap]:fd==='n'?[x,G.y-gap]:fd==='e'?[G.x+G.w+gap,y]:[G.x-gap,y]);if(!q2.some(bad))return q2;}}
+  const opp={n:'s',s:'n',e:'w',w:'e'},raw=frontDir(L,F),hz=fd==='n'||fd==='s',ord=[fd,raw,opp[fd]].concat(hz?['e','w']:['n','s']);
+  for(const d of ord){const p=side(d);if(!p.some(bad))return p;}
+  return side(fd);
+}
+/* 預設尺寸（第一次放下去的大小）：rect=[寬,高,方向/用途]；circ=半徑 */
+const FURN_DEF={bed:[44,80,'n'],sofa:[90,34,'n'],armchair:[30,30,'n'],beanbag:12.75,desk:[37,22,'n'],table:[72,42,'eat'],roundtable:[12,4,'eat'],stonetable:[12,4,'seat'],
+ tub:[38,68],shower:[42,54],woodtub:18.5,piano:[60,26,'n'],guqin:[56.5,11,'s'],rug:[100,70],grass:[60,60],path:[20,80],pond:[25.5,15.5],hotspring:[40,28],flowers:[60,16],flowerbed:[40,20],flowerrow:[60,30],wildbed:[60,40],roundbed:[40,40],dock:[20,60],
+ stove:[30,19.5],zao:[48,31],hearth:[36,23.5],clawtub:[36,63],veggie:[60,30],bbq:[29.5,14],pavilion:[62,65],swing:[41.5,24,'n'],fridge:[28,26],counter:[70,23.5],sink:[24,17.5],ctable:[40,40],tv:[60,12,'n'],nightstand:[14,12],cabinet:[30,15],wardrobe:[60,18],shelf:[80,14],
+ toilet:[20.5,27,'n'],basin:[24,17],washer:[30,30],mirror:[3.2,22],plant:8,tree:18.5,lantern:5,clothesline:[100,10],bench:[62,11.5],well:[24,21],vat:11.75,screen:[78,6],lamppost:2.8,bush:9.75,rock:7.75,bamboo:12,
+ curtain:[40,4],painting:[15.5,1.5],wclock:[6.3,1.2],gclock:[12.5,8.8],shoerack:[32,12],coatrack:4.3,doormat:[26,14],trash:4.35,lbasket:5.75,dryrack:[36,12],fourposter:[64,87,'n'],
+ dlamp:4.4,tlamp:[10,8],tlamp2:[12,8],tlamp3:[6.7,6.7],flamp:5.5,plamp:[10,8.7],wlamp:[4,4],fmirror:[14,4.6],dresser:[36,16],dvase:4,candle:2.95,photo:[8.4,1.6],dbook:[7.7,5.2],teaset:[16,10],censer:3.5,clock:[5.6,3.2],fruit:5,chair:[15,14.5,'n'],computer:[18,12],notebook:[12,9],scrollset:[22,11.5],quill:[16,9.2],grandpiano:[56,61.5,'n'],bigplant:11.75,potflower:7,pottree:14.5,bonsai:8,hangchair:[20.5,21,'n'],fireplace:[50,16],mailbox:[8,6.4],stairs:[30,60,'n'],
+ lounger:[20,32.5,'n'],daybed:[26,58,'n'],hammock:[16.5,60,'n'],rocker:[22.5,22.5,'n'],tatami:[60,40],yogamat:[13.5,41],treadmill:[24.5,50,'n'],dumbbell:[34,9.6],punchbag:[14,12.5],muren:8,dummy:9,archery:[15.2,14.4],
+ easel:[16.5,8.8],sewing:[30,16],loom:[37.5,24],potwheel:[11.5,14],workbench:[56,20],shuan:[52,18],chesstable:[24,13.5],mahjong:[40,40],pooltable:[44,80],darts:[11,1.6],kotatsu:[40,40],fan:6.25,aircon:[32,6.4],heater:[14.5,8.2],brazier:8.75,
+ cattower:[26,26],petbed:9.75,petbowl:[8,5],litter:[16,20],birdcage:6,aquarium:[36,14],cushion:7.5,altar:[41.5,16],shenming:[44,20],priedieu:[20,13.5],danlu:10.25,alchemy:[44,22],spiritarray:[50,50],
+ car:[16,34.5,'n'],carriage:[18.5,57,'n'],sedan:[18,30,'n'],motorbike:[4.4,15,'n'],bicycle:[10,20,'n'],horse:[8.3,28,'n'],gondola:[8.7,47.5,'n']};
+// 排程C1：新家具第一批預設大小＝設計圖畫出來的範圍 ×2（rdCB；設計圖單位 ×2＝遊戲單位）
+Object.assign(FURN_DEF,{bingjian:[18.4,18.4],qiangui:[25.6,13.6],fangche:[36,18],shimo:[25.6,25.6],pipa:[16.2,13.4],bianzhong:[57.6,8],dadeum:[16,8.4],safe:[15.6,13.6],puzzletable:[40,28],massage:[17.6,29.6,'n'],harp:[14.4,15.6],tapestry:[40,4],organ:[44,22.4],armorstand:[16.4,11.2],greenhouse:[56,40],birdbath:[13.6,13.6],bikerack:[36,12],surfrack:[24,9.2],rabbitcage:[33.6,17.6],hamstercage:[19.6,13.6],terrarium:[29.6,13.6],rickshaw:[18,47.6,'n']});
+// 排程C3：預設大小＝設計圖畫出來的範圍 ×2（rdCB；anc＋kr 的照中國、現代＋歐風的照現代）
+Object.assign(FURN_DEF,{skiff:[13.7,41.6,'n'],fishboat:[19.3,57.2,'n'],yhshowm:[77.6,14.4],yhshowf:[77.6,14.4],yhshowx:[77.6,14.4],valet:[26.4,13.6],dressform:[25.6,13.6],poetshirt:[34.8,15.2],guildgear:[32,15.2],magerobe:[27.2,15.2]});
+// 1221-3：仙門補齊預設大小＝設計圖畫出來的範圍 ×2（rdCB；正座照中國）
+Object.assign(FURN_DEF,{fuzhuo:[28,22.6],lianqilu:[32,18.4],lingshouwo:[29.2,22],lingcaojia:[34.4,11.2],yaotian:[40,28],yuchuang:[42.4,24.4,'n'],chuansongzhen:[38.4,38.4],zhujiantai:[37.6,17.6],bishitai:[67.2,67.2],zhengzuo:[29.6,25.6,'n'],zhengzuo2:[28,24.8,'n']});
+// 第三百三十四輪：設計圖畫出來是長方形的圓形家具改成長方形框（陶藝轉盤、寵物食碗、飛鏢靶、箭靶、沙袋、井、宮燈）
+const C2R=new Set(['potwheel','petbowl','darts','archery','punchbag','well','plamp']);
+// 舊畫法（沒有設計圖的風格、壓平圖）還是畫成圓：框換回圓心＋半徑（取長邊，畫出來比框大沒關係）
+function c2rA(k,a){return C2R.has(k)&&a&&a.length>=4?[a[0]+a[2]/2,a[1]+a[3]/2,Math.max(a[2],a[3])/2]:a;}
+const FURN_VAR={bed:[['單人床',[44,80]],['雙人床',[64,84]]],sofa:[['雙人沙發',[64,34]],['三人沙發',[96,34]]],table:[['四人桌',[50,42]],['六人桌',[76,42]],['小方桌',[32,32]]],
+ roundtable:[['兩人圓桌',[10,2]],['四人圓桌',[12,4]],['六人圓桌',[16,6]],['八人大圓桌',[20,8]]],rug:[['小地毯',[60,50]],['大地毯',[120,90]]],shelf:[['短書架',[50,14]],['長書架',[100,14]]],
+ counter:[['短流理台',[40,23.5]],['長流理台',[90,23.5]]],wardrobe:[['小衣櫃',[40,18]],['大衣櫃',[72,18]]],bench:[['短長凳',[39,11.5]],['長凳',[78,11.5]]],flowerbed:[['小花圃',[40,20]],['大花圃',[80,40]]],
+ swing:[['鞦韆',[41.5,24]],['兩人鞦韆',[64,28]]],hangchair:[['單人吊椅',[20.5,21]],['雙人吊椅',[44,28]]],stairs:[['窄樓梯',[24,60]],['樓梯',[30,60]],['寬樓梯',[40,70]]],
+ tatami:[['兩疊榻榻米',[40,40]],['四疊半榻榻米',[60,60]],['六疊榻榻米',[80,60]]],kotatsu:[['小暖桌',[30,30]],['暖桌',[40,40]]],aquarium:[['小魚缸',[24,12]],['大魚缸',[48,16]]]};
+const AREA_KINDS=new Set(['doormat','rug','grass','path','flowerbed','flowerrow','wildbed','roundbed','veggie','pavilion','tatami','spiritarray']);      // 可以疊在別的家具底下
+function isLowF(F){return AREA_KINDS.has(F.k)&&F.k!=='pavilion';} // 地毯這類永遠畫在最下面
+const DECO_KINDS=new Set(['curtain','painting','wclock','dlamp','tlamp','tlamp2','tlamp3','plamp','wlamp','dvase','candle','photo','dbook','teaset','censer','clock','fruit','computer','notebook','scrollset','quill']); // 擺飾：放的時候不檢查重疊、永遠畫在最上面
+DECO_KINDS.add('tapestry'); // 排程C1：掛毯同壁掛畫（掛牆、不檢查重疊）
+function isTopF(F){return DECO_KINDS.has(F.k);}
+// 第344輪：照長度重複接段的設計圖家具（柵欄：一段 3 格、相鄰段共用端柱；積木地墊：一塊 2×2 格往兩邊鋪）
+const DZ_TILE={};
+/* 第408輪（她 12-20 05:48「電視不能放在電視櫃上是在搞笑嗎」）：電視（tv）中心落在電視櫃類上＝擺在上面：不算重疊、抬到櫃面高度、跟著櫃子走（FL＝同一層的家具清單，沒給就當放地上） */
+const TV_HOST=new Set(['tvcab','cabinet','sideboard','dresser','nightstand','ctable']);
+function tvHost(F,FL){if(!FL||((FURN[F.k]&&FURN[F.k].base)||F.k)!=='tv')return null;const cx=F.x+F.w/2,cy=F.y+F.h/2;return FL.find(G=>G!==F&&G.id!==F.id&&TV_HOST.has((FURN[G.k]&&FURN[G.k].base)||G.k)&&(G.floor||1)===(F.floor||1)&&cx>=G.x&&cx<=G.x+G.w&&cy>=G.y&&cy<=G.y+G.h)||null;}
+function fTier(F,FL){return isLowF(F)?0:isTopF(F)||tvHost(F,FL)?2:1;}
+const PLANTER_OK=new Set(['flowerbed','flowerrow','wildbed','roundbed','flowers','veggie']); // 花圃這類可以直接放在陽台、頂樓（不看地面）
+const BASE_KINDS=new Set(['counter']);                              // 上面可以再放爐灶、水槽

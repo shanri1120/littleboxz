@@ -1,0 +1,57 @@
+  /* 牆腳：沒有路的那幾面沿牆長草叢、矮灌木與小花，牆與草地之間不留一條直線 */
+  const foot=(x,y,v)=>{if(onB(x,y,3)||soft.some(r=>x>r.x0-4&&x<r.x1+4&&y>r.y0-4&&y<r.y1+4))return;const q=R();if(q<v)put(pick(th.shrub)[0],x,y,{z:rnd(.45,.72)});else if(q<v+.2&&!win)put(/xgrass|lavender/.test(th.deco[0][0])?th.deco[0][0]:'flowers',x,y,{z:rnd(.7,1)});else if(q<.86)for(let i=0;i<3;i++)tuft(x+rnd(-5,5),y+rnd(-2,2),2,.9);g.globalAlpha=1;};
+  if(!B.some(b=>b.d==='h'&&b.y1>H-12))for(let x=12;x<W-8;x+=rnd(8,15))foot(x,H+rnd(1,7),.36);
+  if(!B.some(b=>b.d==='v'&&b.x0<12))for(let y=yt+22;y<top-4;y+=rnd(10,20))foot(-rnd(3,8),y,.24);
+  if(right)for(let y=yt+22;y<top-4;y+=rnd(10,20))foot(W+rnd(3,8),y,.24);
+  /* 街燈、街樹、岸邊 */
+  const lamps=[],W1=B.find(b=>b.d==='h'&&b.f!=='water'&&b.f!=='road'&&b.f!=='soil');
+  if(th.lamp&&W1){const y=W1.y1-(W1.f==='stone'&&B.some(b=>b.f==='road')?6:5);for(let k=0;k<6;k++)for(const x of [-40-k*150,W+40+k*150])if(x>X0+6&&x<X1-6&&y-60>Y0){put(th.lamp,x,y);lamps.push(th.lamp==='post'?[x,y-47,1]:th.lamp==='jade'?[x,y-32,2]:[x+8,y-34,3]);}}
+  if(W1)for(let k=0;k<5;k++)for(const x of [-88-k*150,W+92+k*150])if(x>X0&&x<X1){const s=pick(th.tree)[0];if(!/bamboo/.test(s))put(s,x,W1.y0+3);}
+  for(const b of waterB)for(let i=0;i<(b.x1-b.x0)/34;i++){const x=rnd(b.x0,b.x1),lo=R()<.5;if(!out(x-14)||!out(x+14)){if(b.y1>=hb-1&&R()<.7)put('reed',x,b.y1+rnd(3,8));continue;}if(lo)put('reed',x,b.y1+rnd(1,6));else if(!win){const s=spr('lotus');items.push({s,x,y:rnd(b.y0+14,Math.max(b.y0+15,b.y1-10)),z:1,k:'lotus',low:1});}}
+  for(const b of dirt)if(/竹/.test(b.n))for(let i=0;i<(b.x1-b.x0)/17;i++){const x=rnd(b.x0,b.x1),y=rnd(b.y0+8,b.y1+4),s=spr('bamboo');if(ok(x,y,s))put('bamboo',x,y);}
+  /* 樹與灌木：疏密依雜訊，成叢，留出空地 */
+  const pool=a=>{let n=a.reduce((s,q)=>s+q[1],0)*R();for(const q of a)if((n-=q[1])<0)return q[0];return a[0][0];},cloudY=th.far==='cloud'?hb+92:1e9,P0=[],free=(x,y,r)=>P0.every(q=>Math.hypot(q[0]-x,(q[1]-y)*1.35)>r+q[2]);
+  const tryPut=(k,x,y,r,z=1)=>{const s0=spr(k),s={ox:s0.ox*z,oy:s0.oy*z,w:s0.w*z};if(y>cloudY-6-N(x/60,3)*26||onB(x,y,3)||!ok(x,y,s)||!free(x,y,r)||onB(x,y+2,0))return false;put(k,x,y,{z,s:s0});P0.push([x,y,r]);return true;};
+  items.forEach(i=>{if(!i.low)P0.push([i.x,i.y,9]);});
+  /* 一叢＝同一種樹一至三棵，前方配灌木與花；叢與叢之間留空地。記錄後方（房屋正下方）較空，文字才清楚 */
+  const forest=th.far==='forest',S=Math.max(1,Math.min(1.45,W/440)),cell=(forest?92:128)*S,mid=(x,y)=>y>hb+30&&Math.abs(x-W/2)<W*.36,cs=[];
+  for(let gy=Y0;gy<Y1+cell;gy+=cell*.74)for(let gx=X0-cell*.3+(Math.round((gy-Y0)/(cell*.74))%2)*cell*.5;gx<X1+cell*.4;gx+=cell)cs.push([gx+rnd(-.24,.24)*cell,gy+rnd(-.2,.2)*cell]);
+  for(const [cx,cy] of cs){const m=mid(cx,cy);if(R()<(m?.5:.12))continue;const k=pool(th.tree),n=m?1:1+Math.floor(R()*(forest?3.4:2.6)),r=17*S;
+    for(let i=0,c=0;i<14&&c<n;i++)if(tryPut(R()<.82?k:pool(th.tree),cx+rnd(-1,1)*36*S*(c?1:.4),cy+rnd(-1,1)*24*S*(c?1:.4),r,rnd(.86,1.16)*S))c++;
+    const sk=pool(th.shrub),ns=Math.floor(rnd(1,m?2.4:4.2));for(let i=0,c=0;i<12&&c<ns;i++)if(tryPut(R()<.7?sk:pool(th.shrub),cx+rnd(-1,1)*46*S,cy+rnd(4,34)*S,9*S,rnd(.75,1.12)*S))c++;
+    const dk=win&&R()<.6?'rock':pool(th.deco),one=/taihu|toro|crystal|log|stump|stele|jar/.test(dk),nd=one?1:Math.floor(rnd(2,5));for(let i=0,c=0;i<14&&c<nd;i++)if(tryPut(dk,cx+rnd(-1,1)*50*S,cy+rnd(-8,42)*S,one?11*S:5.5*S,rnd(.85,1.15)*S))c++;}
+  await tick();if(!alive())return null;
+  /* 影子一次疊上，重疊處不加倍 */
+  sg.setTransform(1,0,0,1,0,0);sg.globalCompositeOperation='source-in';sg.fillStyle=SH;sg.fillRect(0,0,sh.width,sh.height);
+  g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.6;g.drawImage(sh,X0,Y0,TW,TH);g.restore();
+  edge(g,t,o,P,win,sn,th);
+  /* 圍籬（屋後） */
+  const yF=fy;if(th.fence!=='none')fenceDraw(g,t,th,yF,X0,X1,win,B.filter(b=>b.d==='v'&&b.y0<Y0+2));
+  /* 仙門：山崖與雲海 */
+  if(th.far==='cloud')clouds(g,t,N,cloudY,X0,X1,Y1,win,spr,R);
+  items.filter(i=>i.low).forEach(i=>g.drawImage(i.s.c,i.x-i.s.ox,i.y-i.s.oy,i.s.w,i.s.h));
+  items.filter(i=>!i.low).sort((a,b)=>a.y-b.y).forEach(i=>g.drawImage(i.s.c,i.x-i.s.ox*i.z,i.y-i.s.oy*i.z,i.s.w*i.z,i.s.h*i.z));
+  await tick();if(!alive())return null;
+  /* 落葉、花瓣：散在樹下 */
+  const fallC=sn==='autumn'?(th===T.xian?['#C9C5DF','#ACA6CC']:['#D58F54','#C0683F','#E0B055','#B98A4E']):sn==='spring'&&(th===T.mod||th===T.cn)?['#F3D2D8','#FAE6E8','#E8B7C2']:null;
+  if(fallC&&!win)items.filter(i=>/broad|yellow|maple|cherry|plum|birch|ghost|spirit|violet|willow/.test(i.k)).forEach(i=>{const n=sn==='autumn'?20:/cherry|plum|ghost/.test(i.k)?16:0;for(let k=0;k<n;k++){const a=rnd(0,6.28),e=Math.sqrt(R())*30,x=i.x+Math.cos(a)*e+5,y=i.y+Math.sin(a)*e*.55+4;if(!out(x)&&y<H||waterB.some(b=>y>b.y0&&y<b.y1&&R()<.6))continue;g.save();g.translate(x,y);g.rotate(rnd(0,6.28));g.beginPath();g.ellipse(0,0,sn==='spring'?1.05:1.7,sn==='spring'?.7:.85,0,0,6.3);fill(pick(fallC),.92);if(sn!=='spring')line('#7A4B38',.2,.4);g.restore();}});
+  /* 積雪：沿路緣與地面 */
+  if(win){for(const b of B)if(b.f!=='water'&&b.d==='h')for(let x=b.x0;x<b.x1;x+=rnd(12,30)){if(!out(x-20)||!out(x+20))continue;blob(x,b.y0+1,rnd(9,20),rnd(1.8,3.6),10,.3);fill('#FBFCFE',.96);}}
+  /* 晨霧：仙門、鬼境 */
+  if(th.far==='cloud')for(let i=0;i<A/16000;i++){const x=rnd(X0,X1),y=rnd(Y0,Y1),r=rnd(50,110),d=g.createRadialGradient(0,0,0,0,0,r);if(x>-r&&x<W+r&&y<H&&R()<.5)continue;const c='250,252,254';d.addColorStop(0,'rgba('+c+',.42)');d.addColorStop(1,'rgba('+c+',0)');g.save();g.translate(x,y);g.scale(1,.26);g.fillStyle=d;g.fillRect(-r,-r,r*2,r*2);g.restore();}
+  /* 樹上落下的光斑（只在草地） */
+  for(let i=0;i<A/9000;i++){const x=rnd(X0,X1),y=rnd(Y0,Y1);if(onB(x,y,20))continue;for(let k=0;k<7;k++){blob(x+rnd(-18,18),y+rnd(-10,10),rnd(2.4,6),rnd(1.5,3.4),8,.25);fill('#FFFBE6',.2);}}
+  /* 樓上：與房屋圖同樣蓋一層薄紗（drawHouse 的 .d3dn） */
+  for(let i=0;i<(P.dn||0);i++){g.globalAlpha=.36;g.fillStyle='#F6F6F6';g.fillRect(X0,Y0,TW,TH);}g.globalAlpha=1;
+  /* 顆粒 */
+  {const n=128,c=cvs(n,n),q=c.getContext('2d'),d=q.createImageData(n,n);for(let i=0;i<n*n;i++){const v=R()-.5;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v>0?255:60;d.data[i*4+3]=Math.abs(v)*22;}q.putImageData(d,0,0);g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=g.createPattern(c,'repeat');g.fillRect(0,0,cv.width,cv.height);g.restore();}
+  return {cv,lamps};}
+/* ───── 草地、路面的季節圖磚（院子與房屋圖內同一份，花紋才接得上） ─────
+   lawn 蓋滿草地：冬天積雪、秋天轉黃有落葉、修真換成該處的草色；dust＝冬天的薄雪，路面與她換過的地面都用這張，露出底下原本的樣子 */
+const LAWN=['grass','meadow'],TN=240,TZ=2.5,LAWN_A={winter:1,autumn:.74},lawnA=(k,sn)=>LAWN_A[sn]||(T[k]&&T[k].sea?.72:0);
+function tiles(k,sn){const th=T[k]||T.mod,C=(th.sea||SEA)[sn],win=sn==='winter',n=TN,R=rng(91),A=lawnA(k,sn),O={},tile=fn=>{const c=cvs(n*TZ,n*TZ),g=c.getContext('2d');g.scale(TZ,TZ);g.lineCap='round';fn(g,tools(g,R));return c;},
+    wrap=(g,x,y,m,f)=>{for(const a of [-n,0,n])for(const b of [-n,0,n])if(x+a>-m&&x+a<n+m&&y+b>-m&&y+b<n+m){g.save();g.translate(x+a,y+b);f();g.restore();}},
+    soft=(g,r,c,a)=>{const d=g.createRadialGradient(0,0,0,0,0,r);d.addColorStop(0,c+a);d.addColorStop(1,c+'00');g.scale(1,.7);g.fillStyle=d;g.fillRect(-r,-r,r*2,r*2);};
+  if(A)O.lawn=tile((g,t)=>{g.globalAlpha=A;g.fillStyle=C.g;g.fillRect(0,0,n,n);g.globalAlpha=1;for(let i=0;i<26;i++){const x=t.rnd(0,n),y=t.rnd(0,n),q=t.rnd(16,46),c=t.pick(C.w);wrap(g,x,y,q,()=>soft(g,q,c,'66'));}
+    for(let i=0;i<(win?46:190);i++){const x=t.rnd(0,n),y=t.rnd(0,n),c=t.pick(C.b),L=[-1,0,1].map(k=>[k*.9,k*1.7+t.rnd(-.4,.4),-t.rnd(3,5.4)]);wrap(g,x,y,8,()=>L.forEach(l=>{g.beginPath();g.moveTo(l[0],0);g.quadraticCurveTo(l[0]*1.2,l[2]*.6,l[1],l[2]);t.line(c,.5,.6);}));}
+    if(sn==='autumn'){const F=th===T.xian?['#C9C5DF','#ACA6CC']:['#D58F54','#C0683F','#E0B055','#B98A4E'];for(let i=0;i<34;i++){const x=t.rnd(0,n),y=t.rnd(0,n),b=t.rnd(0,6.28),c=t.pick(F);wrap(g,x,y,4,()=>{g.rotate(b);g.beginPath();g.ellipse(0,0,1.7,.85,0,0,6.3);t.fill(c,.9);t.line('#7A4B38',.2,.4);});}}});

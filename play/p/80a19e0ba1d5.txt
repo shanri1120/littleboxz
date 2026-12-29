@@ -1,0 +1,59 @@
+    if(FO!=null)h+='<button class="btn sm" data-skback="1" style="margin-bottom:8px">← 回到技能</button>';
+    else if(hideSk){const ks=v.map((it,i)=>[it,i]).filter(([it])=>it[1]&&it[1].sk);if(ks.length)h+='<div class="hint" style="margin-bottom:8px">此區另有 '+ks.length+' 個技能型興趣，已搬到「技能」底下當事：'+ks.map(([it,i])=>'<button class="btn sm" data-skjump="'+esc(c.k+'|'+i)+'">'+esc(it[0])+'・'+esc((skOf(it[1].sk)||{}).n||'')+'</button>').join(' ')+'</div>';}
+    v.forEach((it,i)=>{if(FO!=null?i!==FO:(hideSk&&it[1]&&it[1].sk))return;const [n,e]=it,kd=intKind(e);
+      const sub=kd==='hob'?(e.h[1]+' '+e.h[0]+'・'+e.h[2].map(r=>RTYPE[r]||r).join('、')+(e.h[4]?'・'+TM[e.h[4]]:'')+(e.tgt?'・找人':'')):kd==='boost'?'加成：'+e.a.map(a=>BOOSTABLE[a]||a).join('、'):intSpec(e)?'':'僅為喜好與習慣',sp=specText(e),sub2=sub+(sp?(sub?'・':'')+'✦'+sp:'');
+      h+='<details class="card lxd" data-lpid="'+i+'"'+(FO!=null?' open':'')+'><summary>'+esc(n||'（未命名）')+'<span class="sub">　'+esc(sub2+(e.sk&&skOf(e.sk)?'・練'+skOf(e.sk).n:''))+'</span></summary>';
+      if(sp)h+='<div class="hint"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L13.6 10.4L20 12L13.6 13.6L12 20L10.4 13.6L4 12L10.4 10.4Z"/></svg></i> 內建效果：'+esc(sp)+'。此效果為程式內建，修改名稱或類型時保留；已選用的角色一併更名。</div>';
+      {
+        h+='<div class="row idr"><label>名稱</label><input type="text" data-gi="'+i+':n" value="'+esc(n)+'">'+idChip('int',it)+'</div>';
+        h+='<div class="tl">類型</div><div class="seg">'+Object.entries(IK).map(([k,nn])=>'<span data-gik="'+i+':'+k+'"'+(kd===k?' class="on"':'')+'>'+nn+'</span>').join('')+'</div>';
+        if(kd==='hob'){
+          h+='<div class="row" style="margin-top:8px"><label>活動名稱</label><input type="text" data-gi="'+i+':hn" value="'+esc(e.h[0])+'"></div><div class="row"><label>圖示（編號或 emoji）</label><input type="text" data-gi="'+i+':he" value="'+esc(e.h[1])+'"></div>';
+          h+='<div class="tl">在哪裡做（可複選）</div><div class="cmdg">'+Object.entries(RTYPE).map(([k,nn])=>'<span class="chip'+(e.h[2].includes(k)?' sel':'')+'" data-gir="'+i+':'+k+'">'+nn+'</span>').join('')+'</div>';
+          h+=habDHTML(c,i)+'<div class="tl hqh">做這件事時'+hqBtn('hact')+'</div>'+pevSFieldHTML(c,i,'@iact')+'<div class="row"><label>需要的家具（以／分隔）</label><input type="text" data-gi="'+i+':nd" value="'+esc((e.nd||[]).join('／'))+'" placeholder="例：鋼琴、電腦；空白＝不需要"></div><div class="row"><label>需要對象</label><select data-gi="'+i+':tg"><option value="0"'+(e.tgt?'':' selected')+'>自己做</option><option value="1"'+(e.tgt?' selected':'')+'>需要他人一起（無對象時不進行）</option></select></div><div class="row"><label>時段</label><select data-gi="'+i+':tm">'+Object.entries(TM).map(([k,nn])=>'<option value="'+k+'"'+((e.h[4]||'')===k?' selected':'')+'>'+nn+'</option>').join('')+'</select></div>';
+          if(intSec(c.n)!=='喜惡'||e.sk)h+=intSkHTML(c,i,e,1);
+        } else if(kd==='boost'){
+          if(intSec(c.n)!=='喜惡'||e.sk)h+=intSkHTML(c,i,e,0);
+          h+='<div class="tl">喜歡時較常進行（可複選）</div><div class="cmdg">'+Object.entries(BOOSTABLE).map(([k,nn])=>'<span class="chip'+(e.a.includes(k)?' sel':'')+'" data-gia="'+i+':'+k+'">'+nn+'</span>').join('')+'</div>';
+        } else h+='<div class="hint">'+(sp?'除上述內建效果外，無其他行為。':'無行為效果，僅供 AI 撰寫對話時參考。')+'</div>';
+      }
+      if(n){const q=idKey('int',it);h+=pkStyleHTML('int',q,itemPacks('int:'+q),packs().item['int:'+q]!=null);}h+=iduHTML('int',it);
+      h+=moveSel(c,i)+ordBtns(i)+'<button class="btn sm danger" data-gdel="'+i+'" style="margin-top:8px">刪除</button></details>';});
+    return h;
+  }
+  const G=GF[c.type];
+  const CARDS=[];
+  v.forEach((it,i)=>{
+    h='';h+='<details class="card lxd'+(c.type==='job'?' lxz':'')+'" data-lpid="'+i+'"><summary>'+(c.type==='job'?jobSumZ(it):G.sum(it))+'</summary>';
+    const GP=c.type==='good'?{}:null;
+    G.fields.forEach(([lab,kind,key,opts])=>{const val=it[key],h0=h.length;
+      if(GP){h+=goodFieldX(i,it,kind,key);if(h.length>h0){GP[key]=h.slice(h0);h=h.slice(0,h0);return;}}
+      if(c.type==='skill'&&key==='__ds'&&it.n)h+=pkStyleHTML('sk',skKey(it),skPacks(it)); // 第477輪：風格移到事件編輯前面（原本在最後，要拉很久）
+      {const VF=PEV_STY[c.type]&&PEV_STY[c.type].vf;if(VF&&Object.prototype.hasOwnProperty.call(VF,key)){if(VF[key]==='@act')h+=habDHTML(c,i);if(VF[key])h+='<div class="tl">'+((PEV_VF[VF[key]]||{}).lab||(VF[key]==='@mono'?'自言自語':'做這件事時'))+(VF[key]==='@mono'?hqBtn('monoc'):!(PEV_VF[VF[key]]||{}).lab?hqBtn('hact2'):'')+'</div>'+pevSFieldHTML(c,i,VF[key]);return;}}
+      if(IDT[c.type]&&(key==='n'||c.type==='job'&&key===0)){h+='<div class="row idr"><label>'+lab+'</label><input type="text" data-gf="'+i+':'+key+'" value="'+esc(val==null?'':val)+'">'+idChip(IDT[c.type],it)+'</div>';return;}
+      if(kind==='one')h+='<div class="row"><label>'+lab+'</label><select data-gf="'+i+':one"><option value="">無</option>'+[...ptOnes().keys()].map(n=>'<option'+(n===oneNm(val)?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>';
+      if(kind==='ido'||kind==='idm')h+=idPickHTML(c,i,it,lab,kind,key,opts);
+      if(kind==='text') h+='<div class="row'+(String(lab).length>6?' rowv':'')+'"><label>'+lab+'</label><input type="text" data-gf="'+i+':'+key+'" value="'+esc(val==null?'':val)+'"></div>';
+      if(c.type==='ptag'&&key==='fx')h+=fgtHTML(i,it);
+      if(kind==='head') h+='<div class="tl" style="margin-top:12px">'+lab+'</div>';
+      if(kind==='skds') h+=skDsHTML(it,lab);
+      if(kind==='skdx') h+=dtxFieldsHTML('data-gf="'+i+':',it,'');
+      if(kind==='jlv') h+=trKindHTML(c,i,it)+jwHTML(i,it)+(c.k==='job_modern'||(JOBS.modern||[]).includes(it)?ptHTML(i,it):'')+jlvHTML(i,val||[])+(trRow(it)?'':jpayHTML(i,it));
+      if(kind==='jact') h+=jactHTML(i,val||'');
+      if(kind==='jds') h+=jobDsHTML(c,i);
+      if(kind==='slash') h+='<div class="row'+(String(lab).length>6?' rowv':'')+'"><label>'+lab+'</label><input type="text" data-gs="'+i+':'+key+'" value="'+esc((val||[]).join('／'))+'"></div>';
+      if(kind==='lines'&&c.type==='ptag'&&key==='ev') h+='<div class="hint" style="margin:0">已搬到「兩人互動 › 友好 › 性格・'+esc(it.n||'')+'」（條件：{A} 的性格）。</div>';
+      else if(kind==='lines'&&PEV_STY[c.type]&&PEV_STY[c.type].f.includes(key)) h+=(lab?'<div class="tl">'+lab+'</div>':'')+pevSFieldHTML(c,i,key);
+      else if(kind==='lines') h+=(lab?'<div class="tl">'+lab+'</div>':'')+'<textarea data-gt="'+i+':'+key+'" rows="4" style="width:100%">'+esc((val||[]).join('\n'))+'</textarea>';
+      if(kind==='list') h+='<div class="row'+(String(lab).length>6?' rowv':'')+'"><label>'+lab+'</label><input type="text" data-gl="'+i+':'+key+'" value="'+esc((val||[]).join('、'))+'"></div>';
+      if(kind==='select') h+='<div class="row'+(String(lab).length>6?' rowv':'')+'"><label>'+lab+'</label><select data-gf="'+i+':'+key+'">'+Object.entries(typeof opts==='function'?opts(c,it):opts).map(([k,n])=>'<option value="'+k+'"'+(String(val)===k?' selected':'')+'>'+n+'</option>').join('')+'</select></div>';
+      if(kind==='bool') h+='<div class="row"><label>'+lab+'</label><select data-gb="'+i+':'+key+'"><option value="1"'+(val?' selected':'')+'>'+(opts?opts[0]:'要遛')+'</option><option value="0"'+(!val?' selected':'')+'>'+(opts?opts[1]:'不出門')+'</option></select>'+(c.type==='good'&&key==='off'?gdCk(i,'np'):'')+'</div>';
+      if(kind==='gcond') h+=goodCondFold(i,it,opts);
+      else if(kind==='chips'&&c.type==='good') h+=goodChipFold(i,key,lab,val,typeof opts==='function'?opts(c,it):opts);
+      else if(kind==='chips') h+='<div class="tl">'+lab+'</div><div class="cmdg">'+Object.entries(typeof opts==='function'?opts(c,it):opts).map(([k,n])=>'<span class="chip'+((val||[]).includes(k)?' sel':'')+'" data-gc="'+i+':'+key+':'+k+'">'+n+'</span>').join('')+'</div>';
+      if(GP){GP[key||('gc'+opts)]=h.slice(h0);h=h.slice(0,h0);}
+    });
+    if(GP)h+=goodLayHTML(GP);
+    if(c.type==='gcat')h+=gcatHTML(i,it);
+    if(c.type==='furnev') h+='<div class="hint">家具填寫名稱或功能名，例：「灶具」包含爐灶與灶。{A} 為使用該家具的角色（坐於沙發、站於爐灶前、觀看電視），{B} 為同一房間的另一角色。拌嘴依關係與心情可能升為爭執、吵架，此時好感下降；一起做時，{B} 放下手邊的事前往，{A} 更換活動或離開時結束。</div>';
+    if(c.type==='rtx') h+='<div class="hint">{A} 為主動者，{B} 為對方，{R} 為房間名稱（僅用於黏著）。<br>・黏著：依兩人的相處方式選用（黏人→撒嬌、崇拜→請教等）；未設定時，戀人使用「戀人」，其他使用「一般」。<br>・照顧：喜歡照顧他人的角色，見到他人飢餓、疲累或心情不佳時。<br>・和好：「彆扭」僅由彆扭的角色額外選用。<br>・角色：指定角色後，僅於該角色為 {A} 時使用；設有專屬句時<b>不使用</b>通用句。黏著的專屬句，相處方式可選「不分」。古風自動將零食更換為點心等。<br>・取暖、乘涼、寵物用品：{A} 為執行者，{B} 為在旁的角色（僅用於兩人的類型），{P} 為寵物名稱，{物} 為使用中的物品（例：「靠著暖爐取暖」，填於句尾）。兩人的類型每日最多一次。</div>';

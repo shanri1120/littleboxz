@@ -1,0 +1,60 @@
+  const d=l&&'M'+l.p.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L');
+  if(s&&WM.md!=='add'){const cx=s.x,cy=s.y-s.h/2;h+='<defs><filter id="wmfb" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1200" height="1600"><feGaussianBlur stdDeviation="13"/></filter><mask id="wmfm" maskUnits="userSpaceOnUse" x="-10" y="-10" width="1020" height="1420"><rect x="-10" y="-10" width="1020" height="1420" fill="#fff"/><g filter="url(#wmfb)" fill="#000" stroke="none">'+(fold?'<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+s.w*.62+'" ry="'+s.h*.66+'"/>':'<rect x="'+(cx-s.w/2-6)+'" y="'+(s.y-s.h-6)+'" width="'+(s.w+12)+'" height="'+(s.h+12)+'" rx="20"/>')+
+      (d?'<path d="'+d+'" fill="none" stroke="#000" stroke-width="62" stroke-linecap="round"/>':'')+'</g></mask></defs><rect class="fog" x="-10" y="-10" width="1020" height="1420" mask="url(#wmfm)"/>';
+    if(fold){let q='';for(let i=0;i<=46;i++){const t=-2.1+i/46*6.75,k=1+Math.sin(t*1.7)*.025+i*.0016;q+=(i?'L':'M')+(cx+Math.cos(t)*s.w*.66*k).toFixed(1)+' '+(cy+Math.sin(t)*(s.h*.68+6)*k).toFixed(1);}h+='<path class="ink" d="'+q+'"/>';}}
+  if(d)h+='<path class="w0" d="'+d+'"/><path class="w1" d="'+d+'"/>';o.innerHTML=h;}
+/* 名牌、頭像、可新增的位置 */
+function wmCat(p){return p.use==='home'?'home':p.use==='work'?'work':'pub';}
+/* 簡潔的名牌：名稱加頭像超過 170px 時，頭像懸空排在名牌下方、沒有底（淺淺 12-26），選取的角色在原位放大。摺頁的頭像立在屋頂上，屋頂貼近標題列、頭像會被藏住的房子（lo）改排在名牌下方；畫卷兩人以上時頭像直排在直式名牌右側（.tqp），一人立在屋頂上。畫卷的名牌由房子右緣往外排、留間距，不壓到房子（淺淺 12-26 17:39） */
+function wmLong(n,k,mo){return k>0&&27+[...n].reduce((w,c)=>w+(c.charCodeAt(0)<256?7:12.5),0)+5+15*k+(mo?30:0)>170;}
+function wmMark(x,y,c,h){return '<div class="wmk '+c+'" data-x="'+x+'" data-y="'+y+'"><div>'+h+'</div></div>';}
+function wmAvB(c,z,sel){const b='<button type="button" class="wmav" data-wm="who:'+c.id+'" aria-label="'+esc(c.name)+'">'+avHTML(c,sel?WMS:z)+'</button>';return sel?'<span class="wmsel" style="width:'+z+'px">'+b+'<b class="nm">'+esc(c.name)+'</b></span>':b;}
+function wmPin(c,sel){return '<span class="cp'+(sel?' s':'')+'">'+wmAvB(c,sel?WMS:22,0)+(sel?'<b class="nm">'+esc(c.name)+'</b>':'')+'</span>';}
+function wmMarks(){let h='';const ed=WM.md==='edit',add=WM.md==='add'||WM.md==='move',th=wmTh(),cur=plOf(PL_VIEW),pk=WM.who||WM.pop&&WM.pop.t==='send'&&WM.pop.v[WM.pop.v.length-1]||'';
+  if(add)wmSlots(WM.e).forEach(s=>{if(!wmCan(s))return;const on=s.i===WM.sel,l=s.k==='lot';h+=wmMark(s.x,s.y-s.h/2,'lot'+(l?' e':'')+(on?' on':''),'<button type="button" data-wm="slot:'+s.i+'" aria-label="'+esc(s.n)+'">'+(on?WMI.check:l?WMI.plus:wmIc(WM_IC[s.n]||'home'))+'</button>');});
+  else wmSlots(WM.e).forEach(s0=>{const s=wmArt(s0),p=wmPlot(s0,WM.e),on=s0.i===WM.sel||s0.i===WM.to;
+    if(on&&s0.i===WM.sel&&(ed||!th))h+='<div class="mfr" data-x="'+(s.x-s.w/2)+'" data-y="'+(s.y-s.h)+'" data-w="'+s.w+'" data-h="'+s.h+'"></div>';
+    if(!p){if(ed&&s.k!=='lot'||on||!ed&&wmFree(s0)&&WM.cat===wmKind(s0))h+=wmMark(s.x,s.y,'un','<span class="lb"><b>'+esc(ed?s.n:wmSN(s))+'</b></span>');return;}if(!ed&&WM.cat!=='all'&&WM.cat!==wmCat(p)&&!on)return;
+    const P=wmPpl(p.id),n='<b>'+esc(wmName(p.id))+'</b>',c=(on?' on':'')+(p===cur?' cur':''),a=' data-wm="slot:'+s0.i+'"',few=P.slice(0,5)/* 最多五人（淺淺 12-26 17:28） */,mo=P.length>5?'<i class="mo">＋'+(P.length-5)+'</i>':'';if(pk&&!few.some(q=>q.id===pk)&&P.some(q=>q.id===pk))few[few.length-1]=charById(pk);
+    const u=few.some(q=>q.id===pk)?' up':'',g=P.length?'<span class="tqp">'+few.map(q=>'<span'+(q.id===pk?' class="s"':'')+'>'+wmAvB(q,q.id===pk?WMS:22)+(q.id===pk?'<b class="nm">'+esc(q.name)+'</b>':'')+'</span>').join('')+mo+'</span>':'';
+    if(!th){const v=wmLong(wmName(p.id),few.length,mo),b='<button type="button" class="lbt"'+a+'>'+wmIc(p.use==='home'?'home':WM_IC[wmBld(p)]||plIcon(p))+n+'</button>';
+      h+=wmMark(s.x,s.y,'l'+u,v?'<span class="lbv"><span class="lb'+c+'">'+b+'</span>'+g+'</span>':'<span class="lb'+c+'">'+b+(P.length?'<span class="grp">'+few.map(q=>wmAvB(q,20,q.id===pk)).join('')+mo+'</span>':'')+'</span>');}
+    else{const lo=th==='fold'&&(s.y-s.h)*wmMinZ()<112,vt=lo||th==='scroll'&&P.length>1,b='<button type="button" class="cl'+c+'"'+a+'>'+n+'</button>';h+=th==='fold'?wmMark(s.x,s.y,'l'+(lo?u:''),lo?'<span class="lbv">'+b+g+'</span>':b):wmMark(s.x+s.w/2,s.y-s.h/2,'t'+(vt?u:''),'<button type="button" class="tq'+c+'"'+a+'>'+n+'</button>'+(vt?g:''));
+      if(P.length&&!vt)h+=wmMark(s.x,s.y-s.h,'p'+u,few.map(q=>wmPin(q,q.id===pk)).join('')+mo);}});
+  if(WM.mh!==h){WM.mh=h;wmQ('.wmms').innerHTML=h;WM.nz=0;}/* 途中的人在 15z2 */wmkSet();$('#wmap').classList.toggle('veil',add);}
+
+/* ---------- 介面 ---------- */
+const wmBtn=(a,h,c,t)=>'<button type="button"'+(c?' class="'+c+'"':'')+' data-wm="'+a+'"'+(t?' aria-label="'+t+'"':'')+'>'+h+'</button>',wmN=n=>n?n+' 人':'無人',wmNm=e=>{const w=wmW();return (store.wmap&&store.wmap.ad&&store.wmap.ad[w]||WM_W[w].t)+(e?'東':'');};
+const wmFoot=(L,n)=>'<div class="bt'+(L.length>2?' b3':'')+'">'+L.map(([a,h,c])=>wmBtn(a,h,c)).join('')+'</div>';
+function wmClk(){const W=WX[curWx()]||{},d=($('#gtd2')||{}).textContent||'';return '<em>'+hhmm(sim.t)+'</em><i>'+esc(d.split('・').slice(0,2).join('・'))+'</i>';}
+/* 建築縮圖：有單張圖用單張圖，東側取底圖的一塊 */
+function wmPic(s,W,H){const a=wmArt(s),S=window.__WMS&&window.__WMS[wmW()]||{},se=WM_SE[seasonOf(ymd(sim.t).m)],z=Math.max(W/1000,Math.min(W/(a.w*1.22),H/(a.h*1.3))),bx=Math.max(0,Math.min(1000*z-W,a.x*z-W/2)),by=Math.max(0,Math.min(1400*z-H,(a.y-a.h/2)*z-H/2)),px=a.x*z-bx,py=a.y*z-by;let st='background-image:url('+WM_DIR+wmW()+(WM.e?'e':'')+'_'+se+'.webp);background-size:'+1000*z+'px;background-position:'+-bx+'px '+-by+'px',im='';
+  if(a.b&&S[a.b]){const A=WM_DATA[wmW()].A[a.b],k=a.w/A.bw*z,cx=(a.f?A.s[0]-A.a[0]:A.a[0])*k;im=wmShd(S,a,A,k,px,py,se==='wi')+'<img alt="" src="'+(se==='wi'&&S[a.b+'w']||S[a.b])+'" style="left:'+(px-cx)+'px;top:'+(py-A.a[1]*k)+'px;width:'+A.s[0]*k+'px'+(a.f?';transform:scaleX(-1)':'')+'">';}
+  return '<span class="th" style="width:'+W+'px;height:'+H+'px;'+st+'">'+im+'</span>';}
+function wmDo(c){const R=plReal(c.id);return R?R.go?'走動中':R.label||'':'';}
+/* 可指定前往這個地塊的人：住宅只限自家 */
+function wmMay(p){return cfg.chars.map(c=>{const w=plWhere(c.id);return {c,off:!w.pid||w.pid===p.id,t:w.pid===p.id?'已在此':w.pid?wmName(w.pid):w.job?'外出工作':'途中'};});}
+function wmMine(p){if(p.use!=='home')return true;const H=hhPlot(p.id);return !!H&&H.id===hhBaseId();}
+/* 選取地塊（A9） */
+function wmInfo(p,s){const P=wmPpl(p.id),k=wmCat(p),job=p.use==='home'?HH_ALL.filter(c=>hhHome(c.id)===p.id&&plWhere(c.id).job):[];
+  return '<div class="ash gl"><div class="ch">'+wmPic(s,104,84)+'<div><h3>'+esc(wmName(p.id))+'</h3><p>'+wmIc(p.use==='home'?'home':WM_IC[wmBld(p)]||plIcon(p))+WM_KN[k]+(k==='home'?'地塊':'')+'<s></s>'+wmN(P.length)+(p.id===PL_VIEW?'<s></s>目前觀看':'')+'</p><div class="lns">'+
+    (P.map(c=>'<div class="ln">'+avHTML(c,24)+'<b>'+esc(c.name)+'</b><span>'+esc(wmDo(c))+'</span></div>').join('')+job.map(c=>'<div class="ln off">'+avHTML(c,24)+'<b>'+esc(c.name)+'</b><span>外出工作</span></div>').join(''))+'</div></div>'+wmBtn('pen',WMI.pen,'ib','編輯地塊')+'</div>'+
+    wmFoot([['x','返回'],['view',WMI.eye+'觀看',wmMine(p)?'':'pr']].concat(wmMine(p)?[['send',WMI.walk+(p.use==='home'?'返家':'前往'),'pr']]:[]))+'</div>';}
+/* 選取角色（A5～A8） */
+function wmWho(){const c=charById(WM.who),w=plWhere(c.id),M=wmMove(c.id),x=wmBtn('x',WMI.x,'ib','結束選取');
+  if(!w.pid){const p=w.to&&plOf(w.to);return '<div class="ash gl who">'+avHTML(c,40)+'<div><h3>'+esc(c.name)+'</h3><p>'+esc(plWhereN(c.id))+'</p></div><span class="pg"><u style="width:'+Math.round((M?M.t:0)*100)+'%"></u></span>'+(p?wmIc(p.use==='home'?'home':WM_IC[wmBld(p)]||plIcon(p)):'')+x+'</div>';}
+  const s=wmTo(),p=s&&wmPlot(s,WM.e),P=p?wmPpl(p.id):[],o=cfg.chars.filter(q=>q.id!==c.id).slice(0,3);
+  return '<div class="ash gl snd">'+(p?'<div class="to">'+wmPic(s,62,50)+'<div><b>'+esc(wmName(p.id))+'</b><p>'+(P.length?P.slice(0,5).map(q=>avHTML(q,20)).join(''):'無人')+'</p></div>'+wmBtn('go',WMI.walk+(p.use==='home'?'返家':'前往'),'pr')+'</div>':'')+
+    '<div class="wh">'+avHTML(c,40)+'<div><h3>'+esc(c.name)+'</h3><p><span>在'+esc(wmName(w.pid))+'</span><s></s><span>'+esc(hhOut(c.id)?'其他門戶':p?wmDo(c):wmDo(c))+'</span></p></div><span class="ot">'+o.map(q=>wmBtn('who:'+q.id,avHTML(q,28),'','選取'+esc(q.name))).join('')+'</span>'+x+'</div>'+(p||hhOut(c.id)?'':'<p class="tip">點選地塊以指定前往</p>')+'</div>';}
+/* 新增地塊（A3、A12） */
+function wmCan(s){if(wmPlot(s,WM.e))return false;if(WM.md==='move'){const p=plOf(WM.mv);return !!p&&(s.k==='lot'||(p.use==='home'?s.k==='home':s.n===wmBld(p)));}return s.k!=='pub'||!!WM_USE[s.n];}
+function wmUses(){const L=wmPubs();return ['住宅'].concat(Object.keys(WM_USE).filter(n=>L.includes(n)));}
+function wmSkins(){const D=WM_DATA[wmW()];return [...new Set(D.S.concat(D.E).filter(q=>q.k==='home').map(q=>q.b))];}
+function wmAdd(){const s=wmSlot(),l=s&&s.k==='lot',U=wmUses(),fx=s&&!l?(s.k==='home'?'住宅':s.n):'',on=fx||WM.use,S=window.__WMS&&window.__WMS[wmW()]||{};
+  return '<div class="ash gl"><div class="mhh"><h3>新增地塊</h3><span class="mkb"><i>'+WMI.plus+'</i>空地<i>'+KGI.home+'</i>空屋</span></div>'+(s?'<div class="ug">'+U.map(n=>'<button type="button" data-wm="use:'+n+'" class="'+(n===on?'on':'')+'"'+(fx&&n!==fx?' disabled':'')+'>'+wmIc(WM_IC[n]||'home')+'<span>'+n+'</span></button>').join('')+'</div>'+
+      (l&&on==='住宅'?'<div class="wg"><span>外觀</span><div>'+wmSkins().map(b=>'<button type="button" class="sk'+(b===WM.sk?' on':'')+'" data-wm="sk:'+b+'" aria-label="外觀">'+(S[b]?'<img alt="" src="'+S[b]+'">':'')+'</button>').join('')+'</div></div>':''):'<p class="tip">點選地圖上的位置</p>')+
+    wmFoot([['x','取消'],['mk',WMI.check+'新增',s?'pr':'pr off']])+'</div>';}
+/* 編輯地圖（僅編輯者） */
+function wmEdit(){const s0=wmSlot(),SP=window.__WMS&&window.__WMS[wmW()]||{};
+  if(!s0&&!WM.cx){const L=wmSlots(WM.e),n=k=>L.filter(s=>wmKind(s)===k).length;return '<button type="button" class="ash gl es" data-wm="cx" aria-label="展開地塊數量"><b>地塊數量</b><span>'+[['home','home'],['pub','tree'],['work','work'],['lot','plus']].filter(([k])=>k!=='work'||n(k)).map(([k,i])=>wmIc(i)+'<em>'+n(k)+'</em>').join('')+'</span>'+WMI.up+'</button>';}
+  if(!s0){const L=wmSlots(WM.e),row=k=>{const n=L.filter(s=>wmKind(s)===k).length,c=L.some(s=>wmKind(s)===k&&!wmPlot(s,WM.e)),bt=(a,t,g,ok)=>'<button type="button" data-wm="'+a+':'+k+'" aria-label="'+t+WM_KN[k]+'"'+(ok?'':' disabled')+'>'+g+'</button>';

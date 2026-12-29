@@ -1,0 +1,76 @@
+  return out;}
+function newRoomName(k){const n=(ROOM_KINDS.find(x=>x[0]===k)||[])[1]||'房間',used=bL().rooms.map(r=>r.n);if(!used.includes(n))return n;for(let i=2;;i++)if(!used.includes(n+i))return n+i;}
+function setRoomKind(r,k){const dn=rSubName(r)||(ROOM_KINDS.find(x=>x[0]===rKind(r))||[])[1]||'@',wasDef=r.n===dn||new RegExp('^'+dn+'\\d+$').test(r.n);
+  if(k!==rKind(r))delete r.sub;r.t=k==='yard'?'balcony':k;if(k==='yard')r.yard=1;else delete r.yard;if(r.t!=='balcony')delete r.of;
+  r.f=KIND_DEF_FLOOR[k]||r.f;if(wasDef){r.n='';r.n=newRoomName(k);}}
+function roomOv(L){let ov='<rect class="bcv" x="'+flX(L,B.fl||1)+'" y="0" width="'+(flN(L)>1?flW(L):L.W)+'" height="'+L.H+'"/>';
+  L.rooms.forEach(r=>{ov+='<rect class="brm'+(r.id===B.rsel?' on':'')+'" data-br="'+r.id+'" x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'"/>';});
+  const R=bRoom();if(R)[['n',R.x+R.w/2,R.y],['s',R.x+R.w/2,R.y+R.h],['w',R.x,R.y+R.h/2],['e',R.x+R.w,R.y+R.h/2]].forEach(([d,x,y])=>{ov+='<circle class="bh" data-brh="'+d+'" cx="'+x+'" cy="'+y+'" r="7"/>';});
+  ov+='<rect class="bdraw" id="bdraw" x="0" y="0" width="0" height="0"/>';return ov;}
+function openOv(L){const g=bG();let ov='';if(!g)return ov;const ls=wallLines();
+  [['d',g.doors],['w',g.windows],['p',g.parts]].forEach(([t,arr])=>arr.forEach(o=>{const k=t+':'+o.id,s=oSpan(o),on=B.osel===k,bad=!!checkOpen(t,o,ls);
+    ov+='<rect class="bdr '+t+(on?' on':'')+(bad?' bad':'')+'" data-bo="'+k+'" x="'+(s.hz?s.a:s.c-7)+'" y="'+(s.hz?s.c-7:s.a)+'" width="'+(s.hz?o.len:14)+'" height="'+(s.hz?14:o.len)+'" rx="3"/>';
+    if(on)ov+='<circle class="bh" data-boh="len" cx="'+(s.hz?s.b:s.c)+'" cy="'+(s.hz?s.c:s.b)+'" r="7"/>';}));return ov;}
+function bLiveOv(){delete PLAN[B.id];bpPut();
+  if(B.mode==='room'){const R=bRoom();if(R){const e=$('#bov [data-br="'+R.id+'"]');if(e){e.setAttribute('x',R.x);e.setAttribute('y',R.y);e.setAttribute('width',R.w);e.setAttribute('height',R.h);e.classList.toggle('bad',!!checkRoom(R));}
+      const P={n:[R.x+R.w/2,R.y],s:[R.x+R.w/2,R.y+R.h],w:[R.x,R.y+R.h/2],e:[R.x+R.w,R.y+R.h/2]};$$('#bov [data-brh]').forEach(c=>{const q=P[c.dataset.brh];c.setAttribute('cx',q[0]);c.setAttribute('cy',q[1]);});}}
+  if(B.mode==='door'){const X=bOpen(B.osel);if(X){const o=X.o,s=oSpan(o),e=$('#bov [data-bo="'+B.osel+'"]');
+      if(e){e.setAttribute('x',s.hz?s.a:s.c-7);e.setAttribute('y',s.hz?s.c-7:s.a);e.setAttribute('width',s.hz?o.len:14);e.setAttribute('height',s.hz?14:o.len);e.classList.toggle('bad',!!checkOpen(X.t,o));}
+      const hd=$('#bov [data-boh]');if(hd){hd.setAttribute('cx',s.hz?s.b:s.c);hd.setAttribute('cy',s.hz?s.c:s.b);}}}}
+// 畫布大小（按鈕與輸入框共用）：nv 是像素；太小會切到房間或家具，最大 80 格
+function canvasSet(g,L,k,nv){
+  const loc=o=>o.x-flX(L,flOf(L,o.x));
+  const need=k==='W'?Math.max(0,...L.rooms.map(r=>loc(r)+r.w),...bF().map(F=>loc(F)+F.w))+10:Math.max(0,...L.rooms.map(r=>r.y+r.h),...bF().map(F=>F.y+F.h))+10,mn=Math.max(200,Math.ceil(need/GRID)*GRID);
+  if(!(nv>0)){renderBuild();return;}
+  if(nv<mn){toast('最小只能到 '+mn/GRID+' 格，再縮小將截斷房間或家具');renderBuild();return;}
+  if(nv>800){toast('畫布最大 80 格');renderBuild();return;}
+  if(nv===g[k])return;
+  bPush();
+  if(k==='W'&&flN(L)>1){const dw=nv-g.W,all=[].concat(g.rooms,g.doors||[],g.windows||[],g.parts||[],bF()),fs=all.map(o=>flOf(L,o.x));all.forEach((o,i)=>{if(fs[i]>1)o.x+=(fs[i]-1)*dw;});}
+  g[k]=nv;bDirty();regLayouts();save();renderBuild();}
+// 沒有門通到屋子其他地方的房間（角色進不去）
+function noReachHint(L){if(!L.rooms.length)return '';const inner=L.rooms.filter(r=>r.t!=='pub');const nv=navOf(B.id);
+  if(!nv)return inner.length>1?'<div class="hint" style="margin:0 0 10px;color:#b4532a"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L21 19.5H3Z"/><path d="M12 10V14M12 16.8V16.9"/></svg></i> 尚未放置門：角色將直接穿牆移動。於「門窗」放置門或開放門洞後，角色依路線行走，無門相通的房間無法進入。</div>':'';
+  const bad=inner.filter(r=>!nv.reach.has(r.id));if(!bad.length)return '';
+  return '<div class="hint" style="margin:0 0 10px;color:#b4532a"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L21 19.5H3Z"/><path d="M12 10V14M12 16.8V16.9"/></svg></i> 下列房間無門相通，角色無法進入：'+bad.map(r=>esc(r.n)+(flN(L)>1?'（'+flNm(L,flOf(L,r.x))+'）':'')).join('、')+'。請於「門窗」新增門或開放門洞'+(flN(L)>1?'；其他樓層須有樓梯相連':'')+'。</div>';}
+function openName(X){if(!X)return '';if(X.t==='d')return (DOOR_KINDS.find(x=>x[0]===dKind(X.o))||[])[1]||'門';return X.t==='w'?'窗戶':'隔間牆';}
+// 工具列的 ⚠：選中的東西放不下、房間沒有門通到、還沒有房間
+/* 第一百九十三輪：外觀分頁也能選、拖、轉、改色外觀零件（戶外家具）；bFM＝家具式的選取模式 */
+function bIOFull(){return extOn(bL(),bStyle());}
+function bIO(){return ioMode(!!B.pubHide,!!B.extFull,bIOFull());}
+function bFM(){return B.mode==='furn'||B.mode==='ext';}
+function isExtK(k){const z=DZF[k];return !!(z&&z.ext)||(FURN[k]||{}).cat==='戶外';}
+function bWarn(L){const F=bFM()?bSel():null;if(B.mode==='ext')return F?checkPlace(F)||'':'';
+  if(B.mode==='furn'){if(!L.rooms.length)return '尚無房間，請先於「房間」新增房間，再擺放家具。';if(F)return checkPlace(F)||'';const n=fbOverlaps(L,bF()).size;return n?'家具重疊 '+n+' 件（紅框），請拖曳調整':'';}
+  if(B.mode==='room'){const R=bRoom(),e=R&&checkRoom(R);if(e)return e;}
+  if(B.mode==='door'){const X=bOpen(B.osel),e=X&&checkOpen(X.t,X.o);if(e)return e;}
+  const t=noReachHint(L);return t?t.replace(/<i class="ui">[\s\S]*?<\/i>/,'').replace(/<[^>]+>/g,'').trim():'';}
+// 第一百八十七輪：佈置頁「外觀」分頁（她 12-18 09:49：房屋外觀像房間、門窗一樣是佈置裡的一頁）。進來時自動顯示屋外
+const EXT_GRP=[['現代',['mod','m1','m2','m3','m4','m5','m6','m7','m8','ap']],['歐風',['eu','ven','wh','vw','md','ca']],['奇幻',['fa','gl']],['古風',['kr','cn','xm','xg']]];
+function bExtName(){const es=extStyle(bL(),bStyle());return es?((EXT.STY.find(x=>x[0]===es)||[])[1]||es):'無';}
+function extPanel(L){const u=bU(),cur=u&&u.ext||'',auto=extStyle(Object.assign({},L,{ext:''}),bStyle()),nm=s=>(EXT.STY.find(x=>x[0]===s)||[])[1]||s,es=extStyle(L,bStyle());
+  // 第一百九十四輪：外觀改成附縮圖的卡片（縮圖＝那一款整套的樣子，完整顯示）
+  const grouped=new Set(EXT_GRP.flatMap(g=>g[1])),rest=EXT.STY.map(x=>x[0]).filter(x=>!grouped.has(x)),groups=EXT_GRP.concat(rest.length?[['其他',rest]]:[]);
+  try{extThumbs(EXT.STY.map(x=>x[0]));}catch(e){console.warn('thumb',e);}
+  const card=(v,n,st,sub)=>'<button type="button" class="xcard'+(cur===v?' sel':'')+'" data-bex="'+v+'">'+(st&&EXT_THUMB[st]?'<span class="xth">'+EXT_THUMB[st]+'</span>':'<span class="xth xnone">-</span>')+'<b>'+esc(n)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
+  let h='<div data-bfw="房屋外觀"><div class="tl" style="margin-top:0">一般</div><div class="xcards">'+card('','預設',auto,auto?nm(auto):'無')+card('none','無',null,'')+'</div>';
+  groups.forEach(([g,ks])=>{const ok=ks.filter(x=>EXT.STY.some(y=>y[0]===x));if(ok.length)h+='<div class="tl" style="margin-top:10px">'+g+'</div><div class="xcards">'+ok.map(x=>card(x,nm(x),x,'')).join('')+'</div>';});
+  h+='</div>';
+  if(es){const G0=bG()||{},nxp=bF().filter(F=>F.xp).length+(G0.xwm?0:(G0.rooms||[]).filter(r=>r.xpw||r.xpq).length),has=(EXT_PRESET[es]||[]).length;
+    h+='<div class="tl" style="margin-top:10px">整套零件</div><div class="cmdg">'+(has?'<button class="btn sm" data-bxp="'+es+'">套用「'+esc(nm(es))+'」整套零件</button>':'')+(nxp?'<button class="btn sm" data-bxp="">移除整套零件（'+nxp+'）</button>':'')+(!has&&!nxp?'<span class="hint" style="margin:0">此款無整套零件</span>':'')+'</div>';
+    // 第二百一十八輪：任何款式都能加水岸、河道（威尼斯兩款套整套時自動加）
+    {const wm=!!G0.xwm;h+='<div class="tl" style="margin-top:10px">水岸與河道</div><div class="cmdg"><button class="btn sm" data-bxw="front">前方改水岸</button><button class="btn sm" data-bxw="river">側邊加河道</button>'+(wm?'<button class="btn sm" data-bxw="">移除水岸與河道</button>':'')+'</div>';}
+    // 第二百二十二輪：外觀組成（亮＝有畫；點一下拿掉或加回）
+    {const ps=EXT_PARTS.filter(x=>x[2][es]);if(ps.length){const xo=L.exto||{};h+='<div class="tl" style="margin-top:10px">外觀組成</div><div class="cmdg">'+ps.map(([k,n,m])=>'<span class="chip'+(xo[k]?'':' sel')+'" data-bxo="'+k+'">'+esc(m[es]===1?n:m[es])+'</span>').join('')+'</div>'+hqNote('exto');}}
+    const o=L.extc||{};h+='<div class="tl" style="margin-top:10px">外觀顏色</div>'+EXT_SLOTS.map(k=>cpHTML('ext_'+k,EXT.SLOTN[k],o[k]||'')).join('')+(L.extc?'<div class="cmdg" style="margin-top:6px"><button class="btn sm" data-bexr>全部顏色還原預設</button></div>':'');}
+  // 第364輪：整棟外牆材質（她 12-19：外牆是一個整體；預設＝跟外觀款式，選了材質只換牆身，牆腳、線板、壁柱、門窗照款式）
+  {const xw=L.xw||'',sw=c=>'<i style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;border:1px solid rgba(0,0,0,.12);background:'+c+'"></i> ';
+   h+='<div class="tl" style="margin-top:10px">外牆</div><div class="cmdg"><span class="chip'+(!xw?' sel':'')+'" data-bxwm="">預設</span></div>'+WALL_GRP.map(([g,n])=>'<div class="cpf"><small>'+n+'</small>'+WALLS.filter(x=>x[2]===g).map(([v,n2])=>'<span class="chip'+(xw===v?' sel':'')+'" data-bxwm="'+v+'">'+sw(WALL_COL[v])+n2+'</span>').join('')+'</div>').join('')+(WALL_COL[xw]?cpHTML('ext_@xw',WALL2[xw]?WALL2[xw][1]:'外牆顏色',L.xwc||'')+(WALL2[xw]?cpHTML('ext_@xw2',WALL2[xw][2],L.xwc2||''):''):'');}
+  h+='<div class="hint">預設：採用範本內景搭配的款式，未搭配時依家具風格。縮圖為整套的樣貌（含院子零件）；點選卡片僅更換房屋外觀，按「套用整套零件」則一併擺放院子零件（先移除前一套的零件，僅擺在屋外可放置的位置）。威尼斯、威尼斯兩層套用時，房屋前方的馬路改為運河（無馬路時由岸邊向外產生水面），移除整套零件時還原。「前方改水岸」：房屋前方的馬路改為運河，無馬路時由岸邊向外產生水面；「側邊加河道」：於房屋與院子旁的公共地產生直向河道，與馬路交會處保留道路。對岸有陸地時設置石拱橋，供角色通行。此兩項不隨整套零件還原，須按「移除水岸與河道」。使用範本時，點選卡片會先自動複製一份。外觀於「顯示屋外」「完整顯示」時可見，「完整顯示」另包含屋頂。外觀零件用「新增外觀零件」另行擺放，選取後可拖曳、旋轉、更換顏色。</div>';
+  return h;}
+function canvasPanel(L){let h='';
+    h+='<div class="tl" style="margin-top:0">畫布 '+flW(L)/GRID+' × '+L.H/GRID+' 格'+(flN(L)>1?'<small style="color:var(--sub)">（每一層）</small>':'')+'</div><div class="cmdg"><button class="btn sm" data-bcv="W:-20">寬 −</button><button class="btn sm" data-bcv="W:20">寬 ＋</button><button class="btn sm" data-bcv="H:-20">高 −</button><button class="btn sm" data-bcv="H:20">高 ＋</button></div><div class="cmdg" style="align-items:center;font-size:13px"><span>寬</span><input type="text" inputmode="numeric" data-bcvi="W" value="'+flW(L)/GRID+'" style="width:60px;text-align:center"><span>高</span><input type="text" inputmode="numeric" data-bcvi="H" value="'+L.H/GRID+'" style="width:60px;text-align:center"><span>格</span><small style="color:var(--sub)">（20～80）</small></div>';
+    h+='<div class="tl" style="margin-top:12px">外面</div><button class="btn sm" data-bfill><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C8.5 3 6.5 6 7.2 8.6C5 9.4 4.6 13 7 14.4C8 15 9.5 15 10.5 14.6H13.5C14.5 15 16 15 17 14.4C19.4 13 19 9.4 16.8 8.6C17.5 6 15.5 3 12 3ZM12 11V21M9 21H15"/></svg></i> 將剩餘空白填為公共地</button><div class="hint" style="margin:4px 0 0">畫布上無房間的區域全部填為草地公共地，可個別修改地面、名稱或刪除。亦可由「新增房間」自行繪製，種類選擇「公共地」。</div>';
+    {const n=flN(L),bf=flBF(L),G=flG(L);h+='<div class="tl" style="margin-top:12px">樓層 <small style="color:var(--sub)">（共 '+n+' 層'+(bf?'，含地下室 '+bf+' 層':'')+(n>1?'，目前位於 '+flNm(L,B.fl||G):'')+'）</small></div>'
+      +'<div class="cmdg"><button class="btn sm" data-bflop="add">＋ 往上加一層</button><button class="btn sm" data-bflop="addb">＋ 往下加地下室</button></div>'
+      +((n>G||bf)?'<div class="cmdg">'+(n>G?'<button class="btn sm danger" data-bflop="del">'+(B.flDel==='top'?'再按一次：刪除 '+flNm(L,n):'刪除最上層（'+flNm(L,n)+'）')+'</button>':'')

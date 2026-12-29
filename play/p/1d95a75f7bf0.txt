@@ -1,0 +1,50 @@
+  if((v=q('data-repto'))!=null){window.open(REP_TO[+v].u,'_blank','noopener');return;}
+  const b=e.target.closest('[data-rep]');if(!b)return;const a=b.dataset.rep;
+  if(a==='x'){closeSheets();return;}
+  if(a==='pv'){REP.pv=!REP.pv;repRe();return;}
+  if(a==='shot'){repShot();return;}
+  if(a==='clr'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次清除';setTimeout(()=>{b.dataset.arm='';b.textContent='清除';},3000);return;}const S=REP.S;REP=repNew();REP.S=S;repDraw();$('#rep').scrollTop=0;return;}
+  if(!REP.tx.trim()){toast('請填寫說明');$('#repTx').focus();return;}
+  if(a==='go'){repSend();return;}
+  if(a==='cp')copyText(repText(),REP.im.length?'已複製，圖片請以回報檔傳送':'');
+  else if(a==='dl')dlFile(repName(),repFile(),'text/html');
+  else if(a==='sh')navigator.share({title:'問題回報 '+REP.id,files:[new File([repFile()],repName(),{type:'text/html'})]}).catch(x=>{if(!x||x.name!=='AbortError')toast('無法分享，請改用下載');});});
+/* ---------- 第616輪：手機、本本的資料可手動新增、修改、刪除（只有私人版；DV_ED，她 12-22 22:02） ----------
+   入口就在各頁：訂單／採買清單、簡訊、記帳、商店 右上的「＋」或筆；點一張訂單、一則帳務簡訊、一筆記帳即修改。
+   手動資料不動錢包、不寫日誌。訂單「固定狀態」（o.hold）＝不隨時間出貨、送達，也不會被角色領走，供查看畫面。 */
+const DVA_IC={add:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V19M5 12H19"/></svg>',edit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5L5.7 15L16 4.7A1.9 1.9 0 0 1 19.3 8L9 18.3Z"/><path d="M14.2 6.5L17.5 9.8"/></svg>'};
+function dvaBtn(k,ic){return DV_ED?'<button type="button" class="dva" data-dva="'+k+'" aria-label="'+(ic==='edit'?'修改':'新增')+'">'+DVA_IC[ic||'add']+'</button>':'';}
+const dvaRd=()=>{save();if(DV){DV.keep=1;dvDraw();}};
+/* ---- 共用表單：fields＝[{k 鍵, l 名稱, ty text|num|date|time|sel|seg|goods|ico（圖示鍵名）|on, v, o 選項 [[值,名稱]], if 顯示條件 fn(V)}] ---- */
+function dvaForm(t,F,ok,del,V0){const V=V0||Object.fromEntries(F.map(f=>[f.k,f.v])),el=itPopEl();let arm=0;
+  const cell=f=>{const v=V[f.k];return f.ty==='sel'?'<select data-fm="'+f.k+'">'+f.o.map(([a,n])=>'<option value="'+esc(a)+'"'+(String(a)===String(v)?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>':
+    f.ty==='seg'?'<span class="cmdg">'+f.o.map(([a,n])=>'<span class="chip'+(String(a)===String(v)?' on':'')+'" data-ip="s:'+f.k+':'+a+'">'+esc(n)+'</span>').join('')+'</span>':
+    f.ty==='ico'?'<span class="cmdg">'+f.o.map(a=>'<span class="chip ich'+(a===v?' on':'')+'" data-ip="s:'+f.k+':'+a+'"><img src="'+ICON_IMG[a]+'" alt=""></span>').join('')+'</span>':
+    f.ty==='on'?'<span class="chip'+(v?' on':'')+'" data-ip="t:'+f.k+'">'+(v?'開啟':'關閉')+'</span>':
+    f.ty==='goods'?'<button type="button" class="btn sm ceb" data-ip="g:'+f.k+'">'+esc(stGoodsTxt(v))+'</button>':
+    '<input type="'+(f.ty==='num'?'number':f.ty)+'" data-fm="'+f.k+'" value="'+esc(v==null?'':v)+'"'+(f.ty==='num'?' min="0" inputmode="numeric"':f.ty==='text'?' maxlength="60"':'')+'>';};
+  const draw=()=>{el.innerHTML='<div class="skpbox ipbox fmp"><div class="iph"><b>'+t+'</b>'+edo()+'</div>'+F.filter(f=>!f.if||f.if(V)).map(f=>'<div class="fmr"><span>'+f.l+'</span>'+cell(f)+'</div>').join('')+'<div class="skpbtn">'+(del?'<button type="button" class="btn bwdg" data-ip="del">'+(arm?'再按一次刪除':'刪除')+'</button><span style="flex:1"></span>':'')+'<button type="button" class="btn" data-ip="x">取消</button><button type="button" class="btn ai" data-ip="ok">儲存</button></div></div>';el.style.display='flex';};
+  ITP={inp:e=>{if(e.dataset.fm)V[e.dataset.fm]=e.value;},on:k=>{const [a,f,v]=k.split(':');
+    if(k==='x'){itPopClose();return;}if(k==='ok'){if(ok(V)===false)return;itPopClose();dvaRd();return;}
+    if(k==='del'){if(!arm){arm=1;draw();return;}del();itPopClose();dvaRd();return;}
+    if(a==='s')V[f]=v;else if(a==='t')V[f]=V[f]?0:1;else if(a==='g'){const re=()=>dvaForm(t,F,ok,del,V);goodPick('商品',V[f],itSt(),L=>{V[f]=L;re();},re);return;}draw();}};
+  draw();}
+/* ---- 訂單 ---- */
+const DVA_ST=()=>[['0','待出貨'],['1',shW().go],['2',shW().wait],['3',shW().done]];
+function dvaStep(o){return o.st==='back'?4:o.st==='done'?3:o.st==='wait'?2:o.sp&&!o.ts?0:1;}
+function dvaOrd(c,o){const S=shopsHere(),A=S.concat(shopAll().filter(s=>!S.includes(s)));if(!A.length){toast('無商店');return;}const s0=o&&shopBy(o.s)||A[0],at=o?o.st==='go'?o.at:o.ta||o.at:sim.t+1440,D={a:o?o.t:sim.t,b:o?o.ts||o.sp||o.t+240:sim.t+240,c:at,d:o&&o.tp||at+120};
+  const F=[{k:'s',l:'商店',ty:'sel',v:s0.k,o:A.map(s=>[s.k,s.n+(S.includes(s)?'':'（其他風格）')])},{k:'g',l:'商品',ty:'goods',v:o?o.g.map(x=>[x[0],x[1]]):shopGoods(s0,c).slice(0,1).map(g=>[g.k,1])},{k:'st',l:'狀態',ty:'seg',v:String(o?dvaStep(o):1),o:DVA_ST().concat(o&&o.st==='back'?[['4',shW().back]]:[])},
+    {k:'a',l:'成立',ty:'date',v:chDs(D.a)},{k:'b',l:'出貨',ty:'date',v:chDs(D.b)},{k:'c',l:'送達',ty:'date',v:chDs(D.c)},{k:'d',l:'領取',ty:'date',v:chDs(D.d),if:V=>V.st==='3'},{k:'h',l:'固定狀態',ty:'on',v:o?(o.hold?1:0):1}];
+  dvaForm(o?'修改訂單':'新增訂單',F,V=>{if(!V.g.length){toast('請選擇商品');return false;}const s=shopBy(V.s),n=+V.st,L=ordOf(c),tm=(k,t0)=>{const x=chTs(V[k],hhmm(t0));return x==null?t0:x;};
+    const e=o||{no:ordNo()};Object.assign(e,{s:s.k,sn:s.n,z:s.z||'',c:s.c||'',g:V.g.map(([i,q])=>[i,q,goodBy(i).n]),p:V.g.reduce((a,[i,q])=>a+shPrice(c,goodBy(i),q),0),t:tm('a',D.a),sp:tm('b',D.b),at:tm('c',D.c),st:n===4?'back':n===3?'done':n===2?'wait':'go'});
+    ['ts','ta','tp','hold','re','by'].concat(n===4?[]:['tb']).forEach(k=>delete e[k]);if(n>0)e.ts=e.sp;if(n>1)e.ta=e.at;if(n===3)e.tp=tm('d',D.d);if(V.h)e.hold=1;
+    if(!V.h&&n<2){/* 不固定時，預定時間要在之後，否則下一分鐘就跳狀態 */if(n===0)e.sp=Math.max(e.sp,sim.t+60);e.at=Math.max(e.at,sim.t+120,e.sp+60);}
+    if(!o)L.unshift(e);L.sort((a,b)=>b.t-a.t);if(n<4)smsOrd(c,e,['成立','出貨','送達','領取'][n]);},o&&(()=>{const L=ordOf(c),i=L.indexOf(o);if(i>=0)L.splice(i,1);}));}
+/* 四種狀態各一張，商店與商品取自目前小盒子的商店 */
+function dvaDemo(c){const S=shopsHere().filter(s=>shopGoods(s,c).length);if(!S.length){toast('無商店');return;}const L=ordOf(c);[3,2,1,0].forEach((n,i)=>{const s=S[i%S.length],G=shopGoods(s,c),g=[...new Set([0,1,2].slice(0,1+i%3).map(j=>G[(i*2+j)%G.length]))],t=sim.t-(n+1)*1440+i*37,sp=t+240,at=t+(n>1?1:2)*1440+300;
+    const o={no:ordNo(),s:s.k,sn:s.n,z:s.z||'',c:s.c||'',g:g.map((d,j)=>[d.k,1+(i+j)%2,d.n]),p:g.reduce((a,d,j)=>a+shPrice(c,d,1+(i+j)%2),0),t,sp,at,st:n===3?'done':n===2?'wait':'go',hold:1};if(n>0)o.ts=sp;if(n>1)o.ta=at;if(n>2)o.tp=at+90;L.push(o);if(smsOn(c))smsPut(c,{k:'ord',s:o.s,no:o.no,x:['訂單已成立。','商品已出貨。','訂購的商品已送達，請至門口領取。','商品已領取。'][n],rd:1},0);});
+  L.sort((a,b)=>b.t-a.t);}
+function dvaMenu(t,B){const el=itPopEl();el.innerHTML='<div class="skpbox ipbox fmp"><div class="iph"><b>'+t+'</b>'+edo()+'</div><div class="fmm">'+B.map(([k,n,c])=>'<button type="button" class="btn'+(c?' '+c:'')+'" data-ip="'+k+'">'+n+'</button>').join('')+'</div><div class="skpbtn"><button type="button" class="btn" data-ip="x">取消</button></div></div>';el.style.display='flex';return f=>{ITP={on:k=>{itPopClose();if(k!=='x')f(k);}};};}
+/* ---- 帳務簡訊、記帳 ---- */
+function dvaTm(t){return [{k:'d',l:'日期',ty:'date',v:chDs(t)},{k:'tm',l:'時間',ty:'time',v:hhmm(t)}];}
+function dvaPay(c,m){dvaForm(m?'修改帳務簡訊':'新增帳務簡訊',[{k:'x',l:'內容',ty:'text',v:m?m.x:'薪資入帳'},{k:'a',l:'金額',ty:'num',v:m?m.a||0:2400}].concat(dvaTm(m?m.t:sim.t)),V=>{const x=String(V.x||'').trim();if(!x){toast('內容為空');return false;}let e=m;if(!e){smsPut(c,{k:'pay',x,a:0,rd:0},0);e=smsAll()[0];}

@@ -1,0 +1,107 @@
+  return h+n8Memo(ms);}
+/* 「兩人」預設：共同回憶最多的一對 */
+function n8kTop(ids){let R=ids.slice(0,2),n=-1;ids.forEach((a,i)=>ids.slice(i+1).forEach(b=>{const k=memOfPair(a,b).length;if(k>n){n=k;R=[a,b];}}));return R;}
+$('#memoIn').addEventListener('click',e=>{const b=e.target.closest('[data-n8k]');if(!b)return;const q=b.dataset.n8k,i=q.indexOf(':'),k=q.slice(0,i),v=q.slice(i+1);
+  if(k==='p'){if(N8K.p.includes(v))return;N8K.p=[N8K.p[1],v];}else N8K[k]=v;
+  const x=b.parentElement.scrollLeft,y=k==='v'?0:1;renderMemo();const R=$('#memoIn').querySelectorAll('.n8kf')[y];if(R)R.scrollLeft=x;$('#flog').scrollTop=0;});
+/* 兩人的共同回憶頁：由兩人關係頁的「重要回憶」進入 */
+let n8kKey='',n8kY=0;/* 開啟時收起後面的關係頁（面板半透明，會透出頭像），返回時回到原位置 */
+function n8kOpen(key){n8kKey=key;if(!n8kDraw())return;n8kY=$('#pdet').scrollTop;$('#pdet').style.display='none';openSheet('#mpr');$('#mpr').scrollTop=0;}
+function n8kDraw(){const [A,B]=pairChars(n8kKey);if(!A||!B){$('#mpr').style.display='none';return false;}n8Skies($('#mprIn'));
+  $('#mprIn').innerHTML='<div class="shead"><b>'+esc(A.name)+' 和 '+esc(B.name)+'</b><button type="button" class="btn" data-mpr="x">返回</button></div>'+n8kPair(A.id,B.id);return true;}
+/* 編輯或移除回憶後，更新開著的頁面 */
+function n8kRe(){const e=$('#mpr');if(e.style.display!=='block')return;const y=e.scrollTop;n8kDraw();e.scrollTop=y;}
+$('#mprIn').addEventListener('click',e=>{if(e.target.closest('[data-mpr="x"]')){$('#mpr').style.display='none';kgPairR();$('#pdet').style.display='block';$('#pdet').scrollTop=n8kY;return;}
+  const b=e.target.closest('[data-mm^="note:"]'),m=b&&(cfg.memo||[]).find(x=>x.id===b.dataset.mm.slice(5));if(m)n8MemoEd(m);});
+/* ---------- 開發版：點時間卡的時刻改遊戲時間、點天氣改天氣，看不同時段與天氣的光影（淺淺 12-24；樣式在 css/24） ----------
+   分享版（RO）完全不啟用。時間卡其他地方點按照舊開啟速度選項，改時間、改天氣的面板也保留速度列。
+   改時間只換「當天的幾點」，日期不變、不逐分鐘補跑；進行中的計時一起平移，剩餘時間與間隔照舊。 */
+const DVT_ON=typeof RO==='undefined'||!RO;
+const DVT_AT=['05:30','08:00','12:00','15:30','17:30','19:30','22:00','00:30'];
+/* 存時刻（遊戲分鐘）的欄位；改時間時一起平移 */
+const DVT_KEY=new Set(['until','mvT','minUntil','immU','sickU','jdT','next','at','end','cool','gmcd','blackout','lastEat','lastMeal','lastMealS','lastDrink','lastCook','lastClean','lastSoak','ateEnd','eatNext','inT','soreT','postT','medT','hangT','careT','careS','cmfT','urgT','wokeT']);
+let DVT_SEC='';
+function dvtShift(d){const seen=new Set(),walk=(o,n)=>{if(!o||typeof o!=='object'||seen.has(o)||n>5)return;seen.add(o);
+    for(const k in o){const v=o[k];if(typeof v==='number'){if(v&&DVT_KEY.has(k))o[k]=v+d;}else walk(v,n+1);}};
+  const one=()=>{walk(live,0);walk(plive,0);walk(house,0);if(house.grp){if(house.grp.t)house.grp.t+=d;if(house.grp.ed&&house.grp.ed.t)house.grp.ed.t+=d;}};
+  hhEach(one);plPubs().forEach(p=>plDo(p.id,one));}
+function dvtTime(hm){const [h,m]=hm.split(':').map(Number),d=h*60+m-((sim.t%1440)+1440)%1440;if(!cfg||!d)return dvtDraw();
+  dvtShift(d);sim.t+=d;dvtDone();}
+function dvtWx(k){curWx();cfg.wx=[k,k];if(k==='snow'&&cfg.temp>8)cfg.temp=4;dvtDone();}
+/* 立刻更新畫面並存檔；wxLast 同步，看天氣不會觸發「開始下雨」等事件 */
+function dvtDone(){wxLast=curWx();render();save();dvtDraw();}
+function dvtDraw(){const el=$('#dvt');if(!el)return;el.style.display=DVT_SEC?'':'none';if(!DVT_SEC)return;
+  const now=hhmm(sim.t),w=curWx(),b=(a,v,n,on)=>'<button type="button" data-dvt'+a+'="'+v+'"'+(on?' class="on"':'')+'>'+n+'</button>';
+  el.dataset.sec=DVT_SEC;
+  el.innerHTML=DVT_SEC==='w'?Object.keys(WX).map(k=>b('w',k,WX[k].n,k===w)).join(''):
+    DVT_AT.map(t=>b('t',t,t,t===now)).join('')+b('s',-60,'−1 時')+'<input type="time" value="'+now+'" aria-label="時刻">'+b('s',60,'＋1 時');}
+/* 天氣那一行很細，可點範圍以座標放寬；不可用樣式撐大，否則會被當成文字過長而變成跑馬燈 */
+function dvtHitW(e){if(e.target.closest('#gtd2'))return true;const r=$('#gtd2').getBoundingClientRect();return e.clientX>r.left-8&&e.clientX<r.right+8&&e.clientY>r.top-2&&e.clientY<r.bottom+12;}
+if(DVT_ON){
+  const sp=$('#spdpop'),el=nxMk('div','dvt');sp.appendChild(el);el.style.display='none';
+  el.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const D=t.dataset;
+    if(D.dvtt)dvtTime(D.dvtt);else if(D.dvtw)dvtWx(D.dvtw);else if(D.dvts){const m=(((sim.t+ +D.dvts)%1440)+1440)%1440;dvtTime(pad2(Math.floor(m/60))+':'+pad2(m%60));}});
+  el.addEventListener('change',e=>{if(e.target.value)dvtTime(e.target.value);});
+  /* 在速度選項的開合之前判斷點到哪裡：時刻＝改時間、天氣那一行＝改天氣、其他＝只有速度 */
+  $('#gtime').onclick=e=>{const sec=e.target.closest('#gtm')?'t':dvtHitW(e)?'w':'',open=sp.style.display!=='none';
+    if(open&&sec!==DVT_SEC){DVT_SEC=sec;dvtDraw();return;}
+    DVT_SEC=sec;dvtDraw();kgSpd();};
+  document.documentElement.classList.add('dvt');
+}
+/* ---------- 新外觀第五批：佈置與居住（樣式在 css/25；規格 Arts 專案交接/給程式/全畫面介面.md 第五批） ----------
+   佈置：場景鋪滿畫面，分頁、樓層、工具列浮在上面；資料與操作沿用 11-佈置與色票.js。
+   房間與床位：點場景上的房間，資訊彈窗跟在旁邊（n9Rooms）。門戶：左側直列或場景左右滑切換（n9Hhs）；移入移出為兩側清單（n9Xf）。
+   NX_ON 關閉時不使用，恢復舊版面。暫用值：N9 的 pad（場景四周可多拖的距離）、top、bot（介面佔的高度）。 */
+const N9={pad:[84,44,124],top:82,bot:112,auto:true,b:null,pop:null,md:'',fold:false,rm:null,pub:null,snap:null,sw:null,pv:{}};
+/* ---- 佈置：100%＝整屋寬度；進入時放大到鋪滿，之後依使用者調整的比例 ---- */
+function n9Cov(){const V=bVB();return clamp(Math.ceil(innerHeight*V.w/(innerWidth*V.h)*100)/100,1,ZMAX);}
+function n9Pre(){if(N9.auto)B.zoom=n9Cov();}
+function n9Bld(){const v=$('#bldv'),w=$('#bwrap');if(!v||!w)return;const c=v.classList,d=$('#bdrw'),m=$('#bldIn');m.style.paddingBottom='';
+  c.toggle('n9pop',!!B.pop&&!B.popMin);c.toggle('n9min',!!B.pop&&!!B.popMin);c.toggle('n9dr',B.mode==='room'&&!!B.drawArm);n9DrawEnd();
+  v.style.setProperty('--n9d',(d?d.offsetHeight+8:0)+'px');
+  const V=bVB(),k=[B.fl,Math.round(V.w/V.h*100)].join();
+  if(N9.b!==B||N9.key!==k&&N9.auto){N9.b=B;N9.key=k;const p=w.firstElementChild;w.scrollLeft=(w.scrollWidth-w.clientWidth)/2;w.scrollTop=N9.pad[0]+Math.max(0,(p.clientHeight-w.clientHeight)/2);}N9.key=k;
+  const pk=B.pop&&!B.popMin?B.pop+'|'+B.selKey:null;if(pk&&pk!==N9.pop)n9See();N9.pop=pk;}
+/* 開啟面板時，選中的項目移到面板上方看得到的範圍 */
+function n9See(){const w=$('#bwrap'),e=document.querySelector('#bov .bf.on,#bov .brm.on,#bov .bdr.on'),d=$('#bdrw');if(!w||!d)return;const t=N9.top,b=d.getBoundingClientRect().top-8;if(!e){if(B.pop==='ext')w.scrollTop+=$('#bov').getBoundingClientRect().bottom-b;return;}/* 外型：看得到房屋正面 */const r=e.getBoundingClientRect();
+  if(r.bottom>b||r.top<t)w.scrollTop+=r.height>b-t?r.top-t:(r.top+r.bottom)/2-(t+b)/2;
+  if(r.left<8||r.right>innerWidth-8)w.scrollLeft+=(r.left+r.right)/2-innerWidth/2;}
+function n9Zoom(z,cx,cy){const w=$('#bwrap'),p=w.firstElementChild,q=()=>$('#bov').getBoundingClientRect();if(cx==null){cx=innerWidth/2;cy=innerHeight/2;}
+  const a=q(),rx=(cx-a.left)/a.width,ry=(cy-a.top)/a.height;BZOOM.set(z);if(!p)return;const b=q();w.scrollLeft+=b.left+rx*b.width-cx;w.scrollTop+=b.top+ry*b.height-cy;}
+window.addEventListener('resize',()=>{if(!NX_ON||view!=='bld'||!N9.auto||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;const z=n9Cov();if(Math.abs(z-B.zoom)>.005){n9Zoom(z);N9.auto=true;}});
+/* ---- 新增房間：拖曳期間收起介面，顯示格線與大小 ---- */
+function n9Draw(r){const v=$('#bldv'),o=$('#bov'),dr=$('#bdraw');if(!r||!o||!dr||(!r.w&&!r.h))return;
+  if(!v.classList.contains('n9drag')){v.classList.add('n9drag');const L=bL(),x0=flX(L,B.fl||1),W=flN(L)>1?flW(L):L.W;let p='';for(let x=0;x<=W;x+=GRID)p+='M'+(x0+x)+' 0V'+L.H;for(let y=0;y<=L.H;y+=GRID)p+='M'+x0+' '+y+'H'+(x0+W);
+    const g=document.createElementNS('http://www.w3.org/2000/svg','path');g.setAttribute('class','n9g');g.setAttribute('d',p);dr.before(g);v.appendChild(nxMk('div','n9sz'));}
+  const s=$('#n9sz');requestAnimationFrame(()=>{if(!s.isConnected)return;const q=dr.getBoundingClientRect();s.textContent=Math.round(r.w/GRID)+' × '+Math.round(r.h/GRID)+' 格';s.style.left=clamp((q.left+q.right)/2,40,innerWidth-40)+'px';s.style.top=Math.max(18,q.top-18)+'px';});}
+function n9DrawEnd(){const v=$('#bldv');v.classList.remove('n9drag');const s=$('#n9sz'),g=v.querySelector('.n9g');if(s)s.remove();if(g)g.remove();}
+['pointerup','pointercancel'].forEach(k=>$('#bldIn').addEventListener(k,()=>{if(NX_ON)n9DrawEnd();}));
+/* ---- 保存選單：左上「保存」下方直列；點外面或再按「保存」＝繼續編輯 ---- */
+HQ_TXT.bsv=()=>{const g=B.from==='game';return ['保存','「保存並退出」：'+(g?'返回小盒子，角色依新的擺設活動。':'返回此內景的頁面。')+
+  '<br>「另存新檔並退出」：'+(g?'將本次修改存為新內景（其他小盒子亦可選用），此小盒子的擺設恢復至本次編輯前。':'將本次修改存為新內景，原有的「'+esc(bL().name)+'」恢復至本次編輯前。')+
+  '<br>「取消並退出」：放棄本次所有修改，恢復至編輯前。<br>「儲存複本」：將目前內容另存一份至「內景」清單，並繼續編輯原有內景。<br>「還原本次編輯」：恢復至本次編輯前並繼續編輯（可按「還原」鍵撤回）。<br>「另存新檔」與「儲存複本」使用「新內景名稱」欄的名稱。'];};
+function n9Save(){const I=(k,ic,n,c)=>'<button class="'+(c||'')+'" data-bsv="'+k+'"'+(k==='revert'&&!bChanged()?' disabled':'')+'>'+ic+'<span>'+n+'</span></button>',S=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
+  $('#lexsIn').innerHTML='<div class="n9svl"><div class="n9svt">'+I('exit',KGI.slots,'保存並退出')+hqBtn('bsv')+'</div>'+I('asexit',S('M6 3H14L18 7V21H6ZM14 3V7H18M9 12H15M9 16H15'),'另存新檔並退出')+
+    '<label><small>新內景名稱</small><input type="text" id="bsaName" value="'+esc(saveAsDef())+'"></label>'+I('cancel',S('M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5'),'取消並退出','dg')+'<hr>'+
+    I('copy',BIC.dup,'儲存複本')+I('revert',BIC.undo,'還原本次編輯')+'</div>';
+  openSheet('#lexs');const e=$('#lexs'),r=$('#bldBack').getBoundingClientRect();e.classList.add('n9sv');e.style.setProperty('--n9t',Math.round(r.bottom+5)+'px');}
+
+/* ---- 場景上的操作層：房間與床位（rm）、門戶（hh） ---- */
+function n9Lay(md,bar){if(view!=='game')return null;n9Close();try{rgClose();}catch(e){}kgMenuClose();if(selId||selPet)unselectChar();plView(PL_HOME);
+  const el=nxMk('div','n9ov','md-'+md,'<div class="n9bar">'+bar+'</div>');$('#game').appendChild(el);N9.md=md;document.documentElement.classList.add('n9m','n9'+md);return el;}
+function n9Close(){const o=$('#n9ov');if(!N9.md)return;const md=N9.md;N9.md='';N9.rm=null;N9.pv={};if(o)o.remove();document.querySelectorAll('.n9nx').forEach(e=>e.remove());$('#hwrap').style.transform='';document.documentElement.classList.remove('n9m','n9rm','n9hh');
+  if(md==='rm'){const P=N9.pub;N9.pub=null;N9.snap=null;if(P&&cfg===P.cfg){for(const k of ['ioSet','pubHide','extFull'])if(P[k]===undefined)delete cfg[k];else cfg[k]=P[k];}if(cfg&&view==='game'){drawHouse();render();save();}}}
+const n9B=(k,n,c)=>'<button class="btn sm'+(c||'')+'" data-n9="'+k+'">'+n+'</button>';
+
+/* 房間與床位 */
+HQ_TXT.n9rm=['房間與床位','點選房間後設定名稱、床位與歸屬；「清單」列出全部房間。<br><br>床位：各角色於此小盒子的床位，未指定時自動分配。<br><br>歸屬：「自動」：臥室屬於睡在該處的角色，其他房間為公共空間。進入他人的房間：伴侶、知己、家人可直接進入；好友、曖昧或好感較高者，須主人在房內且清醒；其他人不可進入。<br><br>寵物：活動區域為「指定房間」的寵物，於「寵物」列選擇可活動的房間（皆不選＝不限）。<br><br>名稱：僅更改此小盒子內的名稱，內景與其他小盒子不變。清空即恢復原名。'];
+const N9K=['roomOwn','roomN','petRooms'];
+function n9Rooms(){if(!NX_ON||view!=='game'){kgSet('rooms','房間與床位');return;}if(!n9Lay('rm','<span class="n9ti">房間與床位'+hqBtn('n9rm')+'</span>'+n9B('list',KGI.list+'清單')+n9B('cx','取消')+n9B('ok','完成',' pri')))return;
+  N9.snap=JSON.stringify([N9K.map(k=>cfg[k]||null),cfg.residents.map(r=>[r.id,r.bed||''])]);N9.lay=cfg.layout;
+  N9.pub={cfg,ioSet:cfg.ioSet,pubHide:cfg.pubHide,extFull:cfg.extFull};if(ioG()==='full'){cfg.ioSet=1;delete cfg.extFull;delete cfg.pubHide;}/* 完整顯示時屋頂蓋住房間：操作期間改為看得到房間，離開後還原 */
+  drawHouse();render();}
+function n9Undo(){const s=N9.snap&&JSON.parse(N9.snap);if(!s||cfg.layout!==N9.lay)return;N9K.forEach((k,i)=>{if(s[0][i])cfg[k]=s[0][i];else delete cfg[k];});s[1].forEach(([id,b])=>{const r=cfg.residents.find(x=>x.id===id);if(r&&(r.bed||'')!==b)n9Bed(id,b);});applyCfg();}
+function n9Bed(id,rid){const r=cfg.residents.find(x=>x.id===id);if(!r)return;r.bed=rid;if(live[id]){live[id].until=sim.t;if(live[id].act==='sleep')live[id].act='idle';}}
+const n9Rms=()=>{const L=lay();return L.rooms.filter(r=>flN(L)<2||flOf(L,r.x+r.w/2)===VF);};
+/* 場景重畫後補上房間名牌與點選範圍 */
+function n9Draws(){if(N9.md==='hh'){n9HhList();return;}if(N9.md!=='rm')return;const o=$('#n9ov'),L=lay(),hid=ioG()==='in',ly=nxMk('div','n9rl');if(N9.rm&&!roomById(N9.rm))N9.rm=null;

@@ -1,0 +1,68 @@
+      ['來源',itSrcHTML(G.src)]]).concat(itDescR(d)))+(pn?bwPenGrid(cfg.bkpen&&cfg.bkpen[id]||'','data-ip',bwPenOf(bwPst())):'')+itUse(d)+
+      '<div class="skpbtn">'+(d.bk?'<button class="btn" data-ip="read">閱讀</button>':'')+gUse(d).map(k=>'<button class="btn" data-ip="use:'+esc(k)+'">'+esc(gUseB(k))+'</button>').join('')+'<button class="btn ai" data-ip="x">關閉</button></div></div>';};
+  ITP={on:k=>{if(k==='x'){itPopClose();return;}if(k==='pen'){pn=!pn;draw();return;}if(k.startsWith('p:')){bwPenSet(id,k.slice(2));pn=false;draw();itDraw();return;}if(k==='read'){itPopClose();bwOpen(id,IT.mode==='bws'?'bws':'inv');return;}if(k.startsWith('use:')){const uk=k.slice(4);glUse(c,id,uk,()=>{if(itUseGood(c,id,uk)){itPopClose();itDraw();render();save();}});return;}if(k==='cnt'){if(!IT_CNT)return;const G=invGroups(c,'all').find(g=>g.i===id);kgNumPop({t:d.n+'・持有',info:'直接修改持有數量；0＝移除。',v:G?G.n:0,min:0,max:999,rmax:99,step:1,save:v=>{invSetCnt(c,id,v);save();draw();itDraw();}});}}};
+  draw();el.style.display='flex';}
+/* 第497輪：送禮（互動圈「送禮」）。從送禮者持有、屬於「收到時」生效分類（禮物）的物品挑一樣和數量；立即轉到對方物品（來源＝受贈、贈予者＝送禮者），日誌一筆（kind 'cmd'：兩人的句子會被場景檢查 ngOK 擋掉，玩家下的指令不該被擋），
+   對方觸發既有「收到禮物」心情事件（mdFire 'gift'）。不走行程、不需走過去（先用選單，同 12-14 購買的做法）；喜好加成還沒做（物品尚無喜好標籤）。 */
+function itGiftList(c){return invGroups(c,'all').map(g=>({g,d:goodBy(g.i)})).filter(x=>x.d&&gW(x.d,'gift').length&&!itLk(c,x.d.k));}
+function itGiftPop(cid,oid){const c=charById(cid),o=charById(oid);if(!c||!o)return;const el=itPopEl();let sel=null,n=1;
+  const draw=()=>{const L=itGiftList(c);let h='<div class="skpbox ipbox"><div class="iph"><b>送禮</b><span class="itsp"></span>'+hqBtn('itgift')+'</div>'+
+      '<div class="itbar">'+itWho(c)+'<span class="itsp"></span>→ '+itWho(o)+'</div>';
+    const d=sel&&goodBy(sel),have=d?invCnt(c,d.k):0;
+    if(d&&have<1){sel=null;}
+    if(!sel){h+=(L.length?'<div class="itg" style="max-height:46vh;overflow:auto">'+L.map(x=>itCard(x.d,'data-ip="s'+esc(x.d.k)+'"','<span class="itx">×'+x.g.n+'</span>')).join('')+'</div>':uiEmpty('無可贈送的物品','sm'))+
+        '<div class="skpbtn"><button class="btn" data-ip="x">取消</button></div></div>';}
+    else{n=clamp(n,1,Math.min(99,have));h+=itPopHead(d)+itRows([['分類',itCat(d)],['持有',String(have)],
+        ['數量','<span class="ipstep"><button type="button" data-ip="-"'+(n<=1?' disabled':'')+'>−</button><b>'+n+'</b><button type="button" data-ip="+"'+(n>=Math.min(99,have)?' disabled':'')+'>＋</button></span>']])+
+        '<div class="skpbtn"><button class="btn" data-ip="x">取消</button><button class="btn" data-ip="back">重選</button><button class="btn ai" data-ip="ok">贈送</button></div></div>';}
+    el.innerHTML=h;};
+  ITP={on:k=>{if(k==='x'){itPopClose();return;}if(k==='back'){sel=null;n=1;draw();return;}if(k==='-'){n=Math.max(1,n-1);draw();return;}if(k==='+'){n++;draw();return;}
+      if(k[0]==='s'){sel=k.slice(1);n=1;draw();return;}
+      if(k==='ok'){const d=goodBy(sel);if(!d||invCnt(c,d.k)<n)return;
+        if(!awake(o.id)){toast(o.name+'睡眠中');return;}
+        glGift(c,o,d,()=>{if(!giftGo(c,o,d,n))return;
+        itPopClose();if(kgCC==='it')itDraw();});}}};
+  draw();el.style.display='flex';}
+HQ_TXT.itgift=['送禮','選擇持有的物品與數量，贈送給對方。送禮者抵達對方身邊後交付（物品轉入對方，來源＝受贈），並記入日誌，對方觸發「收到禮物」。<br>物品的「對應喜好」含對方的喜好＝送中：好感與愛意額外上升，對方並回應一句；含對方不喜歡的項目＝送錯：愉快加成取消，好感小幅下降。<br>「收到時」生效的分類（例：禮物）另有效果時，作用於收禮者。僅列出屬於此類的物品。'];
+/* 第498輪：送禮改為走過去再送、物品對應喜好
+   物品 l＝對應喜好名稱（INTERESTS 的名稱）；收禮者喜好含其中一項（且該喜好開啟）＝送中，不喜歡其中一項＝送錯，兩者同時以多數為準，相同＝普通。 */
+function giftFit(o,d){const L=(d.l||[]),lk=L.filter(n=>likes(o,n)),dk=L.filter(n=>dislikes(o,n));
+  if(lk.length>dk.length)return {v:1,t:intNm(lk[0])};if(dk.length>lk.length)return {v:-1,t:intNm(dk[0])};return {v:0,t:''};}
+function giftGo(c,o,d,n){const LA=live[c.id],LB=live[o.id];if(!LA||!LB)return false;
+  if(LB.act==='walk'){toast(o.name+'出門了');return false;}if(LA.act==='walk'){toast(c.name+'出門了');return false;}
+  if(pzHold(c.id,{t:'gift',to:o.id,i:d.k,n}))return true;
+  goAct(c,{a:'follow',room:LB.room,target:o.id,ca:1});
+  LA.pca={k:'gift',b:o.id,t:sim.t,g:{i:d.k,n}};
+  if(!NX_ON||selId!==c.id)toast(c.name+'帶著'+d.n+'走向'+o.name);/* 新外觀：狀態列已顯示對象與物品 */
+  if(!walking(LA))caTick(c);return true;}
+/* 走到了才轉手 */
+function giftDeliver(c,o,g){const d=goodBy(g.i),n=g.n,LA=live[c.id],LB=live[o.id];if(!d||!n||invCnt(c,d.k)<n||itLk(c,d.k))return;
+  if(!LB||!awake(o.id)||LA.room!==LB.room){log(c.name+'想送'+o.name+d.n+'，未能送出',[c.id,o.id],'cmd');return;}
+  invSetCnt(c,d.k,invCnt(c,d.k)-n);invAdd(o,d.k,n,'gift',c.id);jvMark(o,'gift');
+  giftReact(c,o,d,c.name+'送給'+o.name+d.n+(n>1?' ×'+n:''));bubble(c.id,'🎁');save();if(kgCC==='it')itDraw();}
+/* 收禮的結果：記錄、心情、好感、收到時的效果、對方回應。物品（giftDeliver）與小舖的主題、貼圖（15p7 dcBuy）共用；d 需有 n 名稱、l 對應喜好。回傳對方的回應；d.ch＝從手機贈送：用 GIFT_CH 的台詞、不喜歡的不扣好感（照普通）、不冒氣泡，由小舖寫進兩人的聊天 */
+function giftReact(c,o,d,tx){const F=d.ch?Object.assign({},giftFit(o,d)):giftFit(o,d),dis=F.v<0;if(d.ch&&dis)F.v=0;const qm=[1,1.3,1.6,1.9,2.2,2.5][gQ(d)];
+  log(tx+(F.v>0?'（對應喜好：'+F.t+'，送中了）':F.v<0?'（對應「不喜歡」的'+F.t+'，送錯了）':''),[c.id,o.id],'cmd');
+  if(F.v>=0&&typeof mdFire==='function')mdFire('gift',c,o,'收到'+c.name+'的'+d.n);
+  if(F.v<0&&typeof mdFire==='function')mdFire('giftDis',c,o,'收到不喜歡的'+d.n);
+  const r=rel(o.id,c.id),warm=!!r.romance;
+  if(F.v>0)bump(o.id,c.id,rnd(2,3.5)*qm,warm?rnd(1,2)*qm:0);
+  else if(F.v<0)bump(o.id,c.id,-rnd(1,2),warm?-rnd(0,1):0);
+  const G=d.ch&&GIFT_CH[F.v>0?'l':dis?'d':'n'],T=(G?(k=>(G[k]||[]).some(x=>String(x||'').trim())?G[k]:G.soft||[])(toneOf(o,r,c)):F.v>0?GIFT_L:F.v<0?GIFT_D:GIFT_N).filter(x=>String(x||'').trim());
+  /* 第636輪：收到時生效的效果，作用在收禮者（贈予者＝送禮者） */
+  itGiver=c.id;try{gW(d,'gift').forEach(k=>itFxApply(o,d,k));}catch(e){console.warn(e);}finally{itGiver=null;}
+  if(T.length){const tx2=String(pickA(T)).replace(/\{A\}/g,c.name).replace(/\{B\}/g,o.name).replace(/\{物\}/g,d.n);log(G?o.name+'：「'+tx2+'」':tx2,[c.id,o.id],'cmd');if(!d.ch)bubble(o.id,tx2.replace(/^[^：]*：「?|」$/g,''));return tx2;}
+  return '';}
+/* ---------- 第498輪：裝備狀態（框架，介面之後做）----------
+   cfg.eqp[角色]＝[{i 物品, s 格(xin 信物|cloth 衣物|tool 道具|main 主裝備|sub 副裝備), f 贈予者, t 時間}]。
+   穿戴＝從物品扣 1 放進這裡；卸下＝回到物品（來源記取得）。格數規則 EQ_LINES（13，設定庫可改）：各組共用上限，組內單一格另有上限。
+   物品 sl＝可放的格、fx＝屬性加成（字串，例「體魄+2」；穿戴中才計入）。 */
+function eqOf(c){if(!cfg.eqp)cfg.eqp={};if(!Array.isArray(cfg.eqp[c.id]))cfg.eqp[c.id]=[];return cfg.eqp[c.id];}
+/* 格數規則：由設定庫 EQ_LINES 解析 */
+function eqRules(){const R=[];(EQ_LINES||[]).forEach(l=>{const p=String(l).split(/[｜|]/).map(x=>x.trim()),rv=n=>{for(const [k,v] of Object.entries(ITSL))if(v===n||k===n)return k;return null;};
+    const ks=(p[1]||'').split(/[、,，]/).map(x=>rv(x.trim())).filter(Boolean),max=parseInt(p[2]);if(!p[0]||!ks.length||!(max>=0))return;
+    const each={};(p[3]||'').split(/[、,，]/).forEach(t=>{const m=t.split(/[:：]/);const k=rv((m[0]||'').trim()),v=parseInt(m[1]);if(k&&v>=0&&ks.includes(k))each[k]=v;});R.push({g:p[0],ks,max,each});});return R;}
+function eqCnt(c,ks){return eqOf(c).filter(x=>ks.includes(x.s)).length;}
+/* 這件物品能不能放進這一格：回傳 ''＝可以，否則回傳原因 */
+function eqWhy(c,d,slot){if(!gSl(d).includes(slot))return '此物品不可放入「'+(ITSL[slot]||slot)+'」';if(slot==='bag'&&!bgFits(d,igSt()))return '不適用目前的風格';
+  if(invCnt(c,d.k)<1)return '未持有此物品';

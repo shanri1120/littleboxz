@@ -1,0 +1,52 @@
+function chProf(c,S){const o=chC(S.pid||c.id),me=o.id===c.id,p=cpG(o),nk=chNk(c.id,o.id),lt=sxLt(p.cv),fd=smsOnFeed(c);
+  const ac=(k,ic,t)=>'<span role="button" data-ch="'+k+'">'+ic+t+'</span>',fl=SX.sv(SX.LG.feed.L,'lg');
+  if(me)return sxPg('ch pf own'+(lt?' dk':''),sxIm(p.cv,[chCol(c)],'bg',1.25)+'<div class="tpb">'+(S.v==='prof'?sxIb('x','data-ch="back"','返回'):'')+'<i></i>'+hqBtn('cy_chat')+'</div><div class="sp"></div><div class="pm">'+chFav(c,96,undefined,undefined,'w')+'<h2>'+esc(chDn(c))+'</h2>'+(p.sg?'<p class="sgn">'+esc(p.sg)+'</p>':'')+'</div><div class="ac">'+ac('self',SI.tk,'與自己聊天')+ac('pfe',SI.pen,'編輯檔案')+(fd?ac('feed',fl,'社群'):'')+'</div>'+(S.v==='me'?chNav(c,'me'):''));
+  const po=fdPosts(o.id).filter(x=>fdSee(x,c.id)).slice(0,3);
+  return sxPg('ch pf',sxBy('<div class="hc">'+sxIm(p.cv,[chCol(o)],'',1.25)+'<div class="tpb">'+sxIb('x','data-ch="back"','返回')+'<i></i></div></div><div class="pm up1">'+chFav(o,96,undefined,undefined,'w')+'<h2 role="button" data-ch="nick">'+esc(nk)+SI.pen+'</h2>'+(nk!==chDn(o)?'<small class="on2">'+esc(chDn(o))+'</small>':'')+''+(p.sg?'<p class="sgn">'+esc(p.sg)+'</p>':'')+''+(o.bday?'<em class="bt">'+SI.cake+esc(itBday(o.bday)||normBday(o.bday).replace('-','/'))+'</em>':'')+'</div>'+
+    (fd?'<div class="pc"><h4>社群近期貼文</h4>'+(po.length?'<div class="g3">'+po.map(fdThumb).join('')+'</div>':'<p class="non">無</p>')+'</div>':''),'nb')+'<div class="ac l">'+ac('talk',SI.tk,'訊息')+(fd?ac('feed',fl,'社群'):'')+'</div>');}
+/* 編輯檔案 */
+function chPfe(c,S){const R=S.dr,col=chCol(c),pic=!!R.cv;
+  const T=(k,l,n,ph)=>'<label class="fd"><small>'+l+'</small><input type="text" data-sxd="'+k+'" maxlength="'+n+'" value="'+esc(R[k]||'')+'" placeholder="'+esc(ph)+'"><em>'+[...(R[k]||'')].length+'/'+n+'</em></label>';
+  return sxPg('ch ed',chHdE('編輯檔案')+sxBy('<div class="ecv">'+sxIm(R.cv,[col],'',1.25)+'<label class="cmb">'+SI.cam+'上傳圖片<input type="file" accept="image/*" data-chf="cv" hidden></label><label class="eav">'+chFav(c,84,R.av,R.fr,'w')+'<i>'+SI.cam+'</i><input type="file" accept="image/*" data-chf="av" hidden></label></div>'+
+    '<div class="rw cvs"><span>封面</span><b class="'+(pic?'':'on')+'" role="button" data-chcv="">代表色</b><b class="'+(pic?'on':'')+'" role="button" data-chcv="1">圖片</b></div>'+(S.cvo||pic?sxBgs(R.cv,[col],'chcvk',0,'cv'):'')+
+    chAvRow(c,R.av,'data-ch','data-chf')+
+    T('n','顯示名稱',20,c.name)+T('sg','簽名',60,'無')+'<div class="rw"><span>代表色</span><i class="dt" style="background:'+esc(c.color)+'"></i></div><div class="rw"><span>生日</span><b>'+esc(itBday(c.bday)||normBday(c.bday).replace('-','/')||'-')+'</b></div>'));}
+/* 背景選擇：第一格代表色混色（wash＝1 才有），其餘風景與照片 */
+function sxBgs(cur,cols,a,wash,f){const ck='<i>'+SI.chk+'</i>',s=String(cur||''),pi=s&&!s.startsWith('sc:')&&phPicSrc(s);return '<div class="bgs">'+(wash?'<span class="'+(s?'':'on')+'" role="button" data-'+a+'="">'+sxIm('',cols)+(s?'':ck)+'</span>':'')+
+  Object.keys(SX.SC).map(k=>'<span class="'+(s==='sc:'+k?'on':'')+'" role="button" data-'+a+'="sc:'+k+'" aria-label="'+SX.SC[k].n+'">'+sxIm('sc:'+k)+(s==='sc:'+k?ck:'')+'</span>').join('')+(pi?'<span class="on">'+sxIm(s)+ck+'</span>':'')+'<label class="ad">'+SI.img+'照片<input type="file" accept="image/*" data-chf="'+f+'" hidden></label></div>';}
+/* ---- 裝扮（第626輪）：對話框、頭像框、分隔線、未讀標記、貼圖集中在這一頁。
+   主題＝同一系列的四個部件一次換上，換完仍可逐項改；按「儲存」才存，「取消」還原。
+   c.cps.sh＝收起的貼圖分類[]。新增素材：在 15p1 加一筆。主題、名稱、價格、免費與否、擁有：15p7；未購買的顯示價格，點選開購買小視窗，不上架又沒有的不列 ---- */
+const DEC_K=[['th','主題'],['bs','對話框'],['fr','頭像框'],['dv','分隔線'],['bd','未讀標記'],['sk','貼圖']];
+const STY=Object.fromEntries(['bs','fr','dv','bd'].map(t=>[t,()=>(t==='fr'?[['','無','通用']]:[]).concat(dcSrc[t]().map(([k,n,g])=>[k,dcNm(dcBy(t+':'+k)),g]))]));
+const decTh=k=>{const t=dcBy('th:'+k);return {bs:t.bs,fr:t.fr||'',dv:t.dv,bd:t.bd};};
+const decDr=c=>{const p=cpG(c);return {bs:p.bs,fr:p.fr,dv:p.dv,bd:p.bd,sh:(p.sh||[]).slice()};};
+function chDec(c,S){const R=S.dr||(S.dr=decDr(c)),k=S.sk&&DEC_K.some(x=>x[0]===S.sk)?S.sk:(S.sk='th'),col=chCol(c),dirty=JSON.stringify([R.bs,R.fr,R.dv,R.bd,R.sh.slice().sort()])!==JSON.stringify((d=>[d.bs,d.fr,d.dv,d.bd,d.sh.sort()])(decDr(c)));
+  const bb=(x,t)=>'<div class="ms me"><div class="bb" data-bs="'+x+'" data-c="'+col+'" data-me="1">'+t+'</div></div>',card=(on,x,a,pv,n)=>'<div class="'+(on?'on':'')+'" role="button" '+(x&&!dcHas(c,x)?'data-dcq="'+esc(x.k)+'"':a)+'>'+pv+(x&&!dcHas(c,x)?'<span class="pzn">'+esc(n)+dcLk(c,x)+'</span>':esc(n))+(on?'<i class="c">'+SI.chk+'</i>':'')+'</div>';let h='';
+  if(k==='th')h='<div class="bst th">'+dcOf('th').filter(x=>!x.off||dcHas(c,x)).map(x=>[dcId(x),x.n,x.bs,x.fr||'',x.dv,x.bd,x]).map(([q,n,b,f,d,m,x])=>card(R.bs===b&&R.fr===f&&R.dv===d&&R.bd===m,x,'data-chth="'+q+'"','<div class="thp">'+chFav(c,32,undefined,f)+bb(b,'訊息')+'</div><div class="thq">'+BUB.line(d,88,col)+BUB.badge(m,2,24)+'</div>',n)).join('')+'</div>';
+  else if(k==='sk')h='<div class="skl">'+dcOf('sk').filter(x=>!x.off||dcHas(c,x)).map(x=>{const g=dcId(x),n=esc(x.n),L=chStkL(g),h=dcHas(c,x),on=!R.sh.includes(g);return '<div class="skr'+(h&&!on?' off':'')+'"'+(h?'':' role="button" data-dcq="'+esc(x.k)+'"')+'><div class="rw"><span>'+n+'<small>'+L.length+'</small></span>'+(h?sxSw(on,'data-chsh="'+g+'"',n):dcLk(c,x))+'</div><div class="skp">'+L.slice(0,7).map(x=>'<img src="'+ICON_IMG[x]+'" alt="">').join('')+'</div></div>';}).join('')+'</div>';
+  else{const A=STY[k](),G=[...new Set(A.map(x=>x[2]))],g=G.includes(S.sf)?S.sf:'all',pv=x=>k==='bs'?bb(x,'訊息內容'):'<div class="pvf">'+(k==='fr'?chFav(c,48,undefined,x):k==='dv'?BUB.line(x,130,col):BUB.badge(x,2,34)+BUB.badge(x,12,34))+'</div>';
+    h=(G.length>1?'<div class="cp wrp sm2">'+[['all','全部']].concat(G.map(x=>[x,x])).map(([q,n])=>'<span class="'+(q===g?'on':'')+'" role="button" data-chsf="'+q+'">'+n+'</span>').join('')+'</div>':'')+'<div class="bst">'+A.filter(x=>g==='all'||x[2]===g).filter(x=>{const y=dcBy(k+':'+x[0]);return !y||!y.off||dcHas(c,y);}).map(([x,n])=>card(R[k]===x,dcBy(k+':'+x),'data-chsv="'+x+'"',pv(x),n)).join('')+'</div>';}
+  const top=dirty?chHdE('裝扮'):'<div class="tt dq">'+sxIb('back','data-dv="home"','返回')+'<h2>裝扮</h2>'+dcBtn()+hqBtn('cy_chdec')+'</div>';
+  return sxPg('ch dec',top+'<div class="dtb">'+DEC_K.map(([q,n])=>'<span class="'+(q===k?'on':'')+'" role="button" data-chsk="'+q+'">'+n+'</span>').join('')+'</div>'+sxBy(h)+chNav(c,'dec')+(S.pq?dcPop(c,S):''));}
+/* ---- 對話 ---- */
+function chBubIn(c,h,m){const src=phPicSrc(m.pi),w=chC(m.w),me=m.w===c.id,p=cpG(w),Q=m.q?chM().find(y=>y.id===m.q):null,q=m.sq!=null?['限時動態',m.sq||'-']:m.q?[Q?chNk(c.id,Q.w):'-',Q?chTxt(Q):'訊息已刪除']:null;
+  const bb='<div class="bb" data-bs="'+p.bs+'" data-c="'+chCol(w)+'"'+(me?' data-me="1"':'')+'>';
+  return (m.x||q||(!m.pi&&!m.st)?bb+(q?'<div class="qt"><b>'+esc(q[0])+'</b><p>'+esc(q[1])+'</p></div>':'')+esc(m.x||(m.pi||m.st?chTxt(m):'-')).replace(/\n/g,'<br>')+'</div>':'')+
+    (m.pi?(src?'<img class="cph" src="'+src+'" alt="照片" draggable="false">':bb+'照片已移除</div>'):'')+(m.st&&ICON_IMG[m.st]?'<img class="cst" src="'+ICON_IMG[m.st]+'" alt="貼圖" draggable="false">':'');}
+function chOneMs(c,h,m,f,l){const me=m.w===c.id,w=chC(m.w),grp=h.g!=null,rd=(m.rd||[]).filter(x=>x!==m.w&&h.m.includes(x)).length,re=Object.entries(m.re||{}).filter(([k,v])=>v.length&&ICON_IMG[k]);
+  return '<div class="ms '+(me?'me':'ot')+(f?' f':'')+'" data-chm="'+m.id+'" style="--c:'+chCol(w)+'">'+(me?'':f?'<span role="button" data-chpf="'+w.id+'">'+chFav(w,36)+'</span>':'<span class="av0"></span>')+'<div class="cl">'+(f&&!me?'<b class="nn">'+esc(chNk(c.id,w.id))+'</b>':'')+
+    '<div class="ln"><div class="bs">'+chBubIn(c,h,m)+'</div>'+(l?'<span class="mt">'+(me&&rd?'<i>已讀'+(grp?' '+rd:'')+'</i>':'')+'<time>'+hhmm(m.t)+'</time></span>':'')+'</div>'+
+    (re.length?'<span class="re">'+re.map(([k,v])=>'<i role="button" data-chre="'+esc(k)+'"><img src="'+ICON_IMG[k]+'" alt="">'+v.length+'</i>').join('')+'</span>':'')+'</div></div>';}
+const CH_LIM=60;
+function chBub(c,h,S){const q=S.so?String(S.q||'').trim():'';let M=chMs(h);if(q)M=M.filter(m=>(m.x||'').includes(q));const D=m=>Math.floor(m.t/1440);if(!M.length)return uiEmpty(q?'無符合的訊息':'無訊息','sm');
+  let n0=Math.max(0,M.length-(S.lim||CH_LIM));if(S.un0){const i=M.findIndex(m=>m.id===S.un0);if(i>=0)n0=Math.min(n0,Math.max(0,i-3));}
+  let o=n0?'<button type="button" class="btx mor" data-ch="more">較早的訊息</button>':'';const dv=cpG(c),o1=chC(chOther(h,c.id)[0]||c.id);
+  M.slice(n0).forEach((m,i)=>{const p=i||0?M[n0+i-1]:null,n=M[n0+i+1],nd=!p||D(p)!==D(m);if(nd)o+='<div class="dy"><span>'+chDay(m.t)+'</span></div>';
+    const un=S.un0===m.id&&!q;if(un)o+='<div class="dvw" id="chun">'+BUB.line(dv.dv,264,chCol(o1))+'以下為未讀訊息</div>';
+    if(m.sy){o+='<div class="sy" data-chm="'+m.id+'"><span>'+esc(m.x)+'</span></div>';return;}
+    const f=nd||un||p.sy||p.w!==m.w,l=!n||n.sy||D(n)!==D(m)||n.w!==m.w||hhmm(n.t)!==hhmm(m.t)||n.id===S.un0;o+=chOneMs(c,h,m,f,l);});return o;}
+/* 長按選單 */
+function chHold(c,h,S){const m=chM().find(y=>y.id===S.hold);if(!m)return '';const it=(k,ic,t,cl)=>'<span class="'+(cl||'')+'" role="button" data-chk="'+k+'">'+SI[ic]+t+'</span>';
+  if(m.sy)return '<div class="hld"><div class="dim"></div><div class="by cb md"><div class="sy"><span>'+esc(m.x)+'</span></div><div class="mn">'+it('del','trash','刪除','rd')+'</div></div></div>';
+  if(S.pan==='re')return '<div class="hld"><div class="dim"></div><div class="sp"></div><div class="tcf">'+chPan(S)+'</div></div>';

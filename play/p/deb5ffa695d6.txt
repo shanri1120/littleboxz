@@ -1,0 +1,67 @@
+        let g = PL.basin(Pp, ring, zw, 0, pal ? '#C9C4B8' : '#7E827C', WT);
+        if (!flat) [[4.2, 5.4, .9], [8.6, 2.8, .7], [9.8, 5.6, .6]].forEach(([u, v, w]) => g += PL.ripple(Pp, u, v, zw, w));
+        g += PL.koi(Pp, 5.6, 5.3, zw, .5, '#E8743A') + PL.koi(Pp, 9.2, 4.4, zw, 3.4, '#F1EEE6') + PL.koi(Pp, 8.2, 5.9, zw, 2.6, '#D9503A', .8);
+        [[3.1, 4.9, .95, 0], [6.4, 6, .8, 1.2], [10.4, 2.7, .75, 2.4], [4.9, 2.6, .6, 4]].forEach(([u, v, r, a]) => g += PL.lilyPad(Pp, u, v, zw + .02, r, '#6E9A5A', a));
+        it.push([-1e3, g]);
+        it.push(...PL.coping(Pp, ring, .85, 0, zt, { len: 2.3, col: k => cols[k % 3] }));
+        if (!flat) {
+          // 挺水荷葉、荷花、花苞、蓮蓬（集中在左後，留出水面）
+          [[2.6, 2.6, 2.2, 1.15, .3], [3.9, 3.4, 1.5, .95, -.4], [2.4, 4.0, 1.3, .8, .2], [5.2, 2.2, 1.9, .8, .5]].forEach(([u, v, z, r, t]) => it.push([dd(u, v), PL.lotusLeaf(Pp, u, v, z, r, '#7FA664', t)]));
+          it.push([dd(3.3, 3.0) + .01, PL.lotusFlower(Pp, 3.3, 3.0, 2.9, .95)]);
+          it.push([dd(4.6, 4.1) + .01, PL.lotusFlower(Pp, 4.6, 4.1, 1.8, .75, '#F4C6CF')]);
+          it.push([dd(1.9, 3.3) + .01, PL.lotusBud(Pp, 1.9, 3.3, 2.5, .8)]);
+          it.push([dd(5.9, 3.0) + .01, PL.lotusPod(Pp, 5.9, 3.0, 2.3)]);
+          // 太湖石點景（右後角，立在池岸上）
+          const rk = (u, v, z, w, h, col) => { const b = Pp(u, v, z), x = b[0], y = b[1]; const P_ = [[-.5, 0], [-.66, -.22], [-.48, -.42], [-.62, -.62], [-.38, -.82], [-.22, -1], [.12, -.94], [.3, -.78], [.2, -.6], [.48, -.48], [.56, -.24], [.44, 0]].map(([a, c2]) => [x + a * w, y + c2 * h]);
+            let s2 = Pth(pd(P_, true), { fill: col, 'stroke-width': .35, 'stroke-linejoin': 'round' }) + Pth(pd([[x + .1 * w, y], [x + .44 * w, y], [x + .56 * w, y - .24 * h], [x + .48 * w, y - .48 * h], [x + .2 * w, y - .6 * h], [x + .3 * w, y - .78 * h], [x + .12 * w, y - .94 * h], [x + .05 * w, y - .6 * h]], true), { fill: '#000', stroke: 'none', 'fill-opacity': .12 });
+            [[-.18, -.66, .12, .08], [.16, -.36, .09, .07]].forEach(([a, c2, rx, ry]) => s2 += E(x + a * w, y + c2 * h, rx * w, ry * h * .8, dk(col, .62), { 'stroke-width': .15 }) + E(x + a * w + rx * w * .25, y + c2 * h + ry * h * .2, rx * w * .5, ry * h * .35, dk(col, .45), { stroke: 'none' }));
+            [[-.45, -.5, -.2, -.45], [-.1, -.2, .2, -.12], [.05, -.72, .25, -.68]].forEach(([a, b2, c3, d3]) => s2 += Pth('M' + f(x + a * w) + ' ' + f(y + b2 * h) + 'Q' + f(x + (a + c3) / 2 * w) + ' ' + f(y + (b2 + d3) / 2 * h - .3) + ' ' + f(x + c3 * w) + ' ' + f(y + d3 * h), { stroke: dk(col, .6), 'stroke-width': .15 }));
+            return s2; };
+          it.push([dd(11.4, 1.3) + .02, rk(11.3, 1.3, zt, 2.2, 3.4, pal ? '#E6E3DC' : '#C2BFB7') + rk(12.2, 1.9, zt, 1.1, 1.4, pal ? '#DCD8D0' : '#B3B0A8')]);
+          // 菖蒲一叢（左前角）
+          it.push([dd(1.1, 6.6) + .05, (() => { const p = Pp(1.2, 6.6, zt); let s2 = ''; for (let k = -2; k <= 2; k++) s2 += Pth('M' + f(p[0] + k * .18) + ' ' + f(p[1]) + 'q' + f(k * .25) + ' -1.6 ' + f(k * .5) + ' -2.6', { stroke: '#5E8F4E', 'stroke-width': .28 }); return s2; })()]);
+        } else {
+          [[2.6, 2.6, 1.15], [3.9, 3.4, .95], [5.2, 2.2, .8]].forEach(([u, v, r]) => it.push([0, PL.lilyPad(Pp, u, v, 0, r, '#7FA664', 1)]));
+          [[3.3, 3.0], [4.6, 4.1]].forEach(([u, v]) => { const p = Pp(u, v, 0); it.push([1, Cc(p[0], p[1], .45, '#F0B3C0', { 'stroke-width': .15 }) + Cc(p[0], p[1], .16, '#E9C54A', { stroke: 'none' })]); });
+          const p = Pp(11.4, 1.4, 0); it.push([2, E(p[0], p[1], 1.2, .8, '#C2BFB7', { 'stroke-width': .3 }) + E(p[0] - .2, p[1], .25, .18, '#7E7A72', { stroke: 'none' })]);
+        }
+      } else {
+        const W = .9, H = 1.4;
+        let g = poly([Pp(1.2, 1, 0), Pp(11.8, 1, 0), Pp(11.8, 7, 0), Pp(1.2, 7, 0)], { fill: WT, 'stroke-width': .3 });
+        if (!flat) g += poly([Pp(1.2, 1, 0), Pp(11.8, 1, 0), Pp(11.8, 1.6, -.0), Pp(1.2, 1.6, 0)], { fill: dk(WT, .8), stroke: 'none' });
+        [[3.2, 5.6, 1], [9.8, 2.6, .9], [9.4, 5.8, .8], [2.6, 2.4, .7]].forEach(([u, v, r]) => g += lily(u, v, r, '#6E9A5A'));
+        if (!flat) [[3.6, 5.2], [9.6, 2.3]].forEach(([u, v]) => { const p = Pp(u, v, .5); g += [0, 1, 2, 3, 4, 5].map(k => { const a = k / 6 * 6.28; return E(p[0] + Math.cos(a) * .35, p[1] + Math.sin(a) * .2 - .1, .3, .18, '#F4F1EA', { 'stroke-width': .08 }); }).join('') + Cc(p[0], p[1] - .1, .18, '#F2D07A', { stroke: 'none' }); });
+        g += koi(4.4, 3, .2, '#E8743A');
+        it.push([-1e3, g]);
+        // 石岸：四邊長條石
+        const vd = viewDir(Pp);
+        [[[.2, .2], [12.8, 1, ], 'n'], [[.2, 7], [12.8, 7.8], 's'], [[.2, 1], [1.2, 7], 'w'], [[11.8, 1], [12.8, 7], 'e']].forEach(([a, b], i) => { const n = (b[0] - a[0]) > (b[1] - a[1]) ? Math.round((b[0] - a[0]) / 2.1) : Math.round((b[1] - a[1]) / 2); let s2 = ''; for (let k = 0; k < n; k++) { const horiz = (b[0] - a[0]) > (b[1] - a[1]); const u0 = horiz ? a[0] + (b[0] - a[0]) * k / n : a[0], u1 = horiz ? a[0] + (b[0] - a[0]) * (k + 1) / n : b[0], v0 = horiz ? a[1] : a[1] + (b[1] - a[1]) * k / n, v1 = horiz ? b[1] : a[1] + (b[1] - a[1]) * (k + 1) / n; s2 += box3(Pp, u0, v0, u1, v1, 0, flat ? .01 : .9, pal ? '#D9D6CE' : (k % 2 ? '#B9B6AE' : '#ADA9A1'), {}, { sw: .25 }); } it.push([dd((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), s2]); });
+        // 圓島＋松
+        it.push([dd(6.5, 4), (() => { let s2 = ''; if (flat) return Cc(...Pp(6.5, 4, 0), 1.6, '#8E8A6E', { 'stroke-width': .25 }) + Cc(...Pp(6.6, 3.8, 0), 1.2, '#4E7A4E', { 'stroke-width': .2 }); const pr = [[1.7, 0], [1.6, .5], [1.2, .9], [.4, 1.05]]; s2 += lathe ? '' : ''; const q0 = Pp(6.5, 4, 0), q1 = Pp(6.5, 4, .9); s2 += Pth('M' + f(q0[0] - 1.7) + ' ' + f(q0[1]) + 'A1.7 ' + f(1.7 * K) + ' 0 0 0 ' + f(q0[0] + 1.7) + ' ' + f(q0[1]) + 'L' + f(q1[0] + 1.3) + ' ' + f(q1[1]) + 'L' + f(q1[0] - 1.3) + ' ' + f(q1[1]) + 'Z', { fill: '#9A9478', 'stroke-width': .3 }) + E(q1[0], q1[1], 1.3, 1.3 * K, '#7E9A5E', { 'stroke-width': .3 });
+          const tb = Pp(6.3, 4, .9), tm = Pp(6.9, 4, 2.8), tt = Pp(7.8, 4, 4); s2 += Pth('M' + f(tb[0]) + ' ' + f(tb[1]) + 'Q' + f(tm[0] - .6) + ' ' + f(tm[1]) + ' ' + f(tm[0]) + ' ' + f(tm[1]) + 'T' + f(tt[0]) + ' ' + f(tt[1]), { stroke: L0, 'stroke-width': .75 }) + Pth('M' + f(tb[0]) + ' ' + f(tb[1]) + 'Q' + f(tm[0] - .6) + ' ' + f(tm[1]) + ' ' + f(tm[0]) + ' ' + f(tm[1]) + 'T' + f(tt[0]) + ' ' + f(tt[1]), { stroke: '#6E4A33', 'stroke-width': .45 });
+          [[tm[0] - 1.2, tm[1] - .2, 1.1], [tt[0] + .2, tt[1] - .3, 1.3], [tm[0] + .6, tm[1] - 1.3, .9]].forEach(([x, y, r]) => s2 += E(x, y, r, r * .45, '#3E6A4A', { 'stroke-width': .2 }) + E(x - r * .2, y - r * .15, r * .5, r * .2, '#5E8A5E', { stroke: 'none' }));
+          return s2; })()]);
+      }
+      return paint(it);
+    }, true);
+  }
+});
+
+/* ---------- 溫泉（第315輪新增） ---------- */
+pairA({
+  key: 'hotspring3', oldKey: 'hotspring', old: null, name: '溫泉', cat: CA, lw: 20, lh: 14, h: 6.4, hK: 6.4, place: '地面・院子、後園、山居（可拉大小）', kind: '區域（水，人可進入）', noShadow: true,
+  slots: [{ k: 'water', n: '泉水', cn: '#A3C9C2', cnp: '#94C0C6' }, { k: 'main', n: '池岸', cn: '#A9A59B', cnp: '#ECE9E2' }, { k: 'frame', n: '圍籬', cn: '#C2AE6E', cnp: '#A63A2C' }],
+  slotsK: [{ k: 'water', n: '泉水', kr: '#A3C9C2', krp: '#94C0C6' }, { k: 'main', n: '池岸', kr: '#B8B3A7', krp: '#E3DFD5' }, { k: 'frame', n: '石牆', kr: '#A49D8F', krp: '#CFC8B8' }],
+  noteC: '山居湯池：自然弧形的池子，池岸是大小不一的青石板（照邊緣自動排，可拉大小）；後方一道竹籬（竹竿立排、兩道橫綁），左後兩塊山石上架一節竹筧，熱泉從竹口落進池裡、濺起水花；池面冒著白色水氣；右前放一只木桶、一條摺好的布巾。宮廷配色＝白玉池岸、竹籬換成朱漆格子屏（華清池那種）。新家具，沒有舊版。點位＝池中三個泡湯位（坐在水裡）。',
+  noteK: '溫宮湯池（온궁 온탕）：方正的花崗岩石條砌池，四邊整齊；後方一道돌담石牆、牆頂壓灰瓦，牆上伸出一條石槽（돌홈통）引熱泉落進池裡；池前一塊踏石，左前放木盆（대야）和葫蘆瓢（바가지）；池面冒水氣。宮廷配色＝池岸更白、牆面淡。新家具，沒有舊版。點位＝池中兩個泡湯位。',
+  spots: [[6.6, 9, .4, '泡湯・左'], [10.6, 10.4, .4, '泡湯・中'], [14.6, 8.4, .4, '泡湯・右']],
+  spotsK: [[7.4, 8.4, .4, '泡湯・左'], [12.6, 8.4, .4, '泡湯・右']],
+  // 第346輪：可拉大小（同現代、歐風）
+  vary: { min: [14, 11] }, spotsAt: (W, D, c) => c.kr ? require('./pool').HS_SPOTS(3.2, 3.6, W - 3.2, D - 1.8) : require('./pool').HS_SPOTS(2.8, 4.2, W - 2.2, D - 1.2, 1),
+  draw(c) {
+    const P = c.col, kr = c.pal.kr, pal = c.pal.pal, WT = P('water'), MN = P('main'), FR = P('frame'), PL = require('./pool'), W = c.lw || 20, D = c.lh || 14, su = W / 20, sv = D / 14, sc = Math.sqrt(su * sv);
+    if (!kr) {
+      // 木桶（池外右前）
+      lathe(c, W - 1.1, D - 1.1, [[.85, 0], [.95, 1.2], [.98, 1.3]], { face: WOOD, top: 'open', rim: .12, inner: '#BFD8D3', bands: [[.25, '#6E6A60', .3], [1, '#6E6A60', .3]] });
+    } else {
+      lathe(c, 2.2, D - 1.4, [[.9, 0], [1.2, .55], [1.25, .62]], { face: '#9A7650', top: 'open', rim: .12, inner: '#8FB7B2' });

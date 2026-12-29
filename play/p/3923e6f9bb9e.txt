@@ -1,0 +1,138 @@
+    const q=clamp(p*T/160,0,1);old.forEach(b=>back?rgPose(b,0,1-.75*rgOE(q),1-q*1.2,1-.4*q):rgPose(b,0,1+.3*rgOE(q),1-q*1.2));
+    oth.forEach(x=>x.style.opacity=p);if(fx==='open'){const e=rgOE(clamp(p*1.4,0,1));if(tr){tr.style.transform='scale('+e+')';tr.style.opacity=e;}if(ce){ce.style.transform='scale('+(.6+.4*e)+')';ce.style.opacity=e;}}},()=>rgRest(el));}
+function rgOutFx(el){rgStop(el);if(FX_RM){el.style.display='none';return;}const L=rgGhost(el,1).map(rgKey);el.classList.add('rgout','rgan');const m=el.querySelector('.rgmask');if(rgMaskOn(m))m.animate([{opacity:1},{opacity:0}],{duration:190,fill:'forwards'});
+  rgPlay(190,L,p=>{const e=p*p;L.forEach(x=>{if(x._p)rgPose(x,34*e,1-.88*e,1-p*p*1.1,1-.5*e);else{x.style.opacity=1-p;if(!x.el.classList.contains('rghit')&&!x.el.classList.contains('rgfoot'))x.style.transform='scale('+(1-.6*e)+')';}});},()=>{el.style.display='none';rgStop(el);});}
+/* 拖動：整圈跟著轉 */
+function rgSpin(d){const el=$('#rgm');cancelAnimationFrame(RGA);RGA=0;rgNoAn();const w=el.querySelector('.rgwrap');el.querySelector('.rggh').innerHTML='';el.classList.add('rgan');w.querySelectorAll('.rgtrack,.rgc,.rgfoot,.rgnote').forEach(x=>{x.style.opacity='';x.style.transform='';});rgBtns(w).forEach(b=>rgPose(b,d,1,1));const t=w.querySelector('.rgtrack');if(t)t.style.transform='rotate('+d+'deg)';}
+/* 放開：一圈排滿＝停在最近的一格；沒排滿＝轉回原位 */
+function rgSettle(d,v){const el=$('#rgm'),k=RG.full?Math.round((d+clamp(v*140,-120,120))/RG.step):0,to=k*RG.step,R0=RG;
+  const fin=()=>{if(RG!==R0)return;RG.rk+=k;rgDraw();};if(FX_RM){fin();return;}rgTween(clamp(160+Math.abs(to-d)*1.6,180,420),p=>rgSpin2(el,d+(to-d)*rgOE(p)),fin);}
+function rgSpin2(el,d){rgBtns(el.querySelector('.rgwrap')).forEach(b=>rgPose(b,d,1,1));const t=el.querySelector('.rgtrack');if(t)t.style.transform='rotate('+d+'deg)';}
+function rgFlip(s,d){RG.pg=(RG.pg+s+RG.np)%RG.np;rgDraw('flip',d||(s>0?-1:1));}
+function rgTip(i,t){const b=$('#rgm [data-rgn="'+i+'"]');if(!b)return;const r=b.getBoundingClientRect(),d=document.createElement('div');d.className='rgtip';d.innerHTML='<span>'+esc(t)+'</span>';d.style.left=(r.left+r.width/2-60)+'px';d.style.top=(r.top-30)+'px';$('#rgm .rgwrap').appendChild(d);setTimeout(()=>d.remove(),1100);}
+function rgPush(lv){RG.stack.push(lv);RG.pg=0;RG.rk=0;rgDraw('push');}
+function rgBack(){if(!RG)return;if(RG.stack.length>1){RG.stack.pop();RG.pg=0;RG.rk=0;rgDraw('back');}else rgClose();}
+/* 執行或排入行程 */
+function rgRun(it){const W=RG.who;
+  if(it.soon){toast((it.n||'此功能')+'尚未開放');return;}
+  if(it.med&&W.t==='c'){const c=charById(W.id);const w=c&&medWhy(c);if(w){rgTip(RG.its.indexOf(it),w);return;}if(c)glUse(c,it.med,gW(goodBy(it.med),'med')[0],()=>{if(medTake(c,it.med)){rgClose();render();save();}});return;}
+  if(it.act){const F=furnById(it.act);if(!F)return;rgClose();kgNumPop({t:devName(F)+'・溫度',info:'16～30 度，預設 26。溫度越低，降溫越快；20 度以下停留過久會感到寒冷。',col:'#8FB8D8',v:acT(F),min:AC_MIN,max:AC_MAX,step:1,save:v=>{acSet(F,v);save();}});return;}
+  if(it.shelf){rgClose();bwFurnOpen(it.shelf);return;}
+  if(it.pw){const F=furnById(it.pw);if(!F)return;const on=!(cfg.pw&&cfg.pw[F.id]);if(on&&!devUsable(F)){rgTip(RG.its.indexOf(it),'停電中，無法開啟');return;}devSet(F,on,null);rgClose();render();save();return;}
+  if(it.fn){rgClose();it.fn();return;}
+  if(it.own){rgClose();rgOwnPop(it.own);return;}
+  if(it.go){rgPush(it.go);return;}
+  if(it.free&&W.t==='c'){const c=charById(W.id);rgClose();if(c){it.free.open(c,{fid:it.fid,via:it.via});save();}return;}
+  if(it.join&&W.t==='c'){const c=charById(W.id);rgClose();if(c)it.join.J.open(c,it.join.n);return;}
+  if(it.gf&&W.t==='c'){const o=charById(it.gf);if(!o)return;if(!awake(o.id)){rgTip(RG.its.indexOf(it),o.name+'睡眠中');return;}rgClose();itGiftPop(W.id,o.id);return;}
+  if(it.dv&&W.t==='c'){rgClose();dvOpen(W.id);return;} // 第568輪：隨身道具
+  if(it.it&&W.t==='c'){const id=W.id;if(it.it==='shop'&&live[id]&&live[id].act==='walk'){rgTip(RG.its.indexOf(it),charById(id).name+'外出中');return;}rgClose();itOpen(id,it.it);return;}
+  if(it.tgo&&!awake(it.tgo)){rgTip(RG.its.indexOf(it),charById(it.tgo).name+'睡眠中');return;}
+  if(W.t==='c'){const c=charById(W.id);if(!c||!it.cmd)return;let cmd=it.cmd,fid=null;const m=cmd.match(/^(.*)@([^@]+)$/);if(m){cmd=m[1];fid=m[2];}
+    const ok=fid?rgFurnDo(c,cmd,fid):cmdDo(c,cmd);rgClose();render();if(typeof buildCard==='function')fillCard();save();return ok;}
+  if(W.t==='p'){const p=cfg.pets.find(x=>x.id===W.id);if(!p||!it.pa)return;const [k,id]=it.pa.split(':');pcaDo(p,k,id);rgClose();render();save();}}
+function rgFurnDo(c,cmd,fid){const [k,v]=cmd.split(/:(.*)/s);if(k==='act')return pzForce(c,v,null,{fid});if(k==='custom')return pzForce(c,'custom',v,{fid});return cmdDo(c,cmd);}
+function rgEnq(i){const it=RG.its[i];if(!it||it.go||it.soon||it.noq||it.cur||it.qi!=null||!(it.cmd||it.pa))return false;const q=rgQ(RG.who);
+  if(q.length>=RG_QMAX){rgTip(i,'行程已滿（'+RG_QMAX+'）');return true;}
+  q.push(it.cmd?{c:it.cmd,n:it.qn||it.n,e:it.qe||''}:{pa:it.pa,n:it.qn||it.n,e:it.qe||''});save();rgTip(i,'＋ 排入行程 '+q.length);return true;}
+/* 點、長按、沿圈滑動換頁、行程拖曳排序 */
+function rgBind(w){let S=null;
+  const ang=(x,y)=>Math.atan2(y-RG.cy,x-RG.cx)*180/Math.PI;
+  w.addEventListener('pointerdown',e=>{if(!RG)return;const b=e.target.closest('[data-rgi]'),x=e.target.closest('[data-rgx],[data-rgcx]');if(x)return;
+    S={x:e.clientX,y:e.clientY,la:ang(e.clientX,e.clientY),d:0,v:0,lt:performance.now(),pid:e.pointerId,b,i:b?+b.dataset.rgn:-1,t:Date.now(),mv:false,done:false,drag:null};
+    const it=b&&RG.its[S.i];
+    if(it&&(it.cmd||it.pa)&&!it.noq&&!it.cur&&it.qi==null){S.tm=setTimeout(()=>{if(!S||S.mv)return;b.classList.add('hold');const t0=Date.now(),D=650;
+      const f=()=>{if(!S||S.mv||S.done||!b.isConnected)return;const p=Math.min(1,(Date.now()-t0)/D);b.style.setProperty('--hp',(p*100).toFixed(1)+'%');if(p<1){S.raf=requestAnimationFrame(f);return;}
+        S.done=true;b.classList.remove('hold');b.style.removeProperty('--hp');rgEnq(S.i);};f();},300);}});
+  document.addEventListener('pointermove',e=>{if(!S||!RG||e.pointerId!==S.pid)return;const dx=e.clientX-S.x,dy=e.clientY-S.y;if(!S.mv&&Math.hypot(dx,dy)>10){S.mv=true;clearTimeout(S.tm);if(S.b){S.b.classList.remove('hold');S.b.style.removeProperty('--hp');}
+      const it=S.b&&RG.its[S.i];if(it&&it.qi!=null){S.drag=S.b;S.b.classList.add('drag');}
+      else S.la=ang(e.clientX,e.clientY);}
+    if(S.drag){S.drag.style.transform='translate('+dx+'px,'+dy+'px)';}
+    else if(S.mv){const a=ang(e.clientX,e.clientY),t=performance.now();let q=a-S.la;if(q>180)q-=360;if(q<-180)q+=360;if(Math.hypot(e.clientX-RG.cx,e.clientY-RG.cy)<24)q=0;S.la=a;S.d+=q;const dt=Math.max(4,t-S.lt);S.v=S.v*.6+q/dt*.4;S.lt=t;
+      if(RG.np>1&&Math.abs(S.d)>80){const d=S.d;S.d=0;S.b=null;S.fz=t+290;rgFlip(d<0?1:-1,d);return;}
+      if(t<(S.fz||0)){S.d=0;return;}rgSpin(S.d);}});
+  const end=e=>{if(!S)return;if(!RG){S=null;return;}if(e.pointerId!==S.pid)return;clearTimeout(S.tm);cancelAnimationFrame(S.raf);const s=S;S=null;if(s.b){s.b.classList.remove('hold');s.b.style.removeProperty('--hp');}
+    if(s.b||s.mv)rgEat();
+    if(s.drag){const it=RG.its[s.i],q=rgQ(RG.who);let best=-1,bd=1e9;RG.its.forEach((o,j)=>{if(o.qi==null)return;const a=(-90+j*RG.step+RG.rk*RG.step)*Math.PI/180,X=RG.cx+RG.R*Math.cos(a),Y=RG.cy+RG.R*Math.sin(a),d=Math.hypot(e.clientX-X,e.clientY-Y);if(d<bd){bd=d;best=o.qi;}});
+      if(best>=0&&best!==it.qi){const [m]=q.splice(it.qi,1);q.splice(best,0,m);save();}rgDraw();return;}
+    if(s.mv){const d=s.d,v=performance.now()-s.lt<90?s.v:0;if(!d){if(!RGA)rgRest($('#rgm'));return;}
+      if(RG.np>1&&e.type!=='pointercancel'&&(Math.abs(d)>26||(Math.abs(d)>8&&Math.abs(v)>.35&&v*d>0)))rgFlip(d<0?1:-1,d);else rgSettle(d,v);return;}
+    if(s.b)rgEat();
+    if(s.done)return;if(e.type==='pointercancel')return;
+    if(s.b){const it=RG.its[s.i];if(it&&!it.cur&&it.qi==null)rgRun(it);}};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+  w.addEventListener('click',e=>{if(!RG)return;if(e.target.closest('[data-rgcx]')){e.stopPropagation();rgCancelCur();return;}const x=e.target.closest('[data-rgx]');if(x){e.stopPropagation();const q=rgQ(RG.who);q.splice(+x.dataset.rgx,1);save();rgDraw();return;}
+    if(e.target.closest('[data-rgpg]')){rgFlip(1);return;}if(e.target.closest('[data-rgclr]')){rgQ(RG.who).length=0;save();rgDraw();return;}
+    const c=e.target.closest('[data-rgc]');if(c&&Date.now()<RG_LP)return;if(c){const k=c.dataset.rgc;if(k==='back')rgBack();else if(k==='av'){const W=RG.who;rgClose();rgOpenCard(W);}else rgClose();return;}
+    if(!e.target.closest('[data-rgi]'))rgClose();});
+  w.addEventListener('contextmenu',e=>e.preventDefault());}
+/* ---------- 行程執行：手上的事做完、要選下一件時先做行程；過午夜清空 ---------- */
+function qRun(c){const L=live[c.id];if(!L||!Array.isArray(L.q)||!L.q.length)return false;if(L.urgT===sim.t)return false;
+  while(L.q.length){const e=L.q.shift();let ok=false;try{ok=cmdDo(c,e.c)!==false;}catch(er){ok=false;}if(ok&&(L.act!=='idle'||L.go))return true;}return false;}
+function qRunPet(p,P){if(!Array.isArray(P.q)||!P.q.length||P.out)return false;const e=P.q.shift();try{const [k,id]=String(e.pa).split(':');pcaDo(p,k,id);}catch(er){}return true;}
+function qClearDay(){if(!cfg)return;Object.values(live).forEach(L=>{if(L&&L.q)L.q=[];});Object.values(plive).forEach(P=>{if(P&&P.q)P.q=[];});}
+/* ---------- 入口 ---------- */
+function selPetSet(id){selPet=id;selRefresh();}
+function tokTap(kind,id,t){
+  if(kind==='c'){const Lc=live[id];
+    if(selId===id){if(Lc&&Lc.act==='walk'){toast(charById(id).name+plOutTx(id));return;}rgOpen({t:'c',id:selId},{t:'root'},t);return;}
+    if(selId&&live[selId]){if(live[selId].act==='walk'||hhOut(selId))return selectChar(id);rgOpen({t:'c',id:selId},{t:'inter',id},t);return;}
+    if(selPet){rgOpen({t:'p',id:selPet},{t:'pchar',id},t);return;}
+    selectChar(id);return;}
+  if(kind==='p'){
+    if(selPet===id){rgOpen({t:'p',id},{t:'root'},t);return;}
+    if(selId&&live[selId]){rgOpen({t:'c',id:selId},{t:'pinter',id},t);return;}
+    if(selPet){rgOpen({t:'p',id:selPet},{t:'ppet',id},t);return;}
+    selPetSet(id);}}
+/* 地圖捲到他所在處並置中（在別層先換層） */
+function mapFocus(id){const L=live[id]||plive[id],LY=lay();if(!L||L.x<-900)return;if(NX_ON&&live[id]&&nxAway(id))return;if(flN(LY)>1){const t0=toks[id],f=flOf(LY,t0&&t0._p?t0._p.x:L.x);if(f!==VF){VF=f;drawHouse();}}
+  const t=toks[id],w=$('#hwrap');if(!t||!w)return;const wr=w.getBoundingClientRect(),tr=t.getBoundingClientRect();
+  if(w.scrollWidth>w.clientWidth||w.scrollHeight>w.clientHeight){w.scrollLeft+=tr.left+tr.width/2-(wr.left+wr.width/2);w.scrollTop+=tr.top+tr.height/2-(NX_ON?nxMidY():wr.top+wr.height/2);if(NX_ON)nxNoGap(tr);}
+  const pr=w.getBoundingClientRect();if(pr.top<0||pr.bottom>innerHeight)w.scrollIntoView({block:'nearest'});}
+function rgOpenFor(id,lv){mapFocus(id);requestAnimationFrame(()=>{const t=toks[id];if(!t)return;rgOpen({t:'c',id},{t:'root'},t);if(lv)rgPush(lv);});}
+addEventListener('resize',()=>{if(RG){RG.c0=rgCenter();rgDraw();}});
+/* 圓環上的按鈕在 pointerup 就執行；之後瀏覽器補發的那一下 click 不要落到地圖或新的一圈上 */
+let RG_EAT=0;function rgEat(){RG_EAT=Date.now()+450;}
+document.addEventListener('click',e=>{if(Date.now()<RG_EAT&&!(e.target.closest&&e.target.closest('[data-rgx],[data-rgcx],[data-rgc],[data-rgclr]'))){e.stopPropagation();e.preventDefault();RG_EAT=0;}},true);
+/* 第484輪：行程圈「進行中」也可取消：人＝停下手上的事（有行程接著做下一件）；寵物＝睡著的叫起來，其他重新決定 */
+function rgCancelCur(){const W=RG&&RG.who;if(!W)return;
+  if(W.t==='c'){const c=charById(W.id),L=c&&live[c.id];if(!L||L.act==='walk')return;if(pzHold(c.id,{t:'cancel'})){rgDraw();return;}if(endAct(c)!==true){if(!qRun(c))chooseAct(c);}}
+  else{const p=cfg.pets.find(x=>x.id===W.id),P=p&&plive[p.id];if(!P||P.out)return;if(P.sleep)pcaDo(p,'up');else{P.next=sim.t;if(!qRunPet(p,P))P.next=sim.t;}}
+  render();save();rgDraw();}
+/* ---------- 日夜切換時介面漸變（第779輪；樣式 css/34，由 15u 的 nxTick 呼叫） ----------
+   作法：切換前後各讀一次「畫面上看得到、介面的」元件顏色，只對有變的元件以動畫補上中間的過程，房屋場景不參與（光影自己會淡入）。
+   不用整頁快照（View Transitions）：放慢的環境量到每次切換停頓 0.25～0.7 秒；也不在根元素推進變數：整頁樣式每格都要重算。 */
+const NXF_MS=600;/* 漸變時間（毫秒），要調快慢只改這裡 */
+const NXF={min:4,wait:320,max:900,an:[],tg:[],id:0};/* min、wait：開始後 wait 毫秒內畫不到 min 格就直接完成（太慢的裝置不拖著跑）；max 元件數上限 */
+const NXF_P=['color','fill','stroke','textDecorationColor','backgroundColor','borderTopColor','borderRightColor','borderBottomColor','borderLeftColor','outlineColor','boxShadow','textShadow','opacity','filter','backgroundImage'];
+const NXF_T=5;/* 前 5 項是文字與線條：集中在中段變色，底色走到一半時字仍看得見 */
+const NXF_ROOT='#game,.sheet,.skpbox,.lepbox,.epbox,.bcpbox,.rlbox,.fpop,.zpop,.bdrw,.nxp,#igov,#ntl,#ntk,.kgnt';
+function nxfEnd(){if(!NXF.an.length&&!NXF.tg.length)return;NXF.id++;const T=new Set(NXF.an.map(a=>a.effect&&a.effect.target));NXF.an.forEach(a=>a.cancel());
+  /* 取消後逐一要求重算：上層的顏色也剛變時，瀏覽器偶爾讓下層的字停在切換前的顏色 */
+  T.forEach(e=>{if(!e)return;e.style.setProperty('--nxfz','0');e.style.removeProperty('--nxfz');if(!e.getAttribute('style'))e.removeAttribute('style');});NXF.tg.forEach(e=>{e.removeAttribute('data-nxf');for(const k of ['g','gb','ga'])e.style.removeProperty('--nxf'+k);});NXF.an=[];NXF.tg=[];}
+/* 漸層：兩邊結構相同、只有顏色不同時，把每個顏色寫成依 --nxfp 混合 */
+function nxfMix(a,b){if(a==='none'||b==='none'||/url\(/.test(a+b))return '';const re=/rgba?\([^()]*\)/g,x=a.match(re)||[],y=b.match(re)||[];if(!x.length||x.length!==y.length||a.replace(re,'@')!==b.replace(re,'@'))return '';let i=0;return a.replace(re,()=>{const p=x[i],q=y[i++];return p===q?p:'color-mix(in srgb,'+q+' var(--nxfp),'+p+')';});}
+/* 只留真的畫得出來的顏色：文字色看有沒有直接的字、線條色只看圖形、框線看有沒有寬度（其餘元件的值只是繼承來的，跟著算會多一倍以上的動畫） */
+const NXF_SH=/^(path|circle|ellipse|rect|line|polyline|polygon|text|tspan)$/,NXF_IN=/^(INPUT|SELECT|TEXTAREA)$/;
+function nxfUse(e,ps,c){const g=!ps&&e.namespaceURI!=='http://www.w3.org/1999/xhtml',u=[];
+  if(g){if(NXF_SH.test(e.localName))u.push(1,2);}
+  else{let tx=ps?/["']./.test(c.content)&&c.content!=='""':NXF_IN.test(e.tagName);if(!tx&&!ps)for(let n=e.firstChild;n;n=n.nextSibling)if(n.nodeType===3&&n.data.trim()){tx=true;break;}
+    if(tx){u.push(0,11);if(c.textDecorationLine!=='none')u.push(3);}
+    u.push(4,10,14);['Top','Right','Bottom','Left'].forEach((d,i)=>{if(c['border'+d+'Style']!=='none'&&parseFloat(c['border'+d+'Width']))u.push(5+i);});if(c.outlineStyle!=='none')u.push(9);}
+  u.push(12,13);return u;}
+const NXF_PS='#gdock,#nxAv .ccpick.on,.cctt,.seg.cetabs .on,.pcb.on i,.nxq>span,.n8q>span,.n8rm em,.ce.pad,.shot button.on,.edfc,#igov i';/* 顏色分日夜的 ::before、::after 掛在哪些元件（逐一查全部元件太慢）；css 新增這種樣式時加一項，漏了只是那一小塊直接變色 */
+/* 看得到的元件（含上列元件的 ::before、::after）；房屋場景（主畫面 #house、佈置 #bov）內不算 */
+function nxfScan(){const out=[],seen=new Set(),W=innerWidth,H=innerHeight,on=r=>r.width>0&&r.height>0&&r.bottom>0&&r.top<H&&r.right>0&&r.left<W;
+  const go=e=>{if(seen.has(e)||e.id==='house'||e.id==='bov')return;seen.add(e);const r=e.getBoundingClientRect();if(r.height>0&&r.width>0&&!on(r))return;/* 整塊在畫面外（含捲動區後面的內容） */const c=getComputedStyle(e);if(c.display==='none')return;
+    if(c.visibility==='visible'&&on(r)){out.push([e,'',c]);if(e.matches(NXF_PS))for(const p of ['::before','::after']){const q=getComputedStyle(e,p);if(q.content!=='none'&&q.content!=='normal')out.push([e,p,q]);}}
+    if(c.opacity!=='0')for(const k of e.children)go(k);};
+  document.querySelectorAll(NXF_ROOT).forEach(go);return out;}
+/* 套用 apply()（切換類別），並補上漸變；不適合漸變時直接套用 */
+function nxFade(apply){let S=null;if(typeof Element.prototype.animate==='function'&&!document.hidden&&!UX.on&&!matchMedia('(prefers-reduced-motion: reduce)').matches){S=nxfScan();if(S.length>NXF.max)S=null;}
+  const rd=(c,u)=>{const o=[];for(const k of u)o[k]=c[NXF_P[k]];return o;},U=S&&S.map(q=>nxfUse(...q)),A=S&&S.map((q,i)=>rd(q[2],U[i]));nxfEnd();/* 前一次還沒跑完：從目前的顏色接著變 */
+  apply();if(!S)return;
+  const o={duration:NXF_MS,easing:'linear'},M=new Map(),L=[],mk=(e,ps,k)=>NXF.an.push(e.animate(k,ps?Object.assign({pseudoElement:ps},o):o)),mark=(e,t)=>{if(!M.has(e))M.set(e,[]);M.get(e).push(t);};
+  S.forEach(([e,ps,c],i)=>{const a=A[i],b=rd(c,U[i]),f=[],w=[];U[i].forEach(k=>{if(a[k]===b[k])return;if(k===14){const g=nxfMix(a[k],b[k]);if(g)w.push(g);}else f.push(k);});if(f.length||w.length)L.push([e,ps,c,a,b,f,w[0]]);});
+  L.forEach(([e,ps,,a,b,f,g])=>{const t=f.filter(k=>k<NXF_T),z=f.filter(k=>k>=NXF_T),K=(q,v)=>Object.fromEntries(q.map(k=>[NXF_P[k],v[k]]));
+    if(t.length)mk(e,ps,[Object.assign({offset:0},K(t,a)),Object.assign({offset:.42},K(t,a)),Object.assign({offset:.58},K(t,b)),Object.assign({offset:1},K(t,b))]);
+    if(z.length)mk(e,ps,[K(z,a),K(z,b)]);

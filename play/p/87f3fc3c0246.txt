@@ -1,0 +1,71 @@
+  return add;};
+
+hjRun=function hjRun(svg){const k=HJ.k,re=/<(\/?)([a-zA-Z]+)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>/g,st=[],use=new Set();let out='',at=0,skip=0,leaf=0,sc=1,fin=null,last='#C9C6C0',m,Q=null,LB=null;const col=c=>fin||HJ.keep.has(String(c).toLowerCase())?hjTone(c):hjCol(c);
+  const at1=s=>s.replace(/url\(#([^)]+)\)/g,(z,id)=>{if(/^(f|w)-/.test(id)||HJ.P.has(id)){use.add(id);return hjPat(id)?'url(#hj-'+id+')':z;}return z;});
+  while((m=re.exec(svg))){const [all,cl,tag,a0,sf]=m;out+=svg.slice(at,m.index);at=re.lastIndex;
+    if(cl){let e;while((e=st.pop())){skip=e[1];leaf=e[2];sc=e[3];fin=e[4];Q=e[5];if(e[0]===tag)break;}out+=all;continue;}
+    const cls=(/ class="([^"]*)"/.exec(a0)||[])[1]||'';
+    if(skip){out+=all;if(!sf)st.push([tag,skip,leaf,sc,fin,Q]);continue;}
+    const a={};a0.replace(/([\w:-]+)="([^"]*)"/g,(z,n,v)=>{a[n]=v;});const s1=sc*(typeof d2Scl==='function'?d2Scl(a.transform):1);
+    if(!sf){st.push([tag,skip,leaf,sc,fin,Q]);}
+    if(/^(clipPath|mask|text|image|foreignObject|filter|linearGradient|radialGradient|pattern|style)$/.test(tag)||tag==='svg'&&st.length>1||/\b(d3skyall|gshd|lglow|lunlit|tvpic|dcv)\b/.test(cls)||/ data-rl=/.test(a0)){out+=all;if(!sf)skip=1;continue;}
+    if(/\bhjd\b/.test(cls)){out+=all;if(!sf)skip=1;continue;}/* 已是定案畫風（07k） */
+    if(/\bhjo\b/.test(cls)&&!sf)fin=1;/* 玩家選過顏色的傢俱：顏色照選的 */
+    if(/\bd2x\b/.test(cls)&&!sf)leaf=1;
+    if(/\bhjq\b/.test(cls))Q={k:a['data-k'],dom:LN.dom(svg,at)};LB=null;if(!HJ_SH[tag]){let t=all;if(a.fill&&a.fill[0]==='#'||a.stroke&&a.stroke[0]==='#')t=all.replace(/ (fill|stroke)="([^"]*)"/g,(z,n,c)=>{const v=hjRGB(c);if(!v)return z;if(n==='fill')return ' fill="'+col(c)+'"';return ' stroke="'+(hjInk(v)?hjLine(last):col(c))+'"';});out+=at1(t);if(!sf)sc=s1;continue;}
+    const F=a.fill,f=F&&hjRGB(F),S=a.stroke&&hjRGB(a.stroke),w0=parseFloat(a['stroke-width']||1),w=w0*s1,o={...a};let halo='';
+    if(f){const blu=Math.abs(f[0]-71)<4&&Math.abs(f[1]-79)<4&&Math.abs(f[2]-112)<4;
+      if(blu){o.fill=k.shade;if(a['fill-opacity'])o['fill-opacity']=+(Math.min(1,a['fill-opacity']*k.shadeOp)).toFixed(3);}
+      else{if(!leaf&&hjL(f)>.12&&!(a['fill-opacity']<.9))last=col(F);o.fill=col(F);}}
+    if(S){const blu=Math.abs(S[0]-71)<4&&Math.abs(S[1]-79)<4&&Math.abs(S[2]-112)<4;
+      if(blu)o.stroke=k.shade;
+      else if(hjInk(S)||leaf&&hjL(S)<.3){const thick=w>.5,b=leaf?(f?o.fill:last):f&&hjL(f)>.1?o.fill:last;
+        if(F==='none'&&w>1.5&&tag!=='line'){o.stroke=col(a.stroke);}/* 粗筆畫本身是物件（桌腳、管線） */
+        else{o.stroke=hjLine(b);LB=b;let nw=thick?Math.min(k.wOut,w*.6):Math.min(k.wMax,w*.95);
+          if(thick&&F==='none'){const q=/^(?:<\/\w+>)?<\w+((?:\s+[\w:-]+="[^"]*")*)/.exec(svg.slice(at,at+4000)),g=t=>(t.match(/ (?:d|cx|cy|r|rx|ry|x1|y1|x2|y2|points)="[^"]*"/g)||[]).join(),w2=q&&g(q[1])===g(a0)?parseFloat((/ stroke-width="([\d.]+)"/.exec(q[1])||[])[1])*s1:0;if(w2>0&&w2<w)nw=Math.min(w,w2+.5);}/* 粗線墊底、同形淺線疊上（桿件的描邊）：墊底那條要比上面寬，否則描邊消失 */o['stroke-width']=+(nw/s1).toFixed(3);o['stroke-opacity']=+((a['stroke-opacity']||1)*(leaf?k.leafOp:k.lineOp)).toFixed(3);
+          if(k.edge&&!leaf&&tag!=='line'&&tag!=='polyline'&&w>.24&&(f||F==='none'&&/z\s*$/i.test(a.d||'z'))&&!a.class){const h={...a,fill:'none',stroke:o.stroke};delete h['stroke-opacity'];delete h['fill-opacity'];['data-p','data-door'].forEach(q=>delete h[q]);
+            halo=[[k.edgeW*2,.5],[k.edgeW,.7]].map(([W,q])=>hjTag(tag,{...h,'stroke-width':+(W/s1).toFixed(3),'stroke-opacity':+(k.edge*q).toFixed(3),'stroke-linejoin':'round'})).join('');}}}
+      else{o.stroke=col(a.stroke);
+        /* 補筆觸的碎短線（d2Free、牆面）：降到約三分之一，看起來是紙，不是刮痕 */
+        if(F==='none'&&a['stroke-opacity']<.3&&/h[\d.]+M/.test(a.d||''))o['stroke-opacity']=+(a['stroke-opacity']*k.speck).toFixed(3);}}
+    if(Q)halo+=LN.fix(tag,a,o,s1,Q,LB,col,last,svg,at,leaf);out+=at1(hjTag(tag,o,sf))+(sf?halo:'');
+    if(!sf){const e='</'+tag+'>';if(svg.startsWith(e,at)){out+=e+halo;at+=e.length;re.lastIndex=at;st.pop();}else sc=s1;}}
+  return [out+svg.slice(at),[...use]];};
+const S0=hjSVG;hjSVG=(svg,L)=>{LN.st=L?(L.style||'modern'):LN.st;LN.pat.clear();const k=svg;let r=S0(svg,L);const d=LN.defs();if(d&&!r.includes('id="hju-'))r=/^\s*<svg/.test(r)?r.replace(/(<svg[^>]*>)/,'$1<defs>'+d+'</defs>'):'<defs>'+d+'</defs>'+r;if(d&&k)HJ.C.set(k,r);return r;};
+
+HJ.C.clear();
+})();
+/* ---------- 舊款傢俱的木紋、織紋減量（接在 07j3 之後；07j3 是美術倉原檔，整檔替換，不在該檔修改） ----------
+   07j3 的紋理是向量線條，烤房屋圖時每一塊都要重算，烤圖時間變成 2～3 倍（四合院約 240 → 650 毫秒）。
+   這裡把每種紋理先畫成一張小圖（只畫一次），各種大小的花紋共用同一張，看起來相同，烤圖時間回到接近原本。 */
+if(LN&&LN.defs){const defs=LN.defs,IMG=new Map(),Q=2;/* Q＝小圖的倍率：放到最大時仍足夠清楚 */
+  const tile=(id,w,h,g)=>{if(IMG.has(id))return IMG.get(id);let r='';try{const c=document.createElement('canvas');c.width=w*Q;c.height=h*Q;const x=c.getContext('2d');x.scale(Q,Q);x.lineCap=x.lineJoin='round';
+      for(const m of g.matchAll(/<path ([^>]*?)\/>/g)){const v=n=>(new RegExp('(?:^| )'+n+'="([^"]*)"').exec(m[1])||[])[1],p=new Path2D(v('d')),f=v('fill'),s=v('stroke');
+        if(f&&f!=='none'){x.globalAlpha=+(v('fill-opacity')||1);x.fillStyle=f;x.fill(p);}if(s&&s!=='none'){x.globalAlpha=+(v('stroke-opacity')||1);x.strokeStyle=s;x.lineWidth=+(v('stroke-width')||1);x.stroke(p);}}
+      r=c.toDataURL('image/png');}catch(e){console.warn('hju',e);}
+    IMG.set(id,r);return r;};
+  LN.defs=()=>{const base=new Set();let head='';const d=defs().replace(/(<pattern id="hj\w-(\w+)-\d+")([^>]*)>([\s\S]*?)<\/pattern>/g,(z,t,id,a,g)=>{const n=q=>+(new RegExp(' '+q+'="([\\d.]+)"').exec(a)||[])[1],w=n('width'),h=n('height'),u=w&&h&&tile(id,w,h,g);if(!u)return z;
+      if(!base.has(id)){base.add(id);head+='<pattern id="hjt-'+id+'" width="'+w+'" height="'+h+'" patternUnits="userSpaceOnUse"><image href="'+u+'" width="'+w+'" height="'+h+'" preserveAspectRatio="none"/></pattern>';}
+      return t+' href="#hjt-'+id+'"'+(/ patternTransform="[^"]*"/.exec(a)||[''])[0]+'/>';});return head+d;};}
+/* ---------- 位置對齊（第739輪） ----------
+   淺淺 12-24：角色的點位和傢俱對不上，修過又出現。
+   以前每次只修一種活動；「站在別人旁邊、隨機站、邊做邊移動」約 30 處各自算位置，都沒看傢俱。
+   這裡是唯一的把關：不管位置從哪裡算出來，畫面更新前都檢查一次。新增會移動角色的功能不必另外處理。
+   規則：
+     1 正在點位上：記著的種類（L.sk）改成那個點位的種類。
+     2 記著坐著、躺著，但那裡沒有這種點位：同一間房 60 以內有空的同種點位就過去，沒有就算站著。
+     3 站進傢俱裡：那件傢俱有空的座位就坐下；沒有、或正在走動的，移到同一間房最近的空地。
+   只改 L.x、L.y、L.sk，不寫新的存檔欄位，不用亂數。位置沒變就不重算（PFX）。寵物見 posFixPet。 */
+const PFX=new WeakMap(),PF_SIT=new Set(['sofa','seat','eat','desk']);
+function pfSolid(P){return P._sol||(P._sol=(P.furn||[]).filter(F=>typeof F.x==='number'&&F.w>=6&&F.h>=6&&!AREA_KINDS.has(F.k)&&!DECO_KINDS.has(F.k)&&!OVH_KINDS.has(F.k)&&!NAV_FREE.has(F.k)&&!NAV_BRIDGE.has(F.k)&&F.k!=='pond').map(F=>{const q=solidR(F);let z=0;try{z=D3V?clamp(d3H(F)/D3.K,0,14):0;}catch(e){}return {id:F.id,x0:q.x,y0:q.y-z,x1:q.x+q.w,y1:q.y+q.h};/* z：傢俱有高度，畫面上頂面往北抬；站在正後方看起來就像踩在上面，所以一起算 */}));}
+function pfIn(S,x,y,a,n){return S.find(q=>x>q.x0-a&&x<q.x1+a&&y>q.y0-(n==null?a:n)&&y<q.y1+a);}
+/* 最近的空地：由近到遠一圈一圈找。先找頭像完全不蓋到傢俱的（頭像半徑約 9，北側另加名牌），附近沒有再放寬 */
+function pfFree(S,r,x,y,id){for(const [a,n,m] of [[9,16,45],[4,8,60],[1,1,90]])for(let d=3;d<=m;d+=3)for(let i=0;i<24;i++){const g=i*Math.PI/12,u=Math.round((x+Math.sin(g)*d)*10)/10,v=Math.round((y+Math.cos(g)*d)*10)/10;
+    if(u<r.x+8||u>r.x+r.w-8||v<r.y+12||v>r.y+r.h-6||pfIn(S,u,v,a,n)||taken(u,v,id))continue;return {x:u,y:v};}return null;}
+function posFix(){if(!cfg)return;let P;try{P=plan();}catch(e){return;}
+  cfg.chars.forEach(c=>{const L=live[c.id];if(!L||L.stub||L.act==='walk'||typeof L.x!=='number')return;
+    const k=[L.x,L.y,L.room,L.sk,L.act,L.st,L.go?1:0].join('|'),o=PFX.get(L);if(o&&o.P===P&&o.k===k)return;
+    const r=roomById(L.room);if(r)posFix1(c,L,P,r);
+    PFX.set(L,{P,k:[L.x,L.y,L.room,L.sk,L.act,L.st,L.go?1:0].join('|')});});
+  (cfg.pets||[]).forEach(p=>{const Q=plive[p.id];if(!Q||Q.out||Q.noHome||typeof Q.x!=='number')return;const k=()=>[Q.x,Q.y,Q.room,Q.sleep?1:0].join('|'),o=PFX.get(Q);if(o&&o.P===P&&o.k===k())return;
+    const r=roomById(Q.room);PZ.delete(p.id);if(r)posFixPet(p,Q,P,r);PFX.set(Q,{P,k:k()});});}

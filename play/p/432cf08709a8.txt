@@ -1,0 +1,118 @@
+    if(lxgOn(c))lxgGroups(c,v).forEach(([n,ix])=>{L.push('','### 事：'+n,'');ix.forEach(i=>L.push('- '+String(v[i]).replace(/\n/g,' ')));});
+    else{L.push('');v.forEach(x=>L.push('- '+String(x).replace(/\n/g,' ')));}return;}
+  if(c.type==='tones'){const v=lexGet(c)||{};RD_TONE.forEach(([t,n])=>{const a=v[t]||[];if(!a.length)return;L.push('','### '+n,'');a.forEach(x=>L.push('- '+x));});return;}
+  if(c.type==='dialog'||c.type==='bicker'){rdExpDlg(c,L);return;}
+  if(c.type==='ident'){L.push('');(lexGet(c)||[]).forEach(r=>L.push('- '+(r.n||'')));return;}
+  if(RD_F[c.type])rdExpStruct(c,L);}
+const RD_NOTE={
+ 職業:'',
+ 喜好與習慣:'> 每個喜好一個區塊（####）。僅提高內建活動頻率者，填寫「加成：看電視、打盹」；僅有名稱＝僅為喜好。地點可填：客廳、廚房、餐廳、臥室、浴室、書房、陽台、公共地。時段：白天／晚上（未填寫＝不限）。找人：填寫「找人」。',
+ 性格標籤:'> 每個性格一個區塊。效果可填：外向±數、黏人±數、彆扭±數、勤快±數、夜貓±數、貪吃±數、衝突×倍數、衝突・拌嘴（爭執、吵架）×倍數、聊天×倍數、打掃×倍數、怕人多、語氣溫和／熱情／冷淡。專屬行動的欄位可省略。',
+ 節日:'> 每個節日一個區塊。日期 02-14，農曆寫 農曆01-01；誰：全員／情侶（情侶的事件用 {A}{B}）；時間 19:00。',
+ 成套對話:'> 每段對話一個區塊（#####，標題即開場句）。「溫和：」下方為對方以溫和語氣的回應（選用一句），「溫和收尾：」為開場者對該回應的接話；四種語氣相同。「收尾（共通）：」用於未填寫收尾的語氣。未填寫的語氣使用溫和的內容。拌嘴話題另有一行「開頭：」。',
+ 兩人事件:'> 每項家具事件一個區塊（#### 事：○○），家具、類型（正面／一起做／拌嘴）、對象（不限／好友以上／親密對象）、在做的事（{A} 進行這些活動時發生）填於下方。',
+ 單句台詞:'> 一件事一塊（### 事：○○），一句一行。'};
+RD_NOTE.興趣=RD_NOTE.喜惡=RD_NOTE.喜好與習慣.replace('一個喜好一塊','一個項目一塊').replace('＝只是喜好','＝只是喜歡（沒有行為）');RD_NOTE.生活習慣=RD_NOTE.性格標籤.replace('一個性格一塊','一個習慣一塊');
+function rdExport(only){const L=['# 小盒子設定庫（'+new Date().toLocaleDateString()+' 導出）','',
+  '> 好讀版：# 大類、## 分類，每項事（或項目）一個區塊，欄位標示名稱，一句一行（以「- 」開頭）。',
+  '> 貼回或導入時，檔案包含的「## 分類」整個更換為檔案內容，未包含的分類維持不變。僅修改一類時，保留該段即可。',
+  '> {A}{B}{我}{寵物} 為代入字，請保留原樣。句子開頭的【時段｜地點】與結尾的〔反應〕亦同。'];
+  const GO=[];LEXC.forEach(c=>{if(!GO.includes(c.g)&&(!c.hid||c.g==='成套對話'))GO.push(c.g);});RD_VGROUPS.forEach(g=>GO.push(g));
+  GO.filter(g=>!only||(Array.isArray(only)?only.includes(g):g===only)).forEach(g=>{
+    if(g==='職業'){const t=jobMdExport().replace(/\n+$/,'');L.push('',t);return;}
+    if(g==='兩人互動'){L.push('',pevMdExport().replace(/\n+$/,''));return;}
+    if(g==='成套對話'){L.push('',pevMdExport('dlg').replace(/\n+$/,''));return;}
+    if(g==='其他事件'){L.push('',pevXMdExport().replace(/\n+$/,''));return;}
+    if(g==='心情與狀態'){L.push('',moodMdExport().replace(/\n+$/,''));return;}
+    if(g==='語氣'){L.push('',toneMdExport().replace(/\n+$/,''));return;}
+    if(g==='主屬性'){L.push('',atxMdExport().replace(/\n+$/,''));return;}
+    if(g==='副屬性'){L.push('',satMdExport().replace(/\n+$/,''));return;}
+    if(!LEXC.some(c=>c.g===g&&!c.hid))return;
+    L.push('','# '+g);if(RD_NOTE[g])L.push('',RD_NOTE[g]);
+    LEXC.filter(c=>c.g===g&&!c.hid).forEach(c=>rdExpCat(c,L));});
+  return L.join('\n').replace(/\n{3,}/g,'\n\n')+'\n';}
+/* ---------- 好讀版：心情與狀態、語氣（第一百零四輪） ----------
+   # 心情與狀態 / ## 心情／狀態／開關 / ### 一條線 / 名稱：、每小時退：、階：（- 圖示 階名）、分支：
+   # 語氣 / ### 一個語氣 / 說明：　　沒寫的欄位不動；標題用現在的名稱（改名請改「名稱：」那行）。 */
+const RD_VGROUPS=['兩人互動','其他事件','心情與狀態','語氣','主屬性','副屬性'];
+function fxEq(a,b){return FX_T.every(t=>((a||{})[t[0]]==null?null:+a[t[0]])===((b||{})[t[0]]==null?null:+b[t[0]]));}
+/* 主屬性說明文字（第558輪）：# 主屬性 / ### 外貌 / 效果說明：、古風效果說明：、歐風效果說明：、途徑說明：、古風途徑說明：、歐風途徑說明：（空白＝用內建文字）。主屬性本身（外貌、魅力…）固定六項，不能新增、刪除、改名 */
+const ATX_F=[['效果說明','ef'],['古風效果說明','efa'],['歐風效果說明','efe'],['途徑說明','wy'],['古風途徑說明','wya'],['歐風途徑說明','wye']];
+function atxMdExport(){const L=['# 主屬性','','> 主屬性固定六項（外貌、魅力、體魄、智慧、學識、情商），每項一個區塊（### 名稱）。此處僅修改屬性小視窗「效果」「途徑」的說明文字：效果說明、途徑說明（通用），古風（華夏、朝鮮）與歐風各可另寫一份；未填寫的欄位使用內建文字。標題請勿更改。'];
+  AT_K.forEach(([k,n])=>{const o=(store.atx||{})[k]||{};L.push('','### '+n);ATX_F.forEach(([lab,f])=>{if(o[f])L.push('',lab+'：'+o[f]);});});
+  return L.join('\n')+'\n';}
+function atxMdParse(rows){const ops=[];
+  rdVBlocks(rows).forEach(b=>{const o=rdBlockFields(b.rows,()=>false),K=AT_K.find(x=>x[1]===b.title||x[0]===b.title||(b.title==='智力'&&x[0]==='iq'));
+    if(!K)rdErr(b.no,b.title,'不是主屬性（外貌、魅力、體魄、智慧、學識、情商）');
+    Object.keys(o).forEach(k=>{if(!ATX_F.some(x=>x[0]===k))rdErr(b.no,b.title,'的欄位「'+k+'」無法辨識（有 '+ATX_F.map(x=>x[0]).join('、')+'）');});
+    const p={k:K[0]};ATX_F.forEach(([lab,f])=>{if(o[lab]!=null)p[f]=String(o[lab]).trim().slice(0,80);});ops.push(p);});
+  return {ops};}
+function atxMdApply(ops){const a=JSON.parse(JSON.stringify(store.atx||{}));ops.forEach(p=>{const o=a[p.k]=a[p.k]||{};ATX_F.forEach(([lab,f])=>{if(p[f]!=null){if(p[f])o[f]=p[f];else delete o[f];}});if(!Object.keys(o).length)delete a[p.k];});
+  if(JSON.stringify(a)!==JSON.stringify(store.atx||{})){store.atx=a;save();}}
+/* 副屬性（第一百一十五輪）：# 副屬性 / ### 一個副屬性 / 名稱：、範圍：1～10、預設：5。檔案裡沒寫的副屬性不會被刪（要刪到設定庫）；多寫一塊＝新增 */
+function satMdExport(){
+  const L=['# 副屬性','','> 每個副屬性一個區塊（### 名稱）：名稱、類型（數值類／階段類／文字類）、分類、獲得途徑、描述、範圍（最小～最大，數值類）、預設。未填寫的欄位維持不變；標題請勿更改，修改名稱請改「名稱：」該行。顏色、階段、條件、風格請於設定庫修改。',
+    '> 檔案未包含的副屬性不會刪除（請於設定庫刪除）；增加區塊即為新增。各角色的數值於角色卡「副屬性」分頁修改。'];
+  const TN=t=>(SP_T.find(x=>x[0]===t)||SP_T[2])[1];
+  satDefs().forEach(D=>{L.push('','### '+D.n,'','名稱：'+D.n,'','類型：'+TN(D.t));if(D.cat)L.push('','分類：'+D.cat);if(D.src)L.push('','獲得途徑：'+D.src);if(D.desc)L.push('','描述：'+D.desc);if(D.t==='num')L.push('','範圍：'+D.min+'～'+D.max);L.push('','預設：'+(D.t==='stg'?((D.d!==''&&D.d!=null&&spStg(D)[+D.d])||{n:''}).n:(D.d==null?'':D.d)));});
+  return L.join('\n')+'\n';}
+function satMdParse(rows){const ops=[],seen=new Set();
+  rdVBlocks(rows).forEach(b=>{const o=rdBlockFields(b.rows,()=>false);
+    Object.keys(o).forEach(k=>{if(!['名稱','類型','分類','獲得途徑','描述','範圍','預設'].includes(k))rdErr(b.no,b.title,'的欄位「'+k+'」無法辨識（副屬性有名稱、類型、分類、獲得途徑、描述、範圍、預設）');});
+    const D=satDefs().find(x=>x.n===b.title||x.k===b.title);
+    const nm=o['名稱']!=null&&String(o['名稱']).trim()?String(o['名稱']).trim().slice(0,8):(D?D.n:b.title.slice(0,8));
+    if(seen.has(nm))rdErr(b.no,b.title,'的名字「'+nm+'」與前項重複');seen.add(nm);
+    const dup=satDefs().find(x=>x.n===nm&&(!D||x.k!==D.k));if(dup)rdErr(b.no,b.title,'的名字「'+nm+'」已由其他副屬性使用');
+    const p={k:D?D.k:null,n:nm};
+    if(o['類型']!=null&&String(o['類型']).trim()){const T=SP_T.find(x=>x[1]===String(o['類型']).trim()||x[0]===String(o['類型']).trim());if(!T)rdErr(b.no,b.title,'的「類型」須填寫 數值類／階段類／文字類');if(D&&SAT_BUILTIN[D.k]&&T[0]!=='num')rdErr(b.no,b.title,'是內建副屬性，類型只能是數值類');p.t=T[0];}
+    ['分類','獲得途徑','描述'].forEach((f,j)=>{if(o[f]!=null)p[['cat','src','desc'][j]]=String(o[f]).trim().slice(0,j===2?60:j===1?40:20);});
+    if(o['範圍']!=null&&String(o['範圍']).trim()!==''){const m=String(o['範圍']).trim().match(/^(-?\d+)\s*[～~至到]\s*(-?\d+)$/);
+      if(!m)rdErr(b.no,b.title,'的「範圍」格式須為「1～10」');p.min=+m[1];p.max=+m[2];if(p.max<p.min)rdErr(b.no,b.title,'的範圍上限不可小於下限');}
+    if(o['預設']!=null&&String(o['預設']).trim()!==''){const t=p.t||(D&&D.t)||'num';if(t==='num'){const v=Number(String(o['預設']).trim());if(!isFinite(v))rdErr(b.no,b.title,'的「預設」須填寫數字');p.d=Math.round(v);}else p.d=String(o['預設']).trim();}
+    ops.push(p);});
+  return {ops};}
+function satMdApply(ops){const a=JSON.parse(JSON.stringify(satDefs()));
+  ops.forEach(p=>{let D=p.k&&a.find(x=>x.k===p.k);
+    if(!D){D={k:'s'+uid(),n:p.n,t:'num',min:1,max:10,d:5};a.push(D);}
+    if(p.n)D.n=p.n;if(p.t&&p.t!==D.t){D.t=p.t;D.d='';spFix(D);}['cat','src','desc'].forEach(f=>{if(p[f]!=null){if(p[f])D[f]=p[f];else delete D[f];}});
+    if(p.min!=null){D.min=p.min;D.max=p.max;}if(p.d!=null){if(D.t==='stg'){const i=spStg(D).findIndex(x=>x.n===p.d);D.d=i>=0?i:(/^\d+$/.test(p.d)?+p.d:'');}else D.d=p.d;}
+    satNorm(D);});
+  if(JSON.stringify(a)!==JSON.stringify(satDefs())){store.subAt=a;save();}}
+const TONE_WL={'-2':'冷 2','-1':'冷 1','0':'中間','1':'暖 1','2':'暖 2'};
+function moodMdExport(){
+  const L=['# 心情與狀態','','> 每項一個區塊（### 名稱）：名稱、說明、每小時退（幾分）、階（一階一行「- 圖示 階名」，階數固定、不可增減）、效果。未填寫的欄位維持不變。',
+    '> 效果：一階一行「- 一階：技能 -3%、衝突 ×1.5」。可以寫 技能、上班、成長、戀愛（加減 %）和 衝突、精力（×倍）；該階空白＝無效果；括號內的階名僅供參考，讀取時略過。',
+    '> 標題請勿更改，修改名稱請改「名稱：」該行。「## 開關」為僅有「有／無」的狀態，僅可修改名稱與圖示。「>」開頭的行為說明，讀取時略過。'];
+  const grp=g=>{L.push('','## '+g);MOOD.filter(m=>m.g===g).forEach(m=>{
+    L.push('','### '+m.n,'','名稱：'+m.n,'','說明：'+mdDesc(m.k));
+    if(m.der)L.push('','> '+(m.k==='tired'?'依精力計算：精力越低，疲累越高，無「每小時退」。':'依社交需求計算：社交越低，孤單越高，無「每小時退」。'));
+    else L.push('','每小時退：'+m.dec);
+    L.push('','階：');m.t.forEach((t,i)=>L.push('- '+m.e[i]+' '+t));
+    L.push('','效果：');m.t.forEach((t,i)=>L.push('- '+['一','二','三','四'][i]+'階（'+t+'）：'+fxStr(mdFx(m.k,i+1))));
+    if(m.k==='sick'){L.push('','分支：');SICK_B.forEach(b=>L.push('- '+b));}});};
+  grp('心情');grp('狀態');
+  L.push('','## 開關');ST_SW.forEach(s=>L.push('','### '+s.n,'','名稱：'+s.n,'','圖示：'+s.e));
+  stMdExport(L);
+  // 第一百四十六輪
+  L.push('','## 天氣喜惡','','> 角色喜惡裡的天氣、溫度、季節符合現在時：加成（寫法同上面的效果）與每小時推的心情（寫法：A 愉快 +4）。');
+  [['like','喜歡','wxLike'],['hate','不喜歡','wxHate']].forEach(([w,n,k])=>{const W=(store.moodDef&&store.moodDef.__wxfx||{})[w];L.push('','### '+n,'','加成：'+fxStr(W!=null?W:MD_WXFX0[w]),'','每小時心情：'+mdTrg(k));});
+  L.push('','## 其他觸發','','> 每個觸發一個區塊，標題請勿更改，僅修改「寫法：」。格式為「對象 心情 ±數字」，以頓號分隔（對象＝A、B、兩人，加「心動時」＝該角色心動時生效）；填「無」＝不影響；空白＝恢復預設。');
+  MD_TRG0.forEach(([k,n])=>{if(k==='wxLike'||k==='wxHate')return;L.push('','### '+n,'','寫法：'+mdTrg(k));});
+  return L.join('\n')+'\n';}
+function toneMdExport(){
+  const L=['# 語氣','','> 語氣為固定項目，不可新增、刪除或改名，僅可修改說明。每個語氣一個區塊（### 名稱），其下僅有「說明：」一行。',
+    '> 冷暖線與未填寫時改用的語氣由程式決定，列於「>」開頭的行，讀取時略過。'];
+  const nm=k=>(TONE_L.find(t=>t.k===k)||{}).n||'';
+  TONE_L.forEach(t=>L.push('','### '+t.n,'','> '+(t.w!=null?'冷暖線・'+TONE_WL[t.w]:'不在冷暖線上')+(t.fb?'；未填寫時改用「'+nm(t.fb)+'」':''),'','說明：'+String(t.d||'').replace(/\s*\n\s*/g,' ')));
+  // 第一百二十輪：規則
+  const W=toneRuleW();L.push('','## 規則','','> 每條規則一個區塊：「### 語氣・強度」（強度為 弱 或 強），下方一行一個條件，須全部符合；無條件＝不限。',
+    '> 條件跟兩人互動一樣寫法，另外有「關係類別」（友好、戀愛、負面、親情、前任、其他身份）、「環境」（'+ST_SW.map(x=>x.n).join('、')+'）、「說話的人的性格」「對方的性格」。',
+    '> 導入內容包含「## 規則」時整份更換；未填寫則維持不變。「### 分數」為弱、強的分數。','','### 分數','','弱：'+W.w,'','強：'+W.s);
+  toneRules().forEach(R=>{if(!TONE_K[R.k])return;L.push('','### '+nm(R.k)+'・'+(R.s?'強':'弱'));const c=[];trCondLines(R.c,c);if(c.length)L.push('',...c);});
+  return L.join('\n')+'\n';}
+// 切成「## 組／### 一塊」；回傳 [{title,grp,rows,no}]
+function rdVBlocks(rows){const blocks=[];let grp='',b=null;
+  rows.forEach(r=>{const m=r.t.match(/^\s*(#{2,3})\s+(.*?)\s*$/);
+    if(m){if(m[1].length===2){grp=m[2].trim();b=null;return;}b={title:m[2].trim(),grp,rows:[],no:r.no};blocks.push(b);return;}
+    if(!b)rdErr(r.no,r.t,'前方須先有「### 名稱」標題');b.rows.push(r);});
+  return blocks;}

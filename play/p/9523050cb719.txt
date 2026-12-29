@@ -1,0 +1,108 @@
+      '<div class="cef n8pa"><label>活動區域'+hqBtn('n8pet')+'</label>'+pk(PAREA[p.area],'area')+(p.area==='free'?'<i>›</i>'+pk(PFOL[p.fol],'fol'):p.area==='rooms'&&inH?'<i>›</i>'+pk(prm.length?prm.map(id=>rName(roomById(id))).join('、'):'不限','prm'):'')+'</div></div>'+
+      (p.kind==='custom'?'<div class="row" style="margin-top:10px"><label>種類名稱</label><input type="text" data-pf="kindName" value="'+esc(p.kindName||'')+'" placeholder="例：龍、靈狐、刺蝟"></div>':'')+'</div>';
+    const pl=petPersList(p,0);h+='<div class="card"><div class="cardhead" style="margin-bottom:6px"><b>個性</b></div><div class="psel">'+(pl.length?pl.join(''):'<span class="hint">無</span>')+'</div></div>';
+    h+='<div class="card"><b>叫聲與事件</b><div class="n8pr"><button type="button" class="btn" data-plp="cry">'+(p.cry.length?'叫聲 '+p.cry.length+' 個':'叫聲（預設）')+'</button><button type="button" class="btn" data-plp="events">專屬事件 '+petEvList(p).length+' 則</button></div></div>';
+    if(inH){const mates=petTank(p)?[]:cfg.pets.filter(q=>q.id!==p.id&&!petTank(q));
+      if(cfg.chars.length||mates.length){HQ_TXT.petfav=['好感度',PET_FAV_INFO];h+='<div class="card"><div class="cardhead" style="margin-bottom:6px"><b>好感度</b>'+hqBtn('petfav')+'</div>'+
+        petFavGrid(cfg.chars.map(c=>petFavRow('data-pbd="c:'+c.id+'"',c.name,petBond(p,c.id),p.cling===c.id)).join(''),mates.map(q=>petFavRow('data-pbd="q:'+q.id+'"',q.name,petPF(p,q))).join(''))+'</div>';}}
+    const hp=housesOfPet(p.id);h+='<div class="card"><b>住處</b><div class="hint" style="margin-bottom:0">'+(hp.length?hp.map(x=>esc(x.name)).join('、'):'無')+'</div></div>';
+    const mt=p.tags||[],aT=[...new Set((store.petLib||[]).flatMap(q=>q.tags||[]))];
+    h+='<div class="card n8tg"><b>分類</b><span class="sub">自訂標籤</span><div class="cmdg">'+aT.map(t=>{const tc=tagColOf(t);return '<span class="chip'+(tc?' tc':'')+(mt.includes(t)?' sel':'')+'"'+(tc?' style="--tc:'+tc+'"':'')+' data-ptag="'+esc(t)+'"><i class="tcd" data-ptagcol="'+esc(t)+'" aria-label="選顏色"></i>'+esc(t)+'</span>';}).join('')+'<span class="chip" data-ptagnew>＋ 新標籤</span></div></div>';
+    return h+'<div class="n8pr">'+'<button class="btn" data-pe="export">複製寵物檔案</button>'+(inH?'<button class="btn" data-pe="out">移出小盒子</button>':'')+'<button class="btn danger" data-pe="del">刪除寵物</button></div>';}
+  const pl=petPersList(p,1),cells=(k,pos,L,R)=>'<div class="pdots">'+[0,1,2,3,4].map(q=>{const on=q===pos,fill=!on&&pos!==2&&((pos<2&&q>pos&&q<2)||(pos>2&&q<pos&&q>2));
+    return '<button type="button" class="pd '+['l0','l1','mid','r1','r0'][q]+(on?' on':'')+(fill?' half':'')+'" data-ppx="'+k+'|'+(q===pos?2:q)+'" aria-label="'+(q<2?L:q>2?R:'都不是')+'"></button>';}).join('')+'</div>';
+  return h+'<div class="card"><div class="cardhead n8hd"><b>已選</b><span class="hint">點選移除</span></div><div class="psel">'+(pl.length?pl.join(''):'<span class="hint">無</span>')+'</div></div>'+
+    '<div class="card n8px"><div class="cardhead" style="margin-bottom:4px"><b>天秤</b></div>'+PPAIR.map(([k,L,R])=>'<div class="pax"><span>'+L+'</span>'+cells(k,p.pp[k],L,R)+'<span class="r">'+R+'</span></div>').join('')+'</div>'+
+    '<div class="card"><div class="cardhead n8hd"><b>特質</b><span class="hint">可複選</span></div><div class="pck">'+PSING.map(t=>'<button type="button" class="pcb'+(p.ptags.includes(t)?' on':'')+'" data-pps="'+t+'"><i></i>'+t+'</button>').join('')+'</div></div>';}
+function n8PetAv(p,img){return '<div class="skpbox avpbox n8b">'+n8Av([['data-pavm="emoji"','圖案',!img,petAvHTML(Object.assign({},p,{avMode:'emoji'}),54),'pavPrev'],['data-pavm="img"','圖片',img,p.img?petAvHTML(Object.assign({},p,{avMode:'img'}),54):'','pavPrev']])+
+  (img?n8Pick('data-pavfile',p.img,'data-pavcrop'):'<div class="pemog">'+petEmoList().map(x=>'<button type="button" class="pemo'+(p.icon===x?' on':'')+'" data-pemo2="'+x+'">'+petIc(x)+'</button>').join('')+'</div><div class="n8ac"><label>自訂<input type="text" data-pavi value="'+esc(p.icon)+'"></label></div>')+
+  '<div class="skpbtn"><button class="btn" data-pavb="x">取消</button><button class="btn ai" data-pavb="ok">確定</button></div></div>';}
+/* 寵物資訊：與角色卡同排法。性格圖示＝[圖形, 底色]；指令由操作圓環進入 */
+/* 寵物資訊的圖示：只有作息與活動區域（含愛不愛出門）有；其他性格以文字標籤排在圖示右側兩排，放不下的往下接整行（她 12-24 定） */
+const N8_PT=(()=>{const g='#D9B56A',n='#86B59A',v='#9C93C8',D='<path d="M6 20V4H16V20M3.5 20H20.5M13 12V12.5"/>';
+  return {白天活躍:['<path d="M12 7.5A4.5 4.5 0 1 1 12 16.5A4.5 4.5 0 1 1 12 7.5M12 3V5M12 19V21M3 12H5M19 12H21M5.6 5.6L7 7M17 17L18.4 18.4M5.6 18.4L7 17M17 7L18.4 5.6"/>',g],夜間活躍:['<path d="M18.5 14.5A7 7 0 0 1 9.5 5.5A7.2 7.2 0 1 0 18.5 14.5ZM17 4V8M15 6H19"/>',v],
+    自由活動:['<path d="M4 18Q8 8 12 13T20 6M16 6H20V10"/>',n],指定房間:[D,n],固定住處:['<path d="M4 11L12 4.5L20 11V19.5H4Z"/>',n],
+    愛出門:['<path d="M4 20L9 9L13 14L16 10L20 20ZM16 5.5V5.6"/>',n],不愛出門:[D+'<path d="M4 4L20 20"/>',n]};})();
+function n8PetInfo(p,P){
+  const A=[PSCH[p.sch],PAREA[p.area]].concat(PPAIR.map(([k,L,R])=>{const q=(p.pp||{})[k];return q==null||q===2?'':q<2?L:R;}),(p.ptags||[]).filter(t=>PSING.includes(t))).filter(Boolean),T=A.filter(t=>N8_PT[t]),X=A.filter(t=>!N8_PT[t]),
+    cs=cfg.chars.filter(c=>live[c.id]).slice().sort((a,b)=>petBond(p,b.id)-petBond(p,a.id)),mates=petTank(p)?[]:cfg.pets.filter(q=>q.id!==p.id&&!petTank(q)).sort((a,b)=>petPF(p,b)-petPF(p,a)),all=petLogs(p.id,400),
+    row=e=>'<div class="n8pl"><span class="tm">'+hhmm(e.t)+'</span><span>'+icLead(e.text)+'</span></div>';
+  return '<div class="n8pi"><div class="n8ph"><span class="n8pv">'+petAvHTML(p,46)+'</span><div><b>'+esc(p.name)+'</b><span>'+esc(kindName(p))+'・'+esc(n8PetNow(p,P))+'</span></div><button type="button" class="n8pb" data-pi="edit">'+KGI.card+'資料</button><button type="button" class="n8pb" data-pi="close" aria-label="收合">'+KGI.down+'</button></div>'+
+    '<div class="n8pg"><div class="ic">'+T.map(t=>'<span><i style="--k:'+N8_PT[t][1]+'">'+n8S(N8_PT[t][0])+'</i>'+esc(t)+'</span>').join('')+'</div>'+X.map(t=>'<span class="tx">'+esc(t)+'</span>').join('')+'</div>'+
+    (cs.length||mates.length?'<div class="tl n8pt">好感度</div>'+petFavGrid(cs.map(c=>petFavRow('data-pi="fav:c:'+c.id+'"',c.name,petBond(p,c.id),p.cling===c.id)).join(''),mates.map(q=>petFavRow('data-pi="fav:q:'+q.id+'"',q.name,petPF(p,q))).join('')):'')+
+    '<div class="tl n8pt">最近的日誌</div>'+(all.length?all.slice(0,4).map(row).join(''):uiEmpty('尚無紀錄','sm'))+(all.length>4?'<details><summary>看全部（'+all.length+' 則）</summary>'+all.slice(4).map(row).join('')+'</details>':'')+'</div>';}
+
+/* ---- 記錄：分頁列右側的按鈕 ---- */
+function n8FlBar(t){let b=$('#n8bar');if(!b){b=document.createElement('div');b.id='n8bar';const T=$('#flTabs');T.removeAttribute('style');T.before(b);b.append(T);$('#flClose').textContent='返回';}
+  const s=$('#flSet'),p=$('#n8set');if(p)p.remove();
+  if(t==='log'){if(s)s.remove();b.append(leAddBtn());drawFilters();return;}
+  if(!s){const e=document.createElement('button');e.id='flSet';e.type='button';e.className='btn sm';e.setAttribute('aria-label','回憶錄設定');e.innerHTML=n8S('<path d="M4 8H11M17 8H20M4 16H7M13 16H20"/><circle cx="14" cy="8" r="2.6"/><circle cx="10" cy="16" r="2.6"/>');e.onclick=n8Set;b.append(e);}}
+HQ_TXT.n8memo=['回憶錄','於生活日誌點選 ☆，即可收錄該則事件；亦可在兩人的關係頁自行新增。<br><br>開啟「自動收錄重要事件」時，關係變化、各種第一次、遷入遷出、升職、生病時的照顧，以及與寵物的事，會自動收錄。<br><br><b>門戶</b>：該門戶共同經歷的事與成員變動。只屬於其中兩人的事，列於「兩人」。<br><b>兩人</b>：點選兩位角色，檢視兩人都在場的回憶；亦可由關係頁的「重要回憶 › 共同回憶」開啟。<br><b>角色</b>：該角色在場的回憶。<br><br><b>感受</b>：點選卡片上的鉛筆，可檢視並修改每個人對該則回憶的感受。未指定時，依事情、性格與現在的關係決定，關係改變後隨之改變。'];
+function n8Set(){const o=$('#n8set');if(o){o.remove();$('#flSet').classList.remove('on');return;}
+  const p=document.createElement('div');p.id='n8set';p.innerHTML='<div><label class="tg"><input type="checkbox"'+(cfg.autoMemo!==false?' checked':'')+'><span></span>自動收錄重要事件</label>'+hqBtn('n8memo')+'</div><button type="button" class="btn sm"'+((cfg.memo||[]).length?'':' disabled')+'>複製全部文字</button>';
+  p.querySelector('input').onchange=e=>{cfg.autoMemo=e.target.checked;save();};p.querySelector('.btn').onclick=()=>copyText(memoText());$('#n8bar').append(p);$('#flSet').classList.add('on');}
+document.addEventListener('pointerdown',e=>{const p=$('#n8set');if(!uxSpare(e)&&p&&!e.target.closest('#n8set,#flSet,.skpbox,#hlppop')){p.remove();const s=$('#flSet');if(s)s.classList.remove('on');}},true);
+/* 新增、修改記錄 */
+function n8LogEd(O){const D=O.d,hm=String(Math.floor(D.t%1440/60)).padStart(2,'0')+':'+String(D.t%60).padStart(2,'0');
+  return '<div class="skpbox lepbox n8b n8le"><div class="n8f"><span>時間</span><div class="n8t">第<input type="number" min="1" step="1" data-lef="day" value="'+(Math.floor(D.t/1440)+1)+'" aria-label="天數">天<label class="n8tm"><b>'+hm+'</b>'+n8S('<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12L15 14"/>')+'<input type="time" data-lef="hm" value="'+hm+'" aria-label="時刻" onclick="try{this.showPicker()}catch(e){}"></label></div>'+
+    '<span>內容</span><textarea data-lef="text" rows="1">'+esc(D.text)+'</textarea><span>台詞</span><textarea data-lef="more" rows="1">'+esc(D.more)+'</textarea>'+
+    '<span>對象</span><div class="n8w">'+cfg.chars.map(c=>'<span class="chip'+(D.ids.includes(c.id)?' sel':'')+'" data-lec="'+c.id+'">'+avHTML(c,18)+esc(c.name)+'</span>').join('')+cfg.pets.map(p=>'<span class="chip'+(D.pets.includes(p.id)?' sel':'')+'" data-lep="'+p.id+'">'+petAvHTML(p,18)+esc(p.name)+'</span>').join('')+(cfg.chars.length||cfg.pets.length?'':'<small>無</small>')+'</div></div>'+
+    '<div class="skpbtn"><button type="button" class="pcb'+(D.memo?' on':'')+'" data-lem="1"><i></i>收錄至回憶錄</button>'+(O.isNew?'':'<button type="button" class="btn danger" data-ledel="1">刪除</button>')+'<button class="btn" data-leb="x">取消</button><button class="btn ai" data-leb="ok">確定</button></div></div>';}
+
+/* ---- 回憶錄：時段天氣卡 ---- */
+/* 文字拆成「發生的事」與台詞：全部是「名字：「…」」的對話，或句尾以空格接「…」的台詞（說話的人＝第一位） */
+function n8Talk(m){const I=(m.ids||[]).map(charById).filter(Boolean),s=String(m.text||''),C=[...s.matchAll(/([^「」：\s]+)：「([^」]*)」/g)];
+  if(C.length&&s.replace(/([^「」：\s]+)：「([^」]*)」/g,'').trim()===''){const L=C.map(x=>[I.concat(cfg.chars).find(c=>c.name===x[1]),x[2],x[1]]);if(L.every(x=>x[0]))return ['',L];}
+  const q=s.match(/^([\s\S]*?)\s+((?:「[^「」]*」)+)$/);if(q&&I[0])return [q[1],[...q[2].matchAll(/「([^」]*)」/g)].map(x=>[I[0],x[1]])];return [s,[]];}
+const N8_WX={sun:'晴',cloud:'多雲',rain:'雨',storm:'雷雨',snow:'雪'},n8Sky=t=>{const h=((t%1440)+1440)%1440/60;return h<4||h>=19?'night':h<10?'morn':h<16.5?'day':'dusk';};
+const n8Fall=w=>w==='rain'||w==='storm'||w==='snow'?'<svg class="n8wx" viewBox="0 0 165 46" preserveAspectRatio="none" aria-hidden="true"><rect width="165" height="46" fill="'+(w==='snow'?'#C9D2E2':'#8E9DB4')+'" opacity=".34"/>'+Array.from({length:28},(_,j)=>{const a=80+j*37%85,b=j*17%46;return w==='snow'?'<circle cx="'+a+'" cy="'+b+'" r="'+(1+j%3*.4)+'" fill="#fff" opacity=".9"/>':'<path d="M'+a+' '+b+'l-2 7" stroke="#fff" stroke-width=".8" opacity=".75"/>';}).join('')+'</svg>':'';
+function n8Memo(L){return L.length?n8Cards(L):uiEmpty('尚無收錄事件');}
+function n8Skies(E){if(!E.style.getPropertyValue('--n8day'))['morn','day','dusk','night'].forEach(k=>E.style.setProperty('--n8'+k,'url('+N6_IMG['row_'+k]+')'));}
+function n8Cards(L){n8Skies($('#memoIn'));
+  const card=m=>{const k=n8Sky(m.t),[tx,q]=n8Talk(m);
+    return '<div class="card n8m"><div class="n8sky '+k+'">'+n8Fall(m.wx)+'<b>'+hhmm(m.t)+'</b><span>'+itDN(Math.floor(m.t/1440)+1)+'<br>'+SEASON_N[seasonOf(ymd(m.t).m)]+(N8_WX[m.wx]?'・'+N8_WX[m.wx]:'')+'</span></div>'+
+      (tx?'<div class="n8x">'+esc(tx)+'</div>':'')+q.map(([c,t])=>'<div class="n8q">'+avHTML(c,16)+'<span>'+esc(t)+'</span></div>').join('')+(m.note?'<div class="n8n">'+esc(m.note)+'</div>':'')+
+      '<div class="n8d">'+(m.ids||[]).map(id=>{const c=memChar(id);/* 已搬離的也顯示 */return c?avHTML(c,18):'';}).join('')+(m.pets||[]).map(id=>{const p=petOf(id);return p?petAvHTML(p,18):'';}).join('')+'<button type="button" class="n8pen" data-mm="note:'+m.id+'" aria-label="編輯回憶">'+N8_PEN+'</button></div></div>';};
+  return L.length===1?'<div class="n8ms n8k1">'+card(L[0])+'</div>':'<div class="n8ms">'+[0,1].map(i=>'<div>'+L.filter((_,j)=>j%2===i).map(card).join('')+'</div>').join('')+'</div>';}
+function n8MemoEd(m){let el=$('#n8me');if(!el){el=document.createElement('div');el.id='n8me';document.body.appendChild(el);}
+  /* 各人的感受（12c）：點選後展開選項；X＝玩家指定的，確定才寫入 */
+  const X=Object.assign({},m.fx),C=(m.ids||[]).map(memChar).filter(Boolean);let fo='';
+  const fe=()=>'<div class="n8fl">感受</div><div class="n8fg">'+C.map(c=>'<button type="button" data-fo="'+c.id+'" aria-expanded="'+(fo===c.id)+'">'+avHTML(c,20)+'<span>'+esc(c.name)+'</span><b>'+MF_N[X[c.id]||memFeel(m,c.id,1)]+'</b></button>').join('')+'</div>'+
+    (fo?'<div class="n8fo">'+[['','自動']].concat(MF).map(([k,n])=>'<button type="button" class="chip'+((X[fo]||'')===k?' on':'')+'" data-fv="'+k+'" aria-pressed="'+((X[fo]||'')===k)+'">'+n+'</button>').join('')+'</div>':'');
+  el.innerHTML='<div class="skpbox n8b"><div class="skpt">編輯回憶</div><div class="n8mt">'+esc(m.text)+'</div>'+(C.length?'<div class="n8fe">'+fe()+'</div>':'')+'<textarea rows="2" maxlength="200" placeholder="註記">'+esc(m.note||'')+'</textarea><div class="skpbtn"><button class="btn danger" data-k="del">移除</button><button class="btn" data-k="x">取消</button><button class="btn ai" data-k="ok">確定</button></div></div>';
+  el.style.display='flex';const cl=()=>{el.style.display='none';},re=()=>{save();const y=$('#flog').scrollTop;renderMemo();$('#flog').scrollTop=y;n8kRe();};
+  el.onclick=e=>{if(e.target===el){cl();return;}const q=e.target.closest('[data-fo],[data-fv]');if(q){if(q.dataset.fo)fo=fo===q.dataset.fo?'':q.dataset.fo;else{if(q.dataset.fv)X[fo]=q.dataset.fv;else delete X[fo];fo='';}el.querySelector('.n8fe').innerHTML=fe();return;}const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+    if(k==='del'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='確定移除';return;}rmMemo(m.id);const s=logEl.querySelector('.star[data-eid="'+m.id+'"]');if(s){s.textContent='☆';s.classList.remove('on');}cl();re();return;}
+    if(k==='ok'){const v=el.querySelector('textarea').value.trim();if(v)m.note=v;else delete m.note;if(Object.keys(X).length)m.fx=X;else delete m.fx;cl();re();return;}cl();};}
+/* ---------- 共同回憶 B 段：回憶錄篩選、兩人的共同回憶頁、門戶回憶（樣式在 css/36；資料與收錄在 12b，卡片在 15u6） ----------
+   只換檢視方式，不改回憶內容。N8K＝回憶錄目前的篩選（不存檔）：v 類別、h 門戶、c 角色、p 兩人（先選的在前）。
+   每一段是 [標題, 判斷]，依序比對，一則只歸入第一個符合的段；要增減分段改 N8K_P、N8K_H。 */
+const N8K={v:'all',h:'',c:'',p:[]};
+const N8K_P=[['第一次',m=>!!m.f1],['關係的轉折',m=>m.k==='rel'||m.auto&&!m.k],['一起經歷的',m=>m.auto],['收藏',()=>1]];
+const N8K_H=[['一起經歷的',m=>m.k!=='move'],['成員變動',()=>1]];
+/* 兩人的回憶：兩人都在場；一人對多人的「第一次」只算主角與其他人（12b 的 w） */
+function memOfPair(a,b){return (cfg.memo||[]).filter(m=>(m.ids||[]).includes(a)&&m.ids.includes(b)&&(!m.w||m.w===a||m.w===b));}
+/* 門戶的回憶：在這一戶發生的事，搬離前的門戶（hh0）也保留；只屬於其中兩人的（關係轉折、兩人的第一次、收藏）列在兩人的回憶，全戶只有兩人時才列入 */
+function memOfHh(h){const n=hhMem(h).length;return (cfg.memo||[]).filter(m=>((m.hh||(hhMany()?'':HH_CUR))===h||m.hh0===h)&&(['move','pet','job','care','fest'].includes(m.k)||(m.ids||[]).length>=Math.min(3,Math.max(2,n))));}
+/* 相識、同住的起算時間：原本就認識的不知道何時相識，改用同住；啟用收錄前就入住的（t＝0）不知道日期，不顯示 */
+function memLive(id){const o=((cfg.mm||{}).res||{})[id];return o&&(o.ht||o.t)||0;}
+function memSince(a,b){const M=cfg.mm;if(!M)return null;const x=M.res[a],y=M.res[b],same=hhIdOf(a)===hhIdOf(b);
+  if(!M.kn[relKey(a,b)]&&x&&y){if(same&&!x.ht&&!y.ht){if(x.t&&y.t)return ['相識',Math.max(x.t,y.t)];}else{const L=memOfPair(a,b).filter(m=>m.k==='rel').map(m=>m.t);if(L.length)return ['相識',Math.min(...L)];}}
+  const p=memLive(a),q=memLive(b);return same&&p&&q?['同住',Math.max(p,q)]:null;}
+function n8kDay(s){return s?s[0]+' '+(Math.floor(sim.t/1440)-Math.floor(s[1]/1440)+1)+' 天・':'';}
+function n8kSec(L,S){L=L.slice().sort((a,b)=>a.t-b.t);return S.map(([n,f])=>{const X=L.filter(f);L=L.filter(m=>!X.includes(m));return X.length?'<div class="n8kt">'+n+'</div>'+n8Cards(X):'';}).join('')||uiEmpty('尚無收錄事件');}
+function n8kPair(a,b){const A=memChar(a),B=memChar(b),L=memOfPair(a,b),r=cfg.rel[relKey(a,b)];
+  return '<div class="n8kh">'+avHTML(A,46)+'<div><b>'+esc(r?r.st:'陌生')+'</b><small>'+n8kDay(memSince(a,b))+'共同回憶 '+L.length+' 則</small></div>'+avHTML(B,46)+'</div>'+n8kSec(L,N8K_P);}
+function n8kHouse(h){const L=memOfHh(h),T=hhMem(h).map(c=>memLive(c.id)).sort((x,y)=>x-y),t=T.length>1&&T[0]?T[1]:0;
+  return '<div class="n8kh"><div><b>'+esc(memHN(h))+'</b><small>'+n8kDay(t?['同住',t]:null)+'門戶回憶 '+L.length+' 則</small></div></div>'+n8kSec(L,N8K_H);}
+/* 可選的角色：住在小盒子的，以及已搬離但留有回憶的 */
+function n8kWho(){const S=new Set(HH_ALL.map(c=>c.id));(cfg.memo||[]).forEach(m=>(m.ids||[]).forEach(id=>S.add(id)));return [...S].map(memChar).filter(Boolean);}
+function n8MemoPg(ms){const C=n8kWho(),ids=C.map(c=>c.id),H=hhMany()?hhList().map(h=>h.id):[HH_CUR];
+  if(!H.includes(N8K.h))N8K.h=HH_CUR;if(!ids.includes(N8K.c))N8K.c=ids.includes(selId)?selId:ids[0]||'';
+  N8K.p=N8K.p.filter(x=>ids.includes(x));if(N8K.p.length<2)N8K.p=n8kTop(ids);
+  const T=[['all','全部'],['hh','門戶']].concat(ids.length>1?[['two','兩人']]:[],ids.length?[['one','角色']]:[]);if(!T.some(x=>x[0]===N8K.v))N8K.v='all';
+  const chip=(k,v,n,on)=>'<button type="button" class="chip'+(on?' on':'')+'" data-n8k="'+k+':'+esc(v)+'" aria-pressed="'+!!on+'">'+n+'</button>',row=s=>'<div class="n8kf">'+s+'</div>',v=N8K.v;
+  let h=row(T.map(([k,n])=>chip('v',k,n,v===k)).join(''));
+  if(v==='hh')return h+(H.length>1?row(H.map(x=>chip('h',x,esc(memHN(x)),x===N8K.h)).join('')):'')+n8kHouse(N8K.h);
+  if(v==='two')return h+row(C.map(c=>chip('p',c.id,avHTML(c,18)+esc(c.name),N8K.p.includes(c.id))).join(''))+n8kPair(N8K.p[0],N8K.p[1]);
+  if(v==='one')return h+row(C.map(c=>chip('c',c.id,avHTML(c,18)+esc(c.name),c.id===N8K.c)).join(''))+n8Memo(ms.filter(m=>(m.ids||[]).includes(N8K.c)));

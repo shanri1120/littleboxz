@@ -1,0 +1,107 @@
+  if(a==='load'){if(!en||!arm('再按一次確認讀取'))return;slotLoad(n);return;}
+  if(a==='name'&&en){kgTxtPop({t:'存檔名稱',v:en.name||('存檔 '+(n+1)),save:v=>{if(v){en.name=v;save();again();}}});return;}
+  if(a==='clear'&&en){if(!arm('再按一次確認清空'))return;S[n]=null;save();again();toast('已清空');}
+});
+// 第404輪：可收合的設定區塊（標題列點一下開合；狀態只記在這次開啟）
+const EDF={};
+const EDFD={};
+function edOpen(k,def){if(def!==undefined)EDFD[k]=!!def;return k in EDF?EDF[k]:!!def;}
+function edFold(k,title,sub,body,def){const op=edOpen(k,def);return '<div class="card edf'+(op?' on':'')+'"><div class="edfh hqh" data-edf="'+k+'"><span class="edfc"></span>'+title+(sub?'<span class="edfs">'+sub+'</span>':'')+'</div>'+(op?'<div class="edfb">'+body+'</div>':'')+'</div>';}
+function edFoldClick(t,rd){if(t.closest('[data-hq]'))return false;const x=t.closest('[data-edf]');if(!x)return false;const k=x.dataset.edf;EDF[k]=!edOpen(k,!!EDFD[k]);(rd||renderEd)();return true;}
+let holiExp=new Set();
+function holiSettingsHTML(){
+  const on=holiSw(),ro=tplPub();if(!on&&ro)return '';
+  const T='<b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19.5L9 8.5L15.5 15Z"/><path d="M13 4.5V6.5M17.5 6L16.3 7.7M19.5 10.5H17.5M15.5 3.5L16 4.5"/></svg></i> 節日</b>';
+  const sw=ro?'':'<div class="cmdg"><span class="chip'+(on?' sel':'')+'" data-holisw>'+(on?'✓ ':'')+'啟用節日功能</span>'+hqBtn('holisw')+'</div>';
+  if(!on)return edFold('holi',T,'停用',sw,false);
+  let h=sw+hqNote('holi'),tot=0,tOn=0;
+  Object.entries(HOLI_DATA).forEach(([c,l])=>{const pk=catPacks('holi:'+c),pon=pk.some(id=>packOnIn(cfg,id)),nOn=pon?l.filter(x=>holiOn(x)).length:0,ex=holiExp.has(c);tot+=l.length;tOn+=nOn;
+    h+='<div style="margin:10px 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="chip'+(pon&&nOn?' sel':'')+'" data-holicat="'+esc(c)+'" style="font-weight:600'+(pon?'':';opacity:.55')+'">'+(pon&&nOn?'✓ ':'')+esc(c)+'</span><small style="color:var(--sub)">'+(pon?nOn+'／'+l.length+' 已開啟':'屬於「'+esc(pk.map(id=>(packById(id)||{n:'通用'}).n).join('、'))+'」・未開啟')+'</small>'+(l.length?'<span class="chip" data-holix="'+esc(c)+'" style="font-size:11px">'+(ex?'收起':'檢視內容')+'</span>':'')+'</div>';
+    if(ex)h+='<div class="cmdg">'+l.map(x=>'<span class="chip'+(holiOn(x)?' sel':'')+'" data-holi="'+esc(x.n)+'" data-hc="'+esc(c)+'"'+(pon?'':' style="opacity:.55"')+'>'+icE(x.e,x.n)+' '+esc(x.n)+'<small style="color:var(--sub)"> '+esc(x.d)+'</small></span>').join('')+'</div>';});
+  return edFold('holi',T,tOn+'／'+tot,h,false);}
+function setPath(obj,parts,val){let o=obj;for(let i=0;i<parts.length-1;i++){if(o[parts[i]]==null)o[parts[i]]={};o=o[parts[i]];}o[parts[parts.length-1]]=val;}
+$('#ed').addEventListener('change',e=>{const rn=e.target.dataset&&e.target.dataset.rn;if(rn!=null){const r=roomById(rn),v=e.target.value.trim();cfg.roomN=cfg.roomN||{};if(!r)return;if(!v||v===r.n)delete cfg.roomN[rn];else cfg.roomN[rn]=v;if(!Object.keys(cfg.roomN).length)delete cfg.roomN;e.target.value=(cfg.roomN||{})[rn]||'';save();drawHouse();render();if(selId)buildCard();toast(v&&v!==r.n?'已改名為「'+v+'」':'已改回「'+r.n+'」');return;}
+  if(e.target.hasAttribute('data-hstart')&&e.target.value){cfg.start=e.target.value;cfg.wxd=-1;wxLast=null;render();save();}});
+$('#ed').addEventListener('click',e=>{if(!cfg)return;
+  if(e.target.closest('[data-hnamep]')){kgTxtPop({t:'小盒子名稱',v:cfg.name,save:v=>{if(v){cfg.name=v;save();renderEd();}}});return;}
+  {const rg=e.target.closest('[data-callreg]');if(rg&&cfg){cfg.callReg=rg.dataset.callreg;save();const y=$('#set').scrollTop;renderEd();$('#set').scrollTop=y;return;}}
+  const g=e.target.closest('[data-sggen],[data-sggsub],[data-sgfic],[data-sgcol],[data-cpf],[data-cpv],[data-cpx]');if(!g)return;const o={gen:genOf(cfg),gsub:cfg.gen?cfg.gsub||'':'',fic:!!cfg.fic,col:cfg.col||'',packOff:(cfg.packOff||[]).slice()};
+  if(genPickClick(g,o,'sg')){cfg.packOff=o.packOff;cfg.gen=o.gen;cfg.gsub=o.gsub;cfg.fic=o.fic;cfg.col=o.col;['gsub','fic','col'].forEach(k=>{if(!cfg[k])delete cfg[k];});save();const y=$('#ed').scrollTop;renderEd();$('#ed').scrollTop=y;}});
+$('#ed').addEventListener('input',e=>{
+  if(cfg&&genPickInput(e.target,cfg,'sg',save))return;
+  if(e.target.hasAttribute('data-nmc')){cfg.nmC=e.target.checked;save();render();return;}
+  if(e.target.hasAttribute('data-nmp')){cfg.nmP=e.target.checked;save();render();return;}
+  if(e.target.hasAttribute('data-pubv')){if(!!cfg.pubHide===e.target.checked)togglePub();return;}
+  if(e.target.dataset.socw){cfg.socW=cfg.socW||{};cfg.socW[e.target.dataset.socw]=Number(e.target.value);const sp=$('#sw-'+e.target.dataset.socw);if(sp)sp.textContent=Number(e.target.value).toFixed(1);save();return;}
+  if(e.target.hasAttribute('data-hname')){cfg.name=e.target.value;$('#htitle').textContent=cfg.name;save();return;}
+  const k=e.target.dataset.k; if(!k) return;
+  const [kind,id,...rest]=k.split('.');
+  let val=e.target.value; if(e.target.type==='range') val=Number(val);
+  let obj=kind==='res'?cfg.residents.find(r=>r.id===id):kind==='p'?cfg.pets.find(p=>p.id===id):kind==='r'?(cfg.rel[id]||(cfg.rel[id]={v:20,label:'',events:''})):null;
+  if(!obj) return;
+  setPath(obj,rest,val);
+
+  if(kind==='p'&&(rest[0]==='name'||rest[0]==='icon')){const head=e.target.closest('.card').querySelector('.cardhead');head.querySelector('span').textContent=obj.icon;head.querySelector('b').textContent=obj.name;}
+  if(kind==='r'&&rest[0]==='v'){const s=document.getElementById('rv-'+id.replace('|','_'));if(s)s.textContent='好感 '+val;}
+  if(kind==='res'&&rest[0]==='bed'&&live[id]){live[id].until=sim.t;if(live[id].act==='sleep')live[id].act='idle';}
+  render(); save();
+});
+$('#ed').addEventListener('change',e=>{ if(e.target.tagName==='SELECT') e.target.dispatchEvent(new Event('input',{bubbles:true})); });
+let resetArm=false;
+/* 新增角色、寵物並遷入目前的小盒子（管理頁與清單共用） */
+function edAddC(){const c=newChar();store.lib.push(c);cfg.residents.push({id:c.id,job:null,bed:'',in:sim.t});(cfg.favs=cfg.favs||{})[c.id]='';syncChars();applyCfg();renderEd();openCharEd(c.id,1);}
+function edAddP(){const np=newPet();store.petLib.push(np);cfg.petRes.push({id:np.id,cling:''});syncPets();applyCfg();renderEd();openPetEd(np.id,1);}
+$('#ed').addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest&&bgClick(t))return;
+  if(t.closest&&edFoldClick(t))return;
+  {const hx=t.closest&&t.closest('[data-holix]');if(hx){const c=hx.dataset.holix;if(holiExp.has(c))holiExp.delete(c);else holiExp.add(c);renderEd();return;}}
+  if(t.id==='addC'){edAddC();return;}
+  const pk=t.closest&&t.closest('[data-addpk]');if(pk&&addPick){addPick[pk.dataset.addpk]=!addPick[pk.dataset.addpk];renderEd();return;}
+  const sa=t.closest&&t.closest('[data-addsk]');if(sa){const [id,bg]=sa.dataset.addsk.split('|');const P=addPick||{};skAsk=null;addPick=null;if(bg!=='x')addRes(id,P);else renderEd();return;}
+  const ar=t.closest&&t.closest('[data-addres]'); if(ar&&addAsk(libChar(ar.dataset.addres))){const lc=libChar(ar.dataset.addres);skAsk=ar.dataset.addres;addPick={job:!!lc.job,tr:!!jobPair(lc).t,ttl:!!lc.title,sk:skBaseHas(lc)};renderEd();return;}
+  if(ar){(cfg.sk=cfg.sk||{})[ar.dataset.addres]={};(cfg.favs=cfg.favs||{})[ar.dataset.addres]=(libChar(ar.dataset.addres)||{}).fav||'';cfg.residents.push({id:ar.dataset.addres,job:null,bed:'',in:sim.t});syncChars();applyCfg();renderEd();return;}
+  if(t.dataset.editchar){openCharEd(t.dataset.editchar);return;}
+  const jr=t.closest&&t.closest('[data-jobres]'); if(jr){const rr=cfg.residents.find(x=>x.id===jr.dataset.jobres),cc=charById(rr.id);openJobPicker(rr,jr.dataset.jm||'j',cc.name+' 在此小盒子的'+(jr.dataset.jm?'定位':'職業'),()=>{renderEd();if(live[rr.id])live[rr.id].until=sim.t;},rr.id);return;}
+  if(t.id==='toHome'){leaveHouse();return;}
+  {const bk=t.closest&&t.closest('[data-edbak]');if(bk&&cfg){save();if(bk.dataset.edbak==='box')dlFile('小盒子-'+String(cfg.name).replace(/[\\/:*?"<>|]/g,'')+'-'+todayStr()+'.json',JSON.stringify(boxPack(cfg)),'application/json');else dlFile('小盒子備份-'+todayStr()+'.json',JSON.stringify(store,SER),'application/json');return;}}
+  if(t.closest&&t.closest('[data-holisw]')){if(!tplPub()){genCfgSet(C=>{if(C.holi)delete C.holi;else C.holi=1;});const y=$('#set').scrollTop;renderEd();$('#set').scrollTop=y;render();}return;}
+  const hcEl=t.closest&&t.closest('[data-holicat]'); if(hcEl){const c=hcEl.dataset.holicat,pk=catPacks('holi:'+c);if(!pk.some(id=>packOnIn(cfg,id))){toast('這類節日屬於「'+pk.map(id=>(packById(id)||{n:'通用'}).n).join('、')+'」，請先於上方開啟');return;}
+    const ks=(HOLI_DATA[c]||[]).map(x=>'holi:'+idKey('holi',x)),io=(cfg.itemOff||[]).filter(k=>!ks.includes(k));if((HOLI_DATA[c]||[]).some(x=>holiOn(x)))io.push(...ks);cfg.itemOff=io;renderEd();render();save();return;}
+  const hiEl=t.closest&&t.closest('[data-holi]'); if(hiEl){const n=hiEl.dataset.holi,c=hiEl.dataset.hc,pk=catPacks('holi:'+c);if(!pk.some(id=>packOnIn(cfg,id))){toast('此類節日的設定包未開啟');return;}
+    const k='holi:'+n,io=(cfg.itemOff||[]).slice(),i=io.indexOf(k);if(i>=0)io.splice(i,1);else io.push(k);cfg.itemOff=io;renderEd();render();save();return;}
+  if(t.dataset.aimode){cfg.ai=cfg.ai||{};cfg.ai.mode=t.dataset.aimode;renderEd();save();return;}
+  if(t.id==='aiTest'){const aw=cfg.chars.filter(c=>awake(c.id)&&live[c.id].act!=='walk');if(aw.length<2){toast('家中須有兩位醒著的角色');return;}
+    const A=aw[0],B=aw[1];closeSettings();aiScene(A,B,'',{manual:true});return;}
+  if(t.id==='addP'){edAddP();return;}
+  const apE=t.closest&&t.closest('[data-addpet]'); if(apE){if(petOf(apE.dataset.addpet)&&!cfg.petRes.some(r=>r.id===apE.dataset.addpet)){cfg.petRes.push({id:apE.dataset.addpet,cling:''});syncPets();applyCfg();renderEd();{const np=petOf(apE.dataset.addpet);if(np&&(np.fav||[]).includes('tank')&&!tankHome(np,null))toast('家中須有'+tankWhere(np)+'，'+np.name+'方會出現');}}return;}
+  const pe=t.closest&&t.closest('[data-petedit]'); if(pe){openPetEd(pe.dataset.petedit);return;}
+  if(t.dataset.del){
+    const [k,id]=t.dataset.del.split(':');
+    if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='再按一次確認';setTimeout(()=>{t.dataset.arm='';t.textContent='刪除';},2500);return;}
+    if(k==='c'){cfg.residents=cfg.residents.filter(r=>r.id!==id);syncChars();for(const key in cfg.rel) if(key.split('|').includes(id)) delete cfg.rel[key];cfg.petRes.forEach(r=>{if(r.cling===id)r.cling='';});syncPets();if(filter===id)filter='';}
+    else{cfg.petRes=cfg.petRes.filter(r=>r.id!==id);syncPets();}
+    applyCfg();renderEd();return;
+  }
+  {const lf=t.closest&&t.closest('[data-layf]');if(lf){window.__layF=lf.dataset.layf;const sc=$('#set').scrollTop;renderEd();$('#set').scrollTop=sc;return;}}
+  const lb=t.closest&&t.closest('[data-lay]'); if(lb&&!t.dataset.lay){lb.click();return;}
+  {const rp=t.closest&&t.closest('[data-rpet]');if(rp){const [rid,pid]=rp.dataset.rpet.split(':');cfg.petRooms=cfg.petRooms||{};const L=(cfg.petRooms[pid]||[]).slice(),i=L.indexOf(rid);if(i>=0)L.splice(i,1);else L.push(rid);if(L.length)cfg.petRooms[pid]=L;else delete cfg.petRooms[pid];save();renderEd();return;}}
+  const ro=t.closest&&t.closest('[data-rown]');if(ro){const [rid,v]=ro.dataset.rown.split(':');cfg.roomOwn=cfg.roomOwn||{};
+    if(v==='auto')delete cfg.roomOwn[rid];else if(v==='pub')cfg.roomOwn[rid]=[];else{const a=Array.isArray(cfg.roomOwn[rid])?cfg.roomOwn[rid].slice():[];const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);cfg.roomOwn[rid]=a;}
+    for(const id in live)live[id].until=Math.min(live[id].until,sim.t+5);renderEd();save();return;}
+  if(t.dataset.lay){const lid=t.dataset.lay;layPrev(lid,lid===cfg.layout?null:()=>{cfg.layout=lid;cfg.residents.forEach(r=>{if(hhIdOf(r.id)===HH_CUR&&r.bed&&!roomById(r.bed))r.bed='';});for(const id in live){if(live[id].stub)continue;live[id].until=sim.t;live[id].act='idle';}plive={};applyCfg();renderEd();});return;}
+});
+function applyCfg(){sanitize();ensureLive();drawHouse();drawFilters();if(view==='game'&&!selId)buildCard();save();}
+let TOAST_MUTE=0; // 第565輪：事件結果代為下指令時不跳「沒有空位」這類提示
+function toast(s){if(TOAST_MUTE)return;const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1800);}
+// 第九十九輪：說明收成小小的 ⓘ，點開才跳小視窗（角色編輯、佈置共用）
+const HQ_TXT={};
+HQ_TXT.holisw=['啟用節日功能','停用時不舉行任何節日；節日資料與各小盒子的開關仍保留。<br>此設定套用於所有小盒子；發布設定庫後成為分享版的預設，玩家無法更改。'];
+HQ_TXT.satlex=['副屬性','角色的次要能力，排在主屬性之後；欄位與特殊屬性相同。<br>類型：數值類（範圍內的數字，預設依比例顯示 N～SS 等級章；自建階段時改顯示階段名）、階段類、文字類。<br>內建五項：幸運（行動成功率）、體質（體魄成長速度）、創造力（成品品質）、執行力（效率）、決策力（應變），僅限數值類；成功率只受熟練與幸運影響。<br>創造力、執行力、決策力的加成：（數值−5）×2%，上下限 ±10%。<br>各角色的值於角卡「屬性」分頁點選修改，僅套用於該小盒子。'];
+HQ_TXT.splex=['特殊屬性','依背景設定另加的屬性，例如五行、靈根、境界、戰鬥力。<br>類型：文字類（直接寫值，例：木）、階段類（由低至高列出階段名稱，選其中一階）、數值類（數字，例：戰鬥力）。<br>預設：角色未設定時使用的值；留空＝無值。<br>各角色的值於角色資訊頁「屬性」點選修改，僅套用於該小盒子；角卡只顯示有值的項目。'];
+HQ_TXT.relchg=['關係變化','心動、交往、決裂等轉變自動記錄於此。'];
+HQ_TXT.monoc=['自言自語','角色獨處時的自言自語，於發呆或位於陽台時出現。條件空白＝不限。<br>「{A} 目前的行動」「進行中的活動」：僅於進行該活動時出現。<br>「家中成員」：同一門戶的其他成員。「身旁無他人」：同一房間內無其他人。<br>「近期關係事件」：與任何一位相識者發生過即成立。<br>「情侶以上的對象與他人相處中」：對象醒著，且與其他人在同一房間互動。'];
+HQ_TXT.ctac=['進行中的活動','選取後，僅於進行該活動時選用此句；活動名稱含所填文字即符合，例：填「吉他」，彈吉他時亦符合。<br>自言自語：未選取的句子僅於閒暇（發呆、陽台、散步）時出現；已選取的僅於進行該活動時出現。'];
+HQ_TXT.pswhen=['時機','此組內容的使用時機。<br>開始時：活動開始的當下。<br>進行中：活動進行一段時間後，偶爾出現。<br>即將結束：剩餘約兩成時間時出現一次。<br>不限：開始與進行中皆可。<br>技能的結果事件：「開始時」於開始後數分鐘記錄，「進行中」於進度四至六成時記錄，「即將結束」與「不限」於完成時記錄。'];
+HQ_TXT.pcmd=['指揮','點選寵物後指揮，或由角色尋找寵物時，選取此項即由所有勾選此項的事中選用句子。優先使用此寵物的個性區與通用區，皆無內容時才使用其他區。<br>「自動發生」設為否：僅於指揮時使用，例：須先走到碗前的「去吃飯」。'];
+HQ_TXT.ppw=['發生頻率','兩隻寵物在同一房間時，各項事的選用比重：1 為很少，3 為普通，5 為經常。「不自動發生」僅於指揮時使用。<br>內建的事選擇「預設」時，依雙方的感情與個性決定，例：感情不佳時較常爭吵。'];

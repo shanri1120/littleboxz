@@ -1,0 +1,97 @@
+function stMissTop(c){const M=(stL(c)||{}).mis||{};let b=null,v=0;for(const id in M)if(M[id]>v){v=M[id];b=id;}return b;}
+// ---- 七、活動開始／結束 ----
+function stStart(c){const L=stL(c),lb=stLab(L),md=mdOf(c);
+  if(md.focus)delete md.focus;
+  if(L.act==='custom'){
+    if(DRINK_RE.test(lb))stAdd(c,'drunk',25*stBodyF(c,.08),lb);
+    if(CAFF_RE.test(lb))stAdd(c,'alert',35,lb);
+    if(HORROR_RE.test(lb))mdFire('horror',c,null,lb);
+    if(BATH_RE.test(lb)){mdFire('bath',c,null,lb);stAdd(c,'sore',-20);}
+    if(MASSAGE_RE.test(lb)){mdFire('massage',c,null,lb);stAdd(c,'sore',-20);}
+    if(ART_RE.test(lb))mdFire('relaxArt',c,null,lb);
+    if(L.hk==='snack'||L.hk==='meal'||L.hk==='mealx'||L.hk==='deliv'){if(L.lastMealS!=null&&sim.t-L.lastMealS<60||L.hk==='mealx')stFull(c);L.lastMealS=sim.t;if(L.hk==='deliv'&&Math.random()<.05)sickStart(c,'肚子痛','外送');}}
+  if(L.act==='eat'||L.act==='snack'){if(L.lastMealS!=null&&sim.t-L.lastMealS<60)stFull(c);L.lastMealS=sim.t;}
+  if(L.act==='sleep'){const ins=moodTier(c,'stress')>=2||moodTier(c,'nerv')>=2||moodTier(c,'hope')>=2||moodTier(c,'alert')>=2;
+    let p=ins?.5:0;if(moodTier(c,'stress')>=2)p*=2;if(moodTier(c,'hope')>=3)p*=1.5;if(tmOn(c,'brood'))p*=2;if(moodTier(c,'alert')>=2)p=1;
+    if(p&&Math.random()<Math.min(1,p))tmSet(c,'insom',ri(60,120),'睡不著');
+    L._drk=moodTier(c,'drunk')>=3?1:0;}}
+function stEnd(c,pv){const L=stL(c),md=mdOf(c);
+  if(pv.a==='sleep'){tmOff(c,'insom');const lz=likesK(c,'賴床')||hasTrait(c,'賴床');tmSet(c,'groggy',lz?40:20,'剛睡醒');if(hasTrait(c,'起床氣')||likesK(c,'起床氣'))moodAdd(c,'irr',10,false,'起床氣');
+    mdFire('eatRelief',c,null,'睡了一覺');mdFire('rest',c,null,'睡了一覺');if(L._drk){L._drk=0;tmSet(c,'hang',null,'昨晚喝太多');if(Math.random()<.5)sickStart(c,'頭痛','宿醉');}}
+  if(pv.a==='shower'||pv.a==='custom'&&BATH_RE.test(pv.lb)){tmSet(c,'fresh',null,'洗完澡');tmOff(c,'wet');stAdd(c,'cold',-30);stAdd(c,'hot',-30);mdFire('eatRelief',c,null,'洗了澡');if(pv.a!=='shower')mdFire('rest',c,null,pv.lb);}
+  if(pv.a==='eat'||pv.a==='custom'&&/meal|deliv|snack/.test(pv.hk)){mdFire('eatRelief',c,null,'吃了東西');if(tmOn(c,'hang')){L.tm.hang.e-=60;}}
+  if(pv.a==='stretch'||/靜心|冥想|打坐/.test(pv.lb)){mdFire('rest',c,null,pv.lb||'伸展');stAdd(c,'sore',-20);}
+  if(pv.a==='custom'&&CREATE_RE.test(pv.lb)&&md.insp)stAdd(c,'insp',-40);}
+function stFull(c){if(tmOn(c,'full'))return;tmSet(c,'full',null,'吃太多');if(Math.random()<.2)sickStart(c,'肚子痛','吃太撐');}
+// ---- 八、技能結果 ----
+let ST_SKS=null;
+function stSkB(c){const s=ST_SKS;if(!s)return 0;const nm=String((typeof skName==='function'?skName(s):s.n)||'');if(!CREATE_RE.test(nm))return 0;const q=moodTier(c,'insp');return q===2?6:q===1?3:0;}
+// 第633輪：大失敗會不會受傷，看播出的句子有沒有寫到受傷（切到手、燙到、扭到）；加錯糖、鍋子冒煙不會受傷
+const SK_HURT=/(切|縫|敲|割|刺|扎|夾|砸|劃)(到|傷|破)[^，]{0,5}(手|指|腳|膝|掌|臂)|燙到|燙傷|割傷|扭到|扭傷|刺痛|腳踝|痛得/;
+function pevTx(E){return ((E&&E.g)||[]).filter(x=>x.w!=='B').map(x=>[].concat(x.a||[],x.s||[]).join('，')).join('，');}
+function stSkHook(c,s,g,work,label,tx){const L=stL(c);if(!L)return;const nm=work?(String(label||'')||'上班'):skName(s);
+  if(g===0){tmSet(c,'achv',null,nm+'大成功');tmOff(c,'frus');L.frs=null;
+    if(cfg.chars.filter(o=>o.id!==c.id&&live[o.id]&&live[o.id].room===L.room&&awake(o.id)).length>=2)mdFire('spotlight',c,null,nm+'大成功，大家都看著');}
+  if(g>=3)jvMark(c,'fail');
+  if(g>=3){const d=day();if(!L.frs||L.frs.d!==d)L.frs={d,n:0};L.frs.n++;L.frs.l=stLab(L)||nm;if(L.frs.n>=2)tmSet(c,'frus',null,'今天接連失敗');}
+  if(work){if(g>=3){L.wkF=(L.wkF||0)+1;if(L.wkF===2)mdFire('workFail2',c,null,'工作接連失敗');}else L.wkF=0;}
+  if(g===4&&SK_HURT.test(tx||'')&&Math.random()<.05)sickStart(c,'受傷',nm+'時不小心受傷');}
+{const _skG=skGrade;skGrade=function(c,s,w){const o=ST_SKS;ST_SKS=s;try{return _skG(c,s,w);}finally{ST_SKS=o;}};}
+// ---- 九、觸發轉接（攔下現有的心情觸發，順便處理狀態）----
+MD_TRG0.push(
+ ['gift','收到禮物（B＝收禮者）','B 愉快 +12'],
+ ['giftDis','收到不喜歡的禮物（B＝收禮者；不加「收到禮物」）','B 愉快 -6'],
+ ['moved','受到照顧或安慰（A＝受照顧者）','A 愉快 +10'],
+ ['apology','受到道歉（B＝受道歉者）','B 委屈 -50'],
+ ['inviteYes','邀約獲接受（A＝邀約者）','A 期待 +15'],
+ ['bdayEve','生日前一天（20 時）','A 期待 +20'],
+ ['bday','生日當天（8 時）','A 期待 +20'],
+ ['snow1','當天初次下雪（清醒者；喜歡下雪 ×3）','A 愉快 +5'],
+ ['season1','喜歡的季節首日（8 時）','A 愉快 +10'],
+ ['seen','目睹他人親密互動','A 尷尬 +8'],
+ ['spotlight','受眾人注目（大成功且旁人 2 人以上）','A 害羞 +10'],
+ ['workFail2','工作連續失敗 2 次','A 壓力 +10'],
+ ['horror','觀看恐怖片','A 不安 +15'],
+ ['bath','泡澡、泡溫泉','A 放鬆 +15'],
+ ['massage','按摩','A 放鬆 +10'],
+ ['relaxArt','音樂、香道、茶藝','A 放鬆 +8'],
+ ['eatRelief','用餐、洗澡、睡醒','A 煩躁 -10'],
+ ['rest','睡眠、泡澡、伸展、靜心','A 壓力 -15'],
+ ['bathQ','等候浴室','A 煩躁 +3'],
+ ['missMeet','見到思念的人','A 愉快 +15'],
+ ['crowdIn','擁擠（內向者，每小時）','A 壓力 +3'],
+ ['crowdOut','擁擠（外向者，每小時）','A 愉快 +2'],
+ ['noisy','吵雜（每小時）','A 煩躁 +4'],
+ ['hotIrr','炎熱二階以上（每小時）','A 煩躁 +2'],
+ ['aloneIn','獨處（內向者，每小時）','A 放鬆 +3'],
+ ['darkFear','深夜獨處或停電（膽小者，每小時）','A 不安 +3'],
+ ['rainNight','雨夜獨處（每小時）','A 低落 +2'],
+ ['lonelyNight','寂寞且深夜（每小時）','A 低落 +1'],
+ ['enemyRoom','與死對頭同處一室（每小時）','A 壓力 +2'],
+ ['overwork','單日工作超過 8 小時（每小時）','A 壓力 +3'],
+ ['crushRoom','與心動對象獨處（每小時）','A 害羞 +3'],
+ ['festLike','喜歡的節日當天（每小時）','A 愉快 +2'],
+ ['wetIrr','淋濕（每小時）','A 煩躁 +3'],
+ ['hangIrr','宿醉（每小時）','A 煩躁 +3'],
+ ['drunkJoy','微醺（每小時）','A 愉快 +3'],
+ ['alertNerv','亢奮（每小時）','A 不安 +3'],
+ ['freshJoy','清爽（每小時）','A 愉快 +2'],
+ ['cozyJoy','暖和（每小時）','A 愉快 +2、A 放鬆 +3'],
+ ['chillJoy','涼爽（每小時）','A 愉快 +2、A 放鬆 +3'],
+ ['achvJoy','成就感（每小時）','A 愉快 +3'],
+ ['frusDown','挫敗（每小時）','A 低落 +2'],
+ ['guiltDown','自責（每小時）','A 低落 +2'],
+ ['missDown','思念（每小時）','A 低落 +2'],
+ ['cwarIrr','與冷戰對象同處一室（每小時）','A 煩躁 +2'],
+ ['loveJoy','與熱戀對象同處一室（每小時）','A 愉快 +2']);
+function stHurt(X,Y){try{const r=rel(X.id,Y.id);return ENEMY.has(r.st)||(effD(r,X.id).f+effD(r,Y.id).f)/2<-10;}catch(e){return false;}}
+function stGuilt(X,Y,v,why){if(!X||!Y)return;stAdd(X,'guilt',v,why);stL(X).gtT=Y.id;}
+function stHeart(X,why){tmSet(X,'heart',Math.round(stTmDef('heart').d*(1+.5*ptLv(X,'念舊')-.5*ptLv(X,'善忘'))),why);}
+{const _mdF=mdFire;mdFire=function(k,A,B,why,f){
+  try{
+    if(k==='bicker'&&A&&B){stGuilt(A,B,20,'先跟'+B.name+'起爭執');}
+    else if(k==='jealous'&&A&&B){if(ROMANTIC.has(rel(A.id,B.id).st))tgSet(A,'sulk',B);}
+    else if(k==='inviteNo'&&A&&B){stGuilt(B,A,5,'拒絕了'+A.name);if(ROMANTIC.has(rel(A.id,B.id).st))tgSet(A,'sulk',B);}
+    else if(k==='confessNo'&&A&&B){stGuilt(B,A,15,'拒絕了'+A.name+'的告白');stHeart(A,'告白被拒');}
+    else if((k==='up_confess'||k==='up_propose'||k==='up_wed')&&A&&B){tgSet(A,'inlove',B);tgSet(B,'inlove',A);
+      if(k==='up_confess')cfg.chars.forEach(X=>{if(X===A||X===B||!live[X.id])return;[A,B].forEach(Y=>{try{if(effD(rel(X.id,Y.id),X.id).l>=45&&!tmOn(X,'heart'))stHeart(X,Y.name+'跟別人在一起了');}catch(e){}});});}

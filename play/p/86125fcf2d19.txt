@@ -1,0 +1,86 @@
+/* 第566輪（她 12-22 00:11：家具選單要跟遊戲的家具目錄同一種頁面）：「需要的家具」的＋改開家具目錄樣式的選單（#nfpk）。
+   選了／取消照原本的條件編輯器處理：選＝改隱藏選單的值並觸發 change（跟原本的下拉一樣），取消＝點已選的小章；所以事件編輯、內容審核、職業、習慣各處共用。 */
+const NFP={px:'',id:'',f:null,tab:''};
+function nfpkBtn(left,id,px){return '<select class="nfpkh" data-'+px+'p="'+esc(id)+'" style="display:none" aria-hidden="true"><option value=""></option>'+left.map(x=>'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>').join('')+'</select><button type="button" class="pvadd nfpkb" data-nfpk="'+esc(px+'|'+id)+'">＋ 家具</button>';}
+function nfpkItems(){const skip=k=>(typeof ROOF_KINDS!=='undefined'&&ROOF_KINDS.has(k))||(typeof AREA_KINDS!=='undefined'&&AREA_KINDS.has(k)&&/^鋪面/.test((FURN[k]||{}).n||''));const seen=new Set(),out=[];
+  Object.keys(FURN).forEach(k=>{const F=FURN[k];if(!F||!F.n||skip(k)||seen.has(F.n))return;seen.add(F.n);let tg=[];try{tg=ftxOf(k,'ty');}catch(e){}const t0=tg[0]||'other';out.push({k,n:F.n,tp:t0.split('/')[0],sub:t0.indexOf('/')>0?t0:''});});
+  Object.keys(ITEMS).forEach(k=>{const I=ITEMS[k];if(!I||!I.n||seen.has(I.n))return;seen.add(I.n);out.push({k,n:I.n,tp:'__item',sub:''});});return out;}
+function nfpkSel(n){return !!document.querySelector('[data-'+NFP.px+'m="'+CSS.escape(NFP.id+'|'+n)+'"]');}
+function nfpkEl(){let s=$('#nfpk');if(s)return s;s=document.createElement('div');s.className='sheet';s.id='nfpk';s.style.zIndex='64';s.innerHTML='<div class="in" id="nfpkIn"></div>';document.body.appendChild(s);
+  s.addEventListener('click',nfpkClick);s.addEventListener('input',e=>{if(e.target.hasAttribute('data-ftxq')){NFP.f.q=e.target.value;ftxKeepFocus.on=true;nfpkRender();}});return s;}
+function nfpkOpen(px,id){NFP.px=px;NFP.id=id;NFP.f=NFP.f||ftxNew();nfpkEl();nfpkRender();openSheet('#nfpk');}
+function nfpkClose(){const el=$('#nfpk');if(el)el.style.display='none';const m=document.getElementById('mask');if(m&&![...document.querySelectorAll('.sheet')].some(x=>x!==el&&x.style.display==='block'))m.style.display='none';}
+function nfpkRender(){const el=$('#nfpkIn');if(!el)return;const f=NFP.f,q=(f.q||'').trim(),sqOn=!!f.sq||!!q;
+  const all=nfpkItems(),hit=all.filter(e=>e.tp==='__item'?(!ftxCount(f)||(!FTX_AX.some(([ax])=>(f[ax]||[]).length)&&e.n.indexOf(q)>=0)):ftxMatch(e.k,f,''));
+  let h='<div class="shead"><b>需要的家具</b><span style="flex:1"></span><button type="button" class="btn ftxsbh'+(sqOn?' on':'')+'" data-ftxsq aria-label="搜尋">'+hmIc('srch')+'</button><button class="btn ai" data-nfpkx>完成</button></div>';
+  h+='<div class="ftxsticky">'+ftxBarHTML(f,'搜尋家具名稱或分類',{sbtn:1,nosb:1})+'</div>';
+  const tops=ftxTags('ty').filter(t=>!t.p).concat([{id:'__item',n:'物品'}]),tagIx={};ftxTags('ty').forEach((t,i)=>tagIx[t.id]=i);
+  const cnt={};hit.forEach(e=>cnt[e.tp]=(cnt[e.tp]||0)+1);const tl=tops.filter(t=>cnt[t.id]);
+  if(!tl.length){el.innerHTML=h+'<div class="hint" style="margin:8px 0 0">無符合的家具。</div>';ftxKeepFocus(el);return;}
+  let cur=NFP.tab;if(cur!=='*'&&!cnt[cur])cur=q&&tl.length>1?'*':tl[0].id;if(cur==='*'&&tl.length===1)cur=tl[0].id;NFP.tab=cur;
+  h+='<div class="cttabs">'+(tl.length>1?'<button type="button" class="'+(cur==='*'?'on':'')+'" data-nftab="*">全部<small>'+hit.length+'</small></button>':'')+tl.map(t=>'<button type="button" class="'+(cur===t.id?'on':'')+'" data-nftab="'+esc(t.id)+'">'+esc(t.n)+'<small>'+cnt[t.id]+'</small></button>').join('')+'</div>';
+  const chip=e=>'<span class="chip'+(nfpkSel(e.n)?' sel':'')+'" data-nfv="'+esc(e.n)+'">'+esc(e.n)+'</span>';
+  const one=t=>{const l=hit.filter(e=>e.tp===t.id);let g='';const subs=[...new Set(l.map(e=>e.sub))].sort((a,b)=>(a?tagIx[a]:1e9)-(b?tagIx[b]:1e9)),many=subs.length>1||(subs.length===1&&subs[0]);
+    subs.forEach(sb=>{const m=l.filter(e=>e.sub===sb).sort((a,b)=>a.n.localeCompare(b.n,'zh-Hant'));if(many){const st=sb?ftxTag('ty',sb):null;g+='<div class="ctsub">'+esc(st?st.n:'其他')+'<small>'+m.length+'</small></div>';}g+='<div class="cmdg">'+m.map(chip).join('')+'</div>';});return g;};
+  if(cur==='*')tl.forEach(t=>{h+='<div class="tl ctgrp">'+esc(t.n)+' <small>'+cnt[t.id]+'</small></div>'+one(t);});else h+=one(tl.find(t=>t.id===cur));
+  const sc=el.parentNode,y=sc?sc.scrollTop:0;el.innerHTML=h;if(sc)sc.scrollTop=y;ftxKeepFocus(el);}
+function nfpkClick(e){const t=e.target;let x;e.stopPropagation();
+  if(t.closest('[data-nfpkx]')){nfpkClose();return;}
+  if(x=t.closest('[data-nftab]')){NFP.tab=x.dataset.nftab;nfpkRender();return;}
+  if(x=t.closest('[data-nfv]')){const n=x.dataset.nfv;
+    if(nfpkSel(n)){const c=document.querySelector('[data-'+NFP.px+'m="'+CSS.escape(NFP.id+'|'+n)+'"]');if(c)c.click();}
+    else{const sl=document.querySelector('select[data-'+NFP.px+'p="'+CSS.escape(NFP.id)+'"]');if(sl){if(![...sl.options].some(o=>o.value===n)){const o=document.createElement('option');o.value=n;sl.appendChild(o);}sl.value=n;sl.dispatchEvent(new Event('change',{bubbles:true}));}}
+    setTimeout(nfpkRender,0);return;}
+  if(ftxBarClick(t,NFP.f)){nfpkRender();return;}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nfpk]');if(!b)return;e.preventDefault();e.stopPropagation();const s=b.dataset.nfpk,i=s.indexOf('|');nfpkOpen(s.slice(0,i),s.slice(i+1));},true);
+// 一組（回應）的條件：組名旁的「條件」開關打開才出現
+function pevGcBtn(ref,gi,g){return '<button type="button" class="pvtg'+(g&&g.c?' on':'')+'" data-pga="'+esc(ref+'|'+gi+'|c')+'">條件</button>';}
+function pevGcHTML(ref,gi,g,CK){if(!g||!g.c)return '';return '<div class="pvgc">'+pevCondHTML(g.c,ref+'|g'+gi,CK)+'</div>';}
+// 加進各條件清單（兩人互動、成套對話、職業、習慣的事件可選的系統）
+[['sid','身份'],['wx','天氣'],['ia','{A} 的興趣'],['ib','{B} 的興趣'],['skm','{A} 的技能熟練至少'],['skb','{B} 的技能熟練至少'],['atb','{B} 的屬性'],['tna','{A} 的語氣'],['tnb','{B} 的語氣'],['ja','{A} 剛完成'],['jb','{B} 剛完成'],['ac','{A} 進行中的活動'],['acb','{B} 進行中的活動'],['tog','共同進行中'],['jt','剛共同完成'],['pr','在場的人'],['bk','近期關係事件'],['shy','害羞時迴避旁人'],['xa','{A} 不喜歡的項目'],['xb','{B} 不喜歡的項目'],['oa','{A} 不排斥的項目'],['ob','{B} 不排斥的項目'],['src','事件來源'],['fam','家中成員'],['na','{A} 不具備的性格'],['nb','{B} 不具備的性格'],['lvd','同住天數至少'],['bkl','衝突程度'],['px','代領包裹後碰面'],['afn','好感不限']].forEach(([k,n])=>{if(!PEV_CK.some(x=>x[0]===k))PEV_CK.push([k,n,CND[k].ty]);if(!PEV_CKA.some(x=>x[0]===k))PEV_CKA.push([k,n,CND[k].ty]);});
+{const x=PEV_CKA.find(y=>y[0]==='sid');if(x)x[1]='身份';}
+[PEV_CK,PEV_CKA,HAB_CK1,HAB_CK2,TR_CK].forEach(L=>L.forEach(x=>{if(CND[x[0]]&&CND[x[0]].ty==='pick')x[2]='pick';}));
+[['ia','他的興趣'],['ja','他剛完成'],['xa','他不喜歡的項目'],['xb','對方不喜歡的項目'],['ib','對方的興趣'],['jb','對方剛完成'],['skb','對方的技能熟練至少'],['fam','家中成員'],['na','他不具備的性格'],['nb','對方不具備的性格'],['lvd','同住天數至少'],['bkl','衝突程度'],['fmin','友情至少'],['fmax','友情最多'],['lmin','戀愛至少'],['lmax','戀愛最多'],['fbmin','對方的友情至少'],['fbmax','對方的友情最多'],['lbmin','對方的戀愛至少'],['lbmax','對方的戀愛最多'],['afn','好感不限']].forEach(([k,n])=>{if(!HAB_CK2.some(x=>x[0]===k))HAB_CK2.push([k,n,CND[k].ty]);});
+TR_CK.push(['afn','好感不限','flag']);
+[['ia','他的興趣'],['xa','他不喜歡的項目'],['ja','他剛完成'],['fam','家中成員'],['na','他不具備的性格']].forEach(([k,n])=>{if(!HAB_CK1.some(x=>x[0]===k))HAB_CK1.push([k,n,CND[k].ty]);});
+
+// ---- 關係升級、相處、寵物事件：存檔時轉成整句（pevXLines），條件記在句首標籤「c:編號」，播的時候用真的人判斷 ----
+const PEV_CC=[];const CC_TAGK=['tm','rm','st','ta','tb','sy','d1','p1','o1','tgt'];
+function pevCcTag(tag,c,E){const x={};Object.keys(c||{}).forEach(k=>{if(CC_TAGK.includes(k))return;const v=c[k];if(v==null||v===''||Array.isArray(v)&&!v.length)return;x[k]=v;});
+  const gc=((E&&E.g)||[]).filter(g=>g&&g.c&&Object.keys(g.c).length).map(g=>g.c);if(!Object.keys(x).length&&!gc.length)return tag;
+  const key=JSON.stringify([x,gc]);let n=PEV_CC.findIndex(o=>o.key===key);if(n<0)n=PEV_CC.push({c:x,gc,key})-1;return tag?tag.replace(/】$/,'｜c:'+n+'】'):'【c:'+n+'】';}
+function pevCcEval(n,A,B,ln){const C=PEV_CC[n];if(!C||!A)return true;let r=null;try{if(B&&cfg&&cndIsChar(A)&&cndIsChar(B))r=rel(A.id,B.id);}catch(e){}
+  const X={A,B:B||null,r,o:{noTgt:1},solo:!B,ln};return cndOk(C.c,X)&&C.gc.every(c=>cndOk(c,Object.assign({},X)));}
+function pevCcPass(s,A,B){const q=ctParse(ctStr(s));if(!q)return true;if(!afTagOK(q,A,B))return false;if(q.cx&&A&&!cndOk(q.cx,{A,B:B||null,r:B&&cfg&&cndIsChar(A)&&cndIsChar(B)?rel(A.id,B.id):null,o:{noTgt:1},solo:!B,ln:s}))return false;if(!q.cc||!q.cc.length)return true;return q.cc.every(n=>pevCcEval(n,A,B,s));}
+/* 自言自語可用的條件（只有說話的人，沒有對方）；增減這一列即可 */
+const MONO_CK=['tm','wx','rm','sy','nf','fam','alo','md','at','da','ac','ja','mla','bk','bkl','ptw'];
+/* 條件寫了正在做的事（大類）的句子：做那件事時才說 */
+function ccDoing(q){return !!(q&&q.cx&&(q.cx.da||[]).length||q&&q.cc&&q.cc.some(n=>PEV_CC[n]&&(PEV_CC[n].c.da||[]).length));}
+function pevCcFilt(pool,A,B){return (pool||[]).filter(x=>pevCcPass(x,A,B));}
+
+// ---- 寵物本身（第三百一十二輪，她 12-19 02:15「那寵物本身呢」）：A＝寵物；B＝人（親近度）或另一隻寵物 ----
+const cndIsPet=o=>!!(o&&cfg&&(cfg.pets||[]).some(x=>x.id===o.id));
+const cndIsChar=o=>!!(o&&cfg&&(HH_C?HH_ALL:cfg.chars).some(x=>x.id===o.id));
+function cndPetKinds(){const out=Object.keys(PET_KINDS).filter(k=>k!=='custom').map(k=>[PET_KINDS[k].n,PET_KINDS[k].n]);((cfg&&cfg.pets)||[]).forEach(p=>{const n=kindName(p);if(n&&!out.some(x=>x[0]===n))out.push([n,n]);});return out;}
+function cndPetTags(){return PPAIR.map(x=>[[x[1],x[1],'個性天秤'],[x[2],x[2],'個性天秤']]).flat().filter(x=>!['高冷','黏人'].includes(x[0])).concat(PSING.map(t=>[t,t,'個性標籤']));}
+cnd('pk','寵物的種類','寵物','pick',cndPetKinds,(v,X)=>!cndIsPet(X.A)||v.includes(kindName(X.A)));
+cnd('pcl','寵物的親人程度','寵物','multi',()=>Object.entries(PCL),(v,X)=>!cndIsPet(X.A)||v.includes(X.A.cl||'normal'));
+cnd('pta','寵物的個性','寵物','pick',cndPetTags,(v,X)=>!cndIsPet(X.A)||v.every(t=>(X.A.ptags||[]).includes(t)));
+cnd('psz','寵物的體型','寵物','multi',()=>Object.entries(PSIZE),(v,X)=>!cndIsPet(X.A)||v.includes(X.A.size));
+cnd('psc','寵物的作息','寵物','multi',()=>Object.entries(PSCH),(v,X)=>!cndIsPet(X.A)||v.includes(X.A.sch));
+cnd('psl','寵物的狀態','寵物','multi',()=>[['awake','醒著'],['sleep','睡著']],(v,X)=>{if(!cndIsPet(X.A))return true;const P=plive[X.A.id];return !P||v.includes(P.sleep?'sleep':'awake');});
+cnd('pbd','寵物對人的親近度','寵物','multi',()=>PBOND_ST.slice().reverse().map(x=>[x[1],x[1]]),(v,X)=>!cndIsPet(X.A)||!cndIsChar(X.B)||v.includes(petBondSt(petBond(X.A,X.B.id))));
+cnd('qk','對方寵物的種類','寵物','pick',cndPetKinds,(v,X)=>!cndIsPet(X.B)||v.includes(kindName(X.B)));
+cnd('qta','對方寵物的個性','寵物','pick',cndPetTags,(v,X)=>!cndIsPet(X.B)||v.every(t=>(X.B.ptags||[]).includes(t)));
+cnd('qsl','對方寵物的狀態','寵物','multi',()=>[['awake','醒著'],['sleep','睡著']],(v,X)=>{if(!cndIsPet(X.B))return true;const P=plive[X.B.id];return !P||v.includes(P.sleep?'sleep':'awake');});
+cnd('ppf','寵物之間的好感','寵物','multi',()=>[['親密','親密'],['友好','友好'],['生疏','生疏'],['不睦','不睦']],(v,X)=>!cndIsPet(X.A)||!cndIsPet(X.B)||v.includes(petPFSt(petPF(X.A,X.B))));
+/* 第795輪：寵物自己的「剛發生過」與次數；用過一次就清掉或記下（petUsed） */
+const PET_NAIL=/拿起剪指甲/; // 自己發生過這句，才會有「剛剪完指甲」
+cnd('bsh','家中有人洗澡中','寵物','flag',null,()=>cfg.chars.some(c=>live[c.id]&&live[c.id].act==='shower'&&!live[c.id].go));
+cnd('pwk','寵物剛睡醒','寵物','flag',null,(v,X)=>{const P=cndIsPet(X.A)&&plive[X.A.id];return !P||P.wk!=null&&sim.t>=P.wk&&sim.t-P.wk<=30;});
+cnd('pnl','寵物剛剪完指甲','寵物','flag',null,(v,X)=>{const P=cndIsPet(X.A)&&plive[X.A.id];return !P||!!(P.nl&&X.B&&P.nl.id===X.B.id&&sim.t>P.nl.t&&sim.t-P.nl.t<=360);});
+cnd('po1','同一寵物對同一人僅發生一次','寵物','flag',null,(v,X)=>!cndIsPet(X.A)||!X.B||!((X.A.on1||{})[petOnceK(X.B,X.ln)]));
+function petOnceK(c,s){return c.id+'|'+hashS(ctStrip(String(s||'')));}
+const petCcs=s=>{const q=ctParse(ctStr(s));return q&&q.cc?q.cc.map(n=>PEV_CC[n]&&PEV_CC[n].c).filter(Boolean):[];};
+/* 難得成立的條件（剛睡醒、剛剪完指甲、只發生一次）：成立時有一半機會先挑這些句子 */
+function petHot(pool,p,c){const h=pevCcFilt(pool.filter(s=>petCcs(s).some(o=>o.pwk||o.pnl||o.po1)),p,c);return h.length&&Math.random()<.5?h:pool;}

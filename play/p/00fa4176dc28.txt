@@ -1,0 +1,128 @@
+        const cl = (u, v, s) => { const [x, y] = S.p(u, v, 4); return Pth('M' + f(x - 1.4 * s) + ' ' + f(y - .3) + 'L' + f(x + 1.4 * s) + ' ' + f(y - .3) + 'L' + f(x + .9 * s) + ' ' + f(y + 1.8) + 'L' + f(x - .1 * s) + ' ' + f(y + 2.4) + 'Z', { fill: P('cloth'), 'stroke-width': .25 }) + Ln(x - .7 * s, y, x - .3 * s, y + 2, { stroke: dk(P('cloth'), .8), 'stroke-width': .2 }) + Ln(x + .4 * s, y, x + .5 * s, y + 1.9, { stroke: dk(P('cloth'), .8), 'stroke-width': .2 }); };
+        const front = [[2.6, 7.4, 1], [8.4, 3.6, -1]].map(([u, v, s]) => [S.d(u, v), cl(u, v, s)]);
+        front.forEach(([d, g]) => S.add(d > d0 ? d0 + 1 : d0 - 2.5, g));
+        const fr = [['orange', -1.6, -1.2, 4.8, 1.35, '#EBA65A'], ['apple', 1.5, -1.3, 4.9, 1.35, '#D46A64'], ['apple', -1.4, 1.4, 4.6, 1.3, '#A9C47F'], ['orange', 1.4, 1.4, 4.6, 1.35, '#E99A4E'], ['banana', 0, -.2, 5.9, 1.1, '#EBD27E'], ['apple', .2, .3, 6.1, 1.25, '#C9554F']];
+        fr.forEach(([t, du, dv, z, s, col]) => S.add(d0 - 1 + (S.d(5.5 + du, 5.5 + dv) - d0) * .05, fruitAt(S, t, 5.5 + du, 5.5 + dv, z, s, col)));
+        const [gx, gy] = S.p(5.5 + 2.6, 5.5 + 2.2, 4.4); S.add(d0 + .8, FR.grapes(gx, gy, .5, '#8E6F9E'));
+        S.add(d0 + .5, b.front);
+        // 提把（沿 u 軸的拱）
+        const hp = []; for (let i = 0; i <= 16; i++) { const t = i / 16; hp.push([5.5 - 3.9 + 7.8 * t, 5.5, 3.9 + Math.sin(Math.PI * t) * 7.6]); }
+        S.add(d0 + .2, loop3(S, hp, Wk, .75) + S.line(hp, { stroke: dk(Wk, .7), 'stroke-width': .15, 'stroke-dasharray': '.35 .35' }));
+      } else S.add(d0, Ln(...S.p(1.6, 5.5, 0), ...S.p(9.4, 5.5, 0), { stroke: L, 'stroke-width': .9 }) + Ln(...S.p(1.6, 5.5, 0), ...S.p(9.4, 5.5, 0), { stroke: Wk, 'stroke-width': .55 }));
+    });
+  }
+});
+
+/* 3 燭台組 */
+add({
+  key: 'candleset', name: '燭台組', cat: CAT, place: '桌面・餐桌・壁爐台・櫃面', lw: 11, lh: 5, h: 17, kind: '桌面擺設', main: 'eu',
+  slots: [{ k: 'metal', n: '燭台', eu: '#C9A86A', mod: '#3E3E3C' }, { k: 'wax', n: '蠟燭', eu: '#F4EEE2', mod: '#E9E5DF' }],
+  styles: ['eu', 'mod', 'off'], note: '高低三支一組的黃銅燭台，車花柱身、圓盤底座、承蠟盤，插白色長蠟燭；中間最高。點著、熄滅兩種樣子都有（風格變體最右＝熄滅：燭芯焦黑、蠟燭頂一圈蠟淚；夜裡點、白天熄，接燈規則）。餐桌、壁爐台、櫃面擺設。點位＝無；可接「點蠟燭」「燭光晚餐」（之後做）。現代版為黑鐵細柱。',
+  draw(c) {
+    [[2.3, 2.5, 1.4], [5.5, 2.5, 1.6], [8.7, 2.5, 1.4]].forEach(([u, v, r]) => shadowDisc(c, u, v, r));
+    scene(c, 0, 0, 11, 5, 0, 1, S => {
+      const P = S.P, M = P('metal'), mod = S.cx.pal.st === 'mod';
+      [[2.3, 2.5, 5.2, 4.2], [5.5, 2.5, 7.6, 5.2], [8.7, 2.5, 4, 3.6]].forEach(([u, v, h, ch]) => {
+        const d = S.d(u, v);
+        const pcs = mod ? [[[0, 1.5], [.35, 1.5], [.45, 1.3]], [[.45, .28], [h - .3, .28]], [[h - .3, .9], [h, .95]]] : [[[0, 1.6], [.3, 1.6], [.6, 1.1], [.8, .7]], [[.8, .4], [h * .4, .36]], [[h * .4, .36], [h * .46, .72], [h * .52, .36]], [[h * .52, .36], [h - .6, .34]], [[h - .6, .5], [h - .35, 1.15], [h, 1.25]]];
+        let g = pcs.map(pr => lathe(S, u, v, pr, M, { top: 'closed', lid: lt(M), gloss: pr[0][1] > .6 }).body).join('');
+        const cd = lathe(S, u, v, [[h, .55], [h + ch, .55], [h + ch + .05, .5]], P('wax'), { top: 'closed', gloss: false });
+        g += cd.body;
+        if (!S.flat) { const [x, y] = cd.top; g += Ln(x, y, x, y - .5, { stroke: '#3A2A22', 'stroke-width': .15 }); if ((S.cx.pal.st === 'off' || S.cx.pal.unlit)) g += Pth('M' + f(x - .5) + ' ' + f(y) + 'q.1 .6 .2 .9M' + f(x + .45) + ' ' + f(y + .05) + 'q-.05 .5 0 .7', { stroke: dk(P('wax'), .88), 'stroke-width': .25 }); else g += flame(x, y - .45, .55); S.g(x - 1.5, y - 2.8); }
+        S.add(d, g);
+      });
+    });
+  }
+});
+
+/* 4 香氛蠟燭 */
+add({
+  key: 'scentcandle', name: '香氛蠟燭', cat: CAT, place: '桌面・床頭櫃・浴室・茶几', lw: 7, lh: 5, h: 6, kind: '桌面擺設', main: 'mod',
+  slots: [{ k: 'jar', n: '杯身', mod: '#B9C7C2', eu: '#E9D8C9' }, { k: 'wax', n: '蠟', mod: '#F2EEE6', eu: '#F6EDE2' }, { k: 'lid', n: '蓋子', mod: '#B08A64', eu: '#C9A86A' }],
+  styles: ['mod', 'eu', 'off'], note: '玻璃杯裝的香氛蠟燭，杯身貼一圈牛皮紙標籤，點著時木蓋子擱在一旁；熄滅時蓋上蓋子（風格變體最右）。床頭、浴缸邊、茶几上擺。點著時夜裡亮一小圈（接燈規則）。點位＝無；可接「點香氛蠟燭」→放鬆（心情小加成，之後做）。歐風為琥珀玻璃＋金色蓋。',
+  draw(c) {
+    shadowDisc(c, 2.8, 2.6, 1.9); if (!(c.pal.st === 'off' || c.pal.unlit)) shadowDisc(c, 5.6, 3, 1.2);
+    scene(c, 0, 0, 7, 5, 0, 1, S => {
+      const P = S.P, J = P('jar');
+      const lid = lathe(S, 5.6, 3, [[0, 1.3], [.5, 1.3], [.6, 1.2]], P('lid'), { top: 'closed', gloss: false });
+      const lb = (x, y0) => { const z0 = 1.4, z1 = 3, r = 1.95; return Pth('M' + f(x - r) + ' ' + f(y0 - z0) + 'A' + f(r) + ' ' + f(r * K) + ' 0 0 0 ' + f(x + r) + ' ' + f(y0 - z0) + 'V' + f(y0 - z1) + 'A' + f(r) + ' ' + f(r * K) + ' 0 0 1 ' + f(x - r) + ' ' + f(y0 - z1) + 'Z', { fill: '#D9BE96', 'stroke-width': .2 }) + Ln(x - 1, y0 - 2.5 + .4, x + 1, y0 - 2.5 + .4, { stroke: '#6B5A48', 'stroke-width': .2 }) + Ln(x - .6, y0 - 2 + .4, x + .6, y0 - 2 + .4, { stroke: '#6B5A48', 'stroke-width': .15 }); };
+      const jar = lathe(S, 2.8, 2.6, [[0, 1.8], [.2, 1.95], [4.4, 1.95], [4.5, 1.9]], J, { top: 'open', inside: P('wax'), rim: lt(J), alpha: .75, deco: S.flat ? null : lb });
+      if ((S.cx.pal.st === 'off' || S.cx.pal.unlit)) { const lid2 = lathe(S, 2.8, 2.6, [[4.5, 2.05], [5.1, 2.05], [5.2, 1.95]], P('lid'), { top: 'closed', gloss: false }); S.add(S.d(2.8, 2.6), jar.body + lid2.body); return; }
+      const parts = [[S.d(5.6, 3), lid.body], [S.d(2.8, 2.6), jar.body + (S.flat ? '' : (() => { const [x, y] = jar.top; S.g(x - 2, y - 3.6); return Ln(x, y + .9, x, y + .3, { stroke: '#3A2A22', 'stroke-width': .15 }) + flame(x, y + .35, .55); })())]];
+      parts.forEach(([d, g]) => S.add(d, g));
+    });
+  }
+});
+
+/* 5 相框組 */
+add({
+  key: 'photoframes', name: '相框組', cat: CAT, place: '桌面・櫃面・床頭櫃・壁爐台', lw: 13, lh: 5, h: 10, kind: '桌面擺設', main: 'mod',
+  slots: [{ k: 'frame', n: '框', mod: '#3E3E3C', eu: '#C9A86A' }, { k: 'frame2', n: '框二', mod: '#C9A27A', eu: '#F4F1EC' }, { k: 'mat', n: '卡紙', mod: '#F4F2EE', eu: '#F6F0E4' }],
+  styles: ['mod', 'eu'], note: '大小三個立式相框，往後微仰、背後有支架：左邊直式全家福、中間橫式風景、右邊小方框兩人合照（照片都只畫色塊剪影，不畫臉）。點位＝無；之後可接「看照片」「懷念」（回憶錄裡選照片放進相框，先問）。歐風為金色雕花框＋白漆框。',
+  draw(c) {
+    shadowBox(c, .6, 1.6, 12, 2.6);
+    scene(c, 0, 0, 13, 5, 0, 1, S => {
+      const P = S.P;
+      const frame = (u0, u1, v, h, col, kind) => {
+        const lean = h * .18, t = .5, fr = [[u0, v, 0], [u1, v, 0], [u1, v - lean, h], [u0, v - lean, h]];
+        const at = (a, b) => [u0 + (u1 - u0) * a, v - lean * b, h * b];
+        const fq = (a0, b0, a1, b1) => [at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)];
+        const bw = .13, iw = .22;
+        const decoF = () => {
+          let g = S.poly(fq(bw, bw * (u1 - u0) / h, 1 - bw, 1 - bw * (u1 - u0) / h), P('mat'), { 'stroke-width': .25 });
+          const ph = fq(iw, iw * (u1 - u0) / h + .02, 1 - iw, 1 - iw * (u1 - u0) / h);
+          const sky = kind === 'land' ? '#A9C9DE' : '#E9DCC9';
+          g += S.poly(ph, sky, { 'stroke-width': .2 });
+          const pa = (a, b) => { const a2 = iw + (1 - 2 * iw) * a, b2 = (iw * (u1 - u0) / h + .02) + (1 - 2 * iw * (u1 - u0) / h - .02) * b; return at(a2, b2); };
+          if (kind === 'land') { g += S.poly([pa(0, 0), pa(1, 0), pa(1, .45), pa(.75, .62), pa(.45, .4), pa(.2, .55), pa(0, .38)], '#7FA86A', { stroke: 'none' }) + S.poly([pa(0, 0), pa(1, 0), pa(1, .2), pa(0, .28)], '#5E8A52', { stroke: 'none' }); const [x, y] = S.p(...pa(.78, .82)); g += Cc(x, y, .45, '#F7E3A0', { stroke: 'none' }); }
+          else { const n = kind === 'fam' ? 3 : 2; for (let i = 0; i < n; i++) { const a = (i + .5) / n, hh = kind === 'fam' ? [.62, .75, .5][i] : [.7, .66][i]; g += S.poly([pa(a - .14, 0), pa(a + .14, 0), pa(a + .11, hh * .7), pa(a - .11, hh * .7)], ['#7E93A8', '#C98A7A', '#9AAE8C'][i], { stroke: 'none' }); const [x, y] = S.p(...pa(a, hh * .7 + .1)); g += Cc(x, y, .38 * (u1 - u0) / 4, '#E2C4A8', { stroke: 'none' }); } }
+          return g;
+        };
+        const decoB = () => S.line([at(.5, .55), [(u0 + u1) / 2, v - lean - 1.6, 0]], { stroke: dk(col, .7), 'stroke-width': .45 });
+        const [, s] = S.prism(fr, [0, -t, 0], col, dk(col, .85), dk(col, .8), decoF, decoB);
+        return s;
+      };
+      [[.8, 4.4, 3.6, 9.2, P('frame'), 'fam'], [4.9, 10.1, 4, 6.4, P('frame2'), 'land'], [10.5, 12.6, 3.2, 3.6, P('frame'), 'two']].forEach(([u0, u1, v, h, col, k]) => S.add(S.d((u0 + u1) / 2, v - h * .1), frame(u0, u1, v, h, col, k)));
+    }, S => {
+      [[.8, 4.4, 2.4, 3.6, 'frame'], [4.9, 10.1, 2.4, 4, 'frame2'], [10.5, 12.6, 2.4, 3.2, 'frame']].forEach(([u0, u1, v0, v1, k]) => S.add(0, S.poly([[u0, v0, 0], [u1, v0, 0], [u1, v1, 0], [u0, v1, 0]], S.P(k), { 'stroke-width': .35 })));
+    });
+  }
+});
+
+/* 6 書擋 */
+add({
+  key: 'bookends', name: '書擋', cat: CAT, place: '桌面・書桌・書架・櫃面', lw: 14, lh: 5, h: 9, kind: '桌面擺設', main: 'mod',
+  slots: [{ k: 'metal', n: '書擋', mod: '#3E3E3C', eu: '#C9A86A' }, { k: 'b1', n: '書一', mod: '#7E93A8', eu: '#8A3A3A' }, { k: 'b2', n: '書二', mod: '#E2D6C2', eu: '#2F4A3A' }, { k: 'b3', n: '書三', mod: '#C98A6A', eu: '#5A3A2A' }],
+  styles: ['mod', 'eu'], note: '一對 L 形書擋夾著一排書：高矮厚薄不一，最右一本斜靠，書背有色帶與燙字線。書桌、書架、櫃面都能放。和桌上的「書本」是不同物品（這是整組擺設）。點位＝無；可接「拿書」→接既有的看書。歐風為黃銅書擋（頂上一顆球）＋皮面精裝書。',
+  draw(c) {
+    shadowBox(c, .4, .8, 13.2, 3.6);
+    scene(c, 0, 0, 14, 5, 0, 1, S => {
+      const P = S.P, M = P('metal'), eu = S.cx.pal.st === 'eu';
+      const v0 = .9, v1 = 4.1;
+      const end = (u, s) => { const a = u, b = u + s * .35, base = slabRect(S, Math.min(u, u - s * 2.6), v0, Math.max(u, u - s * 2.6), v1, 0, .3, M), up = slabRect(S, Math.min(a, b), v0, Math.max(a, b), v1, 0, 7.4, M); let g = base + up; if (eu && !S.flat) { const [x, y] = S.p((a + b) / 2, (v0 + v1) / 2, 7.4); g += Cc(x, y - .7, .75, lt(M), { 'stroke-width': .3 }) + E(x - .25, y - .95, .2, .13, W, { stroke: 'none' }); S.g(x - 1, y - 1.6); } return g; };
+      const books = [[1.3, 1.1, 7.2, 'b1'], [2.5, .8, 6.4, 'b2'], [3.4, 1.3, 7.8, 'b3'], [4.8, .9, 6.8, 'b1'], [5.8, 1.1, 7.4, 'b2'], [7, .7, 5.8, 'b3'], [7.8, 1.2, 7.1, 'b1']];
+      S.add(S.d(.95, 2.5) - .01, end(.95, -1));
+      books.forEach(([u, w, h, k], i) => { const col = P(k); S.add(S.d(u + w / 2, 2.5), slabRect(S, u, 1.2 + (i % 2) * .15, u + w, 3.8 - (i % 3) * .1, 0, h, col, S.flat ? null : () => { const [x, y] = S.p(u + w / 2, 3.8, h * .8), [x2, y2] = S.p(u + w / 2, 3.8, h * .2); return Ln(x, y, x2, y2, { stroke: S.dir === 's' ? dk(col, .7) : 'none', 'stroke-width': .15 }); })); });
+      // 斜靠的那本（往右倒）
+      const lu = 9, lw = 1, lh = 7, ang = .42, ca = Math.cos(ang), sa = Math.sin(ang);
+      const P4 = (vv) => [[lu, vv, 0], [lu + lw * ca, vv, -lw * sa + 0], [lu + lw * ca + lh * sa, vv, lh * ca - lw * sa], [lu + lh * sa, vv, lh * ca]].map(q => [q[0], q[1], Math.max(0, q[2])]);
+      const fa = P4(3.8), ba = P4(1.2); const fs = [{ pts: fa, fill: P('b3') }, { pts: ba.slice().reverse(), fill: P('b3') }]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; fs.push({ pts: [fa[i], fa[j], ba[j], ba[i]].reverse(), fill: i === 2 ? '#F4EEE2' : lt(P('b3')) }); }
+      S.add(S.d(lu + 2, 2.5), S.solid(fs, [lu + 2, 2.5, 3]));
+      S.add(S.d(13, 2.5), end(12.6, 1));
+    });
+  }
+});
+
+/* 7 首飾盒 */
+add({
+  key: 'jewelrybox', name: '首飾盒', cat: CAT, place: '梳妝台・桌面・床頭櫃', lw: 9, lh: 7, h: 9, kind: '桌面擺設', main: 'eu',
+  slots: [{ k: 'box', n: '盒身', eu: '#E9C9C4', mod: '#3E3E3C' }, { k: 'velvet', n: '絨布', eu: '#7A2E3A', mod: '#D9C7B0' }, { k: 'trim', n: '飾邊', eu: '#C9A86A', mod: '#C9A86A' }],
+  styles: ['eu', 'mod'], note: '掀蓋的首飾盒：盒蓋內鑲一面小鏡子，盒裡絨布分格放著一枚寶石戒指、一對耳環，一串珍珠項鍊從盒緣垂出來。梳妝台上擺。點位＝無；可接「挑首飾」→接既有的照鏡子、打扮（之後做）。現代版為黑皮盒＋米色絨布。',
+  draw(c) {
+    shadowBox(c, .9, 1.8, 7.2, 4.4);
+    scene(c, 0, 0, 9, 7, 0, 1, S => {
+      const P = S.P, B = P('box'), T = P('trim'), u0 = 1, u1 = 8, v0 = 2, v1 = 6.2, hz = 3.2;
+      let g = slabRect(S, u0, v0, u1, v1, 0, hz, B, () => S.poly([[u0 + .4, v0 + .4, hz], [u1 - .4, v0 + .4, hz], [u1 - .4, v1 - .4, hz], [u0 + .4, v1 - .4, hz]], P('velvet'), { 'stroke-width': .25 }) + S.line([[u0 + .4, (v0 + v1) / 2, hz], [u1 - .4, (v0 + v1) / 2, hz]], { stroke: dk(P('velvet'), .7), 'stroke-width': .3 }) + S.line([[4.5, v0 + .4, hz], [4.5, (v0 + v1) / 2, hz]], { stroke: dk(P('velvet'), .7), 'stroke-width': .3 }));
+      if (!S.flat) g += S.line([[u0, v1, hz * .5], [u1, v1, hz * .5]], { stroke: T, 'stroke-width': .3 }) + S.line([[u0, v0, hz * .5], [u1, v0, hz * .5]], { stroke: T, 'stroke-width': .3 });
+      S.add(1, g);
+      // 盒蓋：從後緣（v0）往上掀、略往後仰

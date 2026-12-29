@@ -1,0 +1,90 @@
+try{REV_BC=new BroadcastChannel('littleboxz_rev');REV_BC.onmessage=e=>{const m=e.data||{};if(m.w!==REV_WID&&(+m.r||0)>REV)revStale();};}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&store&&revNewer())revStale();});
+function save(){
+  if(REV_STALE)return;
+  if(revNewer()){revStale();return;}
+  {const g=revGet();REV=Math.max(REV,g?(+g.r||0):0)+1;revSet({r:REV,w:REV_WID});try{REV_BC&&REV_BC.postMessage({r:REV,w:REV_WID});}catch(e){}}
+  try{
+    if(cfg&&HH_CUR!==hhBaseId()){hhDo(hhBaseId(),save);return;} // 第632輪：存檔時 cfg 最上層一定是目前家戶
+    if(cfg)plDo(PL_HOME,()=>{(HH_C?HH_PALL:cfg.pets||[]).forEach(p=>{const r=(cfg.petRes||[]).find(x=>x.id===p.id);if(r)r.cling=p.cling||'';});
+      const needs={}; for(const id in live) needs[id]=live[id].n;
+      // 每個人和寵物正在做的事、位置也一起存，下次進來接著演（舊存檔沒有 live 就照舊重新選）
+      let lv=null,pl=null;try{lv=JSON.parse(JSON.stringify(plReals(live)));pl=JSON.parse(JSON.stringify(plive));}catch(e){}
+      cfg.sim=plSimOut({t:sim.t,needs,lay:cfg.layout,live:lv,plive:pl,meal:house.meal||null,blackout:house.blackout||0,deliv:house.deliv||null});hhSimOut();});
+    const S=roSaveText();saveLen=S.length;
+    if(idbOk){idbPut(KEY,S).then(ok=>{if(!ok&&!save._e){save._e=1;ntSaveErr('存檔失敗，請至首頁「資料」下載備份');}});}
+    else localStorage.setItem(KEY,S);
+    const cap=saveCap();if(S.length>cap*0.8&&!save._w){save._w=1;setTimeout(()=>toast('存檔空間已用 '+Math.round(S.length/cap*100)+'%，各小盒子的用量請見首頁「資料」'),50);}
+  }catch(e){ntSaveErr('存檔空間不足，請改用較小的頭像圖');}
+}
+// 第四十三輪（第 19 項）：寵物檔案。寵物本體存在 store.petLib（各小盒子共用），小盒子只記 petRes:[{id,cling}]（住了哪些、最黏誰）。
+// cfg.pets 是執行時從 petLib 取出的同一批物件（不存檔，同 cfg.chars）。
+function SER(k,v){if(k==='chars')return undefined;if(k==='pets'&&this&&Array.isArray(this.petRes))return undefined;return v;}
+function petOf(id){return (store.petLib||[]).find(p=>p.id===id);}
+function housesOfPet(id){return store.houses.filter(h=>(h.petRes||[]).some(r=>r.id===id));}
+function syncPets(){store.petLib=store.petLib||[];cfg.petRes=(cfg.petRes||[]).filter((r,i,a)=>petOf(r.id)&&a.findIndex(x=>x.id===r.id)===i);HH_PALL=cfg.petRes.map(r=>{const p=petOf(r.id);p.cling=r.cling||'';return p;});hhBuildP();}
+function migPets(){
+  store.petLib=Array.isArray(store.petLib)?store.petLib:[];
+  (store.houses||[]).forEach(h=>{h.petRes=Array.isArray(h.petRes)?h.petRes:[];
+    if(Array.isArray(h.pets)){h.pets.forEach(p=>{if(!p||!p.id)return;
+      if(!petOf(p.id)){const q=JSON.parse(JSON.stringify(p));delete q.cling;store.petLib.push(q);}
+      if(!h.petRes.some(r=>r.id===p.id))h.petRes.push({id:p.id,cling:p.cling||''});});
+      delete h.pets;}});
+  store.petLib.forEach(sanitizePet);}
+function syncChars(){cfg.residents=(cfg.residents||[]).filter(r=>store.lib.some(c=>c.id===r.id));HH_ALL=cfg.residents.map(r=>store.lib.find(c=>c.id===r.id));hhBuildC();}
+function resOf(c){return (cfg.residents||[]).find(r=>r.id===c.id)||{};}
+function sanitize(){
+  if(cfg.layout==='dorm') cfg.layout='share'; else if(cfg.layout==='villa') cfg.layout='court';
+  if(!LAYOUTS[cfg.layout]) cfg.layout='apt';
+  if(!cfg.start){const d=new Date();cfg.start=d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());}
+  cfg.ai=cfg.ai||{mode:'key'};
+  cfg.pets=cfg.pets||[]; cfg.pets.forEach(sanitizePet); cfg.rel=cfg.rel||{}; migrateRel();
+  cfg.chars.forEach(sanitizeChar); cfg.logs=cfg.logs||[]; cfg.residents=cfg.residents||[];
+}
+
+/* ---------- 工具 ---------- */
+const lay=()=>LAYOUTS[layId()]; // 第630輪：目前地塊的內景（07d）
+const roomById=id=>lay().rooms.find(r=>r.id===id);
+// 房間名稱：每個小盒子可以另外取名（cfg.roomN，沒有就用內景原本的名字）
+function rName(r){if(!r)return '';const m=cfg&&cfg.roomN;return (m&&m[r.id])||r.n;}
+const roomsOfType=t=>lay().rooms.filter(r=>r.t===t);
+const charById=id=>cfg.chars.find(c=>c.id===id)||(HH_C?HH_ALL.find(c=>c.id===id):undefined); // 第632輪：其他家戶的角色也找得到
+const hourF=()=>(sim.t%1440)/60;
+const day=()=>Math.floor(sim.t/1440)+1;
+const hhmm=t=>{const m=t%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
+function relKey(a,b){return [a,b].sort().join('|');}
+function spotOwner(p){if(!p||!p.f)return null;const pr=roomById(p.room);if(pr&&pr.t==='pub')return null;const F=furnById(p.f);if(!F||!F.owner)return null;
+  if(F.owner2&&p.k==='sleep'){const s=bedSpots(F.id),i=s.findIndex(q=>q===p||q.x===p.x&&q.y===p.y);if(s.length>1&&i>=0)return i===0?F.owner:i===1?F.owner2:null;}
+  return F.owner;}
+// 第677輪（她 12-24）：有兩個睡覺點位的床可指定兩位專屬者，owner 睡第一位、owner2 睡第二位；只有 owner 時整張床歸他（舊存檔照舊）
+function bedSpots(fid,P){return (P||plan()).spots.filter(q=>q.f===fid&&q.k==='sleep');}
+function sleepSlot(c){
+  const key=sim.t+'|'+layId()+'|'+c.id;if(sleepSlot.k===key)return sleepSlot.v;
+  const v=sleepSlot0(c);sleepSlot.k=key;sleepSlot.v=v;return v;}
+function sleepSlot0(c){
+  const allS0=plan().spots.filter(p=>p.k==='sleep'&&p.room),allS1=allS0.filter(p=>rmOK(p.room)),allS=allS1.length?allS1:allS0;
+  // 沒有床：先睡沙發，再沒有就睡地板。第440輪（她 12-20）：床位不夠時多出來的人也照這樣睡（以前兩人分到同一點）；i＝第幾個沒床的人
+  const noBed=i=>{const ro=a=>{const b=a.filter(p=>rmOK(p.room));return b.length?b:a;},so=ro(plan().spots.filter(p=>p.room&&p.k==='sofa')),rk=p=>{const t=(roomById(p.room)||{}).t;return t==='living'?0:t==='bath'?9:['yard','balcony','pub'].includes(t)?5:t==='kitchen'?3:1;},f0=ro(plan().spots.filter(p=>p.room&&p.k==='floor')).map((p,j)=>[p,rk(p),j]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]),f1=f0.filter(x=>x[1]<5),fl=(f1.length?f1:f0).map(x=>x[0]); // 第647輪：打地鋪先客廳，不睡浴室；院子、陽台等室外在室內都沒位置時才用
+    if(i<so.length){const p=so[i];return {room:p.room,x:p.x,y:p.y,bk:'sofa'};}
+    if(fl.length){const p=fl[(i-so.length)%fl.length];return {room:p.room,x:p.x,y:p.y,bk:'floor'};}
+    if(so.length){const p=so[i%so.length];return {room:p.room,x:p.x,y:p.y,bk:'sofa'};}
+    const r=roomById('living')||lay().rooms[0];return {room:r.id,x:r.x+r.w/2,y:r.y+r.h/2,bk:'floor'};};
+  if(!allS.length)return noBed(Math.max(0,cfg.chars.indexOf(c)));
+  // 正式睡覺只算臥室裡的床；臥室沒有床時才用別處的床
+  const formal=allS.filter(p=>{const r=roomById(p.room);return r&&r.t==='bed';});
+  const base=formal.length?formal:allS;
+  // 專屬者：自己的床優先；別人（同住的）的床不分給其他人
+  const mine=base.filter(p=>spotOwner(p)===c.id);if(mine.length)return mine[0];
+  const resIds=new Set(cfg.chars.map(o=>o.id));
+  let all=base.filter(p=>{const o=spotOwner(p);return !o||!resIds.has(o);});if(!all.length)all=base;
+  const bd=o=>resOf(o).bed||'';
+  const ownsBed=o=>base.some(p=>spotOwner(p)===o.id);
+  const others=cfg.chars.filter(o=>!ownsBed(o));
+  const fixed=others.filter(o=>bd(o)&&all.some(p=>p.room===bd(o)));
+  const over=[];// 床位不夠、多出來的人（照順序睡沙發、地板）
+  if(bd(c)&&all.some(p=>p.room===bd(c))){const m=all.filter(p=>p.room===bd(c)),i=fixed.filter(o=>bd(o)===bd(c)).indexOf(c);if(i<m.length)return m[Math.max(0,i)];
+    const ov=fixed.filter(o=>{const mm=all.filter(p=>p.room===bd(o));return fixed.filter(x=>bd(x)===bd(o)).indexOf(o)>=mm.length;});return noBed(ov.indexOf(c));}
+  const used=new Set();fixed.forEach(o=>{const m=all.filter(p=>p.room===bd(o));used.add(m[fixed.filter(x=>bd(x)===bd(o)).indexOf(o)%m.length]);});
+  const free0=all.filter(p=>!used.has(p)),pool0=free0;/* 第440輪：床都被指定房間的人用掉時，其他人睡沙發、地板（以前跟別人擠同一張） */
+  // 自動分配：先一人一間，房間不夠才同房
+  const rooms=[...new Set(pool0.map(p=>p.room))],pool=[];for(let i=0;pool.length<pool0.length;i++)rooms.forEach(r=>{const l=pool0.filter(p=>p.room===r);if(l[i])pool.push(l[i]);});

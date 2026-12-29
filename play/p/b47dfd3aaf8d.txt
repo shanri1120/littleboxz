@@ -1,0 +1,84 @@
+/* 重畫的現代路燈四面相同，關掉旋轉鈕（北歐配色仍是舊款） */
+const hkvNoRot=(F,st)=>st==='modern'&&typeof HKV!=='undefined'&&HKV.on&&!HKV.off.lamppost&&F.cs!=='nord'&&((FURN[viewKind(F,st)]||{}).base||viewKind(F,st))==='lamppost';
+function canRot(F,st){const D=FURN[F.k]||{};if(hkvNoRot(F,st||bStyle()))return false;if(typeof rdNoRot==='function'&&rdNoRot(F,st||bStyle()))return false;if(C2R.has(F.k)&&!(typeof rdPick==='function'&&rdPick(F.k,st||bStyle(),F)))return false;return F.w!==F.h||D.ex==='o'||D.ex==='fs'||(D.geo!=='pt'&&D.geo!=='line'&&D.geo!=='ell');}
+function bSelOk(){if(!bFM())return true;const F=bSel();const err=F&&checkPlace(F);if(err){toast(err+'。調整後按「完成」，或按「取消」恢復至選取前');return false;}return true;}
+function tbAct(k){if(k==='rot'&&B.mode==='door')k='turn';
+  if(k==='undo'||k==='redo'){const from=k==='undo'?B.undo:B.redo,to=k==='undo'?B.redo:B.undo,s=from.pop();if(!s)return;to.push(bState());bRestore(s);
+    if(!bSel())B.sel=null;if(!bRoom())B.rsel=null;if(!bOpen(B.osel))B.osel=null;save();renderBuild();return;}
+  if(k==='done'){if(!bSelOk())return;bSelClear();renderBuild();return;}
+  if(k==='cancel'){if(B.selState&&bState()!==B.selState){bPush();bRestore(B.selState);}bSelClear();save();renderBuild();return;}
+  if(bFM()){bClick(fk('data-bact',k));return;}
+  if(B.mode==='room'&&k==='del'){if(Date.now()-(B.delArm||0)<4000){B.delArm=0;geoClick(fk('data-ract','del',1));}else{B.delArm=Date.now();toast('再按一次「移除」（房間內的家具一併移除）');}return;}
+  if(B.mode==='door'){geoClick(fk('data-oact',k));return;}}
+// 方向鍵：按一下移一小步，按住連續移動；放開時檢查，放不下就回到原位
+function dpStep(){const d=B.dp;if(!d)return;const {dx,dy}=d;
+  if(bFM()){const F=bSel();if(!F)return;if(!d.rd){d.rd=bRiders(F);d.fx=F.x;d.fy=F.y;}bNudge(F,dx,dy);bRide(d.rd,F.x-d.fx,F.y-d.fy);bRedrawPlan();const r=$('#bov [data-bf="'+F.id+'"]');if(r)r.classList.toggle('bad',!!checkPlace(F));return;}
+  if(B.mode==='room'){const R=bRoom();if(!R)return;const sx=dx*GRID,sy=dy*GRID;R.x+=sx;R.y+=sy;d.inF.forEach(F=>{F.x+=sx;F.y+=sy;});d.inP.forEach(q=>{q.x+=sx;q.y+=sy;});d.eo.forEach(o=>{o.x+=sx;o.y+=sy;});bDirty();bLiveOv();return;}
+  if(B.mode==='door'){const X=bOpen(B.osel);if(!X)return;const o=X.o;
+    if(X.t==='p'){o.x+=dx*GRID;o.y+=dy*GRID;}else if(o.d==='h'&&dx)o.x+=dx*5;else if(o.d==='v'&&dy)o.y+=dy*5;else{if(!d.warn){d.warn=1;toast('門窗僅可沿牆移動；移至其他牆面請使用拖曳');}return;}
+    bLiveOv();}}
+function dpStart(dx,dy){if(B.dp||B.drag)return;const d={dx,dy,st:bState()};
+  if(B.mode==='room'){const R=bRoom();if(!R)return;const g=bG();d.inF=bF().filter(F=>F.x>=R.x-1&&F.y>=R.y-1&&F.x+F.w<=R.x+R.w+1&&F.y+F.h<=R.y+R.h+1);
+    d.inP=(g.parts||[]).filter(q=>{const s=oSpan(q);return s.hz?(q.y>R.y&&q.y<R.y+R.h&&s.a>=R.x&&s.b<=R.x+R.w):(q.x>R.x&&q.x<R.x+R.w&&s.a>=R.y&&s.b<=R.y+R.h);});d.eo=edgeOpens(R).map(x=>x.o);}
+  B.dp=d;bPush();dpStep();d.tm=setTimeout(()=>{d.iv=setInterval(dpStep,90);},380);}
+function dpEnd(){const d=B.dp;if(!d)return;B.dp=null;clearTimeout(d.tm);clearInterval(d.iv);
+  if(bState()===d.st){bUnpush();renderBuild();return;}
+  let err=null;if(bFM()){}else if(B.mode==='room'){const R=bRoom();err=R&&checkRoom(R);}else{const X=bOpen(B.osel);err=X&&checkOpen(X.t,X.o);}
+  if(err){bRestore(d.st);bUnpush();toast(err);renderBuild();return;}
+  if(B.mode==='room'){bGeoDone();return;}bDirty();save();if(bFM())bpEnd();renderBuild();}
+function bClick(t){
+    if(Date.now()-(B.noClick||0)<400&&t.closest&&t.closest('#bov'))return;
+    const tb=t.closest('[data-tb]');if(tb){if(!tb.disabled)tbAct(tb.dataset.tb);return;}
+    if(t.closest('#bzb')){openZoomPop(t.closest('#bzb'),BZOOM);return;}
+    {const bp=t.closest('[data-bpop]');if(bp){if(bp.disabled)return;const k=bp.dataset.bpop;B.pop=(k==='x'||B.pop===k)?null:k;B.cpk=null;if(B.pop)B.drawArm=false;renderBuild();return;}}
+    {const r=t.closest('[data-bcp]');if(r){const [key,kk,name]=r.dataset.bcp.split('|');B.cpk={key,kk,name};renderBuild();return;}}
+    if(t.closest('[data-bcpx]')||(t.matches&&t.matches('[data-bcpbg]'))){B.cpk=null;renderBuild();return;}
+    if(t.matches&&t.matches('[data-bdrbg]')){B.pop=null;B.cpk=null;renderBuild();return;}
+    if(t.closest('[data-bpmin]')){B.popMin=!B.popMin;renderBuild();return;}
+    if(t.closest('[data-bpcx]')){if(B.popSnap&&bSnapAll()!==B.popSnap){bSnapBack(B.popSnap);bDirty();save();}B.pop=null;B.cpk=null;renderBuild();return;}
+    if(t.closest('[data-bpinfo]')){helpPop('資訊',bInfoHTML(bInfo()));return;}
+    if(t.closest('[data-bphint]')){helpPop('說明',(B.pHint||[]).map(esc).join('<br><br>'));return;}
+    {const fo=t.closest('[data-bfo]');if(fo){const k=fo.dataset.bfo;B.foK=B.foK===k?null:k;document.querySelectorAll('#bdrw [data-bfo]').forEach(b=>b.classList.toggle('on',b.dataset.bfo===B.foK));document.querySelectorAll('#bdrw .bfpop').forEach(w=>{w.style.display=w.dataset.bfb===B.foK?'':'none';if(w.parentElement)w.parentElement.classList.toggle('bfopen',w.dataset.bfb===B.foK);});return;}
+      if(B.foK&&t.closest('#bdrw')&&!t.closest('.bfpop')){B.foK=null;document.querySelectorAll('#bdrw [data-bfo]').forEach(b=>b.classList.remove('on'));document.querySelectorAll('#bdrw .bfpop').forEach(w=>{w.style.display='none';if(w.parentElement)w.parentElement.classList.remove('bfopen');});}}
+    if(t.closest('[data-bwarn]')){helpPop('提示',esc(bWarn(bL())));return;}
+    {const bxs=t.closest('[data-bxs]');if(bxs){const F=bSel();if(F){bPush();F.xs=bxs.dataset.bxs;delete F.cols;bDirty();save();renderBuild();}return;}}
+    const bssn=t.closest('[data-bssn]');if(bssn){const F=bSel();if(F){bPush();if(bssn.dataset.bssn)F.ssn=bssn.dataset.bssn;else delete F.ssn;bDirty();save();renderBuild();}return;}
+    const bcs=t.closest('[data-bcs]');if(bcs){const F=bSel();if(F){bPush();if(bcs.dataset.bcs)F.cs=bcs.dataset.bcs;else delete F.cs;delete F.cols;bDirty();save();renderBuild();}return;}
+    const bpd=t.closest('[data-bpdraw]');if(bpd){const F=bSel();if(F&&typeof pbOpen==='function')pbOpen({mode:'wall',fid:F.id});return;}
+    const bpc=t.closest('[data-bpic]');if(bpc){const F=bSel();if(F){const v=bpc.dataset.bpic;if(v&&(F.pic||'')===v&&ARTPIC_M[v]&&ARTPIC_M[v].u===1&&typeof pbArtMenu==='function'){pbArtMenu(v,F.id);return;}if((F.pic||'')!==v){bPush();if(v)F.pic=v;else delete F.pic;bDirty();save();}renderBuild();}return;}
+    const bnp=t.closest('[data-bnopil]');if(bnp){const F=bSel();if(F){const v=!!bnp.dataset.bnopil;if(v!==!!F.nopil){bPush();if(v)F.nopil=1;else delete F.nopil;bDirty();save();renderBuild();}}return;}
+    const bwz=t.closest('[data-bwz]');if(bwz){const F=bSel();if(F){const m=bwz.dataset.bwz,z0=+F.wz||0,z=m==='0'?0:Math.max(WZ_MIN,Math.min(WZ_MAX,z0+(m==='+'?WZ_STEP:-WZ_STEP)));if(z!==z0){bPush();if(z)F.wz=z;else delete F.wz;bDirty();save();renderBuild();}}return;}
+    const bpt=t.closest('[data-bpat],[data-bcl]');if(bpt){const F=bSel();if(F){const fk=bpt.hasAttribute('data-bpat')?'pat':'cl',v=bpt.dataset.bpat!=null?bpt.dataset.bpat:bpt.dataset.bcl;bPush();if(v)F[fk]=v;else delete F[fk];bDirty();save();renderBuild();}return;}
+    {const xm=t.closest('[data-bxwm]');if(xm){const u=bOwn();if(u){const v=xm.dataset.bxwm;if(v)u.xw=v;else delete u.xw;delete u.xwc;delete u.xwc2;regLayouts();delete PLAN[B.id];save();renderBuild();}return;}}
+    {const ex=t.closest('[data-bex]');if(ex){const u=bOwn();if(u){const v=ex.dataset.bex;if(v)u.ext=v;else delete u.ext;delete u.extc;regLayouts();delete PLAN[B.id];save();renderBuild();}return;}}
+    {const xp=t.closest('[data-bxp]');if(xp){const st=xp.dataset.bxp,u=bOwn();if(!u)return;bSnap();const fl0=bF();for(let i=fl0.length-1;i>=0;i--)if(fl0[i].xp)fl0.splice(i,1);
+      // 第一百九十六輪：威尼斯系列先把出入口前的公共地切出水面（運河）；換別款或移除時合回去
+      const g=ensureGeo(),wet0=g.xwm?false:extWaterUndo(g),yd0=extYardUndo(g);let wet=false;if(st&&EXT_WATER.has(st)){wet=extWaterSplit((regLayouts(),bL()),g,st);}
+      // 第二百零二輪：院子地面換成那款設計圖的鋪面
+      const yd=st?extYardGround(g,st):false;
+      if(wet0||wet||yd0||yd){u.furn=bF();regLayouts();delete PLAN[B.id];}
+      const L=bL(),fl=bF();let n=0;if(st){const add=extPresetPlan(L,fl,st,(k,x,y)=>newFurn(k,x,y,bStyle()));add.forEach(F=>fl.push(F));n=add.length;}
+      bDirty();save();renderBuild();toast(st?(n?'已擺上 '+n+' 件整套零件'+(wet?'，前方改為運河':''):'屋外無可放置的位置'):'已移除整套零件'+(wet0?'，運河已還原':''));return;}}
+    // 第二百一十八輪：水岸、河道（任何款式）
+    {const xw=t.closest('[data-bxw]');if(xw){const kd=xw.dataset.bxw,u=bOwn();if(!u)return;bSnap();const g=ensureGeo(),fl=bF();
+      if(!kd){extWaterUndo(g);delete g.xwm;for(let i=fl.length-1;i>=0;i--)if(fl[i].xw)fl.splice(i,1);u.furn=fl;regLayouts();delete PLAN[B.id];bDirty();save();renderBuild();toast('已移除水岸與河道');return;}
+      regLayouts();const r=extWaterAdd(bL(),g,kd,fl,(k,x,y)=>newFurn(k,x,y,bStyle()));
+      if(!r.ok){toast(r.msg);return;}g.xwm=1;r.add.forEach(F=>fl.push(F));u.furn=fl;regLayouts();delete PLAN[B.id];bDirty();save();renderBuild();
+      toast(kd==='front'?'前方已改為水岸':'已加上河道');return;}}
+    {const xo=t.closest('[data-bxo]');if(xo){const u=bOwn();if(u){const k=xo.dataset.bxo,o=Object.assign({},u.exto||{});if(o[k])delete o[k];else o[k]=1;if(Object.keys(o).length)u.exto=o;else delete u.exto;regLayouts();delete PLAN[B.id];save();renderBuild();}return;}}
+    if(t.closest('[data-bexr]')){const u=bU();if(u){delete u.extc;regLayouts();delete PLAN[B.id];save();renderBuild();}return;}
+    if(cpuClick(t,BHOST))return;
+    if(geoClick(t))return;
+    if(bFM()){const bf=t.closest('#bov [data-bf]');if(bf&&!t.closest('[data-bh]')){if(bf.dataset.bf!==B.sel){if(!bSelOk())return;B.sel=bf.dataset.bf;if(B.pop==='ext')B.pop=null;renderBuild();}return;}}
+    if(bFM()&&t.closest('#bov')&&!t.closest('[data-bf],[data-bh]')){if(B.sel){if(!bSelOk())return;B.sel=null;renderBuild();}return;}
+    if(t.closest('[data-bundo]')){const s=B.undo.pop();if(s){B.redo.push(bState());bRestore(s);if(!bSel())B.sel=null;if(!bRoom())B.rsel=null;if(!bOpen(B.osel))B.osel=null;save();renderBuild();}return;}
+    if(t.closest('[data-badd]')){if(!bSelOk())return;openCatalog();return;}
+    if(t.closest('[data-brevert]')){bSnap();bRestore(B.orig);bExtBack(B.origE);if(B.mode!=='furn')ensureGeo();B.sel=null;B.rsel=null;B.osel=null;save();renderBuild();toast('已還原至本次編輯前');return;}
+    if(!bFM())return;
+    const F=bSel();if(!F)return;const D=FURN[F.k]||{};
+    const a=t.closest('[data-bact]');
+    if(a){const k=a.dataset.bact;
+      if(k==='none'){if(!bSelOk())return;B.sel=null;renderBuild();return;}
+      bSnap();
+      if(k==='del'){const fl=bF();fl.splice(fl.indexOf(F),1);B.sel=null;}
+      if(k==='dup'){B.preSel=B.undo[B.undo.length-1];const N=furnReId(JSON.parse(JSON.stringify(F)));N.x+=10;N.y+=10;if(checkPlace(N)){N.x=F.x;N.y=F.y+F.h+5;}bF().push(N);B.sel=N.id;if(checkPlace(N))toast('已複製，請拖曳至空位放置');}

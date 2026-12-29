@@ -1,0 +1,60 @@
+function ydWorker(){if(YD.wk!==undefined)return YD.wk;YD.wk=null;
+  try{if(typeof OffscreenCanvas==='undefined'||!OffscreenCanvas.prototype.convertToBlob||!window.createImageBitmap)return null;
+    const u=URL.createObjectURL(new Blob(['const A=('+ydArt+')();let N=0;const C=new MessageChannel(),Q=[];C.port1.onmessage=()=>Q.shift()();/* 每一段讓一下，換了內景就放棄舊的那張 */onmessage=async e=>{const d=e.data;N=d.n;try{const r=await A.draw(d.o,d.P,d.gS,d.gB,()=>new Promise(q=>{Q.push(q);C.port2.postMessage(0);}),()=>d.n===N);if(!r){postMessage({n:d.n,err:"old"});return;}postMessage({n:d.n,lamps:r.lamps,b:await r.cv.convertToBlob({type:"image/webp",quality:.93})});}catch(x){postMessage({n:d.n,err:String(x)});}};'],{type:'text/javascript'})),w=new Worker(u);
+    w._p=new Map();w.onmessage=e=>{const f=w._p.get(e.data.n);w._p.delete(e.data.n);if(f)f(e.data);};w.onerror=()=>{YD.wk=null;w._p.forEach(f=>f({err:'worker'}));w._p.clear();};YD.wk=w;}catch(e){YD.wk=null;}return YD.wk;}
+async function ydMake(o,P,ok){const Q=YDA.bands(o,P),[gS,gB]=await Promise.all([ydFloor(P,Q.S,o),ydFloor(P,[...Q.dirt,...Q.flat],o)]);if(!ok())return null;const w=ydWorker(),P1={...P,pub:P.pub.map(r=>({...r,s:''}))};
+  if(w)try{const [a,b]=await Promise.all([gS&&createImageBitmap(gS),gB&&createImageBitmap(gB)]);if(!ok())return null;const n=++YD.wn,d=await new Promise(r=>{w._p.set(n,r);w.postMessage({n,o,P:P1,gS:a,gB:b},[a,b].filter(Boolean));});if(!d.err)return d;if(!ok()||n!==YD.wn)return null;console.warn('yd',d.err);}catch(e){console.warn('yd',e.message);}
+  const r=await YDA.draw(o,P1,gS,gB,()=>new Promise(q=>setTimeout(q)),ok);if(!r)return null;return {lamps:r.lamps,b:r.cv.convertToBlob?await r.cv.convertToBlob({type:'image/webp',quality:.93}):await new Promise(q=>r.cv.toBlob(q,'image/webp',.93))};}
+/* 畫好的院子留在瀏覽器裡（另一個資料庫，與存檔無關，最多 6 張、約 4 MB），下次打開同一間不必重畫。版本或任何影響畫面的設定一變，鑰匙就不同 */
+let YD_DB;const ydDb=()=>YD_DB||(YD_DB=new Promise(r=>{try{const q=indexedDB.open('lbz_yard',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'k'});q.onsuccess=()=>r(q.result);q.onerror=q.onblocked=()=>r(null);}catch(e){r(null);}}));
+/* 鑰匙＝畫面內容本身（畫法的程式、範圍、地板花紋、季節）：內容相同就能沿用，更新版本也不必重畫 */
+const ydHash=t=>{let a=0x811c9dc5,b=5381;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,16777619);b=(Math.imul(b,33)+c)|0;}return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36);};
+const YD_SRC=ydHash(String(ydArt)+ydFloor+ydMake),ydKey=(o,P)=>'c'+YD_SRC+ydHash(JSON.stringify([o,P]));
+async function ydGet(h){const d=await ydDb();if(!d)return null;return new Promise(r=>{try{const q=d.transaction('p').objectStore('p').get(h);q.onsuccess=()=>r(q.result&&q.result.b instanceof Blob?q.result:null);q.onerror=()=>r(null);}catch(e){r(null);}});}
+async function ydPut(h,R){const d=await ydDb();if(!d)return;try{const o=d.transaction('p','readwrite').objectStore('p');o.put({k:h,b:R.b,lamps:R.lamps,t:Date.now()});const q=o.getAll();q.onsuccess=()=>q.result.sort((a,b)=>b.t-a.t).slice(6).forEach(v=>o.delete(v.k));}catch(e){}}
+/* nxFit 後呼叫：w＝房屋寬度、w1＝100% 時的寬度、vw／vh＝可視範圍、x／y＝房屋在捲動區內的位置 */
+function ydGeo(w,w1,vw,vh,x,y){if(!YD.geo||YD.geo.vw!==vw)YD.vh=0;YD.vh=Math.max(YD.vh,vh);/* 叫出鍵盤時高度會暫時變小，不必重畫 */YD.geo={w,w1,vw,vh,x,y};ydSync();}
+const ydDim=()=>{const V=vr(),K=D3V?D3.K:1,T=D3V?D3.T:0,TM=d3Top();return {V,K,T,TM,y0:V.y*K-TM,H:V.h*K+T+TM};};
+function ydSync(){const W=$('#hwrap'),on=ydOn();W.classList.toggle('yd',on);let y=$('#hyd');if(!on){if(y)y.remove();YD.key=YD.jk='';YD.q++;YD.R=null;ydWx();return;}
+  const G=YD.geo,pl=houseEl.querySelector('.plan');if(!G||!pl)return;if(!y){y=document.createElement('div');y.id='hyd';y.setAttribute('aria-hidden','true');y.innerHTML='<div class="yim"></div><i></i>';W.prepend(y);YD.key=YD.jk='';}
+  const {V,K,T,TM,y0,H}=ydDim(),sn=ydSn(),L=lay(),C=ltOutY(),lit=!!C&&!!LT.el&&LT.el.box.isConnected,dark=!!(house.blackout&&sim.t<house.blackout),night=lit?(LT.el.S.nt>=.4&&!dark?.28:0):YD.n;
+  if(pl._ys&&pl._ys.sn!==sn&&!YD.rd){YD.rd=1;setTimeout(()=>{YD.rd=0;if(view==='game'){drawHouse();render();}/* 平面圖沒變，不必像 bgRedraw 那樣重算 */},0);return;}/* 換季：房屋圖與院子一起換 */
+  const jkOf=(sn,k)=>[cfg.id,PL_CUR,VF,ioG(),sn,V.x,V.y,V.w,H,G.w1,G.vw,YD.vh,K,devicePixelRatio,HJ_KEY,k].join('|')+'|'+(L.rooms||[]).map(r=>[r.t,r.f,r.fc,r.fc2,r.x,r.y,r.w,r.h].join()).join(';'),jk=jkOf(sn,pl._ys&&pl._ys.k);
+  if(jk!==YD.jk){YD.jk=jk;ydJob(jk,V,H,K,T,y0,sn,L);}
+  /* 換季前半天，趁空檔先備好下一季，換的時候才不會停住 */
+  if(pl._ys&&!YD.busy&&YD.R){const s2=seasonOf(ymd(sim.t+720).m);if(s2!==sn&&YD.nk!==jk+s2){YD.nk=jk+s2;const S={th:pl._ys.th,sn:s2,k:pl._ys.th+s2},j2=jkOf(s2,S.k);YD.nx=j2;ydNext(j2,S,ydSpec(V,H,K,T,y0,s2,L),L,pl);}}
+  const k=[jk,G.w,night,lit?[YD.n,simV('lt.gs')]:'',YD.R&&YD.R.u].join('|');
+  if(k!==YD.key){YD.key=k;y.style.minWidth=G.vw+'px';ydPlace(y);const u=G.w/V.w,B=YD.B||[];
+    /* 裁掉圖外圍 10 單位的灰邊與街道的框線 */const st=houseEl.style,ys=y.style,ix=(1080/V.w).toFixed(3)+'%',iy=(1080*K/H).toFixed(3)+'%';st.setProperty('--ydx',ix);st.setProperty('--ydy',iy);st.setProperty('--ydt',TM?'0%':iy);
+    y.classList.toggle('lit',lit);y.children[1].style.opacity=lit?'':night;[...y.querySelectorAll(':scope>b')].forEach(b=>{b.style.opacity=clamp((night-.14)*6,0,1);});
+    YD.ln=B.filter(b=>b.d==='v').map(b=>[b.x0*u,(b.x1-b.x0)*u]);YD.tn=[H*u,B.filter(b=>b.d==='h').map(b=>[b.y0*u,b.y1*u])];if(lit)ydTone(ys,C,...YD.tn);}
+  ydWx();}
+/* 開始畫（或拿回看過的）；畫好以前先露出這一季的地面底色 */
+function ydSpec(V,H,K,T,y0,sn,L){const G=YD.geo,W=V.w,th=ydTh(L),P=ydPlan(V,W,H,K,T,y0,th,sn),f=Math.min(G.w1,G.vw-16)/W;
+  /* 範圍以「整間看得到」的大小為準：那時露出的周圍最多，放大後不必重畫 */
+  const side=Math.ceil(Math.max(60,(G.vw/f-W)/2+30)),M={l:side,r:side,t:Math.ceil(140/f),b:Math.ceil(Math.max(120,YD.vh/f-H))},TW=W+side*2,TH=H+M.t+M.b,o={W,H,season:sn,M,TW,TH,px:Math.min(f*Math.min(devicePixelRatio||1,2)*1.3,Math.sqrt(4e6/(TW*TH)))};return {o,P,th};}
+/* 畫好的留在手上最多 4 張（正在用的不丟），同樣內容直接換上 */
+function ydAdd(h,o,d){let R=YD.C.find(c=>c.h===h);if(R)return R;R={h,o,u:URL.createObjectURL(d.b),lamps:d.lamps};YD.C.push(R);while(YD.C.length>4){const i=YD.C.findIndex(c=>c!==YD.R&&c!==R);URL.revokeObjectURL(YD.C.splice(i,1)[0].u);}return R;}
+/* 拿一張院子：手上有 → 正在備的（YD.pre）→ 瀏覽器裡存的 → 重畫。ok＝還要不要 */
+function ydHave(h,o,P,ok){const R=YD.C.find(c=>c.h===h);if(R)return Promise.resolve(R);const p=YD.pre;if(p&&p.h===h)return p.p.then(r=>r||(ok()?ydHave(h,o,P,ok):null));
+  return ydGet(h).then(d=>d||(ok()?ydMake(o,P,ok).then(d=>{if(d&&d.b)ydPut(h,d);return d;}):null)).then(async d=>{if(!d||!d.b)return null;const R=ydAdd(h,o,d),m=new Image();m.src=R.u;await m.decode().catch(()=>{});return R;});}
+function ydPreSet(h,o,P){if(YD.pre&&YD.pre.h===h||YD.C.some(c=>c.h===h))return;const me={h};me.p=ydHave(h,o,P,()=>YD.pre===me).catch(e=>{console.warn('yd pre',e);return null;}).then(r=>{if(YD.pre===me)YD.pre=null;return r;});YD.pre=me;}
+/* 點了小盒子、過場動畫播放的那段時間（uiEnterFx）先備好院子：這時沒有別的工作，半秒就好；進去後要和房屋圖搶著處理，會拖到數秒。
+   暫時換成那個小盒子算出範圍與花紋，算完立刻換回；算得不一樣也沒關係，進去後照原本的方式畫 */
+function ydPre(id){const hh=store.houses.find(x=>x.id===id);if(!hh||cfg||view==='game'||!NX_ON||!LAYOUTS[hh.layout]||!ydWorker())return;const S0=[cfg,VF,view,D3V,VR,sim,YD.geo,YD.vh];let q=null;
+  try{const g=$('#game'),w=$('#hwrap'),st=g.style.display;g.style.display='block';const vw=w.clientWidth||innerWidth,vh=w.clientHeight||innerHeight;g.style.display=st;
+    cfg=hh;view='game';VR=null;sim={t:(hh.sim||{}).t||570};VF=flG(lay());D3V=d3On();if(ydOn()){hjSync();const D=ydDim(),ar=D3V?D.H/D.V.w:D.V.h/D.V.w,free=vh-NXM.top-Math.round(vh*NXM.log[1])-NXM.nav;if(!YD.geo||YD.geo.vw!==vw)YD.vh=0;YD.vh=Math.max(YD.vh,vh);YD.geo={vw,w1:Math.max(160,Math.min(vw-16,free/ar))};q=ydSpec(D.V,D.H,D.K,D.T,D.y0,ydSn(),lay());q.h=ydKey(q.o,q.P);}}
+  catch(e){console.warn('yd pre',e);}finally{[cfg,VF,view,D3V,VR,sim,YD.geo,YD.vh]=S0;}
+  if(q)ydPreSet(q.h,q.o,q.P);}
+function ydJob(jk,V,H,K,T,y0,sn,L){const n=++YD.q,{o,P,th}=ydSpec(V,H,K,T,y0,sn,L),h=ydKey(o,P);
+  YD.B=YDA.bands(o,P).B;YD.gc=YDA.ground(th,sn);YD.R=YD.C.find(c=>c.h===h)||null;ydShow();if(YD.R)return;if(YD.pre&&YD.pre.h!==h)YD.pre=null;
+  const t0=performance.now();YD.busy=n;ydHave(h,o,P,()=>n===YD.q).then(R=>{if(!R||n!==YD.q)return;YD.R=R;YD.ms=Math.round(performance.now()-t0);ydShow(1);YD.key='';ydSync();},e=>console.warn('yd',e)).finally(()=>{if(YD.busy===n)YD.busy=0;});}
+/* 房屋圖轉成圖片時會佔住主執行緒數秒，背景早就畫好的院子也排不進來。所以院子還在畫時，先等它換上（最多 4 秒）再轉；等的時候房屋照樣看得到（未轉的 SVG） */
+function ydFirst(f){const n=YD.q,t=performance.now(),go=()=>{if(YD.busy&&YD.busy===n&&YD.wk&&performance.now()-t<4000)setTimeout(go,30);else requestAnimationFrame(()=>setTimeout(f,0));};if(YD.busy)go();else f();}
+/* 先備好下一季：①圖磚與樹、換好季節的房屋圖字串，一次做一小件；②整張院子（背景執行緒） */
+function ydNext(jk,S,{o,P},L,pl){const n=YD.q,h=ydKey(o,P),ok=()=>n===YD.q&&pl.isConnected&&YD.nx===jk,Q=[],src=pl._src3;let s2=src;
+  const tl=new Set(L.rooms.filter(ydOut).map(r=>ydTl(r,S.th,S.sn)).filter(Boolean));tl.forEach(t=>Q.push(()=>ydTile(t,S)));if(S.sn==='winter')Q.push(ydSnow);
+  if(src){const seen=new Set();for(const m of src.matchAll(/data-yt="([^"]+)"/g)){const p=m[1].split(',').map((v,i)=>i?+v:v),k=[p[0],Math.abs(Math.round(p[1]*7+p[2]*13))%2].join();if(YD_TR[p[0]]&&!seen.has(k)){seen.add(k);Q.push(()=>ydTree(p,S));}}
+    Q.push(()=>ssnPre(S.sn),()=>{s2=ssnWith(S.sn,()=>plan3(null,null,ioExt(ioG())));},()=>hjSVG(s2,L),()=>ydSkin(hjSVG(s2,L),L,S,1),()=>ltNext(ydMask(s2,S)));}
+  const step=()=>{if(!ok())return;const f=Q.shift();if(f){try{f();}catch(e){console.warn('yd next',e.message);}(window.requestIdleCallback||setTimeout)(step,{timeout:1500});return;}
+    if(YD.busy)return;ydPreSet(h,o,P);houseNext(S,ok);};

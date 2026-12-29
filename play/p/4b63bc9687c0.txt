@@ -1,0 +1,71 @@
+  styles: ['mod', 'alt'], note: '四根木燈柱立在四角，柱頂之間拉起球泡燈串：一圈繞外框、兩條交叉對角，罩出一片有燈的空地。中間可以擺庭院餐桌、躺椅、營火坑（燈串在頭頂，不擋地上家具；四根柱子才佔地）。可拉大小（柱子跟著四角走）。點位＝無；燈底下吃飯、聊天時心情加一點（之後寫）。燈規則：天黑到天亮、有人在院子時亮。另一色為黑鐵柱。',
+  draw(c) {
+    [[0, 0], [35, 0], [0, 27], [35, 27]].forEach(([u, v]) => { c.B(u, v, 1, 1, 0, 26, 'post', { sw: .4 }); c.B(u - .2, v - .2, 1.4, 1.4, 0, .8, 'post', { sw: .35 }); c.C(u + .5, v + .5, .6, 26, .6, 'post', { sw: .3 }); });
+    scene(c, 0, 0, 36, 28, 18, 9, S => {
+      const tops = [[.5, .5], [35.5, .5], [35.5, 27.5], [.5, 27.5]], Z = 25.6;
+      const run = (a, b, sag) => { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Z - Math.sin(t * Math.PI) * sag]); } return pts; };
+      const runs = [run(tops[0], tops[1], 2.4), run(tops[1], tops[2], 2.4), run(tops[2], tops[3], 2.4), run(tops[3], tops[0], 2.4), run(tops[0], tops[2], 4), run(tops[1], tops[3], 4)];
+      const items = [];
+      runs.forEach(pts => { for (let i = 0; i < pts.length - 1; i++) items.push([S.d((pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2), S.line([pts[i], pts[i + 1]], { stroke: S.P('wire'), 'stroke-width': .3 })]); for (let i = 2; i < pts.length - 1; i += 3) items.push([S.d(pts[i][0], pts[i][1]) + .01, bulb(S, pts[i][0], pts[i][1], pts[i][2] - .6, S.P('light'), .5)]); });
+      items.forEach(([d, s]) => S.add(d, s));
+    }, S => { let s = ''; [[[.5, .5], [35.5, .5]], [[35.5, .5], [35.5, 27.5]], [[35.5, 27.5], [.5, 27.5]], [[.5, 27.5], [.5, .5]], [[.5, .5], [35.5, 27.5]], [[35.5, .5], [.5, 27.5]]].forEach(([a, b]) => { s += S.line([[a[0], a[1], 0], [b[0], b[1], 0]], { stroke: S.P('wire'), 'stroke-width': .3, 'stroke-dasharray': '1 .8' }); for (let t = .1; t < 1; t += .2) s += bulb(S, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0, S.P('light'), .4); }); S.add(0, s); });
+  }
+});
+
+add({
+  key: 'railinglights', name: '欄杆燈串', cat: C.out, place: '陽台欄杆・樓梯扶手・露台', lw: 24, lh: 2, h: 14, kind: '家具', noShadow: true,
+  slots: [{ k: 'rail', n: '欄杆', mod: '#2B2B2B', alt: '#F2EEE7' }, { k: 'wire', n: '電線', mod: '#3F6B4A', alt: '#3F6B4A' }, { k: 'light', n: '燈光', mod: '#FFE3A0', alt: '#FFB8C8' }],
+  styles: ['mod', 'alt'], note: '一段陽台欄杆（兩根柱、扶手、直條），扶手上一圈圈纏著燈串，綠電線、小燈泡。欄杆和燈是同一件，也可以當陽台、露台邊的圍欄（線性，可連續拉長、不可穿越）。點位＝站 1（「靠著欄杆看夜景」，接陽台吹風）。燈規則：天黑到天亮、陽台有人醒著亮。另一色為白欄杆＋粉色燈。',
+  draw(c) {
+    scene(c, 0, 0, 24, 2, 0, 14, S => {
+      const RL = S.P('rail'), v = 1, Z = 12.4;
+      let back = '', front = '', mid0 = '';
+      [0, 24].forEach(u => mid0 += S.rod([[u, v, 0], [u, v, Z + .6]], RL, .7));
+      for (let u = 2; u < 23; u += 1.6) mid0 += S.rod([[u, v, .4], [u, v, Z]], RL, .25);
+      mid0 += S.rod([[0, v, .5], [24, v, .5]], RL, .4) + S.rod([[0, v, Z], [24, v, Z]], RL, .7);
+      const hel = []; for (let i = 0; i <= 120; i++) { const t = i / 120, a = t * Math.PI * 2 * 12; hel.push([t * 24, v + Math.cos(a) * .55, Z + Math.sin(a) * .55]); }
+      for (let i = 0; i < hel.length - 1; i++) { const seg = S.line([hel[i], hel[i + 1]], { stroke: S.P('wire'), 'stroke-width': .2 }); if (hel[i][1] < v) back += seg; else front += seg; if (i % 4 === 2) { const b = bulb(S, hel[i][0], hel[i][1], hel[i][2], S.P('light'), .32); if (hel[i][1] < v) back += b; else front += b; } }
+      S.add(-1, back); S.add(0, mid0); S.add(1, front);
+    }, S => { let s = S.line([[0, 1, 0], [24, 1, 0]], { stroke: S.P('rail'), 'stroke-width': .7 }); for (let u = 1; u < 24; u += 1.5) s += bulb(S, u, 1, 0, S.P('light'), .3); S.add(0, s); });
+  }
+});
+
+add({
+  key: 'icicle', name: '冰條燈', cat: C.out, place: '牆上・屋簷下・陽台外緣', lw: 28, lh: 2, h: 28, kind: '家具', noShadow: true,
+  slots: [{ k: 'wire', n: '電線', mod: '#F2F2F0', alt: '#2B2B2B' }, { k: 'light', n: '燈光', mod: '#EAF4FF', alt: '#FFE3A0' }],
+  styles: ['mod', 'alt'], note: '沿著屋簷或牆頂掛一排的冰條燈：一條橫線上垂下長短交錯的短燈串，像屋簷下結的冰柱。冬天、聖誕的外牆佈置（季節軸多標冬季、聖誕）。擺放方式＝壁掛（掛外牆、陽台外緣）。點位＝無。燈規則：天黑到天亮亮。另一色為黑線＋暖黃光。',
+  draw(c) {
+    wall(c, -1, 29);
+    scene(c, 0, 0, 28, 2, 18, 10, S => {
+      let s = S.line([[0, .6, 26.4], [28, .6, 26.4]], { stroke: S.P('wire'), 'stroke-width': .35 });
+      const lens = [2, 4.2, 6, 3, 5.2, 2.4, 4.6, 6.4, 3.4, 2, 5, 3.8];
+      // 第507輪（她 12-21）：朝東、朝西（掛在側牆）時從側面看，一排燈串疊在一起只剩一條細線 → 側面每串前後錯開、燈泡放大，看得出垂下的冰條
+      const sd = S.dir === 'e' || S.dir === 'w';
+      for (let i = 0; i < 28; i++) { const u = .6 + i, Lh = lens[i % lens.length], vv = sd ? [.4, 1, 1.6][i % 3] : .6, br = sd ? .32 : .24; s += S.line([[u, .6, 26.4], [u, vv, 26.2], [u, vv, 26.4 - Lh]], { stroke: S.P('wire'), 'stroke-width': .1 }); for (let z = 25.6; z > 26.4 - Lh - .1; z -= 1.1) s += bulb(S, u, vv, z, S.P('light'), br); }
+      S.add(0, s);
+    }, S => { let s = S.line([[0, .6, 0], [28, .6, 0]], { stroke: S.P('wire'), 'stroke-width': .35 }); for (let i = 0; i < 28; i += 2) s += bulb(S, .6 + i, .6, 0, S.P('light'), .3); S.add(0, s); });
+  }
+});
+
+add({
+  key: 'tiki', name: '庭院火把燈', cat: C.out, place: '地面・庭院・海邊・露營地', lw: 9, lh: 4, h: 24, kind: '家具',
+  slots: [{ k: 'pole', n: '竹桿', mod: '#C9A86A', alt: '#2B2B2B' }, { k: 'can', n: '油罐', mod: '#6B6B66', alt: '#C9A86A' }, { k: 'flame', n: '火焰', mod: '#F2A23A', alt: '#F2A23A' }],
+  styles: ['mod', 'alt'], note: '一對插在地上的竹火把：竹桿有竹節，頂端金屬油罐，罐口燒著一小簇火。海邊、庭院派對、露營用。點位＝無。燈規則：點火時發光（天黑到天亮；下雨時熄滅＝外觀狀態）。另一色為黑鐵桿＋黃銅罐（現代庭院款）。',
+  draw(c) {
+    [[2.4, 2], [6.6, 2]].forEach(([u, v], i) => {
+      const h = i ? 17 : 19;
+      c.C(u, v, .4, 0, h, 'pole', { sw: .3, front: F => [4, 8, 12, 16].filter(z => z < h).map(z => fl(F, F.along[0], z, F.along[1], z, { stroke: dk(c.col('pole'), .7), 'stroke-width': .2 })).join('') });
+      c.C(u, v, .75, h, .4, 'pole', { sw: .25 });
+      c.C(u, v, .9, h + .4, 2.4, 'can', { sw: .3, front: F => fl(F, F.along[0], 1.2, F.along[1], 1.2, { 'stroke-opacity': .3 }) });
+      c.C(u, v, .3, h + 2.8, .4, '#5A4030', { sw: .15 });
+    });
+    c.X(0, 0, 9, 4, 22, .1, (cx, M) => { if (cx.flat) return { svg: '', box: null }; let s = ''; const bx = []; [[2.4, 2, 22.2], [6.6, 2, 20.2]].forEach(([u, v, z]) => { const q = M.P(u, v), x = q[0], y = q[1] * K - z; const flm = (dx, h, w, col) => Pth('M' + f(x + dx - w) + ' ' + f(y) + 'Q' + f(x + dx - w) + ' ' + f(y - h * .5) + ' ' + f(x + dx) + ' ' + f(y - h) + 'Q' + f(x + dx + w) + ' ' + f(y - h * .5) + ' ' + f(x + dx + w) + ' ' + f(y) + 'Z', { fill: col, 'stroke-width': .2 }); s += GL(x, y - 1.6, 4, cx.col('flame'), .22) + flm(0, 3.2, .9, cx.col('flame')) + flm(.1, 1.8, .45, '#FFE08A'); bx.push([x - 4, y - 5.6, x + 4, y + 2.4]); }); return { svg: s, box: [Math.min(...bx.map(b => b[0])), Math.min(...bx.map(b => b[1])), Math.max(...bx.map(b => b[2])), Math.max(...bx.map(b => b[3]))] }; });
+  }
+});
+
+add({
+  key: 'deerlight', name: '燈飾麋鹿', cat: C.out, place: '地面・庭院・門口（節日：聖誕）', lw: 18, lh: 6, h: 22, kind: '家具', noShadow: true,
+  slots: [{ k: 'wire', n: '鐵線', mod: '#F2EEE7', alt: '#C9A86A' }, { k: 'light', n: '燈光', mod: '#FFF2C8', alt: '#FFE3A0' }],
+  styles: ['mod', 'alt'], note: '用細鐵線彎成的立體麋鹿輪廓，全身沿線纏著小燈泡，頭上一對分叉的鹿角，站在庭院裡發光。聖誕的戶外佈置（季節軸＝聖誕，12 月排目錄最前）。點位＝無；可接「看燈」。燈規則：天黑到天亮亮。另一色為金色鐵線。',
+  draw(c) {
+    scene(c, 0, 0, 18, 6, 0, 22, S => {

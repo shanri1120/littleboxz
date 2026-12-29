@@ -1,0 +1,71 @@
+      return g;
+    });
+  }
+});
+
+/* ---------- 鳥籠 ---------- */
+function bird(x, y, s, col, flip) { const k = flip ? -1 : 1; return E(x, y, s * 1.05, s * .72, col, { 'stroke-width': .22 }) + Cc(x + k * s * .85, y - s * .55, s * .48, col, { 'stroke-width': .22 }) + Pth('M' + f(x - k * s * .9) + ' ' + f(y - s * .1) + 'L' + f(x - k * s * 1.9) + ' ' + f(y + s * .2) + 'L' + f(x - k * s * 1.7) + ' ' + f(y + s * .5) + 'Z', { fill: dk(col, .85), 'stroke-width': .2 }) + Pth('M' + f(x + k * s * 1.28) + ' ' + f(y - s * .62) + 'L' + f(x + k * s * 1.65) + ' ' + f(y - s * .5) + 'L' + f(x + k * s * 1.28) + ' ' + f(y - s * .4) + 'Z', { fill: '#E8A24A', 'stroke-width': .12 }) + Cc(x + k * s * .98, y - s * .66, s * .1, '#2B2B2B', { stroke: 'none' }) + Pth('M' + f(x - k * s * .3) + ' ' + f(y - s * .25) + 'q' + f(k * s * .5) + ' ' + f(s * .2) + ' ' + f(k * s * .9) + ' ' + f(-s * .05), { stroke: dk(col, .72), 'stroke-width': .15 }); }
+pair({
+  key: 'birdcage2', oldKey: 'birdcage', old: '鳥籠（birdcage）', name: '鳥籠', cat: CAT9, lw: 8, lh: 8, h: 21, hE: 23, place: '地面・客廳、陽台、窗邊', kind: '家具（寵物）',
+  slots: [
+    { k: 'main', n: '籠子', mod: '#2E2E2C', nord: WM },
+    { k: 'bird', n: '鳥', mod: '#F2C14E', nord: '#F2C14E' },
+  ],
+  slotsE: [
+    { k: 'main', n: '籠子', eu: WE, med: WE },
+    { k: 'bird', n: '鳥', eu: '#9CC3E0', med: '#F2C14E' },
+  ],
+  noteM: '落地鳥籠：細黑鐵桿立在圓盤底座上，頂端彎鉤吊著一只圓頂鐵絲籠（細直條、上下兩道環、圓頂收到一顆小環），籠底一層淺托盤；籠裡一根原木棲木，站著一隻黃色金絲雀，旁邊一個小水杯。北歐配色＝白籠、原木棲木。舊版色塊 main（籠子）沿用，新增「鳥」一格。點位＝無。',
+  noteE: '維多利亞白鐵鳥籠：鐘形籠身（直條往上收成圓頂，頂上一顆尖飾與提環），腰間一道捲草飾帶；籠子坐在三支捲腳的白色高腳架上（腳間一圈小托盤）。籠裡棲木上一隻淡藍色小鳥。地中海配色＝黃鳥。點位同現代。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main'), BD = P('bird'), WD = c.pal.nord ? OAK : '#A07850';
+    shC(c, 4, 4, eu ? 3 : 2.2);
+    x3(c, 0, 0, 8, 8, 0, eu ? 23 : 21, (cx, Pp, flat) => {
+      const cu = 4, cv = 4;
+      if (flat) return Cc(...Pp(cu, cv, 0), 3, '#F4F3EF', { 'stroke-width': .35 }) + Cc(...Pp(cu, cv, 0), 3, 'none', { stroke: MN, 'stroke-width': .35, 'stroke-dasharray': '.3 .3' }) + Cc(...Pp(cu, cv, 0), .5, MN, { 'stroke-width': .2 });
+      let g = '';
+      const wire = (a, b, w) => Ln(a[0], a[1], b[0], b[1], { stroke: MN, 'stroke-width': w || .2 });
+      const ring = (z, r, front, w) => { const q = Pp(cu, cv, z); return Pth('M' + f(q[0] - r) + ' ' + f(q[1]) + 'A' + f(r) + ' ' + f(r * KK) + ' 0 0 ' + (front ? 0 : 1) + ' ' + f(q[0] + r) + ' ' + f(q[1]), { stroke: MN, 'stroke-width': w || .35 }); };
+      if (!eu) {
+        // 底座與桿：桿在籠子右後方
+        g += lathe(Pp, cu, cv, [[2.2, 0], [2.2, .4], [.5, .6], [.3, 1]], MN, { hl: false });
+        const sb = Pp(cu, cv, 1), st = Pp(cu, cv, 20.2), hk = Pp(cu, cv, 20.2);
+        g += Ln(sb[0], sb[1], st[0], st[1], { 'stroke-width': .7 }) + Ln(sb[0], sb[1], st[0], st[1], { stroke: MN, 'stroke-width': .4 });
+        g += Pth('M' + f(hk[0]) + ' ' + f(hk[1]) + 'q0 -1 1 -1', { 'stroke-width': .45 });
+        // 籠：z 11～17，圓頂到 19
+        const zb = 11, zt = 16.4, r = 2.9, N = 16;
+        const pole = (a, z) => { const q = Pp(cu + Math.cos(a) * r, cv + Math.sin(a) * r, z); return q; };
+        // 後半直條
+        for (let i = 0; i < N; i++) { const a = i / N * 6.283, front = Math.sin(a) > 0; if (front) continue; const top = Pp(cu + Math.cos(a) * r * .1, cv + Math.sin(a) * r * .1, 19.2), m = pole(a, zt); g += wire(pole(a, zb), m) + Pth('M' + f(m[0]) + ' ' + f(m[1]) + 'Q' + f(m[0] + (top[0] - m[0]) * .1) + ' ' + f(top[1] + .4) + ' ' + f(top[0]) + ' ' + f(top[1]), { stroke: MN, 'stroke-width': .2 }); }
+        g += ring(zb, r, false) + ring(zt, r, false);
+        // 托盤、棲木、杯、鳥
+        const tb = Pp(cu, cv, zb); g += E(tb[0], tb[1], r, r * KK, '#E9E6DF', { 'stroke-width': .3 });
+        const pa = Pp(cu - r, cv, 13), pb = Pp(cu + r, cv, 13); g += Ln(pa[0], pa[1], pb[0], pb[1], { 'stroke-width': .75 }) + Ln(pa[0], pa[1], pb[0], pb[1], { stroke: WD, 'stroke-width': .45 });
+        const cp = Pp(cu + 2, cv + .8, zb); g += R(cp[0] - .45, cp[1] - 1, .9, 1, '#DCE8EE', { 'stroke-width': .2 });
+        const bp = Pp(cu - .3, cv, 13.9); g += bird(bp[0], bp[1], .75, BD, false);
+        // 前半直條、環
+        for (let i = 0; i < N; i++) { const a = i / N * 6.283; if (Math.sin(a) <= 0) continue; const top = Pp(cu + Math.cos(a) * r * .1, cv + Math.sin(a) * r * .1, 19.2), m = pole(a, zt); g += wire(pole(a, zb), m) + Pth('M' + f(m[0]) + ' ' + f(m[1]) + 'Q' + f(m[0] + (top[0] - m[0]) * .1) + ' ' + f(top[1] + .4) + ' ' + f(top[0]) + ' ' + f(top[1]), { stroke: MN, 'stroke-width': .2 }); }
+        g += ring(zb, r, true, .45) + ring(zt, r, true) + ring(zb + .9, r, true, .3);
+        const tp = Pp(cu, cv, 19.2); g += Cc(tp[0], tp[1] - .4, .4, 'none', { stroke: MN, 'stroke-width': .3 });
+      } else {
+        // 三腳高腳架
+        const foot = a => [cu + Math.cos(a) * 3, cv + Math.sin(a) * 3];
+        const legs = [.5, 2.6, 4.7].map(a => { const [u, v] = foot(a); const p0 = Pp(u, v, 0), p1 = Pp(cu + Math.cos(a) * 1.6, cv + Math.sin(a) * 1.6, 3.5), p2 = Pp(cu + Math.cos(a) * .5, cv + Math.sin(a) * .5, 9); return { d: depth(Pp, u, v), s: Pth('M' + f(p0[0]) + ' ' + f(p0[1]) + 'q' + f((p1[0] - p0[0]) * .2) + ' -.8 ' + f(p1[0] - p0[0]) + ' ' + f(p1[1] - p0[1]) + 'T' + f(p2[0]) + ' ' + f(p2[1]), { 'stroke-width': .8 }) + Pth('M' + f(p0[0]) + ' ' + f(p0[1]) + 'q' + f((p1[0] - p0[0]) * .2) + ' -.8 ' + f(p1[0] - p0[0]) + ' ' + f(p1[1] - p0[1]) + 'T' + f(p2[0]) + ' ' + f(p2[1]), { stroke: MN, 'stroke-width': .5 }) + Cc(p0[0], p0[1] - .3, .4, MN, { 'stroke-width': .25 }) + Pth('M' + f(p0[0]) + ' ' + f(p0[1] - .3) + 'q-.6 -.9 .1 -1.2', { stroke: GD, 'stroke-width': .2 }) }; }).sort((a, b) => a.d - b.d);
+        legs.filter(l => l.d < depth(Pp, cu, cv)).forEach(l => g += l.s);
+        g += lathe(Pp, cu, cv, [[1.8, 4.2], [1.8, 4.6]], MN, { hl: false });
+        g += lathe(Pp, cu, cv, [[.35, 4.6], [.35, 9], [.8, 9.4], [1, 10]], MN, { hl: false, top: false });
+        legs.filter(l => l.d >= depth(Pp, cu, cv)).forEach(l => g += l.s);
+        // 籠：鐘形
+        const zb = 10, prof = [[3, 0], [3, 3.6], [2.9, 5], [2.5, 6.2], [1.6, 7.2], [.4, 7.8]], N = 18;
+        const rp = (a, k) => { const [r, z] = prof[k]; return Pp(cu + Math.cos(a) * r, cv + Math.sin(a) * r, zb + z); };
+        const bar = a => Pth(pd(prof.map((_, k) => rp(a, k)), false), { stroke: MN, 'stroke-width': .2 });
+        g += lathe(Pp, cu, cv, [[3.1, zb - .7], [3.1, zb]], MN, { hl: false, topCol: '#EDE7DC' });
+        for (let i = 0; i < N; i++) { const a = i / N * 6.283; if (Math.sin(a) <= 0) g += bar(a); }
+        g += ring(zb + 3.6, 3, false, .3) + ring(zb + 5, 2.9, false, .3);
+        const pa = Pp(cu - 3, cv, zb + 2), pb = Pp(cu + 3, cv, zb + 2); g += Ln(pa[0], pa[1], pb[0], pb[1], { 'stroke-width': .7 }) + Ln(pa[0], pa[1], pb[0], pb[1], { stroke: '#B49470', 'stroke-width': .4 });
+        const bp = Pp(cu + .2, cv, zb + 2.9); g += bird(bp[0], bp[1], .8, BD, true);
+        for (let i = 0; i < N; i++) { const a = i / N * 6.283; if (Math.sin(a) > 0) g += bar(a); }
+        g += ring(zb, 3, true, .45) + ring(zb + 3.6, 3, true, .35) + ring(zb + 5, 2.9, true, .35);
+        // 腰間捲草
+        for (let i = -3; i <= 3; i++) { const a = Math.PI / 2 + i * .42, q = Pp(cu + Math.cos(a) * 3, cv + Math.sin(a) * 3, zb + 4.3); g += Pth('M' + f(q[0] - .35) + ' ' + f(q[1] + .2) + 'q.35 -.7 .7 0', { stroke: GD, 'stroke-width': .18 }); }
+        const tp = Pp(cu, cv, zb + 7.8); g += Cc(tp[0], tp[1] - .3, .4, MN, { 'stroke-width': .25 }) + Pth('M' + f(tp[0]) + ' ' + f(tp[1] - .7) + 'l0 -.8', { 'stroke-width': .3 }) + Cc(tp[0], tp[1] - 2.1, .6, 'none', { stroke: MN, 'stroke-width': .35 });

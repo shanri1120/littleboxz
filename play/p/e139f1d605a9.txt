@@ -1,0 +1,69 @@
+  const lead=new Map(),rk=q=>!sun||S.lk<=.02?0:q.n[1]>0||q.n[0]*S.dir[0]>.02?1e3+q.m:q.n[1]<0?q.m:0;for(const q of X.src){const o=lead.get(q.b);if(rk(q)&&(!o||rk(q)>rk(o)))lead.set(q.b,q);}
+  /* 每一點只屬於一個空間，牆與房間交界不會染兩次 */
+  if(!X.own){X.own=new Uint8Array(W*H);[...new Set(X.src.map(q=>q.b))].forEach((b,n)=>{X.src.forEach(q=>{if(q.b===b)q.id=n+1;});b.forEach(([bx,by,bw,bh])=>{for(let j=Math.max(0,Math.round((by-X.y0)*X.k));j<Math.min(H,Math.round((by+bh-X.y0)*X.k));j++)for(let i=Math.max(0,Math.round((bx-X.x0)*X.k));i<Math.min(W,Math.round((bx+bw-X.x0)*X.k));i++)if(!X.own[j*W+i])X.own[j*W+i]=n+1;});});}
+  for(const q of X.src){const hz=!!q.u[0],hit=sun&&S.lk>.02&&(q.n[1]>0||q.n[0]*S.dir[0]>.02),so=!hit&&sun&&S.lk>.02&&q.n[1]<0,v=hit?[vx,vy*(hz?1:.55)]:so?[clamp(vx*.35,-1,1),-1]:q.n,vl=Math.hypot(...v)||1,ax=v[0]/vl,ay=v[1]/vl,cl=hit?Math.min(140,46*vl):135,cw=Math.min(30,q.m*.55),ck=lead.get(q.b)===q?(hit?kc:kc*.85):0,wk=hit||so?1:.75;
+    {const id=q.id;
+      for(let j=0;j<H;j++)for(let i=0;i<W;i++){if(X.own[j*W+i]!==id)continue;const px=X.x0+(i+.5)/X.k,py=X.y0+(j+.5)/X.k,rx=px-q.x,ry=(py-d3y(q.y))/K,al=rx*ax+ry*ay,ac=rx*ay-ry*ax,n1=nz(0,px*.9,py*.9),n2=nz(1,px*1.7+40,py*1.7),t=Math.hypot(rx-ax*cl*.3,ry-ay*cl*.3)/len+n1*.2+n2*.06;
+        if(t>=1.3&&!ck)continue;const g=R[Math.min(130,Math.max(0,Math.round(t*100)))],o=(j*W+i)*3;let h=null;
+        if(ck){const u=Math.max(0,al)/cl,sp=bw*(.6+.45*Math.min(1.4,u)),s=Math.hypot(ac,al<0?al:Math.max(0,al-cl*.6))/sp+n1*.3+n2*.12,w=(ac+n1*8+n2*4)/(cw*(.6+.6*u)),e=ck*Math.exp(-u*u*2);h=BR[Math.min(130,Math.max(0,Math.round(s*100)))];B2[j*W+i]=Math.max(B2[j*W+i],e*(.55*Math.exp(-w*w*4)+.45*Math.exp(-w*w*.9)));}
+        for(let y=0;y<3;y++)P[o+y]*=(1-g[y]*wk)*(h?1-Math.min(.6,h[y]*ck):1);}}}
+  for(let i=0,o=0,e=0;i<W*H;i++,e+=4){for(let y=0;y<3;y++)D[e+y]=P[o++]*255;D[e+3]=Q[e+3]=255;for(let y=0;y<3;y++)Q[e+y]=Math.min(.5,gl[y]*B2[i])*255;}x.putImageData(d,0,0);vx2.putImageData(dv,0,0);
+  /* 整張全白的相乘、整張全黑的加亮（例：夜裡）看起來等於沒有，卻照樣要混色；記下來，由 hjVis 收起 */let w=1,b=1;for(let i=0;i<W*H*4&&(w||b);i++)if(i%4<3){if(D[i]<255)w=0;if(Q[i])b=0;}X.w1=w;X.v0=b;hjVis(X);}
+function hjVis(X,fade){X.c.style.display=X.w1&&!fade?'none':'';X.v.style.display=X.v0?'none':'';}
+{const M=ltMount,S=skySync;ltMount=(pl,src,V,TM)=>{M(pl,src,V,TM);hjSkyMount(pl,V,TM);};skySync=f=>{S(f);hjSky();};}
+/* 天色疊光（07j2）：原本約 2.5 秒以上才重畫一次，改為由舊圖慢慢換到新圖，接起來是連續的。暫停時停住；天氣轉換、跳時間 1.2 秒換完。
+   只包在外面，07j2 怎麼畫都不影響 */
+{const draw=hjSky,W={X:null,o:null,n:null,p:0,d:1,at:0,last:0,raf:0,free:0,tm:0};
+  const gap=()=>SCF.on&&!W.free&&!scfFast()?scfGap():90,wait=ms=>{W.raf=1;W.tw=setTimeout(()=>{W.tw=0;W.raf=requestAnimationFrame(step);},Math.max(0,ms-8));};/* 同 07g2 的 ltWait、ltGap：不逐格空等，合圖顯示中跟著合圖的間隔 */
+  const step=t=>{W.raf=0;const X=W.X;if(!X||HJW.X!==X||!X.c.isConnected||!W.n)return;if(document.hidden||view!=='game'){W.last=t;return;}const dt=t-W.last;const gp=gap();if(dt<gp-4){wait(gp-dt);return;}W.last=t;if(ltHeld()&&!W.free)return;
+    W.p=Math.min(1,W.p+Math.min(dt,Math.max(400,gp*1.3))/W.d);const x=X.c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='copy';x.globalAlpha=1;x.drawImage(W.o,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=W.p;x.drawImage(W.n,0,0);x.globalAlpha=1;scfDirty();if(W.p<1)wait(gap());else{W.o=W.n=null;hjVis(X);}};
+  hjSky=()=>{const X=HJW.X;if(!X||!ltgOk())return draw();const w0=X.w1&&!W.n,had=W.X===X&&!!X.key,o=had?X.c:null,at=X.at,wx=X.wx,snap=o&&!(X.key&&performance.now()-X.at<LT_GAP&&X.wx===curWx()+ltHjSun())?ltCp(o):null;draw();
+    if(X.at!==at){W.X=X;const t=performance.now();if(snap&&w0&&X.w1){W.o=W.n=null;/* 前後都是空的（夜裡）：沒有東西要漸變 */}else if(snap){const free=X.wx!==wx||ltHeld()||sim.t<W.tm||sim.t-W.tm>90/* 暫停中改時間、跳時間 */;W.free=free;W.o=snap;W.n=ltCp(X.c);W.p=0;W.d=free?1200:clamp(t-W.at,700,6000);X.c.getContext('2d').drawImage(snap,0,0);hjVis(X,true);}else W.o=W.n=null;W.at=W.last=t;W.tm=sim.t;}
+    if(W.n&&W.free&&W.tw){clearTimeout(W.tw);W.tw=W.raf=0;}/* 跳時間、換天氣：不等原本的間隔 */
+    if(W.n&&!W.raf&&(!ltHeld()||W.free)){W.raf=requestAnimationFrame(step);}};}
+const ltHjSun=()=>{const w=curWx();return (w==='sun'||w==='cloud')&&!ltDead();};
+/* 舊款傢俱統一線條與上色（07t）。由美術倉 設計稿/1226/舊款傢俱統一線條/組交接檔.js 產生，請勿直接改本檔。
+   只改沒重畫的傢俱的線條、暗面、亮邊與紋理；造型、擺設、底色、自選色不動。帶新款標記（hkf、hkl、hkt、hkg、hkk、hku…）的一律略過。
+   LN.on=0 後清 HJ.C 即恢復原樣。以 v0.250.6.63 的 hjRun 為底；線上的 hjRun 若已改過，本檔不安裝並在主控台提示，請通知美術重出。 */
+var LN;(()=>{
+const hs=t=>{let h=5381;for(let n=0;n<t.length;n++)h=(h*33^t.charCodeAt(n))>>>0;return h;};
+if(hs(hjRun.toString())!==96486158){console.warn('07t：hjRun 已改版，未安裝，請重出本檔');return;}
+const HK=typeof HKQ!=='undefined'?HKQ:(()=>{/* 傢俱質感共用底稿（2026-12-24 定案、凍結）
+   依據：她在朝鮮「寫實」草稿按 ✅（cmsg_01HsVH4dvmnKio8j7JeSy6a64XmCuYtbyBVx7qRE6URCqZ）。標準圖：設計稿/1224/朝鮮常用傢俱/圖/寫實-床.png、寫實-燈席.png。
+   用途：古風、朝鮮、歐風、日式等非現代傢俱。只管質感（布、絲、木、銅、紗、線條、落影），造型各自依實物畫。說明見 專案交接/規格/最終畫風規格-細線淡彩日照.md「傢俱質感標準」。
+   用法：組檔時把本檔原文放在最前面，再 const {seed,bar,weave,…}=HKQ;。畫每件前先呼叫 seed(數字)，同一件每次才會一樣。
+   單位：1 設計格＝8；x 往右、y 往下（y＝深度×6.4−高度）。整件外層包 <g class="d2x">，線的粗細以這裡為準。
+   凍結：不改既有函式的數值；需要別種材質時另加新函式並註明她點頭的出處。 */
+const HKQ=(()=>{
+let sd=5;const seed=n=>{sd=Math.abs(Math.floor(n))%2147483646+1;},rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*rnd();
+const f=v=>String(Math.round(v*10)/10),f2=v=>String(Math.round(v*1000)/1000);
+const rgb=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)),hex=v=>'#'+v.map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('');
+const lum=c=>{const a=rgb(c);return a[0]*.3+a[1]*.59+a[2]*.11;},mix=(a,b,t)=>{const p=rgb(a),q=rgb(b);return hex(p.map((x,i)=>x+(q[i]-x)*t));};
+/* 路徑：R 圓角矩形、E 橢圓、ps 折線、ser 取樣 */
+const R=(x,y,w,h,r=3)=>{r=Math.max(0,Math.min(r,w/2,h/2));return `M${f(x+r)} ${f(y)}H${f(x+w-r)}Q${f(x+w)} ${f(y)} ${f(x+w)} ${f(y+r)}V${f(y+h-r)}Q${f(x+w)} ${f(y+h)} ${f(x+w-r)} ${f(y+h)}H${f(x+r)}Q${f(x)} ${f(y+h)} ${f(x)} ${f(y+h-r)}V${f(y+r)}Q${f(x)} ${f(y)} ${f(x+r)} ${f(y)}Z`;};
+const E=(x,y,a,b=a)=>`M${f(x-a)} ${f(y)}A${f(a)} ${f(b)} 0 1 1 ${f(x+a)} ${f(y)}A${f(a)} ${f(b)} 0 1 1 ${f(x-a)} ${f(y)}Z`;
+const ps=a=>a.map((p,i)=>(i?'L':'M')+f2(p[0])+' '+f2(p[1])).join(''),ser=(n,g)=>Array.from({length:n+1},(_,i)=>g(i/n));
+
+/* ── 線條 ── 外框＝同色加深（ink），粗 .85～.95、濃 .85～.9；小零件 .5～.65；內線 .3～.5、濃 .3～.6。不用純黑。
+   dkk／ltt＝壓暗（偏暖的深色）／提亮（米白），全部明暗都用這兩個，不用漸層、不用純白反光 */
+const dkk=(c,t)=>{const a=rgb(c);return hex(a.map((v,i)=>v*(1-t*[.82,.8,.68][i])));},ltt=(c,t)=>{const a=rgb(c),q=[255,248,232];return hex(a.map((v,i)=>v+(q[i]-v)*t));},ink=c=>dkk(c,.72);
+const pth=(d,c,w,a)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+f2(w)+'" stroke-opacity="'+f2(a)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+const FL=(d,c,a)=>'<path d="'+d+'" fill="'+c+'" fill-opacity="'+f2(a==null?1:a)+'"/>';
+const ol=(d,c,w=1,a=.85)=>pth(d,ink(c),w,a);
+/* 針腳：布邊壓線、回針 */const stitch=(d,c,w=.4,a=.5,k='1.800 1.500')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${a}" stroke-dasharray="${k}"/>`;
+
+/* ── 落影 ── gnd 貼地影：近處深、外圈淡，往右下。d＝著地輪廓，k＝大小 */
+const gnd=(d,k=1)=>[[4.2,3.2,.05],[3.5,2.7,.055],[2.8,2.2,.06],[2.1,1.7,.07],[1.4,1.1,.09],[.7,.6,.13]].map(([x,y,a])=>`<path d="${d}" transform="translate(${x*k} ${y*k})" fill="#23243A" fill-opacity="${a}"/>`).join('');
+/* cast 疊物影：上層壓在下層布面上（被子、枕頭） */const cast=(d,k=1,c='#2B2D42')=>[[4,3,.1],[2.6,2.2,.12],[1.2,1.3,.16]].map(([x,y,a])=>`<path d="${d}" transform="translate(${f2(x*k)} ${f2(y*k)})" fill="${c}" fill-opacity="${a}"/>`).join('');
+
+/* ── 共用花樣 ── 織紋、木紋、花緞各一份 pattern，全頁只放一次，各件用 tex() 引用，不逐件寫短線。
+   只畫半透明的深線與淺線、不填底色，疊在任何顏色上都能用；單位 160×100，長短、間距、濃淡都不規則，左右上下相接。
+   hkq-w1 布織紋（有色布）、hkq-w2 淡織紋（白、米白布）、hkq-h 橫木紋、hkq-v 直木紋、hkq-d 花緞大團花、hkq-ds 花緞小團花 */
+const PAT=(()=>{const W=160,H=100;let z=20261224;const r=(a,b)=>a+(b-a)*((z=(z*16807)%2147483647)/2147483647),n=v=>String(Math.round(v*10)/10),D='#1B1410',L='#FFF6E4',
+    P=(d,c,w,a)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${a}" stroke-linecap="round"/>`,
+    /* 超出右緣的線在左邊補一次，才接得起來 */ln=(v,y,x,l,b)=>{const g=(o)=>v?`M${n(y)} ${n(x+o)}q${n(b)} ${n(l/2)} 0 ${n(l)}`:`M${n(x+o)} ${n(y)}`+(b?`q${n(l/2)} ${n(b)} ${n(l)} 0`:`h${n(l)}`);const S=v?H:W;return g(0)+(x+l>S?g(-S):'');};
+  const cloth=(st,lo,hi,gap,ad,al)=>{const q=['','','',''];for(let y=st*.6,i=0;y<H-.4;y+=st*r(.8,1.2),i++){let x=r(0,8);const x0=x;while(x<W+x0-lo){const l=Math.min(r(lo,hi),W+x0-x-1);q[(i%2)*2+(r(0,1)<.5?1:0)]+=ln(0,y,x,l,0);x+=l+r(gap*.3,gap*1.8);}}return P(q[0],D,.42,ad)+P(q[1],D,.36,Math.round(ad*60)/100)+P(q[2],L,.42,al)+P(q[3],L,.36,Math.round(al*60)/100);};
+  const wood=v=>{const S=v?H:W,T=v?W:H,q=['','',''];for(let o=.6;o<T-.4;o+=r(.95,1.6)){let x=r(0,14);const x0=x;while(x<S+x0-6){const l=Math.min(r(5,v?24:32),S+x0-x-1),k=r(0,1);q[k<.42?0:k<.62?1:2]+=ln(v,o,x,l,r(-.7,.7));x+=l+r(1,8);}}return P(q[0],D,.4,.36)+P(q[1],D,.55,.2)+P(q[2],L,.36,.15);};
+  const silk=(sx,sy,R0)=>{let d='',e='';for(const [X,Y] of [[sx/4,sy/2],[sx*.75,sy*1.5]]){for(let k=0;k<6;k++){const t=k*Math.PI/3,p=(q,o)=>(Math.round((X+Math.cos(t+o)*R0*q)*100)/100)+' '+(Math.round((Y+Math.sin(t+o)*R0*q*.84)*100)/100);d+=`M${p(.3,0)}Q${p(.78,.42)} ${p(1,0)}Q${p(.78,-.42)} ${p(.3,0)}Z`;}const x=(X+sx/2)%sx;e+=`M${n(X-.7)} ${n(Y)}h1.4M${n(x-1.6)} ${n(Y)}q1.6 -1.8 3.2 0q-1.6 1.8 -3.2 0`;}return `<path d="${d}" fill="${L}" fill-opacity=".13" stroke="${D}" stroke-width=".3" stroke-opacity=".14"/>`+P(e,L,.5,.14);};
+  const p=(id,w,h,g)=>`<pattern id="hkq-${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${g}</pattern>`;
+  return {w1:p('w1',W,H,cloth(1.25,5,17,2.5,.15,.13)),w2:p('w2',W,H,cloth(1.7,4,22,7,.09,.3)),h:p('h',W,H,wood(0)),v:p('v',W,H,wood(1)),d:p('d',20,29,silk(20,14.5,5)),ds:p('ds',9,11.6,silk(9,5.8,2.2))};})();

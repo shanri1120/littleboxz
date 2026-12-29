@@ -1,0 +1,94 @@
+  ['v0.250.6.73','2026.12.27','修正部分傢俱的影子形狀。'],
+  ['v0.250.6.72','2026.12.27','新增「戶外桌椅組・直背」外型。'],
+  ['v0.250.6.71','2026.12.27','改善佈置頁拖動傢俱的順暢度。'],
+  ['v0.250.6.70','2026.12.26','改善動畫表現跟性能。'],
+  ['v0.250.6.69','2026.12.26','修正角色卡的狀態文字；職業只列在「技能」。'],
+  ['v0.250.6.68','2026.12.26','院子和旁邊的景色會跟著季節換，依風格不同。'],
+  ['v0.250.6.67','2026.12.26','現代風格的傢俱換成新款，其他傢俱調整線條與上色；部分狀態名稱縮短。'],
+  ['v0.250.6.66','2026.12.26','寫作頁與閱讀頁換成新外觀。'],
+  ['v0.250.6.65','2026.12.26','改善遊戲進行時的耗電。'],
+  ['v0.250.6.64','2026.12.26','圓環、角色卡、書本頁面調整；夜間開啟視窗時主畫面維持夜間。'],
+  ['v0.250.6.63','2026.12.26','精簡更新日誌，調整部分提示文字。'],
+  ['v0.250.6.62','2026.12.26','新增小盒子可預覽內景；世界地圖跟著小盒子的風格換；「行程」放回角色圓環。'],
+  ['v0.250.6.61','2026.12.26','修正長名稱重疊與部分夜間文字不清楚。'],
+  ['v0.250.6.60','2026.12.26','新手教學內容更新，提示卡外觀與畫面一致。'],
+  ['v0.250.6.59','2026.12.26','修正部分畫面文字重疊與按鈕位置。'],
+  ['v0.250.6.58','2026.12.26','改善手機動畫與縮放的順暢度。'],
+  ['v0.250.6.57','2026.12.25','改善動畫表現與性能，修正一些問題。'],
+  ['v0.250.6.50','2026.12.24','手機與介面改版，新增光影、院子與三座城鎮。'],
+  ['v0.250.2','2026.12.23','新增世界地圖、上班與問題回報。'],
+  ['v0.239.1','2026.12.22','新增電腦與寫書，手機、通訊與家具畫面更新。'],
+  ['v0.225.4','2026.12.21','新增送禮、裝備、畫板與新手教學。'],
+  ['v0.208.0','2026.12.20','新增物品、購物與角色套裝，地圖操作更順。'],
+  ['v0.192.0','2026.12.19','新增大量家具與房屋範本。'],
+  ['v0.169.5','2026.12.18','房屋外觀與家具更新，修正一些問題。'],
+  ['v0.146.0','2026.12.17','新增房屋外觀與朝鮮風格家具。'],
+  ['v0.135.1','2026.12.16','新增存讀檔。'],
+  ['v0.131.0','2026.12.15','角色卡改版，角色的互動與語氣更自然。'],
+  ['v0.105.0','2026.12.14','新增心情、屬性與燈具。'],
+  ['v0.86.0','2026.12.13','角色的作息與稱呼更自然。'],
+  ['v0.80.0','2026.12.12','指揮與寵物檔案改版。'],
+  ['v0.75.0','2026.12.07','關係頁面改版。'],
+  ['v0.72.0','2026.12.06','地圖與首頁改版，支援多層樓。'],
+  ['v0.57','2026.12.05','角色新增性別與年齡。'],
+  ['v0.55','2026.12.04','遊戲畫面換成新介面。'],
+  ['更早','','角色、寵物、內景佈置、資料庫、節日天氣、技能與熟練度、回憶錄、AI 即時對話等，一輪一輪加上來。']
+];
+const GENRES=[{k:'modern',n:'現代',subs:[]},{k:'cn',n:'古風・華夏',subs:['武俠','修仙']},{k:'xian',n:'修真',subs:[]},{k:'wuxia',n:'武俠',subs:[]},{k:'kr',n:'古風・朝鮮',subs:[]},
+ {k:'eu',n:'歐風',subs:['中世紀','洛可可','維多利亞','蒸汽龐克','1920 年代']},{k:'fan',n:'奇幻',subs:[]},{k:'sf',n:'科幻',subs:['太空','賽博龐克']}];
+const GEN_N=Object.fromEntries(GENRES.map(g=>[g.k,g.n]));
+const HPAL=['#C9D8E6','#CFE2D6','#EBCFD3','#DAD5E6','#F1DCC4','#E8E2C4','#D5E3E1','#E6D3C8','#E3E3E3','#F3D9E4'];
+function hashN(s){let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;return Math.abs(h);}
+function genOf(hh){if(!hh)return 'modern';if(hh.gen&&GEN_N[hh.gen])return hh.gen;
+  const tops=(hh.packOff||[]).length?packKids(null).filter(p=>packOnIn(hh,p.id)).map(p=>p.id):[];const M={modern:'modern',cn:'cn',kr:'kr',eu:'eu',sf:'sf',jp:'modern'};
+  if(tops.length===1&&M[tops[0]])return M[tops[0]];const s=hStyle(hh);return s==='anc'?'cn':s==='kr'?'kr':s==='eu'?'eu':s==='sf'?'sf':'modern';}
+function genLabel(hh){return [GEN_N[genOf(hh)],hh.gen===genOf(hh)?hh.gsub:'',hh.fic?'架空':''].filter(Boolean).join('・');}
+function hCol(hh){return hh.col||HPAL[hashN(hh.id)%HPAL.length];}
+function charGens(c){if(c.gens&&c.gens.length)return c.gens.filter(g=>GEN_N[g]);return [...new Set(housesOf(c.id).map(genOf))];}
+function hmIc(n){return KGI[n]||HMI[n]||'';}
+const HMI={
+  rld:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.8 9.5A7.3 7.3 0 1 0 19.3 13.2"/><path d="M19.4 5.2V9.8H14.8"/></svg>',
+  srch:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/></svg>',
+  dl:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V15M8 11L12 15L16 11M5 18H19"/></svg>',
+  db:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12H20M12 4C9.5 6.5 9.5 17.5 12 20M12 4C14.5 6.5 14.5 17.5 12 20"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V19M5 12H19"/></svg>',
+  tag:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H11L20 13L13 20L4 11ZM8 8H8.01"/></svg>',
+  x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11L12 4L20 11M6 9.5V20H18V9.5M10 20V14H14V20"/></svg>',
+  sort:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4V19M4.5 15.5L8 19L11.5 15.5M16 20V5M12.5 8.5L16 5L19.5 8.5"/></svg>'};
+/* 首頁排序（存在 store.hmSort，選填；舊存檔沒有就照預設） */
+const HMSORT={box:[['new','最新建立'],['old','最早建立'],['name','名稱'],['day','天數多'],['ppl','人數多']],
+ char:[['old','最早建立'],['new','最新建立'],['name','名稱'],['box','小盒子多'],['own','自訂']],
+ pet:[['old','最早建立'],['new','最新建立'],['name','名稱'],['kind','種類'],['box','小盒子多'],['own','自訂']]};
+let hmSortOpen=false;
+const hmColl=(()=>{try{return new Intl.Collator('zh-Hant-TW-u-co-stroke',{numeric:true});}catch(e){return {compare:(a,b)=>String(a).localeCompare(String(b))};}})();
+function hmSortK(t){const o=HMSORT[t],k=((store.hmSort||{})[t])||o[0][0];return o.some(x=>x[0]===k)?k:o[0][0];}
+function hmSorted(t,arr){const k=hmSortK(t),idx=new Map(arr.map((x,i)=>[x,i])),nm=(a,b)=>hmColl.compare(a.name||'',b.name||'');
+  const by=f=>arr.slice().sort((a,b)=>f(a,b)||idx.get(a)-idx.get(b));
+  if(k==='new')return arr.slice().reverse();if(k==='name')return by(nm);
+  if(k==='own'){const o=((store.hmOrd||{})[t])||[],oi=new Map(o.map((id,i)=>[id,i])),g=x=>oi.has(x.id)?oi.get(x.id):1e6+idx.get(x);return arr.slice().sort((a,b)=>g(a)-g(b));}
+  if(k==='day')return by((a,b)=>hmDay(b).d-hmDay(a).d);if(k==='ppl')return by((a,b)=>b.residents.length-a.residents.length);
+  if(k==='box')return by((a,b)=>(t==='pet'?housesOfPet(b.id).length-housesOfPet(a.id).length:housesOf(b.id).length-housesOf(a.id).length));
+  if(k==='kind'){const ks=Object.keys(PET_KINDS);return by((a,b)=>((ks.indexOf(a.kind)+99)%(ks.length+99))-((ks.indexOf(b.kind)+99)%(ks.length+99))||nm(a,b));}
+  return arr.slice();}
+function hmSortHTML(t){const o=HMSORT[t],k=hmSortK(t);
+  return '<span class="hmsw"><button type="button" class="hmsb" data-hm="sort" aria-label="排序">'+hmIc('sort')+esc(o.find(x=>x[0]===k)[1])+'</button>'+(hmSortOpen?'<span class="hmsm">'+o.map(([v,n])=>'<button type="button" class="'+(v===k?'on':'')+'" data-hmsort="'+v+'">'+n+'</button>').join('')+'</span>':'')+'</span>';}
+let hmTab='menu',hmF={box:'',char:'',pet:'',lay:'s:modern',layT:'mine',layM:''},hmQ='',hmSrch=false;
+function hmAv(c,sz){return '<span class="hmav">'+avHTML(c,sz)+'</span>';}
+function hmDay(hh){const t=(hh.sim&&hh.sim.t)||570;return {d:Math.floor(t/1440)+1,tm:hhmm(t%1440)};}
+function hmNav(){return '<nav class="hmnav">'+[['box','box','小盒子'],['char','ppl','角色'],['pet','paw','寵物'],['lay','plan','內景'],['lex','db','設定庫']].map(([k,i,n])=>'<button type="button" data-hmt="'+k+'" class="'+(hmTab===k?'on':'')+'">'+hmIc(i)+'<span>'+n+'</span></button>').join('')+'</nav>';}
+function hmChips(key,list,noAll,attr){const f=hmF[key];if(list.length<1)return '';attr=attr||'data-hmf';
+  const L=(noAll?[]:[['','全部']]).concat(list),tg=v=>String(v)[0]==='#';/* br：風格與標籤的分界 */
+  return '<div class="hmchips">'+L.map(([v,n],i)=>{const tc=String(v)[0]==='#'?tagColOf(String(v).slice(1)):'';return '<button type="button" class="'+(f===v?'on':'')+(tc?' tc':'')+(i&&tg(v)&&!tg(L[i-1][0])?' br':'')+'"'+(tc?' style="--tc:'+tc+'"':'')+' '+attr+'="'+esc(v)+'">'+esc(n)+'</button>';}).join('')+'</div>';}
+function hmMatch(s){return !hmQ||String(s||'').toLowerCase().includes(hmQ.toLowerCase());}
+/* 重新載入（僅私人版）：先等存檔寫完，再只重載遊戲本身，外層的標題列不會再出現 */
+async function hmReload(){toast('重新載入中…');save();if(idbOk&&!REV_STALE)await idbPut(KEY,JSON.stringify(store,SER));location.reload();}
+function renderHome(){const el=$('#home');if(!el)return;el.dataset.tab=hmTab;
+  if(hmTab==='menu'){el.innerHTML=hmMenuHTML();uxApply();return;}
+  const T={box:['box','小盒子'],char:['ppl','角色'],pet:['paw','寵物'],lay:['plan','內景'],lex:['db','設定庫']}[hmTab]||['box','小盒子'];
+  const rb=(a,ic,lb,on)=>'<button type="button" class="hmrb'+(on?' on':'')+'" data-hm="'+a+'" aria-label="'+lb+'">'+hmIc(ic)+'</button>';
+  let h='<div class="hmpg"><div class="hmhd"><span class="hmti">'+hmIc(T[0])+'<h1>'+T[1]+'</h1></span><span style="flex:1"></span>'+(DV_ED?rb('rld','rld','重新載入'):'')+
+    (hmTab==='lex'?(lxRO()?'':rb('srch','srch','搜尋',hmSrch)+rb('dbx','pkg','一鍵整理')):rb('srch','srch','搜尋',hmSrch)+(hmTab==='lay'?'':rb('data','dl','資料與備份')))+rb('menu','menu','主選單')+'</div>';
+  if(hmSrch)h+='<div class="hmsrch">'+hmIc('srch')+'<input type="search" id="hmQ" placeholder="'+(hmTab==='lex'?'搜尋名稱或句子':'找名字')+'" value="'+esc(hmQ)+'"><button type="button" data-hm="srchx" aria-label="清除">'+hmIc('x')+'</button></div>';
+  h+='<div class="hmbody">'+hmBodyHTML()+'</div>'+hmNav()+'</div>';
+  const cx=el.querySelector('.hmchips'),x0=cx&&hmCx.k===hmTab+hmF.layT?cx.scrollLeft:0;el.innerHTML=h;hmChipsAt(x0);hmAvFit();if(hmTab==='lay')lyThumbs();}

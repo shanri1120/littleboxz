@@ -1,0 +1,111 @@
+  [/麻將/,c=>scnHas(c.rid,/麻將|桌/,['mahjong']),'沒有麻將桌'],
+  [/撞球|球桿/,c=>scnHas(c.rid,/撞球/,['pool']),'沒有撞球台'],
+  [/瑜伽墊/,c=>scnHas(c.rid,/瑜伽|墊/,null),'沒有瑜伽墊'],
+  [/洗衣機/,c=>scnHas(c.rid,/洗衣/,['washer']),'沒有洗衣機'],
+  [/洗手台|水槽|流理台/,c=>scnHas(c.rid,/洗手台|水槽|流理台|盆/,['basin','prep','dish']),'沒有水槽'],
+  [/盆栽|花盆|澆花|澆水/,c=>scnHas(c.rid,/盆|花|植|草|樹|菜/,['plant','flowers','flowerbed','veggie','tree']),'沒有花草'],
+  [/花瓶|插花/,c=>scnHas(c.rid,/花瓶|瓶|花/,['plant']),'沒有花瓶'],
+  [/香爐|焚香|點香|上香/,c=>scnHas(c.rid,/香|鼎|爐/,['altar']),'沒有香爐'],
+  [/晾衣|曬衣|衣架上/,c=>scnHas(c.rid,/晾|曬衣|衣架/,['laundry']),'沒有晾衣處'],
+  // ── 地點（句子寫「在○○」）
+  [/在客廳|客廳裡/,c=>scnRmH(c,['living','hall']),'不在客廳'],
+  [/走到廚房門口/,c=>roomsOfType('kitchen').length>0&&!scnRmH(c,['kitchen']),'沒有廚房，或已經在廚房'],
+  [/在廚房|廚房裡/,c=>scnRmH(c,['kitchen']),'不在廚房'],
+  [/在浴室|浴室裡/,c=>scnRm(c,['bath']),'不在浴室'],
+  [/在陽台|陽台上/,c=>scnRm(c,['balcony']),'不在陽台'],
+  [/在書房|書房裡/,c=>scnRmH(c,['study']),'不在書房'],
+  [/在臥室|臥室裡|在房間裡/,c=>scnRm(c,['bed']),'不在臥室'],
+  [/在餐廳|餐廳裡/,c=>scnRm(c,['dining','kitchen']),'不在餐廳'],
+  [/院子裡|在院子|庭院裡|在庭院|花園裡/,c=>scnRm(c,['balcony','pub']),'不在院子'],
+  // ── 吃飯
+  [/碗裡|碗筷|筷子|夾(了|到|起|給)|盛(了|飯|湯)|飯菜|開動|吃飽|再來一碗|這道菜|菜涼|飯涼|餵(了|他|她)一口/,c=>c.L.some(scnBusyEat)||(house.meal&&house.meal.left>0),'沒有人在吃飯','h'],
+  [/看著[^，。]{0,6}吃|吃東西的樣子|吃得(好|很|津)/,c=>c.L.some(scnBusyEat),'沒有人在吃','h'],
+  // ── 時段
+  [/早安|早餐|早上好|一大早|清晨|晨光/,c=>c.h>=5&&c.h<11.5,'不是早上'],
+  [/(?<!早)午餐|中午|(?<!早)午飯/,c=>c.h>=11&&c.h<14.5,'不是中午'],
+  [/晚餐|晚飯/,c=>c.h>=15&&c.h<23.5,'不是晚餐時間'],
+  // 第二百八十八輪（B2 前提未滿足：在公園卻「一起收拾吃完的餐桌」、有人正在煮午餐卻「一起煮了一鍋泡麵」）
+  [/吃完的(餐桌|碗|盤)|收拾(餐桌|碗盤|碗筷)|一起洗碗|收碗/,c=>cfg.chars.some(X=>{const L=live[X.id];return L&&(L.act==='eat'||L.ateEnd!=null&&sim.t-L.ateEnd>=0&&sim.t-L.ateEnd<90);})&&scnRm(c,['dining','kitchen','living']),'沒有剛吃完的飯','h'],
+  [/煮了一鍋|一起煮|泡了?一?碗?泡麵|煮(了)?泡麵/,c=>!c.pair||!cfg.chars.some(X=>{const L=live[X.id];return L&&L.act==='cook'&&!c.X.includes(X);})&&!(house.meal&&house.meal.left>0),'有人正在煮飯','h'],
+  // 第二百八十八輪（A3：下午一點「提醒早點睡」；A4：中午才起床說「今天開始吧」）
+  [/早點睡|早一點睡|快去睡|該睡了|去睡吧|睡覺了啦|上床睡/,c=>c.h>=20||c.h<4,'不是睡前'],
+  [/今天開始|新的一天|一天的開始|今天要做什麼|今天要先做什麼|先把今天的事/,c=>c.h>=5&&c.h<11,'不是一天剛開始'],
+  [/夜晚才是|越晚越|越晚腦袋|晚上才是我的|夜裡才/,c=>c.h>=20||c.h<4,'還沒入夜'], // 第二百九十一輪（A3：夜貓子 18:53 說「夜晚才是我的時間」）
+  [/晚安|睡前|宵夜|深夜|夜深|半夜|三更/,c=>c.h>=21||c.h<4||c.L.some(L=>L.act==='sleep'||/睡/.test(L.label||'')),'不是深夜'],
+  [/星星|月亮|月光|夜空|夜色|夜景/,c=>(c.h>=18.5||c.h<5)&&!wet(),'看不到夜空'],
+  [/陽光|太陽|曬太陽|日光|晴朗/,c=>c.h>=7&&c.h<17.5&&!wet()&&curWx()!=='cloud','沒有太陽'],
+  [/天黑|天色(暗|黑|晚)|天都黑|入夜|外面黑/,c=>{const se=seasonOf(ymd(sim.t).m),dk={winter:17.5,autumn:18,spring:18.5,summer:19}[se]||18;return c.h>=dk||c.h<5.5;},'天還沒黑'], // 第一百七十九輪（她 12-18：下午三點多說天黑了）
+  [/夕陽|黃昏|晚霞/,c=>c.h>=16&&c.h<19&&!wet(),'不是黃昏'],
+  // ── 天氣、溫度
+  [/下雨|雨聲|雨天|撐傘|淋雨|雨停|雨下/,c=>wet()&&curWx()!=='snow'||scnIf(c,/下雨|雨/),'沒下雨'],
+  [/下雪|雪花|雪景|堆雪/,c=>curWx()==='snow'||scnIf(c,/下雪|雪/),'沒下雪'],
+  [/打雷|雷聲/,c=>curWx()==='storm'||scnIf(c,/打雷|雷/),'沒打雷'],
+  [/好冷|著涼|圍巾|手好冰|手很冰|取暖|暖暖包|冷不冷|口袋裡取暖|呵氣/,c=>cfg.temp<=20||c.h>=22||c.h<6||wet(),'不冷'],
+  [/外套|毯子|添衣|披上/,c=>cfg.temp<=25||c.h>=21||c.h<7||wet(),'不冷'],
+  [/好熱|冷氣|電風扇|搧風|冰飲|冰棒|流汗/,c=>cfg.temp>=24,'不熱'],
+  // ── 姿勢、狀態（兩人）
+  [/一邊走|邊走邊|走著走著|並肩走|晃了一圈|走了一圈|繞了一圈|慢慢走|晃來晃去|走來走去|手晃啊晃|晃著手/,c=>!c.pair||c.L.every(L=>!scnSeated(L)&&!L.fix),'有人坐著或躺著','h'],
+  [/並肩坐|坐在一起|挨著坐|靠在[^，。]{0,4}肩|枕在[^，。]{0,4}腿|躺在[^，。]{0,4}腿|坐到[^，。]{0,4}旁邊/,c=>scnHas(c.rid,/沙發|椅|凳|床|榻|鞦韆|墊|席|坐/,SCN_SEATSK)||c.L.some(scnSeated),'沒有地方坐','h'],
+  [/睡臉|熟睡|睡得(很|正)?熟|說夢話|打呼|睡夢中/,c=>c.X.some(X=>!awake(X.id)),'沒有人睡著','h'],
+  // 第二百九十一輪（B1 行為衝突：在泡咖啡卻說「我泡了熱茶」、對著泡茶的人說「你的咖啡涼了」）：句子提到的那杯飲料，現場要有人在喝那一種（或 1 小時內剛喝過）
+  [/泡(了|好)[^，。！？]{0,3}(茶|咖啡|奶茶)|你的(茶|咖啡|奶茶)|(茶|咖啡|奶茶)(都|快)?涼了|這杯(茶|咖啡|奶茶)|幫你(倒|泡)(了)?[^，。！？]{0,2}(茶|咖啡)/,c=>scnDrinkOK(c),'飲料對不上','h'],
+  // 第二百九十一輪（B1：都銀虎正挽著蔡丰玖的手臂撒嬌，蔡丰玖卻「經過都銀虎身邊，順口打了聲招呼」）：打招呼要兩人沒有正待在一起、而且是剛碰面
+  [/經過[^，。！？]{0,6}身邊|打了?(聲|個)?招呼|點頭致意/,c=>!c.pair||!(c.L[0].target===c.X[1].id||c.L[1].target===c.X[0].id)&&pevFmOK(c.X[0],c.X[1],cfg.rel[relKey(c.X[0].id,c.X[1].id)]),'兩人本來就在一起','h'],
+  // 第二百九十六輪（B2：煮失敗端上桌，吃的人卻「滿足地瞇起眼」「今天的飯煮得特別香」）：這頓煮壞了，正在吃的人不說稱讚飯菜的話
+  [MEAL_GOOD_RE,c=>!c.L.some(L=>L.mealBad&&(L.act==='eat'||L.hk==='meal')),'這頓煮壞了','h'],
+  // 第二百九十六輪（A2 階段跳步：吃了 13 分鐘就「青菜吃光光了」；奶茶才開始就「最後幾顆最難吸」）：吃完、喝完、最後幾口這類話，要正在做的那件事做到六成以上才說
+  // 第二百九十六輪（B1：兩人正在吃正餐，卻「把點心擺上桌，也跟著拿了杯子過來」）：正在吃正餐的人不另外擺點心
+  [/(擺|拿|端)[^，。！？]{0,3}(點心|零食)|點心擺/,c=>!c.L.some(L=>L.act==='eat'||L.hk==='meal'),'正在吃正餐','h'],
+  // 第二百九十六輪（A3 時段不符）：早上才說的開工話、晚上才問的「今天過得怎麼樣」、深夜不搬東西打掃
+  [/開始今天的事|今天開始吧|今天也要加油/,c=>c.h>=5&&c.h<12,'不是早上開工','h'],
+  [/今天過得|問起今天|今天(還)?好嗎|今天發生的事/,c=>c.h>=15||c.h<4,'時段太早','h'],
+  // 第三百零三輪（A3：凌晨兩點「找人幫忙」；第二百九十六輪只擋了搬東西）：叫人幫忙、做家事、借東西找東西拍照這類要別人動起來的事，深夜（23 點～7 點）不做
+  [NIGHT_ERR_RE,c=>c.h>=7&&c.h<23||!c.pair&&!/搬|大掃除|拖地|吸地|組裝|晾|曬被/.test(c.t),'深夜','h'], // 一個人半夜找東西、拍張照可以；叫別人起來幫忙、借東西不行
+  // 第三百零三輪（A5：「今天過得怎麼樣」同一天問了三四次）：問今天過得如何，同一個人對同一個人一天只問一次（凌晨四點前算前一天）
+  [DAYQ_RE,c=>!dayqAsked(c),'今天問過了','h'],
+  // 第二百九十六輪（A4：晚飯吃完一個多小時才「擦桌子擺好碗筷」「聞到香味了」）：擺碗筷等開飯、聞到飯菜香，要有人正在煮或剛煮好
+  [/擺好碗筷|擺碗筷|等開飯|聞到香味|好香喔/,c=>cfg.chars.some(X=>{const L=live[X.id];return L&&(L.act==='cook'||L.hk==='cook'||sim.t-(L.lastCook==null?-999:L.lastCook)<15);}),'沒有人在煮','h'],
+  [ACT_LATE_RE,c=>!c.L.some(L=>['eat','snack','custom','with'].includes(L.act)&&actFrac(L)<.6),'還沒做到後段','h'],
+  [/專心做事|專心工作|忙的時候|工作時|看書時|寫作業時|忙著/,c=>c.L.some(L=>['work','read','custom','clean','cook','laundry','dish','game'].includes(L.act)),'沒有人在忙','h']
+];
+// 第二百九十六輪：時段、進度、飯煮壞這幾條，就算句子是這件事自己的台詞也要看（以前自己的台詞一律放行，泡咖啡的「先喝一杯再開始今天的事」下午也說）
+const SCN_NOSELF=new Set(['今天問過了','旁邊有人','已經在旁邊','這頓煮壞了','還沒做到後段','不是早上開工','時段太早','深夜','沒有人在煮','正在吃正餐']);
+function actFrac(L){if(!L||L.until==null||L.st==null||L.until<=L.st)return 1;return (sim.t-L.st)/(L.until-L.st);}
+const SCN_DRK={'奶茶':/奶茶|飲料|手搖/,'咖啡':/咖啡/,'茶':/(?<!奶)茶/};
+function scnDrinkOK(c){const m=c.t.match(/奶茶|咖啡|茶/);if(!m)return true;const re=SCN_DRK[m[0]];
+  return c.L.some(L=>re.test((L.label||'')+(L.custom||''))||L.drinkN&&sinceT(L.lastDrink)<60&&re.test(L.drinkN));}
+function scnRm(c,ts){if(c.rid==='*')return true;const r=roomById(c.rid);return !r||ts.includes(r.t);}
+function scnRmH(c,ts){if(!scnRm(c,ts))return false;const r=c.rid==='*'?null:roomById(c.rid);return !(r&&r.sub&&r.t!=='hall');}/* 店鋪、教室這類有用途的房間不能說「在客廳」「在書房」 */
+// 這件事本身就在做（標籤、活動名有那幾個字）：一律可以
+function scnSelf(c,m){const w=m&&m[0];if(!w)return false;return c.L.some(L=>{const t=(L.label||'')+(L.custom||'')+(L.hobL||'');return t.indexOf(w)>=0;});}
+function scnCtx(ids,o){o=o||{};const X=(ids||[]).map(id=>charById(id)).filter(Boolean),L=X.map(x=>live[x.id]).filter(Boolean);
+  let rid=o.rid||(L[0]&&L[0].room);if(!rid)return null;return {X,L,rid,h:hourF(),pair:X.length>=2,pet:!!o.pet,t:''};}
+const SCN_IF=/(不要|別|不會|會不會|如果|希望|怕|萬一|要是|說不定|等等|明天|昨天|上次|聽說)[^，。！？]{0,5}$/;
+function scnIf(c,re){const m=c.t.match(re);if(!m)return false;return SCN_IF.test(c.t.slice(0,m.index));} // 假設、願望、說別天的事：不算現在
+// o.pet＝寵物的句子（只看家具、地點、時段、天氣，不看人的姿勢與吃飯）；o.rid＝看哪一間（寵物看寵物所在的房間）
+function scnWhy(text,ids,o){if(SCN_OFF||!cfg||!text)return '';const t=String(text);if(!plHome()&&PL_NOTHERE.test(t))return '不在家裡';if(HH_C&&ids&&ids.length>1&&hhSayNo(ids[0],ids[1],t))return '不是同一家戶';const c=scnCtx(ids,o);if(!c)return '';
+  c.t=t;if(c.X.length>=2&&c.X[0].id===c.X[1].id)return '同一個人';
+  if(/^\s*(?:[^「」，。]{0,12}[：:]\s*)?「[^」]*」\s*$/.test(t)||!/[「」]/.test(t)&&o&&o.say)c.rid='*'; // 只是說話（不是動作）：家裡有那樣東西就可以
+  {const g=scnGenWhy(t,c);if(g)return g;}
+  {const w=scnWhoWhy(t,c);if(w){if(SCN_STAT.rec)SCN_STAT.why['人不在場']=(SCN_STAT.why['人不在場']||0)+1;return '人不在場';}}
+  for(const [re,ok,why,hm] of SCN_RULES){if(hm&&c.pet||SCN_CALL&&why==='已經在旁邊')continue;const m=t.match(re);if(!m)continue;if(!c.pet&&!SCN_NOSELF.has(why)&&scnSelf(c,m))continue;let r=true;try{r=ok(c);}catch(e){r=true;}if(!r)return why;}
+  return '';}
+// 第一百七十三輪：寵物的句子（寵物在哪一間就看哪一間）
+function scnPetOK(text,p,c){if(SCN_OFF||!p)return true;const P=plive[p.id];if(!P)return true;const w=scnWhy(text,c?[c.id]:[],{rid:P.room,pet:1});if(w&&SCN_STAT.rec)SCN_STAT.why['寵物：'+w]=(SCN_STAT.why['寵物：'+w]||0)+1;return !w;}
+// 第507輪（她 12-21「寵物事件條件設風格 bug」）：寵物的句子原本只看完整條件（c:N），句首的【風格｜時段】標籤沒有檢查，設了風格、時段的寵物事件在任何風格、時段都會發生；改成先照標籤過濾（房間＝寵物所在的房間）
+function scnPetCt(pool,p){const P=p&&plive[p.id],s=[PKR,PKA,PKB,PKST,PKACT];PKR=P?P.room:null;PKA=PKB=PKST=PKACT=null;try{return pool.filter(x=>{const q=ctParse(ctStr(x));return !q||ctOK(q);});}catch(e){return pool;}finally{[PKR,PKA,PKB,PKST,PKACT]=s;}}
+function scnPickPet(pool,p,c,fmt){const a=scnPetCt(pevCcFilt((pool||[]).filter(Boolean),p,c),p);for(let i=0;i<10&&a.length;i++){const k=Math.floor(Math.random()*a.length),t=a[k];if(scnPetOK(fmt?fmt(t):t,p,c))return t;a.splice(k,1);}return null;}
+// 第一百七十三輪：事件條件「需要的家具」：每一樣在那個房間都要有（照家具名稱，含功能名）
+function scnNeedOK(names,rid){const I=scnRoomInfo(rid);if(!I)return true;return (names||[]).every(n=>{n=String(n||'').trim();if(!n)return true;return I.nm.indexOf(n)>=0||(FURN_BY_NAME&&FURN_BY_NAME[n]&&I.sk.has(FURN_BY_NAME[n]));});}
+// 自己抱自己：同一個名字出現在動作的兩邊（「阿青抱住了阿青」「阿青牽起阿青的手」）
+const SCN_SELF_RE=/抱|摟|親|吻|牽|靠在|蹭|貼|摸|拍|戳|捏|餵|遞給|塞給|披在|拉著|握/;
+function scnSelfHug(text,ids){const t=String(text||'');let bad=false;(ids||[]).map(charById).filter(Boolean).forEach(X=>{const n=X.name;if(!n||n.length<2)return;
+  let i=t.indexOf(n);while(i>=0&&!bad){const j=t.indexOf(n,i+n.length);if(j<0)break;const mid=t.slice(i+n.length,j);if(mid.length<=10&&!/[，。！？；「」：]/.test(mid)&&SCN_SELF_RE.test(mid))bad=true;i=j;}});return bad;}
+function scnOK(text,ids){if(SCN_OFF)return true;if(scnSelfHug(text,ids)){SCN_STAT.self++;return false;}const w=scnWhy(text,ids);if(w){if(SCN_STAT.rec){SCN_STAT.why[w]=(SCN_STAT.why[w]||0)+1;}return false;}return true;}
+
+/* ── 頭像動作 ── */
+// 走路速度（畫面，地圖單位／秒，▶ 的時候）在 SIMN.mv（07l）；▶▶、▶▶▶ 只稍微快一點，不跟著模擬倍數
+const GAIT_SPD={.75:.8,1:1,2:1.5,3:2.2};
+const GAIT={};   // 角色或寵物 id → {g, until(模擬分鐘)}
+function gaitSet(id,g,min){GAIT[id]={g,until:sim.t+(min||3)};}
+function gaitOf(id){const G=GAIT[id];if(G&&sim.t<=G.until)return G.g;if(G)delete GAIT[id];const L=live&&live[id];

@@ -1,0 +1,124 @@
+  if (pyr && o.finial !== false) { const t = Pp(ru0, cv, zr); g += Pth('M' + f(t[0] - .5) + ' ' + f(t[1]) + 'h1l-.2 -.8h-.6Z', { fill: o.finial || GD, 'stroke-width': .2 }) + Cc(t[0], t[1] - 1.5, .75, o.finial || GD, { 'stroke-width': .22 }) + Cc(t[0] - .25, t[1] - 1.75, .2, '#FFFFFF', { stroke: 'none', 'fill-opacity': .6 }) + Ln(t[0], t[1] - 2.2, t[0], t[1] - 3, { stroke: o.finial || GD, 'stroke-width': .35 }); }
+  return g;
+}
+// 繩（兩點間下垂）
+function sag(Pp, a, b, s, o) { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 - s]; const p = Pp(...a), q = Pp(...b), c = Pp(...m); return Pth('M' + f(p[0]) + ' ' + f(p[1]) + 'Q' + f(2 * c[0] - (p[0] + q[0]) / 2) + ' ' + f(2 * c[1] - (p[1] + q[1]) / 2) + ' ' + f(q[0]) + ' ' + f(q[1]), Object.assign({ stroke: '#8A7A5A', 'stroke-width': .25 }, o || {})); }
+// 編繩（兩色交錯）
+const twist = (Pp, a, b, c1, c2, w) => { const p = Pp(...a), q = Pp(...b); return Ln(p[0], p[1], q[0], q[1], { stroke: L0, 'stroke-width': w + .35, 'stroke-linecap': 'round' }) + Ln(p[0], p[1], q[0], q[1], { stroke: c1, 'stroke-width': w, 'stroke-linecap': 'round' }) + Ln(p[0], p[1], q[0], q[1], { stroke: c2, 'stroke-width': w * .5, 'stroke-dasharray': '.45 .45' }); };
+
+module.exports = { viewDir, convex, boxF, box3, roof, col3, sag, twist };
+
+/* ======================= 庭院亭台 ======================= */
+
+/* ---------- 涼亭 ---------- */
+pairA({
+  key: 'pavilion3', oldKey: 'pavilion', old: '涼亭（pavilion）', name: '涼亭', cat: CA, lw: 35, lh: 35, h: 30, hK: 28, place: '地面・院子、庭園、池邊', kind: '家具（建物，人可進出）',
+  slots: [{ k: 'roof', n: '屋頂', cn: TILE, cnp: '#C8962E' }, { k: 'post', n: '柱子', cn: '#8E3B2E', cnp: ZHU }],
+  slotsK: [{ k: 'roof', n: '屋頂', kr: TILE, krp: '#4E5458' }, { k: 'post', n: '柱子', kr: '#A07850', krp: '#8E3B2E' }],
+  noteC: '四角攢尖亭：青石台基、正面三級踏步；四根朱漆柱，柱頭一圈額枋、下掛步步錦掛落（楣子）；後、左、右三面柱間是美人靠（坐凳＋往外彎的靠背欄）；灰筒瓦攢尖頂、四角起翹、頂上寶頂。宮廷配色＝黃琉璃瓦、朱柱、額枋青綠彩畫。色塊鍵照重畫的涼亭（roof 屋頂、post 柱子）。點位＝三面美人靠各一個坐位。實裝時屋頂照舊只畫一圈屋簷或半透明，看得到亭內的人。',
+  noteK: '韓國亭子（정자）：方形石礎上架高木地板（마루），四根原木柱、柱間一圈雞子欄杆（계자난간），正面敞開、兩級木踏階；灰瓦歇山頂（팔작지붕），簷下椽子一排、兩頭山花。宮廷配色＝丹青（柱與梁朱紅、簷下綠底彩畫）、深色瓦。點位＝兩個坐位（亭上席地坐）。',
+  spots: [[6.2, 17.5, 6.4, '坐・左（美人靠）'], [17.5, 6.2, 6.4, '坐・後（美人靠）'], [28.8, 17.5, 6.4, '坐・右（美人靠）']],
+  spotsK: [[12.5, 16, 4.6, '坐（亭上席地）'], [22.5, 16, 4.6, '坐（亭上席地）']],
+  draw(c) {
+    const P = c.col, kr = c.pal.kr, pal = c.pal.pal, RF = P('roof'), PO = P('post');
+    if (!kr) {
+      hide(c, 1.5, 1.5, 32, 32);
+      const zb = 1.6, zt = 19, pc = [[5, 5], [30, 5], [30, 30], [5, 30]];
+      // 台基＋踏步
+      c.B(2, 2, 31, 31, 0, zb, STONE, { sw: .45, front: F => { let g = ''; for (let a = F.along[0] + 2; a < F.along[1]; a += 3.1) g += Ln(F.fx(a), F.fz(0), F.fx(a), F.fz(zb), { stroke: dk(STONE, .8), 'stroke-width': .15 }); return g; }, topDeco: () => { let g = ''; for (let u = 5; u < 33; u += 3.1) g += Ln(u, 2.5, u, 32.5, { stroke: dk(STONE, .85), 'stroke-width': .12 }); return g; } });
+      [[11, 33, 13, 1.2, 0, 1.1], [11.4, 34.1, 12.2, .9, 0, .55]].forEach(([u, v, w, h, z, hh]) => c.B(u, v, w, h, z, hh, STONE, { sw: .35 }));
+      x3(c, 0, 0, 35, 35, zb, 30, (cx, Pp, flat) => {
+        if (flat) { let g = poly([Pp(1, 1, 0), Pp(34, 1, 0), Pp(34, 34, 0), Pp(1, 34, 0)], { fill: RF, 'stroke-width': .45 }); for (let i = 0; i < 4; i++) { const a = [[1, 1], [34, 1], [34, 34], [1, 34]][i]; g += Ln(...Pp(a[0], a[1], 0), ...Pp(17.5, 17.5, 0), { stroke: dk(RF, .6), 'stroke-width': .35 }); } const t = Pp(17.5, 17.5, 0); return g + Cc(t[0], t[1], 1, pal ? GD : GD, { 'stroke-width': .25 }); }
+        const it = [], dd = (u, v) => depth(Pp, u, v), vd = viewDir(Pp);
+        // 柱
+        pc.forEach(([u, v]) => it.push([dd(u, v), col3(Pp, u, v, .75, zb, zt, PO) + (() => { const b = Pp(u, v, zb); return E(b[0], b[1], 1.1, .9, STONE, { 'stroke-width': .25 }); })()]));
+        // 美人靠：後（v=5）、左（u=5）、右（u=30）
+        const seat = (a, b, out) => { // a→b 柱間，out＝往外方向 [du,dv]
+          const sz = 5.6, L = [a[0] + (b[0] - a[0]) * .03, a[1] + (b[1] - a[1]) * .03], Rr = [a[0] + (b[0] - a[0]) * .97, a[1] + (b[1] - a[1]) * .97];
+          const plank = poly([Pp(L[0] - out[0] * .2 + 0, L[1] - out[1] * .2, sz), Pp(Rr[0] - out[0] * .2, Rr[1] - out[1] * .2, sz), Pp(Rr[0] + out[0] * 1.6, Rr[1] + out[1] * 1.6, sz), Pp(L[0] + out[0] * 1.6, L[1] + out[1] * 1.6, sz)], { fill: lt(PO), 'stroke-width': .3 });
+          const skirt = poly([Pp(L[0] + out[0] * 1.6, L[1] + out[1] * 1.6, sz), Pp(Rr[0] + out[0] * 1.6, Rr[1] + out[1] * 1.6, sz), Pp(Rr[0] + out[0] * 1.6, Rr[1] + out[1] * 1.6, zb), Pp(L[0] + out[0] * 1.6, L[1] + out[1] * 1.6, zb)], { fill: dk(PO, .85), 'stroke-width': .3 });
+          let back = ''; const n = 9; for (let i = 0; i <= n; i++) { const t = i / n, bu = L[0] + (Rr[0] - L[0]) * t, bv = L[1] + (Rr[1] - L[1]) * t; back += Pth(pd([Pp(bu + out[0] * 1.5, bv + out[1] * 1.5, sz), Pp(bu + out[0] * 2.6, bv + out[1] * 2.6, sz + 2.6), Pp(bu + out[0] * 2.9, bv + out[1] * 2.9, sz + 4.4)], false), { stroke: PO, 'stroke-width': .32 }); }
+          back += Pth(pd([Pp(L[0] + out[0] * 2.9, L[1] + out[1] * 2.9, sz + 4.4), Pp(Rr[0] + out[0] * 2.9, Rr[1] + out[1] * 2.9, sz + 4.4)], false), { stroke: L0, 'stroke-width': .85 }) + Pth(pd([Pp(L[0] + out[0] * 2.9, L[1] + out[1] * 2.9, sz + 4.4), Pp(Rr[0] + out[0] * 2.9, Rr[1] + out[1] * 2.9, sz + 4.4)], false), { stroke: PO, 'stroke-width': .55 });
+          const facing = out[0] * vd[0] + out[1] * vd[1]; // >0 ＝背朝觀者
+          const dm = dd((a[0] + b[0]) / 2 + out[0] * 1.5, (a[1] + b[1]) / 2 + out[1] * 1.5);
+          it.push([dm, facing > 0 ? plank + back + skirt : back + skirt + plank]);
+        };
+        seat([5, 5], [30, 5], [0, -1]); seat([5, 5], [5, 30], [-1, 0]); seat([30, 5], [30, 30], [1, 0]);
+        // 額枋＋掛落（四面）
+        [[[5, 5], [30, 5]], [[30, 5], [30, 30]], [[30, 30], [5, 30]], [[5, 30], [5, 5]]].forEach(([a, b]) => {
+          const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], o2 = [mid[0] - 17.5, mid[1] - 17.5], front = o2[0] * vd[0] + o2[1] * vd[1] > 0;
+          let g = poly([Pp(a[0], a[1], zt - 1.6), Pp(b[0], b[1], zt - 1.6), Pp(b[0], b[1], zt), Pp(a[0], a[1], zt)], { fill: pal ? DCG : dk(PO, .9), 'stroke-width': .3 });
+          if (pal && front) { for (let t = .15; t < .9; t += .35) { const p = Pp(a[0] + (b[0] - a[0]) * (t + .1), a[1] + (b[1] - a[1]) * (t + .1), zt - .8); g += E(p[0], p[1], 1.4, .45, '#E8C46A', { 'stroke-width': .12 }); } }
+          // 掛落：步步錦
+          const lz = zt - 1.6, ld = 1.6, q = (s, t) => Pp(a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, lz - ld * t);
+          let lat = ql(q, [[.04, 0], [.04, 1], [.96, 1], [.96, 0]], { stroke: PO, 'stroke-width': .3 });
+          for (let s = .1; s < .95; s += .1) lat += ql(q, [[s, 0], [s, .6]], { stroke: PO, 'stroke-width': .2 }) + ql(q, [[s - .04, .6], [s + .04, .6]], { stroke: PO, 'stroke-width': .2 });
+          it.push([dd(mid[0], mid[1]) + .01, g + lat]);
+        });
+        // 屋頂
+        it.push([1e4, roof(Pp, 2, 2, 33, 33, zt + .8, 17.5, 17.5, 29.5, RF, { curl: 1.6, fascia: pal ? DCG : dk(PO, .8), ridge: pal ? '#A87A22' : dk(RF, .55), finial: pal ? '#E8C46A' : GD })]);
+        return paint(it);
+      }, true);
+    } else {
+      hide(c, 2, 2, 31, 31);
+      const zf = 4, zt = 17.5, pc = [[5, 5], [30, 5], [30, 30], [5, 30]], FL = pal ? '#8E6A48' : '#A88760';
+      x3(c, 0, 0, 35, 35, 0, 28, (cx, Pp, flat) => {
+        if (flat) { let g = poly([Pp(1, 2, 0), Pp(34, 2, 0), Pp(34, 33, 0), Pp(1, 33, 0)], { fill: RF, 'stroke-width': .45 }); g += Ln(...Pp(8, 17.5, 0), ...Pp(27, 17.5, 0), { stroke: dk(RF, .55), 'stroke-width': .7 }); [[1, 2], [34, 2], [34, 33], [1, 33]].forEach(([u, v]) => g += Ln(...Pp(u, v, 0), ...Pp(u < 17 ? 8 : 27, 17.5, 0), { stroke: dk(RF, .6), 'stroke-width': .35 })); return g; }
+        const it = [], dd = (u, v) => depth(Pp, u, v), vd = viewDir(Pp);
+        const WD = PO;
+        // 石礎＋矮柱撐地板
+        [[5, 5], [17.5, 5], [30, 5], [5, 17.5], [30, 17.5], [5, 30], [17.5, 30], [30, 30]].forEach(([u, v]) => it.push([dd(u, v) - 100, box3(Pp, u - 1, v - 1, u + 1, v + 1, 0, .9, STONE) + col3(Pp, u, v, .55, .9, zf - .6, dk(WD, .85))]));
+        // 地板（마루）
+        it.push([dd(17.5, 17.5) - 50, box3(Pp, 3, 3, 32, 32, zf - .6, zf, FL, { top: q => { let g = ''; for (let s = .07; s < 1; s += .07) g += ql(q, [[s, 0], [s, 1]], { stroke: dk(FL, .8), 'stroke-width': .15 }); return g; } })]);
+        // 踏階
+        it.push([dd(17.5, 33.5), box3(Pp, 13, 32, 22, 33.6, 0, 2.2, FL) + box3(Pp, 13, 33.6, 22, 35, 0, 1.1, FL)]);
+        // 柱
+        pc.forEach(([u, v]) => it.push([dd(u, v), col3(Pp, u, v, .7, zf, zt, WD)]));
+        // 雞子欄杆（後、左、右）
+        const rail = (a, b) => { const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; const q = (s, t) => Pp(a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, zf + 3 * t); let g = ql(q, [[0, .18], [1, .18]], { stroke: L0, 'stroke-width': .75 }) + ql(q, [[0, .18], [1, .18]], { stroke: WD, 'stroke-width': .45 }); for (let s = .08; s < .95; s += .12) g += Pth(pd([q(s, 0), q(s, .5), q(s + .03, .8), q(s + .06, 1.05)], false), { stroke: L0, 'stroke-width': .55 }) + Pth(pd([q(s, 0), q(s, .5), q(s + .03, .8), q(s + .06, 1.05)], false), { stroke: WD, 'stroke-width': .3 }); g += ql(q, [[0, 1.05], [1, 1.05]], { stroke: L0, 'stroke-width': .95, 'stroke-linecap': 'round' }) + ql(q, [[0, 1.05], [1, 1.05]], { stroke: lt(WD), 'stroke-width': .6, 'stroke-linecap': 'round' }); it.push([dd(mid[0], mid[1]) + .02, g]); };
+        rail([3.3, 3.3], [31.7, 3.3]); rail([3.3, 3.3], [3.3, 31.7]); rail([31.7, 3.3], [31.7, 31.7]);
+        rail([3.3, 31.7], [12.6, 31.7]); rail([22.4, 31.7], [31.7, 31.7]);
+        // 梁＋簷下丹青
+        [[[5, 5], [30, 5]], [[30, 5], [30, 30]], [[30, 30], [5, 30]], [[5, 30], [5, 5]]].forEach(([a, b]) => {
+          const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+          let g = poly([Pp(a[0], a[1], zt - 1.4), Pp(b[0], b[1], zt - 1.4), Pp(b[0], b[1], zt + .4), Pp(a[0], a[1], zt + .4)], { fill: pal ? DCG : dk(WD, .9), 'stroke-width': .3 });
+          if (pal) { const q = (s, t) => Pp(a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, zt - 1.4 + 1.8 * t); g += ql(q, [[0, .5], [1, .5]], { stroke: DCR, 'stroke-width': .35 }); [.12, .88].forEach(s => { const p = q(s, .5); g += E(p[0], p[1], 1, .5, '#E8C46A', { 'stroke-width': .1 }) + E(p[0], p[1], .45, .25, DCR, { stroke: 'none' }); }); }
+          it.push([dd(mid[0], mid[1]) + .03, g]);
+        });
+        // 簷下椽子（只在朝觀者兩面畫一排短椽頭）
+        it.push([9e3, (() => { let g = ''; [[[2, 33], [33, 33], [0, 1]], [[2, 2], [33, 2], [0, -1]], [[2, 2], [2, 33], [-1, 0]], [[33, 2], [33, 33], [1, 0]]].forEach(([a, b, n]) => { if (n[0] * vd[0] + n[1] * vd[1] <= .02) return; for (let t = .04; t < .98; t += .045) { const p = Pp(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, zt + .9); g += Cc(p[0], p[1], .3, pal ? '#E8C46A' : lt(WD), { 'stroke-width': .12 }); } }); return g; })()]);
+        it.push([1e4, roof(Pp, 1.5, 2, 33.5, 33, zt + 1.6, 10, 25, 26.5, RF, { curl: 1.3, gable: 3.6, gableC: pal ? '#8E3B2E' : dk(WD, .8), fascia: pal ? DCG : dk(WD, .75), ridge: dk(RF, .5), eave: .9,
+          gableDeco: (Pp, u, cv, gw, zr, gh) => { let g = ''; for (let k = 1; k < 4; k++) { const z = zr - gh + gh * k / 4, w = gw * (1 - k / 4); g += Ln(...Pp(u, cv - w, z), ...Pp(u, cv + w, z), { stroke: pal ? '#E8C46A' : dk(WD, .6), 'stroke-width': .15 }); } return g; } })]);
+        return paint(it);
+      }, true);
+    }
+  }
+});
+
+/* ---------- 鞦韆 ---------- */
+pairA({
+  key: 'swing3', oldKey: 'swing', old: '鞦韆（swing）', name: '鞦韆', cat: CA, lw: 22, lh: 14, h: 22, hK: 26, place: '地面・院子、後園（可旋轉）', kind: '家具（坐）',
+  slots: [{ k: 'frame', n: '架子', cn: '#6E4A33', cnp: ZHU }, { k: 'seat', n: '座板', cn: '#9C7650', cnp: '#8E3B2E' }],
+  slotsK: [{ k: 'frame', n: '架子', kr: '#8A6B4E', krp: '#6E4A33' }, { k: 'seat', n: '踏板', kr: '#A88760', krp: '#8E3B2E' }],
+  noteC: '後園秋千：兩根木柱立在抱鼓石墩上，前後各一根斜戧撐住；頂上一道橫梁、兩頭出挑微翹；兩條麻繩垂下一塊長木座板，繩頂各繫一截紅綢。宮廷配色＝朱漆架、彩繩、梁上金色雲頭。色塊鍵照重畫的鞦韆（frame 架子、seat 座椅）。點位＝坐（盪鞦韆）。',
+  noteK: '端午鞦韆（그네）：兩根高大的原木柱在頂端架一根橫木，柱腳用斜木撐住；兩條長長的草繩（새끼줄）纏著五色布條垂下一塊踏板（발판）。宮廷配色＝深色木、紅藍綵帶。點位＝坐（盪鞦韆）。',
+  spots: [[11, 7.2, 5.6, '坐（盪鞦韆）']], spotsK: [[11, 7.2, 4.4, '坐（盪鞦韆）']],
+  draw(c) {
+    const P = c.col, kr = c.pal.kr, pal = c.pal.pal, FR = P('frame'), ST = P('seat');
+    hide(c, 2, 4, 18, 6);
+    const H = kr ? 25 : 20.5, pu = kr ? [2.4, 19.6] : [2, 20], sz = kr ? 4 : 5.4, ru = [7.2, 14.8];
+    x3(c, 0, 0, 22, 14, 0, H + 2, (cx, Pp, flat) => {
+      if (flat) return pu.map(u => Cc(...Pp(u, 7, 0), 1.1, FR, { 'stroke-width': .3 })).join('') + rod([Pp(pu[0], 7, 0), Pp(pu[1], 7, 0)], FR, .9) + poly([Pp(6.4, 6, 0), Pp(15.6, 6, 0), Pp(15.6, 8.4, 0), Pp(6.4, 8.4, 0)], { fill: ST, 'stroke-width': .3 });
+      const it = [], dd = (u, v) => depth(Pp, u, v);
+      pu.forEach(u => {
+        if (!kr) it.push([dd(u, 7) - .5, box3(Pp, u - 1.5, 5.2, u + 1.5, 8.8, 0, 2, STONE) + box3(Pp, u - 1.1, 5.6, u + 1.1, 8.4, 2, 2.4, lt(STONE)) + (() => { const q = Pp(u, 8.3, 1.4); return ''; })()]);
+        it.push([dd(u, 7), kr ? rod([Pp(u, 7, 0), Pp(u + (u < 11 ? .3 : -.3), 7, H)], FR, 1.1) : col3(Pp, u, 7, .6, 2.4, H, FR)]);
+        // 斜戧
+        [[2.2, 1], [11.8, 1]].forEach(([v]) => it.push([dd(u, v), rod([Pp(u, v, 0), Pp(u, 7, kr ? 11 : 9.5)], dk(FR, .9), kr ? .7 : .55)]));
+      });
+      // 橫梁
+      const bz = H - .4; it.push([dd(11, 7) + .2, (kr ? rod([Pp(pu[0] - 1.2, 7, bz + .4), Pp(pu[1] + 1.2, 7, bz + .4)], FR, 1.1) : box3(Pp, pu[0] - 2, 6.4, pu[1] + 2, 7.6, bz - .5, bz + .6, FR)) + (!kr ? [pu[0] - 2, pu[1] + 2].map((u, i) => { const p = Pp(u, 7, bz + .6), q = Pp(u + (i ? .9 : -.9), 7, bz + 1.6); return Pth('M' + f(p[0]) + ' ' + f(p[1]) + 'Q' + f(q[0]) + ' ' + f(p[1]) + ' ' + f(q[0]) + ' ' + f(q[1]), { stroke: L0, 'stroke-width': .9 }) + Pth('M' + f(p[0]) + ' ' + f(p[1]) + 'Q' + f(q[0]) + ' ' + f(p[1]) + ' ' + f(q[0]) + ' ' + f(q[1]), { stroke: FR, 'stroke-width': .55 }); }).join('') + (pal ? [6, 16].map(u => { const p = Pp(u, 7.6, bz); return E(p[0], p[1], 1.2, .4, GD, { 'stroke-width': .12 }); }).join('') : '') : '')]);
+      // 繩與座板
+      ru.forEach(u => { [6.4, 7.8].forEach(v => it.push([dd(u, v) + .1, kr ? twist(Pp, [u, v, bz], [u, v + .2, sz + .3], '#C9B37E', '#9C8650', .35) : line3(Pp, [u, v, bz - .4], [u, v + .2, sz + .3], { stroke: '#8A7A5A', 'stroke-width': .3 })])); });
+      if (kr) { // 五色綵帶
+        const cols = pal ? [DCR, '#3D5A8A', DCR] : [DCR, '#3D5A8A', '#E8B04A', '#4E8F5E', '#F1EEE6']; ru.forEach(u => { for (let k = 0; k < 5; k++) { const z = bz - 3 - k * 3.4, p = Pp(u, 6.4, z); it.push([dd(u, 6.4) + .15, Pth('M' + f(p[0]) + ' ' + f(p[1]) + 'q.6 .6 .3 1.6', { stroke: cols[k % cols.length], 'stroke-width': .4 })]); } }); }

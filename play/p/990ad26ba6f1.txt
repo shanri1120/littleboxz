@@ -1,0 +1,43 @@
+/* ---------- 第609輪：電腦（Arts 設計稿/1222/電腦實景，她 12-22 18:15 定案） ----------
+   入口：角色在有電腦的家具上開始寫作（創作…、加入正在做的寫作）→ bwStart 轉到 pcOpen。沒有電腦的地方照舊用書稿面板。
+   流程：桌前（PCD.st room）→ 點螢幕貼近 → 桌面系統（os）。畫面 #pcov，樣式 09-電腦.css（前綴 os），桌前 15r0，桌布底圖 15r0b。
+   資料全部沿用 15q：正在編輯的書＝BW（via 'pc'），存檔、完成、刪除、技能結果都走原本的函式；PCD 開著時 bwGo／itDraw 改畫這裡。
+   個人設定：cfg.pc[角色 id]＝{d 機身（空＝跟隨家具）, w 桌布, h:{w 牆,d 桌,c 窗簾}, np 名牌不透明度 0～100}。
+   重圖（桌前、縮圖、自宅桌布）先轉成點陣圖並留在 PCR，換色或換時段才重算。 */
+let PCD=null;// {cid,lab,fid,st,o 設定,win 前景視窗,on 執行中,mx 放大,sel 選取的檔案,start,menu,dd,nav,P 內容視窗,C 封面設計,T 外觀,ask,q 搜尋,fs 排序,rd 閱讀,sp 原速度}
+const PC_FK=new Set(['wkteamdesk','wkreception','wkmixer','cubicle']);// 畫面本身就有電腦的家具
+const PC_WP=[['dream','捕夢網'],['pink','粉'],['green','青綠'],['navy','藏青'],['lilac','藤紫'],['blue','灰藍'],['rose','乾玫瑰']];
+const PC_BD=[['','跟隨家具'],['white','白色一體機'],['blue','霧藍一體機'],['retro','米色復古機'],['laptop','銀色筆電']];
+const PC_APP=[['Writer','#AFCBE3','<path d="M13 10H28L35 17V38H13Z"/><path d="M28 10V17H35M18 23H30M18 28H30M18 33H25"/>'],
+['Bookshelf','#EBCFA8','<path d="M12 11H19V35H12ZM19 15H26V35H19Z"/><path d="M28.5 15.5L34.6 13.9L39 33.4L32.9 35Z"/><path d="M9 38.5H40M14.5 16H16.5M21.5 20H23.5"/>'],
+['Paint','#B4D2BC','<path d="M37.5 10.5L22 26.5L26 30.5L40 14Q40.5 9.5 37.5 10.5Z"/><path d="M22 26.5Q15 26 14.5 32.5Q14 37 9.5 37.5Q21 41.5 26 30.5"/>'],
+['Themes','#C8C0E6','<rect x="9" y="11" width="30" height="21" rx="2"/><path d="M24 32V38M17 38.5H31M9 27H39"/>'],
+['Cover','#EDC6D3','<path d="M14 10H34V38H14Q11.5 38 11.5 35.5V12.5Q11.5 10 14 10Z"/><path d="M17 10V38M22 17H29M22 21H27"/><circle cx="26" cy="30" r="3"/>']];
+const PCG={min:'<path d="M5 12H19"/>',max:'<rect x="5.5" y="5.5" width="13" height="13"/>',x:'<path d="M6 6L18 18M18 6L6 18"/>',dn:'<path d="M7 10L12 15L17 10"/>',up:'<path d="M7 14L12 9L17 14"/>',wifi:'<path d="M3 9.5Q12 2 21 9.5M6 13Q12 8 18 13M9 16.5Q12 14 15 16.5"/><circle cx="12" cy="19.2" r=".8" fill="currentColor"/>',vol:'<path d="M4 9.5H7.5L12 5.5V18.5L7.5 14.5H4Z"/><path d="M15 9Q17 12 15 15M17.5 6.5Q21 12 17.5 17.5"/>',pow:'<path d="M12 3.5V11.5M7.5 6.5A8 8 0 1 0 16.5 6.5"/>',srch:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15L20 20"/>',nav:'<path d="M4 5H20V19H4ZM10 5V19M5.5 9H8.5M5.5 12H8.5"/>',info:'<path d="M6 3.5H14.5L18.5 7.5V20.5H6Z"/><path d="M9 11H15.5M9 14H15.5M9 17H13"/>',cov:'<path d="M6 4H17Q18.5 4 18.5 5.5V20H8Q6 20 6 18Z"/><path d="M9.5 4V20"/>',save:'<path d="M4.5 4.5H16.5L19.5 7.5V19.5H4.5Z"/><path d="M8 4.5V9H15V4.5M7.5 19.5V13.5H16.5V19.5"/>',ok:'<path d="M5 12.5L10 17.5L19.5 7"/>',add:'<path d="M12 5V19M5 12H19"/>',del:'<path d="M5 7H19M9.5 7V4.5H14.5V7M7 7L8 20H16L17 7"/>',doc:'<path d="M6.5 3.5H14L18 7.5V20.5H6.5Z"/><path d="M14 3.5V7.5H18"/>',mo:'<circle cx="12" cy="6" r=".9" fill="currentColor"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><circle cx="12" cy="18" r=".9" fill="currentColor"/>'};
+const PC_TL=[null,['書型',PCG.cov],['底色','<path d="M5 12.5L12 5.5L18 11.5L11.5 18L5 13Z"/><path d="M20 15.5Q18.5 18 20 19Q21.5 18 20 15.5Z"/>'],['字色','<path d="M7 16L12 4L17 16M9 12H15"/><path d="M5 20H19" stroke-width="3"/>'],['書名','<path d="M5 7V5H19V7M12 5V19M9 19H15"/>'],['花樣','<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7" rx="3.5"/><rect x="4" y="13" width="7" height="7" rx="3.5"/><rect x="13" y="13" width="7" height="7"/>']];
+const PC_LK=[['桌布','<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M4 16L9 11L13 15L16 12.5L20 16"/><circle cx="15.5" cy="9" r="1.3"/>'],['機身','<rect x="3.5" y="4.5" width="17" height="11.5" rx="1.5"/><path d="M12 16V19.5M8 19.5H16"/>'],['牆面','<path d="M4 4.5H20V19.5H4ZM4 9.5H20M4 14.5H20M9 4.5V9.5M15 9.5V14.5M9 14.5V19.5"/>'],['桌面','<path d="M3 8H21V11H3ZM5 11V19.5M19 11V19.5"/>'],['窗簾','<path d="M3 4.5H21M5 4.5Q5.5 12 4.5 19.5H8.5Q10.5 12 10.5 4.5M19 4.5Q18.5 12 19.5 19.5H15.5Q13.5 12 13.5 4.5"/>'],['名牌','<rect x="6.5" y="3.5" width="11" height="10" rx="2.5"/><rect x="3.5" y="16.5" width="17" height="4.5" rx="1.5"/>']];
+HQ_TXT.pcroom=['電腦','點選螢幕進入系統。牆面、桌面、窗簾、機身與鍵盤的顏色取自所在房間與家具，窗景跟隨遊戲時間；皆可於 Themes 更換。<br><br>桌面圖示：點選一次選取，再點一次開啟；長按開啟選單。<br>Writer 編寫書稿，Bookshelf 閱讀已完成的書，Paint 開啟畫板，Themes 設定外觀。開始選單的「關機」結束使用。<br><br>使用期間遊戲暫停。編寫中的內容自動保留。'];
+const pcEl=()=>$('#pcov'),pcC=()=>PCD&&charById(PCD.cid),pcIC=(p,w)=>'<svg viewBox="0 0 24 24"'+(w?' width="'+w+'" height="'+w+'"':'')+'>'+p+'</svg>';
+/* ---------- 哪裡有電腦 ---------- */
+function pcHas(fid){const F=fid&&furnById(fid);if(!F||isAncSt(curStyle()))return false;if(sameFn(F.k,'computer')||(F.items||[]).includes('pc')||PC_FK.has(F.k))return true;
+  return (plan().furn||[]).some(G=>{if(!sameFn(G.k,'computer'))return false;const x=G.x+G.w/2,y=G.y+G.h/2;return x>=F.x-1&&x<=F.x+F.w+1&&y>=F.y-1&&y<=F.y+F.h+1;});}
+/* 角色所在（或正要去）的家具有沒有電腦 */
+function pcSeat(c){const L=c&&live[c.id];if(!L)return '';const p=plan().spots.find(p=>p.f&&Math.abs(p.x-L.x)<1.5&&Math.abs(p.y-L.y)<1.5);return p&&pcHas(p.f)?p.f:'';}
+/* ---------- 開關 ---------- */
+function pcOpen(c,lab,fid){if(PCD)return;if(selId!==c.id)selectChar(c.id);bwRecover();kgCC='';kgPanels();
+  const o=Object.assign({d:'',w:'dream',h:{},np:0},bwCopy((cfg.pc||{})[c.id]||{}));if(!PC_WP.some(x=>x[0]===o.w))o.w='dream';/* 已移除的桌布改用預設，不改存檔 */PCD={cid:c.id,lab,fid,ty:bwTyOf(lab),st:'room',o,win:'',on:{},mx:{},sel:'',q:'',fs:'t',sp:typeof speed!=='undefined'?speed:0,cf:cfg};if(PCD.sp)setSpeed(0);
+  let el=pcEl();if(!el){el=document.createElement('div');el.id='pcov';document.body.appendChild(el);pcBind(el);}
+  document.documentElement.classList.add('pcon');el.style.display='block';pcDraw();{const i=el.querySelector('img[data-rk]'),R=i&&PCR.get(i.dataset.rk),D=PCD;/* 先出桌前，再做桌布，不互相搶 */(R?R.p:Promise.resolve()).then(()=>{if(PCD===D)pcWpMake();});}if(el.animate)el.animate([{opacity:0},{opacity:1}],{duration:220});}
+/* 電腦圓環「看書」：角色到電腦前看書，畫面直接停在 Bookshelf */
+function pcReadOpen(c,o){const n=bwHob(c,/^看書$/,'');let ok=false;try{ok=n?pzForce(c,'custom',n,{fid:o.fid,pcr:1}):pzForce(c,'read',null,{fid:o.fid,pcr:1});}catch(e){console.error(e);}if(ok===false)return;try{render();}catch(e){}
+  pcOpen(c,'看書',o.fid);if(PCD){PCD.on.bs=1;PCD.win='bs';}}
+function pcClose(){if(!PCD)return;const D=PCD;if(BW)bwEnd();PCD=null;if(cfg)bwRecover();const el=pcEl();if(el){el.style.display='none';el.innerHTML='';}document.documentElement.classList.remove('pcon');pcVV();pcRasGC();if(D.sp&&D.cf===cfg)setSpeed(D.sp);save();try{render();}catch(e){}}
+/* 關閉、關機：有未儲存的書稿先問 */
+function pcQuit(){pcGuard(pcClose);}
+/* 有未儲存的修改 → 詢問；處理完才往下做 */
+function pcGuard(fn){if(!BW){fn();return;}if(!bwDirty()){bwEnd();delete cfg.bkw;PCD.on.wr=PCD.on.cv=0;PCD.C=PCD.P=null;fn();return;}
+  const n=esc(BW.b.t||'未命名');pcAsk('Writer','是否儲存對「'+n+'」的變更？','',[['儲存','p',()=>{pcSave(1);pcGuard(fn);}],['不儲存','',()=>{bwEnd();delete cfg.bkw;save();PCD.on.wr=PCD.on.cv=0;PCD.C=PCD.P=null;fn();}],['取消','',()=>pcDraw()]]);}
+function pcAsk(t,x,sm,B){PCD.ask={t,x,sm,B};PCD.menu=PCD.dd=null;PCD.start=0;pcDraw();}
+/* 15q 的換頁（bwEdit、bwBack）在電腦裡改成開關 Writer 視窗 */
+function pcGo(m){if(BW&&/^bw[wc]$/.test(m)){PCD.on.wr=1;PCD.win='wr';}else if(!BW){PCD.on.wr=PCD.on.cv=0;PCD.C=PCD.P=null;PCD.nav=0;if(/^(wr|cv)$/.test(PCD.win))PCD.win=PCD.on.files?'files':'';}pcDraw();}
+/* ---------- 顏色 ---------- */

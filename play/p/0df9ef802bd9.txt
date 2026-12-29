@@ -1,0 +1,82 @@
+        if (flat) return poly(out.map(([u, v]) => Pp(u, v, 0)), { fill: BD, 'stroke-width': .35 }) + poly(inn.map(([u, v]) => Pp(u, v, 0)), { fill: WT, 'stroke-width': .25 });
+        let g = prism(Pp, out, 0, 9.6, BD, { top: false, face: (b0, b1, t0, t1, i) => i % 2 ? Ln(b1[0], b1[1], t1[0], t1[1], { stroke: dk(BD, .78), 'stroke-width': .12 }) : '' });
+        [1.4, 5, 8.4].forEach(z => { const pts = out.map(([u, v]) => [depth(Pp, u, v), Pp(u, v, z)]), dc = depth(Pp, 10, 18); const fr = []; out.forEach(([u, v], i) => { if (depth(Pp, u, v) >= dc - .5) fr.push(Pp(u, v, z)); }); const ordered = out.map(([u, v]) => ({ d: depth(Pp, u, v), p: Pp(u, v, z), x: Pp(u, v, z)[0] })).filter(o => o.d >= dc - 2).sort((a, b) => a.x - b.x).map(o => o.p); g += Pth(pd(ordered, false), { stroke: TP, 'stroke-width': .55 }); });
+        g += poly(out.map(([u, v]) => Pp(u, v, 9.6)), { fill: lt(BD), 'stroke-width': .4 }) + poly(inn.map(([u, v]) => Pp(u, v, 9.6)), { fill: dk(BD, .7), 'stroke-width': .25 }) + poly(ov(8.5, 16.5).map(([u, v]) => Pp(u, v, 8)), { fill: WT, 'stroke-width': .2 });
+        const gb = Pp(12.4, 12, 8.1); g += E(gb[0], gb[1], 1.4, .95, '#E3CF96', { 'stroke-width': .22 }) + E(gb[0], gb[1] - .1, 1, .6, '#C9B070', { stroke: 'none' });
+        [[7, 20, '#6E9248'], [8.2, 21.4, '#7EA25A'], [12, 25, '#6E9248']].forEach(([u, v, col]) => { const q = Pp(u, v, 8.05); g += leafS([q[0] - .8, q[1]], [q[0] + .8, q[1] - .3], .35, col, lt(col), { 'stroke-width': .1 }); });
+        g += steam(Pp, 7, 16, 8.2) + steam(Pp, 12, 22, 8.2);
+        const tw0 = [Pp(16.6, 10, 9.7), Pp(19.6, 10, 9.7), Pp(19.8, 12.6, 9.7), Pp(17.4, 12.6, 9.7)]; g += poly(tw0, { fill: '#E9DFC8', 'stroke-width': .22 }) + poly([Pp(19.6, 10, 9.7), Pp(19.8, 12.6, 9.7), Pp(20, 12.4, 5.6), Pp(19.8, 10.2, 6)], { fill: '#DCD1B6', 'stroke-width': .2 });
+        return g;
+      }, true);
+    }
+  }
+});
+};
+__F['plh2'] = (module, exports) => {
+// 第361輪：平鋪地面用的 plh.js 小工具（mix、blobD、clump、rng，照《家飾小物與成片植栽》plh.js 原樣）
+const { Pth, f, L } = require('./engine');
+const hx = c => /^#[0-9a-f]{6}$/i.test(c) ? c : null;
+const rng = s => () => (s = (s * 9301 + 49297) % 233280) / 233280;
+function mix(c, t) { if (!hx(c)) return c; const v = [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)); return '#' + v.map(x => Math.round(t > 0 ? x + (255 - x) * t : x * (1 + t)).toString(16).padStart(2, '0')).join(''); }
+function blobD(x, y, r, sq, seed, n, bump) {
+  const R1 = rng(seed), pts = [];
+  for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + (R1() - .5) * .3, k = 1 + (R1() - .5) * .2; pts.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k * sq]); }
+  let d = 'M' + f(pts[0][0]) + ' ' + f(pts[0][1]);
+  pts.forEach((p, i) => { const q = pts[(i + 1) % n], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = mx - x, dy = (my - y) / sq, Ld = Math.hypot(dx, dy) || 1, b = r * bump; d += 'Q' + f(mx + dx / Ld * b) + ' ' + f(my + dy / Ld * b * sq) + ' ' + f(q[0]) + ' ' + f(q[1]); });
+  return d + 'Z';
+}
+function clump(x, y, r, col, sq, seed, n) {
+  return Pth(blobD(x, y, r, sq, seed, n, .26), { fill: mix(col, -.2), stroke: mix(col, -.38), 'stroke-width': .22 })
+    + Pth(blobD(x - r * .1, y - r * .13, r * .8, sq, seed + 7, n, .26), { fill: col, stroke: 'none' })
+    + Pth(blobD(x - r * .27, y - r * .33, r * .45, sq, seed + 13, Math.max(6, n - 3), .3), { fill: mix(col, .28), stroke: 'none' });
+}
+module.exports = { mix, blobD, clump, rng };
+};
+__F['scene'] = (module, exports) => {
+// 第361輪：scene.js＝02b 的 SCN.scene（《房間缺口第二批》scene.js）
+const ell = (cu, cv, rx, ry, n) => { const a = []; for (let i = 0; i < n; i++) { const t = i * 2 * Math.PI / n; a.push([cu + Math.cos(t) * rx, cv + Math.sin(t) * ry]); } return a; };
+module.exports = { scene: DZ_SCN.scene, ell };
+};
+__F['pats'] = (module, exports) => {
+// 第361輪：地毯／桌巾花紋 27 種（第355輪 pats.js 原樣）
+// 第355輪・地毯／桌巾花紋 15 種（重畫）：物件座標（u,v）裡畫在 [x,y,w,h] 裡，可重複接（照大小排，不拉扁）。
+// C＝底色、Pt＝花紋色。選了花紋時整張就是這個花紋（她 12-19 21:22：選誰就看誰），風格只留最外圈收邊。
+const { Cc, E, Pth, el, dk, f, L } = require('./engine');
+const { mix } = require('./plh2');
+const PATS = [['stripe', '條紋'], ['check', '格紋'], ['dot', '圓點'], ['dia', '菱格'], ['border', '滾邊'], ['gingham', '方格布'], ['tartan', '蘇格蘭格'], ['wave', '波浪'], ['zig', '鋸齒'], ['scale', '魚鱗'], ['floral', '小花'], ['heart', '愛心'], ['star', '星星'], ['leaf', '葉子'], ['lace', '蕾絲邊'],
+  // 第355輪新增：配合各風格（她 12-19 21:22）；第三格＝適合的風格（只是建議，哪個風格都能選）
+  ['tri', '三角幾何', 'mod'], ['arc', '圓弧', 'mod'], ['damask', '大馬士革紋', 'eu'], ['fleur', '鳶尾花紋', 'eu'], ['paisley', '佩斯利紋', 'eu'], ['meander', '回紋', 'anc'], ['cloud', '雲紋', 'anc'], ['crack', '冰裂紋', 'anc'], ['coin', '錢紋', 'anc'], ['chilbo', '七寶紋', 'kr'], ['taeguk', '太極紋', 'kr'], ['hwamun', '花菱紋', 'kr']];
+let PID = 0;
+const rect = (x, y, w, h, fill, o) => el('rect', Object.assign({ x, y, width: Math.max(0, w), height: Math.max(0, h), fill, stroke: 'none' }, o || {}));
+const ln = (x1, y1, x2, y2, col, w, o) => Pth('M' + f(x1) + ' ' + f(y1) + 'L' + f(x2) + ' ' + f(y2), Object.assign({ stroke: col, 'stroke-width': w }, o || {}));
+const bloom = (x, y, r, col, core) => { let d = ''; const q = r * .45; for (let i = 0; i < 5; i++) { const an = -Math.PI / 2 + i * 2 * Math.PI / 5, cx = x + Math.cos(an) * r * .55, cy = y + Math.sin(an) * r * .55; d += 'M' + f(cx - q) + ' ' + f(cy) + 'a' + f(q) + ' ' + f(q) + ' 0 1 0 ' + f(2 * q) + ' 0a' + f(q) + ' ' + f(q) + ' 0 1 0 ' + f(-2 * q) + ' 0'; } return el('path', { d, fill: col, stroke: dk(col, .6), 'stroke-width': .06 }) + Cc(x, y, r * .3, core, { stroke: 'none' }); };
+// 依格點排：步距 sx, sy，奇數列錯開 off
+function each(x, y, w, h, sx, sy, off, fn) { let g = '', r = 0; for (let yy = y + sy / 2; yy < y + h + sy; yy += sy, r++) for (let xx = x + sx / 2 + (r % 2 ? off : 0) - sx; xx < x + w + sx; xx += sx) g += fn(xx, yy, r); return g; }
+function patUV(p, x, y, w, h, C, Pt) {
+  const id = 'pt' + (PID++), V = w >= h, D = dk(Pt, .72), Lt = mix(Pt, .45), Cl = mix(C, .5);
+  let g = rect(x, y, w, h, C);
+  if (p === 'stripe') { const s = 2.4; for (let q = 0; q < (V ? h : w); q += s * 2) g += V ? rect(x, y + q, w, s, Pt) + ln(x, y + q + s * .5, x + w, y + q + s * .5, Lt, .15) : rect(x + q, y, s, h, Pt) + ln(x + q + s * .5, y, x + q + s * .5, y + h, Lt, .15); }
+  else if (p === 'check') { const s = 3.2; g += each(x, y, w, h, s * 2, s, s, (xx, yy) => rect(xx - s / 2, yy - s / 2, s, s, Pt)); for (let q = 0; q <= w; q += s) g += ln(x + q, y, x + q, y + h, D, .12, { 'stroke-opacity': .35 }); }
+  else if (p === 'dot') g += each(x, y, w, h, 2.6, 2.3, 1.3, (xx, yy) => Cc(xx, yy, .6, Pt, { stroke: D, 'stroke-width': .08 }));
+  else if (p === 'dia') { const s = 3; for (let q = -h; q < w + h; q += s) g += ln(x + q, y, x + q + h, y + h, Pt, .3) + ln(x + q, y + h, x + q + h, y, Pt, .3); g += each(x, y, w, h, s, s / 2, s / 2, (xx, yy) => Cc(xx, yy, .22, D, { stroke: 'none' })); }
+  else if (p === 'border') { [1.4, 3.2].forEach((m, i) => g += rect(x + m, y + m, w - 2 * m, h - 2 * m, 'none', { stroke: Pt, 'stroke-width': i ? .3 : .9 })); g += each(x + 4.4, y + 4.4, w - 8.8, h - 8.8, 4, 4, 2, (xx, yy) => xx > x + 4.6 && xx < x + w - 4.6 && yy > y + 4.6 && yy < y + h - 4.6 ? Cc(xx, yy, .18, Lt, { stroke: 'none' }) : ''); }
+  else if (p === 'gingham') { const s = 1.8; for (let q = 0; q < w; q += s * 2) g += rect(x + q, y, s, h, Pt, { 'fill-opacity': .45 }); for (let q = 0; q < h; q += s * 2) g += rect(x, y + q, w, s, Pt, { 'fill-opacity': .45 }); }
+  else if (p === 'tartan') { const s = 6; for (let q = 0; q < w; q += s) g += rect(x + q, y, 2.2, h, Pt, { 'fill-opacity': .5 }) + ln(x + q + 3.8, y, x + q + 3.8, y + h, D, .2); for (let q = 0; q < h; q += s) g += rect(x, y + q, w, 2.2, Pt, { 'fill-opacity': .5 }) + ln(x, y + q + 3.8, x + w, y + q + 3.8, D, .2); for (let q = 1.1; q < w; q += s) g += ln(x + q, y, x + q, y + h, Cl, .12); }
+  else if (p === 'wave') { const s = 2.2, a = .7; for (let yy = y + s / 2; yy < y + h + s; yy += s) { let d = 'M' + f(x - 2) + ' ' + f(yy); for (let xx = x - 2; xx < x + w + 2; xx += 2) d += 'q.5 ' + f(-a) + ' 1 0t1 0'; g += Pth(d, { stroke: Pt, 'stroke-width': .35, fill: 'none' }); } }
+  else if (p === 'zig') { const s = 2.2, a = .8; for (let yy = y + s / 2; yy < y + h + s; yy += s) { let d = 'M' + f(x - 2) + ' ' + f(yy); for (let xx = x - 2, k = 0; xx < x + w + 2; xx += 1, k++) d += 'l1 ' + f(k % 2 ? a : -a); g += Pth(d, { stroke: Pt, 'stroke-width': .4, fill: 'none', 'stroke-linejoin': 'miter' }); } }
+  else if (p === 'scale') { const r = 1.3; g += each(x, y, w, h, r * 2, r, r, (xx, yy, ri) => Pth('M' + f(xx - r) + ' ' + f(yy) + 'a' + f(r) + ' ' + f(r) + ' 0 0 0 ' + f(2 * r) + ' 0', { stroke: Pt, 'stroke-width': .28, fill: ri % 3 ? 'none' : Lt, 'fill-opacity': .5 })); }
+  else if (p === 'floral') g += each(x, y, w, h, 3.4, 2.8, 1.7, (xx, yy, r) => bloom(xx, yy, .75, r % 2 ? Pt : Lt, D) + Pth('M' + f(xx + .6) + ' ' + f(yy + .5) + 'q.6 .3 1 1', { stroke: '#6E8A52', 'stroke-width': .2 }));
+  else if (p === 'heart') g += each(x, y, w, h, 3.2, 2.6, 1.6, (xx, yy) => Pth('M' + f(xx) + ' ' + f(yy + .7) + 'C' + f(xx - 1.4) + ' ' + f(yy - .2) + ' ' + f(xx - .7) + ' ' + f(yy - 1.1) + ' ' + f(xx) + ' ' + f(yy - .4) + 'C' + f(xx + .7) + ' ' + f(yy - 1.1) + ' ' + f(xx + 1.4) + ' ' + f(yy - .2) + ' ' + f(xx) + ' ' + f(yy + .7) + 'Z', { fill: Pt, stroke: D, 'stroke-width': .08 }));
+  else if (p === 'star') g += each(x, y, w, h, 3.4, 2.8, 1.7, (xx, yy, r) => { const R = r % 2 ? .55 : .8, pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? R * .45 : R; pts.push(f(xx + Math.cos(a) * q) + ',' + f(yy + Math.sin(a) * q)); } return el('polygon', { points: pts.join(' '), fill: Pt, stroke: D, 'stroke-width': .08, 'stroke-linejoin': 'round' }); });
+  else if (p === 'leaf') g += each(x, y, w, h, 3.6, 3, 1.8, (xx, yy, r) => { const s = r % 2 ? 1 : -1; return Pth('M' + f(xx - 1.2) + ' ' + f(yy + .6 * s) + 'Q' + f(xx) + ' ' + f(yy) + ' ' + f(xx + 1.2) + ' ' + f(yy - .6 * s), { stroke: D, 'stroke-width': .15 }) + [[-.5, .2], [.4, -.2]].map(([dx, dy], i) => { const cx = xx + dx, cy = yy + dy * s, a = (i ? -40 : 140) * s; return E(cx, cy - .35 * (i ? 1 : -1) * s, .65, .28, i ? Pt : Lt, { stroke: D, 'stroke-width': .07, transform: 'rotate(' + f(a) + ' ' + f(cx) + ' ' + f(cy - .35 * (i ? 1 : -1) * s) + ')' }); }).join(''); });
+  else if (p === 'lace') { const m = 1.2, bw = 3, iw = w - 2 * m, ih = h - 2 * m; g += rect(x + m, y + m, iw, ih, 'none', { stroke: Pt, 'stroke-width': .25 });
+    const edge = (x1, y1, len, hz, dir) => { let s = ''; for (let q = 0; q < len - .1; q += 1.4) { const cx = hz ? x1 + q + .7 : x1, cy = hz ? y1 : y1 + q + .7; s += Pth(hz ? 'M' + f(cx - .7) + ' ' + f(cy) + 'a.7 .7 0 0 ' + (dir > 0 ? 1 : 0) + ' 1.4 0' : 'M' + f(cx) + ' ' + f(cy - .7) + 'a.7 .7 0 0 ' + (dir > 0 ? 0 : 1) + ' 0 1.4', { stroke: Pt, 'stroke-width': .22, fill: Lt, 'fill-opacity': .4 }) + Cc(hz ? cx : cx + dir * .5, hz ? cy - dir * .5 : cy, .16, C, { stroke: Pt, 'stroke-width': .06 }); } return s; };
+    g += rect(x + m, y + m, iw, bw, Lt, { 'fill-opacity': .35 }) + rect(x + m, y + h - m - bw, iw, bw, Lt, { 'fill-opacity': .35 }) + rect(x + m, y + m + bw, bw, ih - 2 * bw, Lt, { 'fill-opacity': .35 }) + rect(x + w - m - bw, y + m + bw, bw, ih - 2 * bw, Lt, { 'fill-opacity': .35 });
+    g += edge(x + m + bw, y + m + bw, iw - 2 * bw, 1, -1) + edge(x + m + bw, y + h - m - bw, iw - 2 * bw, 1, 1) + edge(x + m + bw, y + m + bw, ih - 2 * bw, 0, -1) + edge(x + w - m - bw, y + m + bw, ih - 2 * bw, 0, 1);
+    g += each(x + m, y + m, iw, bw, 1.6, bw, 0, (xx, yy) => Cc(xx, yy, .3, 'none', { stroke: Pt, 'stroke-width': .1 })) + each(x + m, y + h - m - bw, iw, bw, 1.6, bw, 0, (xx, yy) => Cc(xx, yy, .3, 'none', { stroke: Pt, 'stroke-width': .1 })); }
+  else if (p === 'tri') g += each(x, y, w, h, 3, 2.6, 1.5, (xx, yy, r) => el('polygon', { points: [[xx - 1.2, yy + .9], [xx, yy - 1.1], [xx + 1.2, yy + .9]].map(q => f(q[0]) + ',' + f(q[1])).join(' '), fill: (Math.round(xx / 3) + r) % 3 === 0 ? Pt : (Math.round(xx / 3) + r) % 3 === 1 ? Lt : 'none', stroke: D, 'stroke-width': .12 }));
+  else if (p === 'arc') g += each(x, y, w, h, 4.4, 3.4, 2.2, (xx, yy, r) => [1.6, 1.1, .6].map((q, i) => Pth('M' + f(xx - q) + ' ' + f(yy + .8) + 'a' + f(q) + ' ' + f(q) + ' 0 0 1 ' + f(2 * q) + ' 0', { stroke: i === 1 ? Lt : Pt, 'stroke-width': .38, fill: 'none' })).join(''));
+  else if (p === 'damask') g += each(x, y, w, h, 6, 5, 3, (xx, yy) => { const lf = s => Pth('M' + f(xx) + ' ' + f(yy - 2) + 'C' + f(xx + s * 1.6) + ' ' + f(yy - 1.2) + ' ' + f(xx + s * 1.8) + ' ' + f(yy + .6) + ' ' + f(xx) + ' ' + f(yy + 2) + 'C' + f(xx + s * .6) + ' ' + f(yy + .4) + ' ' + f(xx + s * .4) + ' ' + f(yy - .8) + ' ' + f(xx) + ' ' + f(yy - 2) + 'Z', { fill: Pt, stroke: D, 'stroke-width': .08 }); return lf(1) + lf(-1) + E(xx, yy, .35, .6, C, { stroke: D, 'stroke-width': .08 }) + Cc(xx, yy - 2.3, .25, Pt, { stroke: 'none' }) + Cc(xx, yy + 2.3, .25, Pt, { stroke: 'none' }) + Pth('M' + f(xx - 2.2) + ' ' + f(yy) + 'q.6 -.7 1 0M' + f(xx + 2.2) + ' ' + f(yy) + 'q-.6 -.7 -1 0', { stroke: Pt, 'stroke-width': .2 }); });
+  else if (p === 'fleur') g += each(x, y, w, h, 3.6, 3.4, 1.8, (xx, yy) => Pth('M' + f(xx) + ' ' + f(yy - 1.3) + 'q.5 .6 0 1.3q-.5 -.7 0 -1.3ZM' + f(xx - .2) + ' ' + f(yy) + 'q-1.1 -.2 -1 -1q.6 .2 1 1ZM' + f(xx + .2) + ' ' + f(yy) + 'q1.1 -.2 1 -1q-.6 .2 -1 1Z', { fill: Pt, stroke: D, 'stroke-width': .07 }) + rect(xx - .6, yy, 1.2, .25, Pt) + Pth('M' + f(xx) + ' ' + f(yy + .25) + 'l-.4 .7M' + f(xx) + ' ' + f(yy + .25) + 'l.4 .7M' + f(xx) + ' ' + f(yy + .25) + 'v.6', { stroke: Pt, 'stroke-width': .2 }));
+  else if (p === 'paisley') g += each(x, y, w, h, 4.2, 3.4, 2.1, (xx, yy, r) => { const s = r % 2 ? 1 : -1; return Pth('M' + f(xx - 1.2 * s) + ' ' + f(yy + .9) + 'C' + f(xx - 1.6 * s) + ' ' + f(yy - .6) + ' ' + f(xx + .2 * s) + ' ' + f(yy - 1.4) + ' ' + f(xx + 1.2 * s) + ' ' + f(yy - 1.2) + 'C' + f(xx + .4 * s) + ' ' + f(yy - .7) + ' ' + f(xx + 1.2 * s) + ' ' + f(yy + 1.2) + ' ' + f(xx - 1.2 * s) + ' ' + f(yy + .9) + 'Z', { fill: Lt, stroke: Pt, 'stroke-width': .22 }) + Cc(xx - .4 * s, yy + .2, .35, Pt, { stroke: 'none' }) + Cc(xx - .4 * s, yy + .2, .12, C, { stroke: 'none' }); });
+  else if (p === 'meander') { const s = 3.2; for (let yy = y + .4; yy < y + h; yy += s * 1.4) for (let xx = x; xx < x + w; xx += s) g += Pth('M' + f(xx) + ' ' + f(yy + s) + 'v' + f(-s) + 'h' + f(s * .8) + 'v' + f(s * .7) + 'h' + f(-s * .45) + 'v' + f(-s * .35) + 'h' + f(s * .1), { stroke: Pt, 'stroke-width': .3, fill: 'none', 'stroke-linejoin': 'miter' }); }

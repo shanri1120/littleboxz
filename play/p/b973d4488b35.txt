@@ -1,0 +1,76 @@
+add({
+  key: 'sofabed', name: '沙發床', cat: C.liv, place: '地面・客廳・書房・客房', lw: 24, lh: 11, h: 13, kind: '家具',
+  slots: [{ k: 'cloth', n: '布面', mod: '#9AA3A6', eu: '#4F6B5A' }, { k: 'pad', n: '抱枕', mod: '#E2B877', eu: '#D9C7A0' }, { k: 'throw', n: '毯子', mod: '#F2EEE7', eu: '#7A2E3A' }, { k: 'base', n: '底座', mod: '#3E3E3C', eu: '#4A3020' }],
+  styles: ['mod', 'eu'], note: '三人座沙發，座墊下藏一張可拉出的床墊（座墊正面中央有拉環）。平常是沙發：點位＝坐 2；拉開後變成床：點位＝躺 1（外觀狀態「展開」，佔地往前多 1 格）。可接「留宿」：客人過夜時睡這張。右扶手搭一條摺好的毯子、左邊一顆抱枕。歐風為墨綠絨布＋木腳。',
+  draw(c) {
+    const P = c.col, CL = P('cloth'), D = dk(CL, .72);
+    c.B(.6, 1.6, 22.8, 8.8, 0, 1.2, 'base', { shadow: true });
+    c.B(1.6, .4, 20.8, 3, 1.2, 10.8, 'cloth', { rx: 1, back: backPanel, side: F => seam(F, .7) });
+    [[0, 1], [22, -1]].forEach(([u]) => c.B(u, 1, 2, 9.8, 1.2, 6, 'cloth', { rx: .8, front: F => fr(F, u + .3, u + 1.7, .5, 5.2, lt(CL), { 'stroke-width': .3, rx: .5 }), side: F => fl(F, F.along[0] + .6, 5, F.along[1] - .6, 5, { stroke: D, 'stroke-width': .3 }) }));
+    c.B(2, 3.2, 20, 7.4, 1.2, 3.4, 'cloth', { front: F => fl(F, 2.4, 1.4, 21.6, 1.4, { stroke: D, 'stroke-width': .3, 'stroke-dasharray': '.6 .4' }) + fr(F, 11.2, 12.8, 1.8, 2.8, dk(CL, .6), { 'stroke-width': .25, rx: .3 }) + fl(F, 11.4, 1.6, 12.6, 1.6, { stroke: '#FFFFFF', 'stroke-width': .2, 'stroke-opacity': .6 }) });
+    [2.1, 12].forEach(u => c.B(u, 3.4, 9.9, 7, 4.6, 1.4, 'cloth', { rx: 1, front: F => fl(F, u + .5, .5, u + 9.4, .5, { stroke: D, 'stroke-width': .25 }) }));
+    [2.4, 12.2].forEach(u => c.B(u, 2.4, 9.4, 2.2, 6, 4.8, 'cloth', { rx: 1.2, front: F => fl(F, u + .8, 2.4, u + 8.6, 2.4, { stroke: D, 'stroke-width': .22, 'stroke-opacity': .7 }) }));
+    c.B(3, 4.4, 3.6, 1.6, 6, 3.6, 'pad', { rx: 1.3, front: F => tufts(F, 3.4, 6.2, .8, 2.8, 1, 1, dk(P('pad'), .7)) });
+    c.B(21.8, 2.4, 2.4, 6, 7.2, .9, 'throw', { rx: .3, front: F => fl(F, 21.9, .45, 24.1, .45, { stroke: dk(P('throw'), .75), 'stroke-width': .25 }), side: F => hplanks(F, F.along[0] + .3, F.along[1] - .3, 0, .9, 3, { stroke: dk(P('throw'), .7) }), topDeco: () => [3.8, 5.2, 6.6].map(v => Ln(21.9, v, 24.1, v, { stroke: dk(P('throw'), .78), 'stroke-width': .25 })).join('') });
+  }
+});
+
+add({
+  key: 'blanketbasket', name: '毛毯籃', cat: C.liv, place: '地面・沙發旁・床邊', lw: 9, lh: 9, h: 13, kind: '家具',
+  slots: [{ k: 'basket', n: '籃身', mod: '#C9A27A', eu: '#8C7A5A' }, { k: 'b1', n: '毯子一', mod: '#E9E1D4', eu: '#B8323A' }, { k: 'b2', n: '毯子二', mod: '#8FA6A0', eu: '#E9DCC2' }],
+  styles: ['mod', 'eu'], note: '粗編織圓籃，裡面直立插著兩條捲起的毯子，另一條攤開掛在籃口。點位＝無（站在旁邊拿毯子）。接「蓋毯子」互動：坐在沙發或躺椅上、天冷或晚上時，先走到毛毯籃拿一條，坐回去蓋上；起身時放回。毯子＝物品槽 3。歐風為深色柳條籃＋格紋毯。',
+  draw(c) {
+    const P = c.col, BK = P('basket'), D = dk(BK, .72);
+    const weave = F => { let g = ''; for (let z = 1; z < 7; z += 1) g += fl(F, F.along[0] + .2, z, F.along[1] - .2, z, { stroke: D, 'stroke-width': .3 }); const n = 9; for (let i = 1; i < n; i++) { const a = F.along[0] + (F.along[1] - F.along[0]) * i / n; for (let z = .5; z < 7; z += 2) g += fl(F, a, z + (i % 2), a, z + (i % 2) + .9, { stroke: D, 'stroke-width': .2, 'stroke-opacity': .7 }); } return g; };
+    c.C(4.5, 4.5, 4, 0, 7.4, 'basket', { shadow: true, front: weave, back: weave, side: weave, top: false });
+    c.C(4.5, 4.5, 4.2, 7.4, .8, 'basket', { sw: .45, topDeco: () => Cc(4.5, 4.5, 3.6, dk(BK, .55), { 'stroke-width': .3 }) });
+    const roll = (u, v, r, h, k) => c.C(u, v, r, 6, h, k, { on: true, sw: .4, topDeco: () => Cc(u, v, r * .62, 'none', { stroke: dk(P(k), .75), 'stroke-width': .25 }) + Cc(u, v, r * .28, 'none', { stroke: dk(P(k), .75), 'stroke-width': .25 }), front: F => fl(F, F.along[0] + .3, h - 1, F.along[1] - .3, h - 1, { stroke: dk(P(k), .75), 'stroke-width': .2, 'stroke-opacity': .6 }) });
+    roll(3.2, 3.6, 1.5, 6.4, 'b1'); roll(5.8, 4.2, 1.6, 5.2, 'b2');
+    c.B(2, 7.6, 5, 1, 3.2, 5.2, 'b1', { on: true, rx: .3, front: F => { let g = ''; for (let a = 2.4; a < 7; a += .5) g += fl(F, a, 0, a, -.8, { stroke: dk(P('b1'), .7), 'stroke-width': .2 }); return g + hplanks(F, 2.1, 6.9, .4, 5, 3, { stroke: dk(P('b1'), .75) }); } });
+  }
+});
+
+add({
+  key: 'tvwall', name: '電視牆收納組', cat: C.liv, place: '地面・靠牆（客廳、影音室）', lw: 40, lh: 6, h: 32, kind: '家具',
+  slots: [{ k: 'body', n: '櫃體', mod: '#EEEBE4', eu: '#3E3E3C' }, { k: 'accent', n: '飾板', mod: '#B08A64', eu: '#8C6A4A' }, { k: 'pull', n: '把手', mod: '#3E3E3C', eu: '#C9A86A' }, { k: 'tv', n: '電視', mod: '#1E1E1E', eu: '#1E1E1E' }],
+  styles: ['mod', 'eu'], note: '一整面牆的電視收納組（與電視櫃並列，她 12-18 定保留）：左右兩座高櫃（左為玻璃門展示櫃、右為門板櫃）、上方橫向吊櫃、下方矮櫃四門，中間是木條飾板，電視掛在飾板上（電視可拆開當獨立物品）。矮櫃上放聲霸、盆栽、幾本書。點位＝無（看電視的點位在對面沙發）。物品槽：矮櫃檯面 4、展示櫃 3 層。另一色為深灰櫃體＋金把手。',
+  draw(c) {
+    const P = c.col, BD = P('body'), PL = P('pull');
+    wall(c, -1, 41);
+    c.B(6, 0, 28, .3, 7, 19, 'accent', { front: F => planks(F, 6, 34, 0, 19, 24, { stroke: dk(P('accent'), .7) }) });
+    c.B(0, 0, 6, 6, 0, 32, 'body', { front: F => fr(F, .4, 5.6, .6, 31.4, 'none', { 'stroke-width': .35 }) + fr(F, .9, 5.1, 1.2, 30.8, '#DCE5E8', { 'stroke-width': .3, 'fill-opacity': .55 }) + [8.4, 16.2, 24].map(z => fl(F, .9, z, 5.1, z, { 'stroke-width': .3 })).join('') + fr(F, 1.4, 2.4, 1.2, 3.4, '#7A2E3A', { 'stroke-width': .2 }) + fr(F, 2.6, 3.4, 1.2, 3, '#2F4C7E', { 'stroke-width': .2 }) + fc(F, 3.6, 10.6, 1.2, '#E9E5DF', { 'stroke-width': .25 }) + fr(F, 1.6, 4.4, 16.6, 17.4, '#C9A27A', { 'stroke-width': .2 }) + fr(F, 4.8, 5, 14, 18, PL, { stroke: 'none' }) });
+    c.B(34, 0, 6, 6, 0, 32, 'body', { front: F => fr(F, 34.4, 39.6, .6, 31.4, 'none', { 'stroke-width': .35 }) + fl(F, 34.4, 16, 39.6, 16, { 'stroke-width': .3 }) + fr(F, 34.9, 35.1, 13, 19, PL, { stroke: 'none' }) });
+    c.B(6, 0, 28, 4.4, 26, 4.6, 'body', { front: F => [6, 13, 20, 27, 34].map(a => fl(F, a, .2, a, 4.4, { 'stroke-width': .3 })).join('') + [9.5, 16.5, 23.5, 30.5].map(a => fr(F, a - 1.2, a + 1.2, .5, .7, PL, { stroke: 'none' })).join('') });
+    c.B(6, .3, 28, 5.7, 0, 7, 'body', { front: F => [13, 20, 27].map(a => fl(F, a, .5, a, 6.6, { 'stroke-width': .3 })).join('') + [9.5, 16.5, 23.5, 30.5].map(a => fr(F, a - 1.4, a + 1.4, 5.8, 6, PL, { stroke: 'none' })).join('') + fl(F, 6, .5, 34, .5, { 'stroke-opacity': .4 }), topDeco: () => grain(6, .3, 34, 6) });
+    c.B(10.5, .3, 19, .7, 11, 11, 'tv', { front: F => fr(F, 11, 29, 11.5, 21.5, '#2E3236', { 'stroke-width': .2 }) + fp(F, [[12, 21], [16, 12], [18, 12], [14, 21]], true, { fill: '#FFFFFF', 'fill-opacity': .08, stroke: 'none' }) });
+    c.B(14, 2.6, 12, 1.6, 7, 1.2, '#2E2E2C', { on: true, sw: .35, front: F => { let g = ''; for (let a = 14.6; a < 25.6; a += .5) g += fc(F, a, .6, .12, '#555', { stroke: 'none' }); return g; } });
+    c.C(8.6, 3.2, 1.1, 7, 2, '#E9E5DF', { on: true, sw: .35 });
+    scene(c, 7, 1.6, 3.4, 3.4, 9, 5, S => { const x = S.p(8.6, 3.2, 9); let s = ''; [[-1.4, -3.6], [-.4, -4.4], [.7, -3.9], [1.5, -2.8], [-1.8, -2.2]].forEach(([dx, dy]) => s += E(x[0] + dx * .6, x[1] + dy * .8, .9, .45, '#6E9A6A', { 'stroke-width': .2, transform: 'rotate(' + (dx * 25) + ' ' + f(x[0] + dx * .6) + ' ' + f(x[1] + dy * .8) + ')' })); S.add(0, s); });
+    [[29.4, '#2F4C7E', 3.4], [30.3, '#C9A86A', 3.8], [31.2, '#7A2E3A', 3.2]].forEach(([u, cl, h]) => c.B(u, 2, .8, 3, 7, h, cl, { on: true, sw: .3 }));
+  }
+});
+
+/* ---------- 餐廳・廚房 ---------- */
+add({
+  key: 'diningchair', name: '餐椅', cat: C.dk, place: '地面・餐桌旁', lw: 7, lh: 7, h: 18, kind: '家具',
+  slots: [{ k: 'wood', n: '木框', mod: '#C9A27A', eu: '#5A3A26' }, { k: 'pad', n: '軟墊', mod: '#D9D2C5', eu: '#7A2E3A' }],
+  styles: ['mod', 'eu'], note: '有靠背軟墊的餐椅（與普通椅分開：普通椅是硬木椅面、無軟墊）。木框、錐形腳、座墊與靠背都包布。點位＝坐 1（面向前方，靠餐桌那一側）；擺在餐桌旁時與一般椅子同一套轉向規則（點位跟著椅面方向轉）。歐風為胡桃木框＋酒紅絨布。',
+  draw(c) {
+    const P = c.col, PD = dk(P('pad'), .75);
+    legs4(c, .6, .6, 5.8, 5.8, .7, 7.2, 'wood');
+    c.B(.6, 4, 5.8, .4, 3, .5, 'wood', { sw: .3 });
+    c.B(.5, .7, 6, 5.6, 6.6, .8, 'wood', { sw: .4 });
+    c.B(.3, .5, 6.4, 6.2, 7.4, 1.4, 'pad', { rx: .6, front: F => fl(F, .7, .5, 6.3, .5, { stroke: PD, 'stroke-width': .25, 'stroke-dasharray': '.45 .35' }) });
+    [.6, 5.7].forEach(u => c.B(u, .5, .7, .7, 7.4, 10.4, 'wood', { sw: .4 }));
+    c.B(1.1, .4, 4.8, 1, 10.2, 7, 'pad', { rx: .8, front: F => fl(F, 1.5, .6, 5.5, .6, { stroke: PD, 'stroke-width': .25, 'stroke-dasharray': '.45 .35' }) + tufts(F, 1.6, 5.4, 2.4, 6, 2, 1, PD), back: F => fl(F, 1.5, 3.5, 5.5, 3.5, { stroke: PD, 'stroke-width': .2, 'stroke-opacity': .5 }) });
+    c.B(.6, .5, 5.8, .7, 17.2, .7, 'wood', { sw: .4, rx: .3 });
+  }
+});
+
+add({
+  key: 'toaster', name: '烤吐司機', cat: C.dk, place: '桌面・流理台・中島', lw: 7, lh: 4, h: 6, kind: '物品',
+  slots: [{ k: 'body', n: '機身', mod: '#E9E5DF', eu: '#8FB3C9' }, { k: 'trim', n: '飾條與壓桿', mod: '#3E3E3C', eu: '#C8CCCF' }],
+  styles: ['mod', 'eu'], note: '雙片烤吐司機，兩片吐司從上面的槽口探出來，右側面是壓桿，正面一顆烘烤程度旋鈕與一條飾帶。放在流理台、中島或餐桌上（桌面擺設，物品槽）。接料理：「烤吐司」（站在流理台前，早餐時段，短時間）；運作時槽口亮橘光（外觀狀態）。歐風為復古粉藍琺瑯＋鍍鉻。',
+  draw(c) {
+    const P = c.col, TR = P('trim');
+    [[.8, .7], [5.6, .7], [.8, 2.7], [5.6, 2.7]].forEach(([u, v]) => c.B(u, v, .6, .6, 0, .4, 'trim', { sw: .25 }));

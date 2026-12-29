@@ -1,0 +1,133 @@
+  const s=Math.max(.42,Math.sin(Math.PI*p)),l=simV('lt.sl')/100;return {k:'m'+m,mv:1,moon:day?0:1/* 日落、日出時日照與月光的濃度都是 0，在這一刻換來源不會跳 */,dir:[Math.cos(Math.PI*p)*1.3/s*l,(.52+.62*(1-s))*l],lit:mix(2),lk:mix(3),sk:mix(4)/.66,nt:mix(5),am:mix(1)};}
+/* 現在有沒有日照或月光：雨雪沒有；停電時白天不算日照，月光照常 */
+function ltClear(S){const w=curWx();return (w==='sun'||w==='cloud')&&(!!S.moon||!ltDead());}
+const ltDead=()=>!!(house&&house.blackout&&sim.t<house.blackout);
+/* 無日照時的整體色調，入夜漸漸退去 */
+const ltAm=S=>simV('lt.df')?ltRGB(simV('lt.dam')).map(v=>v+(255-v)*S.nt):[255,255,255];
+/* 月光的倍率（紅、綠、藍）：顏色只取色相，亮度由濃度決定 */
+const ltMoon=()=>{const c=ltRGB(simV('lt.mnc')),m=(c[0]+c[1]+c[2])/3||1;return c.map(v=>v/m*simV('lt.mn')/100);};
+/* 畫布一律用一般記憶體畫（cvCpu，見 08 的 BK），不佔手機的顯示晶片 */
+function ltCv(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));cvCpu(c);return c;}
+/* 平滑雜訊（四邊相接）：n 邊長、cell 一格大小、固定種子 */
+function ltNoise(n,cell,seed,oc){const o=new Float32Array(n*n);let a=1,s=seed;for(let k=0;k<oc;k++){const m=Math.max(2,Math.round(n/cell*2**k)),g=new Float32Array(m*m);for(let i=0;i<m*m;i++){s=(s*16807)%2147483647;g[i]=s/2147483647-.5;}
+    for(let y=0;y<n;y++){const v=y/n*m,y0=v|0,q=v-y0,fy=q*q*(3-2*q),r0=y0%m*m,r1=(y0+1)%m*m;for(let x=0;x<n;x++){const u=x/n*m,x0=u|0,p=u-x0,fx=p*p*(3-2*p),x1=(x0+1)%m;o[y*n+x]+=a*((g[r0+x0]*(1-fx)+g[r0+x1]*fx)*(1-fy)+(g[r1+x0]*(1-fx)+g[r1+x1]*fx)*fy);}}a*=.55;}
+  let v=0;for(const x of o)v+=x*x;v=Math.sqrt(v/o.length)||1;for(let i=0;i<o.length;i++)o[i]/=v;return o;}
+/* 葉影：斑點花紋，一塊＝85 單位（樣張 34 像素一格＝5.3 單位） */
+function ltLeaf(){if(LT.leaf)return LT.leaf;const n=256,N=ltNoise(n,16,101,3),c=ltCv(n,n),x=c.getContext('2d'),d=x.createImageData(n,n);for(let i=0;i<n*n;i++)d.data[i*4+3]=clamp((N[i]-.5)*2.2+.5,0,1)*255;x.putImageData(d,0,0);return LT.leaf=c;}
+/* 紙紋與顆粒：照定案樣張「辛　細線淡彩＋日照」（Arts 設計稿/1223/最終畫風比較/畫風.py 的 noise、PAPER、grain、s8）的公式，畫成四邊相接的圖磚。
+   cells 為每層一格的大小，第 i 層的幅度 .55 的 i 次方；輸出標準差 .2、範圍 ±.5。放大用三次內插（a＝-.75，格數多 3 格，同 cv2.resize 的用法） */
+function ltCubic(n,cells,seed){const o=new Float32Array(n*n);let s=seed,a=1;const w=[0,0,0,0];
+  for(const c of cells){const m=Math.round(n/c)+3,g=new Float32Array(m*m),t=new Float32Array(m*n);for(let i=0;i<m*m;i++){s=(s*16807)%2147483647;g[i]=s/2147483647;}
+    for(let p=0;p<2;p++)for(let x=0;x<n;x++){const u=(x+.5)*m/n-.5,b=Math.floor(u),f=u-b,k=1-f;w[0]=((-.75*(f+1)+3.75)*(f+1)-6)*(f+1)+3;w[1]=(1.25*f-2.25)*f*f+1;w[2]=(1.25*k-2.25)*k*k+1;w[3]=1-w[0]-w[1]-w[2];
+      for(let q=0;q<4;q++){const r=(b-1+q+m)%m,v=w[q];if(p)for(let y=0;y<n;y++)o[x*n+y]+=a*v*t[r*n+y];else for(let y=0;y<m;y++)t[y*n+x]+=v*g[y*m+r];}}a*=.55;}
+  let e=0,d=0;for(const v of o)e+=v;e/=n*n;for(const v of o)d+=(v-e)**2;d=Math.sqrt(d/(n*n))*5;for(let i=0;i<n*n;i++)o[i]=clamp((o[i]-e)/d,-.5,.5);return o;}
+/* 紙的凹凸：雜訊柔化（1.1）後取斜向的起伏（Sobel 1,1），以三倍標準差為上限，範圍 ±1 */
+function ltEmboss(n){const N=ltCubic(n,[2.6,1.3,1],21),k=[];let z=0;for(let i=-4;i<=4;i++)z+=k[i+4]=Math.exp(-i*i/2.42);let a=N;
+  for(let p=0;p<2;p++){const b=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let v=0;for(let i=-4;i<=4;i++)v+=k[i+4]*(p?a[(y+i+n)%n*n+x]:a[y*n+(x+i+n)%n]);b[y*n+x]=v/z;}a=b;}
+  const o=new Float32Array(n*n);let d=0;for(let y=0;y<n;y++){const u=(y+n-1)%n*n,v=(y+1)%n*n;for(let x=0;x<n;x++){const l=(x+n-1)%n,r=(x+1)%n,q=a[u+l]-a[u+r]-a[v+l]+a[v+r];o[y*n+x]=q;d+=q*q;}}d=Math.sqrt(d/(n*n))*3;for(let i=0;i<n*n;i++)o[i]=clamp(o[i]/d,-1,1);return o;}
+/* 樣張是直接加減亮度（不論底色深淺），所以分兩張：加亮、減暗。回傳 [加亮, 減暗] */
+function ltPaper(){const p=simV('lt.pp')/100,g=simV('lt.gr')/100,k=p+'|'+g;if(LT.tk===k)return LT.tile;LT.tk=k;if(!p&&!g)return LT.tile=null;const n=384,G=LT.gn||(LT.gn=[ltEmboss(n),ltCubic(n,[1.4,1],7)]);
+  return LT.tile=[1,-1].map(q=>{const c=ltCv(n,n),x=cvCpu(c),d=x.createImageData(n,n);for(let i=0;i<n*n;i++){const j=i*4;d.data[j]=d.data[j+1]=d.data[j+2]=Math.round(Math.max(0,q*(G[0][i]*p+G[1][i]*g))*255);d.data[j+3]=255;}x.putImageData(d,0,0);return c.toDataURL();});}
+/* 紙紋層：蓋住整個場景（房屋、屋頂、院子、街道、公共地塊），固定在螢幕上；在角色、氣泡、介面之下。與房屋圖分開，不隨拖動、縮放重算。
+   樣張的夜晚是連同紙紋一起乘上夜色，所以夜間依夜色的亮度減弱（n＝夜色 0～1） */
+function ltPaperOn(n){const t=ltOn()?ltPaper():null;['ltpp','ltpq'].forEach((id,i)=>{let e=$('#'+id);if(!t){if(e)e.remove();return;}if(!e){e=document.createElement('div');e.id=id;e.setAttribute('aria-hidden','true');$('#hwrap').after(e);}
+  if(e._t!==t[i]){e._t=t[i];e.style.backgroundImage='url('+t[i]+')';}if(n!=null){const c=ltRGB(simV('lt.n1')).concat(ltRGB(simV('lt.n2')));e.style.opacity=(1-n*(1-c.reduce((a,b)=>a+b)/1530)).toFixed(3);}});}
+/* 房屋圖：影子改色、房名移到自己的一層。回傳房名層（沒有房名時是空的） */
+function ltPrep(pl,sv,sc,so,mv,q0){
+  pl.querySelectorAll('.gshd').forEach(e=>{e.querySelectorAll('[fill="#474F70"]').forEach(x=>x.setAttribute('fill',sc));e.querySelectorAll('g[opacity][clip-path]').forEach(x=>{if(x.querySelector('[fill="'+sc+'"]')){x.setAttribute('opacity',so);x.style.mixBlendMode='multiply';}
+    if(mv&&q0&&x.dataset.sr!==undefined)x.remove();/* 隨時刻：影子改由圖層畫（房屋圖會烤成圖片，不能每次重烤） */});});
+  const lb=sv.cloneNode(false);/* 房名移到光影之上，日夜都看得清 */lb.removeAttribute('class');sv.querySelectorAll('[data-rl]').forEach(e=>lb.appendChild(e));return lb;}
+/* 傢俱與牆的範圍：每層一張白色剪影 */
+function ltFurn(src,vb,W,H,F){const b=src.indexOf('<!--/gshd-->');
+  const wh=s=>s.replace(/ (fill|stroke)="(?!none)[^"]*"/g,' $1="#fff"').replace(/ (?:fill-)?opacity="[^"]*"/g,''),body='<style>.dcl,.lglow,.d3cl,[data-rl]{display:none}</style><g fill="#fff">'+wh(src.slice(b,src.lastIndexOf('</svg>')))+'</g></svg>';
+  return Promise.all(vb.map(v=>F.m.get(v)||new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+v+'" width="'+Math.round(W)+'" height="'+Math.round(H)+'">'+body],{type:'image/svg+xml'}));
+    im.onload=()=>{URL.revokeObjectURL(u);if(F!==LT.fc&&F!==LT.fn)return;const c=ltCv(W,H);c.getContext('2d').drawImage(im,0,0,c.width,c.height);F.m.set(v,c);ok(c);};im.onerror=()=>{URL.revokeObjectURL(u);no(u);};im.src=u;})));}
+/* 先備好另一張房屋圖（下一季）的範圍 */
+function ltNext(src){const X=LT.el;if(!X||!X.box.isConnected||!src||src.indexOf('<!--/gshd-->')<0)return;const F=LT.fn={src,m:new Map()};ltFurn(src,X.F.map(v=>[v.x,v.y*D3.K-X.TM,v.w,v.h*D3.K+D3.T+X.TM].join(' ')),X.W,X.H,F).catch(()=>{});}
+/* 房屋重畫後呼叫：改投影顏色、建立圖層。src＝未處理的 SVG 字串，用來取得傢俱與牆的範圍 */
+function ltMount(pl,src,V,TM){LT.key=LT.lk='';LT.el=null;for(const m of [...LT.use.keys()])if(!m.isConnected)ltFree(m);const g=++LT.gen,sv=pl.querySelector('svg');ltPaperOn();if(!ltOn()||!sv)return;const sc=simV('lt.shc'),so=simV('lt.sh')/100,mv=!!simV('lt.mv'),q0=plan3q(ioExt(ioG()));
+  const lb=ltPrep(pl,sv,sc,so,mv,q0);
+  const box=document.createElement('div');box.className='ltbox';box.innerHTML='<div class="ltt"></div><div class="ltd"></div><div class="ltn"></div><div class="ltu"></div>';pl.appendChild(box);if(lb.firstChild){lb.setAttribute('class','ltl');pl.appendChild(lb);}pl.classList.add('ltpl');
+  const q=Math.min(2.5,1400/Math.max(V.w,V.h*D3.K+D3.T+TM)),X={box,V,TM,q,W:V.w*q,H:(V.h*D3.K+D3.T+TM)*q,L:lay(),full:ioG()==='full',Q:q0,mv:mv&&!!q0,g,furn:null};LT.el=X;
+  /* 看得到的樓層：第 0 個是目前這層，之後依序是下面各層（drawHouse 把整張圖往右挪一層墊在底下，座標同樣挪） */
+  X.F=[];for(let d=0,n=flN(X.L)>1?VF:1;d<n;d++)X.F.push({x:V.x-d*(flW(X.L)+FGAP),y:V.y,w:V.w,h:V.h});
+  /* 傢俱與牆的範圍（站在影子裡的傢俱仍受光）；同一張圖不重做 */
+  const b=src.indexOf('<!--/gshd-->'),vb=X.F.map(v=>[v.x,v.y*D3.K-TM,v.w,v.h*D3.K+D3.T+TM].join(' ')),F=LT.fc=LT.fc&&LT.fc.src===src?LT.fc:LT.fn&&LT.fn.src===src?LT.fn:{src,m:new Map()};if(F.m.size>8)F.m.clear();if(vb.every(v=>F.m.has(v))){X.furn=vb.map(v=>F.m.get(v));return;}if(b<0)return;X.fw=1;/* 同一張圖的每層只做一次，來回切換樓層時直接取用 */
+  ltFurn(src,vb,X.W,X.H,F)
+    .then(c=>{if(g!==LT.gen)return;X.furn=c;X.fw=0;X.sent=0;X.M=null;LT.lk='';if(X.S){if(!ltgOk())ltStep(X,X.S);ltSync(lampSync());}},()=>{X.fw=0;if(X.S)ltHeir(X);});}
+/* 圖檔或畫布 → 可放上畫面的元素。decoding='sync'＋先解碼：瀏覽器不會先畫一格空白，避免整層夜色偶爾沒出現 */
+function ltPic(b,k,o){const f=m=>{m.className=k;if(o!=null)m.style.opacity=o.toFixed(3);return m;};if(!(b instanceof Blob))return Promise.resolve(f(b));const m=new Image(),u=URL.createObjectURL(b);m.alt='';m.draggable=false;m.decoding='sync';m.src=u;LT.use.set(m,u);return m.decode().then(()=>f(m),()=>f(m));}
+/* 換上新的一批；舊圖離開畫面後才釋放 */
+function ltSwap(box,L){const old=[...box.children];box.replaceChildren(...L);setTimeout(()=>old.forEach(ltFree),1000);}
+function ltFree(m){const u=LT.use.get(m);if(u){URL.revokeObjectURL(u);LT.use.delete(m);}}
+const ltIn=r=>!!r&&extIndoor(r);
+function ltSet(x,X,V){const k=x.canvas.width/V.w;x.setTransform(k,0,0,k,-V.x*k,-(V.y*D3.K-X.TM)*k);}
+/* 室內範圍（含牆面）；完整顯示時看不到屋內 */
+function ltRooms(X){if(X.full)return [];const L=X.L,K=D3.K,o=(x,y)=>!ltIn(roomAt(L,x,y));return L.rooms.filter(ltIn).map(r=>{const up=o(r.x+r.w/2,r.y-4)?D3.WH+6*K:0;return {r,b:[r.x-3,d3y(r.y)-up,r.w+6,r.h*K+up+1.5],i:[r.x,d3y(r.y),r.w,r.h*K]};});}
+/* 窗光，固定日夜時：上牆的窗往右下照進來，左牆的窗往右照進來；中間留窗框。右、下兩面沒有直射光（光自左上） */
+function ltWins(X,S){if(X.full)return [];const L=X.L,K=D3.K,len=simV('lt.len'),out=[];if(!len)return out;if(S.mv)return ltSuns(X,S,len/48*(S.moon?simV('lt.mnl')/100:1));(L.windows||[]).forEach(w=>{const h=w.d==='h',m=w.len/2,r=h?roomAt(L,w.x+m,w.y+4):roomAt(L,w.x+4,w.y+m),b=h?roomAt(L,w.x+m,w.y-4):roomAt(L,w.x-4,w.y+m);if(!ltIn(r)||ltIn(b))return;const P=[];
+    if(h){const p=(w.len-3)/2,y=d3y(w.y)+14,s=.375;for(const a of [w.x+4,w.x+7+p])P.push([[a,y],[a+p,y],[a+p+len*s,y+len],[a+len*s,y+len]]);}
+    else{const p=(w.len*K-3)/2,x=w.x+2,l=len*1.56,s=.35;for(const a of [d3y(w.y)+14,d3y(w.y)+17+p])P.push([[x,a],[x+l,a+l*s],[x+l,a+l*s+p],[x,a+p]]);}
+    out.push({r,P});});return out;}
+/* 窗光，隨時刻（樣張 繪製.js 的 suns）：窗在牆上高 4～15、16～29，沿光的方向投到地面。上窗全天有光，左窗只在上午、右窗只在下午 */
+function ltSuns(X,S,k){const L=X.L,out=[],vx=1.19*S.dir[0]*k,vy=1.26*S.dir[1]*k,In=(x,y)=>{const r=roomAt(L,x,y);return ltIn(r)?r:null;};(L.windows||[]).concat(S.moon?(L.doors||[]).filter(d=>d.slide):[]).forEach(w=>{const h=w.d==='h',m=w.len/2;let r,s=0;
+    if(h){r=In(w.x+m,w.y+4);if(!r||In(w.x+m,w.y-4))return;}else{const a=In(w.x+4,w.y+m),b=In(w.x-4,w.y+m);if(!a===!b)return;r=a||b;s=a?1:-1;if(S.dir[0]*s<=.02)return;}
+    const n=w.len>70?3:2,b=1.6,u=(w.len-b*(n-1))/n,P=[];for(let i=0;i<n;i++)for(const [z0,z1] of [[4,15],[16,29]]){const a=(h?w.x:w.y)+i*(u+b),e=a+u,f=(q,z)=>h?[q+vx*z,d3y(w.y+vy*z)]:[w.x+vx*z,d3y(q+vy*z*.55)];P.push([f(a,z0),f(e,z0),f(e,z1),f(a,z1)]);}
+    out.push({r,P});});
+  /* 朝下的玻璃門（陽台）：月光不會直射，只有一片較短、較淡的窗格光 */
+  const a=S.moon?simV('lt.mnd')/100:0,u=S.dir[0]*.55;if(a)(L.doors||[]).filter(d=>d.slide&&d.d==='h').forEach(w=>{const m=w.len/2,r=In(w.x+m,w.y-4);if(!r||In(w.x+m,w.y+4))return;
+    const n=w.len>70?3:2,b=1.6,l=(w.len-b*(n-1))/n,P=[];for(let i=0;i<n;i++)for(const [z0,z1] of [[4,13],[14,26]]){const x=w.x+i*(l+b),f=(q,z)=>[q+u*z,d3y(w.y-z)];P.push([f(x,z0),f(x+l,z0),f(x+l,z1),f(x,z1)]);}out.push({r,P,a});});
+  return out;}
+/* 無日照時，窗邊柔光的位置與範圍：[裁切的房間, 中心 x, y, 橫、直半徑] */
+function ltSoft(X){if(X.full)return [];const L=X.L,K=D3.K,l=simV('lt.dln'),R=ltRooms(X),out=[];(L.windows||[]).forEach(w=>{const h=w.d==='h',m=w.len/2;for(const q of [-1,1]){const at=k=>h?roomAt(L,w.x+m,w.y+4*k):roomAt(L,w.x+4*k,w.y+m),r=at(q);if(!ltIn(r)||ltIn(at(-q)))continue;
+  out.push([R.find(o=>o.r===r).b,h?w.x+m:w.x,d3y(h?w.y:w.y+m),h?m+l*.55:l,h?l*K:(m+l*.5)*K]);}});return out;}
+/* ---- 以下到 ltDiff 為止也會原樣送進背景執行緒，只能用參數與彼此，不可用遊戲的變數 ---- */
+/* 影子的形狀沿光的方向掃過的範圍 → 路徑字串（座標同平面圖） */
+function ltPoly(P){let A=0;for(let i=0;i<P.length;i++){const q=P[(i+1)%P.length];A+=P[i][0]*q[1]-q[0]*P[i][1];}if(Math.abs(A)<.04)return '';if(A<0)P=P.slice().reverse();let d='';for(let i=0;i<P.length;i++)d+=(i?'L':'M')+Math.round(P[i][0]*10)/10+' '+Math.round(P[i][1]*10)/10;return d+'Z';}
+function ltSweep(o,D){if(o.e){const [x,y,a,b]=o.e,E=o.E,ox=(E[0]-x)*D[0],oy=(E[1]-y)*D[1];let d='';for(let i=0;i<=8;i++){const u=i/8,A=a+(E[2]-a)*u,B=b+(E[3]-b)*u,P=[];for(let j=0;j<16;j++)P.push([x+ox*u+A*Math.cos(j*.3927),y+oy*u+B*Math.sin(j*.3927)]);d+=ltPoly(P);}return d;}
+  const dx=o.d[0]*D[0],dy=o.d[1]*D[1],mv=P=>P.map(q=>[q[0]+dx,q[1]+dy]);let d='';
+  for(const [t,p] of o.p){if(o.hang){d+=ltPoly(mv(p));continue;}if(t==='h'){d+=ltPoly(d2Hull(p.concat(mv(p))));continue;}d+=ltPoly(p)+ltPoly(mv(p));for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];d+=ltPoly([a,b,[b[0]+dx,b[1]+dy],[a[0]+dx,a[1]+dy]]);}}return d;}
+/* 影子落在地面的範圍：各房間裁切，扣掉傢俱與牆；關著的門沒有門板影。房屋外牆不投影到室內（mv 時），否則會蓋掉窗光 */
+function ltGround(M,mk,D,mv,dc){const o=mk(M.W,M.H),y=o.getContext('2d'),own={},wide=[];for(const q of M.Q){if(q.r!=='*')own[q.r]=(own[q.r]||'')+ltSweep(q,D);else if(!dc.includes(q.dk)){const P=q.p[0][1],x=P.map(v=>v[0]),z=P.map(v=>v[1]),dx=q.d[0]*D[0],dy=q.d[1]*D[1];wide.push([q.ow,ltSweep(q,D),Math.min(...x)+Math.min(0,dx),Math.min(...z)+Math.min(0,dy),Math.max(...x)+Math.max(0,dx),Math.max(...z)+Math.max(0,dy)]);}}
+  const k=o.width/M.V.w;y.setTransform(k,0,0,k*M.K,-M.V.x*k,(M.T-M.V.y*M.K+M.TM)*k);for(const r of M.R){let d=own[r.id]||'';for(const [w,e,x0,y0,x1,y1] of wide)if(!(w&&mv&&r.in)&&x0<r.x+r.w&&x1>r.x&&y0<r.y+r.h&&y1>r.y)d+=e;if(!d)continue;y.save();y.beginPath();y.rect(r.x,r.y,r.w,r.h);y.clip();y.fill(new Path2D(d));y.restore();}
+  y.setTransform(1,0,0,1,0,0);y.globalCompositeOperation='destination-out';y.drawImage(M.furn,0,0,o.width,o.height);return o;}
+/* 樓上沒有地板的地方看得到樓下：每一層各畫一次，只留該層看得到的範圍，再合成同一組圖層（圖層數量與單層相同）。樓下蓋著白紗，濃度依紗的透明度遞減（每層 .64，同 drawHouse） */
+function ltCov(M,i,mk,w,h){const c=mk(w,h),x=c.getContext('2d'),V=M.F[i],k=c.width/V.w;x.setTransform(k,0,0,k,-V.x*k,-(V.y*M.K-M.TM)*k);x.fillStyle='#fff';if(!M.full||!M.furn)M.rc.forEach(b=>x.fillRect(...b));x.setTransform(1,0,0,1,0,0);if(M.furn)x.drawImage(M.furn[i],0,0,c.width,c.height);return c;}
+function ltDraw(M,S,mk){const n=M.F.length,one=i=>ltDraw1({...M,V:M.F[i],furn:M.furn&&M.furn[i]},S,mk);if(n<2)return one(0);const A={};let top=null;
+  for(let i=0;i<n;i++){const own=i<n-1?ltCov(M,i,mk,M.W,M.H):null;
+    for(const q of one(i)){const y=q[3].getContext('2d'),cut=(op,m)=>{y.globalCompositeOperation=op;y.drawImage(m,0,0);};y.setTransform(1,0,0,1,0,0);y.globalAlpha=1;if(own)cut('destination-in',own);if(top)cut('destination-out',top);
+      if(!A[q[4]]){if(!i){A[q[4]]=q;continue;}A[q[4]]=[...q.slice(0,3),mk(M.W,M.H),q[4]];}const z=A[q[4]][3].getContext('2d');z.setTransform(1,0,0,1,0,0);z.globalCompositeOperation='source-over';z.globalAlpha=.64**i;z.drawImage(q[3],0,0);}
+    if(own){if(top)own.getContext('2d').drawImage(top,0,0);top=own;}}
+  return Object.keys(A).sort().map(k=>A[k]);}
+/* 畫一個時刻、一層樓的圖層。M＝這張圖固定的資料，S＝時刻的光與設定值。回傳 [放哪一組, 混合方式, 不透明度, 畫布, 順序] */
+function ltDraw1(M,S,mk){const c=mk(M.W,M.H),x=c.getContext('2d'),K=M.K,V=M.V,v=S.v,nt=S.nt,lk=S.lk,k0=c.width/V.w,dn=1-.55*nt,out=[],y_=y=>M.T+y*K,base=x=>x.setTransform(k0,0,0,k0,-V.x*k0,-(V.y*K-M.TM)*k0);
+  const tone=(o,col)=>{const y=o.getContext('2d');y.setTransform(1,0,0,1,0,0);y.globalAlpha=1;y.globalCompositeOperation='source-in';y.fillStyle=col;y.fillRect(0,0,o.width,o.height);return o;};
+  x.fillStyle='#fff';base(x);x.globalAlpha=dn;x.fillRect(V.x,M.T,V.w,V.h*K+V.y*K);
+  if(M.full&&M.furn){x.save();x.beginPath();x.rect(V.x,-1e3,V.w,1e3+M.T);x.clip();x.setTransform(1,0,0,1,0,0);x.drawImage(M.furn,0,0);x.restore();}/* 完整顯示：高過天空下緣的屋頂也受光 */
+  if(M.yd&&M.furn){/* 牆頂以上露出來的院子（ydSky）：與房屋圖外的院子受一樣的光；牆、樹等照舊 */const cut=f=>{const t=mk(M.W,M.H),z=t.getContext('2d');base(z);z.fillStyle='#fff';f(z);z.setTransform(1,0,0,1,0,0);z.globalAlpha=1;z.globalCompositeOperation='destination-out';z.drawImage(M.furn,0,0,M.W,M.H);return t;},H=y_(10)+1e3,a=cut(z=>z.fillRect(V.x,-1e3,V.w,H)),b=cut(z=>M.yd.forEach(q=>{z.clearRect(q[0],-1e3,q[1],H);z.globalAlpha=(q[2]?1:v.gs)*dn;z.fillRect(q[0],-1e3,q[1],H);}));
+    x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='destination-out';x.drawImage(a,0,0);x.globalCompositeOperation='source-over';x.drawImage(b,0,0);x.restore();}
+  M.gr.forEach(r=>{x.clearRect(r[0],y_(r[1]),r[2],r[3]*K);x.globalAlpha=v.gs*dn;x.fillRect(r[0],y_(r[1]),r[2],r[3]*K);});x.globalAlpha=1;
+  M.in.forEach(b=>x.clearRect(...b));
+  S.wins.forEach(([r,P])=>{x.save();x.globalAlpha=r[4];x.beginPath();x.rect(r[0],y_(r[1]),r[2],r[3]*K);x.clip();x.beginPath();P.forEach(p=>{let A=0;for(let i=0;i<4;i++){const q=p[(i+1)%4];A+=p[i][0]*q[1]-q[0]*p[i][1];}(A<0?p.slice().reverse():p).forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();});x.fill();x.restore();});
+  x.globalCompositeOperation='destination-out';
+  if(M.lf.length){const p=x.createPattern(M.leaf,'repeat');x.save();x.beginPath();M.lf.forEach(b=>x.rect(...b));x.clip();x.globalAlpha=v.lf;x.fillStyle=p;const u=S.mv?[S.dir[0]*7.5,S.dir[1]*7.5]:[0,0],q=85/256;x.translate(u[0],u[1]);x.scale(q,q);x.fillRect((V.x-60)/q,-200/q,(V.w+120)/q,(V.h*K+600)/q);x.restore();}
+  if(M.furn){const o=ltGround(M,mk,S.dir,S.mv,S.dc);x.setTransform(1,0,0,1,0,0);x.drawImage(o,0,0);
+    if(S.mv){const k=v.sh*S.sk,z=.24*Math.max(0,1-k/.4);if(k>.004)out.push([1,'ltm',k,tone(o,v.shc),1]);
+      /* 貼地淡影：影子淡到幾乎沒有時才出現，傢俱不會浮起 */if(z>.004)out.push([1,'ltm',z,tone(ltGround(M,mk,[.25,.44],1,S.dc),v.shc),2]);}}
+  if(S.moon&&S.lamp.length){/* 亮燈的房間以燈光為主，月光減弱 */base(x);x.globalAlpha=v.mnr;S.lamp.forEach(b=>x.fillRect(...b));x.globalAlpha=1;x.setTransform(1,0,0,1,0,0);}
+  const tint=(col,b)=>{const o=mk(M.W,M.H),y=o.getContext('2d');y.drawImage(c,0,0);if(b&&M.full&&M.furn){/* 完整顯示：淺色屋頂本來就亮，提亮減為三成，瓦片線條才看得到 */y.globalCompositeOperation='destination-out';y.globalAlpha=.7;y.drawImage(M.furn,0,0,o.width,o.height);}return tone(o,'rgb('+col.map(v=>Math.round(Math.max(0,Math.min(1,v))*255)).join()+')');};
+  if(S.sun&&nt<1&&M.in.length){const o=mk(M.W,M.H),z=o.getContext('2d');base(z);z.fillStyle=v.clc;z.beginPath();M.in.forEach(b=>z.rect(...b));z.fill();z.setTransform(1,0,0,1,0,0);z.globalCompositeOperation='destination-out';z.globalAlpha=lk;z.drawImage(c,0,0);out.push([1,'ltm',v.cl*(1-nt),o,3]);}
+  /* 日照與月光＝乘以倍率 F：小於 1 的部分用 multiply，大於 1 的用 color-dodge（a÷(1−b)，b＝1−1÷F） */
+  if(lk){const F=S.lit.map((q,i)=>1+(v.up*q/255-1)*lk*(1-nt)+(S.mv?v.mn[i]*lk*nt:0));if(F.some(q=>q<.996))out.push([3,'ltm',1,tint(F.map(q=>Math.min(1,q))),4]);if(F.some(q=>q>1.004))out.push([3,'ltg',1,tint(F.map(q=>q>1?1-1/q:0),1),5]);const a=v.ad*lk*(1-nt);if(a>.002)out.push([3,'lta',a,tint([1,1,1],1),6]);}
+  if(S.dif)ltDiff(M,S,mk,out,base,tone);
+  return out;}
+/* 窗邊柔光的範圍；al(房間方塊)＝這間的強度 */
+function ltDifG(M,W,mk,base,al){const g=mk(M.W,M.H),y=g.getContext('2d');base(y);
+  for(const [b,cx,cy,rx,ry] of W){y.save();y.globalAlpha=al(b);y.beginPath();y.rect(...b);y.clip();y.translate(cx,cy);y.scale(rx,ry);const q=y.createRadialGradient(0,0,0,0,0,1);for(let i=0;i<=8;i++){const t=i/8;q.addColorStop(t,'rgba(255,255,255,'+(.95*Math.pow(1-t*t,1.6)).toFixed(3)+')');}y.fillStyle=q;y.fillRect(-1,-1,2,2);y.restore();}
+  /* 斑駁：讓光像水彩暈開，不是平滑漸層 */y.globalCompositeOperation='destination-out';y.globalAlpha=.34;y.save();y.scale(1.15,.8);y.fillStyle=y.createPattern(M.leaf,'repeat');y.fillRect(-2000,-2000,5000,5000);y.restore();return g;}
+/* 貼地柔影的範圍：傢俱與牆的輪廓縮小再放大，成為柔邊，再扣掉傢俱本身 */
+function ltDifA(M,mk){const shr=(f,n)=>{const c=mk(M.W/n,M.H/n),q=c.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(f,0,0,c.width,c.height);return c;},a=shr(shr(M.furn,7),14),o=mk(M.W,M.H),z=o.getContext('2d');z.imageSmoothingQuality='high';z.drawImage(a,0,0,o.width,o.height);z.globalCompositeOperation='destination-out';z.drawImage(M.furn,0,0,o.width,o.height);return o;}
+/* 無日照（雨雪、停電）：窗邊柔光（離窗越遠越冷）與貼地柔影，加進 out */
+function ltDiff(M,S,mk,out,base,tone){const D=S.dif,nt=S.nt,v=S.v,g=ltDifG(M,D.w,mk,base,b=>S.lamp.some(q=>q[0]===b[0]&&q[1]===b[1])?1-v.mnr*nt:1);
+  if(nt<1&&M.in.length){const o=mk(M.W,M.H),z=o.getContext('2d');base(z);z.fillStyle=D.clc;z.beginPath();M.in.forEach(b=>z.rect(...b));z.fill();z.setTransform(1,0,0,1,0,0);z.globalCompositeOperation='destination-out';z.globalAlpha=D.dead?.7:1;z.drawImage(g,0,0);out.push([1,'ltm',D.cl*(1-nt),o,3]);}
+  if(D.ao&&M.furn)out.push([1,'ltm',D.ao*(1-.5*nt),tone(ltDifA(M,mk),v.shc),2.5]);

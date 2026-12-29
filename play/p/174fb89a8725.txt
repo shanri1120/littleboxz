@@ -1,0 +1,88 @@
+  const ok=plan().spots.filter(p=>p.room===room.id&&tags.includes(p.k));
+  const free=prefOwn(c,ok.filter(p=>!taken(p.x,p.y,c.id)&&(act==='sleep'||!bedOfOther(p,c))));
+  {const kt=cold()?free.filter(p=>p.k==='kotatsu'):[];if(kt.length&&Math.random()<.75){const p=pickA(kt);return {x:p.x,y:p.y,k:p.k};}}
+  if(free.length){const p=pickA(free);return {x:p.x,y:p.y,k:p.k};}
+  const fl=plan().spots.filter(p=>p.room===room.id&&p.k==='floor'&&!taken(p.x,p.y,c.id));
+  if(fl.length){const p=pickA(fl);return {x:p.x+rnd(-6,6),y:p.y+rnd(-6,6),k:'floor'};}
+  return spotIn(room);
+}
+/* ---------- 動作和位置對得上（第四十六輪） ----------
+   名稱或描述說在哪裡（床上、沙發、陽台、鏡子前），就真的去那裡；說在跑、在走、在巡視，人就真的在動。
+   L.sk＝現在點位的種類（sleep 床、sofa 沙發、desk、floor…）；L.mv＝這件事要走動；L.fix＝固定不動（剛睡醒、在門口等）。 */
+const MOVE_RE=/跑步|慢跑|晨跑|夜跑|跑圈|散步|踱步|走動|慢慢走|慢走|健走|走走|走一圈|走了一圈|晃晃|閒晃|逛逛|巡視|巡邏|探索|追逐|繞圈|走來走去|來回走/;
+const ROAM_RE=/巡視|巡邏|探索|到處/;
+const RUN_RE=/跑步|慢跑|晨跑|夜跑|跑圈|追逐|追著跑|繞圈/;
+const BED_RE=/睡前|賴床|賴在床|床上|被窩|躺床|回籠覺|補眠/;
+const LAZY_RE=/賴床|賴在床|回籠覺/;
+// 活動名稱指定的地方
+// 第七十七輪：散步、慢跑這類有公共地（而且沒下雨）就出門去；跑步沒地方去時很少在家跑
+// 第七十九輪：屋裡散步只在房子夠大時才有，而且少（有走廊、或四間以上房間）
+function bigHouse(){try{const R=lay().rooms.filter(x=>x.t!=='pub'&&x.t!=='balcony');return R.some(x=>x.t==='hall')||R.length>=4;}catch(e){return false;}}
+const OUTMV_RE=/散步|慢跑|跑步|晨跑|夜跑|慢走|健走|走動/,OUTRUN_RE=/慢跑|跑步|晨跑|夜跑/;
+function outName(s){return String(s||'').replace(/在屋子裡|在屋裡|在家原地|在家裡|在家/,'到外面');}
+/* 第590輪（她 12-22 10:47、10:50）：床只給睡覺（睡覺、小睡、賴床、養病）、相處，以及睡前的事。其他活動一律不在床上做，資料裡的點位含「床」也不採用。
+   睡前的事：名稱有「睡前」的（睡前閱讀）固定在自己的床；晚上 9 點後，安靜的事（BEDQ_RE）與看書、滑手機也可以在床上 */
+const BEDQ_RE=/^(聽音樂|一個人安靜待著|看漫畫)$/;
+function bedTime(){try{const h=hourF();return h>=21||h<5;}catch(e){return false;}}
+['read','phone'].forEach(a=>{const day=TAGS[a],night=day.concat('sleep');Object.defineProperty(TAGS,a,{enumerable:true,configurable:true,get:()=>bedTime()?night:day});});
+function bedOK(h){return !!h&&(!!h.tgt||(BEDQ_RE.test(h.name||'')&&bedTime()));}
+function noBedT(h){if(h.t&&BED_RE.test(h.name||'')){h.t=['sleep'];return;}if(!h.t||bedOK(h)||!h.t.includes('sleep'))return;const t=h.t.filter(k=>k!=='sleep');h.t=t.length?t:['seat','sofa','desk','floor'];}
+function placeReq(s){s=String(s||'');
+  if(OUTMV_RE.test(s)&&pubOK()&&!wet())return {r:['pub'],tg:['pub','path','floor'],out:1};
+  if(BED_RE.test(s))return {bed:1};
+  if(/鏡/.test(s))return {mirror:1};
+  if(/沙發/.test(s))return {tg:['sofa']};
+  if(/書桌|桌前/.test(s))return {tg:['desk']};
+  // 第一百六十九輪（她 12-17：沒桌椅寫日記）：要寫、要畫、要算的事一定要有桌子（書桌、餐桌、椅子座位）
+  if(/日記|手帳|寫字|練字|書法|寫信|寫作業|作業|功課|報告|算帳|記帳|畫畫|作畫|素描|拼圖|手作|摺紙|剪紙|批閱|抄寫|寫作|寫文|寫小說|寫歌詞|寫詩|寫稿/.test(s))return {tg:['desk','eat','seat']};
+  if(/電視/.test(s))return {tg:['sofa','seat','floor'],tv:1};
+  if(/陽台|庭院|院子/.test(s))return {r:['balcony'],tg:['balcony','floor','swing']};
+  return null;}
+// 句子提到的地方跟現在的位置合不合（k＝點位種類，rt＝房間種類）
+function fitTxt(t,k,rt){t=String(t||'');
+  if(/沙發/.test(t)&&k!=='sofa')return false;
+  if(/被窩|床上|把被子|躺上床/.test(t)&&k!=='sleep')return false;
+  if(/冰箱/.test(t)&&k!=='fridge')return false;
+  if(/陽台|欄杆|庭院|院子/.test(t)&&rt!=='balcony')return false;
+  if(/屋子裡|屋裡|在家原地/.test(t)&&rt==='pub')return false;
+  if(/回房/.test(t)&&rt!=='bed')return false;
+  if(/浴室|浴間|浴缸|浴桶/.test(t)&&rt!=='bath')return false;
+  if(/書桌/.test(t)&&k!=='desk')return false;
+  if(/廚房|灶房|灶前|灶裡/.test(t)&&rt!=='kitchen')return false;
+  return true;}
+// 標籤說的地方不對時拿掉地點（「在沙發打盹」其實坐在椅子上＝「打盹」）
+function placeLabel(s,k,rt){const o=String(s||'');let t=o;
+  if(/沙發/.test(t)&&k!=='sofa')t=t.replace(/(窩|倒|躺|坐)?在沙發(上|裡)?/,'');
+  if(/陽台/.test(t)&&rt!=='balcony')t=t.replace(/在陽台/,'');
+  if(/冰箱/.test(t)&&k!=='fridge')t=t.replace(/翻冰箱/,'翻');
+  if(/床上/.test(t)&&k!=='sleep')t=t.replace(/(躺)?在床上/,'');
+  return t.trim()||o;}
+// 鏡子前面站的位置（站在鏡子朝房間中間那一側）
+const MIRROR_K=['mirror','fmirror','dresser','wkmirrorwall'];
+function mirrorSpots(c){const out=[];(plan().furn||[]).forEach(F=>{if(!MIRROR_K.some(k=>sameFn(F.k,k)))return;const rid=furnRoom(F),r=roomById(rid);if(!r||!canEnter(c,rid)||!rmOK(rid))return;
+  const cx=F.x+F.w/2,cy=F.y+F.h/2,dx=r.x+r.w/2-cx,dy=r.y+r.h/2-cy;let x=cx,y=cy;
+  if(Math.abs(dx)*r.h>Math.abs(dy)*r.w)x=dx>0?F.x+F.w+8:F.x-8;else y=dy>0?F.y+F.h+(F.k==='wkmirrorwall'?36:10):F.y-6;
+  x=clamp(x,r.x+8,r.x+r.w-8);y=clamp(y,r.y+12,r.y+r.h-6);if(!taken(x,y,c.id))out.push({room:rid,x,y,k:'floor'});});return tierPick(c,out,p=>p.room);}
+// 房間某扇門外面的位置（搶浴室時在門口等）
+function doorOut(rm,c){const L=lay(),out=[];(L.doors||[]).forEach(o=>{if(o.entry)return;
+  if(o.d==='h'){const top=Math.abs(o.y-rm.y)<2,bot=Math.abs(o.y-(rm.y+rm.h))<2;if(!top&&!bot||o.x+o.len<rm.x||o.x>rm.x+rm.w)return;out.push({x:clamp(o.x+o.len/2,rm.x+4,rm.x+rm.w-4),y:top?o.y-12:o.y+14});}
+  else{const lf=Math.abs(o.x-rm.x)<2,rt=Math.abs(o.x-(rm.x+rm.w))<2;if(!lf&&!rt||o.y+o.len<rm.y||o.y>rm.y+rm.h)return;out.push({x:lf?o.x-10:o.x+10,y:clamp(o.y+o.len/2,rm.y+8,rm.y+rm.h-4)});}});
+  const ok=out.map(p=>{const r=roomAt(L,p.x,p.y);return r&&r.id!==rm.id&&r.t!=='pub'&&canEnter(c,r.id)&&!taken(p.x,p.y,c.id)?{room:r.id,x:p.x,y:p.y,k:'floor'}:null;}).filter(Boolean);
+  return ok.length?pickA(ok):null;}
+// 陪寵物玩：找一隻醒著、在家、不是魚缸裡的（最黏他的優先）
+function petFor(c){const ok=(cfg.pets||[]).filter(p=>{const P=plive[p.id];return P&&!P.out&&!P.sleep&&!(p.fav||[]).includes('tank');});if(!ok.length)return null;return ok.find(p=>p.cling===c.id)||ok.slice().sort((a,b)=>petBond(b,c.id)-petBond(a,c.id))[0];}
+// 跑步、散步、巡視、打掃：每隔幾分鐘換個地方（巡視、探索會換房間）
+const STAY_SK=new Set(['gym','lounge','punchbag','archery','easel','sewing','potwheel','workbench','chess','mahjong','pool','darts','kotatsu','meditate','altar','danlu']); // 第四十七輪：在這些家具上做事時不走動
+function wanderOK(L){return !L.fix&&!L.target&&!STAY_SK.has(L.sk)&&!['sleep','nap','follow','with','eat','shower','toilet','walk','cook'].includes(L.act)&&(L.mv||L.act==='clean'||MOVE_RE.test(L.label||''));}
+// 跑步：沿著房間四個角繞圈，每分鐘換下一個角，人一直在跑（第四十六輪補）
+function runStep(c,L){L.mvT=sim.t+1;const r=roomById(L.room);if(!r)return;
+  const px=Math.min(16,r.w/4),py=Math.min(16,r.h/4),x0=r.x+px,x1=r.x+r.w-px,y0=r.y+py+6,y1=r.y+r.h-py,pts=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+  if(L.lap==null){let bi=0,bd=1e9;pts.forEach((p,i)=>{const d=Math.hypot(p[0]-L.x,p[1]-L.y);if(d<bd){bd=d;bi=i;}});L.lap=bi;L.lapD=Math.random()<.5?1:3;}
+  L.lap=(L.lap+(L.lapD||1))%4;L.x=pts[L.lap][0];L.y=pts[L.lap][1];L.sk='floor';}
+function wanderStep(c,L){if(L.run||RUN_RE.test(L.label||'')){runStep(c,L);return;}const roam=ROAM_RE.test(L.label||'');L.mvT=sim.t+(L.act==='clean'?ri(4,8):roam?ri(5,10):ri(2,4));
+  if(L.pla&&L.mv&&!plHome()&&Math.random()<.4){const s=okSpots(c,plan().spots.filter(p=>p.room&&p.k==='pub'&&p.room!==L.room));if(s.length){const p=pickA(s);L.room=p.room;L.x=p.x;L.y=p.y;L.mvT=sim.t+ri(4,8);return;}} // 第630輪：在公共地塊散步會走到別區
+  let r=roomById(L.room);if(!r)return;
+  if(roam&&Math.random()<.5){const rs=lay().rooms.filter(x=>x.id!==r.id&&x.t!=='pub'&&x.t!=='bath'&&rmOK(x.id)&&canEnter(c,x.id));if(rs.length)r=pickA(rs);}
+  const sp=plan().spots.filter(p=>p.room===r.id&&['floor','pub','balcony','path'].includes(p.k)&&!taken(p.x,p.y,c.id)&&Math.hypot(p.x-L.x,p.y-L.y)>14);
+  let q;if(sp.length&&Math.random()<.6){const p=pickA(sp);q={x:clamp(p.x+rnd(-6,6),r.x+10,r.x+r.w-10),y:clamp(p.y+rnd(-6,6),r.y+12,r.y+r.h-8)};}
+  else q=spotIn(r,Math.min(14,Math.max(4,Math.min(r.w,r.h)/4)));

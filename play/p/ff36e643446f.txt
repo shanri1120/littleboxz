@@ -1,0 +1,64 @@
+let EQS=null; // 選物品：{id 角色, g 組名, pick 物品, slot 格}
+function eqDay(t){const n=Math.floor((t||0)/1440)+1;return itCnD()?'第'+itCnN(n)+'日':'第 '+n+' 日';}
+function eqCell(c,e,idx){const d=goodBy(e.i);if(!d)return '';const col=EQ_QC[gQ(d)],st='border-color:'+col+';'+(EQ_FILL[e.s]?'background:color-mix(in srgb,'+col+' 16%,#fff);':'');
+  return '<button type="button" class="eqw" data-eq="v'+idx+'"><span class="eqb" style="'+st+'">'+gIc(d,'eqi')+(e.s==='main'||e.s==='sub'?'<span class="eqtg">'+(e.s==='main'?'主':'副')+'</span>':'')+(e.s==='xin'?'<span class="eqxn">信</span>':'')+'</span><span class="eqcp">'+esc(d.n)+(cyMd(d)?'<small class="itmd">'+esc(cyMd(d))+'</small>':'')+'</span></button>';}
+function eqLeft(c,R){const n=eqCnt(c,R.ks);return Math.max(0,R.max-n);}
+function eqGroupHTML(c,R,info){const L=eqOf(c),its=L.map((e,i)=>[e,i]).filter(([e])=>R.ks.includes(e.s));
+  if(R.ks.includes('main'))its.sort((a,b)=>(a[0].s==='main'?0:1)-(b[0].s==='main'?0:1));
+  const left=eqLeft(c,R),on=EQS&&EQS.id===c.id&&EQS.g===R.g;
+  return '<div class="eqh">'+esc(R.g)+' <span class="eqc">'+its.length+'/'+R.max+'</span><i></i>'+(R.ks.length>1&&R.ks.includes('main')?'<span class="eqsm">主副合計 '+R.max+'</span>':'')+(info?hqBtn('eqpage'):'')+'</div>'+
+    '<div class="eqrow">'+its.map(([e,i])=>eqCell(c,e,i)).join('')+(left?'<button type="button" class="eqw" data-eq="g'+esc(R.g)+'"><span class="eqb e'+(on?' sel':'')+'">＋</span><span class="eqcp">尚餘 '+left+'</span></button>':'')+'</div>';}
+function eqPageHTML(c){const R=eqRules();if(!R.length)return uiEmpty('尚未設定裝備格','sm');
+  // 第568輪（她 12-21 22:07 定案第四案）：上排 隨身｜衣物・道具；下排 信物｜裝備（右欄左緣對齊）。沒有隨身組時照舊
+  let low=R.filter(r=>r.ks.some(k=>k==='main'||k==='sub')),top=R.filter(r=>!low.includes(r));let h='<div class="eqpg">';
+  const cy=top.find(r=>r.ks.includes('carry')),xr=top.find(r=>r.ks.includes('xin')&&!r.ks.includes('carry'));
+  if(cy&&xr&&low.length===1){const inf2=low[0],T=top.filter(r=>r!==xr),row=(L)=>'<div class="eqg two">'+L.map((r,i)=>(i?'<span class="eqvs"></span>':'')+'<div>'+eqGroupHTML(c,r,r===inf2)+'</div>').join('')+'</div>';
+    h+=row(T)+row([xr,low[0]]);if(EQS&&EQS.id===c.id)h+=eqSheetHTML(c);return h+'</div>';}
+  // 第558輪（她 12-21）：品質圖例不另列一排，收進說明鍵；說明鍵放在「主副合計」同一行右側（沒有主副組時放最後一組）
+  const inf=low.length?low[0]:top[top.length-1];
+  if(top.length)h+='<div class="eqg'+(top.length>1?' two':'')+'">'+top.map((r,i)=>(i?'<span class="eqvs"></span>':'')+'<div>'+eqGroupHTML(c,r,r===inf)+'</div>').join('')+'</div>';
+  h+=low.map(r=>eqGroupHTML(c,r,r===inf)).join('');
+  if(EQS&&EQS.id===c.id)h+=eqSheetHTML(c);
+  return h+'</div>';}
+HQ_TXT.eqpage=['裝備','依功能分組：信物、衣物・道具、裝備（主、副）。<br><br>點「＋」選擇要放入的物品：物品的「可放的格」含該組的格才會列出。點已放入的物品可檢視、鎖定、設為信物；按「更換」列出可換上的物品，點選即換上，原本的一件放回物品，卸下亦於更換視窗進行。<br>背包可從物品取得、購買或受贈；未裝備時顯示此風格的預設款，裝備的背包不適用目前風格時亦同。<br><br>框色為品質：常見灰、良品綠、精品藍、珍品紫、極品金、孤品紅。信物、主裝備、道具另加底色。<br><br>裝備的效果（屬性、加成）穿戴中計入；卸下後回到物品。'];
+/* 選物品 */
+function eqCands(c,R){const out=[];invGroups(c,'all').forEach(g=>{const d=goodBy(g.i);if(!d)return;const S=gSl(d).filter(k=>R.ks.includes(k));if(!S.length)return;
+  const ok=S.filter(k=>!eqWhy(c,d,k));out.push({d,n:g.n,S,ok});});return out;}
+function eqSheetHTML(c){const R=eqRules().find(r=>r.g===EQS.g);if(!R){EQS=null;return '';}const L=eqCands(c,R),P=EQS.pick&&L.find(x=>x.d.k===EQS.pick);
+  if(P&&!P.ok.includes(EQS.slot))EQS.slot=P.ok[0]||'';
+  return '<div class="eqsh"><div class="eqst">放入：'+esc(R.g)+'<span>可放此格的物品</span></div>'+
+    (L.length?'<div class="eqpk">'+L.map(x=>'<button type="button" class="eqpi'+(EQS.pick===x.d.k?' on':'')+(x.ok.length?'':' dis')+'" data-eq="p'+esc(x.d.k)+'"'+(x.ok.length?'':' disabled')+'>'+gIc(x.d,'eqpii')+'<span>'+esc(x.d.n)+'</span>'+(x.n>1?'<small>×'+x.n+'</small>':'')+'</button>').join('')+'</div>':uiEmpty('無可放入的物品','sm'))+
+    (P&&P.ok.length>1?'<div class="eqsl"><span>放在</span>'+P.ok.map(k=>'<span class="chip'+(EQS.slot===k?' on':'')+'" data-eq="s'+k+'">'+esc(ITSL[k])+'</span>').join('')+'</div>':'')+
+    '<div class="eqbt"><button type="button" class="btn" data-eq="cx">取消</button><button type="button" class="btn ai" data-eq="put"'+(P&&EQS.slot?'':' disabled')+'>放入</button></div></div>';}
+/* 穿上：信物優先用受贈的那一件（記下贈予者） */
+function eqWear(c,id,slot){const d=goodBy(id);if(eqWhy(c,d,slot))return false;const L=invOf(c).filter(x=>x.i===id&&x.n>0);if(!L.length)return false;
+  L.sort((a,b)=>slot==='xin'?((b.s==='gift')-(a.s==='gift'))||(a.t-b.t):a.t-b.t);const x=L[0];x.n--;cfg.inv[c.id]=invOf(c).filter(y=>y.n>0);
+  const e={i:id,s:slot,t:sim.t,src:x.s,at:x.t};if(x.f)e.f=x.f;eqOf(c).push(e);return true;}
+function eqSrcTxt(e){const o=e.f&&charById(e.f);return (e.src==='gift'?(o?o.name:'他人')+'所贈':e.src==='buy'?'購買':e.src==='make'?mkSrcN(e.i):'取得')+'<small>'+eqDay(e.at!=null?e.at:e.t)+(e.xt!=null?'・'+eqDay(e.xt)+'設為信物':'')+'</small>';}
+/* 可換上的物品（第766輪，淺淺 12-27：不必先卸下）：ks＝可放的格；先當作已取下目前這件再判斷 */
+function eqSwL(c,idx,ks){const L=eqOf(c),e=idx>=0?L.splice(idx,1)[0]:null;
+  try{return invGroups(c,'all').map(g=>{const d=goodBy(g.i);if(!d||e&&d.k===e.i)return null;const S=gSl(d).filter(k=>ks.includes(k)&&!eqWhy(c,d,k));return S.length?{d,n:g.n,s:e&&S.includes(e.s)?e.s:S[0]}:null;}).filter(Boolean);}finally{if(e)L.splice(idx,0,e);}}
+/* 換上：原本的放回物品，新的放在同一個位置；idx -1＝原本沒有 */
+function eqSwap(c,idx,id,ks){const x=eqSwL(c,idx,ks).find(q=>q.d.k===id);if(!x)return false;if(idx>=0)eqTake(c,idx);if(!eqWear(c,id,x.s))return false;const L=eqOf(c);if(idx>=0&&idx<L.length-1)L.splice(idx,0,L.pop());return true;}
+/* 小視窗的位置（淺淺 12-27）：每一格寬度都相同（樣式 21），盡量開在左或右側，頂端與那一格對齊、太高往上移；兩側都不夠寬的格才開在上方（避開該組標題），上方不夠高則開在下方。都放不下時內容可捲動；不蓋住那一格 */
+function eqPlace(a){const b=$('#itpop .eqvb');if(!b||!a)return;const r=(a.querySelector('.eqb')||a).getBoundingClientRect(),m=5,g=5,H=innerHeight,W=innerWidth;
+  b.classList.add('at');b.style.maxHeight=H-m*2+'px';const w=b.offsetWidth,h=b.offsetHeight,R=W-r.right-g-m,L=r.left-g-m;let x,y;
+  if(Math.max(R,L)>=w){x=R>=L?r.right+g:r.left-g-w;y=Math.max(m,Math.min(r.top,H-m-h));}
+  else{const q=a.closest('.eqrow'),t=q&&q.previousElementSibling,T=(t||a).getBoundingClientRect().top,B=a.getBoundingClientRect().bottom,U=T-g-m,D=H-B-g-m,up=h<=U||U>=D,v=Math.min(h,up?U:D);if(v<h)b.style.maxHeight=v+'px';x=Math.max(m,Math.min(W-m-w,r.left+r.width/2-w/2));y=up?T-g-v:B+g;}
+  b.style.left=x+'px';b.style.top=y+'px';}
+addEventListener('resize',()=>{if(ITP&&ITP.pos)setTimeout(()=>{if(ITP&&ITP.pos)ITP.pos();},80);});
+/* 裝備小視窗（淺淺 12-27）：資訊與更換是兩個畫面，用同一層小視窗切換，不疊層。裝備分頁點選任一件（含背包、隨身道具）先開資訊，按其中的「更換」才列出可換的物品，換上或卸下後關閉。
+   idx＝-1：沒裝背包時的背包格，顯示此風格的預設款 */
+function eqView(c,idx){const el=itPopEl();let sw=false;
+  const pic=(x,k)=>bgIs(x)?bagPic(c,x.bg.k):gIc(x,k),B=(k,t,o)=>'<button type="button" class="btn" data-ip="'+k+'"'+(o||'')+'>'+t+'</button>',
+    cur=()=>{const e=idx<0?null:eqOf(c)[idx];return [e,e?goodBy(e.i):idx<0?bgDefGood(igSt()):null];},
+    ks=e=>{if(!e)return ['bag'];if(e.s==='bag'||e.s==='carry')return [e.s];const r=eqRules().find(r=>r.ks.includes(e.s));return r?r.ks:[];},
+    pos=()=>eqPlace($('#ccexp [data-eq="'+(idx<0?'bag':'v'+idx)+'"]')),
+    bad=(e,d)=>e&&e.s==='bag'&&!bgFits(d,igSt());
+  const info=(e,d)=>{const q=gQ(d),F=itDsTxt(d)?[]:itFxAll(gFx(d,'wear')).map(f=>f.t==='at'?esc(f.n)+' '+(f.v<0?'−':'+')+Math.abs(f.v):esc(itFxPart(f)||'')).filter(Boolean),R=itDescR(d),xr=eqRules().find(r=>r.ks.includes('xin')),canX=xr&&eqCnt(c,xr.ks)<xr.max,rw=([k,v])=>'<div><span>'+k+'</span><div>'+v+'</div></div>';if(F.length)R.push(['效果',F.join('、')]);if(bad(e,d))R.push(['顯示','不適用目前的風格，顯示預設款']);
+    return '<div class="eqvh"><span class="iphi">'+pic(d,'iphi')+'</span><div class="eqvn"><div><b>'+esc(d.n)+'</b>'+(e?lkBtn(d,itLk(c,d.k),'data-ip')+'<span class="eqq" style="--k:'+EQ_QC[q]+'">'+ITQ[q]+'</span>':'')+'</div>'+(cyMd(d)?'<small class="itmd">'+esc(cyMdTxt(d))+'</small>':'')+'<small class="eqsl2">'+(e?esc(ITSL[e.s]||e.s):'風格預設')+hqBtn('eqitem')+'</small></div></div>'+
+      '<div class="eqkv"><div class="eq2">'+[['分類',itCat(d)],['可放',gSl(d).map(k=>esc(ITSL[k]||k)).join('、')||'-']].concat(e?[['來歷',eqSrcTxt(e)]]:[]).map(rw).join('')+'</div>'+R.map(rw).join('')+'</div>'+
+      '<div class="eqop">'+B('x','返回')+(!e?'':e.s==='xin'?B('ux','取消信物'):B('sx','設為信物',canX?'':' disabled'))+B('sw','更換')+'</div>';};
+  const swap=(e,d)=>{const W=eqSwL(c,idx,ks(e));
+    return '<div class="eqnw"><span class="iphi">'+pic(d,'iphi')+'</span><div><b>'+esc(d.n)+'</b><small>'+(e?'目前裝備':'風格預設')+'</small></div></div>'+
+      '<div class="eqsw"><small>更換'+hqBtn('eqitem')+'</small>'+(W.length?'<div class="eqpk">'+W.map(x=>'<button type="button" class="eqpi" data-ip="w:'+esc(x.d.k)+'">'+pic(x.d,'eqpii')+'<span>'+esc(x.d.n)+'</span>'+(x.n>1?'<small>×'+x.n+'</small>':'')+'</button>').join('')+'</div>':'<p>無可更換的物品</p>')+'</div>'+

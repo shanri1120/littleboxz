@@ -1,0 +1,227 @@
+const ext = (Pp, u, v, z, r) => { [[-r, 0, 0], [r, 0, 0], [0, -r, 0], [0, r, 0], [0, 0, r * 1.25], [0, 0, -r]].forEach(([a, b, d]) => Pp(u + a, v + b, z + d)); };
+// 圓潤石塊（輪廓＋亮面）
+function stone(Pp, u, v, r, h, col, seed, flat) { const b = ring3(Pp, u, v, 0, r, 'z', 22), m = ring3(Pp, u, v, h * .6, r * .86, 'z', 22), t = ring3(Pp, u, v, h, r * .38, 'z', 14); if (flat) return poly(b, { fill: col, 'stroke-width': .35 }); const hl = hullOf(b.concat(m, t)); const c = Pp(u - r * .25, v - r * .2, h * .72); return poly(hl, { fill: col, 'stroke-width': .4 }) + E(c[0], c[1], r * .5, r * .3, lt(col), { stroke: 'none', 'fill-opacity': .8 }) + E(c[0] - r * .12, c[1] - r * .08, r * .18, r * .1, '#FFFFFF', { stroke: 'none', 'fill-opacity': .5 }); }
+
+/* ---------- 盆栽 ---------- */
+pair({
+  key: 'plant2', oldKey: 'plant', old: '盆栽（plant）', name: '盆栽', cat: CAT7, lw: 8, lh: 8, h: 16, hE: 13, place: '地面・客廳、臥室、陽台、窗邊', kind: '家具（植物）',
+  slots: [
+    { k: 'pot', n: '盆', mod: '#C9C7C1', nord: WM },
+    { k: 'leaf', n: '葉', mod: '#4A8452', nord: '#6F9A62' },
+  ],
+  slotsE: [
+    { k: 'pot', n: '瓷盆', eu: WE, med: WE },
+    { k: 'leaf', n: '葉', eu: '#6F9A62', med: '#7EA86E' },
+  ],
+  noteM: '龜背芋：清水模圓盆（下緣內收、腰間一道凹線），土上鋪一層深色樹皮；七片大葉從盆中拱起，心形葉面有一道道裂口（龜背），葉脈淺色。北歐配色＝白盆、淺綠葉。舊版色塊 pot（盆）、leaf（葉）沿用。點位＝澆花（站在盆前，照舊）。',
+  noteE: '高腳瓷盆蕨類：白瓷高腳盆（圓座、細頸、外翻盆口、盆身一圈金線），一叢波士頓腎蕨，羽狀長葉從盆中往外拱、垂過盆緣。地中海配色＝盆身藍色手繪花邊。點位同現代。',
+  spots: [[4, 10.6, 0, '澆花（站在盆前）']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, PT = P('pot'), LF = P('leaf');
+    if (!eu) {
+      c.C(4, 4, 2.6, 0, 1, 'pot', { sw: .35, shadow: true });
+      c.C(4, 4, 3.2, 1, 4.6, 'pot', { sw: .4, front: F => fl(F, F.along[0] + .2, 2.6, F.along[1] - .2, 2.6, { stroke: dk(PT, .78), 'stroke-width': .3 }) + fl(F, F.along[0] + .7, .6, F.along[0] + .7, 4.2, { stroke: '#FFFFFF', 'stroke-width': .35, 'stroke-opacity': .35 }), side: F => fl(F, F.along[0] + .2, 2.6, F.along[1] - .2, 2.6, { stroke: dk(PT, .78), 'stroke-width': .3 }), back: F => fl(F, F.along[0] + .2, 2.6, F.along[1] - .2, 2.6, { stroke: dk(PT, .78), 'stroke-width': .3 }), topDeco: () => { let g = Cc(4, 4, 2.8, '#5A4232', { 'stroke-width': .25 }); const r = rng(5); for (let i = 0; i < 14; i++) { const a = r() * 6.28, d = r() * 2.4; g += E(4 + Math.cos(a) * d, 4 + Math.sin(a) * d, .35, .2, '#7A5A40', { stroke: 'none' }); } return g; } });
+      x3(c, -3, -3, 14, 14, 5.6, 11, (cx, Pp, flat) => {
+        const L = [];
+        [[.2, .35, 5.6, 4.2], [1.45, .25, 5.2, 3], [2.6, .5, 5.4, 5.2], [3.7, .3, 5, 3.6], [4.8, .45, 5.4, 4.6], [5.7, .2, 4.8, 2.6], [1.0, .9, 4.4, 6.4]].forEach(([an, elv, len, h], i) => {
+          const zb = 5.6, bu = 4 + Math.cos(an) * .4, bv = 4 + Math.sin(an) * .4;
+          const lb = [4 + Math.cos(an) * 1.8, 4 + Math.sin(an) * 1.8, zb + h];
+          const st = [Pp(bu, bv, zb), Pp(4 + Math.cos(an) * 1.2, 4 + Math.sin(an) * 1.2, zb + h * .75), Pp(...lb)];
+          const tp = [lb[0] + Math.cos(an) * Math.cos(elv) * len, lb[1] + Math.sin(an) * Math.cos(elv) * len, lb[2] + Math.sin(elv) * len - 1.6];
+          ext(Pp, tp[0], tp[1], tp[2], 1.6);
+          const b = Pp(...lb), tip = Pp(...tp), col = i % 2 ? LF : dk(LF, .88);
+          const dx = tip[0] - b[0], dy = tip[1] - b[1], Ln_ = Math.hypot(dx, dy) || 1, W_ = 1.9, nx = -dy / Ln_ * W_, ny = dx / Ln_ * W_;
+          let sh = flat ? '' : rod(st, dk(LF, .95), .32);
+          sh += '<g class="d2x">' + snMonst(b, tip, 2.7, col) + '</g>';
+          L.push({ d: depth(Pp, lb[0], lb[1]) + lb[2] * .002, s: sh });
+        });
+        return L.sort((a, b) => a.d - b.d).map(l => l.s).join('');
+      }, true);
+    } else {
+      const band = F => c.pal.med ? (() => { let g = ''; for (let a = F.along[0] + .4; a < F.along[1] - .2; a += .9) g += fc(F, a, 1.4, .28, 'none', { stroke: BL, 'stroke-width': .2 }) + fc(F, a + .45, 1.4, .1, BL, { stroke: 'none' }); return g + fl(F, F.along[0] + .1, 2.4, F.along[1] - .1, 2.4, { stroke: BL, 'stroke-width': .25 }) + fl(F, F.along[0] + .1, .4, F.along[1] - .1, .4, { stroke: BL, 'stroke-width': .25 }); })() : fl(F, F.along[0] + .1, 2.4, F.along[1] - .1, 2.4, { stroke: GD, 'stroke-width': .3 }) + fl(F, F.along[0] + .1, .4, F.along[1] - .1, .4, { stroke: GD, 'stroke-width': .3 });
+      c.C(4, 4, 1.8, 0, .6, 'pot', { sw: .35, shadow: true, front: F => fl(F, F.along[0] + .1, .3, F.along[1] - .1, .3, { stroke: c.pal.med ? BL : GD, 'stroke-width': .25 }) });
+      c.C(4, 4, .7, .6, 1.6, 'pot', { sw: .3 });
+      c.C(4, 4, 2.6, 2.2, 3, 'pot', { sw: .4, top: false, front: band, side: band, back: band });
+      c.C(4, 4, 3.1, 5.2, .5, 'pot', { sw: .4, front: F => fl(F, F.along[0] + .1, .25, F.along[1] - .1, .25, { stroke: c.pal.med ? BL : GD, 'stroke-width': .3 }), topDeco: () => Cc(4, 4, 2.6, '#5A4232', { 'stroke-width': .25 }) });
+      x3(c, -3, -3, 14, 14, 3, 9, (cx, Pp) => {
+        const fronds = [];
+        for (let i = 0; i < 15; i++) { const an = i * 2.4 + .2, R_ = 4.6 + (i % 3) * .9, H = 3.6 + (i % 4) * 1.1; const pts = []; for (let t = 0; t <= 1.001; t += .1) pts.push({ u: 4 + Math.cos(an) * R_ * t, v: 4 + Math.sin(an) * R_ * t, z: 5.6 + H * Math.sin(t * Math.PI * .75) - t * t * 4.2 }); fronds.push({ d: depth(Pp, pts[10].u, pts[10].v) + (i % 2) * .01, pts, col: i % 3 ? LF : dk(LF, .84) }); }
+        fronds.sort((a, b) => a.d - b.d);
+        return fronds.map(fr_ => { const sp = fr_.pts.map(p => Pp(p.u, p.v, p.z)); let g = Pth(pd(sp, false), { stroke: dk(fr_.col, .7), 'stroke-width': .3 }); for (let k = 1; k < sp.length; k++) { const a = sp[k - 1], b = sp[k], dx = b[0] - a[0], dy = b[1] - a[1], L_ = Math.hypot(dx, dy) || 1, nx = -dy / L_, ny = dx / L_, len = 1.15 * (1 - k / sp.length * .55); [1, -1].forEach(s => g += E(a[0] + nx * len * s * .55, a[1] + ny * len * s * .55 + .15, len * .55, .26, s > 0 ? fr_.col : lt(fr_.col), { stroke: dk(fr_.col, .7), 'stroke-width': .1, transform: 'rotate(' + f(Math.atan2(ny * s, nx * s) * 57.3) + ' ' + f(a[0] + nx * len * s * .55) + ' ' + f(a[1] + ny * len * s * .55 + .15) + ')' })); } return g; }).join('');
+      });
+    }
+  }
+});
+
+/* ---------- 樹 ---------- */
+pair({
+  key: 'tree2', oldKey: 'tree', old: '樹（tree）', name: '樹', cat: CAT7, lw: 22, lh: 22, h: 40, hE: 34, place: '地面・院子、公共地（要草地或泥土）', kind: '家具（植物）',
+  slots: [
+    { k: 'main', n: '葉', mod: '#5E8A55', nord: '#7EA071' },
+    { k: 'trunk', n: '樹幹', mod: '#7A6450', nord: '#A39581' },
+  ],
+  slotsE: [
+    { k: 'main', n: '葉', eu: '#6F9A62', med: '#7EA86E' },
+    { k: 'trunk', n: '樹幹', eu: '#8B7A66', med: '#8B7A66' },
+    { k: 'acc', n: '花與果', eu: '#C9473E', med: '#E8A13A' },
+  ],
+  noteM: '庭院橡樹：粗壯樹幹（樹皮直紋、根部往外張開幾道根），離地約十二開始分出四、五根主枝，撐起一大團層層疊疊的樹冠（八、九個葉團，亮面朝左上）；樹下一圈草皮、幾片落葉。北歐配色＝淺綠葉、樺木色樹幹。舊版色塊 main（葉）沿用，樹幹是新的一格。點位＝乘涼（樹下前方，照舊）。',
+  noteE: '蘋果樹：樹幹下段刷白（地中海常見的石灰刷樹）、枝幹彎曲，樹冠較低較圓，葉間開白粉色小花、掛十來顆紅蘋果，樹下掉兩顆。地中海配色＝橘子樹（橘色果實）。新的一格「花與果」。點位同現代。',
+  spots: [[11, 17, 0, '乘涼、靠樹坐（樹下前方）']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, LF = P('main'), TK = P('trunk');
+    c.C(11, 11, 7.6, 0, .01, eu ? '#B7C99A' : '#A9C08E', { sw: .3, shadow: true, topDeco: () => { let g = ''; const r = rng(3); for (let i = 0; i < 30; i++) { const a = r() * 6.28, d = 2 + r() * 5.2; const u = 11 + Math.cos(a) * d, v = 11 + Math.sin(a) * d; g += Pth('M' + f(u) + ' ' + f(v) + 'l-.2 -.6M' + f(u) + ' ' + f(v) + 'l.25 -.5', { stroke: '#7E9A6E', 'stroke-width': .15 }); } return g; } });
+    x3(c, -1, -1, 24, 24, 0, eu ? 34 : 40, (cx, Pp, flat) => {
+      if (flat) return '';
+      let g = '';
+      if (!eu) {
+        [[0, 3], [1.4, 2.6], [2.8, 3.2], [4.2, 2.8], [5.4, 2.4]].forEach(([an, l]) => g += rod([Pp(11 + Math.cos(an) * .8, 11 + Math.sin(an) * .8, 1.2), Pp(11 + Math.cos(an) * l, 11 + Math.sin(an) * l, 0)], TK, .6));
+        g += rod([Pp(11, 11, 0), Pp(11.2, 10.8, 6), Pp(10.8, 11.2, 12)], TK, 2.4);
+        const tb = Pp(11, 11, 6); g += Ln(tb[0] - .5, tb[1] + 4, tb[0] - .4, tb[1] - 3, { stroke: dk(TK, .7), 'stroke-width': .2 }) + Ln(tb[0] + .5, tb[1] + 4, tb[0] + .6, tb[1] - 2, { stroke: dk(TK, .7), 'stroke-width': .2 }) + Ln(tb[0] - .9, tb[1] + 3.6, tb[0] - .9, tb[1] - 1, { stroke: lt(TK), 'stroke-width': .25 });
+        const cl = [[11, 11, 34, 6.2], [6, 12, 29, 5], [16, 10, 30, 5.2], [11, 6, 31, 4.8], [10, 16, 28, 5], [15.6, 15, 25.4, 4.2], [6.4, 7, 26.4, 4.2], [16.6, 6.4, 26, 4], [7, 16.4, 24, 4], [11, 11, 26, 5.4]].map(([u, v, z, r_], i) => ({ d: depth(Pp, u, v) - z * .02, q: Pp(u, v, z), r: r_, i, u, v, z }));
+        cl.forEach(k => g += rod([Pp(10.8, 11.2, 12), Pp((11 + k.u) / 2, (11 + k.v) / 2, (12 + k.z) / 2), Pp(k.u, k.v, k.z - 2)], TK, .9));
+        cl.forEach(k => ext(Pp, k.u, k.v, k.z, k.r)); cl.sort((a, b) => a.d - b.d); cl.forEach(k => g += cloud(k.q[0], k.q[1], k.r, k.i % 3 === 1 ? dk(LF, .9) : LF, 30 + k.i, { leaves: 14, sw: .4 }));
+      } else {
+        const AC = P('acc');
+        g += rod([Pp(11, 11, 0), Pp(11.4, 10.8, 5), Pp(10.6, 11.2, 9), Pp(11, 11, 12)], TK, 2.2);
+        g += rod([Pp(11, 11, 0), Pp(11.4, 10.8, 4)], '#F4F2EC', 2.25);
+        const t0 = Pp(11, 11, 4); g += Ln(t0[0] - 1.2, t0[1], t0[0] + 1.2, t0[1], { 'stroke-width': .3 });
+        const cl = [[11, 11, 27, 6], [6.6, 11, 23, 5], [15.4, 11, 23.4, 5], [11, 7, 24.6, 4.8], [11, 15.4, 22, 4.8], [11, 11, 21, 5.6]].map(([u, v, z, r_], i) => ({ d: depth(Pp, u, v) - z * .02, q: Pp(u, v, z), r: r_, i, u, v, z }));
+        cl.forEach(k => g += rod([Pp(11, 11, 11), Pp((11 + k.u) / 2 + .6, (11 + k.v) / 2, (11 + k.z) / 2 + 1), Pp(k.u, k.v, k.z - 2)], TK, .8));
+        cl.forEach(k => ext(Pp, k.u, k.v, k.z, k.r)); cl.sort((a, b) => a.d - b.d); cl.forEach(k => g += cloud(k.q[0], k.q[1], k.r, k.i % 2 ? dk(LF, .9) : LF, 60 + k.i, { leaves: 10, sw: .4 }));
+        const r = rng(71); for (let i = 0; i < 34; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 6.6, q = Pp(11 + Math.cos(a) * d, 11 + Math.sin(a) * d * .8, 22 + (r() - .2) * 7); g += Cc(q[0], q[1], .32, i % 2 ? '#FFFFFF' : '#F4C9CF', { stroke: dk('#F4C9CF', .8), 'stroke-width': .08 }); }
+        for (let i = 0; i < 12; i++) { const a = r() * 6.28, d = 2 + r() * 5, q = Pp(11 + Math.cos(a) * d, 11 + Math.sin(a) * d, 19 + r() * 7); if (depth(Pp, 11 + Math.cos(a) * d, 11 + Math.sin(a) * d) < depth(Pp, 11, 11) - 3) continue; g += Cc(q[0], q[1], .75, AC, { 'stroke-width': .25 }) + Cc(q[0] - .25, q[1] - .25, .22, '#FFFFFF', { stroke: 'none', 'fill-opacity': .6 }) + Ln(q[0], q[1] - .7, q[0] + .2, q[1] - 1.1, { stroke: '#6B4A33', 'stroke-width': .15 }); }
+        [[15, 16], [6.8, 14.6]].forEach(([u, v]) => { const q = Pp(u, v, .5); g += Cc(q[0], q[1], .7, AC, { 'stroke-width': .25 }); });
+      }
+      return g;
+    }, false);
+    x3(c, 0, 0, 22, 22, 0, 1, (cx, Pp, flat) => flat ? cloud(...Pp(11, 11, 0), 8.6, LF, 9, { n: 16, sq: .82, sw: .4 }) + Cc(...Pp(11, 11, 0), 1, TK, { 'stroke-width': .3 }) : '', true);
+  }
+});
+
+/* ---------- 灌木 ---------- */
+pair({
+  key: 'bush2', oldKey: 'bush', old: '灌木（bush）', name: '灌木', cat: CAT7, lw: 10, lh: 10, h: 7, hE: 7, place: '地面・院子、圍牆邊、門口（要草地或泥土）', kind: '家具（植物）',
+  slots: [
+    { k: 'main', n: '葉', mod: '#5E8F5A', nord: '#86A878' },
+  ],
+  slotsE: [
+    { k: 'main', n: '葉', eu: '#5E8A55', med: '#5E8A55' },
+    { k: 'flower', n: '花', eu: '#E9B6C9', med: '#8FB3DA' },
+  ],
+  noteM: '修剪黃楊方塊：一顆修得方方正正、邊角圓潤的黃楊，表面密密的小葉（亮暗兩色點），頂面略亮；底下一圈深色樹皮覆蓋。北歐配色＝淺綠。舊版色塊 main（葉）沿用。點位＝無（修剪、澆花站旁邊）。',
+  noteE: '繡球花叢：圓蓬蓬的一叢綠葉，上面開六、七顆大圓球花（每顆由小四瓣花攢成，亮面朝左上）。粉色繡球；地中海配色＝藍色繡球。新的一格「花」。點位同現代。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, LF = P('main');
+    const tex = (seed, n, a0, a1, z0, z1) => F => { const r = rng(seed); let g = ''; for (let i = 0; i < n; i++) g += fc(F, a0(F) + r() * (a1(F) - a0(F)), z0 + r() * (z1 - z0), .2, r() < .5 ? lt(LF) : dk(LF, .8), { stroke: 'none' }); return g; };
+    if (!eu) {
+      c.C(5, 5, 4.9, 0, .3, '#5A4232', { sw: .3, shadow: true });
+      const t = tex(7, 60, F => F.along[0] + .3, F => F.along[1] - .3, .6, 6);
+      c.B(.6, .6, 8.8, 8.8, .3, 6.2, 'main', { rx: 1.4, sw: .45, front: t, side: tex(9, 60, F => F.along[0] + .3, F => F.along[1] - .3, .6, 6), back: t, topDeco: () => { let g = R(1, 1, 8, 8, lt(LF), { stroke: 'none', 'fill-opacity': .6, rx: 1 }); const r = rng(11); for (let i = 0; i < 70; i++) g += Cc(1 + r() * 8, 1 + r() * 8, .2, r() < .5 ? lt(lt(LF)) : dk(LF, .82), { stroke: 'none' }); return g; } });
+    } else {
+      const FL = P('flower');
+      c.C(5, 5, 4.4, 0, .01, 'none', { top: false, sw: .001, shadow: true });
+      x3(c, 0, 0, 10, 10, 0, 8, (cx, Pp, flat) => {
+        let g = '';
+        if (!flat) { const q = Pp(5, 5, 2.8); g += cloud(q[0], q[1], 5, LF, 21, { n: 15, sq: .8, leaves: 16, sw: .45 }); }
+        else g += cloud(...Pp(5, 5, 0), 4.8, LF, 21, { n: 15, sq: .9, sw: .45 });
+        const hs = [[3, 3.6, 5], [6.6, 3.2, 5.4], [5, 5.2, 6.2], [2.6, 6.6, 4.2], [7.4, 6.4, 4.4], [5, 7.8, 3.6], [4.4, 2.2, 5]].map(([u, v, z], i) => ({ d: depth(Pp, u, v), q: Pp(u, v, flat ? 0 : z), i }));
+        hs.sort((a, b) => a.d - b.d).forEach(h => { const { q, i } = h, rr = 1.35; g += Cc(q[0], q[1], rr, FL, { 'stroke-width': .35 }); const r = rng(40 + i); for (let k = 0; k < 9; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * rr * .8, x = q[0] + Math.cos(a) * d, y = q[1] + Math.sin(a) * d; g += Pth('M' + f(x - .3) + ' ' + f(y) + 'h.6M' + f(x) + ' ' + f(y - .3) + 'v.6', { stroke: dk(FL, .72), 'stroke-width': .18 }); } g += E(q[0] - .4, q[1] - .45, .6, .4, lt(FL), { stroke: 'none', 'fill-opacity': .8 }); });
+        return g;
+      }, true);
+    }
+  }
+});
+
+/* ---------- 石頭 ---------- */
+pair({
+  key: 'rock2', oldKey: 'rock', old: '石頭（rock）', name: '石頭', cat: CAT7, lw: 8, lh: 8, h: 4, hE: 4.6, place: '地面・院子、花圃旁、水池邊', kind: '家具（造景）',
+  slots: [
+    { k: 'main', n: '石頭', mod: '#9C9A94', nord: '#C9C7C1' },
+  ],
+  slotsE: [
+    { k: 'main', n: '石灰岩', eu: '#D8D2C4', med: '#E9E5DF' },
+  ],
+  noteM: '一組圓潤鵝卵石：一大兩小三顆，表面光滑（左上一道亮面），大石邊緣長一小片苔，底下鋪一圈白色碎石。北歐配色＝淺灰。舊版色塊 main（顏色）沿用。點位＝無；之後可接「坐在石頭上」。',
+  noteE: '石灰岩塊：稜角分明的米色岩塊（幾道斜裂面），石縫長苔、一枝常春藤從石後垂下，腳邊幾朵白色小野花。地中海配色＝更白的石頭。點位同現代。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main');
+    if (!eu) {
+      c.C(4, 4, 3.9, 0, .2, '#EDEBE6', { sw: .3, shadow: true, topDeco: () => { let g = ''; const r = rng(8); for (let i = 0; i < 40; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 3.6; g += Cc(4 + Math.cos(a) * d, 4 + Math.sin(a) * d, .18, r() < .5 ? '#D6D3CC' : '#FFFFFF', { stroke: '#B7B4AC', 'stroke-width': .05 }); } return g; } });
+      x3(c, 0, 0, 8, 8, 0, 4, (cx, Pp, flat) => { const st = [[3.6, 4.4, 2.6, 3.4, 1], [6.2, 2.4, 1.4, 1.8, 2], [1.8, 6.2, 1.1, 1.3, 3]].map(s => ({ d: depth(Pp, s[0], s[1]), s })); st.sort((a, b) => a.d - b.d); return st.map(({ s }) => { let g = stone(Pp, s[0], s[1], s[2], s[3], s[4] === 2 ? dk(MN, .9) : MN, s[4], flat); if (s[4] === 1 && !flat) { const m = Pp(s[0] + 1.6, s[1] + 1.2, 1); g += E(m[0], m[1], 1.1, .5, '#7E9A6E', { 'stroke-width': .2 }) + E(m[0] - .2, m[1] - .15, .5, .2, '#9DB89A', { stroke: 'none' }); } return g; }).join(''); }, true);
+    } else {
+      x3(c, 0, 0, 8, 8, 0, 5, (cx, Pp, flat) => {
+        const base = [[.8, 3], [2.2, 1], [5.4, .8], [7.4, 2.6], [7.2, 5.6], [5, 7.2], [2, 7], [.6, 5.4]], mid_ = [[1.6, 3.4, 2.6], [3, 1.8, 3.4], [5.6, 1.8, 2.8], [6.4, 3.8, 3], [5.4, 6, 2.2], [2.6, 6, 2.4]], top = [[2.8, 3.2, 4.4], [4.6, 2.8, 4.6], [5, 4.4, 4], [3.4, 4.8, 3.8]];
+        const B = base.map(p => Pp(p[0], p[1], 0)); if (flat) return poly(B, { fill: MN, 'stroke-width': .4 });
+        const M_ = mid_.map(p => Pp(...p)), T = top.map(p => Pp(...p));
+        let g = poly(hullOf(B.concat(M_, T)), { fill: MN, 'stroke-width': .45 }); g += poly(T, { fill: lt(MN), 'stroke-width': .25 });
+        [[0, 1], [2, 2], [3, 3], [1, 0]].forEach(([i, j]) => g += Ln(...M_[i], ...T[j], { stroke: dk(MN, .78), 'stroke-width': .2 }));
+        [[1, 1], [4, 5], [5, 6]].forEach(([i, j]) => g += Ln(...M_[i], ...B[j], { stroke: dk(MN, .82), 'stroke-width': .18 }));
+        const m = Pp(4.4, 5.6, 1.6); g += E(m[0], m[1], 1.4, .45, '#7E9A6E', { 'stroke-width': .2, 'fill-opacity': .9 });
+        const iv = [Pp(5.8, 3, 3.6), Pp(6.6, 4.2, 2.4), Pp(7, 5.4, 1), Pp(7.2, 6.4, .2)]; g += Pth(pd(iv, false), { stroke: '#4F7F4E', 'stroke-width': .2 }); iv.forEach((q, i) => g += E(q[0] + (i % 2 ? .4 : -.4), q[1], .5, .35, i % 2 ? '#5E8A55' : '#6F9A62', { 'stroke-width': .15 }));
+        [[1.4, 7.6], [2.6, 8.2], [6, 7.8]].forEach(([u, v]) => { const q = Pp(u, v, .5); g += Ln(q[0], q[1], q[0], q[1] + .6, { stroke: '#6F9A62', 'stroke-width': .15 }); for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; g += Cc(q[0] + Math.cos(a) * .25, q[1] + Math.sin(a) * .25, .18, '#FFFFFF', { stroke: '#B7B4AC', 'stroke-width': .05 }); } g += Cc(q[0], q[1], .12, '#F2C14E', { stroke: 'none' }); });
+        return g;
+      }, true);
+      c.C(4, 4, 3.8, 0, .01, 'none', { top: false, sw: .001, shadow: true });
+    }
+  }
+});
+
+/* ---------- 路燈 ---------- */
+pair({
+  key: 'lamppost2', oldKey: 'lamppost', old: '路燈（lamppost）', name: '路燈', cat: CAT8, lw: 4, lh: 4, h: 25, hE: 28, place: '地面・院子、步道、院門旁、公共地', kind: '家具（燈）',
+  slots: [
+    { k: 'main', n: '燈柱', mod: DK, nord: WM },
+    { k: 'light', n: '燈光', mod: '#FFF3D6', nord: '#FFF3D6' },
+  ],
+  slotsE: [
+    { k: 'main', n: '鑄鐵', eu: '#2E2E2C', med: BL },
+    { k: 'light', n: '燈光', eu: '#FFE3A0', med: '#FFE9B8' },
+  ],
+  noteM: '極簡庭園燈柱：方形小底座、細長方柱，頂上一個方形燈箱（四面乳白燈罩、上下黑框），頂蓋略出簷；夜裡燈箱亮、四周一圈暖光。北歐配色＝白燈柱。舊版色塊 main（顏色）沿用，燈光是新的一格。點位＝無；天黑自動亮（接日夜）。',
+  noteE: '維多利亞鑄鐵路燈：圓座兩層、柱身直向凹槽、腰間一圈飾環，上段兩支捲花托臂，頂上四面玻璃燈籠（上寬下窄）、尖頂冠與頂飾，燈籠裡一盞暖黃燈。地中海配色＝藍色鑄鐵。點位同現代。',
+  noShadow: false,
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main'), LT = P('light');
+    if (!eu) {
+      c.B(1, 1, 2, 2, 0, .8, 'main', { sw: .35, shadow: true });
+      c.B(1.55, 1.55, .9, .9, .8, 19.6, 'main', { sw: .35, front: F => fl(F, F.along[0] + .2, .4, F.along[0] + .2, 19, { stroke: '#FFFFFF', 'stroke-width': .2, 'stroke-opacity': .3 }) });
+      x3(c, -2, -2, 8, 8, 18, 9, (cx, Pp, flat) => { if (flat) return ''; ext(Pp, 2, 2, 22.4, 5.5); const q = Pp(2, 2, 22.4); return E(q[0], q[1], 5.5, 4.6, LT, { stroke: 'none', 'fill-opacity': .35 }) + E(q[0], q[1], 3.6, 3, LT, { stroke: 'none', 'fill-opacity': .4 }); });
+      c.B(.9, .9, 2.2, 2.2, 20.4, .4, 'main', { sw: .3 });
+      c.B(1, 1, 2, 2, 20.8, 3.2, 'light', { sw: .35, front: F => fl(F, mid(F), 0, mid(F), 3.2, { stroke: '#FFFFFF', 'stroke-width': .3, 'stroke-opacity': .8 }), side: F => fl(F, mid(F), 0, mid(F), 3.2, { stroke: '#FFFFFF', 'stroke-width': .3, 'stroke-opacity': .8 }) });
+      c.B(.6, .6, 2.8, 2.8, 24, .5, 'main', { sw: .35 });
+    } else {
+      c.C(2, 2, 1.9, 0, .7, 'main', { sw: .35, shadow: true });
+      c.C(2, 2, 1.3, .7, 1.6, 'main', { sw: .35, front: F => fl(F, F.along[0] + .1, 1.2, F.along[1] - .1, 1.2, { stroke: lt(MN), 'stroke-width': .25 }) });
+      const flute = F => { let g = ''; for (let a = F.along[0] + .2; a < F.along[1]; a += .3) g += fl(F, a, .3, a, 17, { stroke: lt(MN), 'stroke-width': .1 }); return g; };
+      c.C(2, 2, .45, 2.3, 17.6, 'main', { sw: .35, front: flute, side: flute, back: flute });
+      c.C(2, 2, .75, 9, .6, 'main', { sw: .3 });
+      x3(c, -1, -1, 6, 6, 17, 6, (cx, Pp, flat) => { if (flat) return ''; let g = ''; [-1, 1].forEach(s => { const a = Pp(2, 2, 18.4), b = Pp(2 + s * 1.6, 2, 20.6), m = Pp(2 + s * 1.8, 2, 18.6); g += Pth('M' + f(a[0]) + ' ' + f(a[1]) + 'Q' + f(m[0]) + ' ' + f(m[1]) + ' ' + f(b[0]) + ' ' + f(b[1]) + 'a.45 .45 0 1 ' + (s > 0 ? 1 : 0) + ' ' + f(-s * .4) + ' .5', { stroke: MN, 'stroke-width': .35 }); }); ext(Pp, 2, 2, 22.6, 6); const q = Pp(2, 2, 22.6); g += E(q[0], q[1], 6, 5, LT, { stroke: 'none', 'fill-opacity': .3 }) + E(q[0], q[1], 3.8, 3.2, LT, { stroke: 'none', 'fill-opacity': .35 }); return g; });
+      c.C(2, 2, .9, 19.9, .6, 'main', { sw: .3 });
+      x3(c, .6, .6, 2.8, 2.8, 20.5, 7.4, (cx, Pp, flat) => {
+        const bt = [[1.4, 1.4], [2.6, 1.4], [2.6, 2.6], [1.4, 2.6]], tp = [[.8, .8], [3.2, .8], [3.2, 3.2], [.8, 3.2]];
+        const B = bt.map(p => Pp(p[0], p[1], 20.5)), T = tp.map(p => Pp(p[0], p[1], 24.6));
+        if (flat) return poly(T, { fill: MN, 'stroke-width': .35 });
+        let g = poly(hullOf(B.concat(T)), { fill: LT, 'stroke-width': .4 });
+        const fl_ = Pp(2, 2, 22.2); g += Pth('M' + f(fl_[0]) + ' ' + f(fl_[1] + .8) + 'q-.6 -.9 0 -1.8q.6 .9 0 1.8Z', { fill: '#F2B56A', 'stroke-width': .15 });
+        const dd = i => depth(Pp, (bt[i][0] + bt[(i + 1) % 4][0]) / 2, (bt[i][1] + bt[(i + 1) % 4][1]) / 2);
+        for (let i = 0; i < 4; i++) if (dd(i) >= depth(Pp, 2, 2) - .01) { g += Ln(...B[i], ...T[i], { stroke: MN, 'stroke-width': .35 }) + Ln(...B[(i + 1) % 4], ...T[(i + 1) % 4], { stroke: MN, 'stroke-width': .35 }); }
+        g += poly(B, { fill: 'none', stroke: MN, 'stroke-width': .4 }) + poly(T, { fill: 'none', stroke: MN, 'stroke-width': .45 });
+        const roof = [[.6, .6], [3.4, .6], [3.4, 3.4], [.6, 3.4]].map(p => Pp(p[0], p[1], 24.8)), ap = Pp(2, 2, 26.8);
+        g += poly(hullOf(roof.concat([ap])), { fill: MN, 'stroke-width': .4 });
+        for (let i = 0; i < 4; i++) if (dd(i) >= depth(Pp, 2, 2) - .01) g += Ln(...roof[i], ...ap, { stroke: lt(MN), 'stroke-width': .2 });
+        g += Cc(ap[0], ap[1] - .5, .4, MN, { 'stroke-width': .2 }) + Ln(ap[0], ap[1] - .9, ap[0], ap[1] - 1.6, { stroke: MN, 'stroke-width': .3 });
+        return g;
+      }, true);
+    }
+  }
+});
+
+/* ---------- 晾衣繩 ---------- */
+// 一件衣物：掛在 (u,v,zt)，寬 w、長 h，形狀 kind
+function garment(Pp, u, v, zt, w, h, kind, col, peg) {
+  const q = (du, dz) => Pp(u + du, v, zt - dz); let g = '';
+  const P_ = pts => poly(pts.map(([a, b]) => q(a, b)), { fill: col, 'stroke-width': .3 });
+  if (kind === 'tee') { g += P_([[-w / 2, 0], [w / 2, 0], [w / 2 + 1.2, 1.4], [w / 2 + .4, 2.2], [w / 2 - .2, 1.6], [w / 2 - .2, h], [-w / 2 + .2, h], [-w / 2 + .2, 1.6], [-w / 2 - .4, 2.2], [-w / 2 - 1.2, 1.4]]); const n = q(0, .1); g += Pth('M' + f(n[0] - .7) + ' ' + f(n[1]) + 'q.7 .8 1.4 0', { 'stroke-width': .2 }); }
+  else if (kind === 'towel') { g += P_([[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]]); [h - .8, h - 1.2].forEach(z => { const a = q(-w / 2, z), b = q(w / 2, z); g += Ln(a[0], a[1], b[0], b[1], { stroke: '#FFFFFF', 'stroke-width': .25 }); }); }
+  else if (kind === 'pants') { g += P_([[-w / 2, 0], [w / 2, 0], [w / 2 + .2, h], [.4, h], [0, 2], [-.4, h], [-w / 2 - .2, h]]); }

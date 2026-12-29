@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>littleboxz</title>
+<meta name="claude:search" content="一個觀察角色生活的模擬小遊戲：在一間間小房子裡放進自己的角色和寵物，看他們每天吃飯、睡覺、聊天、一起做事，關係慢慢變化。可以自己佈置房間、編輯角色、設定資料庫裡的台詞與事件。畫面是斜俯視的溫暖手繪小屋，類似模擬市民、角色觀察箱。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cactus+Classical+Serif&family=Caveat:wght@500&family=LXGW+WenKai+TC&family=Noto+Serif+TC:wght@400;600&family=Special+Elite&family=Outfit:wght@300;400;500&family=Quicksand:wght@500&family=Cormorant+Garamond:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1ea;--card:#fffaf4;--ink:#3b332c;--sub:#8a7d70;--line:#e3d8cb;--accent:#d9825b;--wall:#c9b9a6;--mv:1.4s}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:none;text-size-adjust:none}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent}
+.dcl{display:none}#house .shut.dcl{display:inline}#house .shut.dop{display:none}
+header{position:sticky;top:0;z-index:30;background:rgba(246,241,234,.95);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:9px 12px}
+.title{font-weight:700;font-size:15px;white-space:nowrap}
+.clock{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;font-size:13px;color:var(--sub);white-space:nowrap}
+@media (max-width:370px){.clock{font-size:11.5px;white-space:normal;line-height:1.25;text-overflow:clip}.speed .btn{padding:6px 5px!important}.bar{gap:4px!important;padding:9px 8px!important}}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:14px;cursor:pointer;font-family:inherit;line-height:1.2}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.sm{padding:4px 8px;font-size:12px}
+.btn.danger{color:var(--nx-rd,#b8473a)}
+.btn.wide{width:100%;padding:10px}
+.speed{display:flex;gap:3px}
+.speed .btn{padding:6px 7px;font-size:11px}
+.bar>.btn{padding:6px 8px}
+main{max-width:560px;margin:0 auto;padding:12px 12px 40px}
+#house{position:relative;width:100%;padding-top:115%;background:#f3ece2;border-radius:14px;overflow:hidden}
+/* 2.5D 地圖的頭像、名牌、氣泡（第六十一輪，設計稿定案） */
+#house.d3{background:#F6F6F6}
+/* 第401輪：柔邊雲依天氣切換（晴少、多雲雲帶、雪幾朵、雨天無），夜晚淡一點，極慢飄 */
+#house .d3cl .cl-sun,#house .d3cl .cl-cloud,#house .d3cl .cl-snow{display:none}
+#house[data-wx=sun] .d3cl .cl-sun,#house[data-wx=cloud] .d3cl .cl-cloud,#house[data-wx=snow] .d3cl .cl-snow{display:inline}
+#house.sknight .d3cl{opacity:.55}
+/* 房屋剛重畫的一瞬間不做過渡，否則別層的人會先出現再淡掉 */
+#house.fresh .tok{transition:none!important}
+/* 第六十八輪：疊放順序＝氣泡＞人的頭像＞活動小泡泡＞人的名牌＞寵物＞所有影子。第八十二輪（她定）：人的頭像＞寵物頭像＞人的名牌＞寵物名牌。頭像畫在 .ic（background:inherit），.tok 本身不再自成一層 */
+#house .tok,#house .tok.pet,#house .tok.talking,#house .tok.pet.near,#house .tok.pet.near2{z-index:auto}
+#house .tok>.ic{position:absolute;inset:0;border-radius:inherit;background:inherit;display:flex;align-items:center;justify-content:center;z-index:30}
+/* 第405輪（她 12-20 05:23 定）：人頭貼＞人氣泡＞寵物頭貼＞寵物氣泡＞人名牌＞寵物名牌＞房間名牌（房間名牌在地圖 svg 裡，本來就在最下） */
+#house .tok.pet>.ic{z-index:28}#house .tok .nm{z-index:26}#house .tok.pet .nm{z-index:21}
+#house .tok .acb{z-index:29}#house .tok.pet .acb{z-index:27}#house .tok .bub{z-index:45}
+/* 第407輪（她 12-20 05:45：名牌的字穿透頭像）：睡覺的頭像不再半透明（下面的名牌會透出來），改成略淡的不透明 */
+#house .tok.zz{opacity:1}#house .tok.zz>.ic{filter:saturate(.7) brightness(1.04)}
+#house.d3 .tok:not(.pet):not(.emo){border:none;box-shadow:none}
+#house.d3 .tok:not(.pet):not(.emo)>.ic{box-shadow:0 0 0 1px #fff,0 0 0 2px rgba(0,0,0,.22)}
+#house.d3 .tok.sel:not(.pet):not(.emo)>.ic{box-shadow:0 0 0 1px #fff,0 0 0 2px #2B2B2B}
+#house.d3 .tok:not(.pet):not(.emo):before{content:"";position:absolute;left:50%;top:calc(100% + 1px);width:18px;height:5px;margin-left:-9px;border-radius:50%;background:rgba(0,0,0,.12);pointer-events:none}
+#house.d3 .tok .nm{top:31px;background:rgba(255,255,255,.66);border:1px solid rgba(0,0,0,.12);border-radius:4px;box-shadow:none;color:#2B2B2B;padding:0 4px;line-height:14px}
+#house.d3 .tok.pet .nm{top:calc(100% + 1px)}
+#house.d3 .tok.pet.pimg{border:none!important;box-shadow:none!important}#house.d3 .tok.pet.pimg>.ic{box-shadow:0 0 0 1px #fff,0 0 0 2px rgba(0,0,0,.22)}
+/* 第484輪：選取中的寵物也有黑框 */
+#house .tok.pet.sel{border-radius:50%;box-shadow:0 0 0 1px #fff,0 0 0 2.4px #2B2B2B!important}#house.d3 .tok.pet.pimg.sel>.ic,#house.d3 .tok.pet.sel>.ic{border-radius:50%;box-shadow:0 0 0 1px #fff,0 0 0 2.4px #2B2B2B}
+#house.d3 .bub{background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.13);box-shadow:none;color:#2B2B2B}
+#house.d3 .bub:after{border-top-color:rgba(255,255,255,.9)}#house.d3 .bub.dn:after{border-bottom-color:rgba(255,255,255,.9);border-top-color:transparent}
+#house.d3 .bub:before{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:rgba(0,0,0,.13);border-bottom:0}
+#house.d3 .bub.l:before{left:13px}#house.d3 .bub.r:before{left:auto;right:8px}
+#house.d3 .bub.dn:before{bottom:auto;top:-6px;border-top:0;border-bottom:6px solid rgba(0,0,0,.13);border-top-color:transparent}
+#house.d3 .tok .acb{background:rgba(255,255,255,.8);border:1px solid rgba(0,0,0,.13);box-shadow:none}
+#house.d3 .tok .acb:after{border-top-color:rgba(255,255,255,.8)}#house.d3 .tok.tp .acb:after{border-bottom-color:rgba(255,255,255,.8);border-top-color:transparent}
+.fltabs{display:flex;gap:4px;margin:0 0 6px;flex-wrap:wrap}.pubtg.on{background:var(--accent);color:#fff;border-color:var(--accent)}.pubtg small{font-size:10px;opacity:.85;margin-left:2px}/* 第746輪：暫停時角色與寵物頭上的圖示也停住 */#house.gpz .tok,#house.gpz .tok *{animation-play-state:paused!important}/* 剛好走到的那一刻暫停，最後一小段滑動也不補（第748輪） */#house.gpz .tok{transition:opacity .6s!important}.tok.jmp{transition:none!important}.tok.walk{transition:opacity .6s!important}
+.pubtg{flex:none;font-size:11px;padding:3px 9px;border-radius:12px;border:1px solid rgba(0,0,0,.15);background:rgba(255,250,244,.9);color:#5b4d40;font-family:inherit;white-space:nowrap}.pubtg.off{background:rgba(232,245,228,.92)}
+.plan{position:absolute;inset:0}.plan svg{width:100%;height:100%;display:block}
+/* 第469輪：烤圖（.bkimg）墊底，SVG 疊上面只露出會變的部分 */
+.plan svg{position:relative}.plan .bkimg,.plan svg.bksky{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.room{position:absolute;border:2px solid var(--wall)}
+.room .lbl{position:absolute;left:5px;top:3px;font-size:11px;color:var(--sub);font-weight:600;letter-spacing:.5px}
+.room .deco{position:absolute;right:5px;bottom:3px;font-size:17px;opacity:.5;letter-spacing:1px}
+.t-living{background:#fbf3e6}.t-kitchen{background:#f4f1e4}.t-dining{background:#f7efe2}.t-bed{background:#eef1f6}.t-bath{background:#e8f3f3}.t-study{background:#f3eef6}.t-balcony{background:#eaf2e4}
+.floorband{position:absolute;left:0;right:0;background:#d8cab8;font-size:10px;color:#7d6e5f;display:flex;align-items:center;justify-content:center;letter-spacing:2px}
+.plan :is(.lglow,.hkzn){opacity:0;transition:opacity .8s}.plan .lglow.on{opacity:1}.plan .lunlit{transition:opacity .8s}.plan g:has(>.lglow.on)>.lunlit{opacity:0}.plan .bcurt{opacity:0;transition:opacity .8s}.plan .bcurt.on{opacity:1}
+.plan .dzsmk{opacity:0;transition:opacity 1.2s}.plan .dzf.on .dzsmk{opacity:1}.plan .dzf.on .dzsmk path{animation:dzsmk 2.4s ease-in-out infinite alternate}
+@keyframes dzsmk{from{transform:translateY(.5px);opacity:.55}to{transform:translateY(-1.5px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.plan .dzf.on .dzsmk path{animation:none}}
+/* 第365輪：外觀狀態 */
+.plan .fst .fst1{opacity:0;transition:opacity .8s}.plan .fst.on .fst1{opacity:1}
+.plan .fst.on .dzwf path{animation:dzwf 1.1s steps(22) infinite}@keyframes dzwf{to{stroke-dashoffset:-1.4}}
+.plan .zmd .zmf{opacity:0}.plan .zmd .zmf0{opacity:1}.plan .lglow.on .zmd .zmf{animation:zmd 2.4s steps(1,end) infinite}.plan .lglow.on .zmd .zmf1{animation-delay:-1.8s}.plan .lglow.on .zmd .zmf2{animation-delay:-1.2s}.plan .lglow.on .zmd .zmf3{animation-delay:-.6s}
+@keyframes zmd{0%{opacity:1}25%{opacity:0}100%{opacity:0}}
+.plan .dzfl{animation:dzfl 5s ease-in-out infinite alternate}@keyframes dzfl{0%{transform:translate(-.6px,0)}50%{transform:translate(0,-.5px)}100%{transform:translate(.7px,.2px)}}
+/* 沒亮的燈、沒冒的煙、沒拉的床簾：淡出播完後改成不顯示，不必每次重畫都帶著（透明度 0 仍會被描繪） */.plan svg.bk :is(.lglow,.bcurt):not(.on),.plan svg.bk .dzf:not(.on) .dzsmk,.plan svg.bk .fst:not(.on) .fst1{visibility:hidden;transition:opacity .8s,visibility 0s .8s}.plan svg.bk .dzf:not(.on) .dzsmk{transition:opacity 1.2s,visibility 0s 1.2s}
+/* 房屋圖烤成圖片之前（svg 還沒有 .bk）先不播：整張圖有數萬個圖形，播一格就要全部重畫一次，會拖慢烤圖 */.plan svg:not(.bk) :is(.dzfl,.dzsmk path,.dzwf path,.zmf){animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.plan .fst.on .dzwf path,.plan .lglow.on .zmd .zmf,.plan .dzfl{animation:none}}
+#night{position:absolute;inset:0;background:#18204a;pointer-events:none;transition:opacity 3s;opacity:0;z-index:3}
+.tok{position:absolute;width:28px;height:28px;margin:calc(-14px + var(--dy,0px)) 0 0 calc(-14px + var(--dx,0px));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;box-shadow:0 2px 5px rgba(0,0,0,.22);border:2px solid #fff;cursor:pointer;z-index:6;transition:left var(--mv) ease-in-out,top var(--mv) ease-in-out,opacity .6s,margin .3s}
+.tok .nm{position:absolute;top:27px;font-size:10px;color:var(--ink);background:rgba(255,250,244,.9);padding:0 4px;border-radius:6px;white-space:nowrap;font-weight:600;pointer-events:none}
+.tok .ac{position:absolute;right:-9px;top:-9px;font-size:13px;pointer-events:none}
+.tok.pet{width:24px;height:24px;margin:calc(-12px + var(--dy,0px)) 0 0 calc(-12px + var(--dx,0px));background-color:transparent!important;border:none;box-shadow:none;font-size:18px;z-index:5}
+.tok.zz{opacity:.8}
+.bub{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);background:var(--nx-pap,#fff);color:var(--ink);font-size:12px;font-weight:500;padding:5px 8px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.2);width:max-content;max-width:150px;line-height:1.4;z-index:20;pointer-events:none;animation:pop .22s ease-out}
+.bub.l{left:-4px;transform:none}.bub.r{left:auto;right:-4px;transform:none}
+.bub:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:#fff;border-bottom:0}
+.bub.dn{bottom:auto;top:44px;animation:none}.bub.dn:after{bottom:auto;top:-5px;border-top:0;border-bottom:5px solid #fff;border-top-color:transparent}
+.bub.l:after{left:14px}.bub.r:after{left:auto;right:9px}
+.tok.talking{z-index:25}
+@keyframes pop{from{opacity:0;margin-bottom:-6px}to{opacity:1;margin-bottom:0}}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--sub);font-size:14px;z-index:4;padding:20px;pointer-events:none}
+.hbig{display:flex;justify-content:center;gap:10px;margin:14px 0 4px}
+.hbig button{flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;background:var(--card);border:1px solid var(--line);border-radius:16px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.hbig button span{font-size:26px;line-height:1}
+.hbig button:active{transform:scale(.97)}
+.bwrap{overflow:auto;max-height:62vh;border-radius:12px;background:var(--nx-soft,#F7F7F7);border:1px solid var(--line);-webkit-overflow-scrolling:touch;touch-action:none}
+.bmapbox{position:relative}
+.dpad{position:absolute;left:8px;bottom:8px;display:grid;grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,36px);gap:2px;padding:4px;border-radius:14px;background:rgba(255,250,244,.72);box-shadow:0 1px 6px rgba(0,0,0,.15);z-index:3;touch-action:none;user-select:none;-webkit-user-select:none}
+.dpad button{border:1px solid var(--line);background:rgba(255,255,255,.92);border-radius:9px;font-size:13px;color:#5b4d40;padding:0;touch-action:none;font-family:inherit;-webkit-user-select:none;user-select:none}
+.dpad button:active{background:#f6dcc8}.dpad .g{grid-area:2/2;background:transparent;border-color:transparent;cursor:grab;display:flex;align-items:center;justify-content:center}.dpad .g svg{width:18px;height:18px;fill:#9a8f86;stroke:none}.dpad.fx{position:fixed;z-index:30}.dpad.mv{opacity:.85;box-shadow:0 3px 12px rgba(0,0,0,.25)}.dpad.mv .g{cursor:grabbing}.dpad .u{grid-area:1/2}.dpad .l{grid-area:2/1}.dpad .r{grid-area:2/3}.dpad .d{grid-area:3/2}
+.btools{display:flex;align-items:center;gap:8px;margin:8px 0 6px}
+.cecolh{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;padding:8px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.cecolh .sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cecolh i{font-style:normal;color:var(--sub);flex:none}
+.evln{display:flex;gap:6px;align-items:center;margin-top:6px}.evln input{flex:1;min-width:0}.hqb{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center;padding:0;color:var(--sub);flex:none;cursor:pointer;vertical-align:middle}.hqb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.etb{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin:0 0 8px;padding:6px 4px;font-size:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.etb button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:none;padding:6px 0;border-radius:8px;font-family:inherit;color:var(--ink);cursor:pointer;min-width:0}
+.etb button i{font-style:normal;font-size:17px;line-height:1.2}.etb button small{font-size:10.5px;white-space:nowrap;letter-spacing:.5px}
+.etb button:active:not([disabled]){background:#f6e7da}.etb button[disabled]{opacity:.3}.etb .dg{color:#c0392b}
+.zpop{position:fixed;z-index:70;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.18);padding:8px 10px;display:flex;flex-direction:column;align-items:stretch;gap:8px;width:250px;max-width:calc(100vw - 16px);box-sizing:border-box}
+.zrow{display:flex;align-items:center;gap:8px}
+.znm{border-top:1px solid var(--line);padding-top:8px;gap:6px}
+.znm b{font-weight:400;font-size:12px;color:var(--sub);margin-right:auto}
+.znm button{font:inherit;font-size:12px;line-height:1;padding:5px 10px;border:1px solid var(--ink,var(--nx-bd,#2B2B2B));border-radius:999px;background:var(--nx-pap,#fff);color:var(--ink,var(--nx-ink,#2B2B2B));cursor:pointer}
+.znm button.on{background:var(--ink,#2B2B2B);color:#fff}
+html.nm-r-off svg g[data-rl]{display:none}
+.bplan.rmode .bpi g[data-rl]{display:none}
+.zpop input{flex:1;min-width:0}.zpop span{font-size:12px;color:var(--sub);width:38px;text-align:right;font-variant-numeric:tabular-nums}

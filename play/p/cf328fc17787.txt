@@ -1,0 +1,68 @@
+  if(x=t.closest('[data-txvnb]')){TXV.nb=+x.dataset.txvnb;renderTxv();return;}
+  if(x=t.closest('[data-txvi]')){TXV.i=+x.dataset.txvi;renderTxv();window.scrollTo(0,0);}},true);
+/* ---------- 第533輪：玩家自繪畫板（設計稿/1221/玩家自繪畫板，她 12-21 定案 E） ----------
+   畫板：細線筆、水彩筆（畫上去自動暈染）、橡皮擦；復原、重做、清除。不給圖層，但線稿固定在水彩上方。
+   再點一次已選的工具＝設定彈窗（無尖角，點畫布收起）；彈窗「固定」＝貼在工具列上方常駐。畫布兩指縮放、拖曳，一指畫。
+   用途：①掛牆畫作（佈置 → 樣式 → 畫面「＋ 繪製」）②角色的作品（操控「加入正在做的畫畫」，完成收進角色物品，結果照技能算）。
+   書封（她 12-21 12:26）：之後寫書頁從已畫的畫挑、自己拉 3:4 裁切框；不從書封開畫板。
+   私人版完成時可勾「加入物品庫」：同時在設定庫「物品」新增一項（分享版也有的一般物品）。
+   第731輪：外觀換成畫桌、顏料盒，見 15h2。
+   存檔：store.arts=[{k,n,d(dataURL),t,by(角色 id，玩家自繪為空),q(品質),lib(物品庫代號)}]。 */
+const PB_LIB=!(typeof RO!=='undefined'&&RO); // 私人版才有「加入物品庫」
+const PB_W=600,PB_H=440,PB_OUT=480,PB_UNDO=14;
+const PB_Q=[3,2,1,0,0]; // 技能結果 → 作品品質（大成功＝珍品、成功＝精品、普通＝良品、失敗與大失敗＝常見）
+const PBI={
+  pen:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L5.8 15.2L15.5 5.5L18.5 8.5L8.8 18.2ZM13.5 7.5L16.5 10.5"/></svg>',
+  wash:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 4.5L13.6 10.4M12.2 9L15 11.8M13.6 10.4C12.2 9.2 9.8 9.4 8.6 11.4C7.4 13.4 7.6 16.6 4.5 19.5C7.8 18.6 10.6 18.4 12.4 16.6C14.2 14.8 14.6 12.2 13.6 10.4Z"/></svg>',
+  era:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 15.4L12.6 7.4L18.6 13.4L12 20H9.2ZM9.2 10.8L15.2 16.8M12 20H19.5"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H15M10.2 4V9.4L7.4 13H16.6L13.8 9.4V4M12 13V20.5"/></svg>',
+  undo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L5 11L9 15M5 11H14A5 5 0 0 1 14 21H11"/></svg>',
+  redo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7L19 11L15 15M19 11H10A5 5 0 0 0 10 21H13"/></svg>',
+  del:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7H20M9 7V4.5H15V7M6.5 7L7.5 20H16.5L17.5 7M10 11V16M14 11V16"/></svg>'};
+const PB_TN={pen:'細線筆',wash:'水彩筆',era:'橡皮擦'};
+HQ_TXT.pbd=['畫板','一指繪製；兩指捏合縮放、兩指拖曳移動。放大時右上角顯示倍率，點倍率回到整張。<br>細線筆：細線，帶輕微手抖。水彩筆：落筆後自動暈染，重疊處加深。線稿固定位於水彩上方。<br>點選顏料盒的色格換色；畫紙放大蓋住顏料盒時，色格改列於工具設定內。<br>再點一次已選取的工具，開啟該工具的設定（顏色深淺、粗細、透明度）；橡皮擦的透明度＝擦除的比例。設定視窗按「固定」後常駐於工具列上方，再按一次取消。'];
+let PB=null;
+function pbArts(){if(!Array.isArray(store.arts))store.arts=[];return store.arts;}
+function pbArt(k){return pbArts().find(a=>a&&a.k===k)||null;}
+/* 自繪的畫接進「畫面」清單（ARTPIC）：玩家自繪的排最前 */
+function pbArtDraw(a){return ()=>'<rect width="30" height="22" fill="#FFFFFF"/><image href="'+a.d+'" x="0" y="0" width="30" height="22" preserveAspectRatio="xMidYMid slice"/>';}
+function pbArtSync(){for(let i=ARTPIC.length-1;i>=0;i--)if(ARTPIC[i].u){delete ARTPIC_M[ARTPIC[i].k];ARTPIC.splice(i,1);}
+  pbArts().filter(a=>a&&a.d).sort((a,b)=>(a.by?1:0)-(b.by?1:0)).forEach(a=>{const o={k:a.k,n:a.n||'未命名',st:[],u:a.by?2:1,draw:pbArtDraw(a)};ARTPIC.push(o);ARTPIC_M[a.k]=o;});
+  ARTPIC_C.clear();}
+/* 角色的作品＝特別物品（沒有加入物品庫的，由這裡現抓） */
+function pbGood(id){const a=pbArt(id);if(!a||!a.by)return undefined;return {k:a.k,n:a.n||'未命名',cs:['book','gift','deco'],q:a.q||0,p:0,st:[],l:['畫畫'],img:a.d,au:a.by};}
+/* ---------- 「加入正在做的…」：角色正在做的事可以接畫面（之後寫作、寫日記、小遊戲也掛在這裡） ---------- */
+const JOIN_ACTS=[];
+function joinReg(o){JOIN_ACTS.push(o);}
+function joinFor(c){const L=c&&live[c.id];if(!L||L.act==='walk'||L.go)return null;for(const J of JOIN_ACTS){let n=null;try{n=J.of(c,L);}catch(e){n=null;}if(n)return {J,n,e:L.emo||J.e||''};}return null;}
+function pbPaintLab(c,L){if(L.act!=='custom'||!L.custom)return null;let s=null;try{s=skFind(L.custom,0);}catch(e){}return s&&skKey(s)==='paint'?L.custom:null;}
+joinReg({k:'paint',e:'🎨',of:pbPaintLab,open:(c,n)=>pbOpen({mode:'work',cid:c.id,lab:n})});
+/* ---------- 「創作…」（她 12-21 12:47）：不用先叫角色去做，直接開創作畫面；之後寫作、寫日記也放這裡 ---------- */
+const FREE_ACTS=[];
+function freeReg(o){FREE_ACTS.push(o);}
+function freeFor(c){const L=c&&live[c.id];if(!L||L.act==='walk')return [];return FREE_ACTS.filter(F=>{try{return F.ok(c);}catch(e){return false;}});}
+function pbCanPaint(c){const s=skOf('paint');if(!s||!skOn(s))return false;if(skPeek(c,s)>0)return true;try{return skRelLike(c,s);}catch(e){return false;}}
+function pbPaintName(c){const s=skOf('paint');try{const h=hobbies(c).find(h=>{const x=skFind(h.name,0);return x&&skKey(x)==='paint';});if(h)return h.name;}catch(e){}return (s&&s.h&&s.h[0])||'畫畫';}
+function pbIsPaint(n){try{const x=skFind(n,0);return !!(x&&skKey(x)==='paint');}catch(e){return false;}}
+/* 創作…：角色先照興趣到家具（或能畫的位置）開始畫畫，同時開畫板 */
+freeReg({k:'paint',e:'🎨',n:c=>pbPaintName(c),ok:pbCanPaint,is:pbIsPaint,open:(c,o)=>{const n=pbPaintName(c);let ok=false;try{ok=pzForce(c,'custom',n,o&&o.fid?{fid:o.fid}:undefined);}catch(e){console.error(e);}if(ok===false)return;try{render();}catch(e){}pbOpen({mode:'work',cid:c.id,lab:n});}});
+/* ---------- 開關 ---------- */
+function pbMk(w,h){const c=document.createElement('canvas');c.width=w||PB_W;c.height=h||PB_H;return c;}
+function pbClone(c){const o=pbMk(c.width,c.height);o.getContext('2d').drawImage(c,0,0);return o;}
+function pbOpen(o){if(PB)return;const st={pen:{c:'#5B5358',w:2,a:1},wash:{c:'#AFCBE3',w:26,a:.7},era:{w:20,a:1}};
+  try{const s=store.pbSet;if(s)['pen','wash','era'].forEach(k=>{if(s[k])Object.assign(st[k],s[k]);});}catch(e){}
+  PB=Object.assign({tool:'wash',st,pop:false,pin:!!(store.pbSet&&store.pbSet.pin),B:pbMk(),W:pbMk(),L:pbMk(),T:pbMk(),D:pbMk(),undo:[],redo:[],dirty:false,z:1,tx:0,ty:0,ptr:new Map(),fin:null},o);
+  if(o.mode==='work'){const c=charById(o.cid);if(!c){PB=null;return;}PB.title=c.name+'・'+(o.lab||'畫畫');}
+  else PB.title=o.art?'重新繪製':'繪製畫作';
+  PB.sp=typeof speed!=='undefined'?speed:0;if(PB.sp)setSpeed(0);
+  const a=o.art&&pbArt(o.art);if(a&&a.d){const im=new Image();im.onload=()=>{if(!PB)return;const g=PB.B.getContext('2d');g.drawImage(im,0,0,PB_W,PB_H);pbComp();};im.src=a.d;PB.n0=a.n;}
+  pbBuild();}
+function pbClose(){if(!PB)return;try{store.pbSet=Object.assign({},PB.st,{pin:PB.pin});}catch(e){}const sp=PB.sp;PB=null;const el=$('#pbd');if(el)el.remove();document.documentElement.classList.remove('pbon');if(sp)setSpeed(sp);save();}
+/* ---------- 畫面 ---------- */
+function pbBuild(){let el=$('#pbd');if(el)el.remove();el=document.createElement('div');el.id='pbd';document.body.appendChild(el);document.documentElement.classList.add('pbon');
+  const c=PB.mode==='work'&&charById(PB.cid);let sub='';if(c){const s=skOf('paint');if(s){const v=skPeek(c,s);sub=esc(skName(s))+'・'+skStageN(v);}}
+  el.innerHTML='<div class="pbtop"><div class="shead"><b>'+esc(PB.title)+(NX_ON&&sub?'<span class="pbsub">'+sub+'</span>':'')+hqBtn('pbd')+'</b><span class="shbtn"><button type="button" class="btn" data-pb="cancel">取消</button><button type="button" class="btn ai" data-pb="done">完成</button></span></div>'+(sub&&!NX_ON?'<div class="pbsub">'+sub+'</div>':'')+'</div>'+
+    '<div class="pbstage"><div class="pbcvw"><canvas class="pbcv"></canvas></div><button type="button" class="pbzm" data-pb="zoom" style="display:none"></button></div>'+
+    '<div class="pbbot"><div class="pbpin"></div><div class="pbtools"></div></div><div class="pbpopw"></div><div class="pbdlg"></div>';
+  const cv=el.querySelector('.pbcv');cv.width=PB_W;cv.height=PB_H;PB.cv=cv;if(NX_ON)pbxBuild(el);
+  pbFit();pbTools();pbSet();pbComp();pbBind(el);}

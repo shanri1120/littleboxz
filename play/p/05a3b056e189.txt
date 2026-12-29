@@ -1,0 +1,67 @@
+  return out;}
+function pevMdApply(out){const D=pevD();let n=0;Object.keys(out).forEach(cat=>{D.cats[cat]=out[cat];n++;});save();try{pevXCompile();}catch(e){console.warn(e);}return n;}
+
+/* ---- 第一百二十七輪（C 輪）：其他事件 ----
+   一個舊分類（例：相處：黏人、寵物・調皮）＝一區；區裡照「以事分」的事名分成幾件事；一句舊句子＝一個或幾個事件（反應照誰、動作或台詞分開）。
+   事 T={id,n,e,lk(放在哪個舊分類),c,sh:[事件],st:{}}；事件同兩人互動（沒有行為狀態、效果）。 */
+let PEV_XBOOT=0,PEV_TT=[];
+function pevXCatOf(lk){lk=String(lk||'');return /^up_/.test(lk)?'up':lk==='sp_sleep'?'slp':/^(dir_|tag_)/.test(lk)?'dir':/^(pet_|psolo_|pca_)/.test(lk)?'pet':null;}
+function pevXLex(cat){return (LEXC||[]).filter(c=>c.type==='line'&&pevXCatOf(c.k)===cat);}
+function pevXSecN(c){return String(c.n).replace(/^(寵物：|相處：)/,'');}
+function pevXPh(lk){if(/^s:/.test(lk)){const S=PEV_STY[lk.slice(2).replace(/:v.*$/,'')]||{};return S.solo?{A:'{A}',B:'{A}',solo:1}:{A:'{A}',B:'{B}'};}if(/^pet_/.test(lk))return {A:'{寵}',B:'{人}'};if(/^psolo_/.test(lk))return {A:'{寵}',B:'{寵}',solo:1};if(lk==='pca_pp')return {A:'{寵}',B:'{對方}'};
+  if(/^pca_/.test(lk)){const a=(typeof PCA!=='undefined'?PCA:[]).find(x=>'pca_'+x.k===lk)||{};return a.to==='self'?{A:'{寵}',B:'{寵}',solo:1}:{A:'{寵}',B:a.to==='pet'?'{對方}':'{人}'};}
+  return {A:'{A}',B:'{B}'};}
+function pevXWho(lk){if(String(lk)==='s:job')return {A:'他',B:'對象'};const vk=(String(lk).match(/:v:(.+)$/)||[])[1];if(vk)return (PEV_VF[vk]||{}).who||{A:'他',B:'被找的人'};if(/^s:(skill|interest)$/.test(String(lk)))return {A:'他',B:'旁人'};const p=pevXPh(lk);if(p.A==='{A}')return {A:'A',B:'B'};return {A:'寵物',B:p.solo?'寵物':p.B==='{對方}'?'對方':'人',solo:p.solo};}
+function pevXCK(cat,lk){if(cat==='s'&&/:v:@(iact|act)$/.test(String(lk||'')))return HAB_CK2;if(cat==='s'&&/:v:@mono$/.test(String(lk||'')))return MONO_CK.map(k=>PEV_CKA.find(x=>x[0]===k)||[k,CND[k].n,CND[k].ty]);if(cat==='s'){const S=PEV_STY[String(lk||'').slice(2).replace(/:v.*$/,'')]||{};return PEV_CK.filter(x=>(S.ab?['tm','rm','st','ta','tb','sy','nf']:['tm','sy','nf']).includes(x[0]));}// 第三百零八輪：關係升級、相處、寵物事件也照系統列條件（播的時候 pevCcEval 判斷）
+  if(cat==='pet'||cat==='pca'){const base=PEV_CK.filter(x=>['tm','sy','nf'].includes(x[0])).concat([['wx','天氣','multi']]);const ph=pevXPh(lk),me=base.concat(PET_SCK);return ph.solo?me:ph.B==='{人}'?me.concat([['pbd','寵物對人的親近度','multi']],PET_PCK):ph.B==='{對方}'?me.concat(PET_QCK):me;}
+  return PEV_CK.filter(x=>!['d1','p1','o1','tgt'].includes(x[0]));}
+const PET_PCK=[['tb','人的性格','pick'],['ib','人的興趣','pick'],['mdb','人的心情／狀態','md'],['db','人目前的行動','multi'],['acb','人進行中的活動（細項）','pick'],['jb','人剛完成','pick'],['pnl','寵物剛剪完指甲','flag'],['po1','同一寵物對同一人僅發生一次','flag']];
+function pevXToAB(s,ph){s=String(s);if(ph.A==='{A}')return s;s=s.split(ph.A).join('{A}');if(!ph.solo)s=s.split(ph.B).join('{B}');return s;}
+function pevXFromAB(s,ph){s=String(s);if(ph.A==='{A}')return s;return s.replace(/\{A\}/g,ph.A).replace(/\{B\}/g,ph.B);}
+function pevXFixE(E,ph){const f=a=>Array.isArray(a)?a.map(x=>pevXFromAB(x,ph)):a;(E.g||[]).forEach(g=>{g.a=f(g.a);g.s=f(g.s);if(ph.solo)g.w='A';});if(E.nx)E.nx=f(E.nx);return E;}
+// src：'old'＝舊資料（她改過的 store.lex，沒改過＝內建）；'def'＝內建預設
+function pevXMigrate(src,only){const out={},L0=(store.lex||{});
+  (only||PEV_XC.map(x=>x[0])).forEach(cat=>{const L=out[cat]=[];
+    pevXLex(cat).forEach(c=>{let v=src==='def'?LEX_DEF[c.k]:(L0[c.k]!==undefined?L0[c.k]:LEX_DEF[c.k]);v=Array.isArray(v)?JSON.parse(JSON.stringify(v)).filter(x=>typeof x==='string'&&x.trim()):[];
+      const ph=pevXPh(c.k);let gs=[];try{gs=lxgOn(c)?lxgGroups(c,v):[];}catch(e){gs=[];}if(!gs.length)gs=[[pevXSecN(c),v.map((x,i)=>i)]];
+      gs.forEach(([gn,idx],gi)=>{const T={id:'x_'+c.k+'_'+gi,n:gs.length===1?(/^pca_/.test(c.k)?pevXSecN(c).replace(/^[^：]*：/,''):pevXSecN(c)):gn,e:'',lk:c.k,c:{},sh:[],st:{}};
+        idx.forEach(i=>{try{T.sh.push(...pevFromOld(pevXToAB(v[i],ph),'').map(E=>pevXFixE(E,ph)));}catch(e){T.sh.push({g:[{w:'A',a:[v[i]],s:[]}]});}});
+        if(cat==='slp'){T.c={tgt:'sleep'};T.menu=false;T.e='🌙';T.fx={df:'+0.5～1',dl:'0'};T.st={};}
+        if(T.sh.length||gs.length===1)L.push(T);});});});
+  return out;}
+// 開機時（所有舊的一次性整理都跑完後）：沒有的類別從舊資料搬一次，然後轉成遊戲讀的句子
+/* 第一百四十六輪（B 組⑪）：性格卡上的雙人事件搬進兩人互動「友好」，一個性格一件事（名字「性格・腹黑」，條件 {A} 的性格＝腹黑，不進玩家選單）。
+   以前是聊天時 50% 混進句子池；現在跟其他兩人互動一起抽。性格卡上那一格改成說明；性格卡又寫了（例：導入舊檔）下次開啟時會再搬過去、接在同一件事後面。 */
+function ptEv146(){const C=pevD().cats;if(!Array.isArray(C.fr))return 0;let n=0;
+  (LEXC||[]).filter(c=>c.type==='ptag').forEach(c=>{const arr=lexGet(c);if(!Array.isArray(arr))return;let ch=false;arr.forEach(it=>{if(!it||!it.n)return;let sh=[];
+    if(it.pv&&Array.isArray(it.pv.ev)&&it.pv.ev.length)sh=JSON.parse(JSON.stringify(it.pv.ev));else if(Array.isArray(it.ev)&&it.ev.length)it.ev.forEach(x=>{try{sh.push(...pevFromOld(String(x),''));}catch(e){sh.push({g:[{w:'A',a:[String(x)],s:[]}]});}});
+    if(!sh.length)return;const pk0=idKey('pt',it),id='x_ptev_'+idOg('pt',pk0);let T=null;PEV_CATS.forEach(([k])=>(C[k]||[]).forEach(x=>{if(x.id===id)T=x;}));
+    if(!T){C.fr.push({id,n:'性格・'+it.n,e:'🎭',menu:false,c:{ta:[pk0]},fx:{df:'+1～2',dl:'0'},sh,st:{}});n++;}
+    else{const have=new Set((T.sh||[]).map(E=>JSON.stringify(E.g)));sh.forEach(E=>{if(!have.has(JSON.stringify(E.g)))(T.sh=T.sh||[]).push(E);});}
+    if(it.pv)it.pv.ev=[];it.ev=[];ch=true;});if(ch)lexSave(c);});
+  for(const k in PT_EV)delete PT_EV[k];return n;}
+function pevXBoot(){const C0=pevD().cats;if(Array.isArray(C0.pca)){if(Array.isArray(C0.pet))C0.pet.push(...C0.pca.filter(T=>!C0.pet.some(x=>x.id===T.id)));else C0.pet=C0.pca;delete C0.pca;}
+  const C=C0,miss=PEV_XC.map(x=>x[0]).filter(k=>!Array.isArray(C[k]));
+  if(miss.length){const m=pevXMigrate('old',miss);miss.forEach(k=>C[k]=m[k]||[]);store.pevV=Math.max(store.pevV||0,4);}
+  // 第一百二十八輪（她 12-15 16:06）：對睡著的人不是一類，是兩人互動裡「對方：睡著」的差分 → 放進友好，條件 對方：睡著
+  if(Array.isArray(C.slp)){C.slp.forEach(T=>{T.c=Object.assign({},T.c||{},{tgt:'sleep'});T.menu=false;if(!T.e)T.e='🌙';T.fx=T.fx||{df:'+0.5～1',dl:'0'};T.st=T.st||{};C.fr.push(T);});delete C.slp;store.pevSlp=1;}
+  if(!store.pevSlp){const m=pevXMigrate('old',['slp']);if(!PEV_CATS.some(([k])=>(C[k]||[]).some(T=>T.lk==='sp_sleep')))C.fr.push(...(m.slp||[]));store.pevSlp=1;}
+  try{pet146Fix(C,!store.pevPet146);store.pevPet146=1;}catch(e){console.warn(e);}
+  if(!store.pevPet143&&Array.isArray(C.pet)){const m=pevXMigrate('def',['pet']).pet||[];['chase','window','nest2','copy','protect','greetp','sharetoy'].forEach(k=>{if(!C.pet.some(T=>T.lk==='pca_'+k))C.pet.push(...m.filter(T=>T.lk==='pca_'+k));});store.pevPet143=1;pet146Fix(C,false);}
+  try{ptEv146();}catch(e){console.warn(e);}
+  if(!store.lexV149){try{store.say149n=say149();}catch(e){console.warn(e);}store.lexV149=1;}
+  if(!store.lexV153){try{store.mv153=mv153();}catch(e){console.warn(e);}store.lexV153=1;}
+  if(!store.lexV296){try{store.mv296=mv296();}catch(e){console.warn(e);}store.lexV296=1;}
+  if(!store.lexV299){try{store.mv299=mv299();}catch(e){console.warn(e);}store.lexV299=1;}
+  PEV_XBOOT=1;pevD();pevXCompile();}
+// 第一百四十九輪（A5）：「動作：「台詞」」寫在同一格的句子，拆成動作格＋台詞格（一句拆成自己一個事件，條件照舊）。
+// 家具事件、黏著照顧和好、桌遊、全員事件、節日，以及兩人互動、其他事件裡還沒拆的。說話的人＝句子開頭的 {A}／{B}；節日、全員事件開頭不是人的＝在場其中一人
+const SAY_RE=/^([\s\S]*?\S)\s*[：:]\s*「([^「」]+)」\s*$/;
+function saySplitEvs(evs,ph,one,anyW){let n=0;const out=[];
+  (evs||[]).forEach(E=>{if(!E||!Array.isArray(E.g)){out.push(E);return;}const add=[];let drop=false;
+    (one?E.g.slice(0,1):E.g).forEach((g,gi)=>{if(!g||g.at||!Array.isArray(g.a)||!g.a.length)return;const rest=[];
+      g.a.forEach(x=>{const m=String(x).match(SAY_RE);if(!m){rest.push(x);return;}const pre=m[1].trim().replace(/[，,]\s*(?:輕聲|小聲|低聲|笑著|淡淡地|輕輕地|又)?說$/,''),q=m[2].trim();
+        if(/[「」〔〕＞]/.test(pre)||!q){rest.push(x);return;}
+        const at=z=>z.indexOf(ph.A)===0?'A':!ph.solo&&ph.B!==ph.A&&z.indexOf(ph.B)===0?'B':null,cl=pre.split(/[，,]/);let w=at(cl[cl.length-1].trim())||at(pre);if(!w&&anyW)w='X';
+        if(w&&/寵|對方/.test(w==='B'?ph.B:ph.A)&&ph.A!=='{A}')w=null; // 寵物不說話
+        if(!w){rest.push(x);return;}

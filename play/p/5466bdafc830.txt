@@ -1,0 +1,60 @@
+/* 標籤裡第一段看不懂的完整條件（匯入時檢查用） */
+function ctCxBad(x){const m=ctStr(x).match(/^\s*【([^【】]*)】/);return m&&m[1].split(/[｜|]/).find(g=>CT_CXRE.test(g)&&!ctCx(g))||'';}
+function ctParse(x){const s=ctStr(x);if(!s||s.indexOf('【')<0)return null;const m=s.match(/^\s*【([^【】]*)】\s*/);if(!m)return null;
+  let body=m[1],cx=null;if(/[:：]/.test(body))body=body.split(/[｜|]/).filter(g=>{const c=ctCx(g);if(!c)return true;cx=Object.assign(cx||{},c);return false;}).join('｜');
+  const tm=[],rm=[],st=[],ta=[],tb=[],ac=[],sy=[],cc=[];if(cx){const T={tm,rm,st,ta,tb,ac,sy},o={};Object.keys(cx).forEach(k=>{if(T[k])T[k].push(...cx[k]);else o[k]=cx[k];});cx=Object.keys(o).length?o:null;}
+  body.split(/[、,，／\/｜|・\s]+/).forEach(k=>{if(!k)return;if(CT_TM[k]){if(!tm.includes(k))tm.push(k);}else if(CT_RM[k]){if(!rm.includes(CT_RM[k]))rm.push(CT_RM[k]);}
+    else if(CT_ST.includes(k)){if(!st.includes(k))st.push(k);}else if(CT_SY[k]){if(!sy.includes(CT_SY[k]))sy.push(CT_SY[k]);}else if(/^c[:：]\d+$/.test(k)){cc.push(+k.slice(2));}else{const q=k.match(/^([AB做])[:：](.+)$/);if(q)(q[1]==='A'?ta:q[1]==='B'?tb:ac).push(q[1]==='做'?q[2]:idTg('pt',q[2]));}});
+  return tm.length||rm.length||st.length||ta.length||tb.length||ac.length||sy.length||cc.length||cx?{tm,rm,st,ta,tb,ac,sy,cc,cx,len:m[0].length}:null;}
+function ctStrip(s){s=String(s==null?'':s);const c=ctParse(s);return c?s.slice(c.len):s;}
+function ctMake(tm,rm,st,ta,tb,ac,sy){const g=[(sy||[]).map(k=>CT_SYN[k]||k).join('、'),(tm||[]).join('、'),(rm||[]).map(k=>(CT_RMN.find(x=>x[0]===k)||[0,k])[1]).join('、'),(st||[]).join('、'),(ta||[]).map(x=>'A:'+x).concat((tb||[]).map(x=>'B:'+x),(ac||[]).map(x=>'做:'+x)).join('、')].filter(Boolean);return g.length?'【'+g.join('｜')+'】':'';}
+// 完整條件寫回標籤：q＝{tm,rm,…}，cx＝其他條件
+function ctCxText(cx){const L=[];if(cx)try{pevCondLines(cx,L);}catch(e){}return L.map(x=>x.replace(/^- /,''));}
+function ctTag(q,cx){const t=ctMake(q.tm,q.rm,q.st,q.ta,q.tb,q.ac,q.sy),x=ctCxText(cx).map(uwOld).join('｜');return x?t?t.replace(/】$/,'｜'+x+'】'):'【'+x+'】':t;}
+function ctText(c){if(!c)return '';const b=c.rm.map(k=>(CT_RMN.find(x=>x[0]===k)||[0,k])[1]);return (c.sy||[]).map(k=>CT_SYN[k]||k).concat(c.tm,b,c.st||[],(c.ta||[]).map(x=>'A'+ptNm(x)),(c.tb||[]).map(x=>'B'+ptNm(x)),(c.ac||[]).map(x=>'正在'+actLb(x)),ctCxText(c.cx).map(x=>x.replace(/：是$/,''))).join('・');}
+function ctOK(c){if(!c)return true;
+  if(c.sy&&c.sy.length){let y='modern';try{y=curStyle();}catch(e){}if(!syOK(c.sy,y))return false;}
+  if(c.tm.length){let h;try{h=hourF();}catch(e){h=null;}if(h!=null&&!c.tm.some(k=>{const [a,b]=CT_TM[k];return (h>=a&&h<b)||(h+24>=a&&h+24<b);}))return false;}
+  if(c.rm.length){let t=null;try{const r=PKR&&roomById(PKR);t=r&&r.t;}catch(e){}if(!t||!c.rm.includes(t))return false;}
+  if(c.st&&c.st.length&&PKST&&!c.st.includes(PKST))return false;
+  if(c.st&&c.st.length&&PKA&&PKB&&!afTagOK(c,PKA,PKB))return false; // 第674輪：只寫階段的另看好感門檻（08b）
+  if(c.ta&&c.ta.length&&PKA&&!c.ta.every(t=>hasTrait(PKA,t)))return false;
+  if(c.tb&&c.tb.length&&PKB&&!c.tb.every(t=>hasTrait(PKB,t)))return false;
+  if(c.cc&&c.cc.length&&PKA&&!c.cc.every(n=>pevCcEval(n,PKA,PKB)))return false; // 第三百零八輪：其他事件的完整條件（08b）
+  if(c.cx&&PKA&&!cndOk(c.cx,{A:PKA,B:PKB||null,r:PKB&&cfg&&cndIsChar(PKA)&&cndIsChar(PKB)?rel(PKA.id,PKB.id):null,o:{noTgt:1},solo:!PKB}))return false;
+  if(c.ac&&c.ac.length&&PKACT&&!c.ac.some(k=>PKACT.some(n=>n&&(String(n).indexOf(k)>=0||acOg(n).indexOf(k)>=0))))return false; // 第一百四十九輪：正在做的事（【做:看書】）
+  return true;}
+function ctHas(a){if(!Array.isArray(a))return false;for(let i=0;i<a.length;i++){const s=ctStr(a[i]);if(s&&s.indexOf('【')>=0&&ctParse(s))return true;}return false;}
+function ctPool(a){if(!ctHas(a))return a;const ok=a.filter(x=>ctOK(ctParse(x)));return ok;}
+// 第一百二十八輪：抽到分語氣的代號時，有在抽句子的人（PKA）就當場照語氣挑（之後才代入名字）
+const pickA=a=>{const v=pickA0(a);return typeof v==='string'&&PKA&&v.indexOf('⟪t:')>=0?pevTok(v,PKA,PKB):v;};
+const pickA0=a=>{if(ctHas(a)){let b=a.filter(x=>ctOK(ctParse(x)));if(!b.length)b=a.filter(x=>!ctParse(x));if(!b.length)b=a;const v=b[Math.floor(Math.random()*b.length)];return typeof v==='string'?ctStrip(v):v;}
+  return a[Math.floor(Math.random()*a.length)];};
+const uid=()=>Math.random().toString(36).slice(2,8);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* 取畫布的畫筆，指定用一般記憶體畫、不用手機的顯示晶片。凡是把 SVG 畫成圖片都用這個：線條多時顯示晶片會畫壞，壞圖會一直留著 */
+const cvCpu=c=>c.getContext('2d',{willReadFrequently:true});
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- 第637輪：錯誤記錄（供「問題回報」15x 附帶）----------
+   最先載入，接住未處理的錯誤與 console.error／warn，留最近 REP_ERR_N 種（相同的只累計次數），存在這個瀏覽器，重新載入後仍可回報。不對外傳送。 */
+const REP_ERR_K='littleboxz-err',REP_ERR_N=20;
+let REP_ERR=[];try{const a=JSON.parse(localStorage.getItem(REP_ERR_K)||'[]');if(Array.isArray(a))REP_ERR=a.filter(x=>x&&typeof x.m==='string').slice(-REP_ERR_N);}catch(e){}
+/* 網址只留檔名與行號，不帶路徑 */
+function repErrTx(x){let s='';try{s=x instanceof Error?(x.stack&&x.stack.includes(x.message)?x.stack:x.name+': '+x.message+'\n'+(x.stack||'')):x&&typeof x==='object'?JSON.stringify(x):String(x);}catch(e){s=String(x);}
+  return s.replace(/\b(?:https?|file|blob|data):[^\s)]*?([^\/\s):?#]*)(?:[?#][^\s):]*)?((?::\d+){1,2})?(?=[\s)]|$)/g,(m,f,n)=>(f?decodeURIComponentSafe(f):'頁面')+(n||''));}
+function decodeURIComponentSafe(s){try{return decodeURIComponent(s);}catch(e){return s;}}
+function repErrAdd(ty,a){try{const m=[...a].map(repErrTx).join(' ').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,5).join('\n').slice(0,600);if(!m)return;
+  const o=REP_ERR.find(x=>x.m===m&&x.ty===ty),at=Date.now();if(o){o.n=(o.n||1)+1;o.at=at;REP_ERR.splice(REP_ERR.indexOf(o),1);REP_ERR.push(o);if(o.n>3&&o.n%50)return;}
+  else REP_ERR.push({ty,m,at,n:1,v:typeof repErrAdd.v==='string'?repErrAdd.v:''});
+  if(REP_ERR.length>REP_ERR_N)REP_ERR.splice(0,REP_ERR.length-REP_ERR_N);localStorage.setItem(REP_ERR_K,JSON.stringify(REP_ERR));}catch(e){}}
+window.addEventListener('error',e=>{if(e.error||e.message)repErrAdd('錯誤',[e.error||e.message]);});
+window.addEventListener('unhandledrejection',e=>repErrAdd('錯誤',[e.reason]));
+[['error','錯誤'],['warn','警告']].forEach(([k,n])=>{const f=console[k];console[k]=function(){repErrAdd(n,arguments);return f.apply(console,arguments);};});
+/* 問題回報的收件處網址（第639輪）；教學、說明鍵、15x 都會用到，所以放在最先載入的檔 */
+/* Artifact 頁面不允許對外連線，所以在那裡不顯示「傳送」 */
+const REP_API=window.claude||/claude(usercontent)?\.(ai|com)$/.test(location.hostname)?'':'https://script.google.com/macros/s/AKfycbxrhA0CIBXqhVaIGGzhQvglJ9iZ-yYJRlCtI7fvPyyqBv-NeEm5m3m_m740nR9tZZQ/exec';
+/* ---------- 第三百二十一輪：氣泡與資料圖示（細線水彩寫實版，清透配色，96px WebP）----------
+   本檔由 Arts 倉 design-scripts/氣泡圖示正式出圖/make_js.py 產生，不要手改。
+   ICON_IMG＝鍵名→圖；ICON_EMO＝emoji（去掉 FE0F）→鍵名；ICON_NAME＝職業、活動名稱→鍵名（同一個 emoji 用在好幾種職業時分得開）。
+   對照表沒有的 emoji 照舊顯示 emoji。 */

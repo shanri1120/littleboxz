@@ -1,0 +1,78 @@
+  slots: [{ k: 'top', n: '桌面', mod: '#F2EEE7', eu: '#C9A27A' }, { k: 'c1', n: '椅一', mod: '#8FB3C9', eu: '#E9A99B' }, { k: 'c2', n: '椅二', mod: '#E8C56B', eu: '#8FA6A0' }, { k: 'leg', n: '桌腳', mod: '#E9A99B', eu: '#C9A27A' }],
+  styles: ['mod', 'eu'], note: '矮方桌加兩張小椅（前後各一，面對面），桌腳圓滾滾、椅背挖一個圓洞。桌上攤一張圖畫紙與幾支蠟筆。點位＝坐 2（兒童，前後兩張椅子面向桌子）。整組一件、一起轉向。兒童用的「畫畫」「做功課」「吃點心」都在這裡（孩子邏輯還沒有，先畫好）。另一色為原木＋粉綠椅。',
+  draw(c) {
+    const P = c.col;
+    [[2.4, 4.6], [8.6, 4.6], [2.4, 10.4], [8.6, 10.4]].forEach(([u, v]) => c.C(u, v, .6, 0, 6, 'leg', { sw: .3 }));
+    c.B(1.6, 3.8, 8.8, 7.4, 6, .8, 'top', { rx: .6, topDeco: () => R(3, 5.4, 4.6, 3.6, '#FFFFFF', { 'stroke-width': .2, transform: 'rotate(-6 5.3 7.2)' }) + Pth('M3.8 7.6q1 -1.4 2 0t1.6 -.6', { stroke: '#D8402E', 'stroke-width': .3 }) + Cc(6.4, 6.4, .5, 'none', { stroke: '#E8C56B', 'stroke-width': .3 }) + [['#D8402E', 0], ['#4E8FD0', .6], ['#7FA06A', 1.2]].map(([cl, d]) => R(8, 5.2 + d, 1.6, .35, cl, { 'stroke-width': .1, rx: .15 })).join('') });
+    const chair = (v0, back, k) => {
+      [[3.6, v0 + .2], [7.8, v0 + .2], [3.6, v0 + 2.8], [7.8, v0 + 2.8]].forEach(([u, v]) => c.B(u, v, .6, .6, 0, 3.6, k, { sw: .3 }));
+      c.B(3.4, v0, 5.2, 3.6, 3.6, .7, k, { rx: .5, sw: .35 });
+      c.B(3.4, back, 5.2, .6, 4.3, 4.6, k, { rx: .8, sw: .35, front: F => fc(F, 6, 3, .8, '#FFFFFF', { 'stroke-width': .25 }), back: F => fc(F, 6, 3, .8, '#FFFFFF', { 'stroke-width': .25 }) });
+    };
+    chair(.6, 0, 'c1'); chair(11.8, 15.4, 'c2');
+  }
+});
+
+add({
+  key: 'blockmat', name: '積木地墊', cat: C.kid, place: '地面・兒童房・遊戲室・客廳（鋪地）', lw: 20, lh: 20, h: 1, kind: '家具',
+  slots: [{ k: 'a', n: '色一', mod: '#8FB3C9', eu: '#E9DCC2' }, { k: 'b', n: '色二', mod: '#E8C56B', eu: '#C9B8A0' }, { k: 'c', n: '色三', mod: '#E9A99B', eu: '#E9E1D4' }, { k: 'd', n: '色四', mod: '#9DC49A', eu: '#B8A48A' }],
+  styles: ['mod', 'eu'], note: '拼接軟地墊：4×4 塊彩色方塊，邊緣是拼圖齒，每塊印一個字母或數字。擺放方式＝鋪地，可拖拉成任意大小（以 2×2 格為一單位）。點位＝無（上面可坐、可玩；小孩在地墊上玩時「跌倒不哭」之類的小事件之後再寫）。另一色為大地色系（成人客廳也能用）。',
+  draw(c) {
+    const P = c.col, ks = ['a', 'b', 'c', 'd'], lab = 'ABCD1234EFGH5678';
+    c.B(0, 0, 20, 20, 0, .7, 'a', { sw: .4, topDeco: () => { let g = ''; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const u = i * 5, v = j * 5, k = ks[(i + j * 2) % 4]; g += R(u, v, 5, 5, P(k), { 'stroke-width': .25 }); if (i < 3) [1.4, 3.6].forEach(d => g += Cc(u + 5, v + d, .45, P(k), { 'stroke-width': .15 })); if (j < 3) [1.4, 3.6].forEach(d => g += Cc(u + d, v + 5, .45, P(k), { 'stroke-width': .15 })); g += el('text', { x: u + 2.5, y: v + 3.3, 'font-size': 2.2, fill: dk(P(k), .7), 'text-anchor': 'middle', 'font-family': "'Special Elite', monospace" }, lab[i + j * 4]); } return g; }, front: F => [5, 10, 15].map(a => fl(F, a, 0, a, .7, { 'stroke-width': .2 })).join(''), side: F => [5, 10, 15].map(a => fl(F, a, 0, a, .7, { 'stroke-width': .2 })).join('') });
+  }
+});
+
+add({
+  key: 'kidshelf', name: '兒童書架', cat: C.kid, place: '地面・靠牆（兒童房）', lw: 16, lh: 6, h: 13, kind: '家具',
+  slots: [{ k: 'body', n: '架體', mod: '#F2EEE7', eu: '#C9A27A' }, { k: 'acc', n: '飾色', mod: '#8FB3C9', eu: '#E9A99B' }, { k: 'bin', n: '收納盒', mod: '#E8C56B', eu: '#9DC49A' }],
+  styles: ['mod', 'eu'], note: '矮書架（小孩拿得到）：上兩層是封面朝外的斜擋板，繪本一本本立著露出封面；最下層兩個收納盒；頂上坐一隻布偶。點位＝無（站在前面「挑繪本」→ 帶去坐著看，或大人「唸故事」給孩子聽：兩人並坐）。物品槽：繪本 8、盒 2。另一色為原木＋粉色擋板。',
+  draw(c) {
+    const P = c.col, AC = P('acc');
+    wall(c, -1, 17);
+    c.B(.8, 0, 14.4, .4, 0, 12, 'body', { sw: .35 });
+    [0, 15.2].forEach(u => c.B(u, 0, .8, 6, 0, 12.4, 'body', { sw: .4, side: F => fp(F, [[F.along[0] + .4, 12], [F.along[1] - .4, 10]], false, { stroke: AC, 'stroke-width': .4 }) }));
+    c.B(.8, 0, 14.4, 6, 0, .6, 'body', { sw: .35 }); c.B(.8, .4, 14.4, 5.2, 4.2, .4, 'body', { sw: .3 }); c.B(-.2, -.2, 16.4, 2.6, 12.4, .6, 'body', { sw: .35 });
+    [[1.6, 'bin'], [8.4, 'bin']].forEach(([u, k]) => c.B(u, 1, 6, 4.6, .6, 3.4, k, { on: true, rx: .4, sw: .3, front: F => fc(F, u + 3, 2, .7, '#FFFFFF', { 'stroke-width': .2 }) }));
+        const covers = [['#D8402E', 'sun'], ['#4E8FD0', 'star'], ['#7FA06A', 'tree'], ['#E9A99B', 'moon'], ['#E8C56B', 'fish'], ['#8C9BAA', 'cat']];
+    [[4.6, 0], [8.6, 3]].forEach(([z, o]) => {
+      [0, 1, 2].forEach(i => { const u = 1.4 + i * 4.6, [cl, m] = covers[(i + o) % 6]; c.B(u, 4, 4, .4, z + .2, 3.4, cl, { on: true, sw: .3, front: F => { const x = u + 2, zz = 2; if (m === 'sun') return fc(F, x, zz, .8, '#F2D06A', { 'stroke-width': .2 }); if (m === 'star') return Pth((() => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? .4 : .9; d += (k ? 'L' : 'M') + f(F.fx(x) + Math.cos(a) * rr) + ' ' + f(F.fz(zz) + Math.sin(a) * rr); } return d + 'Z'; })(), { fill: '#F2D06A', 'stroke-width': .15 }); if (m === 'tree') return fc(F, x, zz + .3, .8, '#3F6B4A', { 'stroke-width': .15 }) + fr(F, x - .15, x + .15, .8, 1.5, '#6B4226', { stroke: 'none' }); if (m === 'moon') return fc(F, x, zz, .8, '#FFFFFF', { 'stroke-width': .15 }) + fc(F, x + .4, zz + .2, .7, cl, { stroke: 'none' }); if (m === 'fish') return E(F.fx(x), F.fz(zz), .9, .5, '#E9763A', { 'stroke-width': .15 }); return fc(F, x, zz, .7, '#FFFFFF', { 'stroke-width': .15 }); } }); });
+      c.B(.8, 4.4, 14.4, .6, z, 1.2, 'acc', { sw: .3, noShadow: true });
+    });
+        c.S(12.4, 1.2, 1.1, 13, '#C9A27A', { sw: .3 }); c.S(12.4, 1.2, .9, 15, '#C9A27A', { sw: .3 }); [-1, 1].forEach(s => c.S(12.4 + s * .7, 1.2, .35, 16.3, '#C9A27A', { sw: .25 }));
+    facing(c, 12.4, 1.2, 15.9, .9, 17, (x, y, s) => [-1, 1].map(k => Cc(x + k * .35 * s, y - .2, .12, INK, { stroke: 'none' })).join('') + E(x, y + .3, .35 * s + .1, .25, '#E9D6B8', { 'stroke-width': .1 }));
+  }
+});
+
+add({
+  key: 'toybin', name: '玩具收納箱', cat: C.kid, place: '地面・兒童房・遊戲室', lw: 10, lh: 7, h: 11, kind: '家具',
+  slots: [{ k: 'body', n: '箱身', mod: '#8FB3C9', eu: '#E9DCC2' }, { k: 'lid', n: '箱蓋', mod: '#E8C56B', eu: '#C9A27A' }],
+  styles: ['mod', 'eu'], note: '有蓋的木製玩具箱，蓋子掀開靠在後面，正面兩側挖把手孔、中間畫一顆星；裡面露出小熊、彩色積木和一顆條紋球。兒童房與遊戲室共用。點位＝無（「拿玩具」→ 玩 → 「收玩具」放回；大人可以「一起收玩具」）。物品槽：玩具 5。另一色為米白箱＋原木蓋。',
+  draw(c) {
+    const P = c.col, BD = P('body');
+    c.B(0, .8, 10, 6.2, 0, 6, 'body', { rx: .5, front: F => [1.6, 8.4].map(a => fr(F, a - .7, a + .7, 4.4, 5, dk(BD, .5), { 'stroke-width': .2, rx: .3 })).join('') + Pth((() => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? .7 : 1.6; d += (k ? 'L' : 'M') + f(F.fx(5) + Math.cos(a) * rr) + ' ' + f(F.fz(2.8) + Math.sin(a) * rr); } return d + 'Z'; })(), { fill: P('lid'), 'stroke-width': .2 }), topDeco: () => R(.5, 1.3, 9, 5.2, dk(BD, .55), { 'stroke-width': .25 }) });
+    c.B(0, 0, 10, .8, 5.6, 5.6, 'lid', { rx: .4, sw: .35, front: F => fl(F, .4, 5, 9.6, 5, { stroke: dk(P('lid'), .7), 'stroke-width': .25 }) });
+    c.S(3, 3.6, 1.4, 4.6, '#C9A27A', { on: true, sw: .3 }); c.S(3, 3.6, 1.1, 7, '#C9A27A', { on: true, sw: .3 }); [-1, 1].forEach(s => c.S(3 + s * .85, 3.6, .42, 8.5, '#C9A27A', { on: true, sw: .25 }));
+    facing(c, 3, 3.6, 8.1, 1.1, 9.4, (x, y, s) => [-1, 1].map(k => Cc(x + k * .38 * s, y - .2, .13, INK, { stroke: 'none' })).join('') + E(x, y + .35, .38 * s + .1, .28, '#E9D6B8', { 'stroke-width': .1 }) + Cc(x, y + .25, .1, INK, { stroke: 'none' }));
+    c.S(7, 4.2, 1.2, 4.8, '#F2EEE7', { on: true, sw: .3 });
+    c.X(5.8, 3, 2.4, 2.4, 7.2, .1, (cx, M) => { if (cx.flat) return { svg: '', box: null }; const q = M.P(7, 4.2), x = q[0], y = q[1] * K - 6; return { svg: Pth('M' + f(x - 1.1) + ' ' + f(y - .3) + 'Q' + f(x) + ' ' + f(y + .5) + ' ' + f(x + 1.1) + ' ' + f(y - .3), { stroke: '#D8402E', 'stroke-width': .45 }) + Pth('M' + f(x - .3) + ' ' + f(y - 1.15) + 'Q' + f(x + .3) + ' ' + f(y) + ' ' + f(x - .2) + ' ' + f(y + 1.15), { stroke: '#4E8FD0', 'stroke-width': .45 }), box: null }; });
+    [[5.2, 2, '#D8402E'], [8, 2.2, '#7FA06A'], [5.6, 5.4, '#E8C56B']].forEach(([u, v, cl]) => c.B(u, v, 1.2, 1.2, 5.2, 1.2, cl, { on: true, sw: .25 }));
+  }
+});
+
+add({
+  key: 'slide', name: '溜滑梯', cat: C.kid, place: '地面・庭院・兒童房・公園', lw: 10, lh: 28, h: 18, kind: '家具',
+  slots: [{ k: 'frame', n: '平台與梯', mod: '#E8C56B', eu: '#C9A27A' }, { k: 'slide', n: '滑道', mod: '#D8402E', eu: '#3F6B4A' }, { k: 'rail', n: '扶手', mod: '#4E8FD0', eu: '#8C6A4A' }],
+  styles: ['mod', 'eu'], note: '家用小溜滑梯：後方一座四柱小平台（後面是梯子、三面圍欄），前方一條往下的滑道，兩側有擋邊。庭院、兒童房共用（公園版之後另畫）。點位＝站 1（梯子後方，「爬上去」→ 平台 → 滑下來，終點在滑道前端）。新活動「溜滑梯」：兒童反覆玩，大人可以站在終點「接住」。孩子邏輯還沒有，先畫好；歸兒童房分類。另一色為原木＋綠滑道（庭院款）。',
+  draw(c) {
+    const P = c.col;
+    [[0, 0], [9, 0], [0, 7], [9, 7]].forEach(([u, v]) => c.B(u, v, 1, 1, 0, 17, 'frame', { sw: .4, rx: .3 }));
+    [2.6, 5.2, 7.8].forEach(z => c.B(1, .2, 8, .6, z, .6, 'frame', { sw: .3 }));
+    c.B(0, 0, 10, 8, 10.4, .8, 'frame', { sw: .4 });
+    c.B(1, .2, 8, .6, 16.2, .8, 'rail', { sw: .3 });
+    [0, 9].forEach(u => c.B(u + .2, 1, .6, 6, 11.2, 5, 'rail', { sw: .3, face: lt(P('rail')), side: F => fc(F, mid(F), 2.6, 1.2, '#FFFFFF', { 'stroke-width': .25 }) }));
+    scene(c, 2, 8, 6, 20, 0, 12, S => {
+      const prof = (u, top) => [[u, 8, 11.2 + top], [u, 24.5, 1.6 + top], [u, 27.6, 1.6 + top], [u, 27.6, .8], [u, 24.5, .8], [u, 8, 10.4]];
+      S.add(S.d(5, 18), S.prism(prof(2.6, 0), [4.8, 0, 0], S.P('slide'), S.P('slide'), lt(S.P('slide')))[1]);
+      [[2, 'l'], [7.4, 'r']].forEach(([u]) => S.add(S.d(u + .3, 18) + .01, S.prism(prof(u, 1.4), [.6, 0, 0], S.P('slide'), S.P('slide'), dk(S.P('slide'), .85))[1]));
+    }, S => { const a = S.p(2, 8, 0), b = S.p(8, 27.6, 0); S.add(0, R(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), S.P('slide'), { 'stroke-width': .35 }) + Ln(S.p(2.6, 8, 0)[0], S.p(2.6, 8, 0)[1], S.p(2.6, 27.6, 0)[0], S.p(2.6, 27.6, 0)[1], { 'stroke-width': .2 }) + Ln(S.p(7.4, 8, 0)[0], S.p(7.4, 8, 0)[1], S.p(7.4, 27.6, 0)[0], S.p(7.4, 27.6, 0)[1], { 'stroke-width': .2 })); });

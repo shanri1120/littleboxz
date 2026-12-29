@@ -1,0 +1,53 @@
+   備份檔帶 tplEd（dbBackup），分享版開機讀進 TPL_ED，玩家看到的就是改過的範本（玩家不能改）。
+   之後寫「改存檔裡家具」的遷移，要跑 allLays()，不要只跑 store.layouts。 */
+const TPL0=Object.assign({},LAYOUTS),LAY_XK=['ext','extc','exto','xw','xwc','xwc2'];
+let TPL_ED={};
+function tplEdAll(){return (tplPub()?TPL_ED:store&&store.tplEd)||{};}
+function tplEdOf(id){return TPL_IDS.includes(id)&&tplEdAll()[id]||null;}
+function tplCanEd(id){return !tplPub()&&TPL_IDS.includes(id);}
+function allLays(){return (store.layouts||[]).concat(tplPub()?[]:Object.values(store.tplEd||{}));}
+// 開始編輯範本：建立改動的那一筆（已有就沿用）
+function tplEdit(id){if(!tplCanEd(id))return null;const o=tplEdOf(id);if(o)return o;
+  const u={id,base:id,aptW:1,name:TPL0[id].name,furn:JSON.parse(JSON.stringify(furnOf(id)))};(store.tplEd=store.tplEd||{})[id]=u;regLayouts();return u;}
+// 還原成內建（js 有給＝回到那個時候的改動內容）
+function tplBack(id,js){if(js)(store.tplEd=store.tplEd||{})[id]=JSON.parse(js);else if(store.tplEd){delete store.tplEd[id];if(!Object.keys(store.tplEd).length)delete store.tplEd;}regLayouts();}
+// 跟內建完全相同就不留紀錄；TPL_G0＝進房間模式時由範本轉出來、還沒動過的格局
+const TPL_G0={};
+function tplPrune(id){const u=!tplPub()&&tplEdOf(id);if(!u)return;const T=TPL0[id],fu=T._furn||(T._furn=T.items.map((it,i)=>toInst(it,i,id,T.style)));
+  if(u.geo&&TPL_G0[id]&&JSON.stringify(u.geo)===TPL_G0[id]){delete u.geo;regLayouts();}
+  if(!u.geo&&u.name===T.name&&(!u.style||u.style===T.style)&&!LAY_XK.some(k=>u[k]!==undefined)&&tplFJ(u.furn)===tplFJ(fu))tplBack(id);}
+// 家具比對用：畫面換風格時會自動換框（bb＝原框、cb＝換出來的框）；沒被動過的照原框比，不算改動
+function tplFJ(l){return JSON.stringify(l.map(F=>{const o=Object.assign({},F),b=F.bb,c=F.cb;if(b&&c&&['x','y','w','h'].every(k=>Math.abs(F[k]-c[k])<.05))['x','y','w','h'].forEach(k=>{o[k]=b[k];});delete o.bb;delete o.cb;return o;}));}
+/* 第418輪（她 12-20 06:49）：分享版範本。私人版內景勾「分享」（u.share）→ 跟資料庫備份檔一起下載（dbBackup().layouts）；
+   分享版開機讀 GitHub db.json，放進 SHARED_LAYS，當範本登記（isTpl＝true，佈置前先複製；複本不跟著範本變）。不存進玩家存檔。 */
+let SHARED_LAYS=[];
+/* 第450輪（她 12-20 15:45）：內建範本可設「分享版不顯示」（store.tplHide），跟資料庫備份檔一起帶（dbBackup().tplHide）；
+   分享版開機讀進 TPL_HIDE，內景清單、從範本複製、選內景都不列；已經在用這個範本的小盒子照常。 */
+let TPL_HIDE=[];
+function tplPub(){try{return typeof RO!=='undefined'&&!!RO;}catch(e){return false;}}
+function tplHid(id){return (tplPub()?TPL_HIDE:(store.tplHide||[])).includes(id);}
+function tplOff(id){return tplPub()&&TPL_HIDE.includes(id)&&!(store.houses||[]).some(h=>plLayUsed(h,id));}
+function sharedLay(id){return SHARED_LAYS.find(u=>u.id===id)||null;}
+function shareLays(){return (store.layouts||[]).filter(u=>u.share&&!u.box).map(u=>{const o=JSON.parse(JSON.stringify(u));delete o.share;delete o.box;
+  const tg=(store.layTags||{})[u.id];if(tg&&tg.length)o.tags=tg.slice();return o;});}
+function regLayouts(){
+  Object.keys(LAYOUTS).forEach(k=>{if(!TPL_IDS.includes(k))delete LAYOUTS[k];});TPL_IDS.forEach(k=>{LAYOUTS[k]=TPL0[k];});
+  const mine=new Set((store.layouts||[]).map(u=>u.id));
+  Object.entries(tplEdAll()).filter(([k,u])=>TPL_IDS.includes(k)&&u&&Array.isArray(u.furn)).map(x=>x[1]).concat(store.layouts||[],SHARED_LAYS.filter(u=>!mine.has(u.id))).forEach(u=>{const TB=TPL0[u.base];if(!TB)return;const g=u.geo;
+    LAYOUTS[u.id]=g?{name:u.name,desc:u.desc||TB.desc,W:(g.nf>1?g.nf*g.W+(g.nf-1)*FGAP:g.W),FW:g.W,nf:g.nf>1?g.nf:1,bf:g.bf>0?g.bf:0,H:g.H,style:u.style||TB.style,rooms:g.rooms,doors:g.doors,windows:g.windows,parts:g.parts,auto:1,items:[],_furn:u.furn,custom:true,base:u.base,box:u.box||null,ext:u.ext,extc:u.extc,xw:u.xw,xwc:u.xwc,xwc2:u.xwc2,exto:u.exto,extd:TB.extd,plot:TB.plot}
+      :{name:u.name,desc:u.desc||TB.desc,W:TB.W,FW:TB.FW,nf:TB.nf,bf:TB.bf,H:TB.H,style:u.style||TB.style,rooms:TB.rooms,walls:TB.walls,rails:TB.rails,doors:TB.doors,windows:TB.windows,sp:TB.sp,auto:TB.auto,parts:TB.parts,items:[],_furn:u.furn,custom:true,base:u.base,box:u.box||null,ext:u.ext,extc:u.extc,xw:u.xw,xwc:u.xwc,xwc2:u.xwc2,exto:u.exto,extd:TB.extd,plot:TB.plot};});
+  SHARED_LAYS.forEach(u=>{const L=LAYOUTS[u.id];if(L&&!mine.has(u.id))L.shared=true;});
+  Object.keys(PLAN).forEach(k=>delete PLAN[k]);
+}
+/* ---------- 房間、牆、門窗（階段 4） ----------
+   自動牆：房間邊界自己產生。室內與室內、室內與戶外之間是牆；陽台外緣是欄杆、庭院外緣是圍牆；戶外與戶外之間不畫。
+   門窗放在牆上，門的地方牆會斷開；開放門洞就是把那段牆打通。隔間牆 parts 是另外擺的牆。 */
+const ROOM_KINDS=[['living','客廳'],['dining','餐廳'],['kitchen','廚房'],['bed','臥室'],['bath','浴室'],['study','書房'],['hall','通用空間'],['balcony','陽台'],['yard','庭院'],['pub','公共地']];
+const KIND_DEF_FLOOR={living:'wood',dining:'wood',kitchen:'tile',bed:'wood',bath:'tile',study:'wood3',hall:'wood2',balcony:'deck',yard:'grass',pub:'grass'};
+const FLOORS=[['wood','木地板'],['wood2','淺木地板'],['wood3','直紋木地板'],['dark','深色木地板'],['herring','人字拼木'],['bamboo','竹地板'],['tatami','榻榻米'],['carpet','滿鋪地毯'],['tile','磁磚'],['hex','六角磁磚'],['checker','方格磁磚'],['mosaic','馬賽克'],['terrazzo','水磨石'],['brick','磚地'],['deck','木棧板'],['stone','石板'],['cobble','鵝卵石'],['marble','大理石'],['marblechk','大理石棋盤格'],['lime','石灰岩'],['steel','金屬板'],['cement','水泥'],['grass','草地'],['meadow','野花草地'],['soil','泥土'],['road','柏油路'],['sand','沙地'],['snow','雪地'],['water','水面']];
+// 有兩種格子顏色的地板：[第二種格子的原色, 第一色塊名稱, 第二色塊名稱]
+const FLOOR2={marblechk:['#4a4744','淺色格','深色格'],checker:['#9fbfa9','淺色格','第二色格']};
+const FLOOR_COL={wood:'#efdcbc',wood2:'#ead6b4',wood3:'#e4d2b8',dark:'#b88d62',herring:'#e6cca0',bamboo:'#e6d9a2',tatami:'#d7d9a6',carpet:'#d9cfc2',deck:'#cda97a',tile:'#eef3f3',hex:'#eaf1ee',checker:'#cbc9ba',mosaic:'#e9f1f3',terrazzo:'#efeae2',brick:'#d9b8a0',stone:'#e2ddd3',cobble:'#bdb6aa',marble:'#f2efea',marblechk:'#9d9a95',lime:'#e8dcc4',steel:'#c9ced4',cement:'#dad8d3',grass:'#cfe0b0',meadow:'#d2e2b6',soil:'#cdb393',road:'#a9a59e',sand:'#efe1bd',snow:'#f3f7fa',water:'#bfe4ea'};
+/* 第364輪：牆面材質（第362～363輪設計圖 37 種，花紋 id w-代號）；分組＝[代號,名稱,組]；房間 wm＝內牆材質（沒設＝白牆）、wc／wc2＝顏色；整棟 L.xw＝外牆材質 */
+const WALLS=[['paint','白漆牆','paint'],['plaster','手抹灰泥','paint'],['limewash','石灰刷牆','paint'],['concrete','清水模','paint'],['stripe','直條紋壁紙','paint'],['floral','碎花壁紙','paint'],['damask','大馬士革壁紙','paint'],['geo','幾何壁紙','paint'],['grasscloth','草編壁紙','paint'],['woodv','直木板牆','wood'],['shiplap','白漆橫板牆','wood'],['panel','方框護牆板','wood'],['log','原木牆','wood'],['woodlat','木格柵牆','wood'],['quilt','軟包牆','wood'],['brick','紅磚牆','stone'],['whitebrick','白漆磚牆','stone'],['ledge','文化石牆','stone'],['rubble','亂石牆','stone'],['subway','地鐵磚','stone'],['zellige','手工釉磚','stone'],['marblew','大理石牆','stone'],['fenqiang','白粉牆','anc'],['redwall','朱紅宮牆','anc'],['graybrick','青磚牆','anc'],['lattice','木格花窗牆','anc'],['hwangto','黃土牆','anc'],['hanji','格子紙門牆','anc'],['tsuchi','聚樂土壁','anc'],['bamboo','竹排牆','anc'],['ashlar','方石砌牆','ext'],['batten','壓條直板','ext'],['blackwood','黑木直板','ext'],['yakisugi','燒杉板','ext'],['glass','玻璃帷幕','ext'],['cladding','外牆分割板','ext'],['timber','木框灰泥牆','ext']];
+const WALL_GRP=[['paint','塗料與壁紙'],['wood','木作與軟包'],['stone','磚石與磁磚'],['anc','古風與和風'],['ext','外牆款式']];

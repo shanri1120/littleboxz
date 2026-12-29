@@ -1,0 +1,104 @@
+   logStart：「開始＋名稱」。名稱本身是一個狀態或節日（過中秋、動不動就餓）時不加「開始」。
+   logThing：「停下＋正在做的事」。名稱開頭的地點拿掉（前院吹風 → 吹風）。 */
+function logStart(n){n=String(n||'');return (/^(過(?!濾|篩|水)|動不動|一直|老是|總是|剛|正在|開始)/.test(n)?'':'開始')+n;}
+function logThing(n){n=String(n||'');const R=[...new Set(lay().rooms.map(r=>rName(r)).concat(CT_RMN.map(x=>x[1]),['庭院','院子','房間','窗邊']))].filter(Boolean).sort((a,b)=>b.length-a.length).find(x=>n.indexOf(x)===0);if(!R)return n;const t=n.slice(R.length).replace(/^(裡|上|外|前|邊)/,'');return t.length>=2?t:n;}
+
+/* ---------- 晾衣服每天的次數（全戶合計） ---------- */
+function ldCount(){const d=day();return cfg.chars.reduce((n,c)=>{const L=live[c.id];return n+(L&&L.ldD&&L.ldD.d===d?L.ldD.n:0);},0);}
+function ldAdd(L){const d=day();L.ldD=L.ldD&&L.ldD.d===d?{d,n:L.ldD.n+1}:{d,n:1};}
+
+/* ---------- 剛發生的事（自言自語、寵物的條件用） ----------
+   jvMark(角色, 代號) 記下時間；30 分鐘內算「剛」。 */
+const JV=[['chat','剛結束聊天'],['praise','剛受稱讚'],['gift','剛收到物品'],['fail','做飯或做事失敗'],['home','剛回到家'],['fall','剛跌倒'],['lose','比賽剛落敗']];
+function jvMark(c,k){const L=c&&(live[c.id]||(typeof plReal==='function'?plReal(c.id):null));if(L)(L.jv=L.jv||{})[k]=sim.t;}
+function jvHas(c,k){const L=cndL({id:c.id});return !!(L&&L.jv&&L.jv[k]!=null&&sim.t>=L.jv[k]&&sim.t-L.jv[k]<=CND_JUST);}
+const JV_FALL=/(?<!差點|險些|會|別|不要|小心|才不會有人)(跌倒|滑倒|絆倒|摔倒|跌坐|摔了一跤|跌了一跤|滑了一跤)/;
+function jvLog(text,ids){if(!ids||!ids.length||!JV_FALL.test(String(text).replace(/「[^」]*」/g,'')))return;const s=String(text),i=s.search(JV_FALL),A=ids.map(charById).filter(Boolean).map(c=>[s.lastIndexOf(c.name,i),c]).filter(x=>x[0]>=0).sort((a,b)=>b[0]-a[0])[0];if(A)jvMark(A[1],'fall');}
+
+/* ---------- 新的條件 ---------- */
+cnd('yd','住處有院子','地點','flag',null,(v,X)=>!cndIsChar(X.A)||cfgYard(),['有院子']);
+function cfgYard(){try{return !!plHome()&&lay().rooms.some(r=>r.yard);}catch(e){return false;}}
+cnd('ckn','有人做飯中','情境','flag',null,(v,X)=>cfg.chars.some(o=>o.id!==X.A.id&&live[o.id]&&!live[o.id].stub&&!walking(live[o.id])&&pevDoing(o)==='cook'),['聞到香味']);
+/* 這一餐是對方煮的：正在吃、或 30 分鐘內吃完的那一頓由對方煮，或對方剛煮好還沒吃 */
+cnd('mby','本餐由對方製作','行動','flag',null,(v,X)=>{if(!X.B||X.B.id===X.A.id)return false;const L=cndL(X.A);if(!L)return false;if(L.act==='eat'||sinceT(L.ateEnd)<=CND_JUST)return L.ateBy===X.B.id;return !!(house.meal&&house.meal.left>0&&!house.meal.deliv&&house.meal.by===X.B.id&&L.ate!==house.meal.id);});
+function cndJobs(){const o=[];JOBCATS.forEach(([k,n])=>{if(k!=='custom')(JOBS[k]||[]).forEach(a=>{if(a&&a[0])o.push([a[13]||a[0],a[0],n]);});});return o;}
+function cndJobIs(Y,v){return !!Y&&cndIsChar(Y)&&[jobOf(Y),trOf(Y)].some(j=>j&&v.some(x=>x===jobK(j)||x===j.bn||x===j.n));}
+cnd('jna','{A} 的職業','職業','pick',cndJobs,(v,X)=>cndJobIs(X.A,v),['他的職業']);
+cnd('jnb','{B} 的職業','職業','pick',cndJobs,(v,X)=>cndJobIs(X.B,v),['對方的職業','對象的職業']);
+cnd('jv','近期個人事件','情境','multi',()=>JV,(v,X)=>!cndIsChar(X.A)||v.some(k=>jvHas(X.A,k)),['A剛發生的事','他剛發生的事','A近期個人事件']);
+/* 寵物：人的動向。事件裡有人就看那個人；沒有就看家裡任何一人 */
+const PH_L=[['home','剛回到家'],['out','剛出門'],['bath','剛洗完澡'],['tel','通話中']],PH_TEL=/講電話|通電話|打電話/;
+function phIs(c,k){const L=plReal(c.id);if(!L)return false;if(k==='tel')return !walking(L)&&PH_TEL.test([L.custom,L.label].join());if(k==='bath')return cndDone(c,[ACTS.shower.n]);return !!(L.jv&&L.jv[k]!=null&&sim.t-L.jv[k]<=CND_JUST);}
+cnd('ph','人的動向','寵物','multi',()=>PH_L,(v,X)=>{const C=cndIsChar(X.B)?[X.B]:cfg.chars;return v.some(k=>C.some(c=>phIs(c,k)));},['人剛做的事']);
+[['yd','住處有院子'],['ckn','有人做飯中'],['mby','本餐由對方製作'],['jna','{A} 的職業'],['jnb','{B} 的職業'],['jv','{A} 近期個人事件']].forEach(([k,n])=>{PEV_CK.push([k,n,CND[k].ty]);PEV_CKA.push([k,n,CND[k].ty]);HAB_CK2.push([k,n.replace('{A} 的','他的').replace('{A} ','他').replace('{B} 的','對方的'),CND[k].ty]);});
+[['yd','住處有院子'],['ckn','有人做飯中'],['jv','近期個人事件']].forEach(([k,n])=>HAB_CK1.push([k,n,CND[k].ty]));
+MONO_CK.push('jv','yd','ckn');
+PET_SCK.push(['ph','人的動向','multi']);
+/* 有人出門、回到家的當下：家裡醒著的寵物，有寫這個條件的句子就播一則；沒有就照平常 */
+function phPets(c,k){if(!cfg||!(cfg.pets||[]).length)return;for(const p of cfg.pets){const P=plive[p.id];if(!P||P.out||P.noHome||P.sleep||petTank(p)||ng(c,'pet'))continue;
+    let pool=(PET_EV[p.cl]||PET_EV.normal).slice();(p.ptags||[]).forEach(t=>{pool=pool.concat(PET_EV[t]||[],PET_SOLO[t]||[]);});pool=pool.concat(PET_SOLO.base);
+    pool=pool.filter(x=>{const q=ctParse(ctStr(x));return !!(q&&(q.cc||[]).some(n=>PEV_CC[n]&&(PEV_CC[n].c.ph||[]).includes(k)));});if(!pool.length)continue;
+    const a=scnPetCt(pevCcFilt(pool,p,c),p);if(!a.length)continue;const t=petEv(pickA(a),p,c);if(!t)continue;
+    if(k==='home'&&live[c.id]&&petRoomOK(p,live[c.id].room)){const L=live[c.id],r=roomById(L.room);if(r){P.room=r.id;P.x=clamp(L.x+rnd(-12,12),r.x+8,r.x+r.w-8);P.y=clamp(L.y+12,r.y+12,r.y+r.h-8);}}
+    P.next=Math.max(P.next||0,sim.t+15);SCN_OFF++;try{log(t,t.includes(c.name)?[c.id]:[],'',{pets:[p.id]});}finally{SCN_OFF--;}return;}}
+
+/* ---------- 痠痛、宿醉自己處理 ----------
+   痠痛：泡溫泉或坐按摩椅（家裡有才會）；宿醉：喝水、喝茶。炎熱、淋濕、疲累、生病原本就會自己處理（06b、15e）。 */
+function slfActs(c,add){const L=live[c.id];
+  if(moodTier(c,'sore')>=1&&sinceT(L.soreT)>=240&&sinceT(L.ateEnd)>=30){const q=moodTier(c,'sore'),h=hourF(),hs=sinceT(L.lastSoak)>=1440&&h>=6&&h<23?okSpots(c,needSpots(['hotspring'],['hotspring'])):[],ms=okSpots(c,needSpots(['massage'],['seat','sofa'])),p=pickA(hs.concat(ms));
+    if(p){const n=hs.includes(p)?'泡溫泉':'按摩';add('custom',.5+q*.5,{name:n,lab:n,slf:'sore',why:'身體痠痛',room:p.room,spot:{x:p.x,y:p.y,k:p.k},dur:ri(20,40),quiet:1});}}
+  if(tmOn(c,'hang')&&sinceT(L.hangT)>=60){const r=roomsOfType('kitchen').concat(roomsOfType('dining')).find(x=>canEnter(c,x.id));if(r){const n=hasFurn(['teaset'])&&Math.random()<.5?'喝茶':'喝水';add('custom',2,{name:n,lab:n,slf:'hang',why:'宿醉，頭昏腦脹',room:r.id,tg:['dish','fridge','cook','eat'],dur:ri(8,12),quiet:1});}}}
+function slfStart(c,ch){const L=live[c.id];if(ch.slf==='sore'){L.soreT=sim.t;if(ch.name==='泡溫泉')L.lastSoak=sim.t;}else if(ch.slf==='hang'){L.hangT=sim.t;if(tmOn(c,'hang')&&L.tm&&L.tm.hang)L.tm.hang.e-=60;}}
+
+/* ---------- 急著上廁所、浴室都有人：在門口等 ----------
+   超過 8 小時沒去算急。站到浴室門外等，空出來就進去；最多等 20 分鐘，一小時內只等一次。 */
+function twWait(c,o){const L=live[c.id];if(sim.t-(L.wc||0)<=480||L.tw!=null&&sim.t-L.tw<60||!bathAllBusy(c))return false;
+  const A=lay(),rm=roomById(o.room)||A.rooms.find(x=>x.t==='bath');for(const d of (A.doors||[])){const ids=doorRooms(A,d);if(!rm||!ids.includes(rm.id))continue;const r=roomById(ids.find(x=>x!==rm.id));if(!r||r.t==='bath'||!canEnter(c,r.id))continue;
+    const hz=d.d==='h',m=(hz?d.x:d.y)+d.len/2,up=hz?r.y+r.h/2<d.y:r.x+r.w/2<d.x,x=hz?m:d.x+(up?-14:14),y=hz?d.y+(up?-14:18):m;
+    const n=rName(rm);Object.assign(o,{a:'idle',room:r.id,spot:{x:clamp(x,r.x+8,r.x+r.w-8),y:clamp(y,r.y+12,r.y+r.h-6),k:'floor'},lab:'在'+n+'門口等',lg:c.name+'急著上廁所，'+n+'有人，只好在門口等',why:n+'有人在用',dur:20,quiet:1,tw:1});o.s+=2;return true;}
+  return false;}
+/* 正在門口等：不說發呆的台詞 */
+function twOn(L){return !!L&&L.act==='idle'&&/門口等$/.test(L.label||'');}
+function twMinute(){cfg.chars.forEach(c=>{const L=live[c.id];if(L&&twOn(L)&&L.tw!=null&&sim.t-L.tw<=20&&!walking(L)&&!bathAllBusy(c)){if(!chooseAct(c,o=>o.a==='toilet'))L.until=sim.t;}});}
+/* 第793輪：兩人互動的事件可選「請教的技能」「相處方式」 */
+[['ask','請教的技能'],['askv','{A} 請教的技能熟練至少'],['mna','{A} 對 {B} 的相處方式'],['mnb','{B} 對 {A} 的相處方式']].forEach(([k,n])=>{PEV_CK.push([k,n,CND[k].ty]);PEV_CKA.push([k,n,CND[k].ty]);});
+/* ---------- 設定 ---------- */
+let tab='chars', dirtyStruct=false, skAsk=null;
+// 第六十八輪：加進小盒子時可以選要帶哪些（職業、稱號、技能）；愛待的地方進小盒子後再設（預設空）
+let addPick=null;
+function addAsk(lc){return !!lc&&(!!lc.job||!!lc.tr||!!lc.title||skBaseHas(lc));}
+function addRes(id,o){const lc=libChar(id);o=o||{};cfg.residents.push(jobCopy({id,job:null,bed:'',in:sim.t},lc,{job:o.job,tr:o.tr}));
+  const b={};if(o.sk&&lc&&lc.skBase)for(const k in lc.skBase){if(+lc.skBase[k]>0)b[k]=+lc.skBase[k];}(cfg.sk=cfg.sk||{})[id]=b;
+  if(o.ttl&&lc&&lc.title)(cfg.titles=cfg.titles||{})[id]=lc.title;(cfg.favs=cfg.favs||{})[id]=(lc&&lc.fav)||'';
+  syncChars();applyCfg();renderEd();}
+$('#openSet').onclick=()=>{renderEd();openSheet('#set');};
+$('#closeSet').onclick=closeSettings;
+function closeSettings(){closeSheets(); if(cfg) applyCfg();}
+$('#tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;tab=t;[...$('#tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.t===t));renderEd();};
+function sel(opts,val,key){return '<select data-k="'+key+'">'+opts.map(([v,n])=>'<option value="'+esc(v)+'"'+(v===val?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';}
+/* 備份：導出、導入（第480輪；介面改版後列於「存讀檔」最下方） */
+function bakHTML(op){const dlI='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V15M8 11L12 15L16 11M5 19H19"/></svg></i>',upI='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8L12 4L16 8M5 19H19"/></svg></i>';
+  return edFold('bak','<b>備份</b>'+hqBtn('bak'),'','<div class="dtg"><button class="btn" data-edbak="box">'+dlI+' 導出此小盒子</button><button class="btn" data-edbak="all">'+dlI+' 導出全部</button></div><label class="btn wide" style="margin-top:8px;justify-content:center;display:flex;align-items:center;gap:6px;cursor:pointer">'+upI+' 從檔案導入<input type="file" accept=".json,.txt,application/json,text/plain" data-edbakf hidden></label>',op);}
+function renderEd(){
+  const ed=$('#ed'); let h='';
+  if(tab==='chars'){
+    h+='<div class="nxd hint">此處設定角色於<b>此小盒子</b>的套裝、職業與床位。頭像、個性、台詞屬於角色檔案，修改後套用至所有小盒子。</div>';
+    cfg.chars.forEach(c=>{const r=resOf(c),k='res.'+c.id+'.';
+      h+='<div class="card"><div class="cardhead">'+avHTML(c,30)+'<b>'+esc(c.name)+'</b><button class="btn sm" data-editchar="'+c.id+'">編輯檔案</button><button class="btn sm danger" data-del="c:'+c.id+'">移出</button></div>';
+      const J=jobRaw(c),Joff=J&&!jobOn(J);
+      h+=resSetRow(c);
+      h+='<div class="row"><label>職業</label><button class="btn jobbtn" data-jobres="'+c.id+'">'+(J?icE(jobEff(jobLive(J)).e,jbn(jobEff(jobLive(J))))+' '+esc(jobEff(jobLive(J)).n+'・'+SCH[jobEff(jobLive(J)).sch]):'未設定')+' ›</button></div>'+(Joff?'<div class="hint" style="margin:-2px 0 6px">此職業所屬的設定包未開啟，暫不上班。</div>':'');
+      if(trShow(c)){const T=trRaw(c),E=T&&jobEff(jobLive(T));h+='<div class="row"><label>定位</label><button class="btn jobbtn" data-jobres="'+c.id+'" data-jm="t">'+(T?icE(E.e,jbn(E))+' '+esc(E.n+'・'+SCH[E.sch]):'未設定')+' ›</button></div>'+(T&&!jobOn(T)?'<div class="hint" style="margin:-2px 0 6px">此定位所屬的設定包未開啟，日常內容暫不出現。</div>':'');}
+      h+='</div>';if(0)h+='<div class="row"><label>睡哪間</label>'+sel([['','自動分配']].concat(lay().rooms.filter(rm=>plan().spots.some(p=>p.k==='sleep'&&p.room===rm.id)).map(rm=>[rm.id,rName(rm)])),r.bed||'',k+'bed')+'</div></div>';
+    });
+    const out=store.lib.filter(c=>!cfg.residents.some(r=>r.id===c.id));
+    {
+      if(out.length) h+='<div class="tl">從角色檔案加入</div><div class="cmdg">'+out.map(c=>'<span class="chip'+(skAsk===c.id?' sel':'')+'" data-addres="'+c.id+'">'+avHTML(c,18)+' '+esc(c.name)+'</span>').join('')+'</div>';
+      {const ac=skAsk&&libChar(skAsk);if(ac&&out.includes(ac)){const P=addPick||{},AP=jobPair(ac),J=AP.j?jobEff(AP.j):null,T=AP.t?jobEff(AP.t):null,bl=SKILLS.filter(s=>+(ac.skBase||{})[skKey(s)]>0).map(s=>skName(s)+' '+ac.skBase[skKey(s)]).join('、');
+        const it=(k,lab,v)=>'<span class="chip'+(P[k]?' sel':'')+'" data-addpk="'+k+'">'+(P[k]?'✓ ':'')+lab+'<small class="sub">　'+esc(v)+'</small></span>';
+        h+='<div class="card"><b>把'+esc(ac.name)+'遷入此小盒子</b><div class="hint">選取要自角色檔案帶入的項目。未帶入的項目可於遷入後設定；技能未帶入時由 0 開始。</div><div class="cmdg">'+(T?it('tr','定位',T.e+' '+T.n):'')+(J?it('job','職業',J.e+' '+J.n):'')+(ac.title?it('ttl','稱號',ac.title):'')+(bl?it('sk','技能',bl):'')+'</div><div class="skpbtn" style="margin-top:10px"><button class="btn" data-addsk="'+ac.id+'|x">取消</button><button class="btn ai" data-addsk="'+ac.id+'|1">遷入</button></div></div>';}}
+      h+='<button class="btn wide" id="addC">＋ 建立角色並遷入</button>';
+    }
+  }
+  if(tab==='skill'){const S=skSet();
+    h+='<div class="card"><div class="hqh"><b>技能</b>'+hqBtn('skset')+'</div>'

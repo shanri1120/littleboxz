@@ -1,0 +1,62 @@
+const STYLE_THM={eu:['奇幻'],anc:['宮廷','宅邸','市井','武俠','仙門'],kr:['宮廷','宅邸','市井','武俠','仙門']};
+const STYLE_SHORT={modern:'現代',eu:'歐風',anc:'華夏',kr:'朝鮮',jp:'日系',sf:'科幻'};
+function thmOf(k){const t=(FURN[k]||{}).thm;return !t?[]:Array.isArray(t)?t:[t];}
+const FURN_N0={};for(const k in FURN)FURN_N0[k]=FURN[k].n;
+function furnv(){store.furnv=store.furnv||{};const V=store.furnv;V.of=V.of||{};V.fn=V.fn||{};V.names=V.names||{};return V;}
+function fvRaw(){return (store&&store.furnv)||{};}
+function fnOf(k){const V=fvRaw();return (V.of&&V.of[k])||FN_OF_DEF[k]||k;}
+function fnMembers(fn){return Object.keys(FURN).filter(k=>fnOf(k)===fn);}
+function fnList(){return [...new Set(Object.keys(FURN).map(fnOf))];}
+function fnName(fn){const V=fvRaw();return (V.fn&&V.fn[fn]&&V.fn[fn].n)||FN_N_DEF[fn]||(FURN[fn]||{}).n||fn;}
+function fnVariant(fn,st){const V=fvRaw(),vv=V.fn&&V.fn[fn]&&V.fn[fn].v,ex=vv&&(vv[st]||(st==='kr'&&vv.anc));if(ex&&FURN[ex]&&fnOf(ex)===fn)return ex;
+  // 第一百六十輪：外觀子項（FN_ALT）排在後面，只有那個風格沒有一般品項時才用
+  // 第一百六十三輪：朝鮮沒有的樣子退回古風（中式）
+  const m=fnMembers(fn),na=m.filter(k=>!FN_ALT.has(k)),ss=(st==='kr'?['kr','anc']:[st]).concat(st===STYV?STYB:[]),pick=l=>{for(const s of ss){const k=l.find(k=>stArr(k).includes(s));if(k)return k;}return null;};
+  // 第二百七十三輪：不限風格的外觀子項（冷藏展示櫃、小冰箱…）不自動頂替（以前歐風的冰箱會變成冷藏展示櫃）
+  return pick(na)||na.find(k=>!stArr(k).length)||pick(m)||null;}
+// 第336輪（她 12-19：古風、朝鮮各有馬車跟轎子）：範本直接擺的外觀子項（轎子這類），本身有這個風格就照自己畫，不換成同功能的一般品項
+// 第507輪（她 12-21）：轉角沙發、雙人情侶座、切斯特菲爾德沙發沒有標風格，範本裡沒寫 v 時被換成一般沙發 → 一律畫自己的設計圖
+const VK_SELF=new Set(['sectional','loveseat','chesterfield']);
+function viewKind(F,st){if(F.v&&FURN[F.v])return F.v;if(VK_SELF.has(F.k))return F.k;if(FN_ALT.has(F.k)){const sa=stArr(F.k);if(sa.includes(st)||(st==='kr'&&sa.includes('anc')))return F.k;}return fnVariant(fnOf(F.k),st)||F.k;}
+function sameFn(a,b){return a===b||(FURN[a]&&FURN[b]&&fnOf(a)===fnOf(b));}
+// 名稱：變體可以改名；功能名稱也能當「需要的家具」和台詞代稱用
+function applyFurnNames(){applyFurnX();const V=fvRaw();for(const k in FURN)FURN[k].n=(V.names&&V.names[k])||FURN_N0[k];
+  for(const k in FURN)FURN_BY_NAME[FURN[k].n]=k;fnList().forEach(fn=>{if(!FURN_BY_NAME[fnName(fn)])FURN_BY_NAME[fnName(fn)]=fn;});}
+// 小盒子的家具風格：自己指定的優先；否則看開著的背景的風格（只有一種時才用）；都不是就用內景的風格
+let STYK='',STYV='modern',STYB=[],PKV=0;
+function hStyle(h){if(!h)return 'modern';if(h.fstyle)return h.fstyle;
+  const k=h.id+'|'+(h.packOff||[]).join()+'|'+h.layout+'|'+PKV;if(k===STYK)return STYV;
+  const L=LAYOUTS[h.layout]||{},op=packKids(null).filter(p=>p.fs&&packOnIn(h,p.id)),ss=[...new Set(op.map(p=>pkFs(p)[0]))];
+  STYK=k;STYV=ss.length===1?ss[0]:lst(L);
+  // 備用風格：只在設定包的主風格就是目前風格時才有（設定包可複選風格，第一個是主風格）
+  STYB=ss.length===1?[...new Set(op.flatMap(p=>pkFs(p).slice(1)))].filter(x=>x!==STYV):[];return STYV;}
+function lst(L){return L&&STYLE_N[L.style]?L.style:'modern';}
+function curStyle(){return cfg?hStyle(cfg):'modern';}
+function styleFor(id){if(view==='bld'&&B&&B.id===id)return bStyle();if(cfg&&cfg.layout===id)return hStyle(cfg);return lst(LAYOUTS[id]);}
+function bStyle(){return B.from==='game'&&cfg&&!plPlotLay(B.id)?hStyle(cfg):lst(bL());}
+// 台詞代稱：{灶具}、{浴缸}、{床}… 換成目前風格的名字
+function fnText(s){return ctStrip(String(s)).replace(/\{([^{}\s]{1,10})\}/g,(m,n)=>{const k=FURN_BY_NAME[n];if(!k)return m;if(ITEMS[k])return ITEMS[k].n;if(!FURN[k])return m;const v=fnVariant(fnOf(k),curStyle());return FURN[v||k].n;});}
+// 資料庫：家具功能與變體
+let fvSel=null,fvF=null;
+function renderFurnV(){const el=$('#lexIn');$('#lexTitle').innerHTML='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3V12H17V3M6 12H18V14.5H6ZM7 14.5V21M17 14.5V21"/></svg></i> 家具功能與變體';
+  let h='<div class="hint">「功能」為規則相同、外觀不同的一組家具，例：灶具＝爐灶（現代）、灶（古風）。更換背景時，同一功能的家具改為該風格的外觀，位置與大小不變。台詞中的 {灶具}、{浴缸} 等代稱，代入當下的名稱。<br>僅將規則相同的家具歸為一組；外觀於原有的位置與大小內重新繪製。</div>';
+  h+='<div class="cmdg" style="margin:0 0 10px"><button class="btn sm" data-fxadd="1">＋ 新增品項</button><button class="btn sm" data-ftxmng>分類標籤</button></div>';
+  fvF=fvF||ftxNew();h+=ftxBarHTML(fvF,'搜尋家具名稱或分類');
+  const fns=fnList().filter(fn=>fn===fvSel||fnMembers(fn).some(k=>ftxMatch(k,fvF))).sort((a,b)=>fnMembers(b).length-fnMembers(a).length);
+  if(ftxCount(fvF)||fvF.q)h+='<div class="ftxn">'+fns.length+' 組符合</div>';
+  h+='<div class="card" style="padding:2px 12px">'+fns.map(fn=>{const m=fnMembers(fn);return '<div class="prow" data-fvo="'+esc(fn)+'"><b>'+esc(fnName(fn))+'</b><span class="sub">'+m.map(k=>esc(FURN[k].n)+(stLabel(k)?'（'+stLabel(k)+'）':'')+(isCustomK(k)?'・自訂':'')).join('、')+'</span><span class="arr">›</span></div>'+(fvSel===fn?fvDetail(fn):'');}).join('')+'</div>';
+  el.innerHTML=h;ftxKeepFocus(el);}
+/* 排程1221-2：設定庫家具「描述」欄。store.furnv.desc＝{種類:文字}（只記她寫過或清空過的；沒有這個鍵＝用設計圖的說明當預設，舊存檔、舊資料庫不受影響；跟著設定庫備份走） */
+function fdDef(k){try{const it=dzItem(k);return (it&&typeof it.note==='string')?it.note:'';}catch(e){return '';}}
+function fdText(k){const V=fvRaw();return V.desc&&typeof V.desc[k]==='string'?V.desc[k]:fdDef(k);}
+function fdRow(k){const K=esc(k),V=fvRaw(),own=V.desc&&typeof V.desc[k]==='string'&&V.desc[k]!==fdDef(k);
+  return '<div class="row" style="align-items:flex-start"><label style="flex:none;width:76px">描述</label><textarea data-fvdesc="'+K+'" rows="3" style="width:100%;font-size:12px" placeholder="無">'+esc(fdText(k))+'</textarea></div>'+
+    (own&&fdDef(k)?'<div class="cmdg" style="margin:-2px 0 8px 76px"><button class="btn sm" data-fvdreset="'+K+'">↺ 還原預設描述</button></div>':'');}
+function fvDetail(fn){const m=fnMembers(fn),V=fvRaw();let h='<div style="padding:4px 0 12px">';
+  if(m.length>1)h+='<div class="row"><label>功能名稱</label><input type="text" data-fvfn="'+esc(fn)+'" value="'+esc(fnName(fn))+'"></div>';
+  m.forEach(k=>{h+='<div class="row"><label style="flex:none;width:76px">'+(stLabel(k)||'通用')+'</label><input type="text" data-fvn="'+esc(k)+'" value="'+esc(FURN[k].n)+'"></div>'+fdRow(k)+ftxSumHTML(k)+fxRules(k);
+    h+='<div class="row"><label style="flex:none;width:76px"></label><select data-fvof="'+esc(k)+'">'+fnList().filter(f=>f===fn||f!==k).map(f=>'<option value="'+esc(f)+'"'+(fnOf(k)===f?' selected':'')+'>屬於：'+esc(fnName(f))+'</option>').join('')+(fnOf(k)!==k?'<option value="'+esc(k)+'">自成一個功能</option>':'')+'</select></div>';});
+  Object.keys(STYLE_N).forEach(st=>{const ok=m.filter(k=>stOk(k,st));if(ok.length<2)return;const cur=V.fn&&V.fn[fn]&&V.fn[fn].v&&V.fn[fn].v[st]||'';
+    h+='<div class="row"><label>'+STYLE_N[st]+'用哪個</label><select data-fvst="'+esc(fn)+':'+st+'"><option value="">自動</option>'+ok.map(k=>'<option value="'+esc(k)+'"'+(cur===k?' selected':'')+'>'+esc(FURN[k].n)+'</option>').join('')+'</select></div>';});
+  Object.keys(STYLE_N).filter(st=>Object.keys(FURN).some(k=>stArr(k).includes(st))).forEach(st=>{if(!fnVariant(fn,st))h+='<div class="hint" style="margin:2px 0 0">'+STYLE_N[st]+'無此功能的外觀：已擺放者維持原樣，新增家具時不列出。</div>';});
+  return h+'</div>';}

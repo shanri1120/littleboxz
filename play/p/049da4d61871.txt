@@ -1,0 +1,92 @@
+  const V=bVB();sv.setAttribute('viewBox',V.x+' '+V.y+' '+V.w+' '+V.h);el._q=Q;el._P=P;el._k=bpKey();el._dk=dk;el._kp=HJ.keep;return true;}
+function bpIts(sv,y,O,N,so,sn,cr,hd){let a=0,b=O.length,c=N.length;const eq=(p,q)=>p[2]===q[2]&&!(cr&&cr.test(q[2]));
+  while(a<b&&a<c&&eq(O[a],N[a]))a++;while(b>a&&c>a&&eq(O[b-1],N[c-1])){b--;c--;}
+  const old=new Map(),from=new Array(N.length);for(let i=a;i<b;i++){const l=old.get(O[i][2]);if(l)l.push(i);else old.set(O[i][2],[i]);}
+  for(let i=0;i<N.length;i++){if(i<a)from[i]=i;else if(i>=c)from[i]=b+i-c;else{const l=cr&&cr.test(N[i][2])?null:old.get(N[i][2]);from[i]=l&&l.length?l.shift():-1;}}
+  /* 內容沒變，但進來的線色變了，也要重做；直到遇見自己會改顏色的段落為止 */
+  if(HJ.k.on){const chk=i=>{const u=from[i];if(u>=0&&bpIn(O,u,so)!==bpIn(N,i,sn))from[i]=-1;};
+    if(hd&&so()!==sn())for(let i=0;i<a;i++){chk(i);if(bpLast(N[i][2]))break;}
+    if(a<b||a<c){for(let i=a;i<c;i++)chk(i);for(let i=c;i<N.length;i++){chk(i);if(bpLast(N[i][2]))break;}}}
+  const kept=new Set(from),out=[];y.it.forEach((g,i)=>{if(!kept.has(i))g.forEach(n=>n.remove());});
+  const g0=y.g.nextSibling;let at=g0&&g0.nodeType===8&&g0.data==='/gshd'?g0.nextSibling:g0;
+  for(let i=0;i<N.length;i++){let g;if(from[i]>=0){g=y.it[from[i]];if(g[0]!==at)g.forEach(n=>y.box.insertBefore(n,at));}
+    else{const r=bpInk(bpIn(N,i,sn),N[i][2]);bpDefs(sv,r.d);g=[document.createComment('p'),...bpParse(r.o)];g.forEach(n=>y.box.insertBefore(n,at));}
+    out.push(g);at=g[g.length-1].nextSibling;}
+  y.it=out;}
+/* ---- renderBuild：房屋圖能沿用就沿用 ---- */
+function bpKeep(P){const el=bpEl(),lazy=BP.lazy;BP.lazy=0;if(!el||!el._k){bpDrop();return null;}const k=bpKey();if(k.some((v,i)=>v!==el._k[i])){bpDrop();return null;}
+  if(lazy&&BP.s&&BP.s.on){bpFrOff();bpLater();return el;}
+  if(P===el._P){bpDrop();return el;}
+  if(!B.v3)return null;let ok=false;try{ok=bpPatch(el,P);}catch(e){console.warn('bp',e);}bpDrop();if(!ok)el._k=null;return ok?el:null;}
+/* 換介面，房屋圖那一支（bmapbox › bwrap › bplan › bpi）留在原位：移開再放回，瀏覽器要整棟重新排版 */
+function bpMorph(root,h){const keep=root.querySelector('.bpi'),t=document.createElement('div');t.innerHTML=h;
+  const go=(o,n)=>{if(o!==root){for(const a of [...o.attributes])if(!n.hasAttribute(a.name))o.removeAttribute(a.name);for(const a of n.attributes)if(o.getAttribute(a.name)!==a.value)o.setAttribute(a.name,a.value);}
+    if(o===keep)return;const oc=[...o.children].find(c=>c.contains(keep)),nc=[...n.children].find(c=>c.matches('.bpi')||c.querySelector('.bpi'));
+    [...o.childNodes].forEach(c=>{if(c!==oc&&!c._bp)c.remove();});let af=0;[...n.childNodes].forEach(c=>{if(c===nc){af=1;return;}if(af)o.append(c);else o.insertBefore(c,oc);});go(oc,nc);};go(root,t);}
+/* 房間、門窗、改色等：下一格再更新房屋圖；間隔至少是上一次花的時間，選取框才跟得上手指 */
+function bpPut(){if(BP.raf)return;const go=()=>{BP.raf=0;if(view!=='bld'||!bpEl())return;const w=BP.at+BP.ms-performance.now();if(w>4){BP.raf=setTimeout(go,w);return;}
+    const t=performance.now(),P=plan(B.id),el=bpEl();if(el._P!==P){let k=bpKeep(P);if(!k){el.innerHTML=bPlanSvg();bpMark(P);}}BP.ms=Math.min(600,performance.now()-t);BP.at=performance.now();};BP.raf=setTimeout(go,0);}
+/* ---- 拖動層 ---- */
+/* 拖動中會反覆查「這種傢俱在這個風格用哪個外型」（要翻整份傢俱表），f 執行期間同一種只查一次 */
+function bpMemo(f){if(bpMemo.on)return f();const fv=fnVariant,m=(BP.s&&BP.s.fm)||new Map();if(BP.s)BP.s.fm=m;bpMemo.on=1;fnVariant=(a,t)=>{const k=a+'|'+t;let v=m.get(k);if(v===undefined){v=fv(a,t);m.set(k,v);}return v;};try{return f();}finally{fnVariant=fv;bpMemo.on=0;}}
+/* 手上那幾件在目前位置的樣子（不動 PLAN） */
+function bpPart(ids){return bpMemo(()=>{const L=bL(),st=styleFor(B.id),P0=bpEl()._P,ext=ioExt(bIO()),sg={};D3PART={id:ids,WS:P0&&P0.p3.WS,sg};
+  try{const P=buildPlan(B.id,st),X=P.p3,es=ext&&extStyle(L,X.sv||X.st),r=build3(P,es||undefined,ext==='full'&&es?1:0);r.sg=sg;return r;}finally{D3PART=null;}});}
+/* 把幾段圖形畫成點陣：l＝[{o:圖形,b:[x,y,w,h]（圖上座標）}]；全部排進同一張，只解碼一次。回傳每段 {c,sx,sy,w,h,x,y}（x、y＝裝置像素；S.o 是房屋圖沒有落在整數像素上的零頭，跟著對齊才不會糊、不會偏半個像素） */
+async function bpRas(S,l,defs){const k=S.k,R=l.map(q=>{const x=Math.floor(q.b[0]*k+S.o[0]),y=Math.floor(q.b[1]*k+S.o[1]);return {x,y,w:Math.ceil((q.b[0]+q.b[2])*k+S.o[0])-x+1,h:Math.ceil((q.b[1]+q.b[3])*k+S.o[1])-y+1};});
+  const AW=Math.max(...R.map(r=>r.w),Math.min(2600,Math.ceil(Math.sqrt(R.reduce((a,r)=>a+r.w*r.h,0))*1.15)));let cx=0,cy=0,rh=0;[...R].sort((a,b)=>b.h-a.h).forEach(r=>{if(cx+r.w>AW){cx=0;cy+=rh+1;rh=0;}r.sx=cx;r.sy=cy;cx+=r.w+1;rh=Math.max(rh,r.h);});const AH=cy+rh;if(!AW||!AH||AW>8000||AH>8000)throw new Error('bp size '+AW+' '+AH);
+  const A=document.createElementNS(bpNS,'svg');A.setAttribute('xmlns',bpNS);A.setAttribute('width',AW);A.setAttribute('height',AH);A.setAttribute('font-family',S.ff);
+  A.innerHTML='<style>.dcl{display:none}</style>'+(defs?'<defs>'+defs+'</defs>':'')+l.map((q,i)=>{const r=R[i];return '<svg x="'+r.sx+'" y="'+r.sy+'" width="'+r.w+'" height="'+r.h+'" viewBox="'+[(r.x-S.o[0])/k,(r.y-S.o[1])/k,r.w/k,r.h/k].join(' ')+'" preserveAspectRatio="none">'+q.o+'</svg>';}).join('');BK.defs(A);
+  const u=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(A)],{type:'image/svg+xml'})),im=new Image();try{im.src=u;await im.decode();const c=document.createElement('canvas');c.width=AW;c.height=AH;c.getContext('2d').drawImage(im,0,0);R.forEach(r=>{r.c=c;});return R;}finally{URL.revokeObjectURL(u);}}
+const bpG=s=>'<g transform="translate(0 '+D3.T+') scale(1 '+D3.K+')">'+s+'</g>';
+function bpBox(nodes){let r=null;for(const n of nodes){if(n.nodeType!==1||n.tagName==='defs'||!n.getBBox)continue;let b;try{b=n.getBBox();}catch(e){continue;}if(!b.width&&!b.height)continue;const m=n.transform&&n.transform.baseVal.consolidate();let p=[b.x,b.y,b.x+b.width,b.y+b.height];
+    if(m){const q=m.matrix,X=[],Y=[];[[p[0],p[1]],[p[2],p[1]],[p[0],p[3]],[p[2],p[3]]].forEach(([x,y])=>{X.push(q.a*x+q.c*y+q.e);Y.push(q.b*x+q.d*y+q.f);});p=[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)];}
+    r=r?[Math.min(r[0],p[0]),Math.min(r[1],p[1]),Math.max(r[2],p[2]),Math.max(r[3],p[3])]:p;}
+  return r&&[r[0]-4,r[1]-4,r[2]-r[0]+8,r[3]-r[1]+8];}
+/* 兩個註解記號之間的節點（傢俱的平放部分、影子） */
+function bpOwn(root,q,ids){const o=[],w=document.createTreeWalker(root,128);let n;while((n=w.nextNode())){const m=/^([rls]) (.*)$/.exec(n.data);if(!m||m[1]!==q||!ids.has(m[2]))continue;for(let c=n.nextSibling;c&&!(c.nodeType===8&&c.data==='/'+q);c=c.nextSibling)if(c.nodeType===1)o.push(c);}return o;}
+const bpHit=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
+/* 開始：F＝選中的傢俱，rd＝跟著走的東西。立刻回傳，圖準備好才換上 */
+function bpStart(F,rd){const el=bpEl();if(!el||!B.v3||!el._k||!F||bpKey().some((v,i)=>v!==el._k[i]))return null;const ids=new Set([F.id,...(rd||[]).map(o=>o.G.id)]),S0=BP.s;
+  if(S0&&S0.F===F&&S0.el===el&&ids.size===S0.ids.size&&[...ids].every(i=>S0.ids.has(i))){clearTimeout(S0.tm);return S0;}
+  if(S0){const P=plan(B.id);if(el._P!==P&&!bpKeep(P))return null;bpDrop();}
+  const Y=bpLayers(el);if(!Y)return null;const y=Y[0],q=el._q,sv=y.box,r=sv.getBoundingClientRect(),V=sv.viewBox.baseVal,d=Math.min(3,window.devicePixelRatio||1),pl=el.parentNode.getBoundingClientRect(),pb=el.parentNode;
+  const own=q.it.map((p,i)=>ids.has(p[3])?i:-1).filter(i=>i>=0),flat=y.h.filter(n=>n.nodeType===1).flatMap(n=>bpOwn(n,'l',ids)).concat(bpFlatTop(y.h,ids));if(!own.length&&!flat.length)return null;
+  const S=BP.s={B,F,ids,el,y,own,k:r.width/V.width*d,d,V:[V.x,V.y,V.width,V.height],left:r.left-pl.left-pb.clientLeft,top:r.top-pl.top-pb.clientTop,o:[r.left*d-V.x*r.width/V.width*d,r.top*d-V.y*r.width/V.width*d].map(q=>q-Math.floor(q)),ff:(t=>t?getComputedStyle(t).fontFamily:sv.getAttribute('font-family')||'')(sv.querySelector('text')),ras:new Map(),win:new Map(),wn:new Map(),box:new Map(),on:0,seq:0,hide:null,flat,sh:bpOwn(y.g,'s',ids),cost:0,gt:0,gc:0,dep:new Set()};
+  try{S.sg=bpPart(new Set()).sg;}catch(e){S.sg={};}
+  bpFresh(S);return S;}
+/* 地毯類：記號與圖形同在最外層 */
+function bpFlatTop(h,ids){const o=[];let on=0;for(const n of h){if(n.nodeType===8){const m=/^r (.*)$/.exec(n.data);if(m)on=ids.has(m[1]);else if(n.data==='/r')on=0;}else if(on&&n.nodeType===1)o.push(n);}return o;}
+/* 重算手上這幾件並畫成點陣 */
+async function bpFresh(S){const n=++S.seq,F=S.F,x=F.x,y=F.y;S.at=performance.now();S.fx=x;S.fy=y;let a;
+  try{const L=bL();let p=bpPart(new Set([...S.ids,...S.dep]));
+    /* 沒在手上、但前後順序被手上這件影響的（例：流理台移到爐灶底下，爐灶改排在流理台前面） */
+    const dep=new Set(Object.keys(S.sg).filter(i=>!S.ids.has(i)&&p.sg[i]!==S.sg[i]));if(dep.size!==S.dep.size||[...dep].some(i=>!S.dep.has(i)))p=bpPart(new Set([...S.ids,...dep]));S.dep=dep;S.sig=bpSig(S,p.sg);if(!S.ord){S.ord={};Object.keys(p.sg).forEach((i,n)=>{S.ord[i]=n;});}bpHj(L);let defs='';const q=S.el._q,sd=bpSeed(q,0),ink=(s,l)=>{const r=bpInk(l||BPL,s);defs+=r.d;return r.o;},pre=z=>{let i=0;while(i<q.it.length&&(q.it[i][0]-z[0]||q.it[i][1]-z[1])<0)i++;while(i>0&&(S.ids.has(q.it[i-1][3])||dep.has(q.it[i-1][3])))i--;return bpIn(q.it,i,sd);};
+    /* 量範圍要放進畫面：借用拖動層裡一張看不見的圖 */
+    if(!S.m){S.m=document.createElementNS(bpNS,'svg');S.m.setAttribute('viewBox',S.V.join(' '));S.m._bp=1;S.m.setAttribute('style','position:absolute;left:0;top:0;width:'+S.V[2]+'px;height:'+S.V[3]+'px;visibility:hidden;pointer-events:none;contain:strict');S.el.parentNode.appendChild(S.m);}
+    const N=[];p.it.forEach(z=>N.push({t:'i',f:dep.has(z[3]),n:S.ord[z[3]],k:[z[0],z[1]],o:ink(z[2],pre(z))}));p.rug.forEach(z=>S.ids.has(z[2])&&N.push({t:'r',k:z[0],o:ink(z[1])}));if(p.low)N.push({t:'l',o:bpG(ink(p.low))});
+    for(const rid in p.sh){if(dep.size)p.sh[rid]=p.sh[rid].filter(h=>S.ids.has((/^<!--s (.*?)-->/.exec(h)||[])[1]));if(!p.sh[rid].length)continue;const R=L.rooms.find(q=>q.id===rid),c=R&&[R.x,D3.T+R.y*D3.K,R.w,R.h*D3.K];N.push({t:'s',op:R?.31:.24,c,o:bpG(p.sh[rid].join(''))});}
+    S.m.innerHTML=N.map(z=>'<g>'+z.o+'</g>').join('');[...S.m.children].forEach((g,i)=>{const z=N[i];z.b=bpBox([...g.children]);});S.m.innerHTML='';
+    a=N.filter(z=>z.b&&bpHit(z.b,S.V));if(!a.length){if(S===BP.s&&n===S.seq)S.cur={x,y,l:[],b:null,dep:S.dep};return;}
+    const q0=bpRas(S,a,defs);S.cost=performance.now()-S.at;const R=await q0;a.forEach((z,i)=>{z.r=R[i];delete z.o;});}
+  catch(e){console.warn('bp fresh',e);S.bad=1;return;}
+  if(S!==BP.s||S.done&&n<S.done)return;S.done=n;const b=a.reduce((r,z)=>r?[Math.min(r[0],z.r.x),Math.min(r[1],z.r.y),Math.max(r[2],z.r.x+z.r.w),Math.max(r[3],z.r.y+z.r.h)]:[z.r.x,z.r.y,z.r.x+z.r.w,z.r.y+z.r.h],null);
+  S.cur={x,y,l:a.sort((p,q)=>'lrsi'.indexOf(p.t)-'lrsi'.indexOf(q.t)||(p.t==='i'?p.k[0]-q.k[0]||p.k[1]-q.k[1]:p.t==='r'?p.k-q.k:0)),b,dep:S.dep};
+  if(!S.on)await bpNear(S,1);if(S===BP.s)bpDraw();}
+/* 其他段落的範圍：第一次用到才量，附近的一起畫成點陣 */
+function bpBoxes(S){if(S.all)return S.all;const y=S.y,own=new Set(S.own),q=S.el._q;S.all=y.it.map((g,i)=>own.has(i)?null:{i,k:[q.it[i][0],q.it[i][1]],b:bpBox(g),g}).filter(z=>z&&z.b);
+  S.rugs=[];let cur=null;for(const n of y.h){if(n.nodeType===8){const m=/^r (.*)$/.exec(n.data);if(m){const G=bF().find(f=>f.id===m[1]);cur=S.ids.has(m[1])||!G?null:{g:[],i:'r'+S.rugs.length,y:G.y};}else if(n.data==='/r'){if(cur){cur.b=bpBox(cur.g);if(cur.b)S.rugs.push(cur);}cur=null;}}else if(cur)cur.g.push(n);}
+  return S.all;}
+const bpOut=g=>g.map(n=>n.nodeType===1?n.outerHTML.replace(/ style="visibility: hidden;"/g,''):'').join('');
+/* 其他東西的影子，每間一片（扣除、補在平放的東西上都用它）；範圍照那一間的框 */
+function bpSm(S){if(S.sm)return S.sm;const df=S.y.g.children[0],rc={};df.querySelectorAll('clipPath').forEach(c=>{const r=c.firstElementChild;rc[c.id]=['x','y','width','height'].map(a=>+r.getAttribute(a));});
+  return S.sm=[...S.y.g.children].slice(1).map((g,i)=>{const op=+g.getAttribute('opacity')||.31,q=rc[(/#([^)]+)/.exec(g.getAttribute('clip-path')||'')||[])[1]];let b=q||bpBox([g]);if(!b)return null;b=[b[0],D3.T+b[1]*D3.K,b[2],b[3]*D3.K];
+    return {i:'s'+i,op,b,get o(){const w=g.cloneNode(true);bpOwn(w,'s',S.ids).forEach(n=>n.remove());w.removeAttribute('opacity');return '<defs>'+df.innerHTML+'</defs>'+bpG(w.outerHTML);}};}).filter(Boolean);}
+const bpCut=(a,b)=>{const x=Math.max(a[0],b[0]),y=Math.max(a[1],b[1]),w=Math.min(a[0]+a[2],b[0]+b[2])-x,h=Math.min(a[1]+a[3],b[1]+b[3])-y;return w>0&&h>0?[x,y,w,h]:null;};
+/* 準備附近的段落：已備好的不重做。很大片的（影子、長牆）只取手邊那一塊，走遠了再換一塊 */
+async function bpNear(S,first){if(S.busy||!S.cur||!S.cur.b)return;const c=S.cur,k=S.k,dx=S.F.x-c.x,dy=(S.F.y-c.y)*D3.K,x=c.b[0]/k+dx,y=c.b[1]/k+dy,w=(c.b[2]-c.b[0])/k,h=(c.b[3]-c.b[1])/k,at=m=>[x-m,y-m,w+m*2,h+m*2],R=at(first?26:44),W=at(90),v=[S.V[0]-2,S.V[1]-2,S.V[2]+4,S.V[3]+4],nr=bpCut(at(6),v);if(!nr)return;
+  const has=z=>{const r=S.ras.get(z.i);if(r===undefined)return false;const q=S.win.get(z.i);return !q||nr[0]>=q[0]&&nr[1]>=q[1]&&nr[0]+nr[2]<=q[0]+q[2]&&nr[1]+nr[3]<=q[1]+q[3];},gnd=c.l.some(z=>z.t==='l'||z.t==='r');
+  const l=[...bpBoxes(S),...(gnd?S.rugs:[]),...(gnd||c.l.some(z=>z.t==='s')?bpSm(S):[])].filter(z=>bpHit(z.b,R)&&bpHit(z.b,v)&&!has(z));if(!l.length)return;S.busy=1;
+  const J=[];l.forEach(z=>{let b=bpCut(z.b,v);if(b&&b[2]*b[3]*k*k>4e5){const win=bpCut(W,v);S.wn.set(z.i,win);b=bpCut(b,win);}if(b)J.push({z,b,o:z.o||bpOut(z.g)});else S.ras.set(z.i,null);});
+  try{if(J.length){const r=await bpRas(S,J,'');J.forEach((q,i)=>S.ras.set(q.z.i,r[i]));}}
+  catch(e){console.warn('bp near',e);S.bad=1;}

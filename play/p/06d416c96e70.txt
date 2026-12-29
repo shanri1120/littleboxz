@@ -1,0 +1,59 @@
+  ],
+  slotsE: [
+    { k: 'frame', n: '支架', eu: WE, med: WE },
+    { k: 'basket', n: '籠身', eu: WE, med: WE },
+    { k: 'seat', n: '坐墊', eu: CE, med: LB },
+  ],
+  noteM: '藤編蛋形吊椅：黑色圓盤底座、一根 C 形彎柱從後面繞到頭頂，短鏈吊著蛋形藤籃（斜編紋），籃裡一塊厚圓坐墊與一個抱枕。開口朝前方，轉向時開口跟著轉。北歐配色＝白支架、淺色藤。和鞦韆同功能（FN hangchair→swing）；雙人吊椅（44×28）＝籃身拉寬、兩個點位。點位＝坐著輕晃。',
+  noteE: '白色鳥籠吊椅：籠身是細直條＋洋蔥頂，頂上金色吊環；支架底座四支捲花腳、彎柱尾端捲成一圈；籠裡軟墊與流蘇抱枕。地中海配色＝藍坐墊。點位同現代。',
+  spots: [[6.5, 7.6, 7.4, '坐著輕晃']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, FR = P('frame'), BK = P('basket'), ST = P('seat');
+    if (!eu) c.C(6.5, 6.5, 5.2, 0, .8, 'frame', { sw: .4, shadow: true });
+    else { /* 第二百八十二輪：拿掉墊在底下的透明大圓（遊戲裡畫成一大片白，看起來像蟲身），影子改掛在中心底座 */ c.C(6.5, 6.5, 1.1, 0, 1.4, 'frame', { sw: .3, shadow: true }); x3(c, 0, 0, 13, 13, 0, 2, (cx, Pp) => { let g = ''; [0, 1, 2, 3].map(i => i * Math.PI / 2 + Math.PI / 4).sort((p, q) => Pp(6.5 + Math.cos(p) * 4, 6.5 + Math.sin(p) * 4, 0)[1] - Pp(6.5 + Math.cos(q) * 4, 6.5 + Math.sin(q) * 4, 0)[1]).forEach(an => { const a = Pp(6.5 + Math.cos(an) * .9, 6.5 + Math.sin(an) * .9, 1), m = Pp(6.5 + Math.cos(an) * 2.6, 6.5 + Math.sin(an) * 2.6, .7), b = Pp(6.5 + Math.cos(an) * 4.2, 6.5 + Math.sin(an) * 4.2, .2); g += rod([a, m, b], FR, .55) + Cc(b[0], b[1] - .2, .35, GD, { 'stroke-width': .2 }); }); return g; }); }
+    x3(c, 0, 0, 13, 13, 0, 31, (cx, Pp, flat) => {
+      if (flat) { const o = Pp(6.5, 6.5, 0), b0 = Pp(6.5, 1, 0); return E(o[0], o[1], 5, 4.4, BK, { 'stroke-width': .45 }) + E(o[0], o[1] + .6, 3.4, 2.8, ST, { 'stroke-width': .35 }) + rod([b0, o], FR, 1); }
+      const top = eu ? 31 : 29.4, pole = [Pp(6.5, 1, .8), Pp(6.5, 1, top - 3), Pp(6.5, 1.6, top - .4), Pp(6.5, 3.6, top + .4), Pp(6.5, 6.5, top)];
+      const Bc = Pp(6.5, 6.5, 13.6), Bt = Pp(6.5, 6.5, eu ? 24 : 22.6), Bb = Pp(6.5, 6.5, 4.6);
+      let poleS = Pth('M' + f(pole[0][0]) + ' ' + f(pole[0][1]) + 'L' + f(pole[1][0]) + ' ' + f(pole[1][1]) + 'Q' + f(pole[2][0]) + ' ' + f(pole[2][1] - 1.4) + ' ' + f(pole[3][0]) + ' ' + f(pole[3][1]) + 'L' + f(pole[4][0]) + ' ' + f(pole[4][1]), { 'stroke-width': 1.5 }) + Pth('M' + f(pole[0][0]) + ' ' + f(pole[0][1]) + 'L' + f(pole[1][0]) + ' ' + f(pole[1][1]) + 'Q' + f(pole[2][0]) + ' ' + f(pole[2][1] - 1.4) + ' ' + f(pole[3][0]) + ' ' + f(pole[3][1]) + 'L' + f(pole[4][0]) + ' ' + f(pole[4][1]), { stroke: FR, 'stroke-width': 1 });
+      if (eu) poleS += Cc(pole[4][0], pole[4][1] + 1.2, .9, 'none', { stroke: GD, 'stroke-width': .4 }) + Pth('M' + f(pole[1][0]) + ' ' + f(pole[1][1] + 4) + 'q-2 -1 -1.4 -2.6q.8 -1 1.4 .2', { stroke: FR, 'stroke-width': .6 });
+      let chain = ''; for (let y = pole[4][1] + (eu ? 2 : .6); y < Bt[1] - .2; y += 1) chain += E(Bt[0], y + .5, .3, .5, 'none', { stroke: eu ? GD : '#8A8A86', 'stroke-width': .25 });
+      // 籃身
+      const op = Math.sign(Pp(6.5, 13, 0)[0] - Pp(6.5, 0, 0)[0]), side = cx.side === 'left' || cx.side === 'right', front = cx.side === 'front', back = cx.side === 'back';
+      const rx = 5.2, ry = (Bb[1] - Bt[1]) / 2, cy = (Bb[1] + Bt[1]) / 2, id = 'hc201_' + (CLIP++);
+      let bask = '';
+      const egg = 'M' + f(Bc[0]) + ' ' + f(Bt[1]) + 'C' + f(Bc[0] + rx * .9) + ' ' + f(Bt[1]) + ' ' + f(Bc[0] + rx * 1.05) + ' ' + f(cy + ry * .2) + ' ' + f(Bc[0] + rx * .8) + ' ' + f(cy + ry * .7) + 'Q' + f(Bc[0]) + ' ' + f(Bb[1] + .8) + ' ' + f(Bc[0] - rx * .8) + ' ' + f(cy + ry * .7) + 'C' + f(Bc[0] - rx * 1.05) + ' ' + f(cy + ry * .2) + ' ' + f(Bc[0] - rx * .9) + ' ' + f(Bt[1]) + ' ' + f(Bc[0]) + ' ' + f(Bt[1]) + 'Z';
+      let weave = '';
+      if (!eu) { for (let k = -14; k < 14; k += 1.2) weave += Ln(Bc[0] + k - 6, Bb[1] + 1, Bc[0] + k + 6, Bt[1] - 1, { stroke: dk(BK, .72), 'stroke-width': .2 }) + Ln(Bc[0] + k + 6, Bb[1] + 1, Bc[0] + k - 6, Bt[1] - 1, { stroke: dk(BK, .72), 'stroke-width': .2 }); }
+      else { for (let k = -5; k <= 5; k += 1) weave += Pth('M' + f(Bc[0]) + ' ' + f(Bt[1] - 1) + 'Q' + f(Bc[0] + k * 1.4) + ' ' + f(Bt[1] + 1) + ' ' + f(Bc[0] + k * 1.02) + ' ' + f(cy + ry * .8), { stroke: dk(BK, .8), 'stroke-width': .3 }); weave += Ln(Bc[0] - rx * .95, cy, Bc[0] + rx * .95, cy, { stroke: GD, 'stroke-width': .35 }) + Ln(Bc[0] - rx * .8, cy + ry * .7, Bc[0] + rx * .8, cy + ry * .7, { stroke: GD, 'stroke-width': .35 }); }
+      const clip = '<clipPath id="' + id + '"><path d="' + egg + '"></path></clipPath>';
+      bask += clip + Pth(egg, { fill: eu ? 'none' : BK, 'stroke-width': .55 }) + '<g clip-path="url(#' + id + ')">' + weave + '</g>';
+      // 開口與坐墊
+      if (front) { bask += E(Bc[0], cy + ry * .18, rx * .72, ry * .62, eu ? 'none' : dk(BK, .8), { 'stroke-width': .45 }) + E(Bc[0], cy + ry * .55, rx * .62, ry * .2, ST, { 'stroke-width': .4 }) + Pth('M' + f(Bc[0] - 2.4) + ' ' + f(cy + ry * .45) + 'Q' + f(Bc[0] - 2.6) + ' ' + f(cy - ry * .3) + ' ' + f(Bc[0] - .2) + ' ' + f(cy - ry * .35) + 'Q' + f(Bc[0] + 2.2) + ' ' + f(cy - ry * .3) + ' ' + f(Bc[0] + 2.4) + ' ' + f(cy + ry * .45) + 'Z', { fill: lt(ST), 'stroke-width': .35 }) + E(Bc[0] + 1.6, cy + ry * .28, 1.6, 1.4, eu ? '#D9B8B0' : '#9FB6C9', { 'stroke-width': .3 }); }
+      else if (side) { const ox = Bc[0] + op * rx * .45; bask += Pth('M' + f(ox) + ' ' + f(Bt[1] + ry * .35) + 'Q' + f(ox + op * rx * .9) + ' ' + f(cy) + ' ' + f(ox + op * rx * .2) + ' ' + f(cy + ry * .75), { stroke: '#2B2B2B', 'stroke-width': .5 }) + E(Bc[0] + op * rx * .3, cy + ry * .55, rx * .5, ry * .14, ST, { 'stroke-width': .35 }) + Pth('M' + f(Bc[0] - op * rx * .3) + ' ' + f(cy + ry * .45) + 'Q' + f(Bc[0] - op * rx * .45) + ' ' + f(cy - ry * .4) + ' ' + f(Bc[0] + op * rx * .05) + ' ' + f(cy - ry * .45), { stroke: dk(ST, .8), 'stroke-width': .9 }); }
+      if (eu) bask += Pth('M' + f(Bc[0] - rx * .55) + ' ' + f(Bt[1] + 1.2) + 'Q' + f(Bc[0]) + ' ' + f(Bt[1] - 3.4) + ' ' + f(Bc[0] + rx * .55) + ' ' + f(Bt[1] + 1.2), { fill: WE, 'stroke-width': .4 }) + Cc(Bc[0], Bt[1] - 2, .5, GD, { 'stroke-width': .25 });
+      const poleNear = Pp(6.5, 1, 0)[1] > Pp(6.5, 6.5, 0)[1] + .1;
+      return (poleNear ? chain + bask + poleS : poleS + chain + bask);
+    }, true);
+  }
+});
+
+/* ---------- 雙人吊椅（第三百五十輪：大小選項另畫——遊戲 44×28＝設計圖 22×14；oldKey 'hangchair_d'＝不自動接進 RDW） ---------- */
+pair({
+  key: 'hangchair2d', oldKey: 'hangchair_d', old: '吊椅（hangchair）・雙人', name: '雙人吊椅', cat: CAT, lw: 22, lh: 14, h: 31, hE: 33, place: '地面・客廳、陽台（可旋轉）', kind: '家具（鞦韆的變體）',
+  slots: [
+    { k: 'frame', n: '支架', mod: DK, nord: WM },
+    { k: 'basket', n: '籃身', mod: '#C9A27A', nord: '#E2CDA4' },
+    { k: 'seat', n: '坐墊', mod: WM, nord: LN },
+  ],
+  slotsE: [
+    { k: 'frame', n: '支架', eu: WE, med: WE },
+    { k: 'basket', n: '籠身', eu: WE, med: WE },
+    { k: 'seat', n: '坐墊', eu: CE, med: LB },
+  ],
+  noteM: '雙人藤編吊椅（遊戲 44×28）：橢圓大圓盤底座、一根粗 C 形彎柱從後面繞到頭頂，兩條短鏈吊著寬扁的蛋形藤籃（斜編紋），籃裡一整條長坐墊、兩個抱枕。開口朝前方。北歐配色＝白支架、淺色藤。點位兩個＝左右並坐輕晃。',
+  noteE: '白色雙人鳥籠吊椅：寬籠身細直條＋洋蔥頂、頂上金色吊環；支架底座四支捲花腳、彎柱尾端捲成一圈；籠裡長軟墊與兩個流蘇抱枕。地中海配色＝藍坐墊。點位同現代。',
+  spots: [[7, 8, 7.4, '坐著輕晃・左'], [15, 8, 7.4, '坐著輕晃・右']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, FR = P('frame'), BK = P('basket'), ST = P('seat'), CU = 11, CV = 7;
+    if (!eu) c.C(CU, CV, 6.6, 0, .8, 'frame', { sw: .4, shadow: true });

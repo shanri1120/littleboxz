@@ -1,0 +1,76 @@
+  if(a==='pv'){const f=batFn(S);if(!f){toast('數值不可為空，除數不可為 0');return;}S.pv=batScan(kind,f);renderLex();return;}
+  if(a==='ok'){const f=batFn(S);if(!f)return;const ch=batScan(kind,f);if(!ch.length){S.pv=[];renderLex();return;}
+    store.batBk=store.batBk||{};const d=new Date(),z=n=>String(n).padStart(2,'0');store.batBk[kind]={t:(d.getMonth()+1)+'/'+d.getDate()+' '+z(d.getHours())+':'+z(d.getMinutes()),d:batSnap(kind)};
+    ch.forEach(x=>x.set());const c=kind==='good'?batGoodC():null;if(c)lexSave(c);else batJobCs().forEach(lexSave);S.pv=null;save();renderLex();toast('已調整 '+ch.length+' 項');return;}
+  if(a==='undo'){const bk=(store.batBk||{})[kind];if(!bk)return;const n=batRestore(kind,bk.d);delete store.batBk[kind];S.pv=null;save();renderLex();toast('已還原 '+n+' 項');return;}}
+$('#lexIn').addEventListener('click',e=>{const t=e.target.closest('[data-batgo]');if(t)batClick(t);});
+$('#lexIn').addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.bat&&t.dataset.bat.endsWith(':v')){const S=BAT[t.dataset.bat.split(':')[0]];S.v=t.value;S.pv=null;}});
+$('#lexIn').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.bat){const [k,f]=t.dataset.bat.split(':'),S=BAT[k];S[f]=t.value;S.pv=null;S.open=true;if(f!=='v')renderLex();}});
+$('#lexIn').addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.bato)BAT[d.dataset.bato].open=d.open;},true);
+// 職業「在做的事」編輯（第九十三輪）：一件事一張小卡，底下一組一組（音效＋台詞）
+function jactHTML(i,s){const L=jobActList({act:s}),inp=(k,f,v,ph)=>'<input type="text" data-ja="'+i+':'+k+':'+f+'" value="'+esc(v)+'"'+(ph?' placeholder="'+ph+'"':'')+'>';
+  let h='<div class="tl hqh" style="margin-top:12px">職業事件'+hqBtn('jds2')+'</div>';
+  L.forEach((a,k)=>{const S=a.sets;
+    h+='<details class="card" style="margin:6px 0"><summary>'+esc(a.n)+'<span class="sub">　'+(S.length?S.length+' 組':'未設定音效與台詞')+'</span></summary><div class="row"><label>事件名稱</label>'+inp(k,'n',a.n)+'</div>';
+    S.forEach((g,q)=>{h+='<div style="border-top:1px dashed var(--line);margin-top:8px;padding-top:6px"><div class="row"><label>音效</label>'+inp(k,'s'+q,g.s.join('／'),'例：噠噠噠')+'</div><div class="row"><label>台詞</label>'+inp(k,'t'+q,g.t.join('／'),'例：終於跑起來了！')+'</div><div class="cmdg"><span class="chip" data-jaa="'+i+':'+k+':gdel:'+q+'">刪除這組</span></div></div>';});
+    h+='<div class="cmdg" style="margin-top:8px"><span class="chip" data-jaa="'+i+':'+k+':gadd">＋ 加一組</span><span class="chip" data-jaa="'+i+':'+k+':up">↑ 上移</span><span class="chip" data-jaa="'+i+':'+k+':dn">↓ 下移</span><span class="chip" data-jaa="'+i+':'+k+':del">刪除此事</span></div></details>';});
+  return h+'<button class="btn sm" data-jaa="'+i+':0:add" style="margin-top:6px">＋ 新增一件事</button>';}
+function afterStruct(c){
+  if(c.type==='interest') rebuildIntMap();
+  if(c.type==='ptag'){rebuildPtags();LEXC=lexCats();}
+  if(c.type==='petkind') rebuildPetKinds();
+  if(c.type==='ident') rebuildIdents();
+}
+// 通用編輯器事件
+$('#lexIn').addEventListener('click',e=>{
+  {const pb=e.target.closest('[data-pkst]');if(pb){const c0=lexC();if(c0&&(c0.type==='interest'||c0.type==='skill')){const sc=window.scrollY,op=[...document.querySelectorAll('#lexIn details.lxd')].map(d=>d.open);if(pkStyleClick(e.target)){renderLex();document.querySelectorAll('#lexIn details.lxd').forEach((d,i)=>{if(op[i])d.open=true;});window.scrollTo(0,sc);}return;}}}
+  const c=lexC(); if(!c||!STRUCT.includes(c.type)) return;
+  const t=e.target.closest('[data-gdel],[data-gc],[data-gqn],[data-gqx],[data-gik],[data-gir],[data-gia],[data-delcat],[data-rencat],[data-lva],[data-jaa],[data-gmo],[data-catmv],[data-jrest],[data-gcyc],[data-gcyf],[data-gbgd]'); if(!t) return;
+  if(t.dataset.jrest!=null){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='再按一次：所有職業還原為轉換前';return;}const n=jobRestore();renderLex();toast('已還原 '+n+' 個職業分類');return;}
+  if(t.dataset.rencat!=null){openRenCat(c);return;}
+  if(t.dataset.catmv){catMove(c,t.dataset.catmv);return;}
+  const v=lexGet(c), sc=window.scrollY, keep=(openI)=>{lexSave(c);afterStruct(c);renderLex();if(openI!=null){const d=document.querySelectorAll('.lxd')[openI];if(d)d.open=true;}window.scrollTo(0,sc);};
+  if(t.dataset.gmo){const [i0,d]=t.dataset.gmo.split(':'),a=+i0,b=d==='t'?0:d==='e'?v.length-1:a+(d==='u'?-1:1);if(b<0||b>=v.length||b===a)return;v.splice(b,0,v.splice(a,1)[0]);keep();const ae=document.querySelector('#lexIn [data-gmo^="'+b+':"]'),dd=ae&&ae.closest('details.lxd');if(dd){dd.open=true;dd.scrollIntoView({block:'center'});}return;}
+  if(t.dataset.lva){const [i,k,op]=t.dataset.lva.split(':'),it=v[+i],L=it[10]=it[10]||[];
+    if(op==='del'&&t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='再按一次確認';return;}
+    if(op==='add'){let n='新職位',q=1;while(L.some(x=>x.n===n))n='新職位'+(++q);jobX(it);L.push({n,act:'',sfx:[],txt:[],sch:'',loc:'',d:'',e:''});}
+    else if(op==='del'){const X=jobX(it),dn=L[+k]&&L[+k].n;L.splice(+k,1);if(X&&dn)X.ds.forEach(D=>{D.sh=(D.sh||[]).filter(E=>E.lv!==dn);if(D.c&&D.c.jl&&D.c.jl.v){D.c.jl.v=D.c.jl.v.filter(x=>x!==dn);if(!D.c.jl.v.length)delete D.c.jl;}});}
+    else if(op==='up'&&+k>0)L.splice(+k-1,0,L.splice(+k,1)[0]);
+    else if(op==='dn'&&+k<L.length-1)L.splice(+k+1,0,L.splice(+k,1)[0]);
+    if(!L.length)delete it[10];jobCompile(it);const sy=window.scrollY;keep();const ae=document.querySelector('#lexIn [data-lva^="'+i+':"]'),dd=ae&&ae.closest('details.lxd');if(dd){dd.open=true;dd.querySelectorAll('details').forEach(x=>x.open=true);}window.scrollTo(0,sy);return;}
+  if(t.dataset.jaa&&c.type==='job'){const [i,k0,op]=t.dataset.jaa.split(':'),it=v[+i],X=jobX(it),k=+k0,D=X.ds[k],cmI=X.ds.findIndex(d=>d.cm);
+    if(op==='del'&&t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='再按一次確認';return;}
+    if(op==='add'){let n='新的事',q=1;while(X.ds.some(d=>d.n===n))n='新的事'+(++q);X.ds.splice(cmI<0?X.ds.length:cmI,0,{n,c:{},sh:[]});}
+    else if(!D||D.cm)return;
+    else if(op==='del')X.ds.splice(k,1);
+    else if(op==='up'&&k>0&&!X.ds[k-1].cm)X.ds.splice(k-1,0,X.ds.splice(k,1)[0]);
+    else if(op==='dn'&&k<X.ds.length-1&&!X.ds[k+1].cm)X.ds.splice(k+1,0,X.ds.splice(k,1)[0]);
+    jobCompile(it);const sy=window.scrollY;keep();const ae=document.querySelector('#lexIn [data-jaa^="'+i+':"]'),dd=ae&&ae.closest('details.lxd');if(dd)dd.open=true;window.scrollTo(0,sy);return;}
+  if(t.dataset.jaa){const [i,k0,op,q]=t.dataset.jaa.split(':'),it=v[+i],L=jobActList({act:it[5]}),k=+k0,A=L[k];
+    if((op==='del'||op==='gdel')&&t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='再按一次確認';return;}
+    let ok=k;
+    if(op==='add'){L.push({n:'新的事',sets:[]});ok=L.length-1;}
+    else if(!A)return;
+    else if(op==='gadd')A.sets.push({s:[],t:[]});
+    else if(op==='gdel')A.sets.splice(+q,1);
+    else if(op==='del'){L.splice(k,1);ok=-1;}
+    else if(op==='up'&&k>0){L.splice(k-1,0,L.splice(k,1)[0]);ok=k-1;}
+    else if(op==='dn'&&k<L.length-1){L.splice(k+1,0,L.splice(k,1)[0]);ok=k+1;}
+    it[5]=jobActStr(L);const sy=window.scrollY;keep();
+    const ae=document.querySelector('#lexIn [data-jaa^="'+i+':"]'),dd=ae&&ae.closest('details.lxd');
+    if(dd){dd.open=true;if(ok>=0){const x=dd.querySelectorAll('[data-ja^="'+i+':'+ok+':n"]')[0],xd=x&&x.closest('details');if(xd)xd.open=true;}}window.scrollTo(0,sy);return;}
+  if(t.dataset.delcat!=null){openDelCat(c);return;}
+  if(t.dataset.gdel!=null){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='再按一次確認';return;}v.splice(+t.dataset.gdel,1);keep();return;}
+  if(t.dataset.gqn||t.dataset.gqx){goodCondEdit(v,t.dataset.gqn||t.dataset.gqx,!!t.dataset.gqn);keep(+String(t.dataset.gqn||t.dataset.gqx).split(':')[0]);return;}
+  if(t.dataset.gcyc){const [i,k]=t.dataset.gcyc.split(':'),it=v[+i];if(!it)return;const cur=(it.cy&&it.cy[k])||t.style.background||'#FFFFFF',hx=/^#/.test(cur)?cur:'#FFFFFF';colPop({fr:'外框色',wc:'桌布底色',cc:'封面底色'}[k]||'顏色',hx,x=>{goodCySet(it,k,x);lexSave(c);t.style.background=x;},()=>keep(+i));return;}
+  if(t.dataset.gbgd){const [i,s]=t.dataset.gbgd.split(':'),it=v[+i];if(!it)return;gsPut(it,s,!gsHas(it,s));lexSave(c);afterStruct(c);keep(+i);return;}
+  if(t.dataset.gcyf){const [i,k]=t.dataset.gcyf.split(':');if(v[+i])goodCyFn(v[+i],k);keep(+i);return;}
+  if(t.dataset.gc){const [i,k,val]=t.dataset.gc.split(':');const a=v[+i][k]=v[+i][k]||[];const j=a.indexOf(val);if(j>=0)a.splice(j,1);else a.push(val);keep(+i);return;}
+  if(t.dataset.gik){const [i,k]=t.dataset.gik.split(':');const it=v[+i],old=it[1]||{};if(intKind(old)===k)return;it[1]=k==='hob'?{h:[it[0],'✨',['living'],tagsFor(['living'])]}:k==='boost'?{a:['tv']}:{};['id','ho','x','s','k'].forEach(q=>{if(old[q]!=null)it[1][q]=old[q];});keep(+i);return;}
+  if(t.dataset.gir){const [i,k]=t.dataset.gir.split(':');const h=v[+i][1].h;const j=h[2].indexOf(k);if(j>=0){if(h[2].length>1)h[2].splice(j,1);}else h[2].push(k);h[3]=tagsFor(h[2]);keep(+i);return;}
+  if(t.dataset.gia){const [i,k]=t.dataset.gia.split(':');const a=v[+i][1].a;const j=a.indexOf(k);if(j>=0){if(a.length>1)a.splice(j,1);}else a.push(k);keep(+i);return;}
+});
+$('#lexIn').addEventListener('input',e=>{
+  const c=lexC(); if(!c||!STRUCT.includes(c.type)) return;
+  const v=lexGet(c),t=e.target;
+  if(t.dataset.jset){const [k,r]=t.dataset.jset.split('|'),S=jobSetD(),a=S[k].slice();a[+r]=Math.max(0,+t.value||0);store.jobSet=store.jobSet||{};store.jobSet[k]=a;save();return;}

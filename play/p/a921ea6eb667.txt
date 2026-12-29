@@ -1,0 +1,71 @@
+  l.forEach(z=>{const q=S.wn.get(z.i);if(q)S.win.set(z.i,q);});S.busy=0;if(S===BP.s&&!S.bad){if(S.on)bpDraw();bpNear(S);}}/* 準備的期間手指又走遠了：接著備下一批 */
+/* 換上：藏起房屋圖裡的那幾件，放上小畫布；房名移到小畫布上面 */
+function bpOn(S){S.on=1;const pl=S.el.parentNode,ov=pl.querySelector('#bov');S.hide=[...S.own.flatMap(i=>S.y.it[i]),...S.flat,...S.sh].filter(n=>n.nodeType===1);S.hide.forEach(n=>{n.style.visibility='hidden';});
+  const c=S.c=document.createElement('canvas');c._bp=1;c.className='bpdr';S.lb=null;const lb=[...S.y.box.children].filter(n=>n.dataset&&n.dataset.rl!==undefined);
+  if(lb.length){const w=S.lb=document.createElement('div'),s=S.y.box.cloneNode(false);w._bp=1;w.className='bpi bpdl';lb.forEach(n=>{s.appendChild(n.cloneNode(true));n.style.visibility='hidden';S.hide.push(n);});w.appendChild(s);pl.insertBefore(w,ov);}
+  pl.insertBefore(c,S.lb||ov);$('#bldv').classList.add('bpon');}
+function bpDraw(){if(BP.dr)return;BP.dr=requestAnimationFrame(()=>{BP.dr=0;const S=BP.s;if(!S||!S.cur||S.B!==B||!S.el.isConnected)return;if(!S.on)bpOn(S);bpPaint(S);});}
+function bpPaint(S){const C=S.cur,c=S.c,x=c.getContext('2d');
+  /* 順序受影響的那幾件：改由小畫布畫 */
+  if(S.dp!==C.dep){const o=S.dp||new Set();S.dp=C.dep;S.el._q.it.forEach((p,i)=>{const a=o.has(p[3]),b=C.dep.has(p[3]);if(a!==b)S.y.it[i].forEach(n=>{if(n.nodeType!==1)return;n.style.visibility=b?'hidden':'';if(b)S.hide.push(n);});});}
+  if(!C.b){c.width=c.height=1;return;}const k=S.k,dx=Math.round((S.F.x-C.x)*k),dy=Math.round((S.F.y-C.y)*D3.K*k);
+  let X=1e9,Y=1e9,X1=-1e9,Y1=-1e9;C.l.forEach(z=>{const a=z.f?0:dx,b=z.f?0:dy,r=z.r;X=Math.min(X,r.x+a);Y=Math.min(Y,r.y+b);X1=Math.max(X1,r.x+r.w+a);Y1=Math.max(Y1,r.y+r.h+b);});
+  X=Math.max(X,Math.round(S.V[0]*k));Y=Math.max(Y,Math.round(S.V[1]*k));X1=Math.min(X1,Math.round((S.V[0]+S.V[2])*k));Y1=Math.min(Y1,Math.round((S.V[1]+S.V[3])*k));const w=Math.max(1,X1-X),h=Math.max(1,Y1-Y);
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h;c.style.width=w/S.d+'px';c.style.height=h/S.d+'px';}else{x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,w,h);}
+  c.style.transform='translate('+(S.left+(X-S.o[0]-S.V[0]*k)/S.d)+'px,'+(S.top+(Y-S.o[1]-S.V[1]*k)/S.d)+'px)';
+  const put=(r,ox,oy)=>{if(r)x.drawImage(r.c,r.sx,r.sy,r.w,r.h,r.x+ox-X,r.y+oy-Y,r.w,r.h);},own=t=>C.l.filter(z=>z.t===t),box=[X/k,Y/k,w/k,h/k],hit=z=>bpHit(z.b,box),fl=own('l').concat(own('r'));
+  /* 平放：之後鋪上的地毯、地上的影子 */
+  if(fl.length){fl.forEach(z=>put(z.r,dx,dy));x.globalCompositeOperation='source-atop';const y0=Math.max(...own('r').map(z=>z.k),-1e9)+(S.F.y-C.y);(S.rugs||[]).forEach(z=>{if(!hit(z))return;if(z.y>y0)put(S.ras.get(z.i),0,0);});
+    (S.sm||[]).forEach(z=>{x.globalAlpha=z.op;put(S.ras.get(z.i),0,0);});x.globalAlpha=1;x.globalCompositeOperation='source-over';}
+  /* 影子：同一間裡已經有影子的地方不再加深 */
+  const os=own('s'),Lz=bL(),rn=os.length===1&&roomAt(Lz,S.F.x+S.F.w/2,S.F.y+S.F.h/2);os.forEach(z=>{const rc=os.length>1?z.c:rn&&[rn.x,D3.T+rn.y*D3.K,rn.w,rn.h*D3.K],op=os.length>1?z.op:rn?.31:.24,t=S.t||(S.t=document.createElement('canvas'));t.width=w;t.height=h;const q=t.getContext('2d');if(rc){q.beginPath();q.rect(rc[0]*k+S.o[0]-X,rc[1]*k+S.o[1]-Y,rc[2]*k,rc[3]*k);q.clip();}q.drawImage(z.r.c,z.r.sx,z.r.sy,z.r.w,z.r.h,z.r.x+dx-X,z.r.y+dy-Y,z.r.w,z.r.h);q.globalCompositeOperation='destination-out';(S.sm||[]).forEach(m=>{const r=S.ras.get(m.i);if(r)q.drawImage(r.c,r.sx,r.sy,r.w,r.h,r.x-X,r.y-Y,r.w,r.h);});x.globalAlpha=op;x.drawImage(t,0,0);x.globalAlpha=1;});
+  /* 依前後順序：手上的照常畫，其他的補在上面 */
+  const sy=S.F.y-C.y,A=own('i').map(z=>({k:[z.k[0]+(z.f?0:sy),z.k[1]],n:z.n,r:z.r,m:1,f:z.f})).concat(bpBoxes(S).filter(z=>!C.dep.has(S.el._q.it[z.i][3])&&hit(z)).map(z=>{const n=S.ord[S.el._q.it[z.i][3]];return {k:z.k,n:n===undefined?1e6+z.i:n,r:S.ras.get(z.i)};})).sort((p,q)=>p.k[0]-q.k[0]||p.k[1]-q.k[1]||p.n-q.n);/* 前後相同時照傢俱原本的順序，牆在傢俱之後 */
+  A.forEach(z=>{x.globalCompositeOperation=z.m?'source-over':'source-atop';put(z.r,z.m&&!z.f?dx:0,z.m&&!z.f?dy:0);});x.globalCompositeOperation='source-over';}
+/* 位置變了：先平移，隔一段時間重算一次樣子；附近要遮擋的段落邊走邊備 */
+function bpMove(end){const S=BP.s;if(!S||S.bad||S.B!==B||!S.el.isConnected)return false;bpDraw();bpNear(S);const go=()=>{clearTimeout(S.ft);clearTimeout(S.fi);S.ft=0;if(S!==BP.s)return;if(S.fx!==S.F.x||S.fy!==S.F.y||S.re){S.re=0;bpFresh(S);bpNear(S);}};
+  /* 拖動中只平移：每隔一小段時間看前後關係有沒有變（bpSig），有變才重算樣子，沒變就久久重算一次；間隔照這支手機花的時間放長。手指停下來或放開就馬上補算 */
+  if(end){go();return true;}clearTimeout(S.fi);S.fi=setTimeout(go,Math.max(140,S.cost*5));
+  if(!S.ft)S.ft=setTimeout(()=>{S.ft=0;if(S!==BP.s)return;const t=performance.now();if(S.re||t-S.at>Math.max(700,S.cost*8)){go();return;}
+    const g=bpSig(S,bpPart(new Set()).sg);S.gt=performance.now();S.gc=S.gt-t;if(g!==S.sig)go();},Math.max(0,Math.max(S.at+(S.re?Math.max(BP.gap,S.cost*3):BP.gap),S.gt+Math.max(BP.gap,S.gc*8))-performance.now()));return true;}
+/* 前後關係的摘要：壓在哪張流理台上、放在哪張桌上（跟著手上那件一起走的只記是誰） */
+function bpSig(S,g){let o='';for(const i in g){const a=g[i].split?g[i].split('|'):[g[i]];o+=a.length>2&&S.ids.has(a[1])?a[1]+';':g[i]+';';}return o;}
+/* 選取框：拖動時換成一張只有框與圓點的複本，整張平移。直接改 #bov 裡的座標，瀏覽器每格都要把整張房屋圖的圖層重新走一遍 */
+const BPF=['fill','stroke','stroke-width','stroke-opacity','stroke-dasharray','filter'];
+function bpFrame(r,F){const S=BP.s;if(!S||!S.on||S.F!==F||!(B.dp||B.drag&&B.drag.mode==='move')){bpFrOff();return false;}const q=bfR(F);let R=S.fr;
+  if(R&&(R.r!==r||R.q[2]!==q[2]||R.q[3]!==q[3])){bpFrOff();R=null;}
+  if(!R){const ov=r.ownerSVGElement;bpFrSet(r,F,q);const sv=ov.cloneNode(false),g=r.parentNode.cloneNode(false),src=[r,...ov.querySelectorAll('.bh')],l=src.map(e=>{const c=e.cloneNode(false);c.removeAttribute('data-bf');c.removeAttribute('data-bh');c.removeAttribute('class');g.appendChild(c);return c;});
+    sv.removeAttribute('id');sv.setAttribute('class','bpfr');sv._bp=1;if(g.tagName==='g')sv.appendChild(g);else l.forEach(c=>sv.appendChild(c));R=S.fr={r,q,sv,src,l,k:S.k/S.d};bpFrSty(R);ov.querySelectorAll('.bsp').forEach(c=>c.remove());src.forEach(e=>{e.style.visibility='hidden';});ov.after(sv);}
+  R.sv.style.transform='translate('+(q[0]-R.q[0])*R.k+'px,'+(q[1]-R.q[1])*D3.K*R.k+'px)';return true;}
+function bpFrSet(r,F,q){['x','y','width','height'].forEach((a,i)=>r.setAttribute(a,q[i]));$$('#bov .bh').forEach(c=>{const e=c.dataset.bh==='e';c.setAttribute('cx',e?F.x+F.w:F.x+F.w/2);c.setAttribute('cy',e?F.y+F.h/2:F.y+F.h);});}
+function bpFrSty(R){R.src.forEach((e,i)=>{const s=getComputedStyle(e);R.l[i].setAttribute('style',BPF.map(p=>p+':'+s.getPropertyValue(p)).join(';'));});R.bad=R.r.classList.contains('bad');}
+function bpFrBad(r){const R=BP.s&&BP.s.fr;if(R&&R.r===r&&R.bad!==r.classList.contains('bad'))bpFrSty(R);}
+function bpFrOff(){const S=BP.s,R=S&&S.fr;if(!R)return;S.fr=null;R.sv.remove();R.src.forEach(e=>{e.style.visibility='';});if(R.r.isConnected&&S.F)bpFrSet(R.r,S.F,bfR(S.F));}
+function bpShow(){const S=BP.s;if(S&&S.hide){S.hide.forEach(n=>{n.style.visibility='';if(!n.getAttribute('style'))n.removeAttribute('style');});S.hide=null;}}
+function bpDrop(){const S=BP.s;if(!S)return;bpFrOff();bpShow();clearTimeout(S.tm);clearTimeout(S.ft);clearTimeout(S.fi);BP.s=null;[S.c,S.lb,S.m].forEach(e=>e&&e.remove());$('#bldv').classList.remove('bpon');}
+/* 放開後：停一下再寫回房屋圖；這段時間又拿起來就接著拖 */
+function bpLater(){const S=BP.s;clearTimeout(S.tm);S.tm=setTimeout(()=>{if(S!==BP.s)return;if(B.drag||B.dp){bpLater();return;}bpNow();},BP.rest);}
+/* 放開：補算最後位置的樣子，介面照常重畫，房屋圖稍後再寫回 */
+function bpEnd(){if(BP.s&&!BP.s.bad){BP.lazy=1;bpMove(1);}}
+window.addEventListener('resize',()=>{if(BP.s&&!B.drag&&!B.dp)bpNow();});
+function bpNow(){const el=bpEl();if(!BP.s)return;if(view!=='bld'||!el||BP.s.B!==B){bpDrop();return;}const P=plan(B.id);if(!bpKeep(P)){bpDrop();el.innerHTML=bPlanSvg();bpMark(P);}}
+/* ---------- 新增小盒子的內景預覽（淺淺 12-26 同意；依 Arts 設計稿/1223/內景選單 E1、E2） ----------
+   預覽固定在上方，只有清單捲動；先顯示外觀，可切換屋內，多樓層的內景看屋內時可切換樓層。
+   清單的小圖預先做好（11c，由 tools/nh_thumb.py 產生）；改過的範本與自己做的內景沒有現成小圖，才現場逐張產生。
+   大圖也預先做好，放在 lay/，選到才下載；沒有檔案（改過的範本、自己做的內景、下載失敗）才現場產生並留存，等待時先以小圖墊著。
+   現場產生一張要重畫整棟房屋，較慢的手機需數秒，不可改成每次點選都重畫。 */
+const NH_DIR='https://raw.githubusercontent.com/shanri1120/littleboxz/main/lay/'; // 大圖位置；正式版由 build_public.py 換成 GitHub 網址
+const NHP={m:'x',f:1,id:'',th:{},q:0};
+const nhKey=(id,f,k)=>id+'|'+NHP.m+'|'+f+'|'+k;
+/* 有現成小圖的條件：內建範本且沒有改過 */
+const nhStock=id=>!tplEdOf(id)&&typeof NH_TH!=='undefined'&&NH_TH[id+'|'+NHP.m]||'';
+const nhImg=(id,f,k)=>NHP.th[nhKey(id,f,k)]||(f===1?(k==='s'?nhStock(id):NHP.th[nhKey(id,1,'s')]||nhStock(id)):'');
+/* 預先做好的大圖；下載失敗回傳空字串，改為現場產生 */
+function nhFile(id,m,f){const n=!tplEdOf(id)&&typeof NH_BIG!=='undefined'&&NH_BIG[id+'|'+m+'|'+f];if(!n)return '';return new Promise(ok=>{const i=new Image();i.onload=()=>ok(i.src);i.onerror=()=>ok('');i.src=NH_DIR+n;});}
+/* 每次打開：回到外觀，並清掉會變動的內景的圖（內建範本沒改過的留著） */
+function nhPrevReset(){NHP.m='x';NHP.f=1;NHP.id='';Object.keys(NHP.th).forEach(k=>{const id=k.split('|')[0];if(!TPL_IDS.includes(id)||tplEdOf(id))delete NHP.th[k];});}
+function nhBg(id,f,k){const u=nhImg(id,f,k);return ' data-npv="'+esc(nhKey(id,f,k))+'"'+(u?' style="background-image:url('+u+')"':'');}
+function nhPrevHTML(){const L=LAYOUTS[nh.layout];if(!L)return '';if(NHP.id!==nh.layout){NHP.id=nh.layout;NHP.f=1;}const n=flN(L),x=NHP.m==='x';let h='';
+  if(n>1&&!x){h='<span class="nh2f">';for(let f=n;f>=1;f--)h+='<button type="button" class="'+(NHP.f===f?'on':'')+'" data-nhf="'+f+'">'+esc(flNm(L,f))+'</button>';h+='</span>';}
+  return '<div class="nh2p"><span class="nh2g"'+nhBg(nh.layout,x?1:NHP.f,'b')+'></span><span class="nh2n"><b>'+esc(L.name)+'</b><small>'+esc(L.desc||'').split('・').map(t=>'<i>'+t+'</i>').join('・')+'</small></span>'+h+
+    '<button type="button" class="nh2m" data-nhm>'+(x?WMI.plan+'屋內':KGI.home+'外觀')+'</button></div>';}

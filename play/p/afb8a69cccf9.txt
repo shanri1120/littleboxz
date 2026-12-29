@@ -1,0 +1,75 @@
+function cl460(){if(store.lexV460)return;const L=store.lex=store.lex||{};const rn=l=>String(l).replace(/^古風・中國(?=[｜|])/,'古風・華夏').replace(/^古風・韓國(?=[｜|])/,'古風・朝鮮');
+  ['callage','callname'].forEach(k=>{if(Array.isArray(L[k])){const a=[...new Set(L[k].map(rn))];L[k]=a;if(DEF[k]&&DEF[k]!==a){DEF[k].length=0;a.forEach(x=>DEF[k].push(x));}}});
+  (store.houses||[]).forEach(h=>{if(h.callReg==='古風・中國')h.callReg='古風・華夏';else if(h.callReg==='古風・韓國')h.callReg='古風・朝鮮';});
+  try{const P=store.packs;if(P&&P.list)P.list.forEach(q=>{if(q.id==='cn'&&q.n==='古風・中國')q.n='古風・華夏';if(q.id==='kr'&&q.n==='古風・韓國')q.n='古風・朝鮮';});}catch(e){}
+  store.lexV460=1;save();}
+/* 第461輪：資料庫新增職業（古風 7、西幻 14、現代 11，事件先空）、欽天監改司星、刪仿生人、古風小類加華夏／朝鮮。存檔裡有自己那份職業的，補進沒有的（她改過的不動）；寫進 data/my_db.json（lexV461 列入 LEX_MIG_FLAGS） */
+function cl461(){if(store.lexV461)return;store.lexV461=1;const M=(MY_DB&&MY_DB.lex)||{};
+  ['wuxia','fantasy','modern','scifi'].forEach(k=>{const A=JOBS[k];if(!A||!store.lex||store.lex['job_'+k]===undefined)return;let ch=false;
+    if(k==='wuxia'){const o=A.find(a=>a&&a[0]==='欽天監');if(o&&!A.some(a=>a&&a[0]==='司星')){o[0]='司星';ch=true;}}
+    if(k==='scifi'){const i=A.findIndex(a=>a&&a[0]==='仿生人');if(i>=0){A.splice(i,1);ch=true;}}
+    (M['job_'+k]||[]).forEach(d=>{if(d&&!A.some(a=>a&&a[0]===d[0])&&(k!=='scifi')){A.push(JSON.parse(JSON.stringify(d)));ch=true;}});
+    if(ch){const c=LEXC&&LEXC.find(x=>x.k==='job_'+k);if(c)lexSave(c);}});
+  try{const sb=store.lex&&store.lex.__subs;if(sb&&Array.isArray(sb.wuxia))['華夏','朝鮮'].forEach(x=>{if(!sb.wuxia.includes(x))sb.wuxia.push(x);});}catch(e){}
+  save();}
+/* 第462輪：古風職業整理——皇室、宮妃移到「華夏」小類；謀士＋丞相併成「文臣」（丞相為等級）、將軍改「武官」；補朝鮮宮妃（女／男）；小類順序＝通用、華夏、朝鮮、其他。存檔有自己那份的才動（她改過的內容保留）；寫進 data/my_db.json（lexV462 列入 LEX_MIG_FLAGS） */
+function cl462(){if(store.lexV462)return;store.lexV462=1;const M=(MY_DB&&MY_DB.lex)||{},A=JOBS.wuxia;if(!A||!store.lex||store.lex.job_wuxia===undefined){save();return;}let ch=false;
+  ['皇室','宮妃（女）','宮妃（男）'].forEach(n=>{const a=A.find(x=>x&&x[0]===n);if(a&&a[8]==='宮廷'){a[8]='華夏';ch=true;}});
+  ['農民','商賈','教書先生'].forEach(n=>{const a=A.find(x=>x&&x[0]===n);if(a&&a[8]==='華夏'){a[8]='通用';ch=true;}});
+  A.forEach(x=>{if(x&&x[8]==='朝堂'){x[8]='華夏';ch=true;}});
+  ['文臣','武官','朝鮮宮妃（女）','朝鮮宮妃（男）','朝鮮文官','朝鮮武官','縣監','司憲府監察','內醫院醫官','觀象監官員','弘文館學士'].forEach(n=>{if(!A.some(x=>x&&x[0]===n)){const d=(M.job_wuxia||[]).find(x=>x&&x[0]===n);if(d){A.push(JSON.parse(JSON.stringify(d)));ch=true;}}});
+  if(A.some(x=>x&&x[0]==='文臣')){['謀士','丞相'].forEach(n=>{const i=A.findIndex(x=>x&&x[0]===n);if(i>=0){A.splice(i,1);ch=true;}});}
+  if(A.some(x=>x&&x[0]==='武官')){const i=A.findIndex(x=>x&&x[0]==='將軍');if(i>=0){A.splice(i,1);ch=true;}}
+  try{const sb=store.lex.__subs;if(sb&&Array.isArray(sb.wuxia)){const f=['通用','華夏','朝鮮'],rest=sb.wuxia.filter(x=>!f.includes(x));sb.wuxia=f.concat(rest);}}catch(e){}
+  if(ch){const c=LEXC&&LEXC.find(x=>x.k==='job_wuxia');if(c)lexSave(c);}save();}
+/* 第463輪：元素法師（火水風土雷冰木光暗）、咒術法師（符咒、陣法、死靈）的種類做成職業裡的差分（等級列）。存檔裡這兩個職業還沒有等級的才補 */
+// 第473輪（她 12-20）：彈給他聽、聽琴這兩個兩人事件，家具加上琵琶、豎琴、管風琴（編鐘是敲的，不加）。資料庫（data/my_db.json）同步改
+function cl473(){if(store.lexV473)return;store.lexV473=1;const ADD=['琵琶','豎琴','管風琴'];let any=false;
+  (typeof LEXC!=='undefined'?LEXC:[]).filter(c=>c.type==='furnev').forEach(c=>{let ch=false;(lexGet(c)||[]).forEach(it=>{if(it&&Array.isArray(it.f)&&it.f.length===2&&it.f[0]==='鋼琴'&&it.f[1]==='古琴'){ADD.forEach(n=>{if(!it.f.includes(n))it.f.push(n);});ch=true;}});if(ch){lexSave(c);any=true;}});
+  save();}
+// 第478輪（她 12-20：科幻、日系根本沒在用）：電玩技能只掛「現代」，拿掉科幻。資料庫（data/my_db.json）同步改
+// 第480輪（她 12-20 21:28）：歐風自訂職業分類歸歐風（原本沒有歸屬＝通用，所有小盒子都看得到）。只在還沒歸屬時改
+function cl480(){if(store.lexV480)return;store.lexV480=1;const P=packs();P.cat=P.cat||{};if(P.cat['job:u1d2lfs']==null&&((store.lex||{}).job_u1d2lfs))P.cat['job:u1d2lfs']='eu';save();}
+function cl478(){if(store.lexV478)return;store.lexV478=1;const P=packs();P.sk=P.sk||{};const v=P.sk.game;if(Array.isArray(v)&&v.includes('sf')){P.sk.game=v.filter(x=>x!=='sf');if(!P.sk.game.length)P.sk.game=['modern'];}save();}
+function cl463(){if(store.lexV463)return;store.lexV463=1;const M=((MY_DB&&MY_DB.lex)||{}).job_fantasy||[],A=JOBS.fantasy;if(!A||!store.lex||store.lex.job_fantasy===undefined){save();return;}let ch=false;
+  ['元素法師','咒術法師'].forEach(n=>{const a=A.find(x=>x&&x[0]===n),d=M.find(x=>x&&x[0]===n);if(a&&d&&!(a[10]||[]).length&&(d[10]||[]).length){a[10]=JSON.parse(JSON.stringify(d[10]));ch=true;}});
+  if(ch){const c=LEXC&&LEXC.find(x=>x.k==='job_fantasy');if(c)lexSave(c);}save();}
+// 第八十四輪：自己改過「預設稱呼」的存檔沒有拿到稱呼習慣的行（韓國、古風、日系）→ 一行都沒有的話，把預設的這幾行補在最後（她改過的行不動）
+// 第八十五輪：幾個習慣的活動名稱讀起來不通（「開始夜深了還不肯睡」「正在坐下來好好吃早餐」）→ 改短；只改還是舊預設的
+const RN85={'夜深了還不肯睡':'熬夜','坐下來好好吃早餐':'吃早餐','早早起床整理自己':'起床梳洗','賴在床上不肯起來':'賴床'};
+function cl85(){if(store.lexV85)return;const L=store.lex||{};
+  for(const k in L){if(!/^int_/.test(k)||!Array.isArray(L[k]))continue;L[k].forEach(e=>{const x=e&&e[1];if(x&&Array.isArray(x.h)&&RN85[x.h[0]])x.h[0]=RN85[x.h[0]];});}
+  store.lexV85=1;}
+function cl84(){if(store.lexV84)return;const L=store.lex||{};
+  if(Array.isArray(L.callname)){const regs=callRegs().filter(x=>x!=='通用'),has=l=>regs.includes(String(l).split(/[｜|]/)[0].trim());
+    if(!L.callname.some(has)){const add=CALL_DEF.filter(has);L.callname=L.callname.concat(add);DEF.callname.length=0;L.callname.forEach(x=>DEF.callname.push(x));}}
+  store.lexV84=1;save();}
+function cl83(){if(store.lexV83)return;const M={"{我}今天應該有進步一點點吧": "今天應該有進步一點點吧？", "{我}是不是該動一動了": "是不是該動一動了？", "{我}好像睡得不錯": "昨晚好像睡得不錯", "{我}想再來一碗飯": "想再來一碗飯……", "{我}把青菜吃光光了": "青菜吃光光了", "{我}要多夾一點菜": "我要多夾一點菜", "{我}要去夢裡充電了": "要去夢裡充電了……", "{我}要睡了，不然明天起不來": "要睡了，不然明天起不來", "……問這個做什麼": "……問這個做什麼？", "……耳朵上那支不是嗎": "……耳朵上那支不是嗎？", "今天要不要整理一下抽屜": "今天要不要整理一下抽屜？", "今天要做什麼來著": "今天要做什麼來著？", "今天要先做什麼好呢": "今天要先做什麼好呢？", "你不也沒睡嗎": "你不也沒睡嗎？", "你今天眼睛有問題嗎": "你今天眼睛有問題嗎？", "你以為我想做什麼": "你以為我想做什麼？", "你問我我問誰": "你問我我問誰？", "你問這個做什麼": "你問這個做什麼？", "你是不是又偷懶了": "你是不是又偷懶了？", "你是不是又吃掉我的零食": "你是不是又吃掉我的零食？", "你是不是又沒打掃": "你是不是又沒打掃？", "你是不是又沒認真找": "你是不是又沒認真找？", "你是不是故意的": "你是不是故意的？", "你講電話可以小聲一點嗎": "你講電話可以小聲一點嗎？", "來玩個遊戲吧，猜猜我在想什麼": "來玩個遊戲吧，猜猜我在想什麼？", "哪個？這個嗎": "哪個？這個嗎？", "問這個做什麼": "問這個做什麼？", "問這個做什麼啦": "問這個做什麼啦？", "垃圾是不是又沒人倒": "垃圾是不是又沒人倒？", "好像有點冷，要不要加件衣服": "好像有點冷，要不要加件衣服？", "好啊，聊什麼呢": "好啊，聊什麼呢？", "好熱……冷氣可以再開低一點嗎": "好熱……冷氣可以再開低一點嗎？", "家裡不是有了嗎": "家裡不是有了嗎？", "幫我弄好好不好": "幫我弄好好不好？", "我是不是忘了什麼東西": "我是不是忘了什麼東西？", "我調暗一點好嗎": "我調暗一點好嗎？", "早餐吃什麼呢": "早餐吃什麼呢？", "煮個簡單的湯麵好嗎": "煮個簡單的湯麵好嗎？", "真的嗎？哪裡": "真的嗎？哪裡？", "窗戶要不要再關緊一點": "窗戶要不要再關緊一點？", "被子借我一半好不好": "被子借我一半好不好？", "要不要去窗邊看看": "要不要去窗邊看看？", "要不要貼個窗花": "要不要貼個窗花？", "這個家是不是該整理了": "這個家是不是該整理了？", "這種事也值得說嗎": "這種事也值得說嗎？", "那我們吃麵好嗎": "那我們吃麵好嗎？", "電視可以小聲一點嗎": "電視可以小聲一點嗎？", "你才累吧": "你才累吧？", "你也有份吧": "你也有份吧？", "你洗澡洗太久了吧": "你洗澡洗太久了吧？", "你耳朵太敏感了吧": "你耳朵太敏感了吧？", "你自己亂丟的吧": "你自己亂丟的吧？", "你自己忘記了吧": "你自己忘記了吧？", "哪有，是原本就有的吧": "哪有，是原本就有的吧？", "好像是週三吧": "好像是週三吧？", "早該整理了吧": "早該整理了吧？", "熱水都被你用光了吧": "熱水都被你用光了吧？", "看就知道了吧": "看就知道了吧？", "鹽放得剛剛好吧": "鹽放得剛剛好吧？", "……少了點辣吧": "……少了點辣吧？", "沒有缺吧": "沒有缺吧？", "早就該開了吧": "早就該開了吧？", "窗簾怎麼沒拉": "窗簾怎麼沒拉？", "吵什麼啦": "吵什麼啦！", "催什麼啦": "催什麼啦！", "我在忙好不好": "我在忙好不好！", "哈哈哈，也太好笑了吧": "哈哈哈，也太好笑了吧！", "你再說一次試試": "你再說一次試試！", "我才沒有生氣": "我才沒有生氣！", "不要轉移話題": "不要轉移話題！", "不要隨便打斷我": "不要隨便打斷我！", "晚餐要吃什麼呢": "晚餐要吃什麼呢？", "嗯？怎麼了": "嗯？怎麼了？", "這個梗不好笑嗎": "這個梗不好笑嗎？", "這支會紅嗎": "這支會紅嗎？", "這就是人類說的「無聊」嗎": "這就是人類說的「無聊」嗎？", "咦我剛剛要幹嘛來著": "咦，我剛剛要幹嘛來著？", "為什麼會這樣呢": "為什麼會這樣呢？", "封印要解開了嗎": "封印要解開了嗎？", "今天煮什麼好呢": "今天煮什麼好呢？", "有，要借你嗎": "有，要借你嗎？", "真的嗎": "真的嗎？", "所以呢": "所以呢？", "然後呢然後呢": "然後呢然後呢？"};
+  const walk=v=>{if(Array.isArray(v)){for(let i=0;i<v.length;i++){if(typeof v[i]==='string'){if(M[v[i]])v[i]=M[v[i]];}else walk(v[i]);}}else if(v&&typeof v==='object'){for(const k in v){if(typeof v[k]==='string'){if(k!=='t'&&k!=='c'&&M[v[k]])v[k]=M[v[k]];}else walk(v[k]);}}};
+  const L=store.lex||{};['mono','eat','cook','sleep','wake','pet','bickerline','gr_q','gr_i','gr_c','gr_s','dialogs','love_d','bicker'].forEach(k=>{if(L[k])walk(L[k]);});
+  const old=['陌生、認識、不和、討厭、死對頭、前任、離異｜{全名}','朋友、好友、知己、單戀、曖昧｜{小名}','情侶、訂婚、結婚、恩愛｜{小名}','家人、兄弟姐妹、青梅竹馬、摯友｜{小名}'];
+  if(Array.isArray(L.callname)&&L.callname.join('\n')===old.join('\n')){L.callname=CALL_DEF.slice();DEF.callname.length=0;CALL_DEF.forEach(x=>DEF.callname.push(x));}
+  store.lexV83=1;save();}
+// 第一百四十二輪（她 12-16）：單句台詞的 {我} 不再自動變成「我」→ 先把存檔裡原本靠這個轉換才讀得通的句子改成直接寫「我」（只留故意叫自己名字的那句）
+function cl142(){if(store.lexV142)return;const KEEP='明天的{我}會感謝現在的{我}',fx=t=>(typeof t==='string'&&t.indexOf('{我}')>=0&&t.indexOf(KEEP)<0)?t.replace(/\{我\}/g,'我'):t;
+  const walk=v=>{if(Array.isArray(v)){for(let i=0;i<v.length;i++){if(typeof v[i]==='string')v[i]=fx(v[i]);else walk(v[i]);}}else if(v&&typeof v==='object'){for(const k in v){if(typeof v[k]==='string')v[k]=fx(v[k]);else walk(v[k]);}}};
+  const CATS=['mono','greet','eat','cook','sleep','wake','replyC'],L=store.lex||{};
+  [...CATS,'gr_c'].forEach(k=>{if(L[k])walk(L[k]);});
+  (store.lib||[]).forEach(c=>{if(!c.lines)return;CATS.forEach(k=>{if(typeof c.lines[k]==='string')c.lines[k]=c.lines[k].split('\n').map(fx).join('\n');});});
+  (store.houses||[]).forEach(h=>(h.chars||[]).forEach(c=>{if(!c||!c.lines)return;CATS.forEach(k=>{if(typeof c.lines[k]==='string')c.lines[k]=c.lines[k].split('\n').map(fx).join('\n');});}));
+  store.lexV142=1;save();}
+function cl82(){if(store.lexV82)return;const M={'{我}還想再賴五分鐘…':'還想再賴五分鐘…','{我}的枕頭今天特別舒服':'枕頭今天特別舒服'};
+  const w=store.lex&&store.lex.wake;if(Array.isArray(w)){for(let i=0;i<w.length;i++){if(typeof w[i]==='string'&&M[w[i]])w[i]=M[w[i]];}}
+  store.lexV82=1;save();}
+function cl93(){if(store.lexV93)return;store.lexV93=1;if(!store.lex)return;Object.entries(PET_ADD93).forEach(([k,v])=>{const a=store.lex[k];if(!Array.isArray(a))return;const c=LEXC.find(x=>x.k===k),L=c&&c.ref();v.forEach(x=>{if(!a.includes(x))a.push(x);if(Array.isArray(L)&&L!==a&&!L.includes(x))L.push(x);});});save();}
+function cl78d(){if(store.lexV78d)return;const g=INTERESTS.find(x=>x[0]==='生活');
+  if(g&&!INTERESTS.some(([,l])=>l.some(x=>x[0]==='散步'))){g[1].push(['散步',{h:['散步','🚶',['living','balcony'],['sofa','seat','floor','balcony'],null],l:['屋子裡繞一圈也算散步','走一走腦袋清楚多了','今天就到這裡吧'],sf:['踏、踏（腳步聲）','呼——']}]);
+    rebuildIntMap();LEXC=lexCats();const c=LEXC.find(x=>x.k==='int_生活');if(c){store.lex=store.lex||{};store.lex[c.k]=JSON.parse(JSON.stringify(lexGet(c)));}}
+  store.lexV78d=1;save();}
+function cl78b(){if(store.lexV78b)return;const X={al:['笑再自然一點','這個角度比較好看','眼神要有故事'],as:['（對鏡子微笑）','嘿']};
+  for(const cat in PT_DATA){const t=PT_DATA[cat].find(x=>x&&x.n==='戲很多');if(!t)continue;const n0=(t.al||[]).length+(t.as||[]).length;
+    t.al=(t.al||[]).filter(x=>!X.al.includes(x));t.as=(t.as||[]).filter(x=>!X.as.includes(x));
+    if((t.al.length+t.as.length)!==n0){rebuildPtags();LEXC=lexCats();const c=LEXC.find(x=>x.k==='pt_'+cat);if(c){store.lex=store.lex||{};store.lex[c.k]=JSON.parse(JSON.stringify(lexGet(c)));}}}
+  store.lexV78b=1;save();}
+/* ---------- 第九十八輪：性格調整（心情與性格調整討論紀錄第三節）＋喜好與習慣拆成三類——生活習慣（性格標籤裡的「生活習慣」分類）、興趣、喜惡。資料庫和角色都改一次（store.lexV98） ---------- */
+// 舊名 → 新名（匯入舊角色檔時也用）

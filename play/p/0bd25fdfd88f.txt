@@ -1,0 +1,55 @@
+function uwBy(id){return uwL().find(w=>w.id===id);}
+function uwOf(el){const e=el&&el.closest&&el.closest('.uw');return e?uwBy(e.id.slice(3)):null;}
+/* 指定角色：空＝目前選取的角色（未選取＝第一位） */
+function uwWho(id,not){if(!cfg)return null;const L=cfg.chars.filter(c=>!not||c.id!==not.id);return (id&&L.find(c=>c.id===id))||(id?null:L.find(c=>c.id===selId)||L[0]||null);}
+function uwScr(){return view==='home'?'home:'+hmTab:view==='lex'?'lex:'+(lexCur||''):view;}
+function uwIcon(k){if(!k)return '';if(k.startsWith('ln:')){return hmIc(k.slice(3));}return ICON_IMG[k]?icImg(k,'uwic'):'';}
+function uwImg(w){const u=w.im&&(store.uimg||{})[w.im];return u?'<img src="'+u+'" alt="" draggable="false">':'';}
+function uwHTML(w){const f=UW_FONT.find(x=>x[0]===w.ft),st=f&&f[2]?' style="font-family:'+f[2].replace(/"/g,'')+'"':'';
+  if(w.t==='text')return '<div class="uwtx'+(w.vt?' vt':'')+'"'+st+'>'+esc(w.tx||'文字').replace(/\n/g,'<br>')+'</div>';
+  if(w.t==='icon')return uwIcon(w.ic)||uwIcon('ln:star');
+  if(w.t==='img')return uwImg(w)||'<span class="uwno">未選擇圖片</span>';
+  if(w.t==='box')return '';if(w.t==='copy')return uwClean(w.h);
+  if(w.t==='line')return '<i></i>';
+  if(w.t==='wash'){const c=(UW_WASH.find(x=>x[0]===w.ws)||UW_WASH[0])[2];return '<i style="background:radial-gradient(46% 42% at 32% 38%,'+c[0]+','+c[0]+'00 100%),radial-gradient(44% 44% at 66% 44%,'+c[1]+','+c[1]+'00 100%),radial-gradient(48% 40% at 50% 66%,'+c[2]+','+c[2]+'00 100%)"></i>';}
+  if(w.t==='btn'){if(w.lk==='img')return uwImg(w)||'<span class="uwno">未選擇圖片</span>';const n=w.tx!=null?w.tx:uwActN(w);if(w.lk==='sw')return '<i class="uwsw"></i>';if(w.lk==='ck')return '<i class="uwck"><svg viewBox="0 0 24 24"><path d="M5.5 12.5L10 17L18.5 7.5"/></svg></i><span'+st+'>'+esc(w.tx!=null?w.tx:w.ac?n:'名稱')+'</span>';return (uwIcon(w.ic)||'')+(/^(round|ico)$/.test(w.lk)?'':'<span'+st+'>'+esc(n)+'</span>')+(w.lk==='exp'?'<svg viewBox="0 0 24 24"><path d="M6 9.5L12 15.5L18 9.5"/></svg>':'');}
+  if(w.t==='val')return (w.pf?'<span class="uwpf"'+st+'>'+esc(w.pf)+'</span>':'')+'<span class="uwv"'+st+'></span>'+(w.sf?'<span class="uwpf"'+st+'>'+esc(w.sf)+'</span>':'');return '';}
+function uwCls(w){return 'uw uw-'+w.t+(w.lk?' lk-'+w.lk:'')+(w.vt&&w.t==='line'?' vt':'')+(w.host?' in':'')+(w.bk&&w.host?' bk':'')+(w.ac?' uwac':'')+(uwDead(w)?' uwdd':'');}
+function uwActN(w){const a=uwFind(UW_ACT,w.ac);return w.ac==='lex'?(w.go?w.gn:'指定項目'):a?a[1]:'按鈕';}
+function uwValSet(w,e){const s=e.querySelector('.uwv');if(!s)return;let r='-';try{const d=uwFind(UW_VAL,w.vk||'tm');if(d&&cfg&&sim){if(d[3]==='g')r=d[2]();else{const a=uwWho(w.wa),b=d[3]==='p'?uwWho(w.wb,a):1;if(a&&b)r=d[2](a,b);}}}catch(x){r='-';}
+  let h;if(r&&typeof r==='object'){if(r.h!=null)h=r.h;else h=w.lk==='bar'?'<span class="uwbar"><i style="width:'+Math.max(0,Math.min(100,r.v))+'%;background:'+(r.c||'currentColor')+'"></i></span>':uwRnd(r.v);}else h=esc(r==null||r===''?'-':String(r));
+  if(e._v!==h){e._v=h;s.innerHTML=h;}}
+/* 放置：每個元件找到該在的位置；已在位就不動 */
+function uwSync(){if(UW.busy)return;const L=uwL();if(!L.length&&!Object.keys(UW.el).length)return;UW.busy=true;try{const scr=uwScr(),ids=new Set();let last=null;
+  L.forEach((w,i)=>{ids.add(w.id);let e=UW.el[w.id];const k=JSON.stringify(Object.assign({},w,{x:0,y:0,scr:0},w.h?{h:0}:null))+(w.im&&(store.uimg||{})[w.im]?1:0);
+    if(!e){e=UW.el[w.id]=document.createElement('div');e.id='uw-'+w.id;}
+    if(UW.key[w.id]!==k){UW.key[w.id]=k;e.className=uwCls(w);e.innerHTML=uwHTML(w);e._v=null;if(uwDead(w)){e.removeAttribute('role');e.removeAttribute('aria-label');}else if(w.t==='btn'){e.setAttribute('role','button');e.setAttribute('aria-label',w.tx||uwActN(w));}if(w.t==='val')uwValSet(w,e);}
+    let H=null;if(!w.scr||w.scr===scr){if(!w.host)H=document.body;else{try{H=document.querySelector(w.host);}catch(x){}}}
+    if(!H){if(e.parentNode)e.remove();return;}
+    const s=w.host?'left:'+w.x+'%;top:'+w.y+'px;z-index:'+(w.bk?-1:2+i):'left:'+w.x+'%;top:'+w.y+'%;z-index:'+(31+Math.min(i,8));if(e._s!==s){e._s=s;e.style.cssText=s;}
+    if(w.host){if(!H.classList.contains('uwh'))H.classList.add('uwh');H.classList.toggle('uwh0',getComputedStyle(H).position==='static'||H.classList.contains('uwh0'));}
+    if(e.parentNode!==H)H.appendChild(e);if(!w.host&&i>7){/* 第九個以後層次相同，依先後順序排放 */if(last&&last.compareDocumentPosition(e)&2)H.appendChild(e);last=e;}if(w.t==='val'&&UW.fresh)uwValSet(w,e);});
+  Object.keys(UW.el).forEach(id=>{if(!ids.has(id)){UW.el[id].remove();delete UW.el[id];delete UW.key[id];}});}finally{UW.busy=false;}}
+new MutationObserver(()=>{if(store&&uwL().length)uwSync();}).observe(document.body,{childList:true,subtree:true});
+setInterval(()=>{if(!store||!uwL().length)return;UW.fresh=true;try{uwSync();}finally{UW.fresh=false;}},500);
+
+/* 按下：自訂元件的功能；其次為指定了功能的已有元件（uix 的 p.ac）。區塊內原有的按鈕、輸入框仍照原本運作 */
+const uwNm=w=>w.t==='btn'?w.tx||uwActN(w):w.t==='val'?(uwFind(UW_VAL,w.vk)||[])[1]||'-':w.t==='text'?String(w.tx||'文字').slice(0,10):w.t==='copy'?w.sn||'複製的元件':UW_T[w.t];
+document.addEventListener('click',e=>{if(uxHold()||!store||!e.target.closest||e.target.closest(UX_OWN))return;const go=(w,b)=>{e.stopPropagation();e.preventDefault();uwRun(w,b);};
+  for(let b=e.target.closest('.uw');b;b=b.parentElement&&b.parentElement.closest('.uw')){const w=uwOf(b);if(w&&(w.t==='btn'&&!uwDead(w)||w.ac)){go(w,b);return;}}
+  const U=store.uix,K=U?Object.keys(U).filter(s=>U[s].p&&U[s].p.ac).sort((a,b)=>uxAllR(U[a])-uxAllR(U[b])):[];if(!K.length)return;const q=e.target.closest('button,input,select,textarea,label,a');
+  for(const s of K){let b=null;try{b=e.target.closest(s);}catch(x){}if(!b||uxLock(b)||q&&q!==b&&b.contains(q))continue;go(U[s].p,b);return;}},true);
+function uwRun(w,b){const a=uwFind(UW_ACT,w.ac);if(!a){toast('未設定功能');return;}UW.src=b;
+  if(a[3]==='l'){if(lxRO())return;const x=w.go&&udIndex().find(q=>JSON.stringify(q.go)===w.go)||w.go&&udIndex().find(q=>q.nm===w.gn&&q.path===(w.gq||w.gp));if(x&&!UX.db)udOpen(x);else if(!x)toast('項目不存在');return;}
+  if(a[3]&&!cfg){toast('請先進入小盒子');return;}if(a[3]&&view!=='game')return;
+  if(a[3]==='w'){const c=uwWho(w.wa);if(!c){toast('角色不在此小盒子');return;}a[2](c);return;}a[2]();}
+
+/* ---- 編輯 ---- */
+function uwNewId(){let n=0;const S=i=>{let s='';do{s=String.fromCharCode(97+i%26)+s;i=Math.floor(i/26)-1;}while(i>=0);return s;};while(uwBy(S(n))||(store.uix||{})['#uw-'+S(n)])n++;return S(n);}
+function uwSet(w,ch){const L=uwL().map(q=>{if(q.id!==w.id)return q;const o=Object.assign({},q,ch);Object.keys(o).forEach(k=>{if(o[k]===undefined||o[k]===null)delete o[k];});return o;});store.uiw=L;uwSync();}
+function uwEdit(w,ch,k){uxPush(k||'');uwSet(w,ch);uxSave();uxBar();uxBox();}
+function uwAddPanel(){UX.cur=null;UX.adding=1;UX.mode='u';const p=uxPopEl();p.innerHTML='<div class="utt" data-utg="1"><i class="ui">'+UXI.grip+'</i><b>新增元件</b></div><div class="uwtl">'+Object.entries(UW_T).map(([k,n])=>'<button type="button" data-uwn="'+k+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+UW_TI[k]+'</svg>'+n+'</button>').join('')+'</div>'+uxFavHTML()+'<div class="utb"><button type="button" class="btn" data-uwn="">取消</button></div>';p.style.display='block';uxPlace(p);uxBox();}
+/* 在 (px,py) 放一個新元件。遊戲畫面＝固定；首頁、設定庫、視窗＝跟隨那個畫面或視窗（會跟著捲動） */
+/* 在指定區塊的中央放一個新元件 */
+function uwPlaceIn(t,el){if(!el)return;const r=el.getBoundingClientRect(),u=el.closest('.uw'),pw=u&&uwOf(u),sel=u?'#'+u.id:uxSel(el),over=pw?!pw.scr:!el.closest('#home,#game,#lexv,#bldv');uwPlaceAt(t,el,r.left+r.width/2,Math.max(r.top+8,Math.min(r.bottom-8,r.top+r.height/2)),{sel,over});}
+function uwPlaceAt(t,el,px,py,ho){const s0=uxState();uxPush();const id=uwNewId(),w={id,t,scr:uwScr(),x:0,y:0};

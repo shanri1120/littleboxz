@@ -1,0 +1,100 @@
+  return itemOn(ik,h);}
+function intOn(n,h){return itemOn('int:'+idI(n),h);}
+function ptOn(n,h){return itemOn('pt:'+idK('pt',n),h);}
+function skPacks(s){const v=s&&packs().sk&&packs().sk[skKey(s)];return Array.isArray(v)?v.filter(id=>id==='gen'||packById(id)):[];}
+function skOn(s,h){h=h===undefined?cfg:h;if(!h||!s)return true;const pk=skPacks(s);return !pk.length||pk.some(id=>packOnIn(h,id));}
+/* 第531輪（她 12-21 12:06）：設定包「替換」p.sw=[[原名,替換名],…]。小盒子的背景屬於該設定包（且有開）時，喜惡與興趣以替換名顯示、運作；
+   背景不屬於時，替換名反向換回原名。角色資料只存一份，喜歡／不喜歡共用，換小盒子自動換名 */
+function pkTop(id){let p=packById(id),n=0;while(p&&p.p&&n++<20)p=packById(p.p);return p?p.id:id;}
+function swPacks(h,gens){const keep=new Set((gens||[]).flatMap(g=>GEN_KEEP[g]||[]));if(!keep.size)return [];return packs().list.filter(p=>(p.sw||[]).length&&keep.has(pkTop(p.id))&&(!h||packOnIn(h,p.id)));}
+const SWC=new WeakMap();
+// 替換名本身在這個背景就有（例如通用的「茶」）就不反向換回
+function swAvail(n,h,gs){const ik='int:'+n;if(!catMap()[ik])return true;if(h)return intOn(n,h)&&(!(h.packOff||[]).length?itemPacks(ik).some(id=>id==='gen'||gs.some(g=>(GEN_KEEP[g]||[]).includes(pkTop(id)))):true);
+  return itemPacks(ik).some(id=>id==='gen'||gs.some(g=>(GEN_KEEP[g]||[]).includes(pkTop(id))));}
+function swNm(n,h,gens){if(!n)return n;h=h===undefined?cfg:h;if(!gens&&!h)return n;
+  let C=null;if(!gens){const sig=PKV+'|'+(h.packOff||[]).join()+'|'+(h.gen||'')+'|'+hStyle(h);C=SWC.get(h);if(!C||C.sig!==sig){C={sig,m:{}};SWC.set(h,C);}if(n in C.m)return C.m[n];}
+  const gs=gens||[genOf(h)],act=swPacks(h,gs);let r=n;
+  out:{for(const p of act)for(const [a,b] of p.sw)if(a===n&&b){r=b;break out;}
+    if(act.some(p=>p.sw.some(x=>x[1]===n)))break out;
+    if(swAvail(n,h,gs))break out;
+    for(const p of packs().list)for(const [a,b] of (p.sw||[]))if(b===n&&a){r=a;break out;}}
+  if(C)C.m[n]=r;return r;}
+function swList(arr,h,gens){return [...new Set((arr||[]).map(n=>swNm(n,h,gens)))];}
+function cLikes(c,h){return swList(c.likes,h);}
+function cDis(c,h){return swList(c.dislikes,h);}
+/* 第458輪（她 12-20 16:2x：做篩選）：職業小類綁背景。沒列＝通用小類，一律顯示；列了就跟著該設定包開關 */
+const JOB_SUB_PACK={'wuxia|華夏':'cn','wuxia|宮廷':'cn','wuxia|朝堂':'cn','wuxia|武俠':'cn','wuxia|朝鮮':'kr'};
+function jobSubOn(k,s,h){h=h===undefined?cfg:h;const id=JOB_SUB_PACK[k+'|'+s];return !id||!h||packOnIn(h,id);}
+function jobCatOn(k,h){h=h===undefined?cfg:h;return k==='custom'||packOnIn(h,packOfCat('job:'+k))||jobSubBound(k,h);}
+// 設定包裡的內容（分類與單項）
+function allCats(){const out=[];JOBCATS.forEach(([k,n])=>{if(k!=='custom')out.push({ck:'job:'+k,n:'職業・'+n});});INTERESTS.forEach(([cn])=>out.push({ck:'int:'+cn,n:intSec(cn)+'・'+cn}));Object.keys(HOLI_DATA).forEach(cn=>out.push({ck:'holi:'+cn,n:'節日・'+cn}));return out;}
+function packCats(id){return allCats().filter(c=>catPacks(c.ck).includes(id));}
+function packItems(id){const out=[],m=catMap();Object.keys(m).forEach(ik=>{if(!itemPacks(ik).includes(id))return;const t=ik.slice(0,3),n0=t==='pt:'?ik.slice(3):ik.slice(4),n=idNm(t==='pt:'?'pt':t==='hol'?'holi':t,n0);
+    let e='';if(t==='hol'){const n2=ik.slice(5),cn=m[ik][0].slice(5),x=(HOLI_DATA[cn]||[]).find(y=>idKey('holi',y)===n2);out.push({ik,t:'holi',n:x?x.n:n2,e:x?x.e:'',label:(x?x.e+' ':'')+(x?x.n:n2),own:!!packs().item[ik]});return;}
+    if(t==='job'){const k=m[ik][0].slice(4);const a=(JOBS[k]||[]).find(x=>idKey('job',x)===n0);e=a?a[4]:'';}
+    out.push({ik,t,n,e,label:(e?e+' ':'')+n,own:!!packs().item[ik]});});return out;}
+const ikNm=ik=>{const m=String(ik).match(/^(pt|int|job|holi):(.*)$/s);return m?idNm(m[1],m[2]):String(ik).replace(/^[a-z]+:/,'');};
+// 第404輪：設定包內容的圖示換圖（職業先比名稱）
+function pkLab(x){return (x.e?icE(x.e,x.t==='job'?x.n:null)+' ':'')+esc(x.n);}
+function allPresets(){return BG_PRESETS.concat(packs().presets.map(p=>Object.assign({custom:1},p)));}
+function applyBg(h,pr){const P=packs();
+  if(pr.custom){h.packOff=(pr.off||[]).filter(id=>packById(id));h.itemOff=(pr.itemOff||[]).slice();}
+  else{const on=new Set(['gen']);(pr.roots==='*'?packKids(null).map(p=>p.id):pr.roots).forEach(r=>{if(packById(r))packTree(r).forEach(x=>on.add(x));});
+    h.packOff=P.list.filter(p=>p.id!=='gen'&&!on.has(p.id)&&(!p.p||on.has(p.p))).map(p=>p.id);
+    h.itemOff=[];}
+}
+function bgName(h){if(!h||(!(h.packOff||[]).length&&!(h.itemOff||[]).length))return '全部開著';
+  const tops=packKids(null).filter(p=>packOnIn(h,p.id));return tops.length?tops.map(p=>p.n).join('＋'):'只有通用';}
+// ⚙ 小盒子裡的背景設定
+let bgExp=new Set(),bgKid=new Set(),bgArm=null,bgNaming=false;
+function bgSettingsHTML(hc){hc=hc||cfg; // hc：要設定的小盒子（首頁「小盒子設定」傳入；省略＝目前的小盒子）
+  const off=hc.packOff||[];
+  const T='<b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12H20M12 4C9.5 6.5 9.5 17.5 12 20M12 4C14.5 6.5 14.5 17.5 12 20"/></svg></i> 背景與設定包</b>';let h=hqNote('pack');
+  h+='<div class="tl">'+noHoli('一鍵套用（節日隨背景套用）')+'</div><div class="cmdg">'+allPresets().map(p=>'<span class="chip'+(bgArm===p.id?' sel':'')+'" data-bgpre="'+esc(p.id)+'">'+(bgArm===p.id?'再按一次套用「'+esc(p.n)+'」':esc(p.n))+(p.custom?' <b data-bgpdel="'+esc(p.id)+'" style="color:var(--sub);padding-left:4px"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></svg></i></b>':'')+'</span>').join('')+'<span class="chip" data-bgsave>＋ 存成自訂背景</span></div>';
+  if(bgArm)h+='<div class="hint" style="margin:4px 0 0">套用後，設定包更換為此組，手動關閉的職業、喜好與習慣'+(holiSw()?'、節日':'')+'皆重新開啟。</div>';
+  if(bgNaming)h+='<div class="row" style="margin-top:6px"><input type="text" data-bgname placeholder="自訂背景的名字" value="'+esc(bgName(hc))+'"><button class="btn sm" data-bgsavego>存</button></div>';
+  const auto=!hc.fstyle,st=hStyle(hc);
+  h+='<div class="tl" style="margin-top:10px">家具風格</div><div class="cmdg">'+[['','自動']].concat(Object.entries(STYLE_N)).map(([v,n])=>'<span class="chip'+((hc.fstyle||'')===v?' sel':'')+'" data-bgfs="'+v+'">'+n+(v===''&&auto?'（'+STYLE_N[st]+'）':'')+'</span>').join('')+'</div>';
+  h+=hqNote('fsty');
+  h+='<div class="tl" style="margin-top:10px">設定包</div>';
+  const row=(p,d)=>{const kids=packKids(p.id),kx=bgKid.has(p.id),on=packOnIn(hc,p.id),self=p.id==='gen'||!off.includes(p.id),items=packItems(p.id).filter(x=>x.t!=='holi'||holiSw()),ex=bgExp.has(p.id),nOn=items.filter(x=>itemOn(x.ik,hc)).length;
+    let s='<div style="margin:6px 0 0 '+d*16+'px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+(p.id==='gen'?'<span class="chip sel" style="font-weight:600">'+esc(p.n)+'（永遠開著）</span>':'<span class="chip'+(on?' sel':'')+'" data-bgp="'+esc(p.id)+'" style="font-weight:600'+(self&&!on?';opacity:.6':'')+'">'+(self?'✓ ':'')+esc(p.n)+'</span>')+
+      '<small style="color:var(--sub)">'+(items.length?(on?nOn+'／'+items.length+' 已開啟':'未開啟'):(kids.length?'':'無'))+'</small>'+(items.length?'<span class="chip" data-bgx="'+esc(p.id)+'" style="font-size:11px">'+(ex?'收起':'檢視內容')+'</span>':'')+(kids.length?'<span class="chip" data-bgk="'+esc(p.id)+'" style="font-size:11px">'+(kx?'收合子項':'子項 '+kids.length)+'</span>':'')+'</div>';
+    if(ex)s+='<div class="cmdg" style="margin:4px 0 0 '+(d*16+8)+'px">'+items.map(x=>{const io=itemOn(x.ik,hc);return '<span class="chip'+(io?' sel':'')+'" data-bgi="'+esc(x.ik)+'"'+(on?'':' style="opacity:.5"')+'>'+pkLab(x)+'</span>';}).join('')+'</div>';
+    if(kx)kids.forEach(k=>{s+=row(k,d+1);});return s;};
+  packKids(null).forEach(p=>{h+=row(p,0);});h+=row(packById('gen'),0);
+  return edFold('bg',T,esc(bgName(hc)),h,false);}
+function bgRedraw(){Object.keys(PLAN).forEach(k=>delete PLAN[k]);if(view==='game'){drawHouse();render();}}
+function bgClick(t,hc,rd){hc=hc||cfg;rd=rd||renderEd;
+  const fs=t.closest('[data-bgfs]');if(fs){if(fs.dataset.bgfs)hc.fstyle=fs.dataset.bgfs;else delete hc.fstyle;save();bgRedraw();rd();return true;}
+  const pre=t.closest('[data-bgpre]'),pdel=t.closest('[data-bgpdel]');
+  if(pdel){const P=packs();P.presets=P.presets.filter(x=>x.id!==pdel.dataset.bgpdel);bgArm=null;save();rd();toast('已刪除自訂背景');return true;}
+  if(pre){const id=pre.dataset.bgpre;if(bgArm!==id){bgArm=id;rd();return true;}
+    const pr=allPresets().find(x=>x.id===id);bgArm=null;if(pr){applyBg(hc,pr);if(hc===cfg)for(const k in live)live[k].until=sim.t;save();bgRedraw();rd();toast('已套用「'+pr.n+'」');}return true;}
+  if(t.closest('[data-bgsave]')){bgNaming=!bgNaming;rd();return true;}
+  if(t.closest('[data-bgsavego]')){const v=(($('[data-bgname]')||{}).value||'').trim()||'自訂背景';const P=packs();
+    P.presets.push({id:'u'+uid(),n:v,off:(hc.packOff||[]).slice(),itemOff:(hc.itemOff||[]).slice()});bgNaming=false;save();rd();toast('已存成「'+v+'」');return true;}
+  const bp=t.closest('[data-bgp]');if(bp){const id=bp.dataset.bgp,off=(hc.packOff||[]).slice(),i=off.indexOf(id);
+    if(i>=0)off.splice(i,1);else{if(!packOnIn(hc,id)){// 上層關著：把上層打開，只留這一支
+        let p=packById(id);while(p&&p.p){const q=packById(p.p);if(off.includes(q.id)){off.splice(off.indexOf(q.id),1);packKids(q.id).forEach(k=>{if(k.id!==p.id&&!off.includes(k.id))off.push(k.id);});}p=q;}}
+      else off.push(id);}
+    hc.packOff=off;bgArm=null;save();bgRedraw();rd();return true;}
+  const bk=t.closest('[data-bgk]');if(bk){const id=bk.dataset.bgk;if(bgKid.has(id))bgKid.delete(id);else bgKid.add(id);rd();return true;}
+  const bx=t.closest('[data-bgx]');if(bx){const id=bx.dataset.bgx;if(bgExp.has(id))bgExp.delete(id);else bgExp.add(id);rd();return true;}
+  const bi=t.closest('[data-bgi]');if(bi){const ik=bi.dataset.bgi,o=(hc.itemOff||[]).slice(),i=o.indexOf(ik);if(!itemPacks(ik).some(id=>packOnIn(hc,id))){toast('此設定包未開啟，請先開啟');return true;}
+    if(i>=0)o.splice(i,1);else o.push(ik);hc.itemOff=o;save();rd();return true;}
+  return false;}
+
+// 資料庫裡的設定包管理
+let pkItemSel=null;
+function packSkills(id){return SKILLS.filter(sk=>id==='gen'?!skPacks(sk).length:skPacks(sk).includes(id));}
+function pkRowSub(p){const c=packCats(p.id).length,i=packItems(p.id).length,k=packSkills(p.id).length;return (c||i||k)?[c?c+' 個分類':'',i?i+' 項':'',k?k+' 個技能':''].filter(Boolean).join('・'):'尚無內容';}
+
+/* 第471輪（她 12-20 19:55：設定包頁和編輯卡兩邊都能改）：興趣、技能編輯卡的「風格」欄位。風格＝設定包，可複選，任一個開著就會出現在那個小盒子。
+   跟設定包頁同一份資料：興趣 store.packs.item['int:名稱']（沒指定＝跟著分類）；技能 store.packs.sk[代號]（沒指定＝通用）。 */
+function pkStyleHTML(kind,key,cur,own,fine){
+  const L=packs().list.filter(p=>p.id!=='gen'&&(fine||!p.p||cur.includes(p.id))),g=!cur.length||cur.includes('gen');
+  return '<div class="tl hqh">風格'+hqBtn('pkstyle')+'</div><div class="cmdg">'+
+    '<span class="chip'+(g?' sel':'')+'" data-pkst="'+kind+'|'+esc(key)+'|gen">通用</span>'+
+    L.map(p=>'<span class="chip'+(!g&&cur.includes(p.id)?' sel':'')+'" data-pkst="'+kind+'|'+esc(key)+'|'+esc(p.id)+'">'+esc(packPath(p.id))+'</span>').join('')+
+    ((kind==='int'||kind==='item')&&own?'<span class="chip" data-pkst="'+kind+'|'+esc(key)+'|auto">還原：依分類</span>':'')+'</div>';}

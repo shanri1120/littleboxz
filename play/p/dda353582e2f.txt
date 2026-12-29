@@ -1,0 +1,110 @@
+      for (let i = 0; i < 5; i++) { const xx = x - 1.3 + i * .65; g += Pth('M' + f(xx - .3) + ' ' + f(y0 - .3) + 'q.3 -1.3 .6 0', { stroke: I, 'stroke-width': .28 }); }
+      // 雲鶴
+      [[-.9, -6.2, 1], [1, -4.4, .8], [-.3, -2.7, .7]].forEach(([dx, dy, s]) => { g += Pth('M' + f(x + dx - s) + ' ' + f(y0 + dy) + 'q' + f(s * .6) + ' ' + f(-s * .2) + ' ' + f(s) + ' ' + f(s * .25) + 'q' + f(s * .4) + ' ' + f(-s * .45) + ' ' + f(s) + ' ' + f(-s * .25), { stroke: I, 'stroke-width': .32 }) + Cc(x + dx + s * .1, y0 + dy + s * .1, .12, INK, { stroke: 'none' }); });
+      g += Pth('M' + f(x + 1.1) + ' ' + f(y0 - 7.4) + 'a.4 .4 0 1 1 .8 0a.4 .4 0 1 1 .8 0', { stroke: INK, 'stroke-width': .22, 'stroke-opacity': .6 }) + Pth('M' + f(x - 2) + ' ' + f(y0 - 3.6) + 'a.35 .35 0 1 1 .7 0a.35 .35 0 1 1 .7 0', { stroke: INK, 'stroke-width': .22, 'stroke-opacity': .6 });
+      g += Pth('M' + f(x - 1.7) + ' ' + f(y0 - 7.8) + 'q-.5 2.4 .2 4.4', { stroke: '#FFFFFF', 'stroke-width': .5, 'stroke-opacity': .7 });
+      return { svg: g, box: [x - 3, y0 - 12, x + 3, y0 + 1] };
+    });
+  }
+});
+// 屏風畫：日月五峰圖（全域 U、Z）
+function ilwol(F, ctx) {
+  const X = U => F.fx(U), Y = Z => F.fz(Z), pt = (U, Z) => f(X(U)) + ' ' + f(Y(Z));
+  let g = R(Math.min(X(0), X(32)), Y(19.6), Math.abs(X(32) - X(0)), 17.6, '#2C5C8C', { stroke: 'none' });
+  const peak = (u1, u2, tz, col) => Pth('M' + pt(u1, 4.5) + 'Q' + pt(u1 + (u2 - u1) * .22, tz - .5) + ' ' + pt((u1 + u2) / 2, tz) + 'Q' + pt(u2 - (u2 - u1) * .22, tz - .5) + ' ' + pt(u2, 4.5) + 'Z', { fill: col, 'stroke-width': .4 }) + Pth('M' + pt((u1 + u2) / 2 - .8, tz - 1.2) + 'Q' + pt((u1 + u2) / 2 - 1.6, tz - 4) + ' ' + pt((u1 + u2) / 2 - 1, 5.5) + 'M' + pt((u1 + u2) / 2 + .9, tz - 1.4) + 'Q' + pt((u1 + u2) / 2 + 1.8, tz - 4.4) + ' ' + pt((u1 + u2) / 2 + 1.2, 5.5), { stroke: '#86B88E', 'stroke-width': .35 });
+  g += peak(9.6, 22.4, 17, '#3D7A56');
+  g += peak(5.6, 15.4, 14, '#47875E') + peak(16.6, 26.4, 14, '#47875E');
+  g += peak(-.5, 9.5, 12, '#3D7A56') + peak(22.5, 32.5, 12, '#3D7A56');
+  [13.6, 18.4].forEach(U => g += Pth('M' + pt(U, 10.6) + 'L' + pt(U, 5.2), { stroke: '#F1F0EC', 'stroke-width': .7 }) + Pth('M' + pt(U + .35, 9.6) + 'L' + pt(U + .35, 5.4), { stroke: '#F1F0EC', 'stroke-width': .3 }));
+  g += Cc(X(26.4), Y(17.4), 1.15, '#D8402E', { 'stroke-width': .35 }) + Cc(X(5.6), Y(17.4), 1.15, '#F1F0EB', { 'stroke-width': .35 });
+  [[1.6, 1], [30.4, -1]].forEach(([U, s]) => { g += Pth('M' + pt(U, 4) + 'Q' + pt(U + s * .6, 7.5) + ' ' + pt(U - s * .2, 11.2), { stroke: '#A8443C', 'stroke-width': .8 }); [[0, 11, 1.4], [s * 1.1, 9.4, 1.1], [-s * .9, 8.2, 1], [s * .6, 7, .9]].forEach(([d, Z, r]) => g += E(X(U + d), Y(Z), r, r * .45, '#2C5E44', { 'stroke-width': .3 })); });
+  g += R(Math.min(X(0), X(32)), Y(5.2), Math.abs(X(32) - X(0)), 3.2, '#22466F', { stroke: 'none' });
+  for (let r = 0; r < 3; r++) for (let U = (r % 2) * .8 - .8; U < 32.5; U += 1.6) g += Pth('M' + pt(U, 4.8 - r * 1) + 'q' + f((X(U + 1.6) - X(U)) / 2) + ' -1 ' + f(X(U + 1.6) - X(U)) + ' 0', { stroke: '#E8EEF2', 'stroke-width': .32 });
+  return g;
+}
+function inkScape(F) {
+  const X = U => F.fx(U), Y = Z => F.fz(Z), pt = (U, Z) => f(X(U)) + ' ' + f(Y(Z));
+  let g = '';
+  const mt = (u1, u2, tz, col, op) => Pth('M' + pt(u1, 5) + 'Q' + pt(u1 + (u2 - u1) * .3, tz) + ' ' + pt((u1 + u2) / 2, tz + .4) + 'Q' + pt(u2 - (u2 - u1) * .25, tz - 1.5) + ' ' + pt(u2, 5) + 'Z', { fill: col, 'fill-opacity': op, stroke: '#4A4C48', 'stroke-width': .3 });
+  g += mt(3, 15, 15, '#B6B8B2', .6) + mt(12, 26, 13, '#9EA09A', .7) + mt(-1, 9, 10.5, '#8A8C86', .7) + mt(20, 33, 11, '#7F817C', .75);
+  g += Pth('M' + pt(0, 5) + 'L' + pt(32, 5), { stroke: '#6B6D68', 'stroke-width': .3, 'stroke-opacity': .6 });
+  g += Pth('M' + pt(9, 3.6) + 'q' + f(X(10.4) - X(9)) + ' .8 ' + f(X(11.8) - X(9)) + ' 0Z', { fill: '#5A4A3E', 'stroke-width': .3 }) + Pth('M' + pt(10.4, 3.8) + 'L' + pt(10.4, 5.2), { 'stroke-width': .25 });
+  [[18, 16.4], [19.2, 17], [20.6, 16.2]].forEach(([U, Z]) => g += Pth('M' + pt(U - .4, Z + .2) + 'L' + pt(U, Z) + 'L' + pt(U + .4, Z + .2), { 'stroke-width': .25 }));
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) g += Pth('M' + pt(29.6 + i * .9, 17.5 - j * 1.1) + 'L' + pt(29.6 + i * .9, 16.9 - j * 1.1), { 'stroke-width': .45, 'stroke-opacity': .75 });
+  g += R(Math.min(X(30.3), X(31.1)), Y(12.4), Math.abs(X(31.1) - X(30.3)), .8, '#B5403A', { stroke: 'none' });
+  return g;
+}
+add({
+  key: 'byeongpung', name: '屏風', cat: '朝鮮王宮', place: '地面・座位後方', lw: 32, lh: 4, h: 22, kind: '家具', main: 'pal',
+  slots: [{ k: 'frame', n: '框', pal: '#4A2C24', anc: '#8B5A3C' }, { k: 'edge', n: '錦邊', pal: '#2F4C7E', anc: '#B8A27A' }, { k: 'silk', n: '絹底', pal: '#E9DFC8', anc: '#ECE9E2' }],
+  styles: ['pal', 'anc'], note: '병풍。八扇摺屏，扇與扇前後錯開。宮廷畫日月五峰圖（王座後方專用）；民間為水墨山水。放在寶料坐榻、方席後方當背景。長度可拉（扇數）。',
+  draw(c) {
+    const P = c.col, pal = isPal(c);
+    for (let i = 0; i < (c.N || 8); i++) {
+      const u = i * 4, v = i % 2 ? 1.6 : 0;
+      c.B(u, v, 4, 1.2, 0, 22, 'frame', {
+        sw: .55,
+        front: F => {
+          let g = fr(F, u + .3, u + 3.7, .4, 21.6, P('edge'), { 'stroke-width': .35 }) + fr(F, u + .55, u + 3.45, 1.4, 20.6, P('silk'), { 'stroke-width': .3 });
+          g += clipF(F, u + .7, u + 3.3, 2, 19.6, pal ? ilwol(F) : R(Math.min(F.fx(u + .7), F.fx(u + 3.3)), F.fz(19.6), 2.6, 17.6, P('silk'), { stroke: 'none' }) + inkScape(F));
+          g += fr(F, u + .7, u + 3.3, 2, 19.6, 'none', { 'stroke-width': .3 });
+          if (i % 2) g += fr(F, u, u + 4, 0, 22, '#000000', { stroke: 'none', 'fill-opacity': .06 });
+          return g;
+        },
+        back: F => fr(F, u + .3, u + 3.7, .4, 21.6, lt(P('silk')), { 'stroke-width': .3 }) + fl(F, u + .5, 11, u + 3.5, 11, { 'stroke-opacity': .25 }),
+        side: F => ''
+      });
+    }
+  }
+});
+add({
+  key: 'chorong', name: '燈籠', cat: '朝鮮王宮', place: '地面', lw: 10, lh: 6, h: 27, kind: '家具', main: 'pal',
+  slots: [{ k: 'wood', n: '燈架', pal: '#3E2A24', anc: '#8B5A3C' }, { k: 'silk1', n: '燈身', pal: '#B8312B', anc: '#F2E8CF' }, { k: 'silk2', n: '上下緣', pal: '#2E4E8A', anc: '#6B4226' }, { k: 'tassel', n: '流蘇', pal: '#B8312B', anc: '#A8443C' }],
+  styles: ['pal', 'anc'], note: '청사초롱。兩柱燈架，橫木中央垂一盞紗燈：宮廷為青紅紗（上下青、中間紅）；民間為白紙燈。晚上點亮（燈身內透黃光）。成對擺在門口、廊下。',
+  draw(c) {
+    const P = c.col;
+    [1.2, 8.8].forEach(u => { c.B(u - 1, .6, 2, 4.8, 0, 1, 'wood', { rx: .5, sw: .5 }); c.B(u - .4, 2.6, .8, .8, 1, 24.2, 'wood', { sw: .5, front: F => fl(F, u - .4, 23.2, u + .4, 23.2, { 'stroke-opacity': .4 }) }); c.S(u, 3, .55, 25.2, 'wood', { on: true, sw: .4 }); });
+    c.B(.6, 2.6, 8.8, .8, 24, .8, 'wood', { sw: .5, front: F => [[.6, 1], [9.4, -1]].map(([a, s]) => Pth('M' + f(F.fx(a) + s * .3) + ' ' + f(F.fz(0)) + 'q' + f(s * .2) + ' -.9 ' + f(s * 1.2) + ' -.6', { 'stroke-width': .3 })).join('') });
+    [[1.6, 'l'], [8.4, 'r']].forEach(([u]) => c.B(u - .2, 2.7, .4, .6, 21.6, 2.4, 'wood', { sw: .35, noShadow: true }));
+    c.C(5, 3, .12, 21.4, 2.6, INK, { sw: .25, noShadow: true });
+    c.C(5, 3, 1.6, 20.6, .8, 'silk2', { sw: .45, noShadow: true });
+    c.C(5, 3, 2.2, 14, 6.6, 'silk1', {
+      sw: .55, noShadow: true,
+      front: F => E(F.fx(5), F.fz(3.1), 1.2, 1.9, '#FFE9A8', { stroke: 'none', 'fill-opacity': .3 }) + fr(F, 2.8, 7.2, 5, 6.6, P('silk2'), { stroke: 'none' }) + fr(F, 2.8, 7.2, 0, 1.4, P('silk2'), { stroke: 'none' }) + [3.5, 4.3, 5.7, 6.5].map(a => fl(F, a, 0, a, 6.6, { 'stroke-opacity': .22, 'stroke-width': .3 })).join('') + fl(F, 2.8, 5, 7.2, 5, { 'stroke-width': .3 }) + fl(F, 2.8, 1.4, 7.2, 1.4, { 'stroke-width': .3 })
+    });
+    c.C(5, 3, 1.4, 13.4, .6, 'silk2', { sw: .45, noShadow: true });
+    c.S(5, 3, .45, 12.5, 'tassel', { sw: .35, on: true });
+    c.C(5, 3, .35, 9.4, 3.1, 'tassel', { sw: .35, noShadow: true, front: F => [4.75, 5, 5.25].map(a => fl(F, a, 0, a, 2.8, { stroke: dk(P('tassel'), .7), 'stroke-width': .2 })).join('') });
+  }
+});
+
+/* ===================== 中式皇宮／王府 ===================== */
+add({
+  key: 'taishi', name: '太師椅', cat: '中式宮廷', place: '地面', lw: 13, lh: 11, h: 26, kind: '家具', main: 'pal',
+  slots: [{ k: 'wood', n: '木', pal: '#3E2420', anc: '#A8673A' }, { k: 'cloth', n: '坐墊', pal: '#B8312B', anc: '#5F7F6A' }, { k: 'carve', n: '雕飾', pal: '#C9A24A', anc: '#D9B27A' }],
+  styles: ['pal', 'anc'], note: '高背扶手椅，搭腦兩端捲雲、背板中央團花、扶手透雕。成對擺在廳堂兩側或主位。宮廷為紫檀描金；民間為黃花梨素面。點位＝坐（正面）。',
+  draw(c) {
+    const P = c.col;
+    [[.7, .7], [11.3, .7], [.7, 9.3], [11.3, 9.3]].forEach(([u, v]) => c.B(u, v, 1, 1, 0, 9, 'wood', { sw: .5, front: F => Pth('M' + f(F.fx(u + 1)) + ' ' + f(F.fz(0)) + 'q.6 0 .5 -.6', { 'stroke-width': .35 }) }));
+    c.B(1.3, 9.5, 10.4, .7, 1, .6, 'wood', { sw: .4 });
+    [.9, 11.5].forEach(u => c.B(u, 1.7, .6, 7.6, 2.4, .5, 'wood', { sw: .35 }));
+    c.B(1.7, 9.9, 9.6, .4, 7.2, 1.8, 'wood', { sw: .4, front: F => Pth('M' + f(F.fx(1.7)) + ' ' + f(F.fz(0)) + 'q.6 1.2 1.6 1.2H' + f(F.fx(9.7)) + 'q1 0 1.6 -1.2', { fill: dk(P('wood'), .5), 'stroke-width': .3 }) + cloud(F, 6.5, .9, .6, P('carve')) });
+    c.B(0, .3, 13, 10.6, 9, 1.4, 'wood', { shadow: true, front: F => fl(F, .4, .45, 12.6, .45, { stroke: P('carve'), 'stroke-width': .3 }), topDeco: () => R(.8, 1.1, 11.4, 9, 'none', { 'stroke-width': .3, 'stroke-opacity': .5 }) });
+    c.B(2, 2.4, 9, 7.6, 10.4, .9, 'cloth', { rx: .8, topDeco: () => R(2.5, 2.9, 8, 6.6, 'none', { stroke: P('carve'), 'stroke-width': .35, rx: .5 }) + Cc(6.5, 6.2, 1.8, 'none', { stroke: P('carve'), 'stroke-width': .35 }) + flower(6.5, 6.2, 1.2, P('carve'), dk(P('cloth'), .7)), front: F => [3, 4.5, 6, 7.5, 9, 10.5].map(a => fl(F, a, 0, a, -.5, { stroke: P('carve'), 'stroke-width': .3 })).join('') });
+    c.B(.6, .5, 11.8, 1.6, 10.4, 13, 'wood', {
+      front: F => {
+        let g = fr(F, 4.3, 8.7, .8, 11.6, lt(lt(P('wood'))), { 'stroke-width': .4 }) + fc(F, 6.5, 7.6, 1.7, 'none', { stroke: P('carve'), 'stroke-width': .45 }) + flower(F.fx(6.5), F.fz(7.6), 1.4, P('carve'), dk(P('wood'), .6)) + cloud(F, 6.5, 3, .8, P('carve')) + fl(F, 5, 10.6, 8, 10.6, { stroke: P('carve'), 'stroke-width': .3 });
+        [[1.2, 3.8], [9.2, 11.8]].forEach(([a1, a2]) => { g += fr(F, a1, a2, 1.4, 11.2, 'none', { 'stroke-width': .35 }) + fr(F, a1 + .5, a2 - .5, 6.4, 10.6, dk(P('wood'), .45), { rx: 1, 'stroke-width': .3 }) + fr(F, a1 + .5, a2 - .5, 2, 5.6, dk(P('wood'), .45), { rx: 1, 'stroke-width': .3 }) + cloud(F, (a1 + a2) / 2 + .1, 8.4, .5, P('carve')) + cloud(F, (a1 + a2) / 2 + .1, 3.8, .5, P('carve')); });
+        return g;
+      }, back: F => backPanel(F) + fr(F, 1.2, 11.8, 1, 12, 'none', { 'stroke-opacity': .35 }), side: F => ''
+    });
+    c.B(-.3, .3, 13.6, 2, 23.4, 1.6, 'wood', { rx: .8, front: F => [[-.3, 1], [13.3, -1]].map(([a, s]) => Pth('M' + f(F.fx(a) + s * .4) + ' ' + f(F.fz(.8)) + 'a.7 .7 0 1 1 ' + f(s * 1.4) + ' 0a.4 .4 0 1 1 ' + f(-s * .7) + ' 0', { stroke: P('carve'), 'stroke-width': .35 })).join('') + fl(F, 1.6, .8, 11.4, .8, { stroke: P('carve'), 'stroke-width': .3 }) });
+    [.2, 11.4].forEach(u => c.B(u, 2.1, 1.4, 8.8, 10.4, 5.4, 'wood', {
+      side: F => fr(F, F.along[0] + .7, F.along[1] - .9, .7, 4.4, dk(P('wood'), .45), { rx: .9, 'stroke-width': .35 }) + Pth('M' + f(F.fx(F.along[0] + 1.6)) + ' ' + f(F.fz(2.5)) + 'q' + f((F.fx(F.along[1] - 1.6) - F.fx(F.along[0] + 1.6)) / 2) + ' -2.2 ' + f(F.fx(F.along[1] - 1.6) - F.fx(F.along[0] + 1.6)) + ' 0', { stroke: P('carve'), 'stroke-width': .45 }),
+      front: F => Pth('M' + f(F.fx(u + .7)) + ' ' + f(F.fz(4.6)) + 'a.45 .45 0 1 1 .01 0', { stroke: P('carve'), 'stroke-width': .35 })
+    }));
+  }
+});
+add({
+  key: 'luohan', name: '羅漢床', cat: '中式宮廷', place: '地面・靠牆', lw: 28, lh: 15, h: 17, kind: '家具', main: 'pal',
+  slots: [{ k: 'wood', n: '床身', pal: '#3E2420', anc: '#A8673A' }, { k: 'cloth', n: '墊褥', pal: '#C2A04A', anc: '#E9DFC8' }, { k: 'pillow', n: '靠枕', pal: '#A8322D', anc: '#5F7F9A' }, { k: 'ware', n: '茶具', pal: '#F1F0EC', anc: '#9CC2B0' }],

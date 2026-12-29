@@ -1,0 +1,45 @@
+  sys.push(['螢幕',innerWidth+'×'+innerHeight+'（裝置 '+(sc.width||'-')+'×'+(sc.height||'-')+'，像素比 '+(+(window.devicePixelRatio||1).toFixed(2))+'）'],['瀏覽器',N.userAgent],['存檔',(saveLen/1048576).toFixed(2)+' MB・'+(idbOk?'IndexedDB':'localStorage')]);
+  if(cfg)cfg.chars.forEach(c=>{try{const L=live[c.id];if(!L)return;const pt=(c.ptags||[]).map(ptNm).filter(Boolean).join('、'),md=moodList(c).map(x=>x.m.t[x.q-1]).join('、');
+    st.push(c.name+'：'+kgStat(c,L)+(L.n?'；'+NEEDS.map(([k,n])=>n+' '+Math.round(L.n[k])).join('、'):'')+(md?'；'+md:'')+(pt?'；'+pt:''));}catch(e){}});
+  return {sys,st,nm,log:((hh&&hh.logs)||[]).slice(-1500),err:REP_ERR.slice()};}
+const repParts=()=>REP_PART.filter(p=>!p.on||p.on(REP.S)),repOn=p=>!REP.off[p.k];
+function repText(){const k=REP_KIND.find(x=>x[0]===REP.k);
+  return ['【問題回報】'+REP.id,'類別：'+(k?k[1]:'-'),'說明：'+(REP.tx.trim()||'-')].concat(REP.im.length?['圖片：'+REP.im.length+' 張']:[]).join('\n')+repParts().filter(repOn).map(p=>'\n\n■ '+p.n+'\n'+p.f(REP.S)).join('')+'\n';}
+/* 回報檔：單一網頁檔，文字與圖片都在內，直接開啟即可閱讀 */
+function repFile(){return '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>問題回報 '+REP.id+'</title><style>body{margin:0 auto;max-width:760px;padding:16px;font:14px/1.7 sans-serif;color:#2B2B2B}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}img{display:block;max-width:100%;margin:12px 0;border:1px solid #ccc}</style></head><body><pre>'+esc(repText())+'</pre>'+REP.im.map(u=>'<img alt="" src="'+esc(u)+'">').join('')+'</body></html>';}
+/* 傳送：以純文字型別送出 JSON（不會觸發跨網域預檢）；編號相同者收件處只收一次，失敗後可直接重送 */
+const REP_ERRN={size:'內容過大，請減少圖片或日誌',image:'圖片格式不支援，請移除後重送',full:'今日收件已滿，請改用複製或下載',busy:'收件處忙碌，請稍後重送'};
+function repJpg(u){return new Promise(ok=>{const im=new Image();im.onload=()=>{let k=Math.min(1,1280/Math.max(im.width,im.height)),q=.85,r='';for(let i=0;i<5;i++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);r=c.toDataURL('image/jpeg',q);if(r.length<14e5)break;k*=.8;q=.75;}ok(r);};im.onerror=()=>ok('');im.src=u;});}
+async function repSend(){const R=REP;if(R.go==='ing'||R.go==='ok')return;R.go='ing';repRe();let r='net';const AC=new AbortController(),tm=setTimeout(()=>AC.abort(),60000);
+  try{const k=REP_KIND.find(x=>x[0]===R.k),body=JSON.stringify({app:'littleboxz',id:R.id,kind:k?k[1]:'',text:R.tx.trim(),full:repText(),ver:APP_VER+(DV_ED?'・私人版':''),imgs:(await Promise.all(R.im.map(repJpg))).filter(Boolean)});
+    const q=await fetch(REP_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,credentials:'omit',referrerPolicy:'no-referrer',signal:AC.signal});r=q.ok?((await q.json())||{}).r||'net':'net';}catch(e){r='net';}finally{clearTimeout(tm);}
+  R.go=r==='ok'?'ok':'';if(REP===R)repRe();toast(r==='ok'?'已傳送':REP_ERRN[r]||'無法傳送，請重試，或改用複製、下載');}
+const repName=()=>'問題回報-'+REP.id+'.html';
+const repShOk=()=>{try{return !window.claude&&!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:[new File(['a'],'a.html',{type:'text/html'})]});}catch(e){return false;}};
+HQ_TXT.rep=['問題回報',(REP_API?'<b>傳送</b><br>將說明、圖片與勾選的附帶資料傳給作者，不需登入。按下前不會送出任何資料；無法連線時，請改用以下方式取得內容，再自行傳給作者。':'回報內容不會自動傳送。填寫後以下列方式取得，再自行傳給作者。')+'<br><br><b>複製文字</b><br>複製說明與附帶資料，不含圖片。<br><br><b>下載回報檔</b><br>說明、附帶資料與圖片合為一個檔案。<br><br><b>擷取畫面</b><br>擷取此視窗後方的畫面，至多 '+REP_IMG+' 張圖片。'];
+HQ_TXT.repinc=['附帶資料','協助查明原因的資料，點選可取消。內容為開啟此頁當下的紀錄，可於「預覽」查看全文。<br><br><b>系統資訊</b><br>版本、遊戲時間、小盒子名稱與風格、螢幕尺寸、瀏覽器。<br><br><b>角色狀態</b><br>此小盒子每位角色的名稱、進行中的活動、需求、狀態與性格。<br><br><b>生活日誌</b><br>最近的紀錄，含角色名稱與下達的指令。<br><br><b>錯誤記錄</b><br>程式執行時發生的錯誤。<br><br>不包含頭像、存檔與其他小盒子的內容。'];
+function repOpen(){if(!store)return;if(!REP||REP.go==='ok')REP=repNew();REP.S=repSnap();repDraw();openSheet('#rep');$('#rep').scrollTop=0;}
+function repChips(L,at,on){return '<div class="cmdg">'+L.map(([k,n])=>'<button type="button" class="chip'+(on(k)?' on':'')+'" aria-pressed="'+!!on(k)+'" '+at+'="'+k+'">'+esc(n)+'</button>').join('')+'</div>';}
+function repDraw(){const P=repParts(),lg=P.find(p=>p.k==='log');
+  $('#repIn').innerHTML='<div class="shead"><b>問題回報'+hqBtn('rep')+'</b><button type="button" class="btn" data-rep="x">返回</button></div>'+
+    '<div class="card"><div class="tl">類別</div>'+repChips(REP_KIND,'data-repk',k=>REP.k===k)+'</div>'+
+    '<div class="card"><div class="tl">說明</div><textarea id="repTx" rows="5" maxlength="3000" placeholder="發生的情況、操作步驟">'+esc(REP.tx)+'</textarea></div>'+
+    '<div class="card"><div class="tl">圖片<small>'+REP.im.length+'／'+REP_IMG+'</small></div>'+(REP.im.length?'<div class="repim">'+REP.im.map((u,i)=>'<span><img alt="圖片 '+(i+1)+'" src="'+esc(u)+'"><button type="button" data-repd="'+i+'" aria-label="移除圖片 '+(i+1)+'">✕</button></span>').join('')+'</div>':'')+
+      (REP.im.length<REP_IMG?'<div class="dtg"><button type="button" class="btn" data-rep="shot">擷取畫面</button><label class="btn">選擇圖片<input type="file" accept="image/*" multiple data-repf hidden></label></div>':'')+'</div>'+
+    '<div class="card"><div class="tl">附帶資料'+hqBtn('repinc')+'</div>'+repChips(P.map(p=>[p.k,p.n]),'data-repi',k=>!REP.off[k])+
+      (lg&&repOn(lg)?'<div class="repln"><span>日誌範圍</span>'+repChips(REP_LOGN,'data-repl',k=>REP.ln===k)+'</div>':'')+
+      '<button type="button" class="btn sm" data-rep="pv" aria-expanded="'+REP.pv+'">'+(REP.pv?'收合預覽':'預覽')+'</button>'+(REP.pv?'<pre class="reppv">'+esc(repText())+'</pre>':'')+'</div>'+
+    '<div class="repft">'+(REP_API?'<button type="button" class="btn ai repgo" data-rep="go"'+(REP.go?' disabled':'')+'>'+(REP.go==='ing'?'傳送中':REP.go==='ok'?'已傳送':'傳送')+'</button>':'')+'<button type="button" class="btn'+(REP_API?'':' ai')+'" data-rep="cp">複製文字</button><button type="button" class="btn" data-rep="dl">下載回報檔</button>'+(repShOk()?'<button type="button" class="btn" data-rep="sh">分享</button>':'')+
+      REP_TO.map((t,i)=>'<button type="button" class="btn" data-repto="'+i+'">'+esc(t.n)+'</button>').join('')+'<button type="button" class="btn" data-rep="clr">清除</button></div>';}
+function repRe(){const y=$('#rep').scrollTop;repDraw();$('#rep').scrollTop=y;}
+function repAdd(u){if(u&&REP&&REP.im.length<REP_IMG)REP.im.push(u);repRe();}
+async function repShot(){const el=$('#rep'),y=el.scrollTop,T=$('#toast');let u=null;el.style.display='none';mask.style.display='none';if(T)T.style.display='none';await new Promise(r=>setTimeout(r,80));
+  try{const cv=await shotMake('map'),k=Math.min(1,1280/Math.max(cv.width,cv.height)),c=document.createElement('canvas');c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);u=c.toDataURL('image/jpeg',.85);}catch(e){console.warn(e);}
+  openSheet('#rep');repAdd(u);el.scrollTop=y;if(!u)toast('無法產生截圖');}
+$('#rep').addEventListener('input',e=>{if(e.target.id==='repTx'){REP.tx=e.target.value;const p=$('#rep .reppv');if(p)p.textContent=repText();}});
+$('#rep').addEventListener('change',e=>{const t=e.target;if(!t.hasAttribute('data-repf'))return;[...t.files].slice(0,REP_IMG-REP.im.length).forEach(f=>loadSrc(f,repAdd,1280));t.value='';});
+$('#rep').addEventListener('click',e=>{const q=(a)=>{const b=e.target.closest('['+a+']');return b?b.getAttribute(a):null;};let v;
+  if((v=q('data-repk'))!=null){REP.k=REP.k===v?'':v;repRe();return;}
+  if((v=q('data-repi'))!=null){REP.off[v]=!REP.off[v];repRe();return;}
+  if((v=q('data-repl'))!=null){REP.ln=+v;repRe();return;}
+  if((v=q('data-repd'))!=null){REP.im.splice(+v,1);repRe();return;}

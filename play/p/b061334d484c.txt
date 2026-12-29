@@ -1,0 +1,91 @@
+  return h;}
+function renderSpLex(){const el=$('#lexIn'),SA=spLK==='sat',L=spLD();$('#lexTitle').textContent=SA?'副屬性':'特殊屬性';$('#lexSub').textContent=L.length+' 項';$('#lexHB').innerHTML=hqBtn(SA?'satlex':'splex');
+  const cats=[...new Set(L.map(D=>D.cat).filter(Boolean))];
+  el.innerHTML='<datalist id="spcats">'+cats.map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist>'+L.map((D,i)=>spItemHTML(D,i,cats)).join('')+
+    (L.length?'':'<div class="card"><div class="hint" style="margin:0">無</div></div>')+'<button class="btn wide" data-spa>＋ 新增'+(SA?'副屬性':'特殊屬性')+'</button>';}
+function spEdit(f){if(spLK==='sat'){satEdit(a=>{f(a);a.forEach(satNorm);});return;}store.spAt=JSON.parse(JSON.stringify(spDefs()));f(store.spAt);save();}
+function spRe(){const y=scrollY;renderSpLex();scrollTo(0,y);}
+function spLexClick(t){let x;
+  if(cpuClick(t,SPHOST))return;
+  if(x=t.closest('[data-spx]')){spEdit(a=>a.splice(+x.dataset.spx,1));renderSpLex();return;}
+  if(t.closest('[data-spa]')){spEdit(a=>a.push(spLK==='sat'?{k:'s'+uid(),n:'新副屬性',t:'num',min:1,max:10,d:5,pk:[]}:{k:'p'+uid(),n:'新特殊屬性',t:'txt',d:'',pk:[],opts:[]}));renderSpLex();return;}
+  if(x=t.closest('[data-spco]')){const k=x.dataset.spco;spOpen[k]=!spOpen[k];spRe();return;}
+  if(x=t.closest('[data-spq]')){const [id,v]=x.dataset.spq.split('|');spColSet(id,v);spRe();return;}
+  if(x=t.closest('[data-spmv]')){const [i,d]=x.dataset.spmv.split('|'),n=+i,m=d==='u'?n-1:n+1;spEdit(a=>{if(m<0||m>=a.length)return;const t0=a[n];a[n]=a[m];a[m]=t0;});spRe();return;}
+  if(x=t.closest('[data-sppk]')){const [i,id]=x.dataset.sppk.split('|');spEdit(a=>{const D=a[+i];if(!D)return;D.pk=D.pk||[];if(!id)D.pk=[];else D.pk=D.pk.includes(id)?D.pk.filter(z=>z!==id):D.pk.concat(id);});spRe();return;}
+  if(x=t.closest('[data-spoa]')){spEdit(a=>{const D=a[+x.dataset.spoa];if(D){D.opts=D.opts||[];D.opts.push({n:'選項'+(D.opts.length+1)});}});spRe();return;}
+  if(x=t.closest('[data-spox]')){const [i,j]=x.dataset.spox.split('|').map(Number);spEdit(a=>{const D=a[i];if(D&&D.opts){const o=D.opts.splice(j,1)[0];if(o&&D.d===o.n)D.d='';}});spRe();return;}
+  if(x=t.closest('[data-spsa2]')){spEdit(a=>{const D=a[+x.dataset.spsa2];if(!D)return;spFix(D);const n=D.stg.length;D.stg.push(D.t==='num'?{n:'階段'+(n+1),at:n?(+D.stg[n-1].at||0)+100:0,cond:[]}:{n:'階段'+(n+1),cond:[]});});spRe();return;}
+  if(x=t.closest('[data-spsx]')){const [i,j]=x.dataset.spsx.split('|').map(Number);spEdit(a=>{const D=a[i];if(!D)return;spFix(D);D.stg.splice(j,1);if(D.t==='stg'&&D.d!==''&&D.d!=null&&!(+D.d<D.stg.length))D.d='';});spRe();return;}
+  if(x=t.closest('[data-spqo]')){const k='spq'+x.dataset.spqo;spOpen[k]=!spOpen[k];spRe();return;}
+  if(x=t.closest('[data-spqn]')){const [i,j]=x.dataset.spqn.split('|');spEdit(a=>{const D=a[+i];if(!D)return;const s=spCondArr(D,j);if(s){s.cond=s.cond||[];s.cond.push({a:'at:look',op:'>=',v:0});}});spOpen['spq'+i+'_'+j]=true;spRe();return;}
+  if(x=t.closest('[data-spqx]')){const [i,j,m]=x.dataset.spqx.split('|');spEdit(a=>{const D=a[+i];if(!D)return;const s=spCondArr(D,j);if(s&&s.cond)s.cond.splice(+m,1);});spRe();return;}}
+function spLexChange(t){const d=t.dataset;
+  const one=['spn','spt','spd','spc','spsrc','spde','spmin','spmax','sppre','spsm','spnh'].find(z=>d[z]!=null);
+  if(one){const i=parseInt(d[one]),v=String(t.value||'').trim(),sk=one==='spsm'?String(d[one]).split('|')[1]:'';spEdit(a=>{const D=a[i];if(!D)return;
+    if(one==='spn'){if(v)D.n=v.slice(0,8);}
+    else if(one==='spt'){if(SAT_BUILTIN[D.k]&&spLK==='sat')return;if(D.t!==v){D.t=v;D.d='';spFix(D);}}
+    else if(one==='spnh'){if(v)D.nameHide=1;else delete D.nameHide;}
+    else if(one==='spsm'){const m=spSm(D);delete D.stgShow;D.nb=m.nb;D.sr=m.sr;D.nc=m.nc;D[sk]=!!v;['nb','sr','nc'].forEach(q=>{if(!D[q])delete D[q];});}
+    else if(one==='spc')D.cat=v;else if(one==='spsrc')D.src=v;else if(one==='spde')D.desc=v;
+    else if(one==='spmin'||one==='spmax'){const n=v===''?'':Math.round(+v||0);if(one==='spmin')D.min=n;else D.max=n;}
+    else if(one==='sppre'){let rows=null,pn='';if(v[0]==='p'){const P=SP_PRE[+v.slice(1)];if(P){rows=P[1];pn=P[0];}}else if(v[0]==='u'){const X=a[+v.slice(1)];if(X){const S=spStg(X);rows=S.map((z,k)=>[z.n,z.at!=null&&z.at!==''?+z.at:k*100,z.col||'']);pn='自建';}}
+      if(rows){spFix(D);D.stg=rows.map(r=>D.t==='num'?{n:r[0],at:r[1],col:r[2]||undefined,cond:[]}:{n:r[0],col:r[2]||undefined,cond:[]});if(D.t==='num'){if(D.min==null||D.min==='')D.min=0;if(D.max==null||D.max==='')D.max=rows[rows.length-1][1]+(pn==='品質'?150:100);}D.d='';}}
+    else D.d=D.t==='num'?(v===''?'':Math.round(+v||0)):D.t==='stg'?(v===''?'':+v):v.slice(0,16);});
+  if(one==='spt'||one==='sppre'||one==='spc')spRe();return;}
+  const two=['spon','spsn','spsa'].find(z=>d[z]!=null);
+  if(two){const [i,j]=d[two].split('|').map(Number),v=String(t.value||'').trim();spEdit(a=>{const D=a[i];if(!D)return;
+    if(two==='spon'){const o=(D.opts||[])[j];if(o&&v){if(D.d===o.n)D.d=v.slice(0,8);o.n=v.slice(0,8);}}
+    else{spFix(D);const s=D.stg[j];if(!s)return;if(two==='spsn'){if(v)s.n=v.slice(0,8);}else s.at=v===''?'':Math.round(+v||0);}});
+  if(two==='spon')spRe();return;}
+  const three=['spqa','spqp','spqv'].find(z=>d[z]!=null);
+  if(three){const [i,j,m]=d[three].split('|');spEdit(a=>{const D=a[+i];if(!D)return;const sv=spCondArr(D,j),q=sv&&sv.cond&&sv.cond[+m];if(!q)return;if(three==='spqa'){q.a=t.value;q.v=0;}else if(three==='spqp')q.op=t.value;else q.v=Math.round(+t.value||0);});if(three==='spqa')spRe();}}
+/* ---------- 第456輪：狀態補充（設計稿/1220/狀態補充提案/提案.md；她 12-20 15:52 定實裝）----------
+   新增的程度線全部放在「狀態」組（提案第三節：不動她定好的心情清單）。
+   型態：程度（MOOD 的線，存 live[id].md）、計時（live[id].tm[k]={s,e}）、對象（live[id].tg[k][對方id]={s,e}）、開關（ST_SW，當下計算）。
+   想念＝程度線，數值取所有對象的最大值（每個對象存 live[id].mis[對方id]）。
+   數值全部暫定，可在設定庫改：程度線同一般的線；計時與對象的名稱、效果、時長存 store.moodDef['tm_'+k]；每小時推動的心情寫在「其他觸發」。 */
+// ---- 一、新的程度線（狀態組）----
+const ST_LINES=[
+  {k:'cold',n:'寒冷',g:'狀態',t:['微涼','發冷','凍僵'],e:['🌬️','🥶','🧊'],dec:0,mg:1},
+  {k:'hot',n:'炎熱',g:'狀態',t:['微熱','悶熱','頭暈'],e:['🌤️','🥵','😵‍💫'],dec:0,mg:1},
+  {k:'drunk',n:'酒意',g:'狀態',t:['微醺','酒醉','爛醉'],e:['🍷','🥴','🫠'],dec:8},
+  {k:'alert',n:'提神',g:'狀態',t:['清醒','亢奮'],e:['☕','⚡'],dec:10},
+  {k:'sore',n:'痠痛',g:'狀態',t:['微痠','痠痛','全身痠'],e:['💪','🩹','🛌'],dec:4},
+  {k:'focus',n:'專注',g:'狀態',t:['投入','心流'],e:['🎯','🌀'],dec:0,mg:1},
+  {k:'insp',n:'靈感',g:'狀態',t:['有想法','靈感'],e:['💡','🌠'],dec:6},
+  {k:'guilt',n:'愧疚',g:'狀態',t:['心虛','愧疚','自責'],e:['😓','😔','😣'],dec:2},
+  {k:'miss',n:'想念',g:'狀態',t:['想念','思念'],e:['💭','🫧'],dec:0,mg:1}];
+ST_LINES.forEach(m=>{MOOD0.push(JSON.parse(JSON.stringify(m)));MOOD.push(JSON.parse(JSON.stringify(m)));MOOD_K[m.k]=MOOD[MOOD.length-1];});
+Object.assign(MD_FX0,{
+  cold:[{en:1.1},{sk:-2,out:.6},{sk:-5,out:.2,en:1.4}],
+  hot:[{bk:1.1},{bk:1.3,wrk:.8},{sk:-5,out:.2}],
+  drunk:[{soc:1.2},{sk:-5,bk:1.4,crush:1.3},{sk:-10,wrk:0}],
+  alert:[{sk:1,en:.6},{en:.6}],
+  sore:[{},{sk:-2},{sk:-2,solo:1.3}],
+  focus:[{sk:2},{sk:5,gr:10,soc:.7}],
+  insp:[{},{}],
+  guilt:[{},{},{}],
+  miss:[{},{}]});
+Object.assign(MD_D0,{cold:'體溫偏低，動作遲緩，不願外出。',hot:'暑熱難耐，情緒易受影響。',drunk:'飲酒後判斷力下降，言行較放開。',alert:'飲用咖啡或濃茶後精神清醒，精力消耗減緩。',
+  sore:'肌肉痠痛，體能活動意願降低。',focus:'持續專注於同一件事，技能表現提升。',insp:'靈感累積，創作類技能表現提升。',guilt:'對特定對象感到愧疚，傾向主動道歉。',miss:'久未見到親近的人。'});
+Object.assign(MD_CK,{cold:'s',hot:'r',drunk:'p',alert:'y',sore:'c',focus:'t',insp:'y',guilt:'b',miss:'b'});
+SICK_B0.push('中暑');SICK_B=SICK_B0.slice();
+// 階段專屬的補充效果（提案第二節）：併進既有線的預設效果
+[['joy',2,{bk:.7}],['down',2,{fun:.7}],['nerv',2,{soc:1.3}],['stress',1,{fun:1.25}],['calm',1,{bk:.6}],['tired',2,{bk:1.3}],['hope',2,{en:.9}]].forEach(([k,i,o])=>{const a=MD_FX0[k];if(a&&a[i])Object.assign(a[i],o);});
+// ---- 二、計時與對象 ----
+// d＝預設時長（分鐘，0＝由條件決定）；fx＝效果（同各階效果）；tg＝對象型
+const ST_TM0=[
+  {k:'coat',n:'添衣',d:0,fx:{},ds:'天氣轉涼時自行添衣，寒冷累積減緩。溫度回升後脫下。'},
+  {k:'cool',n:'消暑',d:0,fx:{},ds:'天氣炎熱時換上輕薄衣物、飲用冰涼飲品，炎熱累積減緩。氣溫回落後恢復。'},
+  {k:'wet',n:'淋濕',d:0,fx:{},ds:'在雨中或雪中停留過久，身體發冷。進入室內 30 分鐘或洗澡後消失。'},
+  {k:'hang',n:'宿醉',d:240,fx:{sk:-3,wrk:.7},ds:'爛醉後入睡，醒來頭昏腦脹。進食可縮短時間。'},
+  {k:'full',n:'吃撐',d:120,fx:{fun:1.2,wrk:.8,out:.7},ds:'進食過量，不再吃點心，偏好休息。'},
+  {k:'fresh',n:'清爽',d:120,fx:{},ds:'洗浴後神清氣爽。運動或打掃時提前結束。'},
+  {k:'cozy',n:'暖和',d:90,fx:{},ds:'位於有暖氣的場所或取暖時，身體暖和，心情放鬆；寒冷累積減緩、消退加快。離開後消失。'},
+  {k:'chill',n:'涼爽',d:90,fx:{},ds:'位於有冷氣、電扇的場所或乘涼時，身體涼爽，心情放鬆；炎熱累積減緩、消退加快。離開後消失。'},
+  {k:'groggy',n:'剛睡醒',d:20,fx:{sk:-3,wrk:.7},ds:'甫睡醒，尚未完全清醒。'},
+  {k:'insom',n:'失眠',d:90,fx:{},ds:'心事或精神亢奮導致難以入睡，睡眠恢復的精力減少。'},
+  {k:'achv',n:'成就感',d:180,fx:{gr:10,soc:1.2},ds:'完成得意之事，傾向與人分享。'},
+  {k:'frus',n:'挫敗',d:360,fx:{},ds:'同日多次失敗，暫時迴避同一件事。'},
+  {k:'moved',n:'感動',d:120,fx:{},ds:'受到照顧或收到心意，對對方態度柔和。'},

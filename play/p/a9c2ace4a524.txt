@@ -1,0 +1,32 @@
+  if(k==='gget'){const n=IT.gn||1;invAdd(c,d.k,n,'get');IT.bought[d.k]=(IT.bought[d.k]||0)+n;save();toast('取得 '+d.n+(n>1?' ×'+n:''));IT.sel=null;rd();return;}
+  if(k==='gok'){const o=charById(IT.to),n=IT.gn||1;if(!o||invCnt(c,d.k)<n)return;if(!awake(o.id)){toast(o.name+'睡眠中');return;}glGift(c,o,d,()=>{if(!giftGo(c,o,d,n))return;IT.sel=null;IT.sub='';itClose();});return;}
+  if(k==='read'){bwOpen(d.k,'inv');return;}
+  if(k.startsWith('use:')){const uk=k.slice(4);glUse(c,d.k,uk,()=>{if(itUseGood(c,d.k,uk)){IT.sel=null;rd();render();save();}});return;}
+  if(k==='eq'){const S=gSl(d),ok=S.filter(q=>!eqWhy(c,d,q));if(!ok.length){toast(eqWhy(c,d,S[0]));return;}if(ok.length>1){IT.sub='eq';rd();return;}igEq(c,d,ok[0]);return;}
+  if(k==='cnt'){if(!IT_CNT)return;if(itLk(c,d.k)){toast(d.n+'已鎖定，請先解除鎖定');return;}const G=invGroups(c,'all').find(g=>g.i===d.k);kgNumPop({t:d.n+'・持有',info:'直接改持有數量；改成 0＝移除。',v:G?G.n:0,min:0,max:999,rmax:99,step:1,save:v=>{invSetCnt(c,d.k,v);save();itDraw();}});}}
+function igEq(c,d,sl){if(!eqWear(c,d.k,sl)){toast('無法放入');return;}save();toast('已裝備'+d.n+'（'+ITSL[sl]+'）');IT.sub='';if(!invCnt(c,d.k))IT.sel=null;itDraw();}
+addEventListener('resize',()=>{if(cfg&&igOn())itDraw();});
+/* ---------- 第766輪：背包是裝備（淺淺 12-23 01:51 定四點；12-27 改由裝備欄更換，物品頁不再換款式） ----------
+   物品 bg＝{k 款式（IG_BAG 的鍵）, def [當作哪些風格的預設款]}，可放的格 bag；風格 st＝在哪些風格販售、可裝備、可顯示。
+   物品頁與角色卡的背包圖：裝著的那件適用目前風格就用它，否則用該風格預設款（不卸下）。沒裝＝預設款，不佔物品，改預設立即套用。
+   配色照舊記在 cfg.bagc[角色][款式]（15e3）。 */
+function bgIs(d){return !!(d&&d.bg&&IG_BAG[d.bg.k]);}
+function bgFits(d,st){return bgIs(d)&&(d.st||[]).includes(st);}
+function bgDefGood(st){const L=GOODS.filter(g=>bgFits(g,st)&&!goodHid(g));return L.find(g=>(g.bg.def||[]).includes(st))||L[0]||null;}
+function bgEq(c){const e=eqOf(c).find(x=>x.s==='bag');return e?goodBy(e.i):null;}
+function igKey(c,th){const d=bgEq(c),g=bgFits(d,th)?d:bgDefGood(th);return g?g.bg.k:IG_KIND[th]||th;}
+/* 裝備格數：含「隨身」的那一組加上「背包」；已經有背包就不動 */
+function bagRule(L){const P=L.map(l=>String(l).split(/[｜|]/).map(x=>x.trim())),S=p=>(p[1]||'').split(/[、,，]/).map(x=>x.trim());if(P.some(p=>S(p).includes('背包')))return false;
+  const i=P.findIndex(p=>S(p).includes('隨身'));if(i<0){L.unshift('背包｜背包｜1');return true;}
+  const p=P[i],n=parseInt(p[2])||0,ea=(p[3]||'').split(/[、,，]/).filter(Boolean);if(!ea.some(x=>/^隨身\s*[:：]/.test(x)))ea.push('隨身:'+n);L[i]=[p[0],p[1]+'、背包',n+1,ea.concat('背包:1').join('、')].join('｜');return true;}
+/* 舊存檔：在物品頁選過的款式（cfg.bagk）改成裝備那一件，外觀不變；原設定留在 cfg.bagk0 */
+function bagMig(){if(!cfg)return;
+  if(cfg.bagk){Object.entries(cfg.bagk).forEach(([id,M])=>{const c=charById(id)||(HH_ALL||[]).find(x=>x.id===id);if(!c)return;Object.entries(M||{}).forEach(([st,k])=>{const g=GOODS.find(x=>bgFits(x,st)&&x.bg.k===k);if(!g||eqOf(c).some(e=>e.s==='bag'))return;eqOf(c).push({i:g.k,s:'bag',t:sim.t,src:'get',at:sim.t});});});cfg.bagk0=cfg.bagk;delete cfg.bagk;}
+  /* 隨身道具：自動放入、沒換過的那一件標記起來，之後跟著預設款 */
+  if(!cfg.cydf){cfg.cydf=1;const st=itSt(),w=stCarry(stDef(st),st);if(w)Object.keys(cfg.eqp||{}).forEach(id=>(cfg.eqp[id]||[]).forEach(e=>{if(e&&e.s==='carry'&&e.i===w.k&&e.src==='get'&&e.at===e.t&&!(cfg.start0&&cfg.start0[id]&&cfg.start0[id].cy))e.df=st;}));}}
+/* ---- 風格預設：與手機、本本的預設放在一起（新增小盒子 › 初始持有 › 風格預設；僅編輯者） ---- */
+function bgDefSet(st,k){const g=goodBy(k);if(!bgFits(g,st))return;GOODS.forEach(x=>{if(x&&x.bg&&x.bg.def){x.bg.def=x.bg.def.filter(s=>s!==st);if(!x.bg.def.length)delete x.bg.def;}});(g.bg.def=g.bg.def||[]).push(st);store.lex=store.lex||{};store.lex.goods=JSON.parse(JSON.stringify(GOODS));save();}
+/* ---- 設定庫「物品」：可放的格含「背包」才出現 ---- */
+HQ_TXT.gd_bg=['背包','可放的格含「背包」的物品，裝備後決定物品頁與角色卡的背包圖。<br><br>款式：背包的圖。<br>風格：勾選哪些風格，就在那些風格販售、可裝備。<br>風格預設：未裝備背包的角色顯示預設款，修改後立即套用；每個風格一款，與「初始持有」勾選為同一份設定。'];
+const BG_KN={mod:'托特包',anc:'錦囊',krB:'花結褓子',krA:'韓服囊',krC:'蓮花福囊',eu:'皮革包',xian:'乾坤袋'};
+/* 電腦桌布底圖（水彩淡染，Arts 設計稿/1222/電腦實景 wp.py）：捕夢網（手機同款改為橫幅）與六色 */

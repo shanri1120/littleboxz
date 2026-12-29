@@ -1,0 +1,61 @@
+function rdDrawBox(F,sv,L){try{const st=sv==='kr'?'kr':stBase(sv),vk=viewKind(F,sv),bk=(FURN[vk]&&FURN[vk].base)||vk,kk=bk==='tv'?'tvstand':bk;if(!D3D[kk])return null;
+  if(!((RDW[kk]&&rdPick(kk,st,F))||(DZF[kk]&&!DZF[kk].ext&&!DZF[kk].wall&&!DZF[kk].ceil)))return null;const key=[kk,sv,F.v||'',F.w,F.h,F.o||'',F.fs||'',F.n||'',F.nopil?1:0,bbKey(F)].join('|');if(RD_DRAW_C.has(key))return RD_DRAW_C.get(key);rdFullH(F,sv,L);const SV=RD_EXT_SV;if(!SV)return null;
+  const G=Object.assign({},F,{x:0,y:0}),r=d2Raw(()=>D3D[kk]({F:G,a:instArgs(vk===F.k?G:Object.assign({},G,{k:vk})),st,sv,P:PAL[st]||PAL.modern,k:kk,L}));SV.innerHTML=r.map(x=>x[1]).join('');SV.querySelectorAll('[opacity],[fill-opacity]').forEach(e=>{const o=+(e.getAttribute('opacity')||e.getAttribute('fill-opacity'));if(o<.9)e.remove();});/* 燈的光暈、半透明的光不算 */const b=SV.getBBox();SV.innerHTML='';
+  const res=b.width>0?[b.x,(b.y-D3.T)/D3.K,b.width,b.height/D3.K]:null;if(RD_DRAW_C.size>400)RD_DRAW_C.clear();RD_DRAW_C.set(key,res);return res;}catch(er){return null;}}
+/* 第409輪（她 12-20 05:59「框照盆」）：盆栽類的選取框只框盆子——畫一次，量「盆」色塊畫出來的範圍（回傳以家具左上為原點的平面座標 [x,y,w,h]，y 往上可為負） */
+const RD_POT=new Set(['plant','bamboo','bigplant','potflower','pottree','pottreeb','pottreec','bonsai','topiary2']),RD_POT_C=new Map();
+function rdPotBox(F,sv,L){try{const st=sv==='kr'?'kr':stBase(sv),vk=viewKind(F,sv),kk=(FURN[vk]&&FURN[vk].base)||vk;if(!RD_POT.has(kk)||!D3D[kk])return null;
+  const d=(RDW[kk]&&rdPick(kk,st,F))||(DZF[kk]&&DZF[kk].d),it=d&&DZ_IT[d];if(!it||!it.slots.some(s=>s.k==='pot'))return null;
+  const key=[kk,sv,F.v||'',F.w,F.h,F.fs||'',JSON.stringify(F.cols||''),bbKey(F)].join('|');if(RD_POT_C.has(key))return RD_POT_C.get(key);
+  const pc=String(dzPal(it,F,st).pot||'').toLowerCase();if(!pc)return null;rdFullH(F,sv,L);const SV=RD_EXT_SV;if(!SV)return null;
+  const G=Object.assign({},F,{x:0,y:0}),r=d2Raw(()=>D3D[kk]({F:G,a:instArgs(vk===F.k?G:Object.assign({},G,{k:vk})),st,sv,P:PAL[st]||PAL.modern,k:kk,L}));SV.innerHTML=r.map(x=>x[1]).join('');
+  const o=SV.getBoundingClientRect();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;SV.querySelectorAll('[fill]').forEach(e=>{if(String(e.getAttribute('fill')).toLowerCase()!==pc)return;const b=e.getBoundingClientRect();if(!b.width&&!b.height)return;x0=Math.min(x0,b.left-o.left);y0=Math.min(y0,b.top-o.top);x1=Math.max(x1,b.right-o.left);y1=Math.max(y1,b.bottom-o.top);});SV.innerHTML='';
+  const res=x1>x0?[x0,(y0-D3.T)/D3.K,x1-x0,(y1-y0)/D3.K]:null;if(RD_POT_C.size>800)RD_POT_C.clear();RD_POT_C.set(key,res);return res;}catch(er){return null;}}
+function d3H(F){if(isLowF(F))return 0;const b=(FURN[F.k]&&FURN[F.k].base)||F.k;if(D3_H[b]!=null)return D3_H[b];if(D3_H[F.k]!=null)return D3_H[F.k];return isCustomK(F.k)?8:10;}
+function d3Kind(F){return (FURN[F.k]&&FURN[F.k].base)||F.k;}
+// 房間淡色塊（設計稿配色）
+/* 第二百零二輪：屋外地面（公共地、庭院）照地板種類上色；完整顯示時再加設計圖那種紋路（草、碎石點、磚縫、石板） */
+const D3_GND={grass:'#E2EADB',meadow:'#DCE5CC',cement:'#E2E1DC',brick:'#C7B4A7',stone:'#ECEAE5',terrazzo:'#EEEAE0',lime:'#EFE9DD',sand:'#EFE6D0',cobble:'#DCD7CE',soil:'#DACBB1',snow:'#F3F7FA',road:'#D3D3D3',water:'#A9D0DA'};
+function d3GndTex(r){const f=r.f,c=D3_GND[f];if(!c||f==='road')return '';
+  if(f==='water'){const hs=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x);},q=n=>Math.round(n*10)/10;let a='',b='';const n=Math.round(r.w*r.h/150);
+    for(let i=0;i<n;i++){const x=r.x+2+hs(i,r.x+1)*(r.w-4),y=r.y+2+hs(r.y+2,i)*(r.h-4);a+='M'+q(x-2)+' '+q(y)+'q1 -.8 2 0t2 0';}
+    for(let i=0;i<n/3;i++){const x=r.x+3+hs(i*7,r.x+3)*(r.w-6),y=r.y+2+hs(r.y+5,i*9)*(r.h-4);b+='M'+q(x-3)+' '+q(y)+'q1.5 -.6 3 0t3 0';}
+    return '<path d="'+a+'" fill="none" stroke="#FFFFFF" stroke-width=".5" stroke-opacity=".85"/><path d="'+b+'" fill="none" stroke="#8BBFCB" stroke-width=".45"/>';}const q=n=>Math.round(n*10)/10,hs=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x);};let g='';
+  if(f==='grass'||f==='meadow'){const n=Math.round(r.w*r.h/45),d=dkHex(c,.86);let p='';for(let i=0;i<n;i++){const x=r.x+1+hs(i,r.x+r.y)*(r.w-2),y=r.y+2+hs(r.y+i,i*.7)*(r.h-3);p+='M'+q(x)+' '+q(y)+'l.5 -1.5l.5 1.5';}
+    g+='<path d="'+p+'" fill="none" stroke="'+d+'" stroke-width=".4"/>';
+    if(f==='meadow'){let fl='';for(let i=0;i<n/6;i++){const x=r.x+1+hs(i*3,r.y)*(r.w-2),y=r.y+1+hs(r.x,i*5)*(r.h-2);fl+='<circle cx="'+q(x)+'" cy="'+q(y)+'" r=".5" fill="'+(i%2?'#F2E6A0':'#FFFFFF')+'"/>';}g+=fl;}}
+  else if(f==='brick'){const d=dkHex(c,.86);let p='';for(let y=r.y+3,k=0;y<r.y+r.h;y+=3,k++){p+='M'+r.x+' '+y+'H'+(r.x+r.w);}for(let y=r.y,k=0;y<r.y+r.h;y+=3,k++)for(let x=r.x+(k%2)*3;x<r.x+r.w;x+=6)p+='M'+x+' '+y+'v'+Math.min(3,r.y+r.h-y);g+='<path d="'+p+'" fill="none" stroke="'+d+'" stroke-width=".3"/>';}
+  // 第二百零九輪：cobble＝設計圖威尼斯岸邊石板（高 6、寬 9 錯縫）
+  else if(f==='cobble'){const d='#C7C1B6';let p='';for(let y=r.y+6;y<r.y+r.h;y+=6)p+='M'+r.x+' '+y+'H'+(r.x+r.w);for(let y=r.y,k=0;y<r.y+r.h;y+=6,k++)for(let x=r.x+(k%2?4.5:0)+9;x<r.x+r.w;x+=9)p+='M'+x+' '+y+'v'+Math.min(6,r.y+r.h-y);g+='<path d="'+p+'" fill="none" stroke="'+d+'" stroke-width=".32"/>';}
+  else if(f==='stone'){const d=dkHex(c,.88),st=f==='stone'?8:4;let p='';for(let y=r.y+st;y<r.y+r.h;y+=st)p+='M'+r.x+' '+y+'H'+(r.x+r.w);for(let y=r.y,k=0;y<r.y+r.h;y+=st,k++)for(let x=r.x+(k%2)*st/2+st;x<r.x+r.w;x+=st)p+='M'+x+' '+y+'v'+Math.min(st,r.y+r.h-y);g+='<path d="'+p+'" fill="none" stroke="'+d+'" stroke-width=".3"/>';}
+  else {const n=Math.round(r.w*r.h/24),d=dkHex(c,.88);let a='',b='';for(let i=0;i<n;i++){const x=r.x+hs(i,r.x*.3+r.y)*r.w,y=r.y+hs(r.x+i,i*.3)*r.h;(hs(i,7)>.5?a:b)+'';if(hs(i,7)>.5)a+='M'+q(x-.3)+' '+q(y)+'h.6';else b+='M'+q(x-.3)+' '+q(y)+'h.6';}
+    g+='<path d="'+a+'" stroke="'+d+'" stroke-width=".6" stroke-linecap="round"/><path d="'+b+'" stroke="#FFFFFF" stroke-width=".6" stroke-linecap="round"/>';}
+  return '<g clip-path="none">'+g+'</g>';}
+/* 步道：院門（出入口）→ 房子朝外的門；鋪面＝[底色, 一格大小, 樣式]（slab 方塊、gravel 碎石、step 踏石） */
+const D3_WALK={mod:['#D9D8D3',5,'slab'],eu:['#D8CFC0',5,'slab'],m2:['#F4F4F2',8,'row'],wh:['#F7F6F3',4,'slab'],kr:['#DCD8CF',5,'slab'],cn:['#E2E1DC',5,'slab'],
+  m4:['#E4E2DC',0,'gravel'],m5:['#9A9893',6,'step'],m6:['#E3DED4',8,'slab'],md:['#E6D3BF',7,'slab'],m7:['#E9E2D2',6,'slab'],m8:['#E4E2DC',0,'gravel']};
+function d3Walk(L,es){const W=D3_WALK[es];if(!W)return '';const q=n=>Math.round(n*10)/10;
+  const gate=(L.doors||[]).filter(d=>d.entry&&d.d==='h').sort((a,b)=>b.y-a.y)[0];if(!gate)return '';
+  const ins=r=>r&&typeof extIndoor==='function'&&extIndoor(r),hd=(L.doors||[]).filter(d=>d.d==='h'&&!d.entry&&ins(roomAt(L,d.x+d.len/2,d.y-3))&&(()=>{const r=roomAt(L,d.x+d.len/2,d.y+3);return r&&(r.yard||r.t==='pub');})()).sort((a,b)=>b.y-a.y)[0];
+  if(!hd||hd.y>=gate.y)return '';
+  const gm=gate.x+gate.len/2,hm=hd.x+hd.len/2,w=Math.min(gate.len,24,Math.max(hd.len,14)),y0=hd.y+12,y1=gate.y,ym=Math.round((y0+y1)/2);
+  // 直、橫、直三段（門口和院門沒對齊時）
+  const segs=Math.abs(gm-hm)<2?[[hm-w/2,y0,w,y1-y0]]:[[hm-w/2,y0,w,ym-y0+w/2],[Math.min(gm,hm)-w/2,ym-w/2,Math.abs(gm-hm)+w,w],[gm-w/2,ym-w/2,w,y1-ym+w/2]];
+  const [c,st,ty]=W,d=dkHex(c,.85);let g='';
+  segs.forEach(([x,y,ww,hh])=>{if(ww<=0||hh<=0)return;
+    if(ty==='gravel'){g+='<rect x="'+q(x)+'" y="'+q(y)+'" width="'+q(ww)+'" height="'+q(hh)+'" fill="'+c+'"/>';let a='';for(let i=0;i<ww*hh/6;i++){const xx=x+((i*37.3)%ww),yy=y+((i*61.7)%hh);a+='M'+q(xx)+' '+q(yy)+'h.5';}g+='<path d="'+a+'" stroke="'+d+'" stroke-width=".6" stroke-linecap="round"/>';}
+    else if(ty==='row'){const rw=Math.min(24,ww),rx=x+(ww-rw)/2;for(let yy=y+2;yy<y+hh-2;yy+=st)g+='<rect x="'+q(rx)+'" y="'+q(yy)+'" width="'+q(rw)+'" height="'+q(Math.min(st-2,y+hh-yy))+'" fill="'+c+'" stroke="#D9D9D6" stroke-width=".35"/>';}
+    else if(ty==='step'){for(let yy=y+3,k=0;yy<y+hh-2;yy+=st,k++)g+='<ellipse cx="'+q(x+ww/2+(k%2?-2:2))+'" cy="'+q(yy)+'" rx="2.6" ry="2" fill="'+c+'" stroke="#2B2B2B" stroke-width=".45"/>';}
+    else for(let yy=y;yy<y+hh-.5;yy+=st)for(let xx=x;xx<x+ww-.5;xx+=st)g+='<rect x="'+q(xx+.5)+'" y="'+q(yy+.5)+'" width="'+q(Math.min(st,x+ww-xx)-1)+'" height="'+q(Math.min(st,y+hh-yy)-1)+'" fill="'+c+'" stroke="'+d+'" stroke-width=".35"/>';});
+  return g;}
+function dkHex(c,k){const n=parseInt(c.slice(1),16),r=Math.round(((n>>16)&255)*k),g=Math.round(((n>>8)&255)*k),b=Math.round((n&255)*k);return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);}
+function d3RoomCol(r,bi){if(r.t==='pub')return r.f==='road'?'#D3D3D3':r.f==='grass'?'#E2EADB':r.f==='water'?'#C2DAE6':'#E6E6E6';
+  return {kitchen:'#DCE9E0',bath:'#D9E5EE',living:'#EBEBEB',dining:'#EBEBEB',study:'#E6E9DC',balcony:'#F0F0F0',yard:'#E3EADC',hall:'#F2F2F2',bed:['#E2DEEC','#EFDFE1','#E5E8EE','#EDE6DA'][bi%4]}[r.t]||'#EDEDED';}
+/* 第364輪：牆面材質。看得到的牆面＝牆前面（南邊）那個房間的內牆（r.wm／wc／wc2）；前面是屋外（沒有房間、公共地、庭院）＝整棟外牆（L.xw） */
+function d3Out(r){return !r||r.t==='pub'||!!r.yard;}
+function extWallFill(L){if(!L||!L.xw)return '#FFFFFF';if(WALL_COL[L.xw])return wallFill(L.xw,L.xwc,L.xwc2);return '#FFFFFF';}
+function d3WallAt(L,x,y){const r=roomAt(L,x,y);return d3Out(r)?extWallFill(L):wallFill(r.wm,r.wc,r.wc2);}
+// 橫牆 y＝c、p～q：照南邊房間的分界切段 → [[起,迄,填色]]（相鄰同色併成一段）
+function d3WallFaces(L,c,p,q){const xs=new Set([p,q]);L.rooms.forEach(r=>{if(Math.abs(r.y-c)<3)[r.x,r.x+r.w].forEach(x=>{if(x>p+.5&&x<q-.5)xs.add(x);});});
+  const a=[...xs].sort((m,n)=>m-n),out=[];for(let i=0;i<a.length-1;i++){const fl=d3WallAt(L,(a[i]+a[i+1])/2,c+3),o=out[out.length-1];if(o&&o[2]===fl)o[1]=a[i+1];else out.push([a[i],a[i+1],fl]);}return out;}
+// 把牆線依門的缺口切段：回傳 [橫?, 位置, 起, 迄]

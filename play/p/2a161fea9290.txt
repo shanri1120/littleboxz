@@ -1,0 +1,70 @@
+      vis.forEach(q => { s += Pth(d2(q, 1), { stroke: '#FFFFFF', 'stroke-width': main ? .3 : .2, 'stroke-opacity': .75 }); });
+      const pts = A.concat(B, [T]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), half = l => { const h2 = []; l.forEach(p => { while (h2.length > 1 && cr(h2[h2.length - 2], h2[h2.length - 1], p) <= 0) h2.pop(); h2.push(p); }); h2.pop(); return h2; };
+      s += Poly(half(pts).concat(half(pts.slice().reverse())), 'none', { 'stroke-width': main ? .5 : .38 });
+      const l = B.reduce((a, b) => b[0] < a[0] ? b : a), la = A.reduce((a, b) => b[0] < a[0] ? b : a), w = main ? .5 : .28; return s + Ln(la[0] + r * .3, la[1] - h * .3, l[0] + r * .3, l[1] + h * .12, { stroke: '#FFFFFF', 'stroke-width': w, 'stroke-opacity': .9 }) + Ln(l[0] + r * .3, l[1] + h * .05, l[0] + r * .31, l[1] + h * .01, { stroke: '#FFFFFF', 'stroke-width': w }); };
+    const S = Scene(P, flat); [[3.9, 6.9, 3.2, .85, 4.6, 2, .4, -1.1, .5], [8.2, 7.2, 3.2, 1, 6, 2.3, .8, 1, .4], [7, 3.7, 3.2, .8, 5, 2, .2, .5, -1]].forEach(q => S.add(q[0], q[1], q[2] + 1, crystal(...q, false)));
+    S.add(6, 6, 4, crystal(6, 6, 3.2, 2.75, 12.6, 5.4, .3, .35, -.2, true));
+    g += back(O) + back(N) + (flat ? front(O) + front(N) : halo([c0[0], c0[1] - 12], 8.6, C.orb, .26)) + S.out() + (flat ? '' : front(N) + front(O));
+    // 飄浮碎晶
+    if (!flat) [[1.4, 1.6, 15, .55], [10.8, 10.6, 11, .45], [10.6, .8, 20.5, .4]].forEach(([u, v, z, r]) => { const q = P(u, v, z); if (Math.abs(q[0] - c0[0]) < 3.9) return; g += halo(q, r * 2.6, C.orb, .3) + Poly([[q[0] - r, q[1]], [q[0], q[1] - r * 1.8], [q[0] + r, q[1]], [q[0], q[1] + r * 1.8]], pale, { 'stroke-width': .25 }) + Poly([[q[0], q[1] - r * 1.8], [q[0] + r, q[1]], [q[0], q[1] + r * 1.8]], C.orb, NS); });
+    return g; } };
+FUR.push(STONE, Object.assign({}, STONE, { key: 'celingshi_wash', no: 'F2-2', name: '測靈石・暈染', wash: 1, note: STONE.note.replace('內部只留折光面', '五行色在晶石內由下往上互相滲開，沒有線條') }));
+FUR.push({ key: 'guanchenjing', name: '觀塵水鏡', lw: 14, lh: 8, h: 26, place: '地面・掌門居所、靜室', slots: ['lat', 'gold', 'jade', 'water', 'orb'], spots: '①觀鏡（鏡前）', note: '木座架一輪圓鏡，鏡面是懸著不落的靈水，映出山影與月。背面為雲紋銅背。',
+  draw(P, flat, C, dir) { const S = Scene(P, flat); let g = shd(P, flat, 1, 1.4, 13, 6.6, 18); const wood = C.lat; g += box(P, 1, 1.4, 13, 6.6, 0, 1.6, wood, { sw: .4, tc: up(wood, .12), tg: dir === 'e' || dir === 'w' ? 0 : undefined/* 側面的座面較深，會被當成石磚加上色塊 */, face: (q, s, w) => w > 7 ? [.25, .5, .75].map(k => ruyi(q(k, 0)[0], q(k, .2)[1], .9, C.gold, { 'stroke-width': .18 })).join('') : '' });
+    if (flat) return g + box(P, 1.4, 3.2, 12.6, 4.8, 2, 20, C.gold, { sw: .4 }) + R(2.4, P(0, 3.7, 0)[1], 9.2, .6, C.water, { 'stroke-width': .2 }) + orb(P(7, 4, 0), 1.1, C.orb);
+    if (dir === 'e' || dir === 'w') { const a = P(7, 4, 0); return g + box(P, 5.8, 2, 8.2, 6, 1.6, 4, wood, { sw: .4 }) + Pth('M' + f(a[0] - .9) + ' ' + f(a[1] - 3.6) + 'V' + f(a[1] - 18.4) + 'q.9 -1.6 1.8 0V' + f(a[1] - 3.6) + 'Z', { fill: C.gold, 'stroke-width': .5 }) + Ln(a[0] + (dir === 'e' ? .5 : -.5), a[1] - 5, a[0] + (dir === 'e' ? .5 : -.5), a[1] - 18, { stroke: C.water, 'stroke-width': .8 }) + orb([a[0], a[1] - 20.6], 1.1, C.orb); }
+    const a = P(7, 4, 0), x = a[0], y = a[1], c = y - 11.6; [-1, 1].forEach(s => g += Pth('M' + f(x + s * 5.6) + ' ' + f(y - 1.6) + 'q' + s * 2.2 + ' -5 ' + s * .9 + ' -9.4q' + s * 1.4 + ' -.8 ' + s * .8 + ' -2.2q' + -s * 1.6 + ' -.6 ' + -s * 2 + ' 1q' + s * .6 + ' 5.6 ' + -s * 2.4 + ' 10.6Z', { fill: wood, 'stroke-width': .4 })); g += ruyi(x, y - 1.4, 4, wood, { 'stroke-width': .4 }) + halo([x, c], 9, C.orb, .16) + Cc(x, c, 7, C.gold, { 'stroke-width': .5 });
+    if (dir === 'n') return g + Cc(x, c, 5.9, shade(C.gold, .9), { 'stroke-width': .35 }) + ruyi(x, c + 2.4, 3.2, C.gold, { 'stroke-width': .35 }) + ruyiIn(x, c + 2.4, 3.2, lnc(C.gold), .35) + Cc(x, c, 6.4, 'none', { stroke: C.jade, 'stroke-width': .4 }) + orb([x, c - 8.4], 1.1, C.orb);
+    for (let i = 0; i < 12; i++) { const an = i / 12 * 6.283; g += Cc(x + Math.cos(an) * 6.4, c + Math.sin(an) * 6.4, .36, C.jade, { 'stroke-width': .15 }); } const id = 'gj' + (K._id = (K._id || 0) + 1); g += '<clipPath id="' + id + '"><circle cx="' + f(x) + '" cy="' + f(c) + '" r="5.7"/></clipPath>' + Cc(x, c, 5.7, C.water, { 'stroke-width': .35 }) + '<g clip-path="url(#' + id + ')">' + Cc(x + 2, c - 2.2, 1.5, up(C.water, .8), NS) + Pth('M' + f(x - 6) + ' ' + f(c + 1.6) + 'l2.6 -4l1.6 2.2l2 -3.2l3 4.4l2.8 -1.6v7h-12Z', { fill: mix(C.water, C.roof, .45), stroke: 'none' }) + Pth('M' + f(x - 6) + ' ' + f(c + 3) + 'l3 -2.2l2.4 1.6l3 -2.4l4 3v5h-12Z', { fill: mix(C.water, C.roof, .7), stroke: 'none' }) + mist(x, c + 3, 10, '#FFFFFF', .4, 3) + [2.6, 4].map(r => E(x, c + 3.6, r, r * .28, 'none', { stroke: '#FFFFFF', 'stroke-width': .25, 'stroke-opacity': .8 })).join('') + '</g>' + Pth('M' + f(x - 4.4) + ' ' + f(c - 1.6) + 'A4.8 4.8 0 0 1 ' + f(x - 1.4) + ' ' + f(c - 4.6), { stroke: '#FFFFFF', 'stroke-width': .6, 'stroke-opacity': .85 }) + orb([x, c - 8.4], 1.1, C.orb); return g; } });
+FUR.push({ key: 'lingzhou', name: '靈舟', lw: 40, lh: 15, h: 34, place: '地面・山門前庭、公共地（離地懸浮）', slots: ['col', 'floor', 'gold', 'cloth', 'roof', 'ridge', 'orb'], spots: '①掌舵 ②③乘坐', note: '懸空的飛行法器，船底一圈靈光與雲氣。船首雲頭、中央小艙翹簷、一面風帆。',
+  draw(P, flat, C, dir) { const z = flat ? 0 : 6, N = 24, half = t => 6.4 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, .07 + t * .86))), .62), sheer = t => z + 5 + 9 * Math.pow(Math.abs(t - .5) * 2, 3); const S = Scene(P, flat); let g = '';
+    if (!flat) { const c = P(20, 7.5, 0), w = Math.abs(P(40, 7.5, 0)[0] - P(0, 7.5, 0)[0]) / 2 || 7, h = Math.max(6, Math.abs(P(20, 15, 0)[1] - P(20, 0, 0)[1]) / 2, Math.abs(P(40, 7.5, 0)[1] - P(0, 7.5, 0)[1]) / 2); w; g += E(c[0], c[1], w * .86, h * .9, C.orb, { stroke: 'none', 'fill-opacity': .2 }) + E(c[0], c[1], w * .7, h * .7, 'none', { stroke: C.orb, 'stroke-width': .5 }); }
+    const rim = [], keel = [], inn = []; for (const s of [1, -1]) for (let i = 0; i <= N; i++) { const t = s > 0 ? i / N : 1 - i / N; rim.push([t * 40, 7.5 + s * half(t), sheer(t)]); inn.push([1.4 + t * 37.2, 7.5 + s * half(t) * .82, sheer(t) - .2]); keel.push([4 + t * 32, 7.5 + s * half(t) * .4, z + 2.2 * Math.pow(Math.abs(t - .5) * 2, 2)]); }
+    const n = rim.length; const pl = []; if (!flat) for (let i = 0; i < n; i++) { const j = (i + 1) % n, q = [P(...keel[i]), P(...keel[j]), P(...rim[j]), P(...rim[i])]; if (area(q) > 0.02) continue; pl.push([(q[2][1] + q[3][1]) / 2, q]); }
+    let hull = pl.sort((a, b) => a[0] - b[0]).map(([, q]) => { const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return Poly(q, shade(C.col, .92), { stroke: shade(C.col, .92), 'stroke-width': .3 }) + Ln(...lerp(q[0], q[3], .36), ...lerp(q[1], q[2], .36), { stroke: lnc(C.col, 1.2), 'stroke-width': .3 }) + Ln(...lerp(q[0], q[3], .68), ...lerp(q[1], q[2], .68), { stroke: lnc(C.col, 1.2), 'stroke-width': .3 }) + Poly([lerp(q[0], q[3], .84), lerp(q[1], q[2], .84), q[2], q[3]], C.gold, { stroke: C.gold, 'stroke-width': .2 }) + Ln(...lerp(q[0], q[3], .84), ...lerp(q[1], q[2], .84), { 'stroke-width': .3 }) + Ln(q[0][0], q[0][1], q[1][0], q[1][1], { 'stroke-width': .6 }); }).join('');
+    g += hull; const rp = rim.map(p => P(...p)); g += Poly(rp, up(C.col, .15), { 'stroke-width': .6 }) + Poly(inn.map(p => P(p[0], p[1], p[2] - (flat ? 0 : 1.4))), mix(C.floor, C.col, .15), { 'stroke-width': .35 }); for (let i = 3; i < N - 2; i += 2) { const a = P(...inn[i].slice(0, 2), sheer(i / N) - 1.6), b = P(inn[i][0], 15 - inn[i][1], sheer(i / N) - 1.6); g += Ln(...a, ...b, { stroke: lnc(C.floor), 'stroke-width': .28 }); }
+    // 坐墊
+    [[30, 4.6], [30, 10.4]].forEach(([u, v]) => S.add(u, v, z + 4, lathe(P, flat, u, v, [[1.8, z + 4], [1.9, z + 5.2]], C.cloth, { sw: .35, topIn: up(C.cloth, .2) })));
+    // 小艙
+    const zd = z + 4; [[13, 4.4], [13, 10.6], [23, 4.4], [23, 10.6]].forEach(([u, v]) => S.add(u, v, zd, box(P, u - .45, v - .45, u + .45, v + .45, zd, zd + 10, C.col, { sw: .3 })));
+    if (!flat) S.add(18, 7.5, zd, box(P, 14, 5.4, 22, 9.6, zd, zd + 1.8, C.cloth, { sw: .35 }));
+    S.add(18, 11, zd + 10, roof(P, flat, { x0: 9.6, x1: 26.4, y0: 1.4, y1: 13.6, z0: zd + 9.6, dh: 3.6, dm: 6.1, a: .4, b: .05, up: 2.6, fl: 1.5, C, k: .6, step: 1.3, edge: .8, beads: 0, fin: 0 }), 3);
+    // 桅與帆
+    const mt = P(5.4, 7.5, zd + 22), mb = P(5.4, 7.5, zd); const sv = [[5.4, 1.2, zd + 7], [5.4, 13.8, zd + 7], [5.4, 11.8, zd + 20], [5.4, 3.2, zd + 20]].map(p => P(...p)), wide = Math.abs(sv[0][0] - sv[1][0]) > 3; let sl = flat ? '' : Ln(...mb, ...mt, { stroke: '#2B2B2B', 'stroke-width': 1.7 }) + Ln(...mb, ...mt, { stroke: C.col, 'stroke-width': .9 }); if (flat) sl += Ln(...P(5.4, 1.2, 0), ...P(5.4, 13.8, 0), { stroke: '#2B2B2B', 'stroke-width': 1.7 }) + Ln(...P(5.4, 1.2, 0), ...P(5.4, 13.8, 0), { stroke: C.cloth, 'stroke-width': .9 }); else if (wide) { sl += Poly(sv, C.cloth, { 'stroke-width': .5 }); for (let i = 1; i < 5; i++) sl += Ln(...lerp(sv[0], sv[3], i / 5), ...lerp(sv[1], sv[2], i / 5), { stroke: C.gold, 'stroke-width': .5 }); const c = lerp(lerp(sv[0], sv[1], .5), lerp(sv[3], sv[2], .5), .42); sl += ruyi(c[0], c[1] + 1.4, 2.8, up(C.cloth, lum(C.cloth) < .4 ? .2 : .6), { 'stroke-width': .35 }) + ruyiIn(c[0], c[1] + 1.4, 2.8, lnc(C.cloth), .3); } else { const s = dir === 's' ? -1 : 1; sl += Pth('M' + f(sv[0][0]) + ' ' + f((sv[0][1] + sv[1][1]) / 2) + 'Q' + f(sv[0][0] + s * 7) + ' ' + f(mt[1] + 10) + ' ' + f(sv[3][0]) + ' ' + f((sv[2][1] + sv[3][1]) / 2) + 'Z', { fill: C.cloth, 'stroke-width': .5 }) + [.25, .5, .75].map(k => { const yy = (sv[0][1] + sv[1][1]) / 2 * (1 - k) + (sv[2][1] + sv[3][1]) / 2 * k; return Ln(sv[0][0], yy, sv[0][0] + s * 3.5 * 4 * k * (1 - k), yy + .4, { stroke: C.gold, 'stroke-width': .45 }); }).join(''); }
+    S.add(5.4, 7.5, 30, sl + (flat ? '' : orb([mt[0], mt[1] - .8], .9, C.orb)), wide ? 2 : 0);
+    // 船首雲頭與靈珠
+    const hd = P(40, 7.5, sheer(1)), hx = P(30, 7.5, 0)[0], s = Math.abs(hd[0] - hx) < 2 ? 0 : hd[0] > hx ? 1 : -1; S.add(40, 7.5, 20, flat ? ruyi(hd[0], hd[1] + 1, 1.6, C.gold, { 'stroke-width': .35 }) + orb(hd, .8, C.orb) : s ? Pth('M' + f(hd[0] - s * 3) + ' ' + f(hd[1] + 3.6) + 'q' + s * 2.6 + ' -1.4 ' + s * 2.6 + ' -5.4q' + s * .4 + ' -3.4 ' + s * 3.2 + ' -2.8q' + s * 2 + ' 1 ' + s * .6 + ' 2.6q' + -s * 1.2 + ' .4 ' + -s * 1.2 + ' -.6q' + -s * 1 + ' 4.6 ' + -s * 3.4 + ' 7.4Z', { fill: C.gold, 'stroke-width': .45 }) + orb([hd[0] + s * 2, hd[1] + 2.4], .9, C.orb) : ruyi(hd[0], hd[1] + 1.4, 2.6, C.gold, { 'stroke-width': .4 }) + orb([hd[0], hd[1] - .2], .9, C.orb), 1);
+    g += S.out(); if (!flat) { const c = P(20, 7.5, 0), w = Math.abs(P(40, 7.5, 0)[0] - P(0, 7.5, 0)[0]) || 15, b = Math.max(P(20, 15, 0)[1], P(20, 0, 0)[1], P(40, 7.5, 0)[1], P(0, 7.5, 0)[1]); g += mist(c[0], b - .5, w * .85, up(C.mist, .2), .8, 5); } return g; } });
+
+/* 四向投影與出圖 */
+const mapP = (it, dir) => ({ s: (u, v) => [u, v], n: (u, v) => [it.lw - u, it.lh - v], e: (u, v) => [v, it.lw - u], w: (u, v) => [it.lh - v, u] })[dir];
+function render(it, dir, C, flat) { setTheme(C); const m = mapP(it, flat ? 's' : dir), P = (u, v, z) => { const q = m(u, v); return flat ? q : [q[0], q[1] * getK() - (z || 0)]; }; return it.draw(P, !!flat, C, flat ? 'top' : dir); }
+// 接回現有引擎（render／c.X）：把零件包成 {draw(c)}，色塊鍵照 slots
+const toEngine = (it, C0) => Object.assign({}, it, { draw(c) { c.X(0, 0, it.lw, it.lh, 0, it.h, cx => ({ svg: it.draw(cx.p3, cx.flat, Object.assign({}, C0, c.pal), cx.flat ? 'top' : cx.dir), box: [0, -it.h, it.lw, it.lh] })); } });
+module.exports = { shd, EXT, FUR, render, toEngine };
+});
+/* ===== house12 ===== */
+def('house12',(module,require)=>{
+// 修真殿閣・整棟（重簷歇山）：house(配色, 面) 面＝s 前｜e 左｜w 右｜n 後｜top 上
+const { setK, getK, R, Cc, E, Pth, Ln, Poly, dk, f, shp, setTheme } = require('./engine');
+const K12 = require('./kit12'), W = require('./walls12'), { C: PAL } = require('./pal12');
+const { roof, box, lantern, mix, lum, up, lnc, ruyi, orb, halo, NS } = K12;
+// 平面：牆 -3～103 × -3～73（與其他外觀款式同一間兩房小屋）
+const HX = [-3, 103], HY = [-3, 73], CX = 50, CY = 35;
+const map = { s: (u, v) => [u - CX, v - CY], n: (u, v) => [CX - u, CY - v], e: (u, v) => [v - CY, CX - u], w: (u, v) => [CY - v, u - CX] };
+const projector = (dir, flat) => { const m = map[flat ? 's' : dir]; return (u, v, z) => { const q = m(u, v); return flat ? q : [q[0], q[1] * getK() - z]; }; };
+const OPEN = { s: [{ a: 7, b: 19, t: 'win' }, { a: 26, b: 38, t: 'win' }, { a: 45, b: 61, t: 'door' }, { a: 68, b: 80, t: 'win' }, { a: 87, b: 99, t: 'win' }], n: [{ a: 14, b: 26, t: 'win' }, { a: 47, b: 59, t: 'win' }, { a: 80, b: 92, t: 'win' }], e: [{ a: 14, b: 26, t: 'win' }, { a: 50, b: 62, t: 'win' }], w: [{ a: 14, b: 26, t: 'win' }, { a: 50, b: 62, t: 'win' }] };
+const FF = (x0, y) => ({ fx: a => x0 + a, fz: z => y - z });
+const IN = 31, SK = { x0: -13, x1: 113, y0: -13, y1: 83, z0: 34, dh: IN, a: .24, b: .0085, up: 6.5, fl: 3.2, step: 2 };
+const UB = { x0: 18, x1: 82, y0: 18, y1: 52 }, Z1 = 49.4, Z2 = 74; // 上層牆身
+const UR = { x0: 7, x1: 93, y0: 7, y1: 63, z0: 73, dh: 13, dm: 28, a: .34, b: .017, up: 7.5, fl: 3.2, fin: 1, bell: 1, step: 2 };
+function wallsAt(C, dir) {
+  const wide = dir === 's' || dir === 'n', len = wide ? 106 : 76, y = (wide ? 38 : 53) * getK(), F = FF(-len / 2, y), op = OPEN[dir]; let g = W.face(F, 0, len, 32, C, true, true, op);
+  op.forEach(o => g += o.t === 'door' ? W.door(F, o.a, o.b, C) : W.win(F, o.a, o.b, C));
+  // 簷下陰影
+  g += W.sun(-len / 2, y, len, 32, 15.6);
+  return g;
+}
+function upperAt(C, dir) {
+  const wide = dir === 's' || dir === 'n', len = wide ? 64 : 34, half = wide ? 17 : 32, y = half * getK() - Z1, F = FF(-len / 2, y), H = Z2 - Z1; let g = '';
+  g += W.fr(F, 0, len, 0, H, C.wall, { 'stroke-width': .5 });

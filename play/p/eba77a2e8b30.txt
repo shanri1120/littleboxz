@@ -1,0 +1,65 @@
+async function dlFile(name,text,type){
+  let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;}catch(e){}
+  if(dl){try{await dl.save({filename:name,data:text});toast('已存檔');}catch(e){const c=e&&e.code;toast(c==='declined'?'取消下載':c==='rate_limited'?'請稍後再試':'此處無法下載，請改用複製');if(type==='image/png'&&c!=='declined'&&c!=='rate_limited')throw e;}return;}
+  if(window.claude){toast('此處無法下載，請改用複製');return;}
+  try{const b=new Blob([text],{type:type||'text/plain;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},2000);toast(type==='image/png'?'已開始下載':'已開始下載；若無反應，請改用複製');}catch(e){toast('此處無法下載，請改用複製');}}
+/* ---------- 好讀格式（第九十三輪）：職業的 Markdown 導出／貼回 ----------
+   # 職業 / ## 分類 / ### 小類（沒有＝未分類）/ #### 職業 / ##### 事件：○○（底下一組一組 - 音效：… 換行 台詞：…）
+   ##### 共通（每件事都能用的音效、台詞）/ ##### 等級：○○（底下 ###### 事件：○○）。欄位寫名字、一句一行、一組一塊。 */
+const MD_NOSUB='未分類';
+// D-b：職業好讀版（新格式：##### 等級：○○、##### 事：○○、###### 事件一）。舊格式（##### 事件：○○、##### 共通）仍讀得懂，讀進來自動搬
+function jobCondLines(q,L){if(!q)return;const jl=q.jl;if(jl&&(jl.v||[]).length)L.push('- 職業職位：'+(jl.m==='min'?'至少 ':'只限 ')+jl.v.map(jlNm).join('、'));
+  pevCondLines(q,L);
+  if(q.tgp)L.push('- 對象在場：是');}
+function jobFxNum(v){v=+v;return (v>0?'+':'')+v;}
+function jobEvMd(E,i,L){L.push('','###### 事件'+pevNum(i));if(jobRs(E)!==2)L.push('結果：'+JOB_RN[jobRs(E)]);if(E.lv)L.push('職位：'+E.lv);if(E.lb)L.push('名稱：'+E.lb);if(E.st)L.push('行為狀態：'+E.st);
+  const cl=[];jobCondLines(E.c,cl);if(cl.length){L.push('條件：');L.push(...cl);}
+  JOB_FXK.forEach(([k,n])=>{if(E[k]!=null&&E[k]!==''&&+E[k])L.push(n+'：'+jobFxNum(E[k]));});
+  (E.g||[]).forEach((g,j)=>{const w='（'+(g.w==='B'?'B':'A')+'）';pevGcLines(L,g,j);pevCellLines(L,'動作'+pevNum(j)+w,g.a,g.at);pevCellLines(L,'音效'+pevNum(j)+w,g.f,null);pevCellLines(L,'台詞'+pevNum(j)+w,g.s,g.stn);});}
+function jobMdExport(){const S=jobSetD();
+  const L=['# 職業','','> 每個職業一個區塊（####），底下寫說明、作息、地點、圖示、可轉職成。「##### 職位：○○」為依序升任的職位（說明、作息、地點、圖示留空＝沿用基本的）。薪水：起薪（月薪，最小貨幣單位）、每級加成（%）、升職倍率、級數上限，填於職業下方為第一個職位，填於職位下方為該職位；未填寫＝沿用上一職位或共同設定。「歸類」寫定位（修真的劍修、丹修等，不給薪水）或職業，沒寫＝職業。收入類型寫薪水、生活費與獎學金、私庫其中一種，沒寫＝薪水；收入叫法、生活費叫法、獎學金加額可不寫。',
+    '> 「##### 事：○○」為上班時進行的一項事：對象（沒有／同職業的人／同地點上班的人／指定身份：師徒／指定職業：歌手）、找對象（會／不會）、技能（空＝照名稱自動對）、條件（第一步：此事能否進行）、效果（用於事件未填寫時）。',
+    '> 事底下「###### 事件一」一個一個：結果（大成功／成功／普通／失敗／大失敗，不寫＝普通；普通是開始做時出，其他是做完時照結果出）、等級（只在那一級，機率較大；不寫＝共用）、名稱、行為狀態、條件（第二步）、心情／熟練／進度／好感，再來一組一組：動作一（A）、音效一（A）、台詞一（A）；A＝他、B＝對象（有 B 的是兩人事件）。',
+    '> 「##### 事：共通」為各項事共用的音效與台詞（用於補足缺漏，或於進行中偶爾出現）。條件可寫：職業職位（只限 ○○、○○／至少 ○○）、時段、地點、心情／狀態、屬性、天氣、技能熟練至少（舞蹈 300）、對象在場（是）；事件的條件另有 {A} 的性格、{B} 的性格、關係階段、對象的身份。',
+    '','結果機率：'+S.pr.join('、'),'級數進度：'+S.pg.join('、'),'每級加成預設：'+S.gpr,'升職倍率預設：'+S.gup,'級數上限預設：'+S.gmx,'提前升職起算級數：'+S.adv,'薪水叫法：'+PAY_ST.map(([k,n])=>n+' '+payN(k)).join('、')];
+  const PY=(o,L)=>{if(!o)return;if(o.tk&&PAY_TK[o.tk])L.push('收入類型：'+PAY_TK[o.tk]);if(+o.na)L.push('升職：手動');if(o.nl!=null)L.push('級數：'+(+o.nl?'不分級':'分級'));[['pn','收入叫法'],['an','生活費叫法'],['to','可轉為']].forEach(([k,n])=>{if(o[k])L.push(n+'：'+o[k]);});[['pay','起薪'],['pr','每級加成'],['up','升職倍率'],['mx','級數上限'],['ad','獎學金加額']].forEach(([k,n])=>{if(jobNum(o[k])!=null)L.push(n+'：'+o[k]);});const tb=o.tb||{},ks=Object.keys(tb).filter(g=>jobNum(tb[g])!=null);if(ks.length)L.push('薪水覆寫：'+ks.map(g=>g+'級 '+tb[g]).join('、'));if(JW_WAY[o.wy])L.push('工作方式：'+JW_WAY[o.wy]);if(o.wk!=null)L.push('工作場所：'+(o.wk&&LAYOUTS[o.wk]?LAYOUTS[o.wk].name:'不限'));[['om','外出途中'],['ob','回家的話']].forEach(([k,n])=>{if(o[k])L.push(n+'：'+String(o[k]).split('\n').join('／'));});};
+  const SC=k=>SCH[k]||k||'',LC=k=>LOCS[k]||k||'';
+  LEXC.filter(c=>c.type==='job').forEach(c=>{const ck=c.k.slice(4),rows=lexGet(c)||[];L.push('','## '+c.n);
+    const order=jobSubs(ck).slice(),grp=order.map(s=>[s,rows.filter(r=>(r[8]||'')===s)]),none=rows.filter(r=>!r[8]);if(none.length)grp.push([MD_NOSUB,none]);
+    grp.forEach(([s,rs])=>{if(!rs.length&&s!==MD_NOSUB){L.push('','### '+s);return;}if(!rs.length)return;L.push('','### '+s);
+      rs.forEach(r=>{const X=jobX(r);L.push('','#### '+(r[0]||''));if(r[1])L.push('說明：'+r[1]);L.push('作息：'+SC(r[2]),'地點：'+LC(r[3]));if(r[4])L.push('圖示：'+r[4]);
+        if((r[9]||[]).length){L.push('可轉職成：');r[9].forEach(x=>L.push('- '+jobNm(x)));}if(trRow(r)||r[12]&&r[12].tr!=null)L.push('歸類：'+(trRow(r)?'定位':'職業'));PY(r[12],L);
+        (r[10]||[]).forEach(x=>{L.push('','##### 職位：'+(x.n||''));if(x.d)L.push('說明：'+x.d);if(x.sch)L.push('作息：'+SC(x.sch));if(x.loc)L.push('地點：'+LC(x.loc));if(x.e)L.push('圖示：'+x.e);PY(x,L);});
+        X.ds.forEach(D=>{L.push('','##### 事：'+(D.cm?'共通':D.n));
+          if(!D.cm){const tg=D.tg||{};L.push('對象：'+(!tg.k?'沒有':tg.k==='id'?'指定身份：'+(tg.v||''):tg.k==='jn'?'指定職業：'+jobNm(tg.v||''):(JOB_TG.find(x=>x[0]===tg.k)||[0,''])[1]));
+            if(tg.k)L.push('找對象：'+(D.seek?'會':'不會'));if(D.sk)L.push('技能：'+((skOf(D.sk)||{}).n||D.sk));
+            const cl=[];jobCondLines(D.c,cl);if(cl.length){L.push('條件：');L.push(...cl);}
+            const fx=D.fx||{},fl=JOB_FXK.filter(([k])=>fx[k]!=null&&fx[k]!==''&&!isNaN(+fx[k])).map(([k,n])=>'- '+n+'：'+jobFxNum(fx[k]));if(fl.length){L.push('效果：');L.push(...fl);}}
+          let q=0;(D.sh||[]).forEach(E=>{if(jobEvHas(E))jobEvMd(E,q++,L);});});});});});
+  return L.join('\n')+'\n';}
+// 條件：職業才有的幾項自己讀，其他交給兩人互動那一套
+function jobParseCond(lines,no){const c={},rest=[];lines.forEach(r=>{const t=r.t,m=t.match(/^\s*-\s*(.+?)\s*[：:]\s*(.*)$/);if(!m){rest.push(r);return;}const k=m[1].trim(),v=m[2].trim(),list=()=>v.split(/[、,，\s]+/).filter(Boolean);
+    if(k==='職業等級'||k==='職業職位'){const q=v.match(/^(只限|至少)?\s*(.*)$/);c.jl={m:q[1]==='至少'?'min':'only',v:q[2].split(/[、,，]/).map(x=>x.trim()).filter(Boolean)};if(c.jl.m==='min')c.jl.v=c.jl.v.slice(0,1);}
+    else if(k==='天氣')c.wx=list().map(x=>{const f=Object.keys(WX).find(w=>WX[w].n===x||w===x);if(!f)rdErr(r.no,t,'的天氣無法辨識（'+Object.values(WX).map(w=>w.n).join('、')+'）');return f;});
+    else if(k==='技能熟練至少'){const q=v.match(/^(\S+)\s+(\d+)$/),sk=q&&skByName(q[1]);if(!sk)rdErr(r.no,t,'格式須為「舞蹈 300」');c.skm={k:sk,min:+q[2]};}
+    else if(k==='對象在場'){if(/^(是|要|有|1)$/.test(v))c.tgp=1;}
+    else if(k==='對象的身份')c.sid=list();
+    else rest.push(r);});
+  if(rest.length)Object.assign(c,pevParseCond(rest,no));return c;}
+function jobBuildEv(b){const rows=[],E0={},sid=[];let inC=false;
+  b.rows.forEach(r=>{const t=r.t,m=t.match(/^\s*(結果|等級|職位|行為狀態|進度)\s*[：:]\s*(.*)$/);
+    if(m&&!/^\s*-/.test(t)){inC=false;const v=m[2].trim();if(m[1]==='結果'){const i=JOB_RN.indexOf(v);if(v&&i<0)rdErr(r.no,t,'的結果須填寫 大成功／成功／普通／失敗／大失敗');if(i>=0&&i!==2)E0.rs=i;}else if(m[1]==='進度'){if(v&&!isNaN(+v.replace(/^＋/,'+')))E0.pg=+v.replace(/^＋/,'+');}else if(v)E0[m[1]==='等級'||m[1]==='職位'?'lv':'st']=v;return;}
+    if(/^\s*條件\s*[：:]\s*$/.test(t)){inC=true;rows.push(r);return;}
+    if(inC&&/^\s*-/.test(t)){const q=t.match(/^\s*-\s*(.+?)\s*[：:]\s*(.*)$/);if(q&&['職業等級','職業職位','天氣','技能熟練至少','對象在場','對象的身份'].includes(q[1].trim())){sid.push(r);return;}rows.push(r);return;}
+    inC=false;rows.push(r);});
+  const E=pevBuildEv({rows,no:b.no,title:b.title});Object.assign(E,E0);if(sid.length){E.c=Object.assign(E.c||{},jobParseCond(sid,b.no));}(E.g||[]).forEach(g=>{if(g.w!=='B')g.w='A';});return E;}
+function jobMdParse(text){text=String(text||'').replace(/^﻿/,'');if(!/^\s*#####\s+事\s*[：:]/m.test(text))return jobMdParseOld(text);
+  const R={},SCR={},LCR={};Object.entries(SCH).forEach(([k,v])=>SCR[v]=k);Object.entries(LOCS).forEach(([k,v])=>{LCR[v]=k;v.split('／').forEach(x=>LCR[x]=k);});
+  const cats=[],set={};let cat=null,sub='',job=null,sec=null,blk=null;
+  const rows=text.split(/\r?\n/).map((t,no)=>({t:t.replace(/\s+$/,''),no})).filter(r=>r.t.trim()&&!/^\s*>/.test(r.t));
+  const flushB=()=>{if(!blk)return;blk.D.sh.push(jobBuildEv(blk));blk=null;};
+  const flushD=()=>{flushB();if(!sec||sec.k!=='d')return;const D=sec.D,rs=sec.rows;let i=0;
+    while(i<rs.length){const r=rs[i],m=r.t.match(/^\s*([^：:\s]{1,6})\s*[：:]\s*(.*)$/);if(!m||/^\s*-/.test(r.t))rdErr(r.no,r.t,'無法辨識（事的欄位有：對象、找對象、技能、條件、效果）');const k=m[1],v=m[2].trim();i++;
+      const sub=[];while(i<rs.length&&/^\s*-/.test(rs[i].t))sub.push(rs[i++]);
+      if(k==='對象'){const q=v.match(/^(指定身份|指定職業)\s*[：:]\s*(.*)$/);if(q)D.tg={k:q[1]==='指定身份'?'id':'jn',v:q[2].trim()};else{const f=JOB_TG.find(x=>x[1]===v);if(!f)rdErr(r.no,r.t,'的對象須填寫 沒有／同職業的人／同地點上班的人／指定身份：○○／指定職業：○○');if(f[0])D.tg={k:f[0],v:''};}}
+      else if(k==='找對象'){if(v==='會')D.seek=1;}

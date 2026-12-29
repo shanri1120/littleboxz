@@ -1,0 +1,52 @@
+function pevBlock(rows){const f={},cells=[],gcs=[];let cur=null,tone=null;const TN={};TONE_L.forEach(t=>{TN[t.n]=t.k;});
+  rows.forEach(r=>{const t=r.t;
+    let m=t.match(/^\s*(動作|音效|台詞)\s*([一二三四五六七八九十\d]+)\s*[（(]\s*([AB]|任一方|誰都可以)\s*([^）)]*)[）)]\s*[：:]\s*(分語氣)?\s*$/);
+    if(m){const i=/^\d+$/.test(m[2])?(+m[2]-1):PEV_NUM.indexOf(m[2]);const fl=m[4]||'',om=fl.match(/(?:說的機率|不一定說|有時|機率)\s*(\d+)?/);if(fl.replace(/(?:說的機率|不一定說|有時|機率)\s*\d*\s*[%％]?|看對方語氣|[，,、\s]/g,''))rdErr(r.no,t,'括號內僅限 A 或 B，後方可加「，機率 60%」「，看對方語氣」');
+      cur={kind:m[1]==='動作'?'a':m[1]==='音效'?'f':'s',i,w:/^(任一方|誰都可以)$/.test(m[3])?'X':m[3],toned:!!m[5],lines:[],by:{},no:r.no,o:om?(om[1]?Math.max(1,Math.min(100,+om[1])):60):null,tw:/看對方語氣/.test(fl)};cells.push(cur);tone=null;return;}
+    if(cur&&cur.toned){const q=t.match(/^\s*(\S+?)\s*[：:]\s*$/);if(q&&TN[q[1]]){tone=TN[q[1]];cur.by[tone]=cur.by[tone]||[];return;}
+      const d=t.match(/^\s*-\s*(.*)$/);if(d){if(!tone)rdErr(r.no,t,'前方須先填寫語氣（例：  平靜：）');const x=d[1].trim();if(x)cur.by[tone].push(x);return;}}
+    const d=t.match(/^\s*-\s*(.*)$/);if(d){if(cur){const x=d[1].trim();if(x)cur.lines.push(x);return;}const k=Object.keys(f).pop();if(k&&Array.isArray(f[k])){f[k].push({t,no:r.no,x:d[1].trim()});return;}rdErr(r.no,t,'此行「- 」無法判斷所屬欄位');}
+    {const gm=t.match(/^\s*條件\s*([一二三四五六七八九十]+|\d+)\s*[：:]\s*$/);if(gm){const i=/^\d+$/.test(gm[1])?(+gm[1]-1):PEV_NUM.indexOf(gm[1]),rws=[];cur=null;gcs.push({i,rows:rws,no:r.no});delete f.__gc;f.__gc=rws;return;}} // 第三百零八輪：一組的條件
+    const q=t.match(/^\s*([^：:]{1,8})\s*[：:]\s*(.*)$/);if(!q)rdErr(r.no,t);const k=q[1].trim(),v=q[2].trim();cur=null;
+    if(['條件','之後'].includes(k)){f[k]=[];if(v)f[k].push({t:'- '+v,no:r.no,x:v});}else f[k]={v,no:r.no,t};});
+  delete f.__gc;return {f,cells,gcs};}
+/* 程度：拌嘴、爭執、吵架（也接受 小、中、大）；事可寫「無」 */
+function bkLvRd(q){const v=q.v.trim(),i=[1,2,3].find(k=>BK_LV[k].n===v||'小中大'[k-1]===v);if(i)return i;if(v==='無')return 0;rdErr(q.no,q.t,'的程度無法辨識（拌嘴、爭執、吵架）');}
+function pevBuildEv(b){const {f,cells,gcs}=pevBlock(b.rows),E={g:[]};
+  Object.keys(f).forEach(k=>{if(!['行為狀態','話題','程度','名稱','條件','效果','之後','B 睡著時','後續時間','結果','好感','心情','熟練','誰會吃醋','時機'].includes(k))rdErr(f[k].no||b.no,k,'的欄位「'+k+'」無法辨識（事件有：行為狀態、條件、效果、之後、後續時間、結果、動作、台詞；衝突另有「話題」「程度」）');});
+  if(f['時機']&&f['時機'].v){const w=PS_WHEN.find(x=>x[1]===uwV(f['時機'].v));if(w){if(w[0])E.when=w[0];}else rdErr(f['時機'].no,f['時機'].t,'須填寫 不限／開始時／進行中／即將結束');}
+  if(f['行為狀態']&&f['行為狀態'].v)E.lb=f['行為狀態'].v;if(f['話題']&&f['話題'].v)E.lb=f['話題'].v;if(f['程度']&&f['程度'].v){const v=bkLvRd(f['程度']);if(v>1)E.bl=v;}if(f['名稱']&&f['名稱'].v)E.lb=f['名稱'].v;
+  if(f['條件']&&f['條件'].length){const c=pevParseCond(f['條件'],b.no);if(Object.keys(c).length)E.c=c;}
+  if(f['效果']&&f['效果'].v)E.fx=pevParseFx(f['效果'].v,f['效果'].no,f['效果'].t);
+  if(f['好感']&&f['好感'].v&&!isNaN(+f['好感'].v))E.aff=+f['好感'].v;if(f['心情']&&f['心情'].v&&!isNaN(+f['心情'].v))E.mood=+f['心情'].v;if(f['熟練']&&f['熟練'].v&&!isNaN(+f['熟練'].v))E.sk=+f['熟練'].v;
+  if(f['之後']&&f['之後'].length)E.nx=f['之後'].map(x=>x.x).filter(Boolean);
+  if(f['B 睡著時']&&f['B 睡著時'].v){if(f['B 睡著時'].v.trim()==='先醒來')E.wk=1;else if(f['B 睡著時'].v.trim()!=='維持睡著')rdErr(f['B 睡著時'].no,f['B 睡著時'].t,'須填寫 先醒來／維持睡著');}
+  if(f['後續時間']&&f['後續時間'].v)E.fd=fuParse(f['後續時間'].v,f['後續時間'].no,f['後續時間'].t);
+  if(f['結果']&&f['結果'].v){const ra=raParse(f['結果'].v,f['結果'].no,f['結果'].t);if(ra)E.ra=ra;}
+  if(f['誰會吃醋']&&f['誰會吃醋'].v){const v=f['誰會吃醋'].v;if(v==='情人')E.jk='love';else if(v==='單戀')E.jk='crush';else if(v==='朋友')E.jk='fr';else if(!/^(不限|都可以|都用)$/.test(v))rdErr(f['誰會吃醋'].no,f['誰會吃醋'].t,'須填寫 情人／單戀／朋友／不限');}
+  cells.forEach(c=>{if(c.i<0)rdErr(c.no,'','的組號無法辨識');const g=E.g[c.i]=E.g[c.i]||{w:c.w,a:[],s:[]};g.w=c.w;if(c.o!=null)g.o=c.o;if(c.tw)g.tw='o';
+    if(c.kind==='f'){g.f=c.lines;}else if(c.kind==='a'){if(c.toned)g.at=c.by;else g.a=c.lines;}else{if(c.toned)g.stn=c.by;else g.s=c.lines.map(x=>x.replace(/^\{?[AB]\}?\s*[：:]\s*「/,'').replace(/^「|」$/g,''));}});
+  (gcs||[]).forEach(q=>{const g=E.g[q.i];if(!g){rdErr(q.no,'條件'+pevNum(q.i),'此組無動作或台詞');return;}g.c=q.rows.length?pevParseCond(q.rows,q.no):{};});
+  E.g=E.g.filter(Boolean);if(!E.g.length)rdErr(b.no,b.title,'此事件無任何動作或台詞');return E;}
+function pevMdParse(rows,grp){const D=pevD(),out={},seen={};let cat=null,T=null,curO=null,where=null,blk=null;const CN={},GC=pevGrpCats(grp==='dlg'?'dlg':'rel');GC.forEach(([k,n])=>CN[n]=k);if(CN['友好'])CN['友情']=CN['友好'];if(CN['衝突'])CN['拌嘴']=CN['衝突'];const kn={};CA.forEach(x=>kn[x.n]=x.k);
+  const flushT=()=>{if(!T)return;const {f}=pevBlock(T.rows);const o=T.o;
+    Object.keys(f).forEach(k=>{if(!['條件','效果','圖示','選單名稱','玩家選單','內建作用','吃醋反應','誰會吃醋','程度'].includes(k))rdErr(f[k].no!=null?f[k].no:T.no,k,'的欄位「'+k+'」無法辨識（事有：條件、效果、圖示、玩家選單、內建作用、吃醋反應）');});
+    delete o.jl;delete o.jk;delete o.bl;if(f['程度']&&f['程度'].v)o.bl=bkLvRd(f['程度']);if(f['吃醋反應']&&f['吃醋反應'].v){const v=f['吃醋反應'].v;if(v==='不會')o.jl='no';}
+    if(f['誰會吃醋']&&f['誰會吃醋'].v){const v=f['誰會吃醋'].v;if(v==='情人')o.jk='love';else if(v==='單戀')o.jk='crush';else if(v==='朋友')o.jk='fr';else if(!/^(不限|都可以|都用)$/.test(v))rdErr(f['誰會吃醋'].no,f['誰會吃醋'].t,'須填寫 情人／單戀／朋友／不限');}
+    o.c=f['條件']&&f['條件'].length?pevParseCond(f['條件'],T.no):{};o.fx=f['效果']&&f['效果'].v?pevParseFx(f['效果'].v,f['效果'].no,f['效果'].t):{df:'0',dl:'0'};
+    if(f['圖示']&&f['圖示'].v)o.e=f['圖示'].v;if(f['選單名稱']&&String(f['選單名稱'].v||'').trim())o.mn=String(f['選單名稱'].v).trim();if(f['玩家選單'])o.menu=f['玩家選單'].v!=='不出現';
+    if(f['內建作用']&&f['內建作用'].v){const k=kn[f['內建作用'].v]||(CA.some(x=>x.k===f['內建作用'].v)?f['內建作用'].v:null);if(!k)rdErr(f['內建作用'].no,f['內建作用'].t,'的內建作用無法辨識');o.k=k;}else delete o.k;
+    T=null;};
+  const flushB=()=>{if(!blk)return;const E=pevBuildEv(blk);delete E.jk;if(blk.jr)E.jr=blk.jr.map(b=>{const R=pevBuildEv(b),o={g:R.g};if(R.jk)o.jk=R.jk;return o;});if(blk.fu)E.fu=blk.fu.map(b=>{const R=pevBuildEv(b),o={g:R.g};if(R.c)o.c=R.c;return o;});else delete E.fd;if(blk.where==='sh')blk.o.sh.push(E);else (blk.o.st[blk.where]=blk.o.st[blk.where]||[]).push(E);blk=null;};
+  rows.forEach(r=>{const m=r.t.match(/^\s*(#{2,6})\s+(.*?)\s*$/);
+    if(m){const h=m[1].length,nm=m[2];
+      if(h===6){const fu=/^後續對話/.test(nm);if(!blk||!fu&&!/^吃醋反應/.test(nm))rdErr(r.no,r.t,'「###### 吃醋反應」「###### 後續對話」須填寫在事件（#####）底下');blk.cj={rows:[],no:r.no,title:nm};const k=fu?'fu':'jr';(blk[k]=blk[k]||[]).push(blk.cj);return;}
+      if(h===2){flushB();flushT();curO=null;cat=CN[nm];if(!cat)rdErr(r.no,r.t,'的類別無法辨識（'+GC.map(x=>x[1]).join('、')+'）');out[cat]=[];seen[cat]=new Set();return;}
+      if(h===3){flushB();flushT();if(!cat)rdErr(r.no,r.t,'前方須先有「## 類別」');const n=nm.replace(/^事\s*[：:]\s*/,'').trim();if(!n)rdErr(r.no,r.t,'事須有名稱');if(seen[cat].has(n)&&cat!=='dl')rdErr(r.no,r.t,'的名稱與同類別的事重複');seen[cat].add(n);
+        const old=(D.cats[cat]||[]).find(x=>x.n===n&&!out[cat].some(y=>y.id===x.id));const o={id:old?old.id:'u_'+uid(),n,e:old?old.e:PEV_ICON[cat],menu:PEV_DLG.has(cat)?false:old?!!old.menu:true,c:{},fx:{df:'0',dl:'0'},sh:[],st:{}};if(old&&old.k)o.k=old.k;if(old&&old.lk)o.lk=old.lk;
+        out[cat].push(o);curO=o;T={o,rows:[],no:r.no};where=null;return;}
+      if(h===4){flushB();flushT();if(!curO)rdErr(r.no,r.t,'前方須先有「### 事：名字」');const q=nm.match(/^階段\s*[：:]\s*(.+)$/);where=/^共用/.test(nm)?'sh':q?q[1].trim():null;if(!where)rdErr(r.no,r.t,'須填寫「#### 共用內容」或「#### 階段：○○」');return;}
+      if(h===5){flushB();if(!where||!curO)rdErr(r.no,r.t,'事件前方須先有「#### 共用內容」或「#### 階段：○○」');blk={o:curO,where,rows:[],no:r.no,title:nm};return;}}
+    if(blk){(blk.cj?blk.cj.rows:blk.rows).push(r);return;}if(T){T.rows.push(r);return;}rdErr(r.no,r.t,'前方須先有「### 事：名字」');});
+  flushB();flushT();
+  {const JL=out.jl||D.cats.jl||[];Object.keys(out).forEach(k=>out[k].forEach(o=>{if(!o._jln)return;const J=JL.find(x=>x.n===o._jln.v);if(!J)rdErr(o._jln.no,o._jln.t,'的吃醋反應找不到「'+o._jln.v+'」此項吃醋的事');o.jl=J.id;delete o._jln;}));}

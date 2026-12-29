@@ -1,0 +1,66 @@
+function uwPopClick(t){let x;
+  if(x=t.closest('[data-uwn]')){const k=x.dataset.uwn;UX.adding=0;utClose();if(k){UX.place=k;toast('請點選放置位置');}uxBar();return true;}
+  const c=UX.cur,w=c&&c.uw&&uwBy(c.uw);if(!w&&!(c&&c.sel))return false;
+  if(x=t.closest('[data-uwgo]')){const g=UW.hits[+x.dataset.uwgo];if(g){UW.q='';const o={go:JSON.stringify(g.go),gn:g.nm,[w?'gp':'gq']:g.path};if(w)uwEdit(w,o);else uxPut(o);uxPop();}return true;}
+  if(!w)return false;
+  if(!(x=t.closest('[data-uwk]')))return false;const s=x.dataset.uwk,i=s.indexOf(':'),k=s.slice(0,i),v=s.slice(i+1);
+  const wait=()=>{UW.pick=w.id;$('#utPop').style.display='none';uxBox();toast('請點選要跟隨的區塊');};if(k==='@pick'){wait();return true;}
+  if(k==='@host'){if(!v){if(w.host){uwHost(w,'');UX.fold='pos';uxPop();}}else if(!w.host)wait();return true;}
+  if(k==='@b'){const B=UW_BTN.find(q=>q[0]===v),o=Object.assign({},B[2]);if(/^(pillic|tile|ico|round)$/.test(v)&&!w.ic)o.ic='ln:star';if(/^(ck|sw)$/.test(v)&&!/^(ck|sw)$/.test(w.lk))o.ac=null;else if(!/^(ck|sw)$/.test(v)&&!w.ac)o.ac=cfg?'log':'h_box';uwEdit(w,o);uxPop();return true;}
+  if(k==='@scr'){uwEdit(w,{scr:v?uwScr():null});uxPop();return true;}
+  if(k==='@z'){if(uxLzStep(+v))return true;uxPush();const L=uwL().slice(),n=L.findIndex(q=>q.id===w.id),m=n+(+v);if(m>=0&&m<L.length){const a=L[n];L[n]=L[m];L[m]=a;store.uiw=L;uwSync();save();}uxBar();return true;}
+  uwEdit(w,{[k]:v||null});if(k==='bk'){uxLzOff([w.id]);uxApply();}const u=$('#utPop .uwics'),sc=u?u.scrollTop:0;uxPop();const u2=$('#utPop .uwics');if(u2)u2.scrollTop=sc;return true;}
+function uwPopInput(e){const t=e.target,c=UX.cur,w=c&&c.uw&&uwBy(c.uw);if(!w&&!(c&&c.sel))return false;
+  if(t.hasAttribute('data-uwq')){if(e.type==='input'){UW.q=t.value;$('#uwQ').innerHTML=uwLexHits();}return true;}
+  if(!w){const k=t.dataset.uwf;if(!k)return false;if(e.type==='change'){uxCommit();uxPut({[k]:t.value||null});uxPop();}return true;}/* 已有元件的功能 */
+  if(t.hasAttribute('data-uwico')){if(e.type==='change'){UW.ico=t.value;uxPop();}return true;}
+  if(t.hasAttribute('data-uwimg')){if(e.type==='change'&&t.files&&t.files[0])uwLoadImg(t.files[0],(u,W,H)=>{const k='i'+uid();store.uimg=Object.assign({},store.uimg||{},{[k]:u});uwEdit(w,{im:k});uxPop();});return true;}
+  const k=t.dataset.uwf;if(!k)return false;if(t.tagName==='SELECT'){if(e.type==='change'){uwEdit(w,Object.assign({[k]:t.value||null},k==='vk'&&w.lk==='bar'&&!/^n_/.test(t.value)?{lk:'tag'}:{}));uxPop();}return true;}
+  if(e.type==='input')uwEdit(w,{[k]:t.value===''?(k==='tx'&&w.t==='text'?'':null):t.value},'uwf'+k);return true;}
+/* 點選畫面：放置新元件、選擇跟隨的區塊；處理了就回傳 true */
+function uwPick(el,x,y){if(UX.place||UW.pick)$('#toast').style.display='none';if(UX.place){const t=UX.place;UX.place='';UX.mode='u';if(t.L)uxPaste([x,y],t);else uwPlaceAt(t,el,x,y);return true;}
+  if(UW.pick){const w=uwBy(UW.pick);UW.pick=null;if(!w)return true;let q=el.closest('.uw')?el.closest('.uw').parentElement:el;while(q&&q!==document.body&&(!/^(DIV|SECTION|MAIN|NAV|HEADER|DETAILS|BUTTON)$/.test(q.tagName)||q.closest('#house')||q.id==='mask'))q=q.parentElement;
+    if(!q||q===document.body){toast('此處無可跟隨的區塊');uxPop();return true;}uwHost(w,uxSel(q));UX.fold='pos';uxPop();uxBar();return true;}
+  const e=el.closest('.uw');if(e&&UX.mode!=='u'){UX.mode='u';uxTake(e);UX.fold='cnt';uxPop();uxBar();return true;}return false;}
+/* ---------- 第614輪：介面編輯器「用語」寫回設定庫原文 ----------
+   以前「用語」一律存在 store.lbl2（只蓋在畫面上），改到事件的句子時，設定庫的原文不變、換個角色名字就失效。
+   現在：點到的文字若出自設定庫的句子（動作、台詞、音效、各語氣、自言自語…），就改那一句原文，代入字（{A}、{寵物}…）保留；設定庫沒有的才是介面用語，照舊存 lbl2。
+   usIdx() 只收「句子」：事件步驟裡的 a 動作、s 台詞、f 音效、stn／at 各語氣、lb 標題，與單句清單。項目名稱不收（改名會牽動其他資料，走「資料」的編輯頁）。
+   一筆＝{o,k 所在物件與鍵,p 條件前綴,t 句子,path,nm,fl 欄位,sv 存檔}。UX.src／UX.srcN：寫入紀錄與目前位置，供復原、重做。 */
+const US_F={a:'動作',s:'台詞',f:'音效',lb:'標題'};
+function usIdx(){const L=[],put=(o,k,base,fl)=>{const s=o[k];if(typeof s!=='string'||!s.trim()||/[⟪⟫＞《〔｜]/.test(s))return;const c=ctParse(s),p=c?s.slice(0,c.len):'',t=s.slice(p.length);if(utWord(t.replace(/\{[^}]*\}/g,'')))L.push(Object.assign({o,k,p,t,fl},base));};
+  const go=(x,base,d)=>{if(!x||typeof x!=='object'||d>9)return;if(Array.isArray(x)){x.forEach(y=>go(y,base,d+1));return;}
+    Object.keys(x).forEach(k=>{const v=x[k];if((k==='a'||k==='s'||k==='f')&&Array.isArray(v))v.forEach((_,i)=>put(v,i,base,US_F[k]));else if((k==='stn'||k==='at')&&v&&typeof v==='object'&&!Array.isArray(v))Object.keys(v).forEach(t=>{if(Array.isArray(v[t]))v[t].forEach((_,i)=>put(v[t],i,base,US_F[k==='at'?'a':'s']));});
+      else if(k==='lb'&&typeof v==='string')put(x,k,base,US_F.lb);else if(!/^(c|fx|gc|dc|dfx)$/.test(k))go(v,base,d+1);});};
+  try{const C=pevD().cats;PEV_CATS.forEach(([k,n])=>(C[k]||[]).forEach(T=>{const b={path:PEV_CN[k]||n,nm:T.n||'',sv:usPev};go(T.sh,b,0);go(T.st,b,0);}));}catch(e){console.warn(e);}
+  (LEXC||[]).forEach(c=>{if(c.hid)return;let v;try{v=lexGet(c);}catch(e){return;}if(!v)return;const path=c.n,sv=key=>()=>{};
+    if(c.type==='job'){(v||[]).forEach(row=>{const X=jobX(row);if(X)(X.ds||[]).forEach(D=>go(D.sh,{path,nm:row[0]+(D.cm?'':' › '+D.n),sv:()=>{pevSCompile(c,row,'d0');lexSave(c);}},0));});return;}
+    if(PEV_STY[c.type]&&Array.isArray(v)){v.forEach(it=>{const h=pevHost(c,it);if(!h)return;PEV_STY[c.type].f.forEach(key=>{const E=h.pv&&Array.isArray(h.pv[key])?h.pv[key]:null;if(E)go(E,{path,nm:itemName(it)||'',sv:()=>{pevSCompile(c,h,key);lexSave(c);try{afterStruct(c);}catch(e){}}},0);});});return;}
+    if(c.type==='line'&&Array.isArray(v))v.forEach((_,i)=>put(v,i,{path,nm:'',sv:()=>lexSave(c)},'台詞'));
+    else if(c.type==='tones'&&!Array.isArray(v))Object.keys(v).forEach(t=>{if(Array.isArray(v[t]))v[t].forEach((_,i)=>put(v[t],i,{path,nm:'',sv:()=>lexSave(c)},'台詞'));});});
+  return L;}
+function usPev(){save();try{pevXCompile();}catch(e){console.warn(e);}}
+const usEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+/* 畫面文字 tx（數字已換成 #）裡找出每一句原文。整段相同，或是以標點隔開的其中一段 */
+function usHits(tx){const I=UX.usI||(UX.usI=usIdx()),T=utNorm(tx),R=new Map();
+  I.forEach(r=>{let g=R.get(r.t);if(g){g.L.push(r);return;}if(g===null)return;const lit=utNorm(r.t).split(/\{[^{}]*\}/).map(x=>x.trim()).filter(Boolean),n=lit.join('').length;let p=0;for(const q of lit){const i=T.indexOf(q,p);if(i<0){R.set(r.t,null);return;}p=i+q.length;}
+    if(n<2&&utNorm(r.t)!==T){R.set(r.t,null);return;}const tk=[];const m=T.match(new RegExp('(^|[，。！？!?、：:「」『』（）()\\s～…—])('+utNorm(r.t).split(/(\{[^{}]*\})/).map(x=>{if(/^\{.*\}$/.test(x)){tk.push(x);return '([^，。！？「」：:]{1,16}?)';}return usEsc(x);}).join('')+')(?=$|[，。！？!?、：:「」『』（）()\\s～…—])'));
+    if(!m){R.set(r.t,null);return;}const at=m.index+m[1].length;R.set(r.t,{t:r.t,L:[r],n,a:at,b:at+m[2].length,seg:m[2],tk:tk.map((x,i)=>[x,m[3+i]])});});
+  /* 重疊的取較長的一句 */const out=[];[...R.values()].filter(Boolean).sort((x,y)=>(y.b-y.a)-(x.b-x.a)||y.n-x.n).forEach(h=>{if(!out.some(o=>h.a<o.b&&o.a<h.b))out.push(h);});return out.filter(h=>h.b-h.a>=Math.min(4,T.length*.5)||h.seg===T).sort((x,y)=>x.a-y.a);}
+/* 使用者直接打角色名字時換回代入字，否則只對那個人有效 */
+function usTok(v,h){h.tk.slice().sort((x,y)=>y[1].length-x[1].length).forEach(([k,n])=>{if(n&&n.length>1&&!v.includes(k))v=v.split(n).join(k);});return v;}
+function usFill(v,h){h.tk.forEach(([k,n])=>{v=v.split(k).join(n);});return v;}
+/* 數字：畫面比對時是 #，寫回時用原句的數字 */
+function usNum(v,t){const N=t.match(UT_NUM)||[];let i=0;return v.replace(/#/g,()=>N[i++]!=null?N[i-1]:'#');}
+function usDo(op,re){const A=re?'nw':'old';op.R.forEach(r=>{r.o[r.k]=r.p+op[A];});new Set(op.R.map(r=>r.sv)).forEach(f=>{try{f();}catch(e){console.warn(e);}});usLog(op[re?'so':'sn'],op[re?'sn':'so']);LXS_IDX=null;UX.idx=null;UX.usI=null;}
+/* 已經出現在日誌、泡泡裡的同一句一起換 */
+function usLog(a,b){if(!a||a===b||!cfg)return;const f=(o,d)=>{if(!o||typeof o!=='object'||d>4)return;Object.keys(o).forEach(k=>{const v=o[k];if(typeof v==='string'){if(v.includes(a)&&!/^(id|k)$/.test(k))o[k]=v.split(a).join(b);}else f(v,d+1);});};f(cfg.logs||[],0);if(view==='game')try{render();}catch(e){}
+  const w=document.createTreeWalker(document.body,4);let n;while((n=w.nextNode()))if(n.data.includes(a)&&utOk(n)){delete n.__uo;delete n.__ur;n.data=n.data.split(a).join(b);}}
+/* 寫回一句；回傳處數 */
+function usWrite(h,v){v=usNum(usTok(v.trim(),h),h.t);if(!v||v===h.t)return 0;const num=s=>usNum(s,h.raw||h.t),op={R:h.L,old:h.t,nw:v,so:num(usFill(utNorm(h.t),h)),sn:usFill(v,h)};UX.src=(UX.src||[]).slice(0,UX.srcN||0);UX.src.push(op);UX.srcN=UX.src.length;usDo(op,1);return h.L.length;}
+function usGo(n){n=Math.min(n||0,(UX.src||[]).length);let c=UX.srcN||0;while(c>n)usDo(UX.src[--c],0);while(c<n)usDo(UX.src[c++],1);UX.srcN=n;}
+/* 已存在的用語（lbl2）能不能寫回：前後不屬於這句的部分沒被改動才算 */
+/* 用語的代入字與設定庫的代入字未必相同（{A} 可能是原句的 {B}），先換成獨立記號 */
+const usMark=s=>s.replace(UT_CODE,c=>'\uE000'+c.slice(1,-1)+'\uE001');
+function usOld(k,v){k=usMark(k);v=usMark(v);const H=usHits(k);if(!H.length)return null;const K=utNorm(k),V=utNorm(v)===v?v:v;for(const h of H){const pre=K.slice(0,h.a),post=K.slice(h.b);if(V.startsWith(pre)&&V.endsWith(post)&&V.length>pre.length+post.length){const q=V.slice(pre.length,V.length-post.length);return {h,q};}}return null;}
+function usOldList(){const m=store.lbl2||{};return Object.keys(m).map(k=>{const r=usOld(k,m[k]);return r&&Object.assign(r,{k});}).filter(Boolean);}

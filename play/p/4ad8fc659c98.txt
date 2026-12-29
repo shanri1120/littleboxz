@@ -1,0 +1,109 @@
+      S.add(0, s);
+    }, S => { let s = S.line([[0, .5, 0], [26, .5, 0]], { stroke: S.P('wire'), 'stroke-width': .35 }); for (let i = 1; i < 26; i += 2) s += bulb(S, i, .5, 0, S.P('light'), .3); S.add(0, s); });
+  }
+});
+
+add({
+  key: 'cottonball', name: '棉球燈串', cat: C.in, place: '牆上・床頭・沙發後', lw: 24, lh: 1, h: 20, kind: '家具', noShadow: true,
+  slots: [{ k: 'wire', n: '電線', mod: '#E9E5DF', alt: '#E9E5DF' }, { k: 'c1', n: '球一', mod: '#F2E4DA', alt: '#E9A99B' }, { k: 'c2', n: '球二', mod: '#D9C7A0', alt: '#BFD6E2' }, { k: 'c3', n: '球三', mod: '#C9B8A0', alt: '#F2D06A' }, { k: 'c4', n: '球四', mod: '#FFFFFF', alt: '#C9E0C0' }],
+  styles: ['mod', 'alt'], note: '一條垂弧掛著十四顆棉球燈，球裡透出暖光。常掛床頭或沙發後面的牆上。點位＝無。燈規則同一般燈。四色可分開改（配色套裝：選一組顏色整串一起換）。預設為奶茶色系，另一色為馬卡龍色。',
+  draw(c) {
+    wall(c, -1, 25);
+    scene(c, 0, 0, 24, 1, 10, 10, S => {
+      const pts = swag(0, 24, .5, 19, 5, 28); let s = S.line(pts, { stroke: S.P('wire'), 'stroke-width': .3 });
+      for (let i = 1; i <= 14; i++) { const q = pts[i * 2 - 1] || pts[pts.length - 2], p = S.p(q[0], .5, q[2] - 1); const col = S.P(['c1', 'c2', 'c3', 'c4'][i % 4]); s += GLs(S, p[0], p[1], 2.2, '#FFE9A8', .3) + Cc(p[0], p[1], 1.1, col, { 'stroke-width': .25 }) + Cc(p[0], p[1], .55, '#FFF6D8', { stroke: 'none', 'fill-opacity': .8 }) + Pth('M' + f(p[0] - .8) + ' ' + f(p[1] + .3) + 'q.8 .5 1.6 0', { stroke: dk(col, .8), 'stroke-width': .12 }); }
+      [0, 24].forEach(u => { const p = S.p(u, .5, 19); s += Cc(p[0], p[1], .3, '#8A8A86', { 'stroke-width': .15 }); });
+      S.add(0, s);
+    }, S => { let s = S.line([[0, .5, 0], [24, .5, 0]], { stroke: S.P('wire'), 'stroke-width': .3 }); for (let i = 1; i <= 14; i++) { const p = S.p(i * 1.6, .5, 0); s += Cc(p[0], p[1], .8, S.P(['c1', 'c2', 'c3', 'c4'][i % 4]), { 'stroke-width': .2 }); } S.add(0, s); });
+  }
+});
+
+add({
+  key: 'neon', name: '霓虹燈牌', cat: C.in, place: '牆上・臥室・遊戲室・影音室', lw: 14, lh: 1, h: 21, kind: '家具', noShadow: true,
+  slots: [{ k: 'neon', n: '燈管', mod: '#FF8FB8', alt: '#8FE3FF' }, { k: 'neon2', n: '燈管二', mod: '#FFD36A', alt: '#C9A0FF' }, { k: 'panel', n: '底板', mod: '#EEF3F5', alt: '#EEF3F5' }],
+  styles: ['mod', 'alt'], note: '壓克力透明底板上的霓虹燈管：一彎月亮加一顆星星，四角螺絲固定，下面一條電線垂到地面插座。點位＝無。燈規則同一般燈；亮的時候牆上一圈彩色光暈。另一色為藍月亮＋紫星星。',
+  draw(c) {
+    wall(c, -1, 15);
+    scene(c, 0, 0, 14, 1, 0, 21, S => {
+      let s = S.poly([[1, .4, 8], [13, .4, 8], [13, .4, 20], [1, .4, 20]], S.P('panel'), { 'stroke-width': .3, 'fill-opacity': .55 });
+      [[1.6, 8.6], [12.4, 8.6], [1.6, 19.4], [12.4, 19.4]].forEach(([u, z]) => { const p = S.p(u, .3, z); s += Cc(p[0], p[1], .25, '#B8BCC0', { 'stroke-width': .12 }); });
+      const moon = []; for (let i = 0; i <= 24; i++) { const t = Math.PI * .28 + i * Math.PI * 1.44 / 24; moon.push([5.4 + Math.cos(t) * 4, .3, 14 + Math.sin(t) * 4]); } for (let i = 24; i >= 0; i--) { const t = Math.PI * .42 + i * Math.PI * 1.16 / 24; moon.push([6.6 + Math.cos(t) * 3.1, .3, 14.6 + Math.sin(t) * 3.1]); } moon.push(moon[0]);
+      const star = []; for (let i = 0; i <= 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .75 : 1.8; star.push([10.2 + Math.cos(a) * r, .3, 16.4 + Math.sin(a) * r]); }
+      const neon = (pts, col) => { const p0 = S.p(pts[0][0], .3, pts[0][2]); return GLs(S, p0[0] + (pts === star ? 0 : 1.6), p0[1] + 1.2, 6, col, .12) + S.line(pts, { stroke: col, 'stroke-width': 1.6, 'stroke-opacity': .3 }) + S.line(pts, { stroke: col, 'stroke-width': .55 }) + S.line(pts, { stroke: '#FFFFFF', 'stroke-width': .18, 'stroke-opacity': .8 }); };
+      s += neon(moon, S.P('neon')) + neon(star, S.P('neon2'));
+      s += S.line([[7, .3, 8], [7, .4, 4], [7.6, .5, 0]], { stroke: '#2B2B2B', 'stroke-width': .25 });
+      S.add(0, s);
+    }, planBox(1, 0, 13, .5, '#EEF3F5'));
+  }
+});
+
+add({
+  key: 'paperstar', name: '紙星燈', cat: C.in, place: '天花板・窗邊・客廳・臥室', lw: 8, lh: 8, h: 30, kind: '家具', noShadow: true,
+  slots: [{ k: 'paper', n: '紙', mod: '#F7EEDC', alt: '#F2C9C2' }, { k: 'light', n: '燈光', mod: '#FFE3A0', alt: '#FFE3A0' }, { k: 'cord', n: '吊繩', mod: '#C9A27A', alt: '#E9E5DF' }],
+  styles: ['mod', 'alt'], note: '從天花板吊下來的立體紙星燈（尖角星），紙上鏤空小圓點，裡面一顆燈泡，光從孔洞透出來。擺放方式＝天花板（不佔地，可放在家具上方或窗邊）。點位＝無。燈規則同一般燈；節日佈景也可用（季節軸多標聖誕）。另一色為粉紅紙。',
+  draw(c) {
+    ceil(c, 8, 8, 30);
+    scene(c, 0, 0, 8, 8, 14, 16, S => {
+      const cu = 4, cv = 4, cz = 19, P = S.P('paper');
+      let s = S.line([[cu, cv, 30], [cu, cv, 23.2]], { stroke: S.P('cord'), 'stroke-width': .3 });
+      const c0 = S.p(cu, cv, cz); s += GLs(S, c0[0], c0[1], 6, S.P('light'), .2);
+      const st = (plane) => { const a = []; for (let i = 0; i < 16; i++) { const t = i * Math.PI / 8, r = i % 2 ? 1.4 : 4; a.push(plane ? [cu + Math.cos(t) * r, cv, cz + Math.sin(t) * r] : [cu, cv + Math.cos(t) * r, cz + Math.sin(t) * r]); } return a; };
+      const holes = plane => { let h = ''; for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4, r = 2.2; const q = plane ? [cu + Math.cos(t) * r, cv, cz + Math.sin(t) * r] : [cu, cv + Math.cos(t) * r, cz + Math.sin(t) * r]; const p = S.p(q[0], q[1], q[2]); h += Cc(p[0], p[1], .22, S.P('light'), { stroke: 'none' }); } return h; };
+      s += S.poly(st(false), dk(P, .9), { 'stroke-width': .3 }) + holes(false) + S.poly(st(true), P, { 'stroke-width': .35 }) + holes(true);
+      s += Cc(c0[0], c0[1], .8, S.P('light'), { 'stroke-width': .15 });
+      S.add(0, s);
+    }, S => { const p = S.p(4, 4, 0); let d = ''; for (let i = 0; i < 16; i++) { const t = i * Math.PI / 8, r = i % 2 ? 1.4 : 4; d += (i ? 'L' : 'M') + f(p[0] + Math.cos(t) * r) + ' ' + f(p[1] + Math.sin(t) * r); } S.add(0, Pth(d + 'Z', { fill: S.P('paper'), 'stroke-width': .3 })); });
+  }
+});
+
+add({
+  key: 'paperlantern', name: '和紙球燈', cat: C.in, place: '天花板・客廳・和室・臥室', lw: 10, lh: 10, h: 30, kind: '家具', noShadow: true,
+  slots: [{ k: 'paper', n: '紙罩', mod: '#F7F2E8', alt: '#E9DCC2' }, { k: 'light', n: '燈光', mod: '#FFE9B8', alt: '#FFE0A0' }, { k: 'cord', n: '吊線', mod: '#2B2B2B', alt: '#8C6A4A' }],
+  styles: ['mod', 'alt'], note: '和紙圓球吊燈：竹骨撐出一圈圈橫紋，上下兩個小圓口，黑色吊線接天花板。和室、北歐風客廳都適用。擺放方式＝天花板。點位＝無。燈規則同吊燈（房間有醒著的人就亮）。另一色為米黃紙＋木色吊線。',
+  draw(c) {
+    ceil(c, 10, 10, 30);
+    scene(c, 0, 0, 10, 10, 12, 18, S => {
+      const cu = 5, cv = 5, cz = 18, r = 4.6, o = S.p(cu, cv, cz);
+      let s = S.line([[cu, cv, 30], [cu, cv, cz + r + .4]], { stroke: S.P('cord'), 'stroke-width': .3 });
+      s += GLs(S, o[0], o[1], 8, S.P('light'), .18) + Cc(o[0], o[1], r, S.P('paper'), { 'stroke-width': .4 }) + Cc(o[0], o[1], r * .55, S.P('light'), { stroke: 'none', 'fill-opacity': .45 });
+      for (let h = -3.6; h <= 3.7; h += 1.2) { const rr = Math.sqrt(r * r - h * h); s += Pth('M' + f(o[0] - rr) + ' ' + f(o[1] - h) + 'A' + f(rr) + ' ' + f(rr * K * .35) + ' 0 0 0 ' + f(o[0] + rr) + ' ' + f(o[1] - h), { stroke: dk(S.P('paper'), .8), 'stroke-width': .15 }); }
+      s += E(o[0], o[1] - r + .2, 1, .4, '#8A8A86', { 'stroke-width': .2 }) + E(o[0], o[1] + r - .3, .9, .35, dk(S.P('paper'), .85), { 'stroke-width': .2 });
+      S.add(0, s);
+    }, S => { const p = S.p(5, 5, 0); S.g(p[0] - 4.8, p[1] - 4.8); S.g(p[0] + 4.8, p[1] + 4.8); S.add(0, Cc(p[0], p[1], 4.6, S.P('paper'), { 'stroke-width': .35 }) + Cc(p[0], p[1], 3, 'none', { stroke: dk(S.P('paper'), .8), 'stroke-width': .15 }) + Cc(p[0], p[1], 1, '#8A8A86', { 'stroke-width': .2 })); });
+  }
+});
+
+add({
+  key: 'jarlights', name: '玻璃罐燈', cat: C.in, place: '桌面・窗台・書架', lw: 9, lh: 6, h: 8, kind: '物品', noShadow: true,
+  slots: [{ k: 'glass', n: '玻璃', mod: '#DCEBEE', alt: '#D9E8D0' }, { k: 'lid', n: '蓋', mod: '#C9A86A', alt: '#B8BCC0' }, { k: 'light', n: '燈光', mod: '#FFE3A0', alt: '#FFE3A0' }],
+  styles: ['mod', 'alt'], note: '兩個梅森玻璃罐，罐裡塞滿細銅線米粒燈，罐口金屬蓋，一條細線接出來。桌面擺設（物品槽）。點位＝無。燈規則同檯燈。另一色為淡綠玻璃＋銀蓋。',
+  draw(c) {
+    scene(c, 0, 0, 9, 6, 0, 8, S => {
+      const jar = (u, v, r, h, seed) => {
+        let s = S.cyl(u, v, r, 0, h, S.P('glass'), { 'fill-opacity': .55 });
+        const b = S.p(u, v, 0); let rnd = seed; const R1 = () => (rnd = (rnd * 9301 + 49297) % 233280) / 233280;
+        s += GLs(S, b[0], b[1] - h * .5, r * 1.8, S.P('light'), .25);
+        for (let i = 0; i < 16; i++) { const x = b[0] + (R1() - .5) * r * 1.6, y = b[1] - .4 - R1() * (h - 1.2); s += Cc(x, y, .22, S.P('light'), { stroke: 'none' }) + Cc(x, y, .5, S.P('light'), { stroke: 'none', 'fill-opacity': .3 }); }
+        s += Pth('M' + f(b[0] - r * .6) + ' ' + f(b[1] - h + .6) + 'q.4 2 -.2 ' + f(h - 1.6), { stroke: '#FFFFFF', 'stroke-width': .3, 'stroke-opacity': .7 });
+        s += S.cyl(u, v, r * .92, h, h + .9, S.P('lid'));
+        return s;
+      };
+      S.add(S.d(2.6, 2.6), jar(2.8, 2.6, 2.1, 6.4, 7));
+      S.add(S.d(6.4, 3.6), jar(6.4, 3.8, 1.7, 5, 31));
+      S.add(-1, S.line([[6.4, 5.4, .1], [7.6, 5.8, .05], [8.8, 5.4, 0]], { stroke: '#8C6A4A', 'stroke-width': .2 }));
+    }, S => { let s = ''; [[2.8, 2.6, 2.1], [6.4, 3.8, 1.7]].forEach(([u, v, r]) => { const p = S.p(u, v, 0); s += Cc(p[0], p[1], r, S.P('lid'), { 'stroke-width': .3 }) + Cc(p[0], p[1], r * .6, 'none', { stroke: dk(S.P('lid'), .7), 'stroke-width': .15 }); }); S.add(0, s); });
+  }
+});
+
+add({
+  key: 'branchlamp', name: '樹枝燈', cat: C.in, place: '地面・角落・玄關・客廳', lw: 9, lh: 9, h: 24, kind: '家具',
+  slots: [{ k: 'vase', n: '花瓶', mod: '#E9E5DF', alt: '#3E3E3C' }, { k: 'branch', n: '枝', mod: '#8C6A4A', alt: '#F2EEE7' }, { k: 'light', n: '燈光', mod: '#FFE3A0', alt: '#FFE3A0' }],
+  styles: ['mod', 'alt'], note: '高瓶裡插一把枯枝，枝頭與枝節上點著二十多顆小燈泡，像結了一樹光點。放角落或玄關。點位＝無。燈規則同落地燈。另一色為黑瓶＋白枝（北歐冬季款）。',
+  draw(c) {
+    c.C(4.5, 4.5, 1.8, 0, 7.4, 'vase', { shadow: true, sw: .4, front: F => fl(F, F.along[0] + .4, 6.2, F.along[1] - .4, 6.2, { 'stroke-opacity': .3 }) });
+    c.C(4.5, 4.5, 1.2, 7.4, .6, 'vase', { sw: .35 });
+    scene(c, 0, 0, 9, 9, 7.8, 16, S => {
+      const br = [[[4.5, 4.5, 8], [3, 4, 14], [1.6, 3.6, 19], [1, 3.4, 22]], [[4.5, 4.5, 8], [4.8, 4.8, 15], [4.4, 5, 20], [4.8, 4.6, 23.6]], [[4.5, 4.5, 8], [6, 5, 13], [7.4, 5.6, 17.6], [8.2, 6, 20]], [[4.5, 4.5, 8], [5.2, 3, 12.6], [6, 2, 16], [6.2, 1.2, 19.4]], [[3, 4, 14], [2, 5.6, 16.6]], [[4.8, 4.8, 15], [6.4, 4, 18.6]], [[6, 5, 13], [6.8, 7, 15.4]]];
+      let s = '', bl = '';
+      br.forEach(b => { s += S.line(b, { stroke: S.P('branch'), 'stroke-width': .35 }); for (let i = 1; i < b.length; i++) { const a = b[i - 1], q = b[i]; [.5, 1].forEach(t => bl += bulb(S, a[0] + (q[0] - a[0]) * t, a[1] + (q[1] - a[1]) * t, a[2] + (q[2] - a[2]) * t, S.P('light'), .32)); } });
+      S.add(0, s + bl);

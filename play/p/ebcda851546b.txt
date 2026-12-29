@@ -1,0 +1,96 @@
+const f=x=>(+x).toFixed(1);
+// 基本花紋
+const H=(h,c,o,w)=>'<path d="M0 '+(h-.5)+'H400" stroke="'+c+'" stroke-width="'+(w||1)+'" opacity="'+(o||1)+'"/>';
+const V=(w,c,o,sw)=>'<path d="M'+(w-.5)+' 0V400" stroke="'+c+'" stroke-width="'+(sw||1)+'" opacity="'+(o||1)+'"/>';
+const GR=(s,c,o)=>'<path d="M0 .5H'+s+'M.5 0V'+s+'" stroke="'+c+'" stroke-width="1" opacity="'+(o||1)+'"/>';
+const DT=(s,c,r)=>'<circle cx="'+s/2+'" cy="'+s/2+'" r="'+(r||1)+'" fill="'+c+'"/>';
+const SC=(seed,n,w,h,fn)=>{const r=rnd(seed);let o='';for(let i=0;i<n;i++)o+=fn(r()*w,r()*h,r(),i);return o;};
+const blot=(c,o)=>(x,y,k)=>'<ellipse cx="'+f(x)+'" cy="'+f(y)+'" rx="'+f(6+k*14)+'" ry="'+f(4+k*9)+'" fill="'+c+'" opacity="'+(o||.25)+'"/>';
+const star4=c=>(x,y,k)=>'<path transform="translate('+f(x)+' '+f(y)+') scale('+f(.4+k*.7)+')" d="M0 -4Q.6 -.6 4 0Q.6 .6 0 4Q-.6 .6 -4 0Q-.6 -.6 0 -4Z" fill="'+c+'"/>';
+const leaf=c=>(x,y,k)=>'<g transform="translate('+f(x)+' '+f(y)+') rotate('+f(k*360)+')" fill="none" stroke="'+c+'" stroke-width=".9"><path d="M0 8V-8"/><path d="M0 -2Q-5 -4 -6 -8Q-1 -7 0 -2ZM0 3Q5 1 6 -3Q1 -2 0 3Z" fill="'+c+'"/></g>';
+const B={
+ // ---------- 古風 ----------
+ xianzhuang:{n:'線裝',bg:'#F5EEDC',tw:30,th:40,tile:V(30,'#C25A44',.28),edge:'#5A4A32',d:'宣紙＋朱絲欄（直行界欄）'},
+ hantao:{n:'函套',bg:'#EEF1F2',tw:6,th:6,tile:'<path d="M0 .5H6M.5 0V6" stroke="#D6DDE2" stroke-width="1"/>',edge:'#2F3E4C',d:'藍布函的布紋（細十字織紋）'},
+ jingzhe:{n:'經摺',bg:'#F6EFDD',tw:72,th:40,tile:'<rect x="0" width="36" height="40" fill="#EFE5CC" opacity=".55"/>'+V(36,'#D8C9A4',.7)+V(72,'#D8C9A4',.7),edge:'#5A4A32',d:'摺頁：一明一暗的直條＋摺線'},
+ juanzhou:{n:'卷軸',bg:'#F3EBD6',tw:40,th:6,tile:H(6,'#E6D9B8',.8),edge:'#6A5636',d:'絹本：細橫絲紋'},
+ zhujian:{n:'竹簡',bg:'#ECDDB4',tw:24,th:120,tile:'<rect x="1" width="21" height="120" fill="#F1E4BF"/><path d="M1 0V120M22 0V120" stroke="#D2BE8A" stroke-width="1"/><path d="M4 60H19" stroke="#D8C696" stroke-width="1.2" opacity=".7"/>',edge:'#6B5428',d:'一片片簡片，中間竹節'},
+ jiaban:{n:'夾板',bg:'#F0E3C2',tw:40,th:44,tile:H(44,'#D9C59A',.9)+'<circle cx="20" cy="22" r="1.6" fill="none" stroke="#D3BD8E" stroke-width=".9"/>',edge:'#5C4426',d:'貝葉長條葉片＋穿繩孔'},
+ yujian:{n:'玉簡',bg:'#E7F0E8',tw:80,th:80,tile:SC(7,5,80,80,blot('#D3E3D6',.6))+V(40,'#C9DACC',.8),edge:'#3F6150',d:'淡玉色＋雲絮＋刻線'},
+ canjuan:{n:'殘卷',bg:'#EFE4CB',tw:120,th:120,tile:SC(11,6,120,120,blot('#D9C39A',.28))+V(30,'#CDB78C',.35)+V(60,'#CDB78C',.35)+V(90,'#CDB78C',.35)+V(120,'#CDB78C',.35),edge:'#5A4529',d:'泛黃舊紙＋水漬＋淡界欄'},
+ xiuce:{n:'繡面手札',bg:'#F8EFEA',tw:56,th:56,tile:SC(5,3,56,56,(x,y)=>[0,72,144,216,288].map(r=>'<circle transform="translate('+f(x)+' '+f(y)+') rotate('+r+') translate(0 -2.2)" r="1.8" fill="#EBD3CC"/>').join('')),edge:'#6A3E34',d:'淡緋紙＋散落小梅'},
+ miji:{n:'秘笈',bg:'#F1E6C8',tw:96,th:96,tile:SC(3,3,96,96,blot('#DCC68F',.22))+V(32,'#C9B27C',.3)+V(64,'#C9B27C',.3)+V(96,'#C9B27C',.3),edge:'#5A4426',d:'舊黃紙＋界欄＋污漬'},
+ boshu:{n:'帛書',bg:'#F4ECDA',tw:20,th:40,tile:V(20,'#B9493A',.18),edge:'#6A5636',d:'帛＋密朱絲欄'},
+ jince:{n:'金冊',bg:'#F3E8C6',tw:34,th:60,tile:'<rect x="2" width="30" height="60" fill="#F7EED3"/><path d="M2 0V60M32 0V60" stroke="#D9C17E" stroke-width="1.2"/><path d="M6 0V60M28 0V60" stroke="#E2CE95" stroke-width=".6"/>',edge:'#6E5520',d:'金色冊片＋雙刻線'},
+ shuxia:{n:'書匣',bg:'#F0E3CB',tw:120,th:30,tile:'<path d="M0 8Q30 4 60 9T120 8M0 22Q40 18 70 23T120 21" fill="none" stroke="#E0CDA8" stroke-width="1"/>',edge:'#5E4328',d:'木紋'},
+ // ---------- 現代 ----------
+ paperback:{n:'平裝',bg:'#FBF9F3',tile:'',edge:'#2B2B2B',d:'米白書紙，無花紋'},
+ spiral:{n:'線圈本',bg:'#FFFFFF',tw:40,th:28,tile:H(28,'#CFDCE8'),edge:'#2B2B2B',d:'藍橫線筆記紙'},
+ planner:{n:'手帳',bg:'#FCFBF8',tw:16,th:16,tile:DT(16,'#D6D3CC',.9),edge:'#2B2B2B',d:'點格'},
+ hardcover:{n:'精裝',bg:'#FAF7F0',tw:4,th:4,tile:'<path d="M0 .5H4" stroke="#EFE9DC" stroke-width="1"/>',edge:'#2B2B2B',d:'厚書紙，極淡紙紋'},
+ compo:{n:'石紋簿',bg:'#FFFFFF',tw:40,th:32,tile:H(32,'#CAD8E4'),edge:'#2B2B2B',d:'寬行橫線'},
+ binder:{n:'活頁夾',bg:'#FFFFFF',tw:40,th:26,tile:H(26,'#D2DDE6'),edge:'#2B2B2B',d:'活頁紙窄行橫線'},
+ koukan:{n:'交換日記',bg:'#FCF2F3',tw:64,th:64,tile:SC(9,4,64,64,star4('#F2D3D8'))+H(32,'#F3DDE1')+H(64,'#F3DDE1'),edge:'#6A3F46',d:'粉色紙＋小星星＋淡橫線'},
+ eink:{n:'電子手帳',bg:'#E9EBE7',tw:6,th:6,tile:'<rect width="1" height="1" fill="#DCDFDA"/>',edge:'#3A3F3A',d:'電子紙灰＋細像素點'},
+ dict:{n:'字典',bg:'#FAF8F2',tw:40,th:18,tile:H(18,'#EEEAE0'),edge:'#2B2B2B',d:'薄紙，背面字透過來的淡行'},
+ ency:{n:'百科全書',bg:'#F8F5EC',tw:40,th:64,tile:H(62,'#E2DCCB')+H(64,'#E2DCCB'),edge:'#3A3326',d:'厚紙＋雙細橫線'},
+ manual:{n:'說明手冊',bg:'#FFFFFF',tw:50,th:50,tile:'<path d="M10 0V50M20 0V50M30 0V50M40 0V50M0 10H50M0 20H50M0 30H50M0 40H50" stroke="#EDF2F6" stroke-width=".6"/><path d="M0 .5H50M.5 0V50" stroke="#D3DFEA" stroke-width="1"/>',edge:'#2B2B2B',d:'技術格紙（10／50）'},
+ textbook:{n:'教科書',bg:'#FBFCF9',tw:24,th:24,tile:GR(24,'#E0E9DD'),edge:'#2B2B2B',d:'淡綠方格'},
+ bunko:{n:'文庫書套',bg:'#F8F3E8',tw:30,th:40,tile:V(30,'#E9E0CC',.8),edge:'#3A3326',d:'文庫紙＋直排淡行'},
+ manga:{n:'單行本',bg:'#FFFFFF',tw:7,th:7,tile:'<circle cx="3.5" cy="3.5" r="1" fill="#EBEBEB"/>',edge:'#2B2B2B',d:'網點'},
+ goshuin:{n:'御朱印帳',bg:'#F7F2E8',tw:96,th:96,tile:SC(13,14,96,96,(x,y,k)=>'<path d="M'+f(x)+' '+f(y)+'q'+f(4+k*6)+' '+f(-2+k*4)+' '+f(9+k*8)+' 1" fill="none" stroke="#E6DCC8" stroke-width=".7"/>')+V(96,'#E2D6BE',.8),edge:'#7A2E28',d:'和紙纖維＋摺頁線'},
+ yamato:{n:'大和綴',bg:'#F6F1E7',tw:36,th:20.8,tile:'<path d="M0 0L18 10.4L36 0M0 20.8L18 10.4L36 20.8M18 0V20.8M0 0V20.8M36 0V20.8" stroke="#E9E0D0" stroke-width=".9" fill="none"/>',edge:'#3A3326',d:'和紙＋麻葉'},
+ datapad:{n:'資料板',bg:'#EEF2F5',tw:24,th:24,tile:'<circle cx="12" cy="12" r=".9" fill="#C9D4DD"/>'+H(1,'#E1E7EC'),edge:'#3A4650',d:'冷灰＋掃描線＋格點'},
+ holocard:{n:'全息卡',bg:'#F1F1F8',tw:48,th:48,tile:'<path d="M-12 12L12 -12M-12 36L36 -12M-12 60L60 -12M12 60L60 12M36 60L60 36" stroke="#DCE3F2" stroke-width="2"/><path d="M-12 24L24 -12M0 48L48 0M24 60L60 24" stroke="#EADDF0" stroke-width="2"/>',edge:'#3E4466',d:'淡彩虹斜光紋'},
+ cartridge:{n:'資料匣',bg:'#EDEFF1',tw:60,th:60,tile:'<path d="M0 15H20L30 25H60M15 0V10L25 20M40 60V45L50 35H60M0 45H10L20 55V60" fill="none" stroke="#D6DBE0" stroke-width="1"/><circle cx="30" cy="25" r="1.6" fill="#CDD3D9"/><circle cx="50" cy="35" r="1.6" fill="#CDD3D9"/>',edge:'#3A424A',d:'電路線'},
+ projector:{n:'投影儀',bg:'#EAF2F5',tw:80,th:80,tile:'<circle cx="40" cy="40" r="30" fill="none" stroke="#D3E2E8" stroke-width="1"/><circle cx="40" cy="40" r="18" fill="none" stroke="#DCE8EC" stroke-width="1" stroke-dasharray="3 3"/>'+DT(80,'#C9DAE1',1),edge:'#2E4A55',d:'淡青＋投影光圈'},
+ // ---------- 歐風 ----------
+ leather:{n:'皮面精裝',bg:'#F6EFE0',tw:28,th:28,tile:'<path d="M14 4Q18 10 14 14Q10 10 14 4ZM14 24Q10 18 14 14Q18 18 14 24Z" fill="#EBDDBE"/>',edge:'#5C4630',d:'奶油紙＋小卷葉紋'},
+ grimoire:{n:'魔法書',bg:'#EFE6D2',tw:90,th:90,tile:SC(17,5,90,90,(x,y,k)=>'<text x="'+f(x)+'" y="'+f(y)+'" font-size="'+f(7+k*4)+'" fill="#DCCBA6">'+'ᚠᚢᚦᚨᚱᚲᚷᚹ'[Math.floor(k*8)]+'</text>'),edge:'#4E3B26',d:'舊紙＋淡符文'},
+ parchment:{n:'羊皮卷',bg:'#F0E3C4',tw:140,th:140,tile:SC(21,8,140,140,blot('#E2CE9E',.35)),edge:'#5C4426',d:'羊皮紙斑'},
+ lockdiary:{n:'日記鎖',bg:'#FDF5F2',tw:40,th:28,tile:H(28,'#F0D6D0'),edge:'#6A3E3A',d:'淡粉橫線'},
+ travel:{n:'旅行手記',bg:'#EEE3CF',tw:18,th:18,tile:DT(18,'#D8C8A8',1),edge:'#5C4630',d:'牛皮紙＋點格'},
+ guild:{n:'公會手冊',bg:'#F3EAD7',tw:36,th:36,tile:'<path d="M18 0L36 18L18 36L0 18Z" fill="none" stroke="#E3D3AF" stroke-width=".9"/>',edge:'#5C4630',d:'菱格'},
+ alchemy:{n:'鍊金手稿',bg:'#EEE3C9',tw:100,th:100,tile:SC(23,3,100,100,blot('#D8C38F',.25))+SC(29,4,100,100,(x,y,k)=>'<path transform="translate('+f(x)+' '+f(y)+')" d="'+(k>.5?'M0 -5L4.5 3H-4.5Z':'M0 5L4.5 -3H-4.5Z')+'" fill="none" stroke="#D3BE8A" stroke-width=".9"/>'),edge:'#4E3B22',d:'污漬＋鍊金三角符號'},
+ herbal:{n:'藥草誌',bg:'#F3F0DF',tw:80,th:80,tile:SC(31,4,80,80,leaf('#DCE0C2')),edge:'#4A5233',d:'淡綠紙＋小葉枝'},
+ craft:{n:'工匠圖譜',bg:'#EDF1F4',tw:40,th:40,tile:GR(40,'#D2DCE4')+'<path d="M10 0V3M20 0V5M30 0V3M0 10H3M0 20H5M0 30H3" stroke="#D2DCE4" stroke-width="1"/>',edge:'#33465A',d:'藍圖格＋刻度'},
+ sealed:{n:'封印魔導書',bg:'#EFEAF1',tw:120,th:120,tile:'<circle cx="60" cy="60" r="44" fill="none" stroke="#DED4E4" stroke-width="1"/><circle cx="60" cy="60" r="36" fill="none" stroke="#E4DBE9" stroke-width=".8"/><path d="M60 16L98 82H22Z" fill="none" stroke="#E4DBE9" stroke-width=".8"/>',edge:'#3E3552',d:'淡魔法陣'},
+ eye:{n:'眼之書',bg:'#F2EEE8',tw:70,th:70,tile:SC(37,3,70,70,(x,y)=>'<g transform="translate('+f(x)+' '+f(y)+')"><path d="M-7 0Q0 -5 7 0Q0 5 -7 0Z" fill="none" stroke="#DED4C6" stroke-width=".9"/><circle r="1.6" fill="#DED4C6"/></g>'),edge:'#4A3A2E',d:'散落小眼紋'},
+ crystal:{n:'水晶魔典',bg:'#EEF3F6',tw:40,th:34.6,tile:'<path d="M0 0L20 34.6L40 0ZM0 34.6L20 0M40 34.6L20 0" fill="none" stroke="#D9E3EA" stroke-width=".8"/>',edge:'#34505E',d:'水晶切面三角'},
+ astral:{n:'星界之書',bg:'#ECEEF6',tw:72,th:72,tile:SC(41,8,72,72,(x,y,k)=>k>.6?star4('#D3D8EA')(x,y,k):'<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+f(.6+k)+'" fill="#D3D8EA"/>'),edge:'#2F3656',d:'星點'},
+ dragon:{n:'龍鱗書',bg:'#EFF1E6',tw:24,th:12,tile:'<path d="M0 12A12 12 0 0 1 24 12M-12 6A12 12 0 0 1 12 6M12 6A12 12 0 0 1 36 6" fill="none" stroke="#DCE0CB" stroke-width="1"/>',edge:'#3E4A2E',d:'鱗紋'},
+ // ---------- 其他 ----------
+ book:{n:'通用（書本）',bg:'#FAF8F3',tile:'',edge:'#2B2B2B',d:'沒選書型：米白，無花紋'},
+ letter:{n:'書信',bg:'#FBF7EF',tw:8,th:28,tile:H(28,'#EADFCB'),edge:'#2B2B2B',d:'書信類型（不看書型）：信紙橫線'}};
+const keyOf=b=>b.g==='書信'?'letter':(b.pk&&B[b.pk]?b.pk:'book');
+const css=k=>{const d=B[k];return 'background-color:'+d.bg+';'+(d.tile?'background-image:'+S(d.tw,d.th,d.tile)+';background-size:'+d.tw+'px '+d.th+'px;':'background-image:none;');};
+// 只套在書本體：閱讀頁那一頁（.bkbook）、編寫頁的內文框（textarea）（她 12-21 16:09）
+const apply=k=>{const p=$('#itp'),d=B[k];p.dataset.bg=k;
+ p.querySelectorAll('.bkbook,textarea').forEach(e=>{e.style.cssText+=';'+css(k);e.style.borderColor=d.edge;});};
+// 面板白底半透明（她 12-21 16:36；同書型預覽泡泡：白 62%＋背景模糊 6px）
+const glass=()=>{const p=$('#itp');p.style.background='rgba(255,255,255,.62)';p.style.backdropFilter=p.style.webkitBackdropFilter='blur(6px)';};
+// 閱讀頁：面板高度只到內容，底部對齊原位置，頂端往下移，上方露出遊戲畫面（她 12-21 16:36）
+const low=()=>{const p=$('#itp');const top=parseFloat(p.style.top)||0,h=parseFloat(p.style.height)||p.offsetHeight;
+ p.style.height='auto';const need=Math.min(h,p.scrollHeight+2);p.style.height=need+'px';p.style.top=(top+h-need)+'px';};
+return {B,keyOf,styOf:keyOf,css,apply,S,glass,low};})();
+
+/* ---- ph.js ---- */
+// 手機設計稿：畫法（只在截圖時注入，不進遊戲程式）。依賴遊戲內 avHTML、itCard、gIc、walPills、moneyHTML 等，以及 bkp.js（桌布＝書封花樣）
+window.PH=(()=>{
+const S=(p,vb)=>'<svg viewBox="'+(vb||'0 0 24 24')+'" aria-hidden="true">'+p+'</svg>';
+const IC={
+  phone:S('<rect x="6.5" y="3" width="11" height="18" rx="2.2"/><path d="M10.5 5.6H13.5M11.3 18.3H12.7"/>'),
+  msg:S('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H17.5A2.5 2.5 0 0 1 20 6.5V14A2.5 2.5 0 0 1 17.5 16.5H10L6 20V16.5A2.5 2.5 0 0 1 4 14Z"/><path d="M8.5 10.3H8.6M12 10.3H12.1M15.5 10.3H15.6"/>'),
+  call:S('<path d="M7.2 4.5L9.6 4.3L11 8.2L9.2 9.6C10 11.6 12.4 14 14.4 14.8L15.8 13L19.7 14.4L19.5 16.8C19.4 18.2 18.2 19.4 16.8 19.3C10.3 18.7 5.3 13.7 4.7 7.2C4.6 5.8 5.8 4.6 7.2 4.5Z"/>'),
+  feed:S('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 16.5C9 14.6 7.6 13 7.6 11.1A2.3 2.3 0 0 1 12 10A2.3 2.3 0 0 1 16.4 11.1C16.4 13 15 14.6 12 16.5Z"/>'),
+  shop:S('<path d="M5.5 8H18.5L17.6 20H6.4Z"/><path d="M9 10V6.8A3 3 0 0 1 15 6.8V10"/>'),
+  note:S('<path d="M6 3.5H16.5L18.5 5.5V20.5H6Z"/><path d="M9 8.5H15.5M9 12H15.5M9 15.5H13"/>'),
+  ledger:S('<path d="M4 7.5H18.5A1.5 1.5 0 0 1 20 9V18.5A1.5 1.5 0 0 1 18.5 20H5.5A1.5 1.5 0 0 1 4 18.5Z"/><path d="M4 7.5L15 4L16 7.5M15.5 12.5H20V15.5H15.5A1.5 1.5 0 0 1 15.5 12.5Z"/>'),
+  bell:S('<path d="M6.5 16.5V11A5.5 5.5 0 0 1 17.5 11V16.5L19 18H5Z"/><path d="M10 20.5A2 2 0 0 0 14 20.5M12 4V5.5"/>'),
+  alarm:S('<circle cx="12" cy="13" r="6.8"/><path d="M12 9.5V13L14.5 14.5M4.5 6.5L7 4.3M19.5 6.5L17 4.3M7.5 19.5L6.3 21M16.5 19.5L17.7 21"/>'),
+  set:S('<circle cx="12" cy="12" r="3.2"/><path d="M12 3.5V6M12 18V20.5M3.5 12H6M18 12H20.5M6 6L7.8 7.8M16.2 16.2L18 18M6 18L7.8 16.2M16.2 7.8L18 6"/>'),
+  img:S('<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16L9 11.5L13 15L15.5 13L20 17"/><circle cx="15.5" cy="9" r="1.5"/>'),
+  srch:S('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15L20 20"/>'),
+  left:S('<path d="M15 6L9 12L15 18"/>'),
+  box:S('<path d="M4 8L12 4L20 8V16L12 20L4 16ZM4 8L12 12L20 8M12 12V20"/>'),
+  sig:S('<path d="M5 18V16M9.5 18V13M14 18V10M18.5 18V7"/>'),

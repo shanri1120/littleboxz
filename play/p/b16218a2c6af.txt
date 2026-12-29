@@ -1,0 +1,73 @@
+  if(L){const lb=(L.label||'')+(L.custom||'');if(/跑步|衝刺|追逐|追著跑|狂奔|快跑/.test(lb))return 'run';if(L.run||/慢跑|晨跑|夜跑|跑圈/.test(lb))return 'jog';if(L.go&&L.go.urg)return 'jog';}
+  return 'walk';}
+function gaitV(id){return simV('mv.'+gaitOf(id))*(GAIT_SPD[speed]||1);}
+// 走到下一點要幾分鐘（▶ 時一分鐘約 0.83 秒）：遠的多留時間，腳步才跟得上（第746輪；以前一律一分鐘）
+function motMin(a,b,g){return clamp(Math.ceil(Math.hypot(a.x-b.x,a.y-b.y)/(simV('mv.'+(g||'walk'))*.83)-.15),1,4);}
+// 一串之後要走的點（一次走一個，間隔看距離）：{id, pet, pts:[{x,y,room}], st, act, g}
+let MOT=[];
+function motAdd(id,pet,pts,g){MOT=MOT.filter(m=>m.id!==id);const L=pet?plive[id]:live[id];if(!L||!pts.length)return;
+  let n=0,q=L;pts.forEach(p=>{n+=motMin(q,p,g);q=p;});
+  MOT.push({id,pet,pts:pts.slice(),st:pet?null:L.st,act:pet?null:L.act,g,w:0});if(g)gaitSet(id,g,n+2);if(!pet)L.mvT=sim.t+n+2;else L.next=Math.max(L.next||0,sim.t+n+1);
+  motStep(MOT[MOT.length-1]);}
+function motStep(m){const L=m.pet?plive[m.id]:live[m.id];if(!L)return false;if(!m.pet&&(L.st!==m.st||L.act!==m.act))return false;if(m.w>1){m.w--;return true;}const p=m.pts.shift();if(!p)return false;m.w=motMin(L,p,m.g);
+  if(p.room)L.room=p.room;L.x=p.x;L.y=p.y;if(!m.pet)L.sk='floor';return m.pts.length>0||m.w>1;}
+function motMinute(){if(!MOT.length)return;MOT=MOT.filter(motStep);}
+function scnPt(r,x,y){return {x:clamp(x,r.x+10,r.x+r.w-10),y:clamp(y,r.y+14,r.y+r.h-8),room:r.id};}
+function scnNear(LO,sg,d){const r=roomById(LO.room);return r?scnPt(r,LO.x+sg*(d||14),LO.y+rnd(-3,3)):null;}
+function scnFurnPt(rid,re,sks){let P;try{P=plan();}catch(e){return null;}const r=roomById(rid);if(!r)return null;
+  const sp=(P.spots||[]).filter(p=>p.room===rid&&sks&&sks.includes(p.k));if(sp.length){const p=pickA(sp);return scnPt(r,p.x+rnd(-6,6),p.y+rnd(0,6));}
+  const F=(P.furn||[]).filter(F=>{try{if(furnRoom(F)!==rid)return false;}catch(e){return false;}const D=FURN[F.k],D2=FURN[fnOf(F.k)];return re.test((D&&D.n||'')+'｜'+(D2&&D2.n||''));});
+  if(!F.length)return null;const f=pickA(F),cx=f.x+f.w/2,cy=f.y+f.h/2,dx=r.x+r.w/2-cx,dy=r.y+r.h/2-cy;
+  return Math.abs(dx)*r.h>Math.abs(dy)*r.w?scnPt(r,dx>0?f.x+f.w+8:f.x-8,cy):scnPt(r,cx,dy>0?f.y+f.h+10:f.y-6);}
+// 一起走一圈：A 帶路、B 跟在旁邊，3～4 個點
+function scnStroll(A,B,g){const LA=live[A.id],r=roomById(LA.room);if(!r)return;const n=ri(3,4),pa=[],pb=[];
+  for(let i=0;i<n;i++){const q=spotIn(r,Math.min(18,Math.max(6,Math.min(r.w,r.h)/4)));pa.push(scnPt(r,q.x,q.y));pb.push(scnPt(r,q.x+(Math.random()<.5?-15:15),q.y+rnd(-3,3)));}
+  pa.push({x:LA.x,y:LA.y,room:LA.room});pb.push(scnNear({room:LA.room,x:LA.x,y:LA.y},1,15));
+  motAdd(A.id,0,pa,g);if(B)motAdd(B.id,0,pb,g);}
+function scnChase(ids,pet,g){const L0=pet?plive[ids[0]]:live[ids[0]];const r=L0&&roomById(L0.room);if(!r)return;const n=ri(3,5),pa=[],pb=[];
+  for(let i=0;i<n;i++){const q=spotIn(r,Math.min(14,Math.max(6,Math.min(r.w,r.h)/4)));pb.push(scnPt(r,q.x,q.y));const q2=spotIn(r,10);pa.push(scnPt(r,(q.x*2+q2.x)/3,(q.y*2+q2.y)/3));}
+  motAdd(ids[0],pet,pa,g||'run');if(ids[1])motAdd(ids[1],pet,pb,g||'run');}
+// 寫了什麼動作就怎麼動
+const SCN_MV=[
+  [/追著[^，。]{0,6}跑|追逐|你追我跑|跑來跑去|滿屋子跑|追了上去|繞著[^，。]{0,6}轉圈|一前一後衝/,'chase'],
+  [/一邊走|邊走邊|走著走著|並肩走|晃了一圈|走了一圈|繞了一圈|慢慢走|晃來晃去|走來走去|在屋裡[^，。]{0,4}晃/,'stroll'],
+  [/枕頭|枕邊|床邊|床頭|被子|被角|蓋好被/,'bed'],
+  [/窗邊|窗前|窗台|窗外/,'window'],
+  [/坐到沙發|窩到沙發|沙發上|窩進沙發/,'sofa'],
+  [/走開|跑開|躲到一邊|轉身(就)?走|各自走開|溜走|退到一邊|退開/,'leave'],
+  [/湊過去|湊到|靠過去|靠近|走到[^，。]{0,6}(身邊|旁邊|面前|身後)|擠到|黏過去|跑過去|衝過去|挪到|拉到|抱住|從背後抱|摟住|撲向|撲進|牽起|牽住|十指緊扣|貼貼|依偎|靠在[^，。]{0,4}肩/,'close']
+];
+function scnMove(text,ids,pets){try{if(SCN_OFF||!cfg)return;const t=String(text||'');
+  if(pets&&pets.length>=2&&!(ids||[]).length){for(const [re,k] of SCN_MV){if(!re.test(t))continue;if(k==='chase'){scnChase(pets,1,'run');SCN_STAT.mv.petChase=(SCN_STAT.mv.petChase||0)+1;}return;}return;}
+  const X=(ids||[]).map(charById).filter(Boolean);if(X.length<1)return;const A=X[0],B=X[1],LA=live[A.id],LB=B&&live[B.id];if(!LA||walking(LA)||LB&&walking(LB))return;
+  for(const [re,k] of SCN_MV){if(!re.test(t))continue;const cnt=()=>{SCN_STAT.mv[k]=(SCN_STAT.mv[k]||0)+1;};
+    if(k==='chase'&&B&&awake(A.id)&&awake(B.id)){scnChase([B.id,A.id],0,'run');cnt();}
+    else if(k==='stroll'&&B&&!scnSeated(LA)&&!scnSeated(LB)){scnStroll(A,B);cnt();}
+    else if(k==='bed'&&!scnLying(LA)){const q=LB&&scnLying(LB)?scnNear(LB,LA.x<=LB.x?-1:1,14):scnFurnPt(LA.room,/床|榻|炕/,['sleep']);if(q){motAdd(A.id,0,[q]);cnt();}}
+    else if(k==='window'&&!scnSeated(LA)){const r=roomById(LA.room),w=r&&scnWinPt(r);if(w){motAdd(A.id,0,[w]);if(B&&!scnSeated(LB))motAdd(B.id,0,[scnPt(r,w.x+15,w.y)]);cnt();}}
+    else if(k==='sofa'){const q=scnFurnPt(LA.room,/沙發|懶骨頭|羅漢床/,['sofa']);if(q){motAdd(A.id,0,[q]);if(B&&!scnSeated(LB))motAdd(B.id,0,[scnPt(roomById(q.room),q.x+14,q.y)]);cnt();}}
+    else if(k==='leave'&&!scnSeated(LA)){const r=roomById(LA.room);if(r){const sg=LB&&LB.x>LA.x?-1:1;motAdd(A.id,0,[scnPt(r,LA.x+sg*rnd(35,55),LA.y+rnd(-10,10))]);cnt();}}
+    else if(k==='close'&&B&&LB&&Math.hypot(LA.x-LB.x,LA.y-LB.y)>18&&!scnSeated(LA)){const q=scnNear(LB,LA.x<=LB.x?-1:1,12);if(q){motAdd(A.id,0,[q]);cnt();}}
+    return;}}catch(e){console.warn(e);}}
+// 第二百九十九輪（B5 位置不符，她 12-18：寵物玩球、搶球、陪著、坐窗邊、喝水，地圖上都沒動；之前只修被點名的那件）：
+// 寵物的句子跟人的一樣，寫了在哪、做什麼，頭像就照著動——所有寵物句子（寵物自己、寵物對寵物、人對寵物）都經過這裡，不分事件。
+//  喝水、吃飯、食碗 → 走到食碗（沒有就廚房）；窗邊、窗台 → 窗邊；沙發 → 沙發；追、跑來跑去、衝 → 跑；丟球、撿、玩具、撲 → 跑出去再跑回人旁邊；
+//  人對寵物沒寫地方 → 寵物到那個人旁邊（站在旁邊、不是疊在底下）；寵物對寵物沒寫地方 → 兩隻湊在一起。
+const PMV_BOWL=/喝水|喝了幾口|食碗|飼料碗|碗前|碗裡|碗邊|空碗|吃起飯|吃飯|吃飼料|舔碗|吃得乾乾淨淨/,PMV_WIN=/窗邊|窗台|窗前|窗外|窗簾/,PMV_SOFA=/沙發/,
+  PMV_RUN=/追著|追逐|追了|追來追去|跑來跑去|滿屋子跑|一前一後|衝過|暴衝|衝刺|繞著[^，。]{0,6}(跑|轉)|搶同一|搶[^，。]{0,4}球|扭打|滾成一團/,
+  PMV_FETCH=/你丟我撿|丟球|丟出|撿回|撿球|叼回|拋|撲向|撲了過去|晃動|逗[^，。]{0,4}玩|拿玩具|玩具在|跑過去撿/,
+  PMV_NEAR=/腳邊|身邊|旁邊|懷裡|腿上|面前|身上|手邊|手心|膝上|肩上|背上|手上|跟前|蹭|陪著|湊過去|湊了過去|靠過去|跟過去|跟著/,
+  PMV_AWAY=/躲|退到|退開|跑開|走開|遠遠|溜走|閃開|縮回/;
+function pmvAct(t){return String(t||'').replace(/「[^」]*」/g,'');}
+function pmvBowl(){const L=typeof petFurnList==='function'?petFurnList(['petbowl']):[];if(L.length){const F=pickA(L);return {room:furnRoom(F),x:F.x+F.w/2,y:F.y+F.h+8};}
+  const r=roomsOfType('kitchen')[0];if(!r)return null;const q=spotIn(r,16);return scnPt(r,q.x,q.y);}
+function pmvWin(rid){const r=roomById(rid);let w=r&&r.t!=='pub'&&scnWinPt(r);if(w)return w;const rs=lay().rooms.filter(x=>x.t!=='pub'&&x.t!=='bath'&&x.t!=='hall'&&rmOK(x.id)).map(x=>[x,scnWinPt(x)]).filter(x=>x[1]);return rs.length?pickA(rs)[1]:null;}
+function pmvRun(P,n,cx,cy){const r=roomById(P.room);if(!r)return [];const pts=[];for(let i=0;i<n;i++){const q=spotIn(r,Math.min(14,Math.max(6,Math.min(r.w,r.h)/4)));pts.push(scnPt(r,q.x,q.y));}if(cx!=null)pts.push(scnPt(r,cx,cy));return pts;}
+function scnPetMove(text,cid,pets){try{if(SCN_OFF||!cfg||!pets||!pets.length)return;const t=pmvAct(text),P0=plive[pets[0]],P1=pets[1]&&plive[pets[1]];if(!P0||P0.out||P0.noHome)return;
+  const isT=pid=>{const p=cfg.pets.find(q=>q.id===pid);return !!(p&&(p.fav||[]).includes('tank'));};if(isT(pets[0]))return;
+  const L=cid&&live[cid];const cnt=k=>{SCN_STAT.mv['寵物'+k]=(SCN_STAT.mv['寵物'+k]||0)+1;};
+  const both=(pt,dx)=>{if(!pt)return false;motAdd(pets[0],1,[pt]);if(P1&&!isT(pets[1])){const r=roomById(pt.room);motAdd(pets[1],1,[scnPt(r,pt.x+(dx||13),pt.y+rnd(-2,2))]);}return true;};
+  if(PMV_AWAY.test(t)&&!PMV_NEAR.test(t))return;
+  if(L&&L.room&&L.act!=='walk'&&PMV_FETCH.test(t)){const r=roomById(L.room);if(r){const sg=Math.random()<.5?-1:1,far=scnPt(r,L.x+sg*rnd(35,60),L.y+rnd(-14,14)),back=scnNear(L,-sg,15);motAdd(pets[0],1,[far,scnNear(L,sg,16),far,back],'run');cnt('撿球');return;}}
+  if(PMV_BOWL.test(t)&&!(L&&PMV_NEAR.test(t))){if(both(pmvBowl(),12))cnt('食碗');return;}
+  if(PMV_WIN.test(t)){if(both(pmvWin(P0.room),14))cnt('窗邊');return;}

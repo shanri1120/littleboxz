@@ -1,0 +1,70 @@
+function scnRoomInfo(rid){let P;try{P=plan();}catch(e){return null;}const C=P._scn||(P._scn={});if(C[rid])return C[rid];
+  if(rid==='*'){const all=lay().rooms.map(r=>scnRoomInfo(r.id)).filter(Boolean),sk=new Set();all.forEach(I=>I.sk.forEach(k=>sk.add(k)));return C['*']={nm:all.map(I=>I.nm).join('｜'),sk,win:all.some(I=>I.win)};} // 整間屋子
+  const names=[],sk=new Set();
+  (P.furn||[]).forEach(F=>{let r=null;try{r=furnRoom(F);}catch(e){}if(r!==rid)return;const a=[F.k];try{a.push(fnOf(F.k));}catch(e){}
+    a.forEach(k=>{const D=FURN[k];if(D&&D.n)names.push(D.n);});if(F.n)names.push(F.n);if(F.tag)names.push(String(F.tag));(F.items||[]).forEach(x=>{if(ITEMS[x]&&ITEMS[x].n)names.push(ITEMS[x].n);});});
+  (P.spots||[]).forEach(p=>{if(p.room===rid)sk.add(p.k);});
+  let win=false;try{const L=lay(),r=roomById(rid);if(r)win=(L.windows||[]).some(w=>{const hz=w.d==='h';
+    if(hz)return (Math.abs(w.y-r.y)<3||Math.abs(w.y-(r.y+r.h))<3)&&w.x<r.x+r.w&&w.x+w.len>r.x;
+    return (Math.abs(w.x-r.x)<3||Math.abs(w.x-(r.x+r.w))<3)&&w.y<r.y+r.h&&w.y+w.len>r.y;})||r.t==='balcony'||r.t==='pub';}catch(e){}
+  return C[rid]={nm:names.join('｜'),sk,win};}
+function scnHas(rid,re,sks){const I=scnRoomInfo(rid);if(!I)return true;if(re&&re.test(I.nm))return true;return !!(sks&&sks.some(k=>I.sk.has(k)));}
+const SCN_SEATSK=['sofa','seat','eat','desk','sleep'];
+const SCN_EAT=new Set(['eat','cook','snack']);
+let SCN_MEAL=0; // 正在播的事件，結果是「由對方陪著吃」：視為已經開始吃
+function scnBusyEat(L){return L&&(SCN_MEAL>0||sinceT(L.ateEnd)<25||SCN_EAT.has(L.act)||['meal','mealx','cook','snack'].includes(L.hk)||/吃|飯|煮|點心|宵夜|下午茶|碗/.test(L.label||''));}
+function scnSeated(L){return L&&(['sofa','sleep','desk','eat','seat'].includes(L.sk)||['eat','sleep','nap','shower','toilet','work','read','tv','game'].includes(L.act));}
+function scnLying(L){return L&&(L.act==='sleep'||L.act==='nap'||L.sk==='sleep'||/賴床|躺/.test(L.label||''));}
+// 規則：[句子比對, 檢查(ctx), 原因]。ctx={X:[角色], L:[live], rid, h, pair}
+// 第二百九十六輪：稱讚飯菜的話（煮壞時不說）、做到後段才說的話
+const MEAL_GOOD_RE=/滿足|好吃|美味|特別香|很香|好香|香噴噴|下飯|家的味道|甚美|濃郁|津津有味|(口味|配飯)剛剛好|再多吃/;
+const ACT_LATE_RE=/吃光|吃得好?飽|好撐|盤底朝天|見底|最後(一|幾)(口|顆|塊)|喝完了|吃完了|整首彈完/;
+const GO_RE=/我(這就|現在|先)?去(弄|拿|燒|倒|泡|穿|換|洗|煮|買|找|開|關|收|晾|鋪|擦|準備|看)(?![^，。！？]{0,3}了|過)|我幫你(燒|拿|倒|弄|泡|煮|找|開|關|收)(?![^，。！？]{0,3}了|過|好)|那我去(?!了)|我來(燒|倒|拿|泡|煮)(?![^，。！？]{0,3}了|過|好)/; // 第三百零三輪：「我幫你拿進來了」也是做完了（以前只看緊接的一個字） // 「我幫你倒了杯水」是做完了，不算
+const NIGHT_ERR_RE=/搬東西|搬家具|大掃除|找[^，。！？]{0,4}幫忙|請[^，。！？]{0,4}幫忙|請去幫忙|幫忙(搬|整理|收|打掃|擦|晾|曬|洗|做飯|打下手|配|挑|找|修|組|掛|澆)|借東西|找東西|幫[^，。！？]{0,3}拍(照|一張)|拍了?一張|修(理|好)|組裝|晾衣服|曬被|吸地|拖地/;
+const DAYQ_RE=/今天過得|問起今天|今天(還)?好嗎|今天發生的事|今天有發生什麼|今天(累不累|忙不忙|怎麼樣)/;
+function dayqDay(){return Math.floor((sim.t-240)/1440);}
+function dayqWho(c){const a=c.X[0];if(!a)return null;const b=c.X[1]||(c.L[0]&&c.L[0].target&&charById(c.L[0].target));return [a.id,b?b.id:'*'];}
+function dayqAsked(c){const w=dayqWho(c);if(!w)return false;const D=house.dayq||{},d=dayqDay();return D[w[0]+'|'+w[1]]===d||w[1]==='*'&&D[w[0]+'|*']===d;}
+function dayqMark(t,ids,lst){if(!cfg||!DAYQ_RE.test(String(t||'')))return;const a=ids&&ids[0];if(!a)return;let b=lst||ids[1];if(!b){const L=live[a];b=L&&L.target||'*';}
+  const D=house.dayq=house.dayq||{},d=dayqDay();D[a+'|'+b]=d;D[a+'|*']=d;}
+const SCN_RULES=[
+  // 第二百八十八輪（B3：兩人在同一間待了很久，卻「悄悄走進客廳」「一進房間就走到身邊」）：寫「走進／一進／進來」的動作，做的人要是剛進這個房間（10 分鐘內）
+  [/(悄悄|輕輕|慢慢)?走進(了)?(客廳|房間|廚房|餐廳|浴室|書房|臥室|練習室|陽台|屋裡|屋子)|一進(門|客廳|房間|廚房|餐廳|書房|臥室|練習室)?就|一走進來/,c=>{const L=c.L[0];return !L||L.inT==null||sim.t-L.inT<=10;},'不是剛走進來','h'],
+  // 第二百九十九輪（B1：有人跑來貼著他坐下，他還說「終於安靜了」）：獨處才說的話，房間裡有別人醒著就不說
+  [/終於安靜|總算安靜|一個人(真好|待著真好|也不錯|的時間)|沒人吵|好清靜|耳根子清靜|難得清靜/,c=>{const me=c.X[0],rid=c.L[0]&&c.L[0].room;if(!me||!rid)return true;return !cfg.chars.some(o=>o.id!==me.id&&live[o.id]&&live[o.id].room===rid&&awake(o.id)&&live[o.id].act!=='walk');},'旁邊有人'],
+  // 第二百九十九輪（B6 說了沒做：吃飯時說「好，我去弄」，最後也沒去）：說要去做事的話，說的人手上的事要放得下（吃飯、做飯、洗澡、睡覺時不說）；說了就真的去（errandAfter）
+  [GO_RE,c=>!c.L.some(L=>L&&(SCN_EAT.has(L.act)||['meal','mealx','cook','snack'].includes(L.hk)||['sleep','nap','shower','toilet','walk','work'].includes(L.act))),'手上的事放不下','h'],
+  // 第三百零三輪（B：南藝俊剛「跑去書房找韓諾亞」，開口卻是「諾亞，過來一下」）：叫對方過來的話，兩人要沒在一起（不是剛走去找他、也沒有已經在旁邊）
+  [/過來一下|你過來|快過來|過來這邊|過來看/,c=>{if(!c.pair)return true;const [L0,L1]=c.L;if(!L0||!L1)return true;if(L0.target===c.X[1].id||L1.target===c.X[0].id)return false;return L0.room!==L1.room||Math.hypot(L0.x-L1.x,L0.y-L1.y)>30;},'已經在旁邊','h'],
+  // ── 家具（看所在房間）
+  [/鏡子|照鏡|鏡中|鏡裡|鏡前|鏡台|梳妝/,c=>scnHas(c.rid,/鏡|梳妝/,['mirror']),'沒有鏡子'],
+  [/枕頭|枕邊|床邊|床頭|床上|床單|床鋪|爬上床|上了床|下床|被窩|被褥|床沿/,c=>scnHas(c.rid,/床|榻|炕|被褥|鋪/,['sleep']),'沒有床'],
+  // 第590輪：寫自己躺在床上、靠在床頭的，那個人要真的在床上（兩人相處的句子不限）
+  [/(躺|靠|縮|趴|窩)在(床上|床頭|被窩)/,c=>c.pair||c.pet&&/(床上|床頭|被窩)的/.test(c.t)/* 寵物事件寫「趴在床上的{寵}」，指的是寵物 */||!c.L[0]||c.L[0].sk==='sleep','人不在床上'],
+  [/被子|被角|蓋好被|蓋被|掖好被/,c=>scnHas(c.rid,/床|榻|炕|被褥|鋪|沙發/,['sleep','sofa'])&&c.L.some(scnLying),'沒有人躺著','h'],
+  [/沙發/,c=>scnHas(c.rid,/沙發|懶骨頭|羅漢床|太師椅/,['sofa']),'沒有沙發'],
+  [/抱枕|靠枕/,c=>scnHas(c.rid,/沙發|懶骨頭|羅漢床|床|榻|坐榻|抱枕|靠枕/,['sofa','sleep']),'沒有抱枕'],
+  [/電視|遙控器|轉台|換台|頻道/,c=>scnHas(c.rid,/電視|投影/,null),'沒有電視'],
+  [/日記|寫信|信紙|寫作業|作業本|筆記本|伏案|書桌|桌上|桌前|桌邊|桌面|桌子|餐桌|茶几|趴在桌/,c=>scnHas(c.rid,/桌|案|几|台|暖桌|吧檯/,['desk','eat','seat']),'沒有桌子'],
+  [/椅子|椅背|拉開椅|坐到椅|板凳|凳子/,c=>scnHas(c.rid,/椅|凳|沙發|座/,['seat','eat','desk','sofa']),'沒有椅子'],
+  [/窗外|窗邊|窗前|窗台|窗戶|窗簾|推開窗|關窗|開窗|窗口/,c=>{const I=scnRoomInfo(c.rid);return !I||I.win||/窗/.test(I.nm);},'沒有窗戶'],
+  [/鋼琴|琴鍵/,c=>scnHas(c.rid,/鋼琴/,['piano']),'沒有鋼琴'],
+  [/古琴|撫琴|琴弦/,c=>scnHas(c.rid,/古琴|琴/,['guqin','piano']),'沒有琴'],
+  [/琵琶/,c=>scnHas(c.rid,/琵琶/,['pipa']),'沒有琵琶'],
+  [/編鐘/,c=>scnHas(c.rid,/編鐘/,['bianzhong']),'沒有編鐘'],
+  [/豎琴/,c=>scnHas(c.rid,/豎琴/,['harp']),'沒有豎琴'],
+  [/管風琴/,c=>scnHas(c.rid,/管風琴/,['organ']),'沒有管風琴'],
+  [/冰箱/,c=>scnHas(c.rid,/冰箱/,['fridge']),'沒有冰箱'],
+  [/爐火|灶台|灶前|鍋鏟|炒鍋|鍋子|爐上|開火/,c=>scnHas(c.rid,/爐|灶|鍋/,['cook']),'沒有爐灶'],
+  [/烤箱/,c=>scnHas(c.rid,/烤箱|爐/,['cook']),'沒有烤箱'],
+  [/浴缸|泡澡|浴桶/,c=>scnHas(c.rid,/浴缸|浴桶/,null),'沒有浴缸'],
+  [/書架|書櫃|博古架/,c=>scnHas(c.rid,/書架|書櫃|博古架|架/,['shelf']),'沒有書架'],
+  [/衣櫃|衣櫥/,c=>scnHas(c.rid,/衣櫃|衣櫥|欌|衣/,['wardrobe']),'沒有衣櫃'],
+  [/鞦韆/,c=>scnHas(c.rid,/鞦韆/,['swing']),'沒有鞦韆'],
+  [/池塘|池邊|池子|魚池/,c=>scnHas(c.rid,/池|塘/,['pond']),'沒有池塘'],
+  [/樹下|樹蔭|樹影|爬樹/,c=>scnHas(c.rid,/樹|竹|槭|松|樺|橄欖|棕櫚/,['tree']),'沒有樹'],
+  [/地毯/,c=>scnHas(c.rid,/地毯|毯|席/,null),'沒有地毯'],
+  [/暖桌/,c=>scnHas(c.rid,/暖桌/,['kotatsu']),'沒有暖桌'],
+  [/壁爐|暖爐|火爐|圍爐|炭盆/,c=>scnHas(c.rid,/爐|炭/,null),'沒有暖爐'],
+  [/棋盤|下棋|棋子|落子/,c=>scnHas(c.rid,/棋|羅漢床|桌|几/,['chess']),'沒有棋盤'],
+  [/桌遊|牌局|撲克|紙牌|拼圖|大富翁|疊疊樂/,c=>!scnRm(c,['pub'])||c.rid==='*'?scnHas(c.rid,/桌|几|案|暖桌|吧檯/,['desk','eat','seat','chess','mahjong','kotatsu']):false,'沒有桌子或在外面'], // 第一百七十九輪（她 12-18：公園裡教人玩桌遊）

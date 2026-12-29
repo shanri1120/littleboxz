@@ -1,0 +1,100 @@
+    // 第三百三十八輪：長方形的（茶具）畫出來的範圍對齊框（rdFill），不是整張設計圖塞進框；圓的（果盤、瓶花）照舊
+    // 第三百四十輪：瓶花（圓框）也一樣——她 12-19「以還原設計圖為準」：畫面照設計圖不放大，框縮到畫出來的範圍（舊存檔 migFit340）
+    if((FURN[kk]||{}).geo==='rect'||kk==='dvase'){const V=rdFill(d,fd,F.x,F.y,F.w,F.h,1);if(V){x=V[0];y=V[1];G=Object.assign({},F,{x,y,w:V[2],h:V[3]});}}
+    DZ.setK(D3.K);try{svg=dzSvg(G,'@'+d,C.st,C.L,!!D3.FL,{fd,uni:1});}finally{DZ.setK(K0);}
+    return [[F.y+F.h,'<g transform="translate('+d3f(x)+' '+d3f(D3.T+y*D3.K)+')">'+svg+'</g>']];};});
+/* ---------- 第二百八十輪：圓桌換新畫法（第200輪），人數 2～8 ----------
+   桌子（只畫桌，02b2 的 N:'top'）照半徑等比例放大；椅子一張一張畫在點位上（-90° 起、每 360°/n 一張，跟 01 的點位同一套），椅背朝外。 */
+// 第三百三十三輪：古風（中國鼓凳、韓國坐墊）也接進來；桌面半徑照各自的設計圖（tr）
+RDW.roundtable=['r_roundtable2','r_roundtable2eu','r_roundtable3cn','r_roundtable3kr'];
+{const RT={},TR={r_roundtable3cn:7.8,r_roundtable3kr:8.6};['r_roundtable2','r_roundtable2eu','r_roundtable3cn','r_roundtable3kr'].forEach(k=>{const it=DZ_IT[k];if(!it){console.warn('rt',k);return;}CPARTS['@'+k]=it.slots.map(s=>[s.k,s.n]);
+    const anc=/3(cn|kr)$/.test(k);it.tr=TR[k]||7.2;
+    RT[k]=DZ_IT[k+'_ch']=Object.assign({},it,{key:k+'_ch',lw:5.6,lh:5.6,h:anc?(it.main==='kr'?1:6):12,draw:anc?(c=>{const rc=DZ.rch3();if(rc)rc(c,it.main==='kr',c.col);}):(c=>{const rc=DZ.rch();if(rc)rc(c,2.8,2.8,c.N||'n',c.pal.eu,c.col);})});});
+  const old=D3D.roundtable;
+  D3D.roundtable=C=>{const d=C.k==='roundtable'&&rdPick('roundtable',(C.sv||C.st));if(!d||!DZ_IT[d]||!RT[d])return old(C);
+    const {F,a}=C,[cx,cy,r,n0]=a,n=Math.max(1,n0|0),K0=DZ.getK(),out=[],ts=r/(DZ_IT[d].tr||7.2),cs=2,pl=!!D3.FL;
+    // 第三百三十三輪：古風圓桌用旋轉體（半徑不跟框伸縮），整件等比例縮放；第352輪：高度不跟著放大（zs＝預設半徑 12÷半徑，八人大圓桌不再變高、擋住後面的凳子坐墊）；凳子迴圈的角度原本叫 an，蓋掉了古風旗標（東邊那張被畫成另一種比例），改名 ag
+    const an=/3(cn|kr)$/.test(d)?1:0;
+    DZ.setK(D3.K);try{
+      const T=26*ts,G={x:cx-13*ts,y:cy-13*ts,w:T,h:T};let g='<g transform="translate('+d3f(G.x)+' '+d3f(D3.T+G.y*D3.K)+')">'+dzSvg(Object.assign({},F,G),'@'+d,(C.sv||C.st),C.L,pl,{fd:'s',N:'top',uni:an,zs:an?Math.round(1200/r)/100:1})+'</g>';
+      /* 第405輪：桌巾改由設計圖畫（現代、歐風都有），原本現代另外貼一張平的方布 */
+      out.push([cy+r,g]);
+      for(let i=0;i<n;i++){const ag=rtA0(F)+Math.PI*2*i/n,dx=Math.cos(ag),dy=Math.sin(ag),sx=cx+dx*(r+9),sy=cy+dy*(r+9),bk=Math.abs(dx)>Math.abs(dy)+.01?(dx>0?'e':'w'):(dy>0?'s':'n');
+        const H={x:sx-2.8*cs,y:sy-2.8*cs,w:5.6*cs,h:5.6*cs};
+        out.push([sy+2.8*cs,'<g transform="translate('+d3f(H.x)+' '+d3f(D3.T+H.y*D3.K)+')">'+dzSvg(Object.assign({},F,H),'@'+d+'_ch',(C.sv||C.st),C.L,pl,{fd:'s',N:bk,uni:an})+'</g>']);}
+    }finally{DZ.setK(K0);}
+    return out;};}
+
+/* ---------- 第三百三十九輪：DZF 設計圖家具（第一批、宮殿、第三批、影音室、缺口、桌上物品、燈具）的框＝畫出來的範圍 ----------
+   原本框＝整張設計圖格子（lw×lh×s），畫出來的範圍比格子小的框就偏大（吧台椅、銅香鼎、吉他架…）。
+   DZ_FIT＝要對齊的種類（固定大小、方形框、不是院子零件、不是屏風這種可拉長的）；掛牆的深度不縮（看不到深度，縮了點不到）。
+   dzFitV：畫的時候把畫出來的範圍對齊家具框，回傳要畫的整張範圍＋朝向。dzFitOf：舊框（整張格子塞進框）畫出來在哪＝遷移時框要縮成的大小（畫面不動）。 */
+const DZ_FIT=new Set();
+// 畫出來的範圍（設計圖單位）：照預設大小（×s）畫平面與 2.5D 正面量——有些零件（圓掛鐘的鐘面、瓶身）不跟著寬度放大，用 ×1 量會偏大
+// 寬＝平面與正面取窄的（正面窄 5% 以上才算）；深＝平面；掛牆的深度整格
+const DZ_EXT=new Map();
+function dzExt(k){if(DZ_EXT.has(k))return DZ_EXT.get(k);const it=dzItem(k),z=DZF[k],sc=z.uni?1:(z.s||1),/* 第347輪：等比例的（uni）畫法是整張縮放，車削體半徑不跟 su 伸縮，要照 1 倍量 */ lw=it.lw,lh=it.lh;let r=[0,0,lw,lh];
+  try{if(!RD_CBSV)rdCB(it.key);const pal=dzPal(it,null,'modern'),K0=DZ.getK(),bb=(K,m)=>{let svg;DZ.setK(K);try{svg=d2Raw(()=>DZ.render(it,'s',pal,m,{noShadow:1,game:1,su:sc,sv:sc}).svg);}finally{DZ.setK(K0);}RD_CBSV.innerHTML=svg;const b=RD_CBSV.getBBox();RD_CBSV.innerHTML='';return b;};
+    const p=bb(1,'plan');if(p.width>.2&&p.height>.2&&isFinite(p.x+p.y))r=[Math.max(0,p.x/sc),Math.max(0,p.y/sc),Math.min(lw,(p.x+p.width)/sc),Math.min(lh,(p.y+p.height)/sc)];
+    const f=bb(D3.K||.8,'');const a0=Math.max(r[0],f.x/sc),a1=Math.min(r[2],(f.x+f.width)/sc);if(f.width>.2&&isFinite(f.x)&&a1-a0>.2&&a1-a0<(r[2]-r[0])*.95){r[0]=a0;r[2]=a1;}
+    if(DZ_WIDE.has(k)&&f.width>.2&&isFinite(f.x)){WIDE_OLD.set('z:'+k,r.slice());r=[Math.min(p.x,f.x)/sc,Math.min(p.y/sc,r[1]),Math.max(p.x+p.width,f.x+f.width)/sc,Math.max((p.y+p.height)/sc,r[3])];}
+    if(z.wall){r[1]=0;r[3]=lh;}}catch(e){}
+  DZ_EXT.set(k,r);return r;}
+function dzCBs(k,fd){const it=dzItem(k),[u0,v0,u1,v1]=dzExt(k),lw=it.lw,lh=it.lh;
+  if(fd==='n')return [lw-u1,lh-v1,lw-u0,lh-v0,lw,lh];if(fd==='e')return [v0,lw-u1,v1,lw-u0,lh,lw];if(fd==='w')return [lh-v1,u0,lh-v0,u1,lh,lw];return [u0,v0,u1,v1,lw,lh];}
+function dzFitV(k,F,x,y,w,h,L){if(!DZ_FIT.has(k)||!(w>0&&h>0))return null;let fd;try{fd=dzFd(Object.assign({},F,{x,y,w,h}),L);}catch(e){fd='s';}
+  const [a,b,c,e,W,H]=dzCBs(k,fd),cw=c-a,ch=e-b;if(!(cw>0&&ch>0))return null;
+  if(DZF[k].uni||(dzUniOk(k,dzItem(k))&&Math.abs(Math.log((w/h)/(cw/ch)))>.06)){const s=Math.min(w/cw,h/ch);return [x+(w-cw*s)/2-a*s,y+(h-ch*s)/2-b*s,W*s,H*s,fd];}
+  const su=w/cw,sv=h/ch;return [x-a*su,y-b*sv,W*su,H*sv,fd];}
+function dzFitOf(F,L,st){if(!F||!DZ_FIT.has(F.k)||!(F.w>0&&F.h>0))return null;if(st){try{if(viewKind(F,st)!==F.k)return null;}catch(e){}}let fd;try{fd=dzFd(F,L);}catch(e){fd='s';}
+  const [a,b,c,e,W,H]=dzCBs(F.k,fd);let r;if(DZF[F.k].uni){const s=Math.min(F.w/W,F.h/H),ox=(F.w-W*s)/2,oy=(F.h-H*s)/2;r=[F.x+ox+a*s,F.y+oy+b*s,(c-a)*s,(e-b)*s];}
+  else{const su=F.w/W,sv=F.h/H;r=[F.x+a*su,F.y+b*sv,(c-a)*su,(e-b)*sv];}
+  const q=v=>Math.round(v*10)/10;r=r.map(q);if(!r.every(isFinite)||!(r[2]>=.5&&r[3]>=.5))return null;
+  if(Math.abs(r[0]-F.x)<.05&&Math.abs(r[1]-F.y)<.05&&Math.abs(r[2]-F.w)<.05&&Math.abs(r[3]-F.h)<.05)return null;return r;}
+function dzFitInit(ks){if(!document.body)return;(ks||Object.keys(DZF)).forEach(k=>{const z=DZF[k],D=FURN[k]||{},it=dzItem(k);if(z.ext||!it||D.size!=='fixed'||D.geo!=='rect'||k==='byeongpung')return;
+  let c;try{c=dzCBs(k,'s');}catch(e){return;}const fw=(c[2]-c[0])/c[4],fh=(c[3]-c[1])/c[5];if(!(fw<.98||fh<.98||(DZ_WIDE.has(k)&&(fw>1.02||fh>1.02))))return;DZ_FIT.add(k);
+  const d=FURN_DEF[k];if(!Array.isArray(d))return;const r=v=>v>=10?Math.round(v*2)/2:Math.round(v*10)/10,w=r(d[0]*fw),h=r(d[1]*fh);d[0]=w;d[1]=h;if(FURN_DEF0[k]){FURN_DEF0[k][0]=w;FURN_DEF0[k][1]=h;}});}
+dzFitInit();
+// 第三百四十輪：瓶花預設大小＝現代那款（尤加利）畫出來的範圍（原本整張設計圖塞進直徑 8 的圓，花瓶只佔七成）
+function rdVaseQ(d,fd){const c=rdCBs(d,fd||'s');return Math.max(c[2]-c[0],c[3]-c[1])/Math.max(c[4],c[5]);}
+(function(){if(!document.body||!DZ_IT[TTW.dvase.modern])return;try{const r=Math.round(FURN_DEF0.dvase*rdVaseQ(TTW.dvase.modern)*10)/10;if(r>0){FURN_DEF0.dvase=r;FURN_DEF.dvase=r;}}catch(e){}})();
+
+/* ---------- 第361輪：植物接配色套裝（她 12-19 21:36）----------
+   葉：MIXSCH.leaf 12 組（或單色整片同色系），色塊列多一格「葉的配色」（色塊鍵 leafs）。設計圖裡的葉子顏色是各自寫的（暗面、亮面、描邊都不同），
+   所以不改設計圖：畫完把綠色系的顏色照深淺換成那組的暗、中、亮三層，亮葉裡每隔幾片換成兩個點綴色（新芽、果、雪）。
+   花：盆花、花叢、混種花圃、瓶花接 MIXSCH.flower（色塊「花」選配色或單色）；花的顏色照色相分群，一群換成那組的一色（深淺照原本的差）。
+   鬱金香花圃、開花樹（櫻花、梅、果樹）只用花色一格（原本的色塊），不接配色。 */
+const LEAF_SCH_K=new Set(['tree','bush','pottree','pottreeb','pottreec','bigplant','plant','bonsai','bamboo','bambooforest','flowers','topiary2','rosebush','azalea','hydrangea','lavenderbush','sunflower','sakura','maple','plumtree','palmtree','fruittree','plumgrove','x_hedge','x_hedge2','vinewall']);
+const FLOWER_SCH_K=new Set(['potflower','flowers','mixbed','dvase']);
+function schBase(kk){if(kk&&kk[0]==='@'){const it=DZ_IT[kk.slice(1)];if(!it)return kk;if(it.oldKey)return it.oldKey;const z=Object.keys(DZF).find(k=>DZF[k].d===it.key);return z||kk;}if(DZ_IT[kk]){const z=Object.keys(DZF).find(k=>DZF[k].d===kk);if(z)return z;}return kk;}
+function d3hsl(c){const n=parseInt(c.slice(1),16);let r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;}return [h,s,l];}
+function d3hex(h,s,l){const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return '#'+[f(0),f(8),f(4)].map(x=>Math.round(Math.max(0,Math.min(1,x))*255).toString(16).padStart(2,'0')).join('');}
+function colLerp(a,b,t){const p=[1,3,5].map(i=>parseInt(a.substr(i,2),16)),q=[1,3,5].map(i=>parseInt(b.substr(i,2),16));return '#'+p.map((v,i)=>Math.round(v+(q[i]-v)*t).toString(16).padStart(2,'0')).join('');}
+// 葉子的顏色：綠色系（地面的淡草色、灰綠草葉不算）；設計圖的葉色塊（main／leaf／l1～l3）是黃、紅這種的（銀杏、楓），那個色相附近飽和的也算（樹幹褐色飽和度低，不算）
+const isLeafC=(c,W)=>{const [h,s,l]=d3hsl(c);if(l<=.08||l>=.9)return false;if(h>=62&&h<=172&&s>=.19&&!(l>.6&&s<.36))return true;return !!(W&&W.some(([wh,ws])=>Math.min(Math.abs(wh-h),360-Math.abs(wh-h))<18&&s>=Math.max(.08,ws*.55)&&(ws>=.3||(h>=62&&h<=172))));};
+function leafRecolor(svg,cs,pal){let n=0;const W=Object.entries(pal||{}).filter(([k,v])=>/^(main|leaf|l\d)$/.test(k)&&typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)).map(([,v])=>d3hsl(v));
+  return svg.replace(/(fill|stroke)="(#[0-9a-fA-F]{6})"/g,(m,a,c)=>{if(!isLeafC(c,W))return m;const l=d3hsl(c)[2],t=Math.max(0,Math.min(1,(l-.16)/(.6-.16)));
+    let o=t<.5?colLerp(cs[0],cs[1],t*2):colLerp(cs[1],cs[2],(t-.5)*2);if(a==='fill'&&t>.72){n++;if(n%9===0)o=cs[4];else if(n%5===0)o=cs[3];}return a+'="'+o+'"';});}
+function flowerRecolor(svg,cs,pal){const skip=Object.entries(pal).filter(([k,v])=>typeof v==='string'&&/^#/.test(v)&&!/^(flower|f\d|bloom|petal)$/.test(k)).map(([,v])=>d3hsl(v));
+  const isFl=c=>{const [h,s,l]=d3hsl(c);if(s<.22||l<.2||l>.93||isLeafC(c))return false;if(h>18&&h<48&&l<.5)return false;/* 土、木、陶盆 */return !skip.some(([h2,s2])=>Math.abs(h-h2)<10&&Math.abs(s-s2)<.18);};
+  const G=[];const grp=c=>{const h=d3hsl(c)[0];let g=G.find(x=>Math.min(Math.abs(x.h-h),360-Math.abs(x.h-h))<26);if(!g){g={h,i:G.length,L:[]};G.push(g);}g.L.push(d3hsl(c)[2]);return g;};
+  const cache={};svg.replace(/(?:fill|stroke)="(#[0-9a-fA-F]{6})"/g,(m,c)=>{if(!(c in cache))cache[c]=isFl(c)?grp(c):null;return m;});
+  G.forEach(g=>{g.m=g.L.reduce((a,b)=>a+b,0)/g.L.length;});
+  return svg.replace(/(fill|stroke)="(#[0-9a-fA-F]{6})"/g,(m,a,c)=>{const g=cache[c];if(!g)return m;const [h,s,l]=d3hsl(cs[g.i%cs.length]),dl=d3hsl(c)[2]-g.m;return a+'="'+d3hex(h,s,Math.max(.12,Math.min(.97,l+dl)))+'"';});}
+// dzPal 之後補上配色套裝（色塊「葉的配色」leafs、色塊「花」選了配色方案或單色）
+{const _dzPal=dzPal;dzPal=function(it,F,st){const p=_dzPal(it,F,st);if(!F||!it)return p;const kk=schBase('@'+it.key);
+  if(LEAF_SCH_K.has(kk)||LEAF_SCH_K.has(F.k)){const v=partGet(F,'leafs');if(v)p._lfs=leafCols(v);}
+  {const mk=MIX_K[kk]||MIX_K[F.k];if(mk){const v=partGet(F,mk[1]);if(v)p._fls=mixCols(mk[0],v);/* 第405輪：配色套裝（魚、水果、餐具…） */}}
+  /* 第407輪：抱枕的配色（她 12-20 05:41：單顆抱枕、沙發上的抱枕都接）＋沙發可選無抱枕 */
+  if(PIL_SOFA.has(kk)&&it.slots.some(s=>s.k==='pil')){p._trim=p.pil;p._thr=p.pil2;const v=partGet(F,'pillows');if(v){const cs=mixCols('pillow',v);p.pil=cs[0];if(it.slots.some(s=>s.k==='pil2'))p.pil2=cs[1];}if(F.nopil)p.nopil=1;}
+  if(PIL_ONE.has(kk)){const v=partGet(F,'pillows');if(v){const cs=mixCols('pillow',v),i=pilIdx(F);it.slots.forEach((s,j)=>{if(j===0)p[s.k]=cs[i];else if(s.k!=='pipe')p[s.k]=cs[(i+j)%cs.length];});}}
+  if(kk==='shelf'){const v=partGet(F,'books');if(v)p._bks=bookCols(v);/* 第405輪：書架重畫後色塊沒有「書」，接回舊版的書配色 */}
+  if(FLOWER_SCH_K.has(kk)||FLOWER_SCH_K.has(F.k)){const v=partGet(F,'flower');if(v){const cs=mixCols('flower',v);if(it.slots.some(s=>s.k==='f1')){['f1','f2','f3'].forEach((k,i)=>{if(it.slots.some(s=>s.k===k))p[k]=cs[i];});}else p._fls=cs;}}
+  return p;};}
+// 第407輪：抱枕配色接到哪些家具：沙發、單人沙發（抱枕＝沙發自己的色塊 pil、pil2）；單顆抱枕（整顆一個顏色，照家具代號在方案五色裡挑一色，同方案的幾顆不同色）
+const PIL_SOFA=new Set(['sofa','armchair']),PIL_ONE=new Set(['pillowsq','pillowrd','pillowlumbar','pillowtassel','bolster']);
+function pilIdx(F){const s=String(F.id||'');let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)%5;}
+MIX_SLOT.pillows='pillow';
+// 色塊列：葉的配色（leafs）；混種花圃多一格「花的配色」
+function schParts(){const add=(ck,kk)=>{const P=CPARTS[ck]||(CPARTS[ck]=[]);if(LEAF_SCH_K.has(kk)&&!P.some(x=>x[0]==='leafs'))P.push(['leafs','葉的配色']);if(kk==='mixbed'&&!P.some(x=>x[0]==='flower'))P.unshift(['flower','花的配色']);if(kk==='shelf'&&!P.some(x=>x[0]==='books'))P.unshift(['books','書']);/* 第410輪：書放第一個色塊 */const mk=MIX_K[kk];if(mk&&!P.some(x=>x[0]===mk[1]))P.push([mk[1],mk[2]]);if((PIL_ONE.has(kk)||(PIL_SOFA.has(kk)&&P.some(x=>x[0]==='pil')))&&!P.some(x=>x[0]==='pillows'))P.push(['pillows','抱枕的配色']);};
+  Object.keys(DZF).forEach(k=>{if(PIL_ONE.has(k))add(k,k);});

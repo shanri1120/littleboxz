@@ -1,0 +1,86 @@
+const p3 = (Pp, pts, o) => poly(pts.map(q => Pp(q[0], q[1], q[2])), o);
+// 輪子（圓面在 v-z 平面）：u0～u1 胎寬、中心 (cv, cz)、半徑 r
+function wheel(Pp, u0, u1, cv, cz, r, rim) {
+  const ring = u => { const a = []; for (let i = 0; i < 24; i++) { const t = i / 24 * 6.283; a.push(Pp(u, cv + Math.cos(t) * r, cz + Math.sin(t) * r)); } return a; };
+  const A = ring(u0), B = ring(u1), cA = Pp(u0, cv, cz), cB = Pp(u1, cv, cz);
+  const near = depth(Pp, u0, cv) >= depth(Pp, u1, cv) ? [A, cA, u0] : [B, cB, u1];
+  let g = poly(hullOf(A.concat(B)), { fill: TIRE, 'stroke-width': .35 });
+  const nr = near[0], c = near[1], u = near[2];
+  g += poly(nr, { fill: '#3A3A38', 'stroke-width': .3 });
+  const rr = []; for (let i = 0; i < 20; i++) { const t = i / 20 * 6.283; rr.push(Pp(u, cv + Math.cos(t) * r * .58, cz + Math.sin(t) * r * .58)); }
+  g += poly(rr, { fill: rim || '#C8CCCF', 'stroke-width': .25 });
+  for (let i = 0; i < 5; i++) { const t = i / 5 * 6.283 + .3, q = Pp(u, cv + Math.cos(t) * r * .5, cz + Math.sin(t) * r * .5); g += Ln(c[0], c[1], q[0], q[1], { stroke: dk(rim || '#C8CCCF', .7), 'stroke-width': .2 }); }
+  return g + Cc(c[0], c[1], r * .14, dk(rim || '#C8CCCF', .8), { 'stroke-width': .15 });
+}
+
+/* ---------- 竹叢 ---------- */
+pair({
+  key: 'bamboo2', oldKey: 'bamboo', old: '竹叢（bamboo）', name: '竹叢', cat: CAT11, lw: 15, lh: 15, h: 30, hE: 30, place: '地面・院子、陽台、天井、玄關外（土、草地）', kind: '家具（植物）',
+  slots: [
+    { k: 'main', n: '葉', mod: '#5E8F4E', nord: '#7FA66A' },
+    { k: 'pot', n: '花台', mod: '#8E8C86', nord: WM },
+  ],
+  slotsE: [
+    { k: 'main', n: '葉', eu: '#6F9A5A', med: '#6F9A5A' },
+    { k: 'pot', n: '花台', eu: WE, med: WE },
+  ],
+  noteM: '方形清水模花台裡的一叢觀音竹：十幾根細竹竿高低錯落往上長（竿上一節一節、略微往外斜），上半段伸出一簇簇細長竹葉；花台土面鋪白色碎石。北歐配色＝白花台、淺綠葉。舊版色塊 main（葉）沿用，新增「花台」一格。點位＝無。',
+  noteE: '白石圓花台竹叢：矮圓形白石花台（上緣一道線板、下緣一圈腳線），裡面一叢竹子，竹竿淡金綠、葉子垂得柔一點。地中海配色同色。點位同現代。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, LF = P('main'), PT = P('pot'), CU = eu ? '#B8B870' : '#7E9A52';
+    if (!eu) {
+      c.B(1.5, 1.5, 12, 12, 0, 3.4, 'pot', { sw: .45, front: F => fl(F, F.along[0] + .3, 2.9, F.along[1] - .3, 2.9, { stroke: dk(PT, .82), 'stroke-width': .25 }), topDeco: () => { let g = R(2.3, 2.3, 10.4, 10.4, '#E4E1DA', { 'stroke-width': .25 }); const r = rng(3); for (let i = 0; i < 40; i++) g += E(2.8 + r() * 9.4, 2.8 + r() * 9.4, .3, .22, r() < .5 ? '#FFFFFF' : '#CFCBC2', { stroke: 'none' }); return g; } });
+    } else {
+      shC(c, 7.5, 7.5, 6.2);
+      x3(c, 0, 0, 15, 15, 0, 3.4, (cx, Pp, flat) => flat ? Cc(...Pp(7.5, 7.5, 0), 6.4, PT, { 'stroke-width': .35 }) : lathe(Pp, 7.5, 7.5, [[6.4, 0], [6.4, .5], [6, .8], [6, 2.7], [6.5, 3], [6.5, 3.4]], PT, { open: true, inner: '#7A6450', bands: [[.65, dk(PT, .85), .2], [2.85, dk(PT, .85), .2]] }));
+    }
+    x3(c, -2, -2, 19, 19, 3, 27, (cx, Pp, flat) => {
+      const r = rng(eu ? 17 : 13), L = [];
+      const n = 13;
+      for (let i = 0; i < n; i++) {
+        const a = r() * 6.283, d0 = Math.sqrt(r()) * 4.2, u = 7.5 + Math.cos(a) * d0, v = 7.5 + Math.sin(a) * d0, H = 18 + r() * 9, lu = Math.cos(a) * (1 + d0 * .4), lv = Math.sin(a) * (1 + d0 * .4);
+        if (flat) { L.push({ d: 0, s: Cc(...Pp(u, v, 0), .35, CU, { 'stroke-width': .15 }) }); continue; }
+        const top = [u + lu, v + lv, 3 + H], b = Pp(u, v, 3.2), t = Pp(...top);
+        let s = Ln(b[0], b[1], t[0], t[1], { 'stroke-width': .75 }) + Ln(b[0], b[1], t[0], t[1], { stroke: i % 3 ? CU : dk(CU, .85), 'stroke-width': .45 });
+        for (let k = 1; k < 6; k++) { const tt = k / 6, x = b[0] + (t[0] - b[0]) * tt, y = b[1] + (t[1] - b[1]) * tt; s += Ln(x - .32, y, x + .32, y, { stroke: dk(CU, .65), 'stroke-width': .16 }); }
+        // 葉簇
+        for (let k = 0; k < 3; k++) { const tt = .6 + k * .17, x = b[0] + (t[0] - b[0]) * tt, y = b[1] + (t[1] - b[1]) * tt; for (let j = 0; j < 3; j++) { const an = (r() - .5) * 2.4 + (j % 2 ? 0 : Math.PI) + (k % 2) * .4, len = 2 + r() * 1.4, dr = eu ? .9 : .5; s += leafS([x, y], [x + Math.cos(an) * len, y + Math.sin(an) * len * .55 + dr], .36, r() < .5 ? LF : lt(LF), null, { 'stroke-width': .16, stroke: dk(LF, .7) }); } }
+        s += leafS([t[0], t[1]], [t[0] + .8, t[1] - 1.6], .35, lt(LF), null, { 'stroke-width': .16, stroke: dk(LF, .7) }) + leafS([t[0], t[1]], [t[0] - 1.2, t[1] - 1], .35, LF, null, { 'stroke-width': .16, stroke: dk(LF, .7) });
+        L.push({ d: depth(Pp, u, v), s });
+      }
+      return L.sort((a, b) => a.d - b.d).map(l => l.s).join('');
+    });
+  }
+});
+
+/* ---------- 池塘 ---------- */
+pair({
+  key: 'pond2', oldKey: 'pond', old: '池塘（pond）', name: '池塘', cat: CAT11, lw: 13, lh: 8, h: 1, hE: 1.4, place: '地面・院子、庭園（土、草地；可拉大小）', kind: '區域（水）', noShadow: true,
+  slots: [
+    { k: 'water', n: '水', mod: '#9CC2D6', nord: '#B3D3DE' },
+  ],
+  slotsE: [
+    { k: 'water', n: '水', eu: '#9EC6D4', med: '#6FA7CC' },
+  ],
+  noteM: '橢圓水池：一圈平整的灰色石板池緣（分成一塊塊），水面淡藍、有幾道漣漪與倒影亮光，兩片睡蓮葉（一朵白蓮）、兩條橘白錦鯉。北歐配色＝淺色池緣、淡水色。舊版色塊 water（水）沿用。點位＝池邊（餵魚、看魚，照舊）。',
+  noteE: '白石噴水池：白色大理石圓弧池緣（高出地面一截，上緣圓弧線板、外側一道腳線），水裡幾片睡蓮與粉蓮花，中央一只小貝殼水盤往下滴水。地中海配色＝較藍的水。點位同現代。',
+  spots: [[6.5, 8.6, 0, '池邊（餵魚、看魚）']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, WA = P('water');
+    const cu = 6.5, cv = 4, ru = 6.4, rv = 3.9;
+    const ring = (k, z, n) => { const a = []; n = n || 40; for (let i = 0; i < n; i++) { const t = i / n * 6.283; a.push([cu + Math.cos(t) * ru * k, cv + Math.sin(t) * rv * k, z]); } return a; };
+    x3(c, 0, 0, 13, 8, 0, eu ? 1.6 : .6, (cx, Pp, flat) => {
+      const RIM = eu ? WE : (c.pal.nord ? '#D8D6D0' : '#A9A7A1'), H = eu ? 1.4 : .35;
+      const outB = ring(1, 0).map(q => Pp(...q)), outT = ring(1, H).map(q => Pp(...q)), inT = ring(eu ? .86 : .82, H).map(q => Pp(...q)), wat = ring(eu ? .86 : .82, H * .3).map(q => Pp(...q));
+      let g = flat ? '' : poly(hullOf(outB.concat(outT)), { fill: dk(RIM, .88), 'stroke-width': .4 });
+      g += poly(outT, { fill: RIM, 'stroke-width': .4 }) + poly(inT, { fill: dk(WA, .8), 'stroke-width': .3 }) + poly(wat, { fill: WA, 'stroke-width': .2 });
+      if (!eu) { for (let i = 0; i < 14; i++) { const t = i / 14 * 6.283, a = Pp(cu + Math.cos(t) * ru * .82, cv + Math.sin(t) * rv * .82, H), b = Pp(cu + Math.cos(t) * ru, cv + Math.sin(t) * rv, H); g += Ln(a[0], a[1], b[0], b[1], { stroke: dk(RIM, .8), 'stroke-width': .15 }); } }
+      else { g += poly(ring(.93, H).map(q => Pp(...q)), { fill: 'none', stroke: dk(RIM, .85), 'stroke-width': .15 }); if (!flat) g += Pth(pd(ring(1, .35).filter((q, i) => Math.sin(i / 40 * 6.283) > 0).map(q => Pp(...q)), false), { stroke: dk(RIM, .8), 'stroke-width': .18 }); }
+      const W = (u, v) => Pp(u, v, H * .3);
+      // 漣漪、亮光
+      [[3.8, 3.2, 1.2], [8.6, 5, .9]].forEach(([u, v, r]) => { const q = W(u, v); g += E(q[0], q[1], r, r * .45, 'none', { stroke: '#FFFFFF', 'stroke-width': .2, 'stroke-opacity': .7 }) + E(q[0], q[1], r * .55, r * .25, 'none', { stroke: '#FFFFFF', 'stroke-width': .15, 'stroke-opacity': .6 }); });
+      g += Ln(...W(5.4, 2.4), ...W(7.4, 2.4), { stroke: '#FFFFFF', 'stroke-width': .3, 'stroke-opacity': .6 });
+      // 睡蓮
+      const pad = (u, v, r, fl2) => { const q = W(u, v); let s = Pth('M' + f(q[0]) + ' ' + f(q[1]) + 'L' + f(q[0] + r) + ' ' + f(q[1] - r * .15) + 'A' + f(r) + ' ' + f(r * .55) + ' 0 1 1 ' + f(q[0] + r * .95) + ' ' + f(q[1] + r * .25) + 'Z', { fill: '#6F9A5A', 'stroke-width': .2 }); if (fl2) { for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; s += E(q[0] + Math.cos(a) * .3, q[1] - .25 + Math.sin(a) * .15, .3, .14, fl2, { 'stroke-width': .1, transform: 'rotate(' + f(a * 57.3) + ' ' + f(q[0] + Math.cos(a) * .3) + ' ' + f(q[1] - .25 + Math.sin(a) * .15) + ')' }); } s += Cc(q[0], q[1] - .3, .14, '#F2C14E', { stroke: 'none' }); } return s; };
+      g += pad(3, 4.6, .9, eu ? '#F0C6CB' : '#FBFAF6') + pad(4.2, 5.4, .65) + pad(9.4, 3, .8, eu ? '#F0C6CB' : null);
+      if (!eu) { const koi = (u, v, ang, s2) => { const q = W(u, v), dx = Math.cos(ang), dy = Math.sin(ang) * .8; return Pth('M' + f(q[0] - dx * s2) + ' ' + f(q[1] - dy * s2) + 'Q' + f(q[0] - dy * s2 * .35) + ' ' + f(q[1] + dx * s2 * .35) + ' ' + f(q[0] + dx * s2) + ' ' + f(q[1] + dy * s2) + 'Q' + f(q[0] + dy * s2 * .35) + ' ' + f(q[1] - dx * s2 * .35) + ' ' + f(q[0] - dx * s2) + ' ' + f(q[1] - dy * s2) + 'Z', { fill: '#F4F1EA', 'stroke-width': .15 }) + E(q[0] + dx * s2 * .2, q[1] + dy * s2 * .2, s2 * .35, s2 * .2, '#E8743A', { stroke: 'none' }) + Pth('M' + f(q[0] - dx * s2) + ' ' + f(q[1] - dy * s2) + 'l' + f(-dx * .5 - dy * .3) + ' ' + f(-dy * .5 + dx * .3) + 'l' + f(dy * .6) + ' ' + f(-dx * .6) + 'Z', { fill: '#E8743A', 'stroke-width': .1 }); }; g += koi(7.2, 4.6, .4, 1) + koi(9, 2.8, 2.8, .85); }

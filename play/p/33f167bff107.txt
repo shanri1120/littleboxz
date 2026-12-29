@@ -1,0 +1,118 @@
+function mqWho(S){const O=S.sn[HH_CUR]=S.sn[HH_CUR]||{c:{},p:{}},at=sim.t%60===0;
+  [['c',cfg.chars],['p',cfg.pets]].forEach(([k,L])=>{const M=O[k];
+    Object.keys(M).forEach(id=>{if(L.some(x=>x.id===id))return;S.go.push(Object.assign({k,id,t:sim.t,h:HH_CUR},M[id]));delete M[id];});
+    L.forEach(x=>{if(M[x.id]&&!at)return;if(!M[x.id])S.go=S.go.filter(g=>g.id!==x.id||g.h!==HH_CUR);const w={};
+      cfg.chars.forEach(c=>{if(c.id===x.id)return;if(k==='p'){w[c.id]=petBond(x,c.id);const R=cfg.mm.pet[x.id],C=cfg.mm.res[c.id];if(R&&C&&R.t!=null&&C.t<=R.t&&sim.t-R.t<4320&&w[c.id]<=10)S.pb[c.id+'|'+x.id]=1;return;}
+        const r=cfg.rel[relKey(c.id,x.id)];w[c.id]=!r||ENEMY.has(r.st)||['前任','離異','陌生'].includes(r.st)?0:Math.round(mqF(r,c.id));});
+      M[x.id]={n:x.name,w};});});}
+
+/* 凌晨：第一次同房、還不熟就同床。判斷與 memScan 一致，要在它把「第一次」記成做過之前跑 */
+function mqNight(S){const G={};cfg.chars.forEach(c=>{const L=live[c.id];if(L&&!L.stub&&!L.trip&&L.act==='sleep')(G[L.room]=G[L.room]||[]).push(c);});
+  Object.values(G).forEach(C=>{for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const a=C[i],b=C[j],k=relKey(a.id,b.id),r=cfg.rel[k],La=live[a.id],Lb=live[b.id];
+    if(!cfg.mm.f[memF('night',a.id,b.id)]&&!S.nx[k]){if(C.length===2&&r&&r.st!=='陌生'&&!ENEMY.has(r.st))S.nt[k]={t:sim.t,[a.id]:La.st,[b.id]:Lb.st};S.nx[k]=1;}
+    if(S.bd[k]==null&&r&&!caKin(r)&&mqF(r,a.id)<45&&mqF(r,b.id)<45){const q=mqBed(La);if(q&&q===mqBed(Lb))S.bd[k]=sim.t;}}});}
+
+/* 第一次同房的隔天早上 */
+function mqMorn(S,k){const N=S.nt[k];if(sim.t-N.t>840){delete S.nt[k];return;}const [a,b]=k.split('|').map(charById);if(!a||!b)return;const r=cfg.rel[k],h=hourF();if(!r||h<4||h>=12||ENEMY.has(r.st)||!mqCalm(r))return;
+  const w=mqCrush(r,a.id,b.id),up=L=>L&&L.wokeT!=null&&L.wokeT>N.t;
+  if(w){if(!mqOn('dawn'))return;const A=w===a.id?a:b,B=A===a?b:a,LA=live[A.id],LB=live[B.id];if(!LA||!LB||LA.trip||LB.trip||LA.room!==LB.room)return;
+    const lie=LA.act==='idle'&&LA.fix&&up(LA)&&!walking(LA);
+    if(LB.act==='sleep'){if(lie&&sim.t-LA.wokeT<90){LA.until=Math.max(LA.until,sim.t+3);LA.mqH=sim.t+2;/* 躺著不動：這段時間不冒其他動作 */LA.label='躺著';LA.emo='';}return;}
+    if(!up(LB)||sim.t-LB.wokeT<1||sim.t-LB.wokeT>8||!mqHere(B))return;
+    if(LA.act==='sleep'){/* 其實已經醒了，只是沒有起身：改成醒著躺在原處 */Object.assign(LA,{act:'idle',label:'躺著',emo:'',sk:LA.sk||'sleep',minUntil:0,fix:1,st:sim.t,wokeT:sim.t});}else if(!lie)return;
+    LA.until=sim.t+ri(5,9);LB.until=Math.max(LB.until,sim.t+3);if(mqSay('dawn',A,B,k))delete S.nt[k];return;}
+  if(!mqOn('room')||ROMANTIC.has(r.st)||mqLv(r,a.id)>=45||mqLv(r,b.id)>=45)return;
+  const LA=mqHere(a),LB=mqHere(b);if(!LA||!LB||LA.room!==LB.room||!up(LA)||!up(LB)||LA.target||LB.target)return;
+  /* 晚睡的人才聽得到對方說夢話 */
+  const d=N[a.id]-N[b.id];if(Math.abs(d)<5){delete S.nt[k];return;}const B=d>0?a:b;if(mqSay('room',B===a?b:a,B,k))delete S.nt[k];}
+
+/* 戀人躺在同一張床上，都醒著。晚上一人剛躺下、另一人也差不多要睡時，等對方上床再說 */
+const MQ_BOLD=['自信','勇敢','直率','大方'];
+function mqLie(S){const o=S.lie;if(!o)return;const c=charById(o.id),L=c&&live[c.id];if(!L||sim.t-o.t>20||L.go&&!walking(L)||!['idle'].includes(L.act)||o.end&&L.st!==o.st){S.lie=null;return;}if(walking(L))return;
+  if(o.end){if(sim.t>=o.end){S.lie=null;startAct(c,{a:'sleep',room:L.room});}return;}
+  if(L.room!==o.room||Math.hypot(L.x-o.x,L.y-o.y)>14){S.lie=null;return;}Object.assign(L,{sk:'sleep',fix:1,x:o.x,y:o.y,label:'躺在床上',emo:''});L.until=Math.max(L.until,sim.t+5);o.st=L.st;}
+function mqBeds(S,h){mqLie(S);for(const k in S.bd){if(mqDid('bed',k)||sim.t-S.bd[k]<simV('mq.far')*1440||!mqOn('bed')||!mqGap())continue;const [a,b]=k.split('|').map(charById),r=cfg.rel[k];if(!a||!b||!r||!COUPLE_ST.has(r.st)||mqLv(r,a.id)<45||mqLv(r,b.id)<45||!mqCalm(r))continue;
+  const soft=x=>!MQ_BOLD.some(t=>hasTrait(x,t)),B=soft(b)?b:soft(a)?a:null;if(!B)continue;const A=B===b?a:b,LA=live[a.id],LB=live[b.id];if(!LA||!LB||LA.stub||LB.stub||LA.trip||LB.trip)continue;
+  if(awake(a.id)&&awake(b.id)){const q=!walking(LA)&&!walking(LB)&&mqBed(LA);if(q&&q===mqBed(LB)&&mqSay('bed',A,B,k)){[LA,LB].forEach(L=>{if(L.act==='idle')L.until=Math.max(L.until,sim.t+4);if(L.wkb)L.wkb.t=sim.t+3;});if(S.lie)S.lie.end=sim.t+4;}continue;}
+  if(!(h>=20||h<3))continue;const X=LA.act==='sleep'?a:LB.act==='sleep'?b:null;if(!X)continue;const Y=X===a?b:a,LX=live[X.id],LY=mqHere(Y),q=mqBed(LX);if(!LY||!q||sim.t-LX.st>5||LX.st===LX.mqB||LY.target||!['idle','tv','phone','read','game'].includes(LY.act)||LY.n.energy>70)continue;
+  const p=sleepSlot(Y);if(p.f!==q)continue;const rm=LX.room;
+  wkUp(X);LX.label='躺在床上';LX.emo='';LX.wkb.t=sim.t+15;LX.until=sim.t+20;LX.mqB=LX.st;S.lie={id:Y.id,t:sim.t,room:rm,x:p.x,y:p.y};
+  goAct(Y,{a:'idle',room:rm,spot:{x:p.x,y:p.y,k:'sleep'},spotOK:1,back:'wake',quiet:1,why:'準備睡覺'});}}
+
+/* 又吵架、還沒和好：爭執以上才算；冷戰中不說話 */
+function mqFight(A,B){const S=mqS(),k=relKey(A.id,B.id),o=S.fg[k]||{},ok=o.t!=null&&o.m!=null&&o.m>=o.t&&sim.t-o.t>=720;S.fg[k]={t:sim.t,m:null,o:ok?1:o.m==null&&o.o&&sim.t-o.t<720?1:0};}
+function mqMk(A,B){const o=mqS().fg[relKey(A.id,B.id)];if(o&&o.m==null)o.m=sim.t;}
+function mqMad(S,k){const o=S.fg[k];if(!o.o||o.m!=null||sim.t-o.t<15||sim.t-o.t>1440||!mqOn('mad')||!mqGap())return;
+  const [a,b]=k.split('|').map(charById),r=cfg.rel[k];if(!a||!b||!r||bkHard(a,b,r)||mqF(r,a.id)<40||mqF(r,b.id)<40)return;
+  const La=mqHere(a),Lb=mqHere(b);if(!La||!Lb||La.room!==Lb.room||La.target||Lb.target||tgOn(a,'cwar',b.id)||tgOn(b,'cwar',a.id))return;
+  /* 被問的是還在不高興的那一位；兩人都平復了就不問 */
+  const bad=(L,x)=>(L.sad!=null?20:0)+(mdOf(x).hurt||0)+(mdOf(x).irr||0),x=bad(La,a),y=bad(Lb,b);if(x<=0&&y<=0)return;const A=x>=y?a:b;mqSay('mad',A,A===a?b:a,k);}
+
+/* 又生病要吃藥：07 的 careSick 在拿藥之前呼叫；說完把藥吃了 */
+function mqCare(A,B){const S=mqS(),q=A.id+'|'+B.id,o=S.md[q]||{},M=medHeld(B,1),N=M.length?M:medHeld(A,1),L=live[B.id];if(!N.length||!L||L.medT!=null&&sim.t-L.medT<480||medWhy(B))return;
+  const last=o.l!=null&&sim.t-o.l>=2880?o.l:o.p,r=cfg.rel[relKey(A.id,B.id)];
+  if(last==null||sim.t-last<4320||!mqOn('med')||!mqGap()||!r||mqF(r,A.id)<40||mqF(r,B.id)<40||hasTrait(B,'成熟')||!mqCalm(r))return;
+  if(mqSay('med',A,B,q))medTake(B,N[0].d.k,M.length?{auto:1}:{by:A});}
+/* 照顧之後：病人這次真的吃了藥才記 */
+function mqCared(A,B){const L=live[B.id];if(!L||L.medT==null||sim.t-L.medT>=480)return;const S=mqS(),q=A.id+'|'+B.id,o=S.md[q]=S.md[q]||{};if(o.l!=null&&sim.t-o.l>=2880)o.p=o.l;o.l=sim.t;}
+
+/* 寵物跳上腿。回傳 true＝已寫，原本那一則不寫 */
+function mqLap(p,c){const k=c.id+'|'+p.id,L=live[c.id],R=cfg.mm&&cfg.mm.pet[p.id],C=cfg.mm&&cfg.mm.res[c.id];if(!mqOn('lap')||mqDid('lap',p.id)||!mqGap()||!R||!C||petBond(p,c.id)<80||!['cat','dog','fox'].includes(p.kind)&&!/貓|狗|犬|狐/.test(kindName(p))||p.size==='l'||p.cl==='clingy')return false;
+  if(!mqHere(c)||!scnSeated(L)||L.sk==='sleep'||L.target||['eat','cook'].includes(L.act))return false;
+  /* 剛來時不親人：有記到的照紀錄；啟用前就在的，看牠的個性，而且這個人一開始就住在這裡 */
+  const rs=cfg.residents.find(x=>x.id===c.id)||{},was=petShy(p)||p.cl==='cold',t=R.t==null?0:R.t;if(p.cling===c.id&&!mqS().pb[k]||!mqS().pb[k]&&!(was&&(R.t==null?rs.in===0:C.t<=R.t))||sim.t-t<simV('mq.far')*1440)return false;
+  const P=plive[p.id],r0=[P.room,P.x,P.y];pcaNear(P,L,6);P.sleep=false;const o=curPet;curPet=p.id;try{if(mqSay('lap',c,null,p.id,{寵:p.name})){P.next=sim.t+ri(30,50);petBondAdd(p,c.id,1);L.n.fun=clamp(L.n.fun+6,0,100);return true;}}finally{curPet=o;}[P.room,P.x,P.y]=r0;return false;}
+
+/* 回到家，寵物已經不在了 */
+function mqHome(S,c){if(!mqOn('pet')||cfg.pets.length)return;const g=S.go.filter(g=>g.k==='p'&&g.h===HH_CUR&&(g.w[c.id]||0)>=50&&g.w[c.id]>=Math.max(...cfg.chars.map(x=>g.w[x.id]||0))&&!g.s).sort((x,y)=>y.w[c.id]-x.w[c.id])[0];if(g&&cfg.petRes.every(x=>x.id!==g.id)&&mqSay('pet',c,null,g.id,{寵:g.n},1))g.s=1;}
+/* 煮好飯（07 在「做好了」之後呼叫）：搬走後第一次只計次，第二次才是「又」 */
+function mqCook(c){const S=mqS(),D=S.go.filter(g=>g.k==='c'&&g.h===HH_CUR&&(g.w[c.id]||0)>=50&&S.ck[c.id+'|'+g.id]);cfg.chars.forEach(o=>{if(o.id!==c.id)S.ck[c.id+'|'+o.id]=1;});
+  D.forEach(g=>{g.c=g.c||{};g.c[c.id]=(g.c[c.id]||0)+1;});if(!mqOn('cook'))return false;const g=D.find(g=>g.c[c.id]>=2&&!g.s&&!cfg.chars.some(x=>x.id===g.id));return !!g&&mqSay('cook',c,{id:g.id,name:g.n},g.id,{},1)&&!!(g.s=1);}
+/* ---------- 第812輪：紀念日（共同回憶 I 段） ----------
+   在一起、結婚滿一定天數的那天。不受節日開關影響。
+   日期存 cfg.mm.an[兩人]＝{lv 在一起, wd 結婚, nl／nw 不知道日期, v 上次用過的對話}：
+     關係變成情侶、結婚時記下；分開就刪除，重新在一起重新算。啟用前就在一起的，情侶、結婚用目前關係的起算時間，
+     其他不知道日期的不填推測值，私人版可在「共同回憶」頁上方填寫。
+   當天的安排存 cfg.mm.ad＝{d 日, L:[{k 兩人, ty lv／wd, n 天數, r 記得的人, p 準備點心的人, s 已發生}]}：
+     每天第一次檢查時決定兩人各自記不記得（愛意高、念舊較容易記得，善忘較不容易）。
+     有人記得：白天可能先去準備點心，之後兩人同處一室、都有空、沒有在鬧不愉快時說起；晚上六點還沒碰面就去找對方。
+     兩人都忘了：晚上八點後才想起來。當天沒有合適的時候就不發生。
+   句子可改；{事}＝在一起、結婚，{多久}＝三十天、一年。 */
+const AN_L={
+  b1:['兩人都記得　一',[['A','{A}說','你記得今天是什麼日子嗎？'],['B','{B}說','記得啊，{事}滿{多久}。'],['A','{A}說','我還以為你忘了。']]],
+  b2:['兩人都記得　二',[['A','{A}說','{事}{多久}了欸。'],['B','{B}說','我以為只有我在算。']]],
+  b3:['兩人都記得　三',[['','動作','{A}和{B}同時開口，又同時停了下來'],['A','{A}說','你先說。'],['B','{B}說','今天{事}滿{多久}。'],['A','{A}說','我也是要說這個。']]],
+  o1:['只有一方記得　一',[['A','{A}說','今天我們{事}滿{多久}了。'],['B','{B}說','……今天？'],['A','{A}說','你忘了喔。'],['B','{B}說','現在記得了。']]],
+  o2:['只有一方記得　二',[['A','{A}說','你今天有沒有什麼要跟我說的？'],['B','{B}說','……你剪頭髮了？'],['A','{A}說','今天我們{事}滿{多久}。']]],
+  o3:['只有一方記得　三',[['A','{A}說','你猜今天是什麼日子。'],['B','{B}說','該洗衣服的日子？'],['A','{A}說','{事}滿{多久}的日子。']]],
+  l1:['晚上才想起來　一',[['A','{A}說','啊。'],['B','{B}說','怎麼了？'],['A','{A}說','今天我們{事}滿{多久}。'],['B','{B}說','……我也忘了。']]],
+  l2:['晚上才想起來　二',[['A','{A}說','我們是不是忘了什麼？'],['B','{B}說','門有關啊。'],['A','{A}說','不是，今天{事}滿{多久}。']]]};
+SIMN.an={n:'紀念日',s:'在一起、結婚滿一定天數',hq:'siman',g:[
+  ['天數',[['an.lv','在一起','b',1],['an.wd','結婚','b',1],['an.d','天數（以頓號分隔）','t','7、30、100、365','',60],['an.y','之後每年','b',1]]],
+  ['記得的機率',[['an.p','基本','n',60,0,100,'%'],['an.pn','念舊增加','n',30,0,100,'%'],['an.pf','善忘減少','n',40,0,100,'%']]],
+  ['準備點心',[['an.k','記得的人會準備','n',60,0,100,'%'],['an.k0','開始準備的日誌','t','{A}躲在廚房，偷偷準備點心','',60],['an.k1','端出點心的動作','t','{A}把準備好的點心端到{B}面前','',60]]],
+  ['好感與心情',[['an.f','好感增加','r',[1,2],0,20,''],['an.j','愉快增加','n',10,0,100,''],['an.h','忘記的一方只增加','n',50,0,100,'%']]],
+  ...Object.entries(AN_L).map(([k,[n,L]])=>[n,[['an.'+k+'.on','啟用','b',1],...L.map((x,i)=>['an.'+k+'.'+i,x[1].replace(/\{([AB])\}/g,'$1 '),'t',x[2],'',60])]])]};
+SIMN.mm.g[0][1].push(['mm.an','紀念日','b',1]);
+HQ_TXT.siman=['紀念日','適用所有小盒子，修改後立即生效；與初始值不同的項目以粗體標示。不受節日開關影響。<br><br><b>天數</b>：情侶、訂婚計算在一起的天數；結婚、恩愛計算結婚的天數。關係成立當日為第 0 天，分開後重新計算。<br><b>記得的機率</b>：兩人各自決定，愛意 60 以上每多 2 點增加 1%，以下則減少。<br><b>準備點心</b>：家中有廚房，且對方不在廚房時進行。<br><b>發生時機</b>：兩人同處一室且有空閒；18:00 後尚未碰面時，記得的一方主動前往。兩人皆忘記時，20:00 後才想起。衝突未滿一日、冷戰中不發生。<br><br>句子可用：{A}、{B}、{事}（在一起、結婚）、{多久}（例：三十天、一年）。日期可於兩人的「共同回憶」頁上方修改。'];
+const AN_MAR=new Set(['結婚','恩愛']);
+
+function anDay(t){return Math.floor(t/1440);}
+function anMile(n){if(n<=0)return false;return (simV('an.d').match(/\d+/g)||[]).some(x=>+x===n)||!!simV('an.y')&&n%365===0;}
+function anLong(n){return n%365===0?(n===730?'兩':itCnN(n/365))+'年':itCnN(n)+'天';}
+/* 記下、清除日期 */
+function anScan(){memInit();const M=cfg.mm,S=M.an=M.an||{};
+  for(const k in cfg.rel){const r=cfg.rel[k],o=S[k];if(!COUPLE_ST.has(r.st)){if(o)delete S[k];continue;}
+    const x=o||(S[k]={}),mar=AN_MAR.has(r.st),t=r.since||0;
+    if(x.lv==null&&!x.nl){if(r.st==='情侶')x.lv=t;else if(!o)x.nl=1;}
+    if(mar&&x.wd==null&&!x.nw){if(r.st==='結婚')x.wd=t;else x.nw=1;}
+    if(!mar){delete x.wd;delete x.nw;}}
+  for(const k in S)if(!cfg.rel[k])delete S[k];}
+/* 目前算的是哪一種；沒有日期回傳 null */
+function anOf(k){const o=((cfg.mm||{}).an||{})[k],r=cfg.rel[k];if(!o||!r||!COUPLE_ST.has(r.st))return null;const ty=AN_MAR.has(r.st)?'wd':'lv';return {ty,t:o[ty]==null?null:o[ty]};}
+function anW(ty){return ty==='wd'?'結婚':'在一起';}
+function anRem(c,o){const l=effD(rel(c.id,o.id),c.id).l;return Math.random()*100<simV('an.p')+(l-60)/2+ptLv(c,'念舊')*simV('an.pn')-ptLv(c,'善忘')*simV('an.pf');}
+function anPlan(){const M=cfg.mm,d=anDay(sim.t);if(M.ad&&M.ad.d===d)return M.ad;const A=M.ad={d,L:[]};
+  for(const k in M.an){const q=anOf(k);if(!q||q.t==null||!simV('an.'+q.ty))continue;const n=d-anDay(q.t);if(!anMile(n))continue;const [a,b]=k.split('|').map(memChar);if(!a||!b)continue;
+    const R=[a,b].filter((x,i)=>anRem(x,i?a:b)),X={k,ty:q.ty,n,r:R.map(x=>x.id)};if(R.length&&Math.random()*100<simV('an.k'))X.p=pickA(R).id;A.L.push(X);}
+  return A;}

@@ -1,0 +1,53 @@
+HQ_TXT.ce_at=()=>{const c=libChar(charEdId);return ['屬性',c&&ceInBox(c)?'角色於此小盒子目前的數值，範圍 0～1000，與角色卡同步，修改後立即生效。起始值於首頁的角色檔案修改。顏色依階段區分，與技能相同：綠、藍、紫、橘、紅。':'遷入小盒子時的起始值，範圍 0～1000，空白＝500。顏色依階段區分，與技能相同：綠、藍、紫、橘、紅。'];};
+HQ_TXT.ce_own=['自設','<b>迴避事件</b>：勾選的類型，以及含有迴避關鍵字的事件與對話，皆不會發生於此角色。'];
+HQ_TXT.ce_own2=['詳細自設','每件事可分為多組事件，各組設有「行為狀態」（顯示於角色卡的「正在…」）與逐行的動作、台詞，點選左側文字可切換動作與台詞。<br>代入字：{A}＝執行者，{B}＝對方，{我}＝此角色。<br>與他人相處時，約三成機率選用此處的內容，依序逐行執行。舊版的台詞與專屬事件仍有效，收於最下方的「舊版自設」。'];
+function openCeGear(c){let el=$('#cegear');if(!el){el=document.createElement('div');el.id='cegear';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const c2=libChar(charEdId);if(e.target===el){el.style.display='none';return;}const b=e.target.closest('[data-cg]');if(!b||!c2)return;const a=b.dataset.cg;
+      if(a==='x'){el.style.display='none';return;}
+      if(a==='export'){copyText(JSON.stringify({type:'char',char:c2,idn:idnOf(c2)}));el.style.display='none';return;}
+      if(a==='del'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次，將自全部小盒子移除';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='刪除角色';}},3000);return;}el.style.display='none';removeChar(c2.id);closeCharEd();toast('已刪除');}});}
+  el.innerHTML='<div class="skpbox">'+(NX_ON?'':'<div class="skpt">'+esc(c.name)+'</div>')+'<button class="btn wide" data-cg="export" style="margin-top:'+(NX_ON?2:12)+'px">複製角色檔案</button><button class="btn wide danger" data-cg="del" style="margin-top:8px">刪除角色</button><div class="skpbtn" style="margin-top:12px"><button class="btn" data-cg="x">返回</button></div></div>';el.style.display='flex';}
+function colName(h){const k=String(h||'').toLowerCase(),f=COLOR_SET.find(x=>x[1]===k);if(f)return f[0];const i=CPAL.findIndex((q,n)=>cpShades(n).includes(k));if(i>=0)return CPAL[i][0]+' '+(cpShades(i).indexOf(k)+1);return '自訂 '+k;}
+let colpId=null;
+let colpOrig=null;
+function openColp(id){colpId=id;{const c0=libChar(id);colpOrig=c0?c0.color:null;if(NX_ON&&c0)CPU.fam.char=n8Fam(c0.color);}renderColp();$('#colp').style.display='block';$('#colp').scrollTop=0;}
+function closeColp(){$('#colp').style.display='none';colpId=null;colpTag=null;if(!['#set','#relv','#info','#ev','#pair','#newh','#hedit','#data','#chared','#jobp','#peted'].some(x=>$(x)&&$(x).style.display==='block'))mask.style.display='none';}
+function tagColOf(t){return (store.tagCol&&store.tagCol[t])||'';}
+function tagColSet(t,v){store.tagCol=store.tagCol||{};if(v)store.tagCol[t]=v;else delete store.tagCol[t];if(!Object.keys(store.tagCol).length)delete store.tagCol;}
+let colpTag=null,colpTagOrig='';
+let colpPet=false;
+let colpTagNm='';
+// 第一百零二輪：已選的標籤再點一下＝編輯（改名、顏色、從這個人身上拿掉）。改名是全部角色、寵物一起改；改成已有的名字就合併
+function tagRename(a,b){if(!b||a===b)return;const f=o=>{if(Array.isArray(o.tags)&&o.tags.includes(a))o.tags=[...new Set(o.tags.map(x=>x===a?b:x))];};
+  (store.lib||[]).forEach(f);(store.petLib||[]).forEach(f);const ca=tagColOf(a);if(ca&&!tagColOf(b))tagColSet(b,ca);tagColSet(a,'');}
+function openTagColp(t,pet){colpTagNm=t;colpTag=t;colpPet=!!pet;colpTagOrig=tagColOf(t);colpId=pet?petEdId:charEdId;colpOrig=null;renderColp();$('#colp').style.display='block';$('#colp').scrollTop=0;}
+function renderColp(){const c=libChar(colpId);if(!c&&colpTag==null){closeColp();return;}
+  if(NX_ON){$('#colpIn').innerHTML=n8Colp(c);return;}
+  if(colpTag!=null){const cur=tagColOf(colpTag);
+    const who=colpPet?petOf(colpId):libChar(colpId),has=!!(who&&(who.tags||[]).includes(colpTag)),n=[...(store.lib||[]),...(store.petLib||[])].filter(o=>(o.tags||[]).includes(colpTag)).length;
+    let h='<div class="shead"><b>編輯標籤</b><span class="shbtn"><button class="btn" data-colp-x="cancel">取消</button><button class="btn ai" data-colp-x="close">完成</button></span></div>';
+    h+='<div class="card"><div class="cef"><label>名稱</label><input type="text" data-tagnm value="'+esc(colpTagNm)+'" maxlength="12" placeholder="標籤名稱" aria-label="標籤名稱"></div><div class="hint" style="margin:6px 0 0">改名時，其他 '+Math.max(0,n-1)+' 個使用此標籤的角色與寵物一併更改；與既有標籤同名時合併。</div></div>';
+    h+='<div class="card">'+cpuHTML('tag','顏色',cur,{def:true,defN:'去除'})+'</div>';
+    if(has)h+='<button class="btn" data-colp-x="rm" style="width:100%">從'+esc(who.name||'此處')+'移除</button>';
+    $('#colpIn').innerHTML=h;return;}
+  let h='<div class="shead"><b>'+esc(c.name)+' 的代表色</b><span class="shbtn"><button class="btn" data-colp-x="cancel">取消</button><button class="btn ai" data-colp-x="close">完成</button></span></div>';
+  h+='<div class="nxd hint">用於頭像底色、日誌圓點與關係圖。選擇色系後調整深淺，或於最後一格自訂。「去除」＝不指定，使用中性灰。</div>';
+  h+='<div class="card">'+cpuHTML('char','代表色',c.color,{def:true,defN:'去除',defOn:String(c.color||'').toLowerCase()===COL_NONE})+'</div>';
+  $('#colpIn').innerHTML=h;}
+// 自訂色：HSL 三條滑桿＋色碼
+function hex2hsl(hx){const n=parseInt(hx.slice(1),16);let r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;
+  if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;}return [Math.round(h),Math.round(s*100),Math.round(l*100)];}
+function hsl2hex(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return '#'+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('');}
+const COL_NONE='#bdbdbd';
+function colApply(c,v){c.color=v||COL_NONE;updPrev();save();}
+const CHOST={apply:(id,v)=>{if(colpTag!=null){tagColSet(colpTag,v);save();return;}const c=libChar(colpId);if(c)colApply(c,v);},live:(id,v)=>{if(colpTag!=null){tagColSet(colpTag,v);save();return;}const c=libChar(colpId);if(c)colApply(c,v);},redraw:()=>{const sc=$('#colp').scrollTop;renderColp();$('#colp').scrollTop=sc;}};
+$('#colpIn').addEventListener('click',e=>{const c=libChar(colpId);if(!c&&colpTag==null)return;const aft=()=>{const pe=colpPet;closeColp();colpPet=false;pe?renderPetEd():renderCharEd();if(avpO)renderAvPop();};
+  const x=e.target.closest('[data-colp-x]');
+  if(x&&x.dataset.colpX==='rm'&&colpTag!=null){const w=colpPet?petOf(colpId):libChar(colpId);if(w){w.tags=(w.tags||[]).filter(q=>q!==colpTag);if(!w.tags.length)delete w.tags;}save();aft();return;}
+  if(x&&x.dataset.colpX==='close'){if(colpTag!=null){const nm=(colpTagNm||'').trim().slice(0,12);if(nm&&nm!==colpTag){tagRename(colpTag,nm);save();}}aft();return;}if(x&&x.dataset.colpX==='cancel'){if(colpTag!=null)tagColSet(colpTag,colpTagOrig);else{const c0=libChar(colpId);if(c0&&colpOrig)c0.color=colpOrig;}save();aft();return;}
+  cpuClick(e.target,CHOST);});
+$('#colpIn').addEventListener('input',e=>{if(e.target.hasAttribute&&e.target.hasAttribute('data-tagnm')){colpTagNm=e.target.value;return;}if(colpTag!=null||libChar(colpId))cpuInput(e.target,CHOST);});
+function updPrev(){const c=libChar(charEdId);const p=$('#cePrev');if(c&&p)p.innerHTML=avHTML(c,64);}
+// 第六十八輪：頭像的選項收進點頭像跳出的小視窗（取消會還原）
+let avpO=null;
+function openAvPop(c){avpO={c,o:JSON.stringify({avMode:c.avMode,icon:c.icon,emoji:c.emoji,img:c.img,imgSrc:c.imgSrc,imgCrop:c.imgCrop})};let el=$('#avpop');

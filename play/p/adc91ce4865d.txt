@@ -1,0 +1,63 @@
+$('#lexIn').addEventListener('input',e=>{const c=lexC(),t=e.target;if(!c||c.type!=='good'||!t.dataset)return;const v=lexGet(c);
+  if(t.dataset.gcx!=null){const it=v[+t.dataset.gcx];if(!it)return;if(t.value==='1')it.cx=1;else delete it.cx;lexSave(c);afterStruct(c);return;}
+  if(t.dataset.gef){const [i,k,f]=t.dataset.gef.split(':'),it=v[+i];if(!it)return;goodEfSet(it,k,f,t.value);lexSave(c);afterStruct(c);goodFxLive(+i,it);}});
+
+/* ---------- 設定庫：物品分類 ---------- */
+HQ_TXT.gcat=['物品分類','物品可同時屬於多個分類。改名不影響既有物品。<br><br>生效時機：<br>・使用時：物品頁出現使用按鈕，按鈕文字可自訂。<br>・使用時（治療）：身體不適時可用，另依品質恢復健康；角色會自行取用。<br>・配戴時：穿戴期間持續計入，物品須設定可放的格。<br>・收到時：他人贈送、交到手上時，作用於收禮者；屬於此類的物品才可贈送。<br>・擺放時、僅分類：只供分類，不產生效果。<br><br>日誌動詞：使用時日誌的寫法，例：「吃了」。<br>物品：點選以加入或移出此分類。<br><br>刪除仍有物品的分類時，須先選擇改派至哪一個分類，效果一併移轉。「作品」為寫書與畫板存放作品的分類，不可刪除。'];
+function gcatHTML(i,c){const k='gcat'+i,A=GOODS.map((g,j)=>[g,j]).filter(([g])=>g&&g.n),n=A.filter(([g])=>gHas(g,c.k)).length;
+  return '<div class="gpbox lxgf">'+gpFb(k,'物品'+hqBtn('gcat'),n?n+' 項':'無')+'<div class="bfpop lyfb" data-gpfp="'+k+'"'+(GPF[k]?'':' style="display:none"')+'><div class="cmdg gcatl">'+A.map(([g,j])=>'<span class="chip'+(gHas(g,c.k)?' sel':'')+'" data-gcg="'+i+':'+j+'">'+gIc(g,'ice')+esc(g.n)+'</span>').join('')+'</div></div></div>';}
+function gcatSaveG(){const G=LEXC.find(x=>x.k==='goods');if(G)lexSave(G);}
+/* 把分類 a 的物品改派到 b：效果一併搬（b 已有效果則接在後面） */
+function gcatMove(a,b){let n=0;const f=g=>{if(!g||!(g.cs||[]).includes(a))return;g.cs=[...new Set(g.cs.map(x=>x===a?b:x))];if(g.ef&&g.ef[a]){const E=g.ef[a],T=g.ef[b];g.ef[b]=T?Object.assign({},T,{fx:(T.fx||[]).concat(E.fx||[])},T.du||!E.du?{}:{du:E.du}):E;delete g.ef[a];}n++;};
+  GOODS.forEach(f);(cfg&&Array.isArray(cfg.books)?cfg.books:[]).forEach(x=>{if((x.u||[]).includes(a))x.u=[...new Set(x.u.map(y=>y===a?b:y))].filter(y=>y!=='book');});return n;}
+function gcatDel(i){const c=GCATS[i];if(!c)return;if(c.k==='book'){toast('「'+c.n+'」存放角色的作品，不可刪除');return;}
+  const done=()=>{GCATS.splice(i,1);lexSave(lexC());renderLex();toast('已刪除');},G=GOODS.filter(g=>g&&g.n&&gHas(g,c.k)),only=G.filter(g=>gCs(g).length<2).length;
+  const el=itPopEl(),O=GCATS.filter(x=>x!==c);let to=G.length?'':'-';if(!O.length)return;
+  const draw=()=>{const T=gCat(to),lose=T&&!['use','med','wear','gift'].includes(T.w||'')&&G.some(g=>(gEf(g,c.k).fx||[]).length);
+    el.innerHTML='<div class="skpbox ipbox"><div class="iph"><b>刪除「'+esc(c.n)+'」</b></div>'+(G.length?'<div class="hint">此分類有 '+G.length+' 項物品，選擇改派的分類：</div><div class="cmdg">'+O.map(x=>'<span class="chip'+(x.k===to?' on':'')+'" data-ip="t:'+esc(x.k)+'">'+esc(x.n)+'</span>').join('')+(only?'':'<span class="chip'+(to==='-'?' on':'')+'" data-ip="t:-">不改派，僅移出</span>')+'</div>'+(lose?'<div class="hint">「'+esc(T.n)+'」不產生效果，原有效果將停用。</div>':''):'<div class="hint">此分類無物品。</div>')+
+      '<div class="skpbtn"><button class="btn" data-ip="x">取消</button><button class="btn ai" data-ip="ok"'+(to?'':' disabled')+'>刪除</button></div></div>';};
+  ITP={on:k=>{if(k==='x'){itPopClose();return;}if(k.startsWith('t:')){to=k.slice(2);draw();return;}if(k==='ok'&&to){if(to==='-')GOODS.forEach(g=>{if(g&&g.cs)g.cs=g.cs.filter(x=>x!==c.k);if(g&&g.ef)delete g.ef[c.k];});else gcatMove(c.k,to);if(G.length)gcatSaveG();itPopClose();done();}}};
+  draw();el.style.display='flex';}
+$('#lexIn').addEventListener('click',e=>{const c=lexC();if(!c||c.type!=='gcat')return;const d=e.target.closest('[data-gdel]'),t=e.target.closest('[data-gcg]');if(d){e.stopImmediatePropagation();gcatDel(+d.dataset.gdel);return;}if(!t)return;
+  const [i,j]=t.dataset.gcg.split(':'),k=GCATS[+i].k,g=GOODS[+j];if(!g)return;const L=gCs(g),x=L.indexOf(k);if(x<0)L.push(k);else if(L.length<2){toast(g.n+'只屬於此分類，請先加入其他分類');return;}else L.splice(x,1);g.cs=L;GPF['gcat'+i]=true;gcatSaveG();goodReopen(+i);},true);
+/* ---------- 第491輪：物品與購物（她 12-20 23:37） ----------
+   物品頁：角色卡「物品」圓鈕進入，高度同角色卡；只列這個角色擁有的物品。卡片窄、一列放多張；點卡片＝半透明小視窗看詳情。
+     排序、來源收進收合按鈕（取得順序／名稱／數量／品質；全部／購買／取得／受贈）。
+     「取得」＝免費加入物品（介面同購物，按鈕寫「取得」）；之後移到道具，分享版關閉（IT_GET）。
+   購物：操作圓環「物品」→「購物」（古風、歐風叫「採買」）。點商品＝半透明小視窗：數量、合計、餘額；買下的東西只進自己的物品，要送人得另外行動。
+   物品：cfg.inv[角色]＝[{i 物品, n 數量, s 來源 buy|get|gift, f 贈予者, t 時間}]。
+   第493輪（她 12-21 00:07）：
+   ・物品進設定庫（類型 good，分類「物品」，store.lex.goods；沒改過＝下面的預設）：名稱、圖示（編號或 emoji）、類別、品質、價格、風格、用途。
+   ・品質：常見、精緻、上等（普通改名常見）。第507輪（她 12-21）改六階：常見（灰）→良品（綠）→精品（藍）→珍品（紫）→極品（金）→孤品（紅）；代號 0～5，舊的 0、1、2 沿用（精緻→良品、上等→精品）。
+   ・貨幣分階（背景包）：每階進位比例統一，預設 1 萬:1（第497輪由 1000 改；cfg.curStep 可改，見 itStep）；錢包 cfg.wal[角色]＝最小單位的總數（起始金錢見 15e2b），畫面拆成各階顯示，由小到大。價格也以最小單位記。
+   ・點錢包＝修改金額小視窗（IT_CHEAT，分享版之後可能關）：＋／－切換（每次打開都是＋）、輸入數量、選單位、±一個進位值快速鍵。 */
+const IT_GET=false,IT_CHEAT=false; // 分享版兩項都改 false（淺淺 12-25：玩家不可自行改金額）
+const IT_STEP_DEF=10000; // 貨幣進位比例預設（每階換下一階的數量）；各小盒子可在「小盒子設定」改（cfg.curStep）
+function itStep(h){h=h||cfg;const v=h&&h.curStep;return v>=10&&isFinite(v)?Math.round(v):IT_STEP_DEF;}
+/* ITQ、ITSTN 在 13 開頭（設定庫表單載入時就要用） */
+const ITSRC=[['all','全部'],['buy','購買'],['get','取得'],['gift','受贈'],['make','創作']];
+/* 來源篩選的名稱：修真有丹、符、書畫，統稱自製 */
+const itSrcL=()=>ITSRC.map(([a,x])=>[a,a==='make'&&trGen(cfg)?'自製':x]);
+const ITSORT=[['t','取得順序'],['n','名稱'],['c','數量'],['q','品質']];
+const MED_GOODS=[
+  {k:'med_mo1',n:'藥罐',e:'O055',cs:['med'],cx:1,q:1,p:450,st:['mod'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_mo2',n:'藥板',e:'O056',cs:['med'],cx:1,q:0,p:180,st:['mod'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_mo3',n:'膠囊藥片',e:'O057',cs:['med'],cx:1,q:0,p:200,st:['mod'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_cn1',n:'中藥包',e:'O058',cs:['med'],cx:1,q:0,p:200,st:['anc'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_cn2',n:'青花藥瓶',e:'O059',cs:['med'],cx:1,q:1,p:450,st:['anc'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_cn3',n:'湯藥',e:'O060',cs:['med'],cx:1,q:0,p:200,st:['anc'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_kr1',n:'藥帖',e:'O061',cs:['med'],cx:1,q:0,p:200,st:['kr'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_kr2',n:'藥湯器',e:'O062',cs:['med'],cx:1,q:1,p:450,st:['kr'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_kr3',n:'清心丸',e:'O063',cs:['med'],cx:1,q:2,p:1200,st:['kr'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_eu1',n:'琥珀藥瓶',e:'O064',cs:['med'],cx:1,q:1,p:450,st:['eu'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_eu2',n:'藥房陶罐',e:'O065',cs:['med'],cx:1,q:0,p:180,st:['eu'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_eu3',n:'藥水',e:'O066',cs:['med'],cx:1,q:0,p:200,st:['eu'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_xian1',n:'白玉丹瓶',e:'O067',cs:['med'],cx:1,q:2,p:5000,st:['xian'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_xian2',n:'玉匣靈丹',e:'O068',cs:['med'],cx:1,q:3,p:18000,st:['xian'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_xian3',n:'三品丹',e:'O281',cs:['med'],cx:1,q:1,p:600,st:['xian'],l:[],ds:'健康回復（依品質）'},
+  {k:'med_xiand0',n:'二品丹',e:'O279',cs:['med'],cx:1,q:0,p:200,st:['xian'],off:1,l:[],ef:{med:{fx:['精力 +10']}},d:'二品的丹藥，色澤略暗，尚可入口。',dsa:true},
+  {k:'med_xiand2',n:'四品丹',e:'O293',cs:['med'],cx:1,q:2,p:2000,st:['xian'],off:1,l:[],ef:{med:{fx:['精力 +20']}},d:'四品的丹藥，表面泛著淡淡的光。',dsa:true},
+  {k:'med_xiand3',n:'五品丹',e:'O093',cs:['med'],cx:1,q:3,p:6000,st:['xian'],off:1,l:[],ef:{med:{fx:['精力 +30']}},d:'五品的丹藥，丹紋清楚，藥香持久。',dsa:true},
+  {k:'med_xiand4',n:'六品丹',e:'O287',cs:['med'],cx:1,q:4,p:20000,st:['xian'],off:1,l:[],ef:{med:{fx:['精力 +60', '疲累 -30']}},d:'六品的丹藥，靈氣凝而不散。',dsa:true},
+  {k:'med_xiand5',n:'七品丹',e:'O289',cs:['med'],cx:1,q:5,p:60000,st:['xian'],off:1,l:[],ef:{med:{fx:['精力 +80', '疲累 -40']}},d:'七品的丹藥，一爐難得一顆。',dsa:true}];
+/* 第765輪：符修畫的符（圖：Arts 設計稿/1224/線條上色修正/書包修真，淺淺 12-27 同意）。六種品質的售價見 15e2c mkGood */

@@ -1,0 +1,61 @@
+/* 沒有技能可判定的事：照「職業結果機率」 */
+function gigRoll(c,pr){return gigRnd(c.id+'|gr',()=>{const a=pr||jobSetD().pr;let r=Math.random()*a.reduce((x,y)=>x+y,0),g=0;for(;g<4;g++){if(r<a[g])break;r-=a[g];}return g;});}
+function mkKind(n){return ['煉丹','煉製丹藥'].includes(n)?'d':['畫符','繪符籙'].includes(n)?'f':'';}
+function mkDone(c,n,g){const k=mkKind(n);if(!k||!trGen(cfg))return;if(g==null)g=gigRoll(c);if(g>2)return;const N=Math.round(simV('mk.'+k+g)),lv=gigLv(c,k==='d'?'j157':'j158');if(!N)return;
+  gigRnd(c.id+'|mk',()=>{const F=k==='f'?MK_FU.filter(x=>goodBy(x)):null;for(let i=0;i<N;i++){const q=mkRoll(lv,Math.random()),id=k==='d'?MK_DAN[q]:F.length?pickA(F)+'@'+q:'';if(id&&goodBy(id)&&!goodHid(goodBy(id)))invAdd(c,id,1,'make');}});}
+/* 作品：書、畫。價格依完成時的品質；書的品質玩家可改，正式版以完成時的技能結果（sq）為準 */
+function wkKind(d){return !d?'':d.bk?'b':d.au&&d.img?'a':'';}
+function wkP(d){const k=wkKind(d);if(!k)return 0;let q=gQ(d);if(k==='b'&&!DV_ED)q=clamp(Number(d.bk.sq)||0,0,5);return Math.max(0,Math.round(simV('mk.'+k+q)));}
+/* 鎖定：不能賣出、贈送、用掉、改數量 */
+function itLk(c,id){const L=cfg.lock&&cfg.lock[c.id];return !!(L&&L[id]);}
+function itLkSet(c,id,v){const M=cfg.lock=cfg.lock||{},L=M[c.id]=M[c.id]||{};if(v)L[id]=1;else delete L[id];if(!Object.keys(L).length)delete M[c.id];if(!Object.keys(M).length)delete cfg.lock;}
+/* 每一類做出多少、賣掉多少（算「至少留下」用） */
+function mkCls(id){return MK_DAN.includes(id)?'d':/^fu_/.test(id)?'f':'o';}
+/* 自己做的來歷：丹煉製、符繪製，其餘（書畫）創作 */
+function mkSrcN(id){return {d:'煉製',f:'繪製'}[mkCls(id)]||'創作';}
+function mkRec(c){const S=gigSt(c);if(!S.mk){S.mk={};invOf(c).forEach(x=>{if(x.s==='make'&&!wkKind(goodBy(x.i))){const k=mkCls(x.i);(S.mk[k]=S.mk[k]||[0,0])[0]+=x.n;}});}return S.mk;}
+function mkRecAdd(c,id,n,i){if(wkKind(goodBy(id)))return;const M=mkRec(c),k=mkCls(id);(M[k]=M[k]||[0,0])[i]+=n;}
+/* 可以賣的數量：設定庫沒有設為不可出售（ns）、沒有鎖定、沒有裝備在身上的；all＝玩家賣，不分來源，否則只算自己做的、不含書畫 */
+function mkCan(c,id,all){const d=goodBy(id);if(!d||d.ns||itLk(c,id)||!all&&wkKind(d))return 0;const m=mkOwn(c,id,all).reduce((a,x)=>a+x.n,0);return Math.max(0,Math.min(m,invCnt(c,id)-eqOf(c).filter(e=>e.i===id).length));}
+function mkOwn(c,id,all){return invOf(c).filter(x=>x.i===id&&(all||x.s==='make'));}
+function mkSell(c,L,all){let v=0;const nm=[];L.forEach(([id,n])=>{n=Math.min(n,mkCan(c,id,all));if(n<=0)return;const d=goodBy(id),a=gSell(d)*n;let k=n,mk=0;mkRec(c);mkOwn(c,id,all).sort(invOrd).forEach(x=>{const t=Math.min(k,x.n);x.n-=t;k-=t;if(x.s==='make')mk+=t;});if(mk)mkRecAdd(c,id,mk,1);cfg.inv[c.id]=invOf(c).filter(x=>x.n>0);
+    v+=a;walSet(c,walGet(c)+a,'賣出・'+d.n);const o=nm.find(x=>x[0]===d.n);if(o)o[1]+=n;else nm.push([d.n,n]);});
+  if(nm.length)log(c.name+(['anc','xian'].includes(itSt())?'託商行賣掉了':'賣掉了')+nm.map(([n,k])=>n+' ×'+k).join('、')+'，收入 '+moneyTxtL(v),[c.id]);return v;}
+/* 角色自己賣：開關、一次幾個、賣哪些（品質低的先賣） */
+function mkOn(c){const v=gigSt(c).on;return v==null?!!simV('mk.on'):!!v;}
+function mkOnSet(c,v){const S=gigSt(c);if(!!v===!!simV('mk.on'))delete S.on;else S.on=v?1:0;}
+/* 上限：角色自己賣到哪個品質（含），每個角色各自選；沒選過照丹修、符修的級數放寬（mk.m1～10，淺淺 12-27 同意），其他角色照第 1 級 */
+function mkMq(c){const v=gigSt(c).mq;return v==null||!(v>=0&&v<=5)?+simV('mk.m'+clamp(Math.max(gigLv(c,'j157'),gigLv(c,'j158')),1,10)):+v;}
+/* 數量：0 少量、1 適量、2 大量；決定保留比例與每次賣幾個，每個角色各自選 */
+function mkAm(c){const v=gigSt(c).am;return v==null||!(v>=0&&v<=2)?+simV('mk.am'):+v;}
+/* 上限那一級另外算：每隔 mk.ti 天才賣一個；上限是常見時沒有更低的品質，照數量賣。
+   本行做的（丹修的丹、符修的符）靠賣這些過活，另用一組數值：mk.tm、mk.h0～2、mk.g0～2，未達上限的品質平均賣；其他的從品質低的先賣 */
+function mkMain(c){const T=trOf(c);return T?{j157:'d',j158:'f'}[jobK(T)]||'':'';}
+function mkAuto(c){const W=mkMain(c),I=[...new Set(invOf(c).filter(x=>x.s==='make').map(x=>x.i))].map(id=>({id,d:goodBy(id),k:mkCls(id),n:mkCan(c,id)})).filter(x=>x.d&&x.n>0&&!gSl(x.d).length),L=mkPick(c,I.filter(x=>x.k!==W),0).concat(W?mkPick(c,I.filter(x=>x.k===W),1):[]);return L.length?mkSell(c,L):0;}
+function mkPick(c,I,own){if(!I.length)return [];const S=gigSt(c),M=mkRec(c),am=mkAm(c),kp=(100-simV((own?'mk.h':'mk.k')+am))/100,mq=mkMq(c),r=simV((own?'mk.g':'mk.n')+am),tk=own?'tm':'tq',top=x=>mq>0&&gQ(x.d)===mq,H={},L=[];
+  let n=gigRnd(c.id+'|sn'+(own?'o':''),()=>Math.round(r[0]+Math.random()*(r[1]-r[0])));
+  I.forEach(x=>H[x.k]=(H[x.k]||0)+x.n);Object.keys(H).forEach(k=>{const m=M[k]||[H[k],0];H[k]=Math.max(0,Math.min(Math.floor(m[0]*kp)-m[1],Math.floor(H[k]*kp)));});
+  if(S[tk]==null||sim.t>=S[tk]){const x=I.filter(x=>top(x)&&H[x.k]>0).sort((a,b)=>b.n-a.n)[0];if(x){L.push([x.id,1]);H[x.k]--;S[tk]=gigRnd(c.id+'|'+tk,()=>gigNext(simV(own?'mk.tm':'mk.ti')));}}
+  const Q=I.filter(x=>gQ(x.d)<=mq&&!top(x)).sort((a,b)=>gQ(a.d)-gQ(b.d)||b.n-a.n);
+  if(own)return L.concat(gigRnd(c.id+'|sq',()=>{const P=Q.flatMap(x=>Array(Math.min(x.n,999)).fill(x)),G=new Map();n=Math.min(n,Object.values(H).reduce((a,x)=>a+x,0),P.length);while(n-->0){const x=P.splice(Math.floor(Math.random()*P.length),1)[0];G.set(x,(G.get(x)||0)+1);}return Q.filter(x=>G.has(x)).map(x=>[x.id,G.get(x)]);}));
+  Q.forEach(x=>{const t=Math.min(n,x.n,H[x.k]);if(t>0){L.push([x.id,t]);n-=t;H[x.k]-=t;}});return L;}
+
+/* ---- 委託 ---- */
+function gigSt(c){const M=cfg.gig=cfg.gig||{};return M[c.id]=M[c.id]||{};}
+function gigNext(r){return sim.t+Math.round((r[0]+Math.random()*(r[1]-r[0]))*1440);}
+/* 看定位；沒有定位時看職業 */
+function gigJ(c){return trOf(c)||jobOf(c);}
+function gigL(c){if(!trGen(cfg))return [];const J=gigJ(c);if(!J)return [];const k=jobK(J);return simV('gt.L').filter(G=>G.on&&G.wt>0&&G.js.includes(k));}
+function gigPick(c,L){return L.length<2?L[0]:gigRnd(c.id+'|gp',()=>{let r=Math.random()*L.reduce((a,x)=>a+x.wt,0);return L.find(x=>(r-=x.wt)<0)||L[0];});}
+/* 目前排定的委託。第一次遇到、或原本那則不再適用時重新排時間，不會一搬進來就收錢 */
+function gigOf(c){const L=gigL(c);if(!L.length)return null;const S=gigSt(c);let G=L.find(x=>x.id===S.k);if(!G){G=gigPick(c,L);S.k=G.id;S.t=gigRnd(c.id+'|g0',()=>gigNext(G.d));}return G;}
+function gigDue(c){return sim.t>=gigSt(c).t;}
+function gigPay(c,G,g){const S=gigSt(c);if(g==null)g=gigRoll(c,G.pr);const N=gigPick(c,gigL(c))||G;gigRnd(c.id+'|gg',()=>{S.k=N.id;S.t=Math.max(sim.t+720,Math.max(S.t||0,sim.t-N.d[0]*1440)+gigNext(N.d)-sim.t);/* 從原本該接的時間往後排，等空檔的時間不讓次數變少 */
+    if(g>2){if(G.f)plLog(G.f.replace(/\{A\}/g,c.name),[c]);return;}
+    const lv=G.up?clamp(trPg(c).b.g||1,1,10):1,v=Math.round((G.a[0]+Math.random()*(G.a[1]-G.a[0]))*simV('gg.m'+lv)/Math.max(1,simV('gg.m1'))*simV('gg.x'+g)/100)*100;
+    const s=pickA(G.s.split('\n').map(x=>x.trim()).filter(Boolean));if(v<=0)return;
+    walSet(c,walGet(c)+v,G.w);plLog((s||'{A}完成了委託').replace(/\{A\}/g,c.name)+'，收入 '+moneyTxtL(v),[c]);});return g;}
+/* 做完一件上班的事（04 jobEnd）：做出物品；在家完成的委託 */
+function gigWork(c,J,D,g){if(!J||!D)return;mkDone(c,D.n,g);const G=gigOf(c);if(G&&!G.o&&jobK(J)===jobK(gigJ(c))&&gigDue(c))gigPay(c,G,G.sk&&(D.sk||skFind(D.n,1))?g:null);}
+/* 每分鐘（07f jwMinute，真身在的那一家）：外出的委託（修真）、角色自己賣（各風格，有自製物品才算） */
+function gigMinute(c){const X=trGen(cfg);if(!X&&!invOf(c).some(x=>x.s==='make'&&!wkKind(goodBy(x.i))))return;const L=live[c.id],h=hourF();if(!L||L.stub||L.trip)return;const S=gigSt(c);

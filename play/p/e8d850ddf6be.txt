@@ -1,0 +1,64 @@
+      const R1 = rng(77), C = P('main'), n = Math.round(W * H / 11);
+      for (let i = 0; i < n; i++) { const u = .8 + R1() * (W - 1.6), v = .8 + R1() * (H - 1.6), [x, y] = S.p(u, v, 0); if (S.flat) { S.add(S.d(u, v), Cc(x, y, .35, dk(C, .85), { stroke: 'none' })); continue; } let g = tuft(x, y, 1.1 + R1() * .5, R1() < .5 ? dk(C, .88) : C, 3 + Math.floor(R1() * 2), R1); if (i % 9 === 0) g += [[-.4, 0], [.4, 0], [0, -.45]].map(([dx, dy]) => Cc(x + dx * .7, y - .6 + dy * .7, .38, mix(C, .12), { stroke: dk(C, .6), 'stroke-width': .1 })).join(''); if (i % 13 === 5) g += bloom(x + .3, y - .9, .45, '#FFFFFF', '#F2D06B'); S.add(S.d(u, v), g); }
+    });
+  }
+});
+
+/* 3 小徑 */
+add({
+  key: 'path2', oldKey: 'path', old: '小徑（path）', name: '小徑', cat: CAT, place: '地面・庭院・公園・院落（鋪在草地上變成硬地）', lw: 10, lh: 40, h: .6,
+  slots: [{ k: 'main', n: '鋪面', mod: '#C9C6BE', eu: '#B86E52', anc: '#8F9894', kr: '#B5AE9F' }],
+  styles: ST4, note: '鋪在地上的步道，可拉長也可拉寬：鋪面照長寬重複排（不拉扁）。現代＝淺灰碎石底上一塊塊長方踏石；歐風＝紅磚人字鋪、兩側一排立砌磚收邊；中國＝中央一列青石板、兩側鵝卵石花街（小石子排成魚鱗紋）；朝鮮＝不規則大板石（박석）拼鋪、石縫長一點草。色塊沿用舊版 main（＝主要鋪面）。點位＝無。舊版規則照舊：蓋在草地上＝硬地。',
+  draw(c) {
+    const W = this.lw, H = this.lh, st = c.pal.st, P = c.col, M = P('main');
+    const base = st === 'mod' ? '#D8D4CA' : st === 'eu' ? dk(M, .78) : st === 'anc' ? '#B9B2A2' : '#8FA572';
+    c.B(0, 0, W, H, 0, .3, base, { sw: .4, topDeco: () => {
+      const R1 = rng(41); let g = '';
+      if (st === 'mod') { for (let i = 0; i < W * H / .7; i++) g += Cc(R1() * W, R1() * H, .1 + R1() * .12, R1() < .5 ? '#A9A49A' : '#EDEAE3', { stroke: 'none' }); }
+      else if (st === 'eu') {
+        const s = 1.2; g += '<clipPath id="pk_eu"><rect x="1" y="0" width="' + f(W - 2) + '" height="' + f(H) + '"/></clipPath><g clip-path="url(#pk_eu)">';
+        for (let v = -W; v < H + W; v += s * 2) for (let u = -s * 2; u < W + 2; u += s * 2) { const o = (Math.round(u / (s * 2)) % 2) * s; g += PL([[u, v + o], [u + s, v + o + s], [u + s, v + o + s * 3], [u, v + o + s * 2]], (Math.round(u + v) % 3) ? M : mix(M, -.08), { stroke: '#EDE3D6', 'stroke-width': .18 }) + PL([[u + s, v + o + s], [u + 2 * s, v + o], [u + 2 * s, v + o + s * 2], [u + s, v + o + s * 3]], (Math.round(u * 3 + v) % 4) ? mix(M, .06) : M, { stroke: '#EDE3D6', 'stroke-width': .18 }); }
+        g += '</g>';
+      } else if (st === 'anc') {
+        const R2 = rng(43); for (let v = .4; v < H; v += .9) for (let u = .3; u < W; u += .9) { if (u > W * .3 && u < W * .7) continue; g += E(u + (R2() - .5) * .2, v + ((Math.round(u / .9) % 2) * .45), .4, .3, R2() < .3 ? '#6E7470' : R2() < .6 ? '#C9C3B4' : '#A9A496', { 'stroke-width': .1 }); }
+      } else { for (let i = 0; i < W * H / 3; i++) { const u = R1() * W, v = R1() * H; g += LN(u, v, u + .2, v - .6, '#6E8A52', .15); } }
+      return g; } });
+    if (st === 'mod') { const sl = 3.2; for (let v = 1; v + sl <= H; v += sl + 1.4) c.B(1.4, v, W - 2.8, sl, .3, .5, 'main', { sw: .4, rx: .3, topDeco: () => { const R1 = rng(Math.round(v * 7)); let g = ''; for (let i = 0; i < 6; i++) g += Cc(1.4 + R1() * (W - 2.8), v + R1() * sl, .12, '#9E9A92', { stroke: 'none' }); return g; } }); }
+    else if (st === 'eu') { const sd = F => { let g = ''; for (let a = Math.min(...F.along) + .9; a < Math.max(...F.along); a += .9) g += fl(F, a, 0, a, F.H, { stroke: '#EDE3D6', 'stroke-width': .15 }); return g; }; c.B(0, 0, 1, H, 0, .6, dk(M, .9), { sw: .4, side: sd, front: sd, back: sd }); c.B(W - 1, 0, 1, H, 0, .6, dk(M, .9), { sw: .4, side: sd, front: sd, back: sd }); }
+    else if (st === 'anc') { const sl = 3; let v0 = .4; while (v0 + 2 <= H - .3) { const v = v0, len = Math.min(sl + ((v * 13) % 1.2), H - .3 - v); c.B(W * .3, v, W * .4, len, .3, .3, 'main', { sw: .4, topDeco: () => LN(W * .34, v + len * .45, W * .5, v + len * .5, dk(M, .8), .15) }); v0 += len + .25; } }
+    else { scene(c, 0, 0, W, H, .3, .5, S => { const R1 = rng(61); let v = .3; while (v < H - 1.5) { const rh = 2.2 + R1() * 1.6; let u = .3; while (u < W - 1.2) { const rw = Math.min(2.6 + R1() * 2.2, W - .3 - u); if (rw < 1.4) break; const pts = [[u + R1() * .3, v + R1() * .3], [u + rw - R1() * .3, v + R1() * .3], [u + rw - R1() * .3, v + rh - R1() * .3], [u + R1() * .3, v + rh - R1() * .3]]; const z = .25; const top = pts.map(q => [q[0], q[1], z]); S.add(-50 + S.d(u + rw / 2, v + rh / 2) * .001, S.poly(top, mix(M, (R1() - .5) * .16), { 'stroke-width': .3 })); u += rw + .25; } v += rh + .25; } }); }
+  }
+});
+
+/* 4～7 花圃類 */
+function bedItem(o) { add(Object.assign({ cat: CAT, styles: ST4, slots: [{ k: 'flower', n: '花', mod: '#F29BB0', eu: '#E8616B', anc: '#E8838F', kr: '#E86B8A' }, { k: 'soil', n: '土', mod: SOIL, eu: SOIL, anc: SOIL, kr: SOIL }, { k: 'edge', n: '盆框', ...EDGE }] }, o)); }
+const LEAF = '#5E9A52';
+bedItem({
+  key: 'flowerbed2', oldKey: 'flowerbed', old: '花圃（flowerbed）', name: '花圃', place: '地面（草地、泥土）・陽台・頂樓・庭院', lw: 20, lh: 10, h: 4,
+  note: '長方形花圃：一圈矮邊框住泥土，裡面花一株株排滿（五色混種，前排矮後排高）。可拉大小：邊框照邊長接、花照面積排。邊框照風格：現代＝白色清水模矮牆；歐風＝紅磚三皮；中國＝青磚兩皮；朝鮮＝一圈自然石。花色照舊版配色方案（色塊「花」＝第一色，其餘四色跟方案走）。點位＝花圃旁（澆水、賞花；沿露出的邊每 30 一個，照舊）。',
+  draw(c) {
+    const W = this.lw, H = this.lh, st = c.pal.st, P = c.col, t = bedRim(c, W, H, st);
+    c.B(t, t, W - 2 * t, H - 2 * t, 0, 1.2, 'soil', { sw: .3, topDeco: soilDeco(W, H, 3) });
+    const z = FZ(this); scene(c, t, t, W - 2 * t, H - 2 * t, 1.2, 3 * z, S => { const R1 = rng(11), cols = (c.pal._fl5 || FL5(P('flower'))); grid(t, t, W - t, H - t, 1.9 * z, 1.7 * z, R1, .5 * z).sort((a, b) => S.d(a[0], a[1]) - S.d(b[0], b[1])).forEach(([u, v], i) => S.add(S.d(u, v), bloomAt(S, u, v, 0, (1.6 + (1 - v / H) * 1.2) * z, .65 * z, cols[Math.floor(R1() * 5)], LEAF, R1))); });
+  }
+});
+bedItem({
+  key: 'flowerrow2', oldKey: 'flowerrow', old: '條列花圃（flowerrow）', name: '條列花圃', place: '地面（草地、泥土）・庭院・公園・步道旁', lw: 30, lh: 15, h: 4.5,
+  note: '一排排種的長花圃：沿長邊種成幾列，每列一種顏色（五色輪流），列與列之間留一條土溝。可拉大小：長度加長＝每列多幾株，寬度加寬＝多幾列（直放時改沿直向排）。邊框同花圃（現代清水模、歐風紅磚、中國青磚、朝鮮自然石）。點位同花圃。',
+  draw(c) {
+    const W = this.lw, H = this.lh, st = c.pal.st, P = c.col, t = bedRim(c, W, H, st), hz = W >= H;
+    c.B(t, t, W - 2 * t, H - 2 * t, 0, 1.2, 'soil', { sw: .3, topDeco: () => { let g = soilDeco(W, H, 5)(); const L1 = hz ? H : W, n = Math.max(1, Math.round((L1 - 2 * t) / (2.6 * FZ(this)))); for (let r = 1; r < n; r++) { const q = t + (L1 - 2 * t) * r / n; g += hz ? LN(t + .3, q, W - t - .3, q, '#5E4630', .3, { 'stroke-opacity': .6 }) : LN(q, t + .3, q, H - t - .3, '#5E4630', .3, { 'stroke-opacity': .6 }); } return g; } });
+    const z = FZ(this); scene(c, t, t, W - 2 * t, H - 2 * t, 1.2, 3.3 * z, S => { const R1 = rng(13), cols = (c.pal._fl5 || FL5(P('flower'))), L1 = hz ? H : W, L2 = hz ? W : H, n = Math.max(1, Math.round((L1 - 2 * t) / (2.6 * z))), w = (L1 - 2 * t) / n;
+      for (let r = 0; r < n; r++) for (let q = t + 1.1 * z; q < L2 - t - .6 * z; q += 1.6 * z) { const a = t + w * (r + .5), u = hz ? q + (R1() - .5) * .3 : a, v = hz ? a : q + (R1() - .5) * .3; S.add(S.d(u, v), bloomAt(S, u, v, 0, (1.5 + (r % 2) * .5) * z, .55 * z, cols[r % 5], LEAF, R1)); } });
+  }
+});
+add({
+  key: 'wildbed2', oldKey: 'wildbed', old: '野花叢（wildbed）', name: '野花叢', cat: CAT, place: '地面（草地、泥土）・庭院・公園・郊外（自然景觀，各風格通用）', lw: 30, lh: 20, h: 4,
+  slots: [{ k: 'flower', n: '花', mod: '#F29BB0', alt: '#E8C95A' }, { k: 'soil', n: '草', mod: '#93BF80', alt: '#B9BF78' }, { k: 'edge', n: '邊石', mod: '#B5AFA3', alt: '#B5AFA3' }],
+  styles: ['mod', 'alt'], note: '沒有邊框的一片野花：草地上長得高高低低的雛菊、小藍花、粉花，夾著幾支細長的花穗（毛地黃、魯冰花）與幾撮長草，邊上隨意散著三四顆小石頭。外形是圓角、邊緣不整齊。可拉大小：花照面積撒。自然景觀，各風格共用一張；另一色＝夏末（黃花、乾草）。色塊沿用舊版 flower／soil（＝草）／edge（改作邊石）。點位同花圃。',
+  draw(c) {
+    const W = this.lw, H = this.lh, P = c.col;
+    c.B(0, 0, W, H, 0, .3, 'soil', { sw: .4, rx: 3.5, topDeco: () => { const R1 = rng(21); let g = ''; for (let i = 0; i < W * H / 2; i++) { const u = 1 + R1() * (W - 2), v = 1 + R1() * (H - 2); g += LN(u, v, u + .2, v - .6, dk(P('soil'), .8), .15); } return g; } });
+    const z = FZ(this);
+    scene(c, 0, 0, W, H, .3, 3.6 * z, S => {
+      const R1 = rng(23), cols = (c.pal._fl5 || FL5(P('flower'))), sg = P('soil'), n = Math.round(W * H / 4.2 / (z * z));

@@ -1,0 +1,83 @@
+  const lo = []; for (let k = 0; k <= 16; k++) lo.push(ePt(Q[0][0], Q[0][1], k / 16 * Math.PI));
+  g += poly(lo.slice().reverse().concat(Rr).concat(L.slice().reverse()).reverse(), { fill: col, 'stroke-width': .35 });
+  const [qt, rt] = Q[Q.length - 1]; g += ell(qt, rt, lt(col), { 'stroke-width': .35 }) + ell(qt, rt - .45, inner, { 'stroke-width': .25 });
+  if (water) g += ell([qt[0], qt[1] + .5], rt - .7, water, { 'stroke-width': .15 }) + E(qt[0] - 1, qt[1] + .2, 1, .3, '#FFFFFF', { stroke: 'none', 'fill-opacity': .5 });
+  return g;
+}
+// 錶盤（x,y 中心、r）：十二時辰刻度
+function dialA(x, y, r, face, ink, red) { let g = Cc(x, y, r, face, { 'stroke-width': .2 }) + Cc(x, y, r * .78, 'none', { stroke: ink, 'stroke-width': .08 }); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 - 1.5708; g += Ln(x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8, x + Math.cos(a) * r * .95, y + Math.sin(a) * r * .95, { stroke: i % 3 ? ink : (red || '#C8382E'), 'stroke-width': i % 3 ? .1 : .2 }); } g += Ln(x, y, x + r * .35, y - r * .4, { stroke: ink, 'stroke-width': .15 }) + Ln(x, y, x - r * .1, y - r * .65, { stroke: ink, 'stroke-width': .1 }) + Cc(x, y, r * .1, red || '#C8382E', { stroke: 'none' }); return g; }
+// 雲頭（正面頂飾）：a0～a1、z 底、h 高
+const cloudTop = (F, a0, a1, z, h, col) => { const m = (a0 + a1) / 2, w = a1 - a0; return fP(F, [[a0, z], [a0 + w * .05, z + h * .45], [a0 + w * .2, z + h * .6], [m - w * .12, z + h * .7], [m, z + h], [m + w * .12, z + h * .7], [a1 - w * .2, z + h * .6], [a1 - w * .05, z + h * .45], [a1, z]], { fill: col, 'stroke-width': .3, close: true }); };
+// 鞋（平面朝 +v）：u 中心、v0 後跟、長 Lg、z 底
+function shoe(Pp, u, v0, Lg, z, col, sole, kind) {
+  const nodes = [[u, v0 + .5, z + .5, .62, .7], [u, v0 + Lg - .6, z + .45, .5, .6]];
+  let g = caps(Pp, nodes, col, { 'stroke-width': .25 }, -.1);
+  const op = Pp(u, v0 + Lg * .35, z + .95); g += E(op[0], op[1], .42, .3, dk(col, .45), { 'stroke-width': .12 });
+  if (sole) { const a = Pp(u - .6, v0 + .3, z + .12), b = Pp(u + .6, v0 + Lg, z + .12); }
+  if (kind === 'k') { const t = Pp(u, v0 + Lg + .05, z + .75); g += Pth('M' + f(t[0] - .25) + ' ' + f(t[1] + .3) + 'q.25 -.6 .5 0', { fill: col, 'stroke-width': .15 }); }
+  if (kind === 'emb') { const t = Pp(u, v0 + Lg * .72, z + .9); g += Cc(t[0], t[1], .2, '#E8C46A', { stroke: 'none' }) + Cc(t[0] - .25, t[1] + .1, .12, '#6E8F5E', { stroke: 'none' }); }
+  return [depth(Pp, u, v0 + Lg / 2), g];
+}
+
+/* ======================= 臥室玄關 ======================= */
+
+/* ---------- 梳妝台（只畫中國；韓國用鏡台） ---------- */
+pairA({
+  key: 'dresser3', oldKey: 'dresser', old: '梳妝台（dresser）', name: '梳妝台', cat: CA, lw: 18, lh: 9, h: 26, place: '地面・靠牆・臥室', kind: '家具（含繡墩，表面 1 格）', onlyC: true,
+  slots: [{ k: 'top', n: '桌身', cn: '#6E4A33', cnp: ZHU }, { k: 'leg', n: '腳與繡墩', cn: '#5E3B2A', cnp: '#8E3B2E' }, { k: 'frame', n: '鏡台', cn: '#7E5638', cnp: '#B5463A' }, { k: 'cloth', n: '錦墊', cn: '#B5413A', cnp: '#E8C46A' }],
+  noteC: '條桌＋寶座式鏡台＋繡墩：條桌兩個小抽屜、壺門牙條；桌上一座寶座式鏡台（下座兩抽屜、三面矮圍欄），兩根立柱撐一道翹頭搭腦，中間用紅絲繩掛一面圓銅鏡（鏡面打磨發亮，背面鏡鈕）；桌前一張鼓形繡墩，上鋪錦墊。宮廷配色＝朱漆描金、明黃錦墊。色塊鍵照重畫的梳妝台（top、leg、frame、cloth）。點位＝坐著梳妝、照鏡（繡墩上）。韓國小盒子照舊用鏡台。',
+  spots: [[9, 7.6, 5.9, '坐著梳妝、照鏡']],
+  draw(c) {
+    const P = c.col, pal = c.pal.pal, TP = P('top'), LG = P('leg'), FR = P('frame'), CL = P('cloth'), H = 10.6;
+    hide(c, .6, .8, 16.8, 5.4);
+    [[1, 1.2], [16.2, 1.2], [1, 5.2], [16.2, 5.2]].forEach(([u, v]) => c.B(u, v, .8, .8, 0, H - .8, 'leg', { sw: .35 }));
+    c.B(1, 1.2, 16, 4.8, H - 2.2, 1.4, 'top', { sw: .35, top: false, front: F => { const a0 = F.along[0] + .4, a1 = F.along[1] - .4, m = (a0 + a1) / 2; return fR(F, a0 + .2, m - .2, .2, 1.2, 'none', { stroke: dk(TP, .65) }) + fR(F, m + .2, a1 - .2, .2, 1.2, 'none', { stroke: dk(TP, .65) }) + fC(F, (a0 + m) / 2, .7, .22, pal ? GD : BR) + fC(F, (m + a1) / 2, .7, .22, pal ? GD : BR) + apron(F, F.along[0] + .8, F.along[1] - .8, 0, 1.2, TP); } });
+    c.B(.6, .8, 16.8, 5.6, H - .8, .8, 'top', { sw: .45 });
+    const z = H;
+    // 鏡台座
+    c.B(4.6, 1.4, 8.8, 3.8, z, 2.2, 'frame', { sw: .35, front: F => { const a0 = F.along[0] + .4, a1 = F.along[1] - .4, m = (a0 + a1) / 2; return fR(F, a0, m - .15, .4, 1.8, 'none', { stroke: dk(FR, .6) }) + fR(F, m + .15, a1, .4, 1.8, 'none', { stroke: dk(FR, .6) }) + fC(F, (a0 + m) / 2, 1.1, .2, pal ? GD : BR) + fC(F, (m + a1) / 2, 1.1, .2, pal ? GD : BR); } });
+    c.B(4.6, 1.4, 8.8, .5, z + 2.2, 1.4, 'frame', { sw: .3, front: F => fR(F, F.along[0] + .6, F.along[1] - .6, .3, 1.1, 'none', { stroke: dk(FR, .65), 'stroke-width': .18 }) });
+    [4.6, 12.9].forEach(u => c.B(u, 1.9, .5, 3.3, z + 2.2, .9, 'frame', { sw: .3 }));
+    x3(c, 4.4, 1.4, 9.2, 2.6, z + 2.2, 13.4, (cx, Pp, flat) => {
+      if (flat) return Ln(...Pp(5, 2.6, 0), ...Pp(13, 2.6, 0), { stroke: FR, 'stroke-width': .8 });
+      const zb = z + 2.2, it = [];
+      [5.4, 12.6].forEach(u => it.push([depth(Pp, u, 2.6), rod([Pp(u, 2.6, zb), Pp(u, 2.6, zb + 12.4)], FR, .55)]));
+      it.push([depth(Pp, 9, 2.6) - .01, rod([Pp(4.8, 2.6, zb + 12.6), Pp(5.6, 2.6, zb + 12.2), Pp(12.4, 2.6, zb + 12.2), Pp(13.2, 2.6, zb + 12.6)], FR, .6)]);
+      // 圓銅鏡
+      const cz = zb + 6.8, r = 4, fv = faceV(Pp, 9, 2.8), on = edgeOn(Pp, 5, 13, 2.8, cz);
+      let m = '';
+      const cord = Pp(9, 2.8, cz + r), top = Pp(9, 2.6, zb + 12.2); m += Ln(cord[0], cord[1], top[0], top[1], { stroke: '#C8382E', 'stroke-width': .25 });
+      if (on) { const a = Pp(9, 2.6, cz - r), b = Pp(9, 3, cz + r); m += R(Math.min(a[0], b[0]) - .25, b[1], .5 + Math.abs(b[0] - a[0]), a[1] - b[1], '#9C8456', { 'stroke-width': .3 }); }
+      else {
+        m += poly(vdisc(Pp, 9, 2.8, cz, r + .35), { fill: '#8E7448', 'stroke-width': .35 });
+        if (fv) { m += poly(vdisc(Pp, 9, 2.9, cz, r), { fill: '#D9C796', 'stroke-width': .2 }); const h = Pp(7.6, 2.9, cz + 1.6); m += E(h[0], h[1], 1.3, .5, '#FFFFFF', { stroke: 'none', 'fill-opacity': .45, transform: 'rotate(-35 ' + f(h[0]) + ' ' + f(h[1]) + ')' }); }
+        else { m += poly(vdisc(Pp, 9, 2.7, cz, r * .75), { fill: 'none', stroke: '#6E5A38', 'stroke-width': .2 }); const k = Pp(9, 2.6, cz); m += Cc(k[0], k[1], .7, '#9C8456', { 'stroke-width': .2 }); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, p = Pp(9 + Math.cos(a) * 2, 2.65, cz + Math.sin(a) * 2); m += Cc(p[0], p[1], .25, 'none', { stroke: '#6E5A38', 'stroke-width': .12 }); } }
+        const kn = Pp(9, 2.8, cz + r + .4); m += Cc(kn[0], kn[1], .35, '#C8382E', { 'stroke-width': .1 }) + Pth('M' + f(kn[0]) + ' ' + f(kn[1]) + 'l-.4 1.2M' + f(kn[0]) + ' ' + f(kn[1]) + 'l.4 1.2', { stroke: '#C8382E', 'stroke-width': .18 });
+      }
+      it.push([depth(Pp, 9, 2.8), m]);
+      return paint(it);
+    });
+    // 桌上小物：胭脂盒、梳
+    lathe(c, 15, 3.4, [[.9, z], [.9, z + .7], [.85, z + .75]], { face: pal ? GD : '#C8505A', top: lt(pal ? GD : '#C8505A'), sw: .3 });
+    c.B(1.8, 2.4, 2.2, 1, z, .5, pal ? GD : '#C2A27A', { sw: .25, rx: .4 });
+    // 繡墩
+    drum(c, 9, 7.6, 1.9, 5.3, LG);
+    lathe(c, 9, 7.6, [[1.75, 5.3], [1.9, 5.6], [1.6, 5.9]], { face: CL, top: lt(CL), sw: .3 });
+  }
+});
+
+/* ---------- 鏡子（掛牆） ---------- */
+pairA({
+  key: 'mirror3', oldKey: 'mirror', old: '鏡子（mirror）', name: '掛鏡', cat: CA, lw: 13, lh: 2, h: 25, place: '牆上・臥室、梳洗處、玄關', kind: '家具（掛牆，點位：照鏡子）', noShadow: true,
+  slots: [{ k: 'main', n: '鏡框', cn: '#6E4A33', cnp: ZHU }, { k: 'glass', n: '鏡面', cn: '#D9C796', cnp: '#E2D3A4' }, { k: 'acc', n: '擱板', cn: '#5E3B2A', cnp: '#8E3B2E' }],
+  slotsK: [{ k: 'main', n: '鏡框', kr: '#4A3C30', krp: '#2E2A28' }, { k: 'glass', n: '鏡面', kr: '#DCE4E6', krp: '#DCE4E6' }, { k: 'acc', n: '擱板', kr: '#9C7650', krp: '#2E2A28' }],
+  noteC: '掛牆圓銅鏡：一圈木雕圓框（框上八個如意雲頭），框裡一面打磨發亮的銅鏡；頂上紅絲繩打一個盤長結掛在牆釘上，鏡下垂一束紅流蘇；下方一塊小擱板，放木梳、篦子和一只胭脂盒。宮廷配色＝朱漆框、金擱板。色塊鍵照重畫的掛鏡（main、glass、acc）。點位＝照鏡子、整理儀容（正面站）。',
+  noteK: '圓首掛鏡（벽거울）：黑漆木框、上緣圓拱，框面嵌螺鈿梅花，鏡面是玻璃鏡；頂上掛一個紅藍兩色的매듭（中國結式的繩結）與長流蘇；下方小擱板放一把참빗（細齒竹梳）和一只白瓷油瓶（髮油）。宮廷配色＝更深的黑漆、螺鈿多一圈。點位同中國版。',
+  spots: [[6.5, 5.6, 0, '照鏡子、整理儀容（正面站）']],
+  draw(c) {
+    const P = c.col, kr = c.pal.kr, pal = c.pal.pal, MN = P('main'), GL = P('glass'), AC = P('acc');
+    wallItem(c, { u0: 1.2, u1: 11.8, d: 2, z0: 7.6, z1: 25, col: MN, front: (W, Pp) => {
+      let g = '';
+      // 擱板
+      g += wslab(W, 2.4, 9.6, 10.6, 10.3, 2, AC, .3, 0);
+      [3.2, 9.8].forEach(u => g += wP(W, [[u, 9.6], [u, 8], [u + (u < 6 ? .2 : -.2), 8]], { fill: AC, 'stroke-width': .25, close: true }, .4));

@@ -1,0 +1,96 @@
+    const nw=t.closest('[data-bonew]');if(nw){const [tt,kind]=nw.dataset.bonew.split(':');const [cx,cy]=bCenter();
+      const o=tt==='d'?{id:'d'+uid(),len:(kind==='open'?OPEN_SIZES[kind][0]:OPEN_SIZES[kind][Math.min(1,OPEN_SIZES[kind].length-1)])[1],sw:1}:tt==='w'?{id:'w'+uid(),len:50}:{id:'p'+uid(),len:60};
+      if(tt==='d'){if(kind==='glass')o.gl=1;if(kind==='slide')o.slide=1;if(kind==='open')o.open=1;if(kind==='entry')o.entry=1;if(kind==='slide'||kind==='open')delete o.sw;}
+      if(!placeOpen(tt,o,cx,cy)){toast('牆上無可放置的位置');return true;}
+      B.preSel=bState();bPush();g[OPEN_T[tt]].push(o);B.osel=tt+':'+o.id;B.pop=null;delete PLAN[B.id];save();renderBuild();return true;}
+    const X=bOpen(B.osel);if(!X)return false;const o=X.o;
+    const dk=t.closest('[data-dkind]');if(dk){bPush();const k=dk.dataset.dkind,s0=oSpan(o),mid0=(s0.a+s0.b)/2;delete o.open;delete o.slide;delete o.entry;delete o.gl;if(k==='glass')o.gl=1;if(k==='slide')o.slide=1;if(k==='open')o.open=1;if(k==='entry')o.entry=1;if(k==='door'||k==='glass'||k==='entry')o.sw=o.sw||1;else delete o.sw;
+      if(!OPEN_SIZES[k].some(x=>x[1]===o.len)&&k!=='open'){o.len=OPEN_SIZES[k][Math.min(1,OPEN_SIZES[k].length-1)][1];if(o.d==='h')o.x=snap(mid0-o.len/2);else o.y=snap(mid0-o.len/2);}if(checkOpen('d',o))snapOpen(o,{x:o.x+(o.d==='h'?o.len/2:0),y:o.y+(o.d==='v'?o.len/2:0)});delete PLAN[B.id];save();renderBuild();return true;}
+    const wsb=t.closest('[data-wst]');if(wsb){bPush();if(wsb.dataset.wst)o.ws=wsb.dataset.wst;else delete o.ws;delete PLAN[B.id];save();renderBuild();return true;}
+    const ol=t.closest('[data-olen]');if(ol){bPush();const s=oSpan(o),mid=(s.a+s.b)/2;o.len=Number(ol.dataset.olen);if(o.d==='h')o.x=snap(mid-o.len/2);else o.y=snap(mid-o.len/2);
+      if(checkOpen(X.t,o)){snapOpen(o,{x:o.d==='h'?mid:o.x,y:o.d==='v'?mid:o.y});}if(checkOpen(X.t,o)){bRestore(bUnpush());toast('此處無法放置此大小');}delete PLAN[B.id];save();renderBuild();return true;}
+    const a=t.closest('[data-oact]');if(a){const k=a.dataset.oact;if(k==='none'){B.osel=null;renderBuild();return true;}
+      bPush();
+      if(k==='del'){const arr=g[OPEN_T[X.t]];arr.splice(arr.indexOf(o),1);B.osel=null;}
+      if(k==='sw')o.sw=-(o.sw||1);
+      if(k==='hg'){if(o.hg)delete o.hg;else o.hg=1;}
+      if(k==='turn'){const s=oSpan(o),mid=(s.a+s.b)/2;if(o.d==='h'){o.d='v';o.x=Math.round((o.x+o.len/2)/GRID)*GRID;o.y=Math.round((o.y-o.len/2)/GRID)*GRID;}else{o.d='h';o.y=Math.round((o.y+o.len/2)/GRID)*GRID;o.x=Math.round((o.x-o.len/2)/GRID)*GRID;}}
+      if(k==='whole'){const sp=roomSpanAt(o);if(!sp){bUnpush();toast('兩側無房間');return true;}if(o.d==='h')o.x=sp[0];else o.y=sp[0];o.len=sp[1]-sp[0];
+        const s=oSpan(o),eat=g.doors.concat(g.windows).filter(q=>q!==o&&q.d===o.d&&Math.abs(oSpan(q).c-s.c)<1&&oSpan(q).a>=s.a-1&&oSpan(q).b<=s.b+1);
+        eat.forEach(q=>{const arr=g.windows.includes(q)?g.windows:g.doors;arr.splice(arr.indexOf(q),1);});if(eat.length)toast('這段原本的 '+eat.length+' 個門窗併進來了');}
+      delete PLAN[B.id];save();renderBuild();return true;}
+    return false;}
+  return false;}
+
+function cpKey(F){const vk=viewKind(F,bStyle()),D=FURN[vk]||{};if(isCustomK(vk)&&!D.base)return 'custom';const bk=D.base||vk,kk=bk==='tv'?'tvstand':bk,rd=typeof rdPick==='function'&&rdPick(kk,bStyle(),F);return rd?'@'+rd:kk;}
+/* ---------- 共用色票元件（A3）：色系＋9 階漸層＋自己調（三條滑桿＋色碼）。角色代表色、佈置改色都用這一個 ---------- */
+const CPU={fam:{},cus:{},t:0};
+function cpMix(a,b,t){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),m=k=>Math.round(((A>>k)&255)*(1-t)+((B>>k)&255)*t);return '#'+[16,8,0].map(k=>m(k).toString(16).padStart(2,'0')).join('');}
+function cpShades(i){const c=CPAL[i][1],o=[];for(let a=0;a<4;a++)o.push(c[a],cpMix(c[a],c[a+1],.5));o.push(c[4]);return o;}
+function cpSlBg(H,S,L){return ['linear-gradient(90deg,'+[0,60,120,180,240,300,359].map(x=>hsl2hex(x,S,L)).join(',')+')','linear-gradient(90deg,'+hsl2hex(H,0,L)+','+hsl2hex(H,100,L)+')','linear-gradient(90deg,#000,'+hsl2hex(H,S,50)+',#fff)'];}
+// id：這個色票的代號；name：標題（可空）；cur：目前色；opt：{def:有「預設」鈕, quick:常用色[[名,色]], extra:額外一列的 HTML}
+function cpuHTML(id,name,cur,opt){opt=opt||{};const hc=hx3(cur),fo=CPU.fam[id],cf=hc?CPAL.findIndex((f,i)=>cpShades(i).includes(hc)):-1;
+  const [H,S,L]=hex2hsl(hc||'#999999'),bg=cpSlBg(H,S,L);
+  let h='<div class="cpk" data-cpu="'+id+'" data-cur="'+(hc||'')+'">'+(name||opt.def?'<div class="cph">'+(name?'<span class="cpn">'+esc(name)+'</span><span class="bcol cpcur" style="background:'+(hc||'transparent')+'"></span>':'')+(opt.def?'<span class="bcol def'+((opt.defOn!==undefined?opt.defOn:!cur)?' on':'')+'" data-cpv="'+id+':">'+(opt.defN||'預設')+'</span>':'')+'</div>':'');
+  if(opt.extra)h+=opt.extra;
+  const CUS='conic-gradient(#E06666,#F1C232,#6AA84F,#45B5C4,#6D7FD8,#B56DC9,#E06666)';
+  h+='<div class="cpf">'+CPAL.map(([n],i)=>'<span class="cpd'+(i===fo||(fo==null&&i===cf)?' on':'')+'" title="'+n+'" data-cpf="'+id+':'+i+'" style="background:'+CPAL[i][1][2]+'"></span>').join('')+'<span class="cpd cpcusq'+(CPU.cus[id]?' on':'')+'" data-cpx="'+id+'" title="自訂色" style="background:'+CUS+'"></span></div>';
+  if(fo!=null)h+='<div class="cpf"><small>'+CPAL[fo][0]+'</small></div><div class="cpg">'+cpShades(fo).map(c=>'<span'+(hc===c?' class="on"':'')+' data-cpv="'+id+':'+c+'" style="background:'+c+'"></span>').join('')+'</div>';
+  if(CPU.cus[id])h+='<div class="cpcus"><div class="cpv"><span class="cpsw" style="background:'+(hc||'#999999')+'"></span><input type="text" maxlength="7" data-cph="'+id+'" value="'+(hc||'#999999')+'"><button type="button" class="cpcl" data-cpx="'+id+'">收起</button></div>'+
+    [['H','色相',0,359,H,bg[0]],['S','鮮豔度',0,100,S,bg[1]],['L','明暗',0,100,L,bg[2]]].map(([k,n,a,b,v,g])=>'<div class="tl">'+n+'</div><input type="range" class="cpr" data-cps="'+id+'" data-k="'+k+'" min="'+a+'" max="'+b+'" value="'+v+'" style="background:'+g+'">').join('')+'</div>';
+  return h+'</div>';}
+// 拉滑桿／打色碼時不重畫整個畫面（重畫會讓滑桿斷掉），只就地更新
+function cpuSync(box,v,from){const [H,S,L]=hex2hsl(v);
+  if(from!=='s'){const m={H,S,L};box.querySelectorAll('[data-cps]').forEach(r=>{r.value=m[r.dataset.k];});}
+  const bg=cpSlBg(H,S,L);box.querySelectorAll('[data-cps]').forEach(r=>{r.style.background=bg[{H:0,S:1,L:2}[r.dataset.k]];});
+  box.dataset.cur=v;const cur=box.querySelector('.cpcur'),sw=box.querySelector('.cpsw'),hx=box.querySelector('[data-cph]');
+  if(cur)cur.style.background=v;if(sw)sw.style.background=v;if(hx&&from!=='h')hx.value=v;
+  box.querySelectorAll('[data-cpv]').forEach(x=>x.classList.toggle('on',x.dataset.cpv.slice(x.dataset.cpv.indexOf(':')+1)===v));}
+// host：{apply(id,v) 套用不重畫, redraw() 重畫, live(id,v) 拖動中套用}
+function cpuClick(t,host){let x;
+  if(x=t.closest('[data-cpf]')){const [id,i]=x.dataset.cpf.split(':'),open=CPU.fam[id]!==Number(i);CPU.fam[id]=open?Number(i):null;if(open)host.apply(id,CPAL[Number(i)][1][2]);host.redraw();return true;}
+  if(x=t.closest('[data-cpv]')){const d=x.dataset.cpv,k=d.indexOf(':');host.apply(d.slice(0,k),d.slice(k+1));host.redraw();return true;}
+  if(x=t.closest('[data-cpx]')){CPU.cus[x.dataset.cpx]=!CPU.cus[x.dataset.cpx];host.redraw();return true;}
+  return false;}
+function cpuInput(t,host){const id=t.dataset.cps||t.dataset.cph;if(!id)return false;const box=t.closest('[data-cpu]');if(!box)return true;let v;
+  if(t.dataset.cps){const g=k=>+box.querySelector('[data-cps][data-k='+k+']').value;v=hsl2hex(g('H'),g('S'),g('L'));}
+  else{v=t.value.trim();if(!v.startsWith('#'))v='#'+v;if(!/^#[0-9a-f]{6}$/i.test(v))return true;v=v.toLowerCase();}
+  host.live(id,v);cpuSync(box,v,t.dataset.cps?'s':'h');return true;}
+const BHOST={apply:(id,v)=>cpApply(id,v,1),redraw:()=>renderBuild(),live:(id,v)=>cpApplyLive(id,v)};
+// 佈置的色塊列（id＝欄位代號 color／floor／cols 的 key）
+const FLK=new Set(['flowerbed','flowerrow','wildbed','roundbed']);
+function cpHTML(key,name,cur,kk){
+  // 第361輪：換設計圖畫法後 kk 是 '@代號'（schBase 換回家具種類）；盆花、花叢、混種花圃、瓶花也接花的配色；葉的配色（leafs）
+  const kb=typeof schBase==='function'?schBase(kk):kk,sk=key==='artc'?(typeof artMixOf==='function'&&artMixOf(bSel()))||'clothes':key==='clothes'?'clothes':key==='leafs'?'leaf':(typeof MIX_SLOT!=='undefined'&&MIX_SLOT[key])?MIX_SLOT[key]:(key==='flower'&&(FLK.has(kb)||(typeof FLOWER_SCH_K!=='undefined'&&FLOWER_SCH_K.has(kb))))?'flower':null;
+  const extra=sk?'<div class="cpf"><small>配色</small>'+Object.entries(MIXSCH[sk]).filter(([k])=>k).map(([k,[n]])=>'<span class="chip'+(cur===k?' sel':'')+'" data-cpv="'+key+':'+k+'">'+n+'</span>').join('')+'<small>或選一個顏色整排同色系</small></div>':key==='books'?'<div class="cpf"><small>配色</small>'+Object.entries(BOOK_SCH).filter(([k])=>k).map(([k,[n,cs]])=>'<span class="chip'+(cur===k?' sel':'')+'" data-cpv="books:'+k+'">'+n+'</span>').join('')+'<small>或選一個顏色整排同色系</small></div>':'';
+  return cpuHTML(key,name,cur,{def:true,extra});}
+// 第一百八十八輪（她 12-18 09:52：顏色做彈窗）：抽屜裡每個色塊只佔一行（名稱＋目前顏色），點了跳色票小視窗
+function cpRow(key,name,cur,kk,defCol){const sw=cur&&cur.startsWith('#')?cur:'',dc=defCol||'';
+  return '<button type="button" class="bcrow" data-bcp="'+esc(key)+'|'+esc(kk||'')+'|'+esc(name)+'"><span class="bcn">'+esc(name)+'</span><i class="bcsw'+(sw||dc?'':' none')+'" style="background:'+(sw||dc||'transparent')+'"></i><small>'+(cur?(sw?'':'配色'):'預設')+'</small><b>›</b></button>';}
+const RKEYS=new Set(['floor','floor2','wall','wall2']);// 第364輪：房間的地面、內牆色
+function cpTarget(key){if(key.startsWith('ext_'))return null;return RKEYS.has(key)?bRoom():bSel();}
+function cpCur(key){if(key.startsWith('ext_')){const L=bL();return ((L.extc||{})[key.slice(4)])||'';}const o=cpTarget(key);return o?partGet(o,key):'';}
+function cpPopHTML(){const c=B.cpk;if(!c)return '';if(!c.key.startsWith('ext_')&&!cpTarget(c.key)){B.cpk=null;return '';}
+  return '<div class="bcpm" data-bcpbg><div class="bcpbox"><div class="shead"><b>'+esc(c.name)+'</b><button class="btn ai" data-bcpx>完成</button></div><div class="bcpin">'+cpHTML(c.key,'',cpCur(c.key),c.kk)+'</div></div></div>';}
+function cpExtSet(key,v){const u=bU();if(!u)return;if(key==='ext_@xw'||key==='ext_@xw2'){const f=key==='ext_@xw'?'xwc':'xwc2';if(v)u[f]=v;else delete u[f];regLayouts();delete PLAN[B.id];save();return;}const k=key.slice(4),o=Object.assign({},u.extc||{});if(v)o[k]=v;else delete o[k];if(Object.keys(o).length)u.extc=o;else delete u.extc;regLayouts();delete PLAN[B.id];save();}
+function cpApply(key,v,nr){if(key.startsWith('ext_')){cpExtSet(key,v);if(!nr)renderBuild();return;}const o=RKEYS.has(key)?bRoom():bSel();if(!o||partGet(o,key)===v)return;bPush();partSet(o,key,v);bDirty();save();if(!nr)renderBuild();}
+// 拖滑桿中：整段拖動只算一次「還原」，只重畫地圖
+function cpApplyLive(key,v){if(key.startsWith('ext_')){cpExtSet(key,v);bRedrawPlan();return;}const o=RKEYS.has(key)?bRoom():bSel();if(!o)return;if(Date.now()-CPU.t>1500)bPush();CPU.t=Date.now();partSet(o,key,v);bDirty();save();bRedrawPlan();}
+// 圓桌（石桌）座位上限：座位沿桌邊排，每個位子至少留約 20 像素弧長
+function maxSeats(w){return Math.max(2,Math.min(12,Math.floor(Math.PI*(w+18)/20)));}
+const BIC={chair:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4V20M8 13H17M16.5 13V20M8 4.5C9.5 4 10.5 4 11.5 4.5"/></svg>',wall:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21V18H3ZM3 10H21M3 14H21M9 6V10M15 6V10M6 10V14M12 10V14M18 10V14M9 14V18M15 14V18"/></svg>',door:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V4H16V20M3 20H21M13 12.5V13"/></svg>',rot:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 12A6.5 6.5 0 1 1 15.8 6.7M16 3.5V7H12.5"/></svg>',ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5L10 17.5L19 7"/></svg>',x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg>',undo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L5 11L9 15M5 11H14A5 5 0 0 1 14 21H11"/></svg>',redo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7L19 11L15 15M19 11H10A5 5 0 0 0 10 21H13"/></svg>',dup:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8H19V19H8ZM5 15V5H15"/></svg>',del:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7H20M9 7V4.5H15V7M6.5 7L7.5 20H16.5L17.5 7M10 11V16M14 11V16"/></svg>',pen:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L5.8 15.2L15.5 5.5L18.5 8.5L8.8 18.2ZM13.5 7.5L16.5 10.5"/></svg>',home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11L12 4L20 11M6 9.5V20H18V9.5M10 20V14H14V20"/></svg>',
+roof:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12L12 4.5L21 12Z"/><path d="M5.5 12V20H18.5V12M10 20V15.5H14V20M16 7V4.5H18V8.7"/></svg>',tree:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V13M12 3C8 3 5.5 6.5 6.5 10C4.5 11.5 5.5 15 8.5 15H15.5C18.5 15 19.5 11.5 17.5 10C18.5 6.5 16 3 12 3Z"/></svg>',cube:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8L12 4L20 8V16L12 20L4 16ZM4 8L12 12L20 8M12 12V20"/></svg>',flat:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H20V20H4ZM4 11H11V4M11 15V20M15 11H20"/></svg>'};
+Object.assign(BIC,{pal:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5A8.5 8.5 0 1 0 12 20.5C13.3 20.5 13.8 19.6 13.3 18.6C12.7 17.4 13.4 16 14.8 16H16.8A3.7 3.7 0 0 0 20.5 12.3C20.5 7.5 16.7 3.5 12 3.5Z"/><circle cx="7.8" cy="11" r="1.1"/><circle cx="10.5" cy="7.4" r="1.1"/><circle cx="14.8" cy="7.6" r="1.1"/></svg>',grid:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H20V20H4ZM4 9.3H20M4 14.7H20M9.3 4V20M14.7 4V20"/></svg>',plus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V19M5 12H19"/></svg>',warn:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L21 19.5H3Z"/><path d="M12 10V14M12 16.8V16.9"/></svg>'});
+function bic(k){return '<i class="ui">'+BIC[k]+'</i>';}
+// 第二百三十三輪（她 12-18 15:26：尺寸、功能等家具資訊收進跟說明一樣的小按鈕）：選中物件的資訊列 [名稱,值]
+function bInfo(){const L=bL(),g=v=>Math.round(v/GRID*10)/10+'';
+  if(bFM()){const F=bSel();if(!F)return [];const D=FURN[F.k]||{},fn=fnOf(F.k),a=[['尺寸',g(F.w)+' × '+g(F.h)+' 格']];
+    a.push(['功能',esc((FURN[fn]||{}).n||fn)]);
+    try{a.push(['類型',ftxOf(F.k,'ty').map(id=>esc(ftxName('ty',id))).join('、')||'-']);a.push(['適合房間',ftxOf(F.k,'rm').map(id=>esc(ftxName('rm',id))).join('、')||'-']);}catch(_){}
+    {const ps=((plan(B.id)||{}).spots||[]).filter(p=>p.f===F.id),cn={};ps.forEach(p=>{cn[p.k]=(cn[p.k]||0)+1;});
+      const nm=k=>{const o=SP_OPT.find(x=>x[0]===k);return o?o[1].split('：')[0]:k;};
+      a.push(['點位',ps.length?Object.entries(cn).map(([k,n])=>esc(nm(k))+' × '+n).join('、'):'無']);}
+    if(D.surf)a.push(['桌上物品',(F.items||[]).length+' / '+D.surf+' 件']);
+    a.push(['可旋轉',canRot(F)?'是':'否']);
+    if(D.size==='rect'||D.size==='long'||D.geo==='round')a.push(['調整大小','拖曳選取框上的圓點']);
+    return a;}

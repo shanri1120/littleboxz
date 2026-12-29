@@ -1,0 +1,129 @@
+  Object.keys(DZF).forEach(k=>{if(MIX_K[k])add(k,k);});
+  Object.keys(RDW).forEach(kk=>RDW[kk].forEach(d=>{if(d)add('@'+d,kk);}));Object.keys(DZF).forEach(k=>{if(LEAF_SCH_K.has(k)||k==='mixbed')add(k,k);});
+  Object.keys(TTW).forEach(kk=>{if(!FLOWER_SCH_K.has(kk))return;Object.values(TTW[kk]).forEach(d=>{if(d&&CPARTS['@'+d]===undefined&&DZ_IT[d])CPARTS['@'+d]=DZ_IT[d].slots.map(s=>[s.k,s.n]);});});}
+schParts();
+
+/* ---------- 第365輪：季節外觀＋外觀狀態（她 12-19 22:27 選：季節外觀、外觀狀態） ----------
+   季節外觀：植物照遊戲裡的季節換樣子（家具樣式「季節外觀」：跟隨季節，或固定春夏秋冬）。
+   pal：這件的「另一色」本身就是別的季節（櫻花夏綠、楓與銀杏綠葉、白樺黃葉、雪松積雪、垂柳嫩綠），跟季節時不看「配色」、佈置頁不顯示配色。
+   cs＝用哪一欄配色；c＝換掉的顏色；bare＝落葉只剩枝；nofl＝沒開花；nolf＝只剩土；nofall＝樹下不鋪落葉花瓣；nobk＝籃子空的；melt＝雪人融化；ng＝葉子不是綠的（不套葉的配色）。 */
+const SSN={
+  sakura:{pal:1,spring:{},summer:{cs:'alt',nofall:1},autumn:{c:{f1:'#E6A55E',f2:'#CF6A3F',f3:'#F0C485'},ng:1},winter:{bare:1}},
+  maple:{pal:1,spring:{cs:'alt',nofall:1},summer:{cs:'alt',nofall:1},autumn:{ng:1},winter:{bare:1}},
+  ginkgo:{pal:1,spring:{cs:'alt',nofall:1},summer:{cs:'alt',nofall:1},autumn:{ng:1},winter:{bare:1}},
+  birchtree:{pal:1,spring:{},summer:{},autumn:{cs:'alt',ng:1},winter:{bare:1}},
+  willow:{pal:1,spring:{cs:'alt'},summer:{},autumn:{c:{l1:'#B8AC5E',l2:'#D6CC8A'},ng:1},winter:{bare:1}},
+  cedar:{pal:1,spring:{},summer:{},autumn:{},winter:{cs:'alt'}},
+  fruittree:{spring:{c:{fruit:'#FFF4F2'},nobk:1},summer:{},autumn:{},winter:{bare:1,nobk:1}},
+  plumtree:{spring:{nofl:1},summer:{nofl:1},autumn:{nofl:1},winter:{}},
+  plumgrove:{spring:{nofl:1},summer:{nofl:1},autumn:{nofl:1},winter:{}},
+  rosebush:{spring:{},summer:{},autumn:{},winter:{nofl:1}},
+  hydrangea:{spring:{nofl:1},summer:{},autumn:{nofl:1},winter:{nofl:1}},
+  lavenderbush:{spring:{nofl:1},summer:{},autumn:{nofl:1},winter:{nofl:1}},
+  azalea:{spring:{},summer:{nofl:1},autumn:{nofl:1},winter:{nofl:1}},
+  sunflower:{spring:{c:{f1:'#8FB070',core:'#6E9A52'}},summer:{},autumn:{c:{f1:'#C9963E'}},winter:{c:{l1:'#9C8C66',f1:'#8C6E44',core:'#4E3E2E'},ng:1}},
+  tulipbed:{spring:{},summer:{nofl:1},autumn:{nofl:1},winter:{nofl:1,nolf:1}},
+  snowman:{spring:{melt:1},summer:{melt:1},autumn:{melt:1},winter:{}}};
+const SSN_N=[['','跟隨季節'],['spring','春'],['summer','夏'],['autumn','秋'],['winter','冬']];
+let SSN_F=null;/* 預先畫別的季節時暫時指定（ssnWith） */
+function ssnNow(){if(SSN_F)return SSN_F;try{return (typeof sim!=='undefined'&&sim&&sim.t!=null)?seasonOf(ymd(sim.t).m):null;}catch(e){return null;}}
+function ssnOf(F){if(!F||!SSN[F.k])return null;return F.ssn||ssnNow();}
+{const _dzPal=dzPal;dzPal=function(it,F,st){if(!F||!SSN[F.k])return _dzPal(it,F,st);const se=ssnOf(F);if(!se)return _dzPal(it,F,st);const T=SSN[F.k],L=T[se]||{};
+  let F2=F;if(T.pal){F2=Object.assign({},F);if(L.cs)F2.cs=L.cs;else delete F2.cs;}
+  const p=_dzPal(it,F2,st);if(L.c)Object.assign(p,L.c);['bare','nofl','nolf','nofall','nobk','melt'].forEach(x=>{if(L[x])p['_'+x]=1;});
+  if(L.bare)p._nofall=1;if(L.bare||L.ng)delete p._lfs;p._ssn=se;return p;};}
+// 季節換了（或改了家具的季節外觀）就整張重畫
+let SSN_K=null;
+const ssnHas=L=>!!L&&(L._furn||L.furn||[]).some(F=>SSN[F.k]&&!F.ssn);
+/* 有四季樹木的內景：換季前先把下一季的平面圖做好（ssnPre），換季時直接換上。原本的平面圖被重做過（at 不同）就作廢 */
+let SSN_NX=null;
+const ssnAt=()=>{const id=layId(),st=styleFor(id);return {id,st,p:PLAN[id]&&PLAN[id][st]};};
+function ssnPre(sn){if(!ssnHas(lay()))return;plan();const {id,st,p}=ssnAt();if(SSN_NX&&SSN_NX.sn===sn&&SSN_NX.at===p)return;SSN_F=sn;try{SSN_NX={sn,id,st,at:p,p:buildPlan(id,st)};}finally{SSN_F=null;}}
+/* 用下一季的平面圖執行 f，做完還原 */
+function ssnWith(sn,f){const N=SSN_NX,{id,st,p}=ssnAt();if(!N||N.sn!==sn||N.id!==id||N.st!==st||N.at!==p||!p)return f();PLAN[id][st]=N.p;SSN_F=sn;try{return f();}finally{SSN_F=null;PLAN[id][st]=p;}}
+function ssnSync(){const se=ssnNow();if(SSN_K===null){SSN_K=se;return;}if(se===SSN_K)return;SSN_K=se;const N=SSN_NX;SSN_NX=null;if(!ssnHas(lay&&lay()))return;
+  const {id,st,p}=ssnAt(),hit=N&&N.sn===se&&N.id===id&&N.st===st&&N.at===p&&p;Object.keys(PLAN).forEach(k=>delete PLAN[k]);if(hit)PLAN[id]={[st]:N.p,_st:st};
+  if(!YD.rd)setTimeout(()=>{if(view==='game'){drawHouse();render();}},0);}/* YD.rd：院子換季已經排了重畫，不必畫兩次 */
+// 外觀狀態：烤箱有人在前面做飯時門窗亮橘光；噴水池夜裡（23～6 點）關水，其他時間水一直流
+const DZ_ST={oven:1,fountain:1};
+const DZ_WETOFF=new Set(['tiki']);/* 庭院火把燈：下雨、下雪熄滅 */
+function stSync(){const pl=houseEl&&houseEl.querySelector('.plan');if(!pl)return;const gs=pl.querySelectorAll('.fst');if(!gs.length)return;const hh=hourF();
+  gs.forEach(g=>{const k=g.dataset.fk;let v=false;
+    if(k==='fountain')v=!(hh>=23||hh<6);
+    else{const x=+g.dataset.fx,y=+g.dataset.fy,w=+g.dataset.fw,h=+g.dataset.fh;for(const id in live){const X=live[id];if(!X||X.go||X.act!=='cook')continue;if(X.x>=x-14&&X.x<=x+w+14&&X.y>=y-14&&X.y<=y+h+20){v=true;break;}}}
+    if(g.classList.contains('on')!==v)g.classList.toggle('on',v);});}
+// 蓮花燈放在水上：水面房間（f＝water）或池子類家具裡
+const DZ_WATERK=new Set(['pond','lotuspond','x_pond','x_pool','x_poolk','x_poolm7','hotspring']);
+function dzOnWater(L,F,cx,cy){try{const r=roomAt(L,cx,cy);if(r&&r.f==='water')return true;return (L._furn||L.furn||[]).some(G=>G!==F&&G.id!==F.id&&DZ_WATERK.has(G.k)&&cx>=G.x&&cx<=G.x+G.w&&cy>=G.y&&cy<=G.y+G.h);}catch(e){return false;}}
+/* ---------- 畫面（第366輪）：電視畫面 14 款（第204輪設計圖 pics.js 原樣），存 F.pic；沒有＝隨機（跟著看的人換台） ---------- */
+const TVPIC=(()=>{
+const f = n => Math.round(n * 100) / 100;
+const R = (x, y, w, h, fill, o) => '<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="' + f(h) + '" fill="' + fill + '"' + (o || '') + '/>';
+const C = (x, y, r, fill, o) => '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(r) + '" fill="' + fill + '"' + (o || '') + '/>';
+const E = (x, y, rx, ry, fill, o) => '<ellipse cx="' + f(x) + '" cy="' + f(y) + '" rx="' + f(rx) + '" ry="' + f(ry) + '" fill="' + fill + '"' + (o || '') + '/>';
+const P = (d, fill, o) => '<path d="' + d + '" fill="' + fill + '"' + (o || '') + '/>';
+const S = (d, col, w, o) => '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"' + (o || '') + '/>';
+const T = (x, y, s, col, t, o) => '<text x="' + f(x) + '" y="' + f(y) + '" font-size="' + s + '" fill="' + col + '" font-family="sans-serif" text-anchor="middle"' + (o && /font-weight/.test(o) ? o : ' font-weight="700"' + (o || '')) + '>' + t + '</text>';
+const grad = (id, a, b, vert) => '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="' + (vert ? 0 : 1) + '" y2="' + (vert ? 1 : 0) + '"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient></defs>';
+let GID = 0; const gid = () => 'tvg_' + (GID++);
+return [
+  { k: 'land', n: '風景・山湖', draw: () => { const g = gid(); return grad(g, '#BFDDF0', '#E9F3F8', 1) + R(0, 0, 40, 24, 'url(#' + g + ')') + C(31, 6, 2.4, '#FBEAB0') + P('M0 15L7 7L11 11L17 4L24 12L29 8L40 14V24H0Z', '#8FA9B5') + P('M17 4L19.4 7L17.6 6.6L15.6 6.2Z', '#FFFFFF') + P('M0 16L9 11L15 14L22 10L31 15L40 13V24H0Z', '#6F9A7A') + R(0, 17, 40, 7, '#7FB2CC') + S('M4 19.5h8M18 21h10M30 19h6', '#FFFFFF', .4, ' stroke-opacity=".7"') + P('M0 24L0 21Q6 19 10 21L14 24Z', '#5E8566'); } },
+  { k: 'sunset', n: '海邊日落', draw: () => { const g = gid(); return grad(g, '#F2A86A', '#F7D9A6', 1) + R(0, 0, 40, 15, 'url(#' + g + ')') + C(20, 14.6, 4.2, '#F9E2A4') + R(0, 14.6, 40, 9.4, '#5D7FA6') + [16, 17.6, 19.4, 21.4].map((y, i) => S('M' + (20 - 5 + i) + ' ' + y + 'h' + (10 - i * 2), '#F9E2A4', .5)).join('') + P('M0 24V20Q8 18 14 20T28 21T40 19V24Z', '#E9D6B4') + S('M33 4q1 -1 2 0q1 -1 2 0M27 6q.8 -.8 1.6 0q.8 -.8 1.6 0', '#6B4A33', .3); } },
+  { k: 'city', n: '城市夜景', draw: () => { let g = R(0, 0, 40, 24, '#1E2A44'); [[1, 12, 5], [6, 7, 4], [10, 10, 5], [15, 4, 4], [19, 9, 6], [25, 6, 4], [29, 11, 5], [34, 8, 6]].forEach(([x, y, w], i) => { g += R(x, y, w, 24 - y, i % 2 ? '#2E3C5C' : '#27344F'); for (let yy = y + 1.5; yy < 20; yy += 2) for (let xx = x + .8; xx < x + w - .8; xx += 1.4) if ((xx * 7 + yy * 3 + i) % 5 < 2.4) g += R(xx, yy, .6, .8, '#F6D97A'); }); return g + C(34, 3.4, 1.4, '#F3EED8') + R(0, 20, 40, 4, '#17203A') + S('M0 21.5h40', '#F2B56A', .35, ' stroke-dasharray="1.2 1"'); } },
+  { k: 'toon', n: '卡通', draw: () => R(0, 0, 40, 24, '#9FD4F2') + C(7, 5, 3, '#FFE27A') + P('M0 24V15Q10 9 20 15T40 13V24Z', '#8ED07A') + P('M0 24V19Q12 15 24 19T40 18V24Z', '#6FBF5E') + E(24, 15, 4.4, 3.8, '#F49AB6') + C(22.4, 14, .55, '#2B2B2B') + C(25.6, 14, .55, '#2B2B2B') + S('M23.2 16.2q.8 .8 1.6 0', '#2B2B2B', .3) + E(21.4, 11.6, 1, 1.8, '#F49AB6') + E(26.6, 11.6, 1, 1.8, '#F49AB6') + E(31, 4, 3.6, 1.6, '#FFFFFF') + E(33, 3.4, 2.2, 1.4, '#FFFFFF') + S('M12 9l1.2 -1.4M14 10l1.4 -.6', '#FFFFFF', .4) },
+  { k: 'news', n: '新聞台', draw: () => R(0, 0, 40, 24, '#2F4C7E') + R(0, 0, 40, 24, '#3E5E94', ' opacity=".5"') + R(24, 3, 13, 9, '#C9DDE8') + P('M24 12L28 7L31 9L34 6L37 9V12Z', '#7E9E8A') + E(14, 10, 3.2, 3.6, '#E8C4A6') + P('M10.6 9Q11 5 14 5.6Q17.4 5 17.4 9Q16 6.8 14 7.2Q12 6.8 10.6 9Z', '#3B2A20') + P('M6 21Q7 14 14 14Q21 14 22 21Z', '#3E3E3C') + P('M12.6 14L14 17L15.4 14Z', '#FFFFFF') + R(0, 18, 40, 3.4, '#D8402E') + R(0, 21.4, 40, 2.6, '#FFFFFF') + R(1, 18.8, 6, 1.8, '#FFFFFF') + S('M9 19.7h14M25 19.7h8', '#FFFFFF', .5) + S('M2 22.7h12M16 22.7h18', '#55534F', .4) },
+  { k: 'ball', n: '球賽', draw: () => { let g = R(0, 0, 40, 24, '#5FA04E'); for (let x = 0; x < 40; x += 5) g += R(x, 0, 2.5, 24, '#6BAE59'); return g + S('M20 0V24M0 4h40', '#FFFFFF', .4) + E(20, 13, 4.4, 3, 'none', ' stroke="#FFFFFF" stroke-width=".4"') + S('M0 9h5v8H0', '#FFFFFF', .4) + C(26, 15, .8, '#FFFFFF') + [[12, 10, '#D8402E'], [16, 16, '#D8402E'], [24, 11, '#2F5C9A'], [29, 17, '#2F5C9A']].map(([x, y, c]) => C(x, y - 1.4, .6, '#E8C4A6') + R(x - .6, y - .8, 1.2, 1.8, c) + S('M' + (x - .4) + ' ' + (y + 1) + 'l-.2 1M' + (x + .4) + ' ' + (y + 1) + 'l.2 1', '#2B2B2B', .25)).join('') + R(1, 1, 9, 2.6, '#1E1E1E', ' opacity=".8"') + T(5.5, 2.9, 1.6, '#FFFFFF', '1 : 0') + R(10, 1, 4, 2.6, '#D8402E') + T(12, 2.9, 1.4, '#FFFFFF', '62\''); } },
+  { k: 'cook', n: '料理節目', draw: () => R(0, 0, 40, 24, '#F2E8D8') + R(0, 0, 40, 9, '#E9DCC4') + [4, 10, 16, 22, 28, 34].map(x => R(x, 1, 4, 2.6, '#FFFFFF', ' stroke="#D8CBB2" stroke-width=".2"')).join('') + R(0, 15, 40, 9, '#B9AE98') + E(18, 15, 8, 2.4, '#3E3E3C') + E(18, 14.4, 7, 1.9, '#55534F') + [[15, 14.2, '#E46F6F'], [18.6, 13.8, '#93B48A'], [21, 14.6, '#F2B56A'], [16.8, 15, '#F6D97A']].map(([x, y, c]) => E(x, y, 1.4, .7, c)).join('') + R(26, 14.4, 9, 1, '#6B4A33') + S('M14 11q-1 -2 0 -4M18 10q-1 -2 .2 -4.4M22 11q-1 -2 0 -4', '#FFFFFF', .5, ' opacity=".8"') + R(30, 6, 7, 2.4, '#D8402E') + T(33.5, 7.8, 1.5, '#FFFFFF', 'COOK') },
+  { k: 'movie', n: '電影', draw: () => { const g = gid(); return R(0, 0, 40, 24, '#0E0E0E') + grad(g, '#E9A06A', '#6A3E5E', 1) + R(0, 3.6, 40, 16.8, 'url(#' + g + ')') + C(28, 11, 3.6, '#F8D9A0', ' opacity=".9"') + P('M0 20.4V15Q10 13 20 15.4T40 14V20.4Z', '#2B1E28') + C(15, 11.2, 1.1, '#1A1218') + P('M13.4 17L13.8 12.6H16.2L16.6 17Z', '#1A1218') + C(18.4, 11.6, 1, '#1A1218') + P('M17 17L17.4 13H19.4L19.8 17Z', '#1A1218') + S('M16.2 13.4L17.4 13.6', '#1A1218', .5) + T(20, 22.6, 1.3, '#FFFFFF', '「明天見。」', ' font-weight="400"'); } },
+  { k: 'concert', n: '演唱會', draw: () => R(0, 0, 40, 24, '#20163A') + [[8, '#C6AEE6'], [20, '#F49AB6'], [32, '#8FD0E8']].map(([x, c]) => P('M' + x + ' 0L' + (x - 6) + ' 17H' + (x + 6) + 'Z', c, ' opacity=".35"')).join('') + R(4, 15, 32, 2.4, '#3E3550') + C(20, 11, 1.2, '#2B2B2B') + P('M18.6 15L19 12.4H21L21.4 15Z', '#2B2B2B') + S('M21 12.6l1.6 -1.6', '#2B2B2B', .4) + (() => { let g = ''; for (let x = 1; x < 40; x += 2.2) g += C(x, 21 + (x * 7 % 3) * .4, 1.2, '#120C22') + (x % 3 < 1 ? S('M' + x + ' 20l.6 -2.4', '#F6D97A', .4) : ''); return g; })() + R(0, 22, 40, 2, '#120C22') },
+  { k: 'game', n: '電玩', draw: () => R(0, 0, 40, 24, '#8FC6E0') + P('M0 11H40V24H0Z', '#6FA05E') + P('M15 11H25L36 24H4Z', '#55534F') + S('M20 11V24', '#FFFFFF', .5, ' stroke-dasharray="1.4 1.4"') + S('M15 11L4 24M25 11L36 24', '#FFFFFF', .4) + P('M16 19h8l1 3h-10Z', '#D8402E') + R(16.6, 17.6, 6.8, 1.6, '#B92C46') + R(17.6, 18, 4.8, .8, '#8FD0E8') + C(17, 22, .7, '#1E1E1E') + C(23, 22, .7, '#1E1E1E') + P('M0 11Q6 7 12 11ZM28 11Q33 6 40 11Z', '#7E9E8A') + R(1, 1, 9, 2.6, '#1E1E1E', ' opacity=".7"') + T(5.5, 2.9, 1.6, '#F6D97A', 'LAP 2/3') + R(31, 1, 8, 2.6, '#1E1E1E', ' opacity=".7"') + T(35, 2.9, 1.6, '#FFFFFF', '1st') },
+  { k: 'weather', n: '天氣預報', draw: () => R(0, 0, 40, 24, '#D6E7EF') + P('M8 5Q14 3 18 6T26 8Q30 12 26 16T18 20Q12 21 9 17T5 11Q4 7 8 5Z', '#B9D3A0', ' stroke="#8FB07E" stroke-width=".3"') + C(12, 9, 1.6, '#F6C452') + E(20, 12, 2.2, 1.2, '#FFFFFF') + E(21.4, 11.4, 1.4, 1, '#FFFFFF') + S('M19 14l-.4 1M20.4 14l-.4 1M21.8 14l-.4 1', '#5E9CC9', .35) + T(12, 13, 1.6, '#2B2B2B', '24°') + T(20, 17.6, 1.6, '#2B2B2B', '19°') + R(30, 3, 8, 18, '#FFFFFF', ' opacity=".8"') + [5, 9, 13, 17].map((y, i) => C(32, y + 1, .7, i % 2 ? '#B9C4CC' : '#F6C452') + S('M34 ' + (y + 1) + 'h3', '#55534F', .4)).join('') },
+  { k: 'drama', n: '古裝劇', draw: () => R(0, 0, 40, 24, '#3B2A3A') + P('M4 12L12 8L20 6L28 8L36 12L34 12.6L20 9.4L6 12.6Z', '#2B1E1E') + R(8, 12.6, 24, 6, '#5E2E2E') + [10, 14, 26, 30].map(x => R(x, 12.6, 1, 6, '#8C3B2F')).join('') + [12, 28].map(x => E(x, 15, 1.2, 1.6, '#E8743A', ' opacity=".9"') + S('M' + x + ' 13.4v-1', '#2B1E1E', .25)).join('') + C(32, 4, 2, '#F3EED8') + R(0, 18.6, 40, 5.4, '#2B1E1E') + T(20, 22.4, 1.3, '#F3EED8', '「今夜月色甚好。」', ' font-weight="400"') },
+  { k: 'bars', n: '無訊號', draw: () => ['#E9E9E9', '#F2D06B', '#7FD0D6', '#7FC97A', '#D982C8', '#D9615A', '#5E6CC9'].map((c, i) => R(i * 40 / 7, 0, 40 / 7 + .05, 17, c)).join('') + ['#5E6CC9', '#1E1E1E', '#D982C8', '#1E1E1E', '#7FD0D6', '#1E1E1E', '#E9E9E9'].map((c, i) => R(i * 40 / 7, 17, 40 / 7 + .05, 2, c)).join('') + R(0, 19, 40, 5, '#1E1E1E') + R(6, 19.8, 6, 3.4, '#E9E9E9') + R(12, 19.8, 6, 3.4, '#2F3E6C') },
+  { k: 'off', n: '關機', draw: () => R(0, 0, 40, 24, '#2A2C30') + P('M4 0H14L4 24H0V0Z', '#FFFFFF', ' opacity=".06"') + P('M16 0H19L9 24H6Z', '#FFFFFF', ' opacity=".05"') + C(38, 22.4, .5, '#D8402E') },
+];})();
+const TVPIC_M={};TVPIC.forEach(t=>{TVPIC_M[t.k]=t;});
+const TVPIC_C={};
+// 畫面內容（viewBox 0 0 40 24 裡的 svg）；同一款只畫一次（漸層 id 固定）
+function tvPicSvg(k){const t=TVPIC_M[k]||TVPIC_M.land;return TVPIC_C[t.k]||(TVPIC_C[t.k]=t.draw());}
+// 電視機上的畫面：巢狀 svg（class tvpic，tvSync 換台時只換裡面）
+function tvPicNest(x,y,w,h,k){const d3f=n=>Math.round(n*100)/100;return '<svg class="tvpic" data-ch="'+k+'" x="'+d3f(x)+'" y="'+d3f(y)+'" width="'+d3f(w)+'" height="'+d3f(h)+'" viewBox="0 0 40 24" preserveAspectRatio="none">'+tvPicSvg(k)+'</svg>';}
+// 色塊「畫面」改成選畫面（樣式小視窗「畫面」一列），不列在顏色裡
+if(CPARTS['@r_tv2'])CPARTS['@r_tv2']=CPARTS['@r_tv2'].filter(x=>x[0]!=='scr');
+// 佈置頁、縮圖：固定一台就畫那台；隨機畫風景。遊戲畫面由 tvSync 依看的人換台
+{const _dzPal=dzPal;dzPal=function(it,F,st){const p=_dzPal(it,F,st);if(it&&it.key==='r_tv2')p._pic=(F&&F.pic&&TVPIC_M[F.pic])?F.pic:'land';return p;};}
+// 2.5D：電視包一層 .tvst（記家具 id），tvSync 找得到
+{const _d=D3D.tvstand;if(_d)D3D.tvstand=C=>{const r=_d(C);if(D3.FL||!C.F||C.F.id==null)return r;try{const SV=C.sv||C.st;if(rdPick('tvstand',SV,C.F)!=='r_tv2')return r;}catch(e){return r;}
+  return r.map(([z,g])=>[z,'<g class="tvst" data-fid="'+esc(String(C.F.id))+'">'+g+'</g>']);};}
+/* 換台（遊戲畫面）：
+   沒人看、停電＝關機；固定一台＝那台。隨機：打電動＝電玩；看電影＝電影；
+   看的人的喜好：運動類→球賽、下廚類→料理、音樂類→演唱會、追劇→電影或古裝劇；
+   其他在風景、日落、夜景、卡通、新聞、天氣裡抽（新聞、天氣早上較常）。同一段看電視不換台。 */
+const TV_SPORT=new Set(['健身','打沙袋','舉啞鈴','用跑步機','射箭','瑜伽拉伸','練劍']),TV_COOK=new Set(['下廚','甜食','咖啡']),TV_MUSIC=new Set(['聽音樂','唱歌','追星','彈吉他','彈琴','跳舞']);
+const TV_WATCH_RE=/電視|追劇|看電影|看片|影集|看劇|看球|看綜藝|看新聞|看卡通/;
+function tvWatchAct(X){if(!X||X.go||X.out||X.sleep)return null;const a=X.act==='with'?X.wAct:X.act;
+  if(a==='tv')return 'tv';if(a==='game')return 'game';
+  if(a==='custom'){const s=[X.custom,X.hobL,X.emoN,X.label].filter(Boolean).join(' ');if(/看電影|電影/.test(s))return 'movie';if(TV_WATCH_RE.test(s))return 'tv';}
+  return null;}
+function tvHash(s){let h=2166136261;s=String(s);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0)/4294967296;}
+function tvChan(F,ws){if(!ws.length)return 'off';try{if(house.blackout&&sim.t<house.blackout)return 'off';}catch(e){}
+  if(F.pic&&TVPIC_M[F.pic])return F.pic;
+  const [id,a]=ws[0],X=live[id],c=(cfg.chars||[]).find(o=>o.id===id)||{},r=tvHash(F.id+'|'+id+'|'+(X&&X.st));
+  if(a==='game')return 'game';if(a==='movie')return 'movie';
+  const lk=cLikes(c).filter(n=>intOn(n)).map(intOg),pool=[];
+  if(lk.includes('追劇'))pool.push('movie','drama');if(lk.includes('看電影'))pool.push('movie');
+  if(lk.some(n=>TV_SPORT.has(n)))pool.push('ball');if(lk.some(n=>TV_COOK.has(n)))pool.push('cook');if(lk.some(n=>TV_MUSIC.has(n)))pool.push('concert');
+  if(pool.length&&r<.75)return pool[Math.floor(r/.75*pool.length)];
+  const hh=hourF(),am=hh>=6&&hh<10,G=[['land',1],['sunset',1],['city',1],['toon',1],['news',am?3:1],['weather',am?3:.6]],tot=G.reduce((s,x)=>s+x[1],0);
+  let q=tvHash(id+'|'+(X&&X.st)+'|g')*tot;for(const [k,w] of G){q-=w;if(q<0)return k;}return 'land';}
+function tvSync(){const pl=houseEl&&houseEl.querySelector('.plan');if(!pl)return;const gs=pl.querySelectorAll('.tvst');if(!gs.length)return;let L;try{L=lay();}catch(e){return;}const FL=(L&&(L._furn||L.furn))||[];
+  gs.forEach(g=>{const F=FL.find(x=>String(x.id)===g.dataset.fid);const sv=g.querySelector('svg.tvpic');if(!F||!sv)return;
+    const rm=roomAt(L,F.x+F.w/2,F.y+F.h/2),ws=[];
+    if(rm)Object.keys(live).sort().forEach(id=>{const X=live[id];if(X&&X.room===rm.id){const a=tvWatchAct(X);if(a)ws.push([id,a]);}});
+    const ch=tvChan(F,ws);if(sv.dataset.ch!==ch){sv.dataset.ch=ch;sv.innerHTML=tvPicSvg(ch);}});}
+// 樣式小視窗「畫面」：縮圖卡片（隨機＋14 款）
+function tvPicPanel(F){const card=(v,n,k)=>'<button type="button" class="xcard'+((F.pic||'')===v?' sel':'')+'" data-bpic="'+v+'">'+(k?'<span class="xth"><svg viewBox="0 0 40 24" preserveAspectRatio="none">'+tvPicSvg(k)+'</svg></span>':'<span class="xth xnone">隨機</span>')+'<b>'+esc(n)+'</b></button>';
+  return '<div data-bfw="畫面"><div class="xcards tvpics">'+card('','依觀看者切換','')+TVPIC.map(t=>card(t.k,t.n,t.k)).join('')+'</div></div><div class="hint">畫面：選「依觀看者切換」時，依觀看者的活動與喜好切換頻道；選定一款時，觀看時固定播放該款。無人觀看或停電時關機。</div>';}
+
+/* ---------- 掛畫畫面（第367輪）：第204輪設計圖 pics.js 的掛畫 16 款原樣，存 F.pic；沒有＝家具原本的畫。
+   抽象色塊、幾何線條吃衣物的配色，花卉靜物吃花的配色（色塊「畫的配色」artc）。

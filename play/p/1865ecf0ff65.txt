@@ -1,0 +1,67 @@
+    let t='';if(k==='stove'){const cw=w/4,ch=h/4;[[1,1],[3,1],[1,3],[3,3]].forEach(([i,j])=>{t+=circ(x+cw*i,y+ch*j,Math.min(cw,ch)*.62,'#3A3A40',D3C.L,.6)+circ(x+cw*i,y+ch*j,Math.min(cw,ch)*.3,'none','#8D8F96',.6);});}
+    else if(k==='sink'){const v=fd==='e'||fd==='w';t+=(v?rr(x+w*.2,y+h*.18,w*.6,h*.64,3,'#D6E7EF',D3C.L,.7):rr(x+w*.18,y+h*.2,w*.64,h*.6,3,'#D6E7EF',D3C.L,.7))+circ(fb[0],fb[1],1.2,D3C.G);}
+    const top=partGet(F,'top')||(k==='stove'?'#4A4A50':'#F3F3F3');
+    return [[y+h,d3Box(x,y,w,h,0,HH,top,m==='#FFFFFF'?D3C.W:d3Lt(m,'#d8d8d8'),1)+fa+(t?d3In(HH,t):'')+(k==='sink'?d3Tap(fb,fd,HH):'')]];},
+  tub(C){const {F,a}=C,[x,y,w,h]=a,m=partGet(F,'main')||'#FFFFFF',wc=partGet(F,'water')||'#CFE5EE',HH=10;
+    return [[y+h,d3Box(x,y,w,h,0,HH,m,m,8)+d3In(HH,rr(x+4,y+4,w-8,h-8,8,wc,D3C.L,.7)+rr(x+6,y+6,w*.35,2,1,'#FFFFFF',null,0,' opacity=".7"'))+(w>=h?'':'')]];},
+  shower(C){// 淋浴間：沒有頂、看得到裡面——磁磚底盤＋排水孔、後牆的蓮蓬頭和水柱、四根框柱、前面一片透明玻璃
+    const {F,a}=C,[x,y,w,h]=a,m=partGet(F,'main')||'#E3F0F4',K=D3.K,HH=26,yt=d3y(y),yb=d3y(y+h),L=D3C.L,fd=d3Fd(C);
+    let g=d3Box(x,y,w,h,0,1.6,m,d3Lt(m,'#a8b8c0'),1.5,.8)+d3In(1.6,'<path d="M'+(x+w/2)+' '+(y+3)+'V'+(y+h-3)+'M'+(x+3)+' '+(y+h/2)+'H'+(x+w-3)+'" stroke="#FFFFFF" stroke-width=".8"/>'+circ(x+w/2,y+h/2,1.6,'#9FB6C2',L,.5));
+    if(fd!=='s')return [[y+h,g+d3ShowerSide(x,y,w,h,fd,HH)]];
+    // 後面兩根柱子與上框（後側）
+    g+='<path d="M'+d3f(x)+' '+d3f(yt-1.6)+'V'+d3f(yt-HH)+'H'+d3f(x+w)+'V'+d3f(yt-1.6)+'" fill="none" stroke="'+L+'" stroke-width=".9"/>';
+    // 蓮蓬頭：後牆中間的管子、彎頭、灑水頭、水柱
+    const sx=x+w/2,hy=yt-HH+5;g+='<path d="M'+d3f(sx)+' '+d3f(yt-2)+'V'+d3f(hy)+'q0 -2.5 3 -2.5" fill="none" stroke="'+L+'" stroke-width="1"/><ellipse cx="'+d3f(sx+4.5)+'" cy="'+d3f(hy-1.4)+'" rx="3.4" ry="1.5" fill="#C9D3D8" stroke="'+L+'" stroke-width=".8"/>';
+    for(let i=-2;i<=2;i++)g+='<path d="M'+d3f(sx+4.5+i*1.1)+' '+d3f(hy+.6)+'L'+d3f(sx+4.5+i*2.6)+' '+d3f(hy+10+Math.abs(i)*1.5)+'" stroke="#6FB0D2" stroke-width=".8" stroke-dasharray="1.8 1.6" stroke-linecap="round"/>';
+    g+=rr(d3f(x+w-4.5),d3f(yt-HH*.55),3,5,.8,'#F2C9C2',L,.5);
+    // 側邊兩片玻璃（從後柱到前柱的斜面）＋前面一片玻璃、前柱、上框
+    const side=(px)=>'<path d="M'+d3f(px)+' '+d3f(yt-HH)+'L'+d3f(px)+' '+d3f(yb-HH)+'L'+d3f(px)+' '+d3f(yb-1.6)+'L'+d3f(px)+' '+d3f(yt-1.6)+'" fill="none" stroke="'+L+'" stroke-width=".9"/>';
+    g+=side(x)+side(x+w);
+    g+=rr(d3f(x),d3f(yb-HH),d3f(w),d3f(HH-1.6),0,D3C.GL,null,0,' opacity=".38"')+'<path d="M'+d3f(x+w*.18)+' '+d3f(yb-HH+3)+'L'+d3f(x+w*.36)+' '+d3f(yb-6)+'M'+d3f(x+w*.3)+' '+d3f(yb-HH+3)+'L'+d3f(x+w*.42)+' '+d3f(yb-12)+'" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity=".9"/>';
+    g+='<path d="M'+d3f(x)+' '+d3f(yb-1.6)+'V'+d3f(yb-HH)+'H'+d3f(x+w)+'V'+d3f(yb-1.6)+'M'+d3f(x)+' '+d3f(yt-HH)+'V'+d3f(yb-HH)+'M'+d3f(x+w)+' '+d3f(yt-HH)+'V'+d3f(yb-HH)+'" fill="none" stroke="'+L+'" stroke-width="1"/>';
+    g+='<path d="M'+d3f(x+w-3)+' '+d3f(yb-HH*.6)+'v6" stroke="'+L+'" stroke-width="1.1" stroke-linecap="round"/>';
+    return [[y+h,g]];},
+  toilet(C){const {F,a}=C,o=orient(a[0],a[1],a[2],a[3],a[4]),lw=o.lw,lh=o.lh,m=partGet(F,'main')||'#FFFFFF',fd=d3Face(o);
+    const tank=d3LR(o,lw*.06,0,lw*.88,lh*.3),bc=o.pt(lw/2,lh*.64),r=Math.min(lw*.4,lh*.34);
+    const bowl=[bc[1]+r,d3Cyl(bc[0],bc[1],r*.7,0,5,m,'#E8E8E8')+'<ellipse cx="'+d3f(bc[0])+'" cy="'+d3f(d3y(bc[1])-8)+'" rx="'+d3f(r)+'" ry="'+d3f(r*D3.K)+'" fill="'+m+'" stroke="'+D3C.L+'" stroke-width=".9"/>'+'<ellipse cx="'+d3f(bc[0])+'" cy="'+d3f(d3y(bc[1])-8)+'" rx="'+d3f(r*.55)+'" ry="'+d3f(r*.55*D3.K)+'" fill="#D6E7EF" stroke="'+D3C.L+'" stroke-width=".6"/>'];
+    const tk=[tank.y+tank.h,d3Box(tank.x,tank.y,tank.w,tank.h,0,15,m,'#EEEEEE',1.5)+(fd!=='s'?'':'')];
+    return (tk[0]<=bowl[0]?[tk,bowl]:[bowl,tk]).map((q,i)=>[q[0]+i*.001,q[1]]);},
+  basin(C){const {F,a}=C,[x,y,w,h]=a,m=partGet(F,'main')||'#FFFFFF',HH=12,yb=d3y(y+h),fd=d3Fd(C),fb=d3Back(x,y,w,h,fd,.16),bc=d3Back(x,y,w,h,fd,.56);
+    return [[y+h,d3Box(x,y,w,h,0,HH,m,d3Lt(m,'#d8d8d8'),2)+(fd==='s'?'<path d="M'+d3f(x+w/2)+' '+d3f(yb-HH+2)+'V'+d3f(yb-1)+'" stroke="'+D3C.L+'" stroke-width=".6"/>':'')+d3In(HH,'<ellipse cx="'+bc[0]+'" cy="'+bc[1]+'" rx="'+(fd==='e'||fd==='w'?w*.3:w*.32)+'" ry="'+(fd==='e'||fd==='w'?h*.32:h*.3)+'" fill="#D6E7EF" stroke="'+D3C.L+'" stroke-width=".7"/>')+d3Tap(fb,fd,HH)]];},
+  washer(C){const {F,a}=C,[x,y,w,h]=a,m=partGet(F,'main')||'#FFFFFF',HH=14,yb=d3y(y+h),r=Math.min(w,HH)*.3,fd=d3Fd(C);
+    if(fd!=='s'){const c=d3Back(x,y,w,h,fd,.5),bk=d3Back(x,y,w,h,fd,.1);return [[y+h,d3Box(x,y,w,h,0,HH,m,m,1.5)+d3In(HH,circ(c[0],c[1],Math.min(w,h)*.28,'#EEF3F6',D3C.L,.6)+circ(bk[0],bk[1],.8,D3C.L))+d3Mark(x,y,w,h,fd,HH)]];}
+    return [[y+h,d3Box(x,y,w,h,0,HH,m,m,1.5)+'<path d="M'+d3f(x)+' '+d3f(yb-HH+3)+'H'+d3f(x+w)+'" stroke="'+D3C.L+'" stroke-width=".5"/>'+circ(d3f(x+w/2),d3f(yb-HH/2+1),d3f(r),'#CFE2EC',D3C.L,.8)+circ(d3f(x+w/2),d3f(yb-HH/2+1),d3f(r*.6),'none',D3C.L,.5)+circ(d3f(x+w-3),d3f(yb-HH+1.6),.7,D3C.L)]];},
+  ctable(C){const {F,a,st}=C,[x,y,w,h]=a,m=partGet(F,'main')||d3Sty(st,'#FFFFFF','#E8DCCB','#E8DCCB'),HT=6,yb=d3y(y+h);
+    return [[y+h,'<path d="M'+d3f(x+2)+' '+d3f(yb-HT+2)+'V'+d3f(yb)+'M'+d3f(x+w-2)+' '+d3f(yb-HT+2)+'V'+d3f(yb)+'" stroke="'+D3C.L+'" stroke-width="1.2"/>'+d3Box(x,y,w,h,HT-2,2,m,d3Lt(m,'#c8c8c8'),3)+d3In(HT,rr(x+w*.3,y+h*.3,w*.28,h*.2,1.5,'#FFFFFF',D3C.L,.6))]];},
+  plant(C){const {F,a}=C,[cx,cy,r]=a,pc=partGet(F,'pot')||'#E9E2DA',lc=partGet(F,'leaf')||'#BFDCC7',ph=Math.max(4,r*.8),ys=d3y(cy)-ph;
+    return [[cy+r,d3Cyl(cx,cy,r*.62,0,ph,d3Lt(pc,'#b8b0a5'),pc,.8)+d3Leaves(cx,ys,r*1.15,lc,d3Lt(lc,'#a0b8a6'))]];},
+  tree(C){const {F,a}=C,[cx,cy,r]=a,lc=partGet(F,'main')||'#A9CDB2',yb=d3y(cy),H=Math.min(30,10+r*.7);
+    let g='<path d="M'+d3f(cx)+' '+d3f(yb)+'V'+d3f(yb-H+4)+'" stroke="#8C7B68" stroke-width="2.4" stroke-linecap="round"/><path d="M'+d3f(cx)+' '+d3f(yb-H*.55)+'l'+d3f(r*.22)+' '+d3f(-r*.2)+'" stroke="#8C7B68" stroke-width="1.2" stroke-linecap="round"/>';
+    const B=[[0,0,1],[-.45,.15,.68],[.45,.12,.65],[-.15,-.42,.6],[.25,-.38,.55]];
+    B.forEach(([dx,dy,s],i)=>{g+='<ellipse cx="'+d3f(cx+dx*r)+'" cy="'+d3f(yb-H+dy*r*.8)+'" rx="'+d3f(r*s*.62)+'" ry="'+d3f(r*s*.55)+'" fill="'+(i%2?d3Lt(lc,'#8fb79a'):lc)+'" stroke="'+D3C.L+'" stroke-width=".8"/>';});
+    return [[cy+r*.5,g]];}
+};
+D3D.armchair=D3D.sofa;D3D.stonetable=D3D.roundtable;D3D.cabinet=D3D.nightstand;D3D.stove=D3D.counter;D3D.sink=D3D.counter;
+/* ---------- 地圖 2.5D：家具重畫第二批（第六十三輪：戶外、鋼琴、古琴、灶、鏡子、屏風、懶骨頭、木浴桶、貓腳浴缸） ---------- */
+// 局部座標＋離地高度 → 畫面座標
+function d3P(o,lx,ly,e){if(D3.FL)e=0;const p=o.pt(lx,ly);return [d3f(p[0]),d3f(d3y(p[1])-e)];}
+function d3Ln(p,q,col,sw,ex){return '<path d="M'+p[0]+' '+p[1]+'L'+q[0]+' '+q[1]+'" stroke="'+col+'" stroke-width="'+sw+'" stroke-linecap="round"'+(ex||'')+'/>';}
+// 柱子（畫面座標底部 x,yb，高 hh，寬 w）
+function d3Post(x,yb,hh,w,col){if(D3.FL)return '';return rr(d3f(x-w/2),d3f(yb-hh),d3f(w),d3f(hh),.6,col,D3C.L,.7);}
+Object.assign(D3D,{
+  piano(C){const {F,a}=C,o=orient(a[0],a[1],a[2],a[3],a[4]),lw=o.lw,lh=o.lh,m=partGet(F,'main')||'#2E2E34',ld=partGet(F,'lid')||'#FFFFFF',fd=d3Face(o),fc=partGet(F,'main')?d3Lt(m):'#45454C',out=[];
+    const body=d3LR(o,0,0,lw,lh*.5),kb=d3LR(o,0,lh*.5,lw,lh*.5);let keys=rr(2,lh*.56,lw-4,lh*.36,.6,ld,D3C.L,.5);
+    for(let i=1;i<18;i++)keys+='<path d="M'+d3f(2+(lw-4)*i/18)+' '+d3f(lh*.56)+'v'+d3f(lh*.36)+'" stroke="#9A9A9A" stroke-width=".4"/>';
+    for(let i=0;i<17;i++)if([0,1,3,4,5].includes(i%7))keys+=rr(d3f(2+(lw-4)*(i+.68)/18),d3f(lh*.56),d3f((lw-4)/18*.64),d3f(lh*.2),.2,'#2B2B2B');
+    let legs='';[[2.5,lh-2.5],[lw-2.5,lh-2.5]].forEach(([lx,ly])=>{legs+=d3Ln(d3P(o,lx,ly,0),d3P(o,lx,ly,10),D3C.L,1.4);});
+    let deco='';if(fd==='s'){const yb=d3y(body.y+body.h);deco=rr(d3f(body.x+lw*.3),d3f(yb-20),d3f(lw*.4),5,.6,'#F2F0EA',D3C.L,.5);}
+    out.push([F.y+F.h,legs+d3Parts([{r:body,e:0,hh:24,top:m,face:fc,rx:1,add:deco},{r:kb,e:10,hh:2.4,top:m,face:fc,rx:.8,add:d3In(12.4,o.g(keys))}])]);
+    const bp=d3LR(o,lw*.3,lh+4,lw*.4,8);out.push([bp.y+bp.h,d3Box(bp.x,bp.y,bp.w,bp.h,0,7,m,fc,1.2)]);
+    return out;},
+  guqin(C){const {F,a,st,P}=C,[x,y,w,h]=a,m=partGet(F,'main')||'#7A4E30',tb=partGet(F,'table')||d3Sty(st,'#E4DED4',P.woodD,P.woodD),yb=d3y(y+h),L=D3C.L;
+    let g='<path d="M'+d3f(x+3)+' '+d3f(yb)+'V'+d3f(yb-5)+'M'+d3f(x+w-3)+' '+d3f(yb)+'V'+d3f(yb-5)+'" stroke="'+L+'" stroke-width="1.4"/>'+d3Box(x,y,w,h,4,2,tb,d3Lt(tb),1);
+    let t=rr(x+3,y+h*.2,w-6,h*.6,h*.3,m,L,.7);for(let i=1;i<6;i++)t+='<path d="M'+(x+7)+' '+(y+h*(.22+.56*i/6))+'H'+(x+w-6)+'" stroke="#EADBB8" stroke-width=".45"/>';
+    for(let i=0;i<9;i++)t+=circ(x+10+i*(w-20)/8,y+h*.24,.55,'#F3E6C4');
+    g+=d3In(6.6,t)+rr(d3f(x+3),d3f(yb-6.6),d3f(w-6),1.2,.5,d3Lt(m),L,.4);
+    return [[y+h,g]];},
+  zao(C){const {F,a}=C,[x,y,w,h]=a,m=partGet(F,'main')||'#B98468',HH=12,yb=d3y(y+h),L=D3C.L,fc=d3Lt(m),fd=d3Fd(C);

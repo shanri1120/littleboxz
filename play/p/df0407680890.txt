@@ -1,0 +1,88 @@
+function petUsed(p,c,s){const P=plive[p.id];if(!P)return;if(c&&PET_NAIL.test(s))P.nl={t:sim.t,id:c.id};petCcs(s).forEach(o=>{if(o.pwk)P.wk=null;if(o.pnl)P.nl=null;if(o.po1&&c)(p.on1=p.on1||{})[petOnceK(c,s)]=1;});}
+const PET_SCK=['pk','pcl','pta','psz','psc','psl','pwk','bsh'].map(k=>[k,CND[k].n,CND[k].ty]);
+const PET_QCK=['qk','qta','qsl','ppf'].map(k=>[k,CND[k].n,CND[k].ty]);
+
+/* ---------- 第793輪：事件的「後續對話」 ----------
+   E.fu＝[{c 條件, g 組}]，E.fd＝{w 起算（空＝事件後、'A'／'B'＝那個人醒來後）, d:[最少,最多] 分, m 最多等幾分}。
+   事件播完時把整份抄進 house.fu；時間到、兩人醒著且在同一個房間時，從條件符合的抽一段播（語氣、每組條件、場景檢查都照當時）。
+   還沒碰面或場景不合就每分鐘再試，超過 m 分就算了。「之後」（E.nx）的單句照舊。 */
+const FU_D=[30,120],FU_M=120,FU_W=[['','事件後'],['A','A 醒來後'],['B','B 醒來後']];
+function fuD(E){const q=(E&&E.fd)||{},n=(v,d)=>v==null||isNaN(+v)?d:Math.max(0,Math.min(10080,Math.round(+v)));let a=n((q.d||[])[0],FU_D[0]),b=n((q.d||[])[1],FU_D[1]);if(a>b)[a,b]=[b,a];return {w:q.w==='A'||q.w==='B'?q.w:'',d:[a,b],m:n(q.m,FU_M)};}
+function fuText(E){const D=fuD(E);return FU_W.find(x=>x[0]===D.w)[1]+' '+D.d[0]+'～'+D.d[1]+' 分，最多等 '+D.m+' 分';}
+function fuParse(v,no,t){const m=String(v).match(/^(事件後|([AB])\s*醒來後)\s*(\d+)\s*[～~]\s*(\d+)\s*分\s*(?:[，,]\s*最多等\s*(\d+)\s*分)?$/);if(!m)rdErr(no,t,'格式須為「事件後 30～120 分，最多等 120 分」或「B 醒來後 0～30 分，最多等 120 分」');
+  const o={d:[+m[3],+m[4]],m:m[5]==null?FU_M:+m[5]};if(m[2])o.w=m[2];return o;}
+function fuPush(E,A,B){const L=((E&&E.fu)||[]).filter(F=>(F.g||[]).length);if(!L.length||!A||!B||A===B||!cndIsChar(A)||!cndIsChar(B))return;const D=fuD(E);
+  (house.fu=house.fu||[]).push({t:D.w?null:sim.t+ri(D.d[0],D.d[1]),x:sim.t+2880,w:D.w,d:D.d,m:D.m,a:A.id,b:B.id,E:JSON.parse(JSON.stringify(L)),sub:CASUB?Object.assign({},CASUB):null});}
+// 每分鐘一次；回傳 true＝還留著
+function fuTick(f){const A=charById(f.a),B=charById(f.b);if(!A||!B)return false;
+  if(f.t==null){if(!live[f.w==='A'?f.a:f.b]||!awake(f.w==='A'?f.a:f.b))return sim.t<f.x;f.t=sim.t+ri(f.d[0],f.d[1]);}
+  if(sim.t<f.t)return true;if(sim.t>f.t+Math.max(1,f.m))return false;
+  if(plAway2(A.id,B.id)||!scnTogether(A.id,B.id)||[A,B].some(X=>['shower','toilet'].includes(live[X.id].act)))return true;
+  return !fuPlay(f,A,B);}
+function fuPlay(f,A,B){const r=rel(A.id,B.id),o0=[PKA,PKB,PKST,PKR,CASUB];PKA=A;PKB=B;PKST=r.st;PKR=live[A.id].room;CASUB=f.sub||null;SCN_CALL++; // 後續對話裡可以叫對方過來
+  try{return cndWithSrc('auto',()=>{const L=f.E.filter(F=>pevCond(F.c,A,B,r)&&cndGOk(F,{A,B,r,af:afOwn(F.c)}));for(let i=0;i<4&&L.length;i++)if(pevPlay({g:pickA(L).g},A,B,r,'sp'))return true;return false;});}
+  catch(e){console.warn(e);return true;}finally{[PKA,PKB,PKST,PKR,CASUB]=o0;SCN_CALL--;}}
+
+/* ---------- 第565輪（她 12-21）：事件的「結果（行為）」E.ra＝{w 誰, k 行為, a 活動, rm 房間} ----------
+   事件播完後讓人真的去做：兩人一起做／A 或 B 去做（活動）、去睡覺、走到某房間、跟隨對方。
+   只看兩人互動的事件（pevPlay 播的那些）；寵物、成套對話不用。播完後下一刻才執行，玩家叫的事件會覆蓋原本「待一陣子」的安排。 */
+const RA_W=[['AB','兩人'],['A','A'],['B','B']],RA_WP=[['H','人'],['P','寵物']]; // 第566輪：寵物事件用「人」「寵物」
+const RA_K={AB:[['do','一起做'],['sleep','去睡覺'],['room','走到房間']],A:[['do','去做'],['sleep','去睡覺'],['room','走到房間'],['follow','跟隨 B'],['co','由 B 陪著做']],B:[['do','去做'],['sleep','去睡覺'],['room','走到房間'],['follow','跟隨 A'],['co','由 A 陪著做']],H:[['do','去做'],['sleep','去睡覺'],['room','走到房間']],P:[['near','到人身邊'],['room','走到房間']]};
+const RA_WN={AB:'兩人',A:'A',B:'B',H:'人',P:'寵物'};
+const raHasA=k=>k==='do'||k==='co'; // 要選活動的行為；co＝一人做、另一人坐在旁邊陪
+function raTidy(ra){if(!ra||!RA_K[ra.w])return null;if(!RA_K[ra.w].some(x=>x[0]===ra.k))ra.k=RA_K[ra.w][0][0];if(!raHasA(ra.k))delete ra.a;if(ra.k!=='room')delete ra.rm;return ra;}
+function raRmN(k){return (CT_RMN.find(x=>x[0]===k)||[0,k||''])[1];}
+function raText(ra){if(!ra||!RA_K[ra.w])return '';const W=RA_WN[ra.w],K=(RA_K[ra.w].find(x=>x[0]===ra.k)||[0,''])[1];
+  return W+' '+K+(raHasA(ra.k)?' '+(actLb(ra.a)||'-'):ra.k==='room'?' '+(raRmN(ra.rm)||'-'):'');}
+function raParse(v,no,t){const s=String(v||'').trim();if(!s||s==='無'||s==='-')return null;const m=s.match(/^(兩人|A|B|人|寵物)\s*(一起做|去做|去睡覺|走到房間|跟隨\s*[AB]|由\s*[AB]\s*陪著做|到人身邊)\s*(.*)$/);if(!m){rdErr(no,t,'的結果格式須為「兩人 一起做 看電視」「A 去做 看書」「B 去睡覺」「A 走到房間 廚房」「A 跟隨 B」「A 由 B 陪著做 吃飯」');return null;}
+  const w=({兩人:'AB',人:'H',寵物:'P'})[m[1]]||m[1],kn=m[2].replace(/^由\s*([AB])\s*陪著做$/,'由 $1 陪著做').replace(/^跟隨\s*/,'跟隨 '),f=RA_K[w].find(x=>x[1]===kn);if(!f){rdErr(no,t,'的「'+m[1]+' '+kn+'」不能用');return null;}
+  const ra={w,k:f[0]},x=m[3].trim();if(raHasA(f[0])){if(!x)rdErr(no,t,'要寫做什麼');ra.a=actKy(x);}if(f[0]==='room'){const r=CT_RMN.find(y=>y[1]===x||y[0]===x);if(!r)rdErr(no,t,'的房間「'+x+'」無法辨識（'+CT_RMN.map(y=>y[1]).join('、')+'）');ra.rm=r[0];}return ra;}
+// 編輯畫面的一列：誰＋行為＋活動或房間（px＝屬性前綴，id＝寫回的位置）
+function raHTML(ra,attr,id,pet){const o=(v,n,sel)=>'<option value="'+esc(v)+'"'+(sel?' selected':'')+'>'+esc(n)+'</option>';ra=ra||{};
+  let h='<select '+attr+'="'+esc(id+'|w')+'">'+o('','無',!ra.w)+(pet?RA_WP:RA_W).map(([k,n])=>o(k,n,ra.w===k)).join('')+'</select>';
+  if(RA_K[ra.w]){h+=' <select '+attr+'="'+esc(id+'|k')+'">'+RA_K[ra.w].map(([k,n])=>o(k,n,ra.k===k)).join('')+'</select>';
+    if(raHasA(ra.k)){const O=cndOpts('ac'),gs=[];O.forEach(x=>{let G=gs.find(y=>y[0]===(x[2]||''));if(!G)gs.push(G=[x[2]||'',[]]);G[1].push(x);});
+      h+=' <select '+attr+'="'+esc(id+'|a')+'">'+o('','活動',!ra.a)+(ra.a&&!O.some(x=>x[0]===ra.a)?o(ra.a,ra.a,1):'')+gs.map(([g,xs])=>(g?'<optgroup label="'+esc(g)+'">':'')+xs.map(x=>o(x[0],x[1],ra.a===x[0])).join('')+(g?'</optgroup>':'')).join('')+'</select>';}
+    if(ra.k==='room')h+=' <select '+attr+'="'+esc(id+'|rm')+'">'+o('','房間',!ra.rm)+CT_RMN.map(([k,n])=>o(k,n,ra.rm===k)).join('')+'</select>';}
+  return '<span class="pvfx" style="display:flex;flex-wrap:wrap;gap:4px">'+h+'</span>';}
+// 改一格：回傳新的 ra（null＝無）
+function raSet(ra,f,v){if(f==='w'){if(!v)return null;ra=Object.assign({},ra||{},{w:v});return raTidy(ra);}ra=Object.assign({},ra||{});if(!ra.w)return null;
+  if(v==='')delete ra[f];else ra[f]=v;return raTidy(ra);}
+function raActKey(n){return Object.keys(ACTS).find(k=>ACTS[k].n===n&&!['idle','follow','with','custom','walk'].includes(k))||null;}
+function pevRa(E,A,B,dl){const ra=E&&E.ra;if(!ra||!RA_K[ra.w]||!cfg||!cndIsChar(A)||!cndIsChar(B)||ra.w==='H'||ra.w==='P')return;if(raHasA(ra.k)&&!ra.a||ra.k==='room'&&!ra.rm)return;
+  gLater(()=>{try{raRun(ra,A,B);}catch(e){console.warn(e);}},dl||0);}
+// 第566輪：轉成整句的事件（關係升級、相處、寵物事件、對睡著的人）：句尾記號《結果:編號》，編號對到 PEV_RAL；寵物事件 petEv 再補上寵物與人《結果:編號:寵物:人》，記日誌時執行
+const PEV_RAL=[];
+function raTok(E){return E&&E.ra&&RA_K[E.ra.w]?'《結果:'+(PEV_RAL.push(E.ra)-1)+'》':'';}
+const RA_TOK=/《結果:(\d+)(?::([^:》]*):([^:》]*))?》/g;
+function raStrip(s){return String(s==null?'':s).replace(RA_TOK,'');}
+function raRunTok(s,A,B){String(s||'').replace(RA_TOK,(m,n,pid,cid)=>{const ra=PEV_RAL[+n];if(!ra)return '';
+  if(pid!=null){const p=(cfg.pets||[]).find(x=>x.id===pid),c=cid?charById(cid):null;gLater(()=>{try{raRunPet(ra,p,c);}catch(e){console.warn(e);}},0);}
+  else if(A&&B&&cndIsChar(A)&&cndIsChar(B))gLater(()=>{try{raRun(ra,A,B);}catch(e){console.warn(e);}},0);return '';});}
+// 寵物事件：人＝事件裡的人（{人}）；寵物到人身邊、走到房間（照「叫牠過來」的走法）
+function raRunPet(ra,p,c){if(!cfg||!p)return;const P=plive[p.id];
+  if(ra.w==='H'){if(!c||!live[c.id]||!awake(c.id))return;TOAST_MUTE++;try{if(ra.k==='do'){const key=raActKey(ra.a);if(key)forceAct(c,key,null,{why:'事件結果'});else forceAct(c,'custom',ra.a,{why:'事件結果'});}
+      else if(ra.k==='sleep')forceAct(c,'sleep',null,{why:'事件結果'});else if(ra.k==='room'){const rm=roomsOfType(ra.rm).find(r=>canEnter(c,r.id));if(rm)goAct(c,{a:'idle',room:rm.id,why:'事件結果',quiet:1});}}finally{TOAST_MUTE--;}return;}
+  if(!P||P.out||petTank(p))return;let r=null,x,y;
+  if(ra.k==='near'){if(!c||!live[c.id])return;const L=live[c.id];r=roomById(L.room);if(!r)return;x=clamp(L.x+rnd(-14,14),r.x+8,r.x+r.w-8);y=clamp(L.y+12,r.y+12,r.y+r.h-8);}
+  else if(ra.k==='room'){r=roomsOfType(ra.rm).find(q=>petRoomOK(p,q.id));if(!r)return;x=r.x+rnd(12,Math.max(13,r.w-12));y=r.y+rnd(14,Math.max(15,r.h-10));}
+  if(!r)return;P.sleep=false;P.room=r.id;P.x=x;P.y=y;P.next=sim.t+40;}
+/* 第793輪：由對方陪著做。X 做活動，Y 到旁邊坐著，X 做完就結束（tick 看 L.coa）；附近有空的座位就坐座位，沒有就待在旁邊 */
+const CO_SK=['eat','sofa','seat','desk'];
+function raEat(ra){if(!ra||ra.k!=='co'||!ra.a)return false;const k=raActKey(ra.a);return k?SCN_EAT.has(k)&&k!=='cook':/吃|飯|餐|點心|宵夜/.test(ra.a);}
+function coOn(L){const T=L&&L.target&&live[L.target];if(!T)return false;const g=T.go||T,a=g.a||g.act,n=T.go?g.name:T.custom;return L.coa.slice(0,2)==='c:'?a==='custom'&&n===L.coa.slice(2):a===L.coa;}
+function raCo(X,Y,co,why,o){const LX=live[X.id],LY=live[Y.id];if(!LX||!LY||!awake(Y.id)||!roomById(LX.room)||!canEnter(Y,LX.room))return;delete LX.chain;delete LY.chain;
+  const S=plan().spots.filter(p=>p.room===LX.room&&(o&&o.sk||CO_SK).includes(p.k)&&Math.hypot(p.x-LX.x,p.y-LX.y)>=6&&Math.hypot(p.x-LX.x,p.y-LX.y)<=46&&!taken(p.x,p.y,Y.id)).sort((a,b)=>Math.hypot(a.x-LX.x,a.y-LX.y)-Math.hypot(b.x-LX.x,b.y-LX.y))[0];
+  const lab=o&&o.lab||'坐在'+X.name+'旁邊陪著',ch={a:'custom',room:LX.room,target:X.id,name:o&&o.name||lab,lab,ca:1,co,why,quiet:1,minD:20};if(S)ch.spot={x:S.x,y:S.y,k:S.k};
+  else{const q=roomById(LX.room),sg=LX.x+16>q.x+q.w-10?-1:LX.x-16<q.x+10?1:LY.room===LX.room&&LY.x<LX.x?-1:1;ch.spot={x:clamp(LX.x+sg*16,q.x+10,q.x+q.w-10),y:clamp(LX.y+3,q.y+12,q.y+q.h-8),k:'floor'};}
+  goAct(Y,ch);}
+/* 第800輪：事件選項「對方睡著時：先醒來」（E.wk）。播之前乙先醒來（留在原位），說完話幾分鐘後照原樣繼續睡；這段時間另外去做別的事就不再睡回去（startAct、goAct 清掉 L.wkb） */
+const WK_K=['act','label','emo','sk','until','minUntil','fix','st','mv','why','custom','x','y'];
+function wkUp(B){const L=live[B.id];if(!L||awake(B.id))return null;const b={};WK_K.forEach(k=>{b[k]=L[k];});b.room=L.room;b.t=sim.t+ri(3,6);
+  Object.assign(L,{act:'idle',label:'剛睡醒',emo:'🥱',sk:L.sk||sleepSlot(B).bk||'sleep',until:b.t+5,minUntil:0,fix:1,wkb:b});return b;}
+function wkBack(L){const b=L.wkb;if(!b)return;WK_K.forEach(k=>{L[k]=b[k];});L.wkb=null;}
+function wkTick(L){if(L.act!=='idle'||walking(L)||L.room!==L.wkb.room){L.wkb=null;return false;}if(sim.t>=L.wkb.t){wkBack(L);return false;}return true;}
+function raRun(ra,A,B){if(!cfg||!live[A.id]||!live[B.id])return;const ok=X=>live[X.id]&&awake(X.id),why='事件結果',who=(ra.w==='AB'?[A,B]:ra.w==='B'?[B]:[A]).filter(ok);if(!who.length)return;
+  TOAST_MUTE++;try{
+    if(ra.k==='do'){const key=raActKey(ra.a),done=who.filter(X=>key?forceAct(X,key,null,{why}):forceAct(X,'custom',ra.a,{why}));
+      if(ra.w==='AB'&&done.length===2){live[A.id].togW=B.id;live[B.id].togW=A.id;}}

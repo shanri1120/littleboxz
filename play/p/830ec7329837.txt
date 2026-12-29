@@ -1,0 +1,88 @@
+$('#ed').addEventListener('input',e=>{const t=e.target;if(t.hasAttribute&&t.hasAttribute('data-ntv')&&store)ntCfg().vol=Math.round(clamp(+t.value||0,0,100)/5)*5;});
+/* ---- 存讀檔：成功、失敗 ---- */
+{const _ntSave=slotSave;slotSave=function(i){let ok=true;TOAST_MUTE++;try{_ntSave.apply(this,arguments);}catch(e){ok=false;}finally{TOAST_MUTE--;}
+  let nm='';try{const e=slotsArr()[i];nm=(e&&e.name)||('存檔 '+(i+1));}catch(x){}
+  if(ok)notice('save','已存入「'+nm+'」',null);else notice('save','存檔失敗',null,{stick:1,snd:'low'});};}
+{const _ntLoad=slotLoad;slotLoad=function(i){let e0=null;try{e0=slotsArr()[i];}catch(x){}const nm=i===SLOT_AUTO?'自動備份':((e0&&e0.name)||('存檔 '+(i+1)));let ok=true,miss=0;
+  try{miss=e0&&e0.data?(e0.data.residents||[]).filter(r=>!libChar(r.id)).length:0;}catch(x){}
+  TOAST_MUTE++;try{_ntLoad.apply(this,arguments);}catch(e){ok=false;console.warn(e);}finally{TOAST_MUTE--;}
+  if(!e0||!e0.data)return;
+  if(ok)notice('save','已讀取「'+nm+'」'+(miss?'；'+miss+' 位角色不在角色檔案，已略過':'；讀取前的狀態存於自動備份'),null);else notice('save','讀檔失敗',null,{stick:1,snd:'low'});};}
+/* ---- 各接入點用的小函式 ---- */
+const NT_LOVE=new Set(['情侶','訂婚','結婚','前任','離異']);
+// 關係階段變化：交往、訂婚、結婚、分手歸「戀愛重大事件」，其他（友情、曖昧、單戀、不和…）歸「關係階段變化」
+function ntRel(msg,old,to,A,B){try{const t=String(msg||'').replace(/^\S+\s+/,'').replace(/了！$|了$/,'');notice(NT_LOVE.has(to)?'love':'rel',t||A.name+'和'+B.name+'的關係變為「'+to+'」',A&&A.id,{id2:B&&B.id});}catch(e){}}
+// 和好：情侶、前任之間歸戀愛重大事件，其他歸關係階段變化
+function ntMk(A,B,r){try{const lv=r&&(ROMANTIC.has(r.st)||r.st==='前任'||r.st==='離異');notice(lv?'love':'rel',A.name+'與'+B.name+'和好',A.id,{id2:B.id});}catch(e){}}
+// 生病惡化：病況的階升高就提醒一次（L.ntSq＝上次提醒時的階）
+function ntSick(c,L){try{const q=moodTier(c,'sick');if(!L.sickB){L.ntSq=q;return;}if(L.ntSq==null){L.ntSq=q;return;}if(q>L.ntSq)notice('sick',c.name+'的病況惡化（'+L.sickB+'）',c.id);L.ntSq=q;}catch(e){}}
+function ntHeal(c,b){try{notice('sick',c.name+'已痊癒（'+b+'）',c.id,{log:c.name+'的'+b+'好了'});const L=live[c.id];if(L)L.ntSq=0;}catch(e){}}
+function ntSaveErr(t){try{notice('save',t,null,{stick:1,snd:'low'});}catch(e){toast(t);}}
+/* ---------- 新外觀第六批：系統、規則、指南、設定庫（第776輪；放在 15m 之後，才能取代三段音效；稿 P11、P13、P19～P20h、P22b、L1～L3；樣式在 css/32） ----------
+   只換排法與外觀：所有開關、數值、按鈕沿用原本的 data-*，事件處理不變。 */
+/* 規則、音效等分頁的樣式依 #ed 的 data-tb 限定範圍 */
+if(NX_ON){const _rd=renderEd;renderEd=function(){const r=_rd.apply(this,arguments);$('#ed').dataset.tb=tab;return r;};}
+/* 音效（稿 P11；淺淺 12-23：開關左右並排、音量上下排；12-24：圓鈕改圖示）：滑桿的圖示＝音符、喇叭、鈴鐺，畫在 css/32 的 --ic */
+const nsVol=(k,n,a,v)=>'<div class="sl nsv" data-nsv="'+k+'"><div class="ends"><span>'+n+'</span><span><span data-slv>'+v+'</span> %</span></div><input type="range" data-slr min="0" max="100" step="5" value="'+v+'" aria-label="'+n+'" style="--p:'+v/100+'" '+a+'></div>';
+if(NX_ON){bgmPageHTML=function(){const B=bgmCfg(),C=sfxCfg(),S=ntCfg(),tg=(a,on,n)=>'<span class="nstg"><label class="tg"><input type="checkbox" '+a+(on?' checked':'')+'><span></span>'+n+'</label></span>';
+    return '<div class="card"><div class="hqh"><b>播放</b>'+hqBtn('bgm')+'</div><div class="nstgs">'+tg('data-bgmon',B.on,'開啟音樂')+tg('data-sfxon',C.on,'開啟操作音效')+tg('data-ntson',S.snd,'開啟提醒音效')+'</div>'
+      +nsVol('bgm','音樂音量','data-bgmv',B.vol)+nsVol('sfx','音效音量','data-sfxv',C.vol)+nsVol('nt','提醒音量','data-ntv',S.vol)+'<div id="bgmNow">'+bgmNowHTML()+'</div></div>'
+      +'<div class="card"><div class="hqh"><b>曲目</b>'+hqBtn('bgmlist')+'</div><div class="bgmkey">目前風格：'+esc(bgmKeyLabel(bgmStyleKey()))+'</div><div id="bgmList">'+bgmListHTML()+'</div></div>';};
+  $('#ed').addEventListener('input',e=>{const t=e.target;if(t.closest&&t.closest('.nsv'))t.style.setProperty('--p',(t.value-t.min)/(t.max-t.min));});}
+/* ---------- 跑馬燈 ---------- */
+/* 第567輪（她 12-22）：介面上放不下要省略的文字，一律改成跑馬燈。
+   做法：樣式表裡凡是 text-overflow:ellipsis 的選擇器都納入（之後新增的也自動適用）；
+   實際放不下時，把內容包進 .mqi、後面接一份複本，一直往同一方向循環捲動（頭尾相接，不跳回、不停頓），放得下就還原。多行截斷（line-clamp）不在此列。
+   第692輪（她 12-24）：複本的作法——純文字用 ::after（data-mq），textContent 不變；含子元件的另放 .mqc。位移用百分比，不受裝置縮放的量測差異影響。 */
+let MQ_SEL=null,mqTm=0;
+function mqSel(){if(MQ_SEL!==null)return MQ_SEL;const S=new Set();
+  const walk=R=>{for(const r of R){try{if(r.cssRules&&!r.selectorText)walk(r.cssRules);else if(r.style&&r.style.textOverflow==='ellipsis'&&!/line-clamp/.test(r.style.cssText))S.add(r.selectorText);/* 整條加入，不可用逗號切開：:is(甲,乙) 會被切壞，排在後面的樣式跟著失效 */}catch(e){}}};
+  for(const sh of document.styleSheets){try{walk(sh.cssRules);}catch(e){}}
+  MQ_SEL=[...S].filter(s=>{try{document.querySelector(s);return true;}catch(e){return false;}}).join(',');return MQ_SEL;}
+const MQ_GAP=32,MQ_SPD=25; // 兩份之間的間距（px）、每秒捲動距離（px）
+function mqOff(el){const w=el.firstElementChild;if(w&&w.classList.contains('mqi')&&el.childNodes.length===1){const c=w.querySelector(':scope>.mqc');if(c)c.remove();while(w.firstChild)el.insertBefore(w.firstChild,w);w.remove();}el.classList.remove('mqon');el.style.removeProperty('--mqt');}
+function mqOne(el){if(!el.isConnected||el.classList.contains('mqi')||el.classList.contains('mqc'))return;/* 自己加的外層也可能符合「某某 span」這類樣式；再包一次會愈包愈多層，把卡片撐高（世界地圖角色卡，第745輪） */if(getComputedStyle(el).whiteSpace!=='nowrap'){if(el.classList.contains('mqon'))mqOff(el);return;} /* 第577輪（她 12-22 02:50）：會自動換行的字不跑馬燈 */const cw=el.clientWidth;if(!cw)return;
+  let on=el.classList.contains('mqon');const w=on?el.querySelector(':scope>.mqi'):null;
+  if(on&&(!w||el.childNodes.length!==1)){mqOff(el);on=false;}
+  const full=on?(w.scrollWidth-MQ_GAP)/2:el.scrollWidth;
+  if(full-cw<=1){if(on)mqOff(el);return;}
+  if(!on){const s=document.createElement('span');s.className='mqi';while(el.firstChild)s.appendChild(el.firstChild);el.appendChild(s);el.classList.add('mqon');
+    if(s.firstElementChild){const c=document.createElement('span');c.className='mqc';c.setAttribute('aria-hidden','true');s.childNodes.forEach(n=>c.appendChild(n.cloneNode(true)));c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));s.appendChild(c);}}
+  const W=el.firstElementChild;if(!W.querySelector(':scope>.mqc')&&W.getAttribute('data-mq')!==W.textContent)W.setAttribute('data-mq',W.textContent);
+  const t=((full+MQ_GAP)/MQ_SPD).toFixed(2)+'s'; // 數值沒變不重設，免得一直觸發重新檢查
+  if(el.style.getPropertyValue('--mqt')!==t){el.style.setProperty('--mqt',t);
+    // 進度照全域時鐘對齊：畫面每次重畫（換掉元素）也接著原本的位置捲，不會從頭開始
+    W.style.animationDelay=(-((performance.now()/1000)%parseFloat(t))).toFixed(2)+'s';}}
+/* 房屋圖（.plan）有數萬個圖形、裡面沒有跑馬燈，掃描時略過，否則換樓層會停頓 */
+const mqPic=n=>n instanceof SVGElement||n.classList.contains('plan')||n.classList.contains('bplan');
+/* 正在看的那張房屋圖：佈置頁是 .bplan，主畫面是 .plan（佈置頁拖傢俱時若整頁掃描，每 0.25 秒會停頓一次，第763輪） */
+const mqPl=()=>view==='bld'&&document.querySelector('#bldIn .bplan')||houseEl.querySelector(':scope>.plan');
+/* 只重看有變動的那一塊（MQ_D；一塊＝不含房屋圖的最外層元件）；MQ_A＝全部重看，用於最外層本身有變動、視窗或字型改變。藏起來的整塊略過，出現時本身會有變動 */
+let MQ_A=true;const MQ_D=new Set();
+function mqScan(){if(fxLeft()||document.querySelector('#hwrap.gest')){mqTm=setTimeout(mqScan,fxLeft()+40);return;}/* 開合動畫、拖動、縮放中先不掃描 */mqTm=0;const s=mqSel(),D=MQ_A?null:[...MQ_D];MQ_A=false;MQ_D.clear();if(!s)return;const pl=mqPl();if(!pl){document.querySelectorAll(s).forEach(mqOne);return;}
+  const see=c=>getComputedStyle(c).display!=='none';if(D){const L=[];for(const c of D)if(c.isConnected&&see(c)){if(c.matches(s))L.push(c);L.push(...c.querySelectorAll(s));}L.forEach(mqOne);return;}
+  const L=[];for(let n=pl,p;(p=n.parentElement);n=p){if(p.matches(s))L.push(p);for(const c of p.children)if(c!==n&&!mqPic(c)&&see(c)){if(c.matches(s))L.push(c);L.push(...c.querySelectorAll(s));}}L.forEach(mqOne);}
+function mqLater(t){if(!t||t.nodeType!==1)MQ_A=true;else if(!MQ_A){const pl=mqPl();if(!pl||t.contains(pl))MQ_A=true;else{let n=t;while(n.parentElement&&!n.parentElement.contains(pl))n=n.parentElement;if(n.parentElement)MQ_D.add(n);}}
+  if(!mqTm)mqTm=setTimeout(mqScan,250);}
+/* 重畫出來的元件當場處理（瀏覽器上色前），否則會先閃一下省略號 */
+function mqNow(R){const s=mqSel();if(!s)return;const L=new Set();for(const r of R){if(r.type!=='childList')continue;const t=r.target;if(t.nodeType!==1||t instanceof SVGElement)continue;if(t.matches(s))L.add(t);
+  r.addedNodes.forEach(n=>{if(n.nodeType!==1||mqPic(n))return;if(n.matches(s))L.add(n);n.querySelectorAll(s).forEach(x=>L.add(x));});}L.forEach(mqOne);}
+(function(){try{const MO=new MutationObserver(R=>{if(MQ_SEL!==null){mqNow(R);MO.takeRecords();} /* 丟掉自己包裝造成的變動，避免在同一輪反覆處理 */for(const r of R){const t=r.target;if(t&&t.nodeType===1&&t.classList&&t.classList.contains('mqi')&&r.type==='attributes')continue;
+    if(r.type==='characterData'){const p=t.parentElement;if(p&&!p.closest('.plan,.bplan'))mqLater(p);continue;}
+    if(t instanceof SVGElement||t.closest('.plan,.bplan')||r.type==='attributes'&&r.attributeName==='style'&&houseEl.contains(t))continue;/* 角色走動每格都改位置，不影響文字寬度；不略過會一直掃描整頁 */mqLater(t);if(MQ_A)return;}});MO.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','style','open']});}catch(e){}
+  if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>mqLater());
+  addEventListener('resize',()=>mqLater());mqLater();})();
+/* ---------- 第568輪：隨身道具畫法庫（手機、本本） ----------
+   原樣取自 設計稿/1221/手機 的 bg.js（寫書背景 BG）、ph.js、nb.js（PH）；marks.json、bggrp.json 內嵌。
+   設計稿裡的示意資料（STORES、DEMO 等）不使用；遊戲接法在 15o-隨身道具.js。 */
+const PHI={};
+const MARKS={"tick": {"d": "M3.00 13.00 4.73 14.24 6.20 16.08 7.58 18.32 10.32 19.92 11.96 16.40 13.57 13.22 15.57 10.23 17.77 7.57 19.76 5.42 21.38 3.84 21.02 3.36 19.04 4.58 16.63 6.43 14.03 8.97 11.63 11.98 9.64 15.20 8.48 17.68 9.62 16.88 7.80 14.72 5.67 12.96 3.40 12.20Z", "c": "M3.20 12.60 5.20 13.60 7.00 15.40 8.60 17.60 9.40 18.80 10.80 15.80 12.60 12.60 14.80 9.60 17.20 7.00 19.40 5.00 21.20 3.60"}, "circ": {"d": "M4.66 8.79 5.64 8.26 6.50 7.81 7.28 7.27 8.11 6.80 8.97 6.34 9.92 6.04 10.92 5.98 11.92 5.83 12.92 5.87 13.88 6.14 14.85 6.33 15.71 6.76 16.56 7.18 17.29 7.76 17.99 8.34 18.49 9.08 18.89 9.84 19.26 10.61 19.43 11.43 19.52 12.25 19.57 13.10 19.31 13.90 19.05 14.71 18.69 15.50 18.20 16.26 17.49 16.84 16.81 17.47 15.99 17.95 15.12 18.34 14.20 18.67 13.23 18.84 12.25 19.01 11.26 18.92 10.28 18.83 9.36 18.51 8.46 18.17 7.57 17.82 6.80 17.26 6.14 16.63 5.66 15.87 5.13 15.16 4.81 14.36 4.53 13.54 4.46 12.69 4.47 11.80 3.27 11.74 3.19 12.73 3.30 13.76 3.49 14.79 3.89 15.77 4.35 16.75 5.10 17.56 5.88 18.34 6.77 19.02 7.70 19.71 8.76 20.19 9.91 20.47 11.07 20.73 12.27 20.75 13.48 20.77 14.66 20.54 15.83 20.22 16.93 19.73 17.94 19.10 18.92 18.43 19.67 17.52 20.42 16.62 21.03 15.63 21.49 14.55 21.66 13.40 21.86 12.25 21.80 11.07 21.53 9.92 21.18 8.78 20.58 7.73 19.81 6.78 19.01 5.83 18.02 5.06 16.97 4.34 15.78 3.85 14.56 3.37 13.25 3.22 11.94 3.11 10.61 3.06 9.32 3.38 8.05 3.73 6.80 4.16 5.66 4.82 4.64 5.64 3.92 6.73 3.55 7.93Z", "c": "M4.11 8.36 4.78 7.50 5.57 6.72 6.47 6.05 7.45 5.48 8.51 5.03 9.62 4.71 10.77 4.52 11.93 4.47 13.09 4.54 14.22 4.75 15.31 5.09 16.34 5.55 17.29 6.12 18.15 6.80 18.90 7.56 19.53 8.40 20.03 9.31 20.40 10.27 20.62 11.25 20.69 12.25 20.62 13.25 20.40 14.23 20.04 15.17 19.55 16.06 18.94 16.89 18.21 17.63 17.38 18.29 16.46 18.84 15.47 19.28 14.43 19.60 13.36 19.80 12.26 19.88 11.17 19.83 10.10 19.65 9.06 19.35 8.08 18.94 7.17 18.42 6.34 17.80 5.62 17.09 5.01 16.31 4.51 15.46 4.15 14.57 3.92 13.65 3.82 12.71 3.87 11.77", "g": ["M14.78 19.30 13.54 19.50 12.12 19.58 10.82 19.53 9.87 19.35 9.16 19.05 8.41 18.64 7.43 18.12", "M10.10 19.65 9.06 19.35 8.08 18.94 7.17 18.42 6.34 17.80 5.62 17.09 5.01 16.31 4.51 15.46", "M5.99 18.10 5.43 17.39 5.15 16.61 4.86 15.76 4.38 14.87 3.82 13.95 3.49 13.01 3.61 12.07"]}};
+const BGGRP={"古風": ["xianzhuang", "hantao", "jingzhe", "juanzhou", "zhujian", "jiaban", "yujian", "canjuan", "xiuce", "miji", "boshu", "jince", "shuxia"], "現代": ["paperback", "spiral", "planner", "hardcover", "compo", "binder", "koukan", "eink", "dict", "ency", "manual", "textbook", "bunko", "manga", "goshuin", "yamato", "datapad", "holocard", "cartridge", "projector"], "歐風": ["leather", "grimoire", "parchment", "lockdiary", "travel", "guild", "alchemy", "herbal", "craft", "sealed", "eye", "crystal", "astral", "dragon"], "其他": ["book", "letter"]};
+/* ---- bg.js ---- */
+// 寫書背景（12-21）：編寫頁內文框、閱讀頁那一頁，依「書型」各畫一張背景（她 12-21 16:43：按書型，不是按風格）。
+// 只在截圖時注入，不進遊戲程式。
+// 鍵＝書型代號；沒選書型＝'book'（通用）；類型是書信＝'letter'（信紙，不看書型）。
+// 每個背景：n 名稱、bg 底色、tw／th 磚寬高、tile 花紋（SVG 磚，可空）、edge 框線色、d 說明
+window.BG=(()=>{
+const S=(w,h,g)=>"url('data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+g+'</svg>')+"')";
+const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;

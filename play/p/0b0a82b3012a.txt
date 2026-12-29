@@ -1,0 +1,60 @@
+ puzzle:{'找到突破口':'mid','解開一關':'mid','倒過來看':'mid','慢慢試':'mid','回頭找線索':'mid','整理條件':'st','繞進死胡同':'mid','整盤打亂':'mid'},
+ mahjong:{'順利聽牌':'mid','算準安全牌':'mid','扣住那張':'mid','摸牌打牌':'mid','算牌':'mid','理牌':'st','放槍':'mid','牌型走歪':'mid','牌太散':'st','牌打錯':'mid','牌散一地':'mid','多一張牌':'mid'},
+ fitness:{'完成一組':'mid','感覺到肌肉':'mid','節奏均勻':'mid','補水':'mid','調整重量':'st','擦汗':'mid','姿勢跑掉':'mid','差兩下':'mid','拉傷':'mid','器材滑手':'mid'},
+ sport:{'節奏穩定':'mid','配速剛好':'mid','慢慢跑':'mid','綁鞋帶':'st','跑岔氣':'mid','節奏亂掉':'mid','一開始太快':'mid','腳踝扭到':'mid','小腿抽筋':'mid'},
+ yoga:{'穩穩定住':'mid','第一次倒立':'mid','慢慢伸展':'mid','呼吸跟上動作':'mid','轉換順暢':'mid','調整墊子':'st','放鬆肩膀':'mid','停五次呼吸':'mid','重心不穩':'mid','拉不開':'mid','手臂撐不住':'mid','拉過頭':'mid','墊子滑開':'mid','滾出墊子':'mid'},
+ calm:{'專注在呼吸':'mid','放鬆下來':'mid','聽見細小的聲音':'mid','數呼吸':'mid','調整坐姿':'st','心靜不下來':'mid','被聲音打斷':'mid','一直想看時間':'mid','睡著了':'mid'},
+ sword:{'出劍有力':'mid','招式連貫':'mid','身法輕快':'mid','反覆練式':'mid','回想口訣':'mid','劍勢偏了':'mid','收劍慢了半拍':'mid','動作太僵':'mid','劍脫手':'mid','劍鞘撞到':'mid','劃破衣袖':'mid','劍隨身走':'mid','劍尖點葉':'mid'},
+ tea:{'水溫剛好':'st','洗茶醒葉':'st','出湯準時':'mid','溫壺燙杯':'st','賞茶葉':'st','等水滾':'st','泡太久':'mid','水溫太高':'st','茶葉放太多':'st','打翻茶壺':'mid','壺身燙手':'st'},
+ makeup:{'挑搭配':'st','補一點色':'mid','挑飾品':'mid','顏色太重':'mid','髮型亂掉':'mid','粉底浮粉':'mid','口紅畫出界':'mid','粉餅掉了':'mid','畫到眼皮':'mid'},
+ money:{'核對收據':'st','分類加總':'mid','數字對不上':'mid','漏記一筆':'mid'},
+ incense:{'點香':'st','整理香灰':'st','試聞香料':'st','香點不著':'st','燙到手':'st','火候剛好':'mid'},
+ coffee:{'萃取剛好':'mid','香氣正好':'st','注水均勻':'mid','磨豆':'st','溫杯':'st','秤豆子':'st','磨太細':'mid','水潑出來':'mid','濾紙破掉':'mid','忘了放濾紙':'mid'}};
+// 第二百九十九輪（她 12-18：不要寫鈴鐺，對動物好的項圈不掛鈴鐺）：設定庫裡的「鈴鐺聲」換成小球滾過地板
+function mv299(){let n=0;const walk=o=>{if(Array.isArray(o)){for(let i=0;i<o.length;i++){if(typeof o[i]==='string'&&o[i].indexOf('鈴鐺')>=0){o[i]=o[i].replace(/（鈴鐺聲）|鈴鐺聲/g,'（小球滾過地板）');n++;}else if(o[i]&&typeof o[i]==='object')walk(o[i]);}}
+    else if(o&&typeof o==='object'){for(const k in o){const v=o[k];if(typeof v==='string'&&v.indexOf('鈴鐺')>=0&&/^\{|^\[/.test(v)){try{const j=JSON.parse(v);walk(j);o[k]=JSON.stringify(j);}catch(e){}}else if(typeof v==='string'&&v.indexOf('鈴鐺聲')>=0){o[k]=v.replace(/（鈴鐺聲）|鈴鐺聲/g,'（小球滾過地板）');n++;}else if(v&&typeof v==='object')walk(v);}}};
+  try{walk(store.lex);}catch(e){}try{walk(DACT);}catch(e){}if(n)save();return n;}
+function mv296(){let n=0;const R={};const add=(k)=>{R[k]=(R[k]||0)+1;n++;};
+  (LEXC||[]).filter(c=>c.type==='interest').forEach(c=>{const v=lexGet(c);let ch=false;
+    (v||[]).forEach((it,i)=>{if(!Array.isArray(it)||!it[1])return;const nm=it[0],o=it[1];
+      if(o.h&&MV296_REN[o.h[0]]){o.h[0]=MV296_REN[o.h[0]];add('名稱');ch=true;}
+      if(o.h&&MV296_ND[o.h[0]]&&!(o.nd&&o.nd.length)){o.nd=MV296_ND[o.h[0]].slice();add('需要的家具');ch=true;}
+      const map=MV296_HAB[nm],sw=MV296_SETW[nm];if(!map&&!sw)return;const f=pevSFind('s|'+c.k+'|'+i+'|@iact');if(!f)return;const evs=f.T.sh;let c2=false;
+      if(sw)evs.forEach(E=>{if(E&&E.lb&&sw[E.lb]&&E.when!==sw[E.lb]){E.when=sw[E.lb];add('時機');c2=true;}});
+      Object.keys(map||{}).forEach(t=>{const E=evs.find(x=>(x.g||[]).some(g=>g.w!=='B'&&(g.s||[]).includes(t)));if(!E||E.when===map[t])return;mv153Take([E],t);mv153Sib(evs,E,{when:map[t]}).g[0].s.push(t);add('時機');c2=true;});
+      mv153Clean(evs);if(c2){pevSCompile(c,f.it,'@iact');ch=true;}});
+    if(ch){lexSave(c);try{afterStruct(c);}catch(e){}}});
+  // D：全員聊天的標籤「圍在一起聊天」放進「正在○○」讀成「正在圍在一起聊天」
+  try{const G=store.lex&&store.lex.grpev;let gc=false;(Array.isArray(G)?G:[]).forEach(r=>{if(r&&r.lb==='圍在一起聊天'){r.lb='和大家聊天';gc=true;add('名稱');}});GRP.forEach(r=>{if(r&&r.lb==='圍在一起聊天')r.lb='和大家聊天';});if(gc)save();}catch(e){}
+  const sc=(LEXC||[]).find(x=>x.type==='skill');
+  if(sc){const v=lexGet(sc);let ch=false;(v||[]).forEach(s=>{const M=s&&MV296_SKW[s.k];if(!M)return;
+      for(let r=0;r<5;r++){let evs=null;try{evs=pevSPv(sc,s,'g'+r);}catch(e){}(evs||[]).forEach(E=>{const w=E&&E.lb&&M[E.lb];if(w&&E.when!==w){E.when=w;add('技能時機');ch=true;}});}});
+    if(ch)lexSave(sc);}
+  return {n,by:R};}
+function say149(){let n=0;
+  (LEXC||[]).filter(c=>['rtx','grp','holi','furnev','game'].includes(c.type)).forEach(c=>{const S=PEV_STY[c.type],v=lexGet(c);if(!S||!Array.isArray(v))return;let ch=false;
+    v.forEach(it=>{const h=pevHost(c,it);if(!h)return;S.f.filter(k=>!PEV_VF[k]).forEach(k=>{const evs=pevSPv(c,h,k);if(!evs||!evs.length)return;
+      const r=saySplitEvs(evs,pevXPh('s:'+c.type),!!S.one,c.type==='holi'||c.type==='grp');if(!r.n)return;h.pv[k]=r.evs;pevSCompile(c,h,k);n+=r.n;ch=true;});});
+    if(ch)lexSave(c);});
+  const C=pevD().cats;Object.keys(C).forEach(k=>{if(!Array.isArray(C[k]))return;C[k].forEach(T=>{const ph=T.lk?pevXPh(T.lk):{A:'{A}',B:'{B}'};
+    const r=saySplitEvs(T.sh,ph,false,false);if(r.n){T.sh=r.evs;n+=r.n;}
+    Object.keys(T.st||{}).forEach(st=>{const r2=saySplitEvs(T.st[st],ph,false,false);if(r2.n){T.st[st]=r2.evs;n+=r2.n;}});});});
+  return n;}
+// 一個事件 → 舊格式的句子（開場用＞接；最後一組只有動作或只有台詞時當〔反應〕；格裡有好幾句就每種組合一句，最多 40 句）
+function pevXLines(T,E,ph){const c=Object.assign({},T.c||{},E.c||{}),tag=pevCcTag(ctMake(c.tm,c.rm,c.st,c.ta,c.tb,null,c.sy),c,E);
+  const cell=(g,kind)=>{const by=kind==='a'?g.at:g.stn,arr=kind==='a'?g.a:g.s,W=g.w==='B'&&!ph.solo?ph.B:ph.A;
+    const alts=by?['⟪t:'+(PEV_TT.push({w:ph.solo?'A':g.w,by})-1)+'⟫']:(arr||[]).map(x=>String(x).trim()).filter(Boolean);
+    return kind==='s'?alts.map(x=>W+'：「'+x.replace(/^「|」$/g,'')+'」'):alts;};
+  /* 第一組的音效跟著第一句（sfxMark）；後面各組的音效自成一行，照順序出現 */
+  const f0=(E.g||[]).findIndex(g=>(g.f||[]).some(v=>String(v).trim())),snd=(g,i)=>i>0?(g.f||[]).map(v=>String(v).trim()).filter(Boolean).map(sfxFmt):[];
+  const G=(E.g||[]).flatMap((g,i)=>{const a=cell(g,'a'),s=cell(g,'s'),f=snd(g,i);return f.length?[{a,s:[]},{a:f,s:[]},{a:[],s}]:[{a,s}];}).filter(x=>x.a.length||x.s.length);if(!G.length)return [];
+  let rx=null;const last=G[G.length-1];if(G.length>1&&(!last.a.length||!last.s.length)){rx=last.a.length?last.a:last.s;G.pop();}
+  let cb=[[]];G.forEach(x=>{const opts=[];(x.a.length?x.a:[null]).forEach(a=>(x.s.length?x.s:[null]).forEach(q=>opts.push([a,q].filter(v=>v!=null))));const nc=[];cb.forEach(b=>opts.forEach(o=>nc.push(b.concat(o))));cb=nc.slice(0,40);});
+  const n=v=>(v>0?'+':'')+v,tail=(E.aff?'《好感'+n(E.aff)+'》':'')+(E.nx||[]).map(x=>'《之後：'+x+'》').join('')+(E.mood?'《心情'+n(E.mood)+'》':'')+(E.sk?'《熟練'+n(E.sk)+'》':'')+raTok(E),sm=f0===0?sfxMark(E.g,ph):'';
+  return cb.map(b=>tag+sm+b.join('＞')+(rx?'〔'+rx.join('／')+'〕':'')+tail);}
+// 第一百四十九輪（A6）：組裡的音效跟著句子走（記成《音效：誰:a／b》放在句子最前面，記錄時抽一個冒出來）。誰：A、B＝兩個人，P＝寵物、Q＝另一隻寵物、H＝人
+function sfxMark(G,ph){const g=(G||[]).find(x=>(x.f||[]).map(v=>String(v).trim()).filter(Boolean).length);if(!g)return '';ph=ph||{A:'{A}',B:'{B}'};
+  const X=g.w==='B'&&!ph.solo?ph.B:ph.A,W={'{寵}':'P','{人}':'H','{對方}':'Q','{B}':'B'}[X]||'A';
+  return '《音效：'+W+':'+g.f.map(v=>String(v).trim().replace(/[《》／]/g,' ')).filter(Boolean).join('／')+'》';}
+function sfxTake(t){let o=null;t=String(t).replace(/《音效：(?:([ABPQH]):)?([^《》]*)》/g,(m,w,b)=>{if(!o){const a=b.split('／').map(x=>x.trim()).filter(Boolean);if(a.length)o={w:w||'A',t:a[Math.floor(Math.random()*a.length)]};}return '';});return {t,sf:o};}
+function sfxWho(en,w){const I=en.ids||[],P=en.pets||[];return w==='P'?P[0]||I[0]:w==='Q'?P[1]||P[0]:w==='B'?I[1]||I[0]:I[0]||P[0];}

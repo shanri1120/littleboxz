@@ -1,0 +1,152 @@
+const WALL_COL={paint:'#f4f2ee',plaster:'#ebe4d6',limewash:'#e6ddcc',concrete:'#c9c7c2',stripe:'#efe6d6',floral:'#f4ede3',damask:'#e6dac4',geo:'#ece9e2',grasscloth:'#d9cbad',woodv:'#d6b78e',shiplap:'#f1eee7',panel:'#ebe6dc',log:'#c49a6a',woodlat:'#b98a5c',quilt:'#d6c9b8',brick:'#b5674c',whitebrick:'#eeebe5',ledge:'#cfc6b8',rubble:'#c9c1b3',subway:'#f3f5f4',zellige:'#6fa8a3',marblew:'#efebe5',fenqiang:'#f2f0ea',redwall:'#a8402f',graybrick:'#9aa0a0',lattice:'#8b5a3c',hwangto:'#d4b483',hanji:'#f4eedd',tsuchi:'#bea582',bamboo:'#d6c78c',ashlar:'#d8d2c3',batten:'#f2f0eb',blackwood:'#35332f',yakisugi:'#3a3532',glass:'#cfe0e8',cladding:'#d6d7d8',timber:'#f1eee6'};
+const WALL2={stripe:['#c8d5c2','底色','條紋色']};
+function rKind(r){return r.yard?'yard':r.t;}
+// 房間細分（11-3）：只改名稱與顯示，行為照原本的種類。r.sub 沒有＝不細分
+const ROOM_SUB={hall:[['corridor','走廊']],balcony:[['roof','頂樓']],
+  /* 工作地塊的房間用途（第608輪）：店鋪、教室…行為照原本種類，上班接上地塊時看 r.sub */
+  living:[['shop','店鋪'],['lobby','接待區'],['lounge','休息區']],kitchen:[['pantry','茶水間']],
+  study:[['office','辦公室'],['meeting','會議室'],['class','教室'],['staff','教師室'],['library','圖書角'],['practice','練習室'],['studio','控制室'],['stock','倉庫'],['server','機房']]};
+function rSubName(r){const o=!r.yard&&r.sub&&(ROOM_SUB[r.t]||[]).find(x=>x[0]===r.sub);return o?o[1]:'';}
+function rtName(r){return r.yard?'庭院':(rSubName(r)||RT_NAME[r.t]||r.t);}
+function deriveWalls(L){
+  const U=GRID,seg={},rank={wall:3,fence:2,rail:1},isOut=r=>r.t==='balcony'||r.t==='pub',edgeOf=r=>r.yard?'fence':'rail';
+  const put=(hz,c,a,typ)=>{const k=(hz?'h':'v')+'|'+c+'|'+a;if(!seg[k]||rank[typ]>rank[seg[k]])seg[k]=typ;};
+  L.rooms.forEach(A=>{
+    [[1,A.y,A.x,A.x+A.w,-1],[1,A.y+A.h,A.x,A.x+A.w,1],[0,A.x,A.y,A.y+A.h,-1],[0,A.x+A.w,A.y,A.y+A.h,1]].forEach(([hz,c,lo,hi,dir])=>{
+      for(let a=lo;a<hi-.5;a+=U){const m=a+U/2,x=hz?m:c+dir*5,y=hz?c+dir*5:m;
+        const B=L.rooms.find(r=>r!==A&&x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h);
+        // 公共地：外緣不畫；跟庭院之間是圍牆、跟陽台之間是欄杆
+        const typ=!B?(A.t==='pub'?null:isOut(A)?edgeOf(A):'wall'):(isOut(A)&&isOut(B)?((A.t==='pub')!==(B.t==='pub')?edgeOf(A.t==='pub'?B:A):null):'wall');
+        if(typ)put(hz,c,a,typ);}});});
+  const out={walls:[],rails:[],fences:[]},groups={};
+  Object.entries(seg).forEach(([k,typ])=>{const [d,c,a]=k.split('|');const g=d+'|'+c+'|'+typ;(groups[g]=groups[g]||[]).push(+a);});
+  Object.entries(groups).forEach(([g,arr])=>{const [d,c0,typ]=g.split('|'),c=+c0;arr.sort((p,q)=>p-q);let st=arr[0],en=arr[0]+U;
+    const flush=()=>out[typ==='wall'?'walls':typ==='rail'?'rails':'fences'].push(d==='h'?[st,c,en,c]:[c,st,c,en]);
+    for(let i=1;i<arr.length;i++){if(Math.abs(arr[i]-en)<.5)en+=U;else{flush();st=arr[i];en=st+U;}}flush();});
+  (L.parts||[]).forEach(q=>out.walls.push(q.d==='h'?[q.x,q.y,q.x+q.len,q.y]:[q.x,q.y,q.x,q.y+q.len]));
+  return out;
+}
+function wallSet(L){return L.auto?deriveWalls(L):{walls:L.walls||[],rails:L.rails||[],fences:[]};}
+// 自動內景的空地、陽台點位：每個房間挑一到三個沒有家具的地方
+function autoSpots(L,FL,add){
+  const solid=FL.filter(F=>!AREA_KINDS.has(F.k)&&F.k!=='pond'&&F.k!=='flowers').map(solidR);/* 第344輪：樹只算樹幹 */
+  L.rooms.forEach(r=>{if(r.t==='pub')return;
+    const k=r.t==='balcony'?'balcony':'floor',pad=16,cand=[];
+    for(let y=r.y+pad+6;y<=r.y+r.h-pad;y+=10)for(let x=r.x+pad;x<=r.x+r.w-pad;x+=10){
+      if(solid.some(F=>x>F.x-9&&x<F.x+F.w+9&&y>F.y-9&&y<F.y+F.h+9))continue;cand.push([x,y]);}
+    if(!cand.length)return;
+    const n=Math.max(1,Math.min(r.t==='balcony'?3:2,Math.round(r.w*r.h/9000)));
+    const cx=r.x+r.w/2,cy=r.y+r.h/2;cand.sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cy)-Math.hypot(b[0]-cx,b[1]-cy));
+    const pick=[cand[0]];
+    while(pick.length<n){let best=null,bd=-1;cand.forEach(c=>{const d=Math.min(...pick.map(q=>Math.hypot(q[0]-c[0],q[1]-c[1])));if(d>bd){bd=d;best=c;}});if(bd<30)break;pick.push(best);}
+    pick.forEach(([x,y])=>add(x,y,k));});
+}
+// 公共地的點位（散步時站的地方）：每塊挑幾個沒有家具的地方；水面、馬路不站人
+function pubSpots(L,FL,add){
+  const solid=FL.filter(F=>!AREA_KINDS.has(F.k)&&F.k!=='pond'&&F.k!=='flowers').map(solidR);/* 第344輪：樹只算樹幹 */
+  L.rooms.forEach(r=>{if(r.t!=='pub'||r.f==='water'||r.f==='road'||r.nosp)return;
+    const pad=Math.min(14,Math.floor(Math.min(r.w,r.h)/2)),cand=[];
+    for(let y=r.y+pad;y<=r.y+r.h-pad;y+=10)for(let x=r.x+pad;x<=r.x+r.w-pad;x+=10){
+      if(solid.some(F=>x>F.x-8&&x<F.x+F.w+8&&y>F.y-8&&y<F.y+F.h+8))continue;cand.push([x,y]);}
+    if(!cand.length)return;
+    const n=Math.max(1,Math.min(6,Math.round(r.w*r.h/6000)));
+    const cx=r.x+r.w/2,cy=r.y+r.h/2;cand.sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cy)-Math.hypot(b[0]-cx,b[1]-cy));
+    const pick=[cand[0]];
+    while(pick.length<n){let best=null,bd=-1;cand.forEach(c=>{const d=Math.min(...pick.map(q=>Math.hypot(q[0]-c[0],q[1]-c[1])));if(d>bd){bd=d;best=c;}});if(bd<30)break;pick.push(best);}
+    pick.forEach(([x,y])=>add(x,y,'pub'));});
+}
+// 把範本（手畫的牆）轉成可編輯的資料：自動牆多出來的地方補開放門洞，少的地方補隔間牆
+function geoFrom(id){
+  const L=LAYOUTS[id],cl=o=>JSON.parse(JSON.stringify(o));
+  const g={W:flW(L),H:L.H,rooms:cl(L.rooms),doors:cl(L.doors||[]).map(d=>Object.assign(d,{id:'d'+uid()})),windows:cl(L.windows||[]).map(w=>Object.assign(w,{id:'w'+uid()})),parts:cl(L.parts||[]).map(q=>Object.assign(q,{id:q.id||'p'+uid()}))};
+  if(flN(L)>1)g.nf=flN(L);if(flBF(L))g.bf=flBF(L);
+  if(L.auto)return g;
+  const A=deriveWalls({rooms:g.rooms,parts:[]});
+  const units=lines=>{const m=new Set();lines.forEach(([x1,y1,x2,y2])=>{const hz=y1===y2,c=hz?y1:x1,lo=Math.min(hz?x1:y1,hz?x2:y2),hi=Math.max(hz?x1:y1,hz?x2:y2);for(let a=Math.round(lo/GRID)*GRID;a<hi-.5;a+=GRID)m.add((hz?'h':'v')+'|'+c+'|'+a);});return m;};
+  const tw=units(L.walls||[]),tr=units(L.rails||[]),aw=units(A.walls.concat(A.fences));
+  const inDoor=k=>{const [d,c,a]=k.split('|'),m=+a+GRID/2;return g.doors.some(o=>o.d===d&&Math.abs((d==='h'?o.y:o.x)-c)<1&&(d==='h'?o.x:o.y)<m&&(d==='h'?o.x:o.y)+o.len>m);};
+  const merge=(keys,mk)=>{const gr={};keys.forEach(k=>{const [d,c,a]=k.split('|');(gr[d+'|'+c]=gr[d+'|'+c]||[]).push(+a);});
+    Object.entries(gr).forEach(([dc,arr])=>{const [d,c]=dc.split('|');arr.sort((p,q)=>p-q);let st=arr[0],en=st+GRID;
+      const fl=()=>mk(d,+c,st,en-st);for(let i=1;i<arr.length;i++){if(arr[i]===en)en+=GRID;else{fl();st=arr[i];en=st+GRID;}}fl();});};
+  merge([...aw].filter(k=>!tw.has(k)&&!tr.has(k)&&!inDoor(k)),(d,c,a,len)=>g.doors.push({id:'d'+uid(),x:d==='h'?a:c,y:d==='h'?c:a,len,d,open:1}));
+  merge([...tw].filter(k=>!aw.has(k)),(d,c,a,len)=>g.parts.push({id:'p'+uid(),x:d==='h'?a:c,y:d==='h'?c:a,len,d}));
+  return g;
+}
+function isTpl(id){return TPL_IDS.includes(id)||!!(LAYOUTS[id]&&LAYOUTS[id].shared);}
+function userLay(id){return (store.layouts||[]).find(u=>u.id===id)||(tplPub()?undefined:tplEdOf(id)||undefined);}
+// 複製內景時一併帶走的外觀與家具風格
+function layXCopy(o,u){if(o)LAY_XK.concat('style').forEach(k=>{if(o[k]!==undefined)u[k]=JSON.parse(JSON.stringify(o[k]));});return u;}
+/* 第728輪：複製時重新編號；盆栽的種類依編號決定，所以把原編號留在 lkid，複製後維持同一種（只有新複製的盆栽會多這一欄） */
+function furnReId(F){if(fnOf(F.k)==='plant'&&!F.lkid)F.lkid=F.id;F.id='f'+uid();return F;}
+function copyLayout(id,opt){
+  const L=LAYOUTS[id],base=L.custom?L.base:id;opt=opt||{};
+  const u={id:'L'+uid(),base,aptW:1,name:opt.name||(L.name+'（自訂）'),desc:L.desc,box:opt.box||null,furn:JSON.parse(JSON.stringify(furnOf(id))).map(F=>opt.keepId?F:furnReId(F))};
+  const ou=userLay(id)||sharedLay(id)||tplEdOf(id)||{},og=ou.geo;layXCopy(ou,u);if(og)u.geo=JSON.parse(JSON.stringify(og));
+  store.layouts=store.layouts||[];store.layouts.push(u);regLayouts();save();return u.id;
+}
+function layChoices(forBox){return Object.entries(LAYOUTS).filter(([id,l])=>l.rooms.length&&!tplOff(id)&&l.plot!=='pub'&&(!l.box||(forBox&&l.box===forBox)));} // 第630輪：公共地塊內景不當住宅用
+
+/* ---------- 活動 ---------- */
+const ACTS={
+  sleep:{n:'睡覺',e:'💤',r:['bed'],eff:{energy:.3},d:[600,600],log:'{我}回房睡覺了'},
+  nap:{n:'在沙發打盹',e:'😪',r:['living'],eff:{energy:.35},d:[25,70],log:'{我}倒在沙發上睡著了'},
+  cook:{n:'做飯',e:'🍳',r:['kitchen'],eff:{fun:.03},d:[30,50],log:'{我}開始做飯'},
+  eat:{n:'吃飯',e:'🍚',r:['dining','kitchen'],eff:{hunger:2.2,social:.1},d:[30,45]},
+  snack:{n:'翻冰箱找零食',e:'🍪',r:['kitchen'],eff:{hunger:2.5},d:[6,12],log:'{我}偷偷打開冰箱'},
+  shower:{n:'洗澡',e:'🚿',r:['bath'],eff:{hygiene:3},d:[15,40],log:'{我}去洗澡了'},
+  tv:{n:'看電視',e:'📺',r:['living'],eff:{fun:.55},d:[40,90]},
+  game:{n:'打電動',e:'🎮',r:['living','study'],eff:{fun:.65,energy:-.03},d:[40,120]},
+  phone:{n:'滑手機',e:'📱',r:['living','bed','balcony'],eff:{fun:.35},d:[15,50]},
+  read:{n:'看書',e:'📖',r:['study','bed','living'],eff:{fun:.4},d:[30,80]},
+  work:{n:'忙正事',e:'💻',r:['study','bed'],eff:{fun:-.05,energy:-.04},d:[60,150],log:'{我}開始處理正事'},
+  clean:{n:'打掃',e:'🧹',r:['living','kitchen','bath'],eff:{fun:-.03},d:[20,40],log:'{我}拿起掃把開始打掃'},
+  laundry:{n:'晾衣服',e:'🧺',r:['balcony'],eff:{},d:[10,20]},
+  dish:{n:'洗碗',e:'🧽',r:['kitchen'],eff:{fun:-.02},d:[8,20]},
+  wash:{n:'梳洗',e:'🧼',r:['bath','bed'],eff:{hygiene:1},d:[5,10]},
+  balcony:{n:'在陽台吹風',e:'🌙',r:['balcony'],eff:{fun:.3},d:[10,30]},
+  stretch:{n:'做伸展',e:'🧘',r:['living','bed'],eff:{energy:.05,fun:.15},d:[15,30]},
+  idle:{n:'發呆',e:'💭',r:['living','bed','balcony'],eff:{fun:.1},d:[10,25]},
+  pet:{n:'陪寵物玩',e:'🐾',r:['living'],eff:{fun:.6,social:.2},d:[15,30]},
+  follow:{n:'黏在旁邊',e:'🫶',r:[],eff:{social:.35,fun:.2},d:[20,50]},
+  custom:{n:'',e:'✨',r:[],eff:{fun:.5},d:[40,100]},
+  walk:{n:'散步',e:'🦮',r:[],eff:{fun:.5,energy:-.03,social:.1},d:[40,60]},
+  stroll:{n:'出門走走',e:'🚶',r:['pub'],eff:{fun:.4,energy:-.02,social:.05},d:[20,45],log:'{我}出門走走'},
+  toilet:{n:'上廁所',e:'🚽',r:['bath'],eff:{},d:[3,6]},
+  with:{n:'一起做',e:'✨',r:[],eff:{fun:.45,social:.3},d:[30,60]},
+  petcare:{n:'照顧寵物',e:'🥣',r:['living','kitchen'],eff:{fun:.1},d:[6,12]},
+  warmup:{n:'取暖',e:'🔥',r:[],eff:{fun:.2,energy:.03},d:[15,35]},
+  cooloff:{n:'吹冷氣',e:'❄️',r:[],eff:{fun:.25},d:[15,40]}
+};
+const TAGS={toilet:['toilet'],sleep:['sleep'],nap:['sofa','sleep','lounge','kotatsu'],cook:['cook'],eat:['eat'],snack:['fridge'],shower:['shower'],tv:['sofa','seat','kotatsu','lounge'],game:['sofa','desk','seat'],phone:['sofa','seat','balcony','lounge','kotatsu'],read:['desk','seat','sofa','lounge','kotatsu'],work:['desk'],clean:['floor'],laundry:['laundry'],dish:['dish'],wash:['basin'],balcony:['balcony','floor','swing'],stretch:['floor','gym'],idle:['floor','seat','balcony','swing','lounge'],pet:['floor','sofa'],custom:['desk','floor','seat'],follow:[],stroll:['pub','seat','tree'],petcare:['petcare'],warmup:['kotatsu','sofa','seat','lounge','floor'],cooloff:['sofa','seat','lounge','floor']};
+const NEEDS=[['hunger','飽足'],['energy','精力'],['social','社交'],['hygiene','清潔'],['fun','娛樂']];
+
+/* ---------- 台詞 ---------- */
+const LINECATS=[['mono','自言自語'],['greet','主動搭話'],['replyQ','被問問題時'],['replyI','被邀約時'],['replyC','被叫住／聊天時'],['eat','吃飯時'],['cook','做好飯時'],['sleep','睡前'],['wake','起床'],['pet','對寵物'],['bicker','衝突時']];
+const DEF={
+  callname:['陌生、認識、不和、討厭、死對頭、前任、離異｜{全名}', '朋友、好友、知己、單戀、曖昧｜{小名}', '情侶、訂婚、結婚、恩愛｜{小名}', '家人、兄弟姐妹、青梅竹馬、摯友｜{小名}', '同事、上下級、師生、師徒、前輩後輩｜{名}{稱號}', '韓國｜兄弟姐妹｜{哥姐/小名}', '韓國｜情侶、訂婚、結婚、恩愛｜{哥姐/小名}', '韓國｜同事、上下級、師生、師徒｜{名}{稱號}', '韓國｜朋友、好友、知己、單戀、曖昧、摯友、青梅竹馬、室友、同學、前輩後輩、同門｜{名}{哥姐}', '日系｜同學、同事、前輩後輩、同門｜{名}{哥姐}', '古風・華夏｜陌生、認識｜{男女:公子,姑娘}／{男女:這位公子,這位姑娘}', '古風・華夏｜舊識、鄰居｜{名}{男女:公子,姑娘}', '古風・華夏｜不和、討厭、死對頭、前任、離異｜{全名}', '古風・華夏｜朋友、好友、知己、摯友、青梅竹馬、室友、同學｜{名}{長幼}', '古風・華夏｜兄弟姐妹｜{上下:{男女:兄長,姐姐},{小名}}', '古風・華夏｜單戀、曖昧、情侶｜{小名}', '古風・華夏｜訂婚、結婚、恩愛、契約婚姻｜{男女:夫君,娘子}／{小名}', '古風・華夏｜父子、父女、母子、母女｜{上下:{男女:爹,娘},{小名}}', '古風・華夏｜祖孫｜{上下:{男女:祖父,祖母},{小名}}', '古風・華夏｜師生｜{上下:先生,{小名}}', '古風・華夏｜#武俠、仙門｜師徒｜{上下:師父,{小名}}', '古風・華夏｜#武俠、仙門｜同門、師兄弟、師姐妹｜{師門}', '古風・華夏｜#武俠、仙門｜師祖孫｜{上下:師祖,{小名}}', '古風・華夏｜#武俠、仙門｜師叔侄｜{上下:{男女:師叔,師姑},{小名}}', '古風・華夏｜#官職｜上下級｜{上下:大人,{名}}', '古風・華夏｜#官職｜同事｜{名}大人', '古風・華夏｜#宅邸｜主僕、雇傭｜{上下:{男女:少爺,小姐},{名}}', '古風・華夏｜#宮廷｜君臣｜{上下:陛下,愛卿}', '古風・華夏｜#宮廷｜后妃｜{上下:陛下,愛妃}', '古風・華夏｜#宮廷｜主僕｜{上下:{男女:殿下,娘娘},{名}}', '古風・朝鮮｜陌生、認識｜{男女:公子,娘子}', '古風・朝鮮｜舊識、鄰居｜{名}{男女:公子,娘子}', '古風・朝鮮｜不和、討厭、死對頭、前任、離異｜{全名}', '古風・朝鮮｜朋友、好友、知己、摯友、青梅竹馬、室友、同學、同門｜{名}{哥姐}', '古風・朝鮮｜兄弟姐妹｜{哥姐/小名}', '古風・朝鮮｜單戀、曖昧、情侶｜{哥姐/小名}', '古風・朝鮮｜訂婚、結婚、恩愛、契約婚姻｜{男女:夫君,夫人}', '古風・朝鮮｜父子、父女、母子、母女｜{上下:{男女:父親,母親},{小名}}', '古風・朝鮮｜師徒｜{上下:師父,{小名}}', '古風・朝鮮｜師兄弟、師姐妹｜{師門}', '古風・朝鮮｜師生｜{上下:先生,{小名}}', '古風・朝鮮｜上下級｜{上下:大監,{名}}', '古風・朝鮮｜主僕、雇傭｜{上下:{男女:少爺,千金},{名}}', '古風・朝鮮｜君臣｜{上下:殿下,{名}}', '古風・朝鮮｜后妃｜{上下:殿下,中殿}', '歐風｜陌生、認識｜{男女:先生,小姐}', '歐風｜舊識、鄰居｜{名}{男女:先生,小姐}', '歐風｜主僕、雇傭｜{上下:{男女:老爺,夫人},{名}}', '歐風｜#王城｜君臣｜{上下:陛下,{名}卿}', '歐風｜#王城｜后妃｜{上下:陛下,王后}', '歐風｜#王城｜主僕｜{上下:殿下,{名}}', '歐風｜#奇幻｜冒險夥伴｜{小名}', '歐風｜#奇幻｜委託人｜{上下:委託人,{名}}', '日系｜陌生、認識、舊識、鄰居｜{名}{男女:先生,小姐}', '日系｜師生｜{上下:老師,{名}}'],
+  callage:['韓國｜哥｜歐巴｜努那｜歐尼', '古風・華夏｜兄｜哥哥｜姐姐｜姐姐｜弟｜弟弟｜妹妹｜妹妹', '古風・朝鮮｜哥｜歐巴｜努那｜歐尼', '日系｜前輩｜前輩｜前輩｜前輩', '歐風｜｜｜｜'],
+  mono:['今天也好累……','晚餐要吃什麼呢？','好想放假','嗯……','剛剛是不是有聲音？','等等要記得洗衣服','好安靜喔'],
+  greet:['{對方}，你在幹嘛？','欸{對方}，你吃過了嗎？','{對方}～','你今天心情好像不錯？','要不要一起看這個？','{對方}，借我一下充電線'],
+  reply:['嗯？'],replyQ:['嗯，對啊','還好啦'],replyI:['好啊','……就一下喔'],replyC:['嗯？怎麼了？','幹嘛啦'],
+  eat:['好吃！','有點鹹……但還可以','我要再一碗','這誰煮的？好厲害'],
+  cook:['開飯了——','今天做的是拿手菜','誰來幫我拿碗'],
+  sleep:['我先睡了','好睏……','晚安'],
+  wake:['……幾點了','再五分鐘就好','早'],
+  pet:['{寵物}過來～','{寵物}你是不是又胖了','不要咬我的襪子啦'],
+  bicker:['明明就是你！','我才沒有','你很煩欸','下次換你啦']
+};
+const SPECIAL=['{A}把自己的外套披到{B}肩上〔{B}：「……你不冷嗎？」／{B}把外套拉緊了一點，小聲說了謝謝〕','{A}和{B}並肩坐著，誰也沒說話','{A}偷偷把{B}的杯子倒滿水','{A}幫{B}整理了一下亂掉的頭髮〔{B}：「……幹嘛啦。」／{B}愣了一下，耳朵有點紅〕','{A}把最後一塊點心讓給了{B}','{A}靠在{B}肩上滑手機〔{B}：「很重欸。」嘴上這樣說，卻一動也沒動／{B}偷偷調整姿勢，讓{A}靠得舒服一點〕','{A}和{B}對看了一眼，同時笑出來'];
+const SPECIAL_SLEEP=['{A}幫睡著的{B}把被子拉好〔{B}在夢裡咕噥了一聲，翻了個身〕','{A}看著熟睡的{B}，把燈調暗了一點','{A}輕手輕腳地從睡著的{B}旁邊走過〔{B}動了一下，{A}嚇得停住不敢動〕'];
+const TOPICS=['遙控器','冷氣要開幾度','誰該洗碗','最後一塊肉','誰沒倒垃圾','浴室誰先用','襪子亂丟'];
+const PETACTS=['{寵}跳到{人}腿上','{寵}在{人}腳邊蹭來蹭去','{寵}盯著{人}看了很久','{寵}把{人}的東西撥到地上','{寵}在{人}旁邊翻肚子'];
+const PETSOLO=['{寵}趴在窗邊曬太陽','{寵}在追自己的尾巴','{寵}打翻了桌上的杯子','{寵}在角落睡著了','{寵}突然暴衝跑過客廳'];
+
+const TRAITS=[['out','內向','外向'],['dil','懶散','勤快'],['night','早睡','夜貓'],['cling','獨立','黏人'],['tsun','坦率','彆扭'],['glut','小鳥胃','貪吃']];
+
+/* ---------- 狀態 ---------- */
+const KEY='kh-observe-v3', OLDKEY='kh-observe-house-v1';
+// 角色代表色：固定十四色。舊角色已有的顏色照舊保留（編輯畫面會多出一格「目前」）
+const COLOR_SET=[['紅','#d9453f'],['粉紅','#f4a6bd'],['玫紅','#d4377e'],['中黃','#f0c030'],['橘','#ee8a2e'],['淺藍','#7cc0ee'],['深藍','#2a4d9b'],['中紫','#8e5bc4'],['中綠','#4fa860'],['藍綠','#2aa59a'],['棕','#8a5a3b'],['黑','#2b2b2e'],['灰','#9a9aa0'],['白','#f7f5f0']];
+const COLORS=COLOR_SET.map(x=>x[1]);
+function colLum(h){const m=/^#?([0-9a-f]{6})$/i.exec(String(h||''));if(!m)return 0;const n=parseInt(m[1],16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);};return .2126*f(n>>16)+.7152*f((n>>8)&255)+.0722*f(n&255);}
+function colLight(h){return colLum(h)>.34;}      // 淺色底：字改深色

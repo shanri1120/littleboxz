@@ -1,0 +1,85 @@
+  let h;
+  if(kgCL.startsWith('pp:')){const q=cfg.pets.find(x=>x.id===kgCL.slice(3)),Q=q&&plive[q.id];
+    if(!q||!Q){kgCL='pet';return kgCmd();}
+    const b=petBond(q,c.id),tank=(q.fav||[]).includes('tank');
+    h='<div class="cmh"><button class="cmbk" data-cml="pet">'+KGI.left+'<span>'+esc(c.name)+' → '+esc(q.name)+'</span></button><button class="ccx" data-cc="col" aria-label="收合">'+KGI.down+'</button></div>'+
+      '<div class="cmt">'+esc(q.name)+' → '+esc(c.name)+' 好感度：'+petBondSt(b)+' '+Math.round(b)+'</div><div class="cmw">'+(Q.out?'<span class="hint" style="margin:0">'+esc(q.name)+'出門了。</span>':
+      (tank?'':'<span class="chip" data-cmd="callpet:'+q.id+'">'+icE('👋')+' 呼喚</span>'+cpaList(q).map(a=>'<span class="chip" data-cmd="pcmd:'+q.id+'|'+a.k+'">'+icE(a.e)+' '+esc(a.n)+'</span>').join('')))+'</div>';
+    p.innerHTML=h;return;}
+  if(kgCL.startsWith('p:')){const o=charById(kgCL.slice(2));
+    if(!o){kgCL='find';return kgCmd();}
+    h='<div class="cmh"><button class="cmbk" data-cml="find">'+KGI.left+'<span>'+esc(c.name)+' → '+esc(o.name)+'</span></button><button class="ccx" data-cc="col" aria-label="收合">'+KGI.down+'</button></div>'+caMenuHTML(c,o);}
+  else{const g=G.find(x=>x[0]===kgCL);
+  if(g)h='<div class="cmh"><button class="cmbk" data-cml="">'+KGI.left+'<span>'+g[1]+'</span></button><button class="ccx" data-cc="col" aria-label="收合">'+KGI.down+'</button></div><div class="cmw">'+(g[2].join('')||'<span class="hint" style="margin:0">目前無可選項目。</span>')+'</div>';
+  else h='<div class="cmh"><b>指揮'+esc(c.name)+'</b><button class="ccx" data-cc="col" aria-label="收合">'+KGI.down+'</button></div><div class="cmg">'+G.filter(x=>x[2].length).map(x=>'<button class="cmo" data-cml="'+x[0]+'"><span>'+x[1]+'</span><small>'+x[2].length+'</small>'+KGI.right+'</button>').join('')+'</div>';}
+  p.innerHTML=h;}
+function kgPanels(){const ex=$('#ccexp'),cm=$('#cmdp');if(!ex)return;
+  if(kgCC==='exp'&&selId){kgExp();ex.style.display='block';}else ex.style.display='none';
+  if(kgCC==='cmd'&&selId){kgCmd();cm.style.display='block';}else cm.style.display='none';
+  {const ip=typeof itEl==='function'?itEl():null;if(ip){if(kgCC==='it'&&(selId||bwOn())){itDraw();ip.style.display='block';}else{ip.style.display='none';igHide();if(typeof itPopClose==='function')itPopClose();}}}bwWatch();fitCP();if(NX_ON)nxCover();}
+// 第八十五輪：瀏覽器全螢幕時面板頂端會鑽到上面的標題列底下 → 最高只到標題列下面
+function fitCP(){const hd=$('#game header'),dr=$('#ccard')&&$('#ccard').parentElement;if(!hd||!dr)return;const top=hd.getBoundingClientRect().bottom,b=dr.getBoundingClientRect().top;
+  ['#ccexp','#cmdp'].forEach(q=>{const p=$(q);if(p&&p.style.display!=='none')p.style.maxHeight=Math.max(140,Math.round(b-8-top-8))+'px';});
+  // 第一一四輪：角色資訊卡（#ccexp）頂端固定在標題列下面不動，底部往下拉到畫面最底（蓋住下方小卡和日誌）
+  ['#ccexp','#itp'].forEach(q=>{const p=$(q);if(NX_ON&&q==='#ccexp'&&p){if(p.style.display!=='none'){const R=dr.getBoundingClientRect(),B=$('#gdock').getBoundingClientRect().bottom-10;Object.assign(p.style,{top:'auto',bottom:Math.round(R.bottom-B)+'px',height:'auto',maxHeight:Math.round(B-10)+'px'});$('#hwrap').style.setProperty('--c2b',Math.round(B-p.getBoundingClientRect().top+(p.offsetHeight?innerHeight*.12:0))+'px');/* 讓畫面下緣的角色也能移到面板上方 */}else if(kgCC!=='it')$('#hwrap').style.removeProperty('--c2b');return;}
+    if(p&&p.style.display!=='none'){const R=dr.getBoundingClientRect(),K=$('#gdock').getBoundingClientRect(),t0=top+8,bt=K.bottom-8;
+    p.style.top=Math.round(t0-R.top)+'px';p.style.bottom='auto';p.style.maxHeight='none';p.style.height=Math.max(140,Math.round(bt-t0))+'px';}
+   else if(p){p.style.top='';p.style.bottom='';p.style.height='';}});bwFit();}
+addEventListener('resize',()=>{try{fitCP();}catch(e){}});document.addEventListener('fullscreenchange',()=>{setTimeout(()=>{try{fitCP();}catch(e){}},150);});
+function kgCCClick(e){
+  {const t=e.target;let x;
+    if(x=t.closest('[data-kgtab]')){kgTab=x.dataset.kgtab;kgExp();return;}
+    if(x=t.closest('[data-eq]')){eqClick(charById(selId),x);return;}
+    if(x=t.closest('[data-atv]')){const c=charById(selId);if(c)atEPop(c,x.dataset.atv);return;}
+    if(x=t.closest('[data-satv]')){const c=charById(selId);if(c)satPop(c,x.dataset.satv);return;}
+    if(x=t.closest('[data-spv]')){const c=charById(selId);if(c)spPop(c,x.dataset.spv);return;}
+    if(t.closest('[data-ptg]')){ptGo(selId);return;}
+    if(x=t.closest('[data-jpg]')){jobPgClick(charById(selId),x,kgExp);return;}
+    if(x=t.closest('[data-skv]')){const c=charById(selId);if(c)skEPop(c,x.dataset.skv);return;}
+    if(x=t.closest('[data-bf]')){const c=charById(selId);if(c)bfTip(x,c,+x.dataset.bf);return;}}
+  const at=e.target.closest('[data-atset]');if(at&&selId&&live[selId]){atPop(charById(selId),at.dataset.atset,kgExp);return;}
+  const sx=e.target.closest('[data-cskx]');if(sx&&selId&&live[selId]){const c=charById(selId),k=sx.dataset.cskx,sk=skOf(k);if(c&&sk){
+    const AD=(cfg.skAdj&&cfg.skAdj[c.id])||{},OR=(cfg.skOrig&&cfg.skOrig[c.id])||{};
+    skPop({t:skName(sk),info:'僅修改此小盒子的數值。',v:skPeek(c,sk),max:skSet().over?100000:1000,orig:OR[k],reset:AD[k]?()=>{skBox(c)[k]=OR[k]!=null?OR[k]:0;delete skBM('skAdj',c)[k];delete skBM('skOrig',c)[k];save();kgExp();}:null,
+      save:v=>{const old=skVal(c,sk);if(v===old)return;const A=skBM('skAdj',c),O=skBM('skOrig',c);if(!A[k]){A[k]=1;O[k]=old;}skBox(c)[k]=v;save();kgExp();}});}return;}
+  const nd=e.target.closest('[data-ndset]');if(nd&&selId&&live[selId]){const c=charById(selId),k=nd.dataset.ndset,nm=(NEEDS.find(x=>x[0]===k)||[])[1];
+    kgNumPop({t:nm,info:'直接修改目前的數值，僅影響此小盒子。',col:NEED_COL[k],v:Math.round(live[selId].n[k]),min:0,max:100,step:1,save:v=>{const L=live[selId];if(!L)return;L.n[k]=v;save();fillCard();}});return;}
+  const pp=e.target.closest('[data-pcpick]');if(pp){openPetInfo(pp.dataset.pcpick);return;}
+  const pk=e.target.closest('[data-ccpick]');if(pk){selectChar(pk.dataset.ccpick);mapFocus(pk.dataset.ccpick);return;}
+  const lv=e.target.closest('[data-cml]');if(lv){kgCL=lv.dataset.cml;kgCmd();$('#cmdp').scrollTop=0;return;}
+  const cm=e.target.closest('[data-cmd]');if(cm){const keep=infoId;infoId=selId;try{infoClick(e);}finally{infoId=keep;}kgCC='';kgPanels();return;}
+  const b=e.target.closest('[data-cc]');
+  /* 第482輪：收合小卡上的頭像＝地圖跳到他所在處並打開操作圓環；小卡其他地方＝打開角色卡（地圖同樣捲到他） */
+  if(!b){if(e.currentTarget.id==='ccard'&&selId){const id=selId;if(e.target.closest('.ccav')){kgCC='';kgPanels();if(live[id]&&live[id].act==='walk'){mapFocus(id);toast(charById(id).name+plOutTx(id));}else rgOpenFor(id);}
+    else{kgCC=kgCC==='exp'?'':'exp';kgCL='';kgPanels();mapFocus(id);}}return;}
+  const k=b.dataset.cc;
+  if(k==='giftx'){giftOff(selId);return;}
+  if(k==='hh'){hhMovePop('c',selId);return;}
+  if(k==='plot'){plChipClick(b);return;}
+  if(k==='why'){whyPop(b);return;}
+  if(k==='md'){const c=charById(selId);if(c)mdPop(c);return;}
+  if(k==='bfpop'){const c=charById(selId);if(c)bfPop(c);return;}
+  if(k==='dmenu'){const id=selId;kgMenu(b,[{i:'card',n:'詳細資料',f:()=>{profTab='basic';openInfo(id);}},{i:'heart',n:'關係',f:()=>kgRel(id)}],1);return;}
+  if(k==='exp'){kgCC='exp';kgPanels();return;}
+  if(k==='col'){kgCC='';kgPanels();return;}
+  if(k==='cmd'){kgCC=kgCC==='cmd'?'':'cmd';kgCL='';kgPanels();return;}
+  if(k==='items'){itOpen(selId,'inv');return;}
+  if(k==='dv'){kgCC='';kgPanels();dvOpen(selId);return;} // 第568輪：角色卡「手機」取代「指令」
+  if(k==='ring'){const id=selId;if(!id)return;if(live[id]&&live[id].act==='walk'){toast(charById(id).name+plOutTx(id));return;}kgCC='';kgPanels();rgOpenFor(id);return;}
+  if(k==='prof'){profTab='basic';openInfo(selId);return;}
+  if(k==='rel'){kgRel(selId);return;}
+  if(k==='log'){profTab='log';openInfo(selId);return;}
+  if(k==='only'){selOnly=!selOnly;filter=selOnly?selId:'';drawFilters();applyLogFilter();kgPanels();return;}
+}
+['#ccard','#ccexp','#cmdp'].forEach(s=>$(s).addEventListener('click',kgCCClick));
+/* 生活日誌：平常在最下面，點了展開蓋住半個地圖；整頁是「記錄」 */
+function kgLog(open){if(NX_ON){nxLogM(open?2:NXG.m===0?0:1);return;}kgLogOpen=open;const g=$('#glog');g.classList.toggle('open',open);
+  if(open){const w=$('#hwrap'),dk=$('#gdock');g.style.top=-Math.round((w?w.offsetHeight:300)/2)+'px';}else{g.style.top='';}
+  $('#log').scrollTop=0;}
+$('#glCol').onclick=()=>kgLog(false);
+$('#log').addEventListener('click',e=>{if(e.target.closest('.star'))return;if(NX_ON&&NXG.m===0&&$('#glog').contains($('#log'))){nxLogM(1);return;}if(!kgLogOpen&&!$('#flog').contains($('#log')))kgLog(true);});
+$('#glFull').onclick=()=>kgFull('log');
+function kgFull(t){kgLog(false);kgFlTab(t);openSheet('#flog');}
+function kgFlTab(t){[...$('#flTabs').children].forEach(s=>s.classList.toggle('on',s.dataset.fl===t));const b=$('#flBody');
+  const mi=$('#memoIn');
+  if(t==='memo'){kgLogBack();b.appendChild(mi);renderMemo();}

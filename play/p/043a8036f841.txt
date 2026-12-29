@@ -1,0 +1,57 @@
+function shX(d,dx,dy,k){let u='';for(const [t,a] of [[1.050,.075],[.68,.1],[.32,.14]])u+=`<path d="${d}" transform="translate(${f(dx*t)} ${f(dy*t)})" fill="#2B2A3E" fill-opacity="${f2(a*k)}"/>`;return u;}
+/* 被面：大面微微起伏，長褶由反摺與床尾毯拉出 */
+function puffsX(W,y0,y1,c){const h=y1-y0,P=(a,b)=>[W*a,y0+h*b],q=(a,b,p,r,s,t,k,m)=>foldQ(...P(a,b),...P(p,r),...P(s,t),k,c,m);let u='';
+  for(const [a,b,rx,ry] of [[.27,.34,.25,.3],[.27,.34,.2,.24],[.27,.34,.14,.17],[.74,.5,.2,.26],[.74,.5,.15,.19],[.74,.5,.09,.12]])u+=soft(E(W*a,y0+h*b,W*rx,h*ry),ltt(c,.6),lum(c)<170?.02:.055);/* 深色布減淡，免得看出一圈圈 */for(const [a,b,rx,ry] of [[.52,.72,.32,.2],[.53,.73,.27,.17],[.54,.74,.21,.135],[.55,.76,.14,.09]])u+=soft(E(W*a,y0+h*b,W*rx,h*ry),dkk(c,.5),.02);
+  return u+q(.46,0,.51,.2,.49,.52,-4.500,1.150)+q(.02,.6,.2,.72,.44,.64,4.500,1.050)+q(.14,0,.15,.22,.21,.46,4,.85)+q(.86,0,.83,.2,.84,.44,-4,.95)+q(.98,.6,.84,.78,.64,.84,-4.500,1.100)+q(.6,1,.62,.82,.7,.66,3.500,.75)+q(.27,1,.29,.88,.35,.78,3.500,.75);}
+/* 沿布邊的手縫線 */
+const stit=(d,c,a=.75)=>`<path d="${d}" fill="none" stroke="${ltt(c,.6)}" stroke-width=".5" stroke-opacity="${a}" stroke-dasharray="2.200 1.500"/>`;
+/* 直立厚邊上的受光段：由中央往兩端淡掉 */
+const lit=(x,y,w,h,c)=>[1,.8,.6,.4,.2].map(k=>soft(R(x,y+h*(1-k)/2,w,h*k,1),ltt(c,.35),lum(c)<115?.07:.12)).join('');
+/* ── 歐風木作共用 ── 車旋柱、線板鑲板、浮雕葉、彎腿、深木木紋 */
+const FV=c=>1,PV=c=>OWN.has(c)?0:lum(c)>200?.1:.12;/* 直立面；門片比櫃身亮一階，玩家選色留一塊原色碼 */
+const up=(c,k)=>OWN.has(c)?c:lt(c,k),sk=c=>lum(c)<115?'#170D12':'#4A5272';
+const ov=(d,a,c='#4A5272')=>'<path d="'+d+'" fill="'+c+'" fill-opacity="'+f2(a)+'"/>';
+/* 放在深色木面上的小物：影子改深褐，否則會變成亮塊 */
+const onW=(g,c)=>lum(c)<150?g.replace(/#6E78A2|#4E587F/g,'#1E0F12'):g;
+const glint=(d,c,w=1.4,a=.6)=>TX?pth(d,ltt(c,.4),w*.5,a*.5):pth(d,tone(lt(c,.55)),w,lum(c)<115?a*.55:a);
+/* 通過各點的平滑線 */
+const SM=(P,k=1/6)=>{const n=P.length;let d='';for(let i=0;i<n-1;i++){const a=P[Math.max(0,i-1)],b=P[i],e=P[i+1],g=P[Math.min(n-1,i+2)];d+=`C${f(b[0]+(e[0]-a[0])*k)} ${f(b[1]+(e[1]-a[1])*k)} ${f(e[0]-(g[0]-b[0])*k)} ${f(e[1]-(g[1]-b[1])*k)} ${f(e[0])} ${f(e[1])}`;}return d;};
+const path=(P,k)=>'M'+f(P[0][0])+' '+f(P[0][1])+SM(P,k);
+/* 深木的木紋：順著一個方向的長紋，疏密不一；不畫節疤。淺色漆面不加 */
+const isWood=c=>{const a=rgb(c);return a[0]-a[2]>30&&lum(c)<200;};
+const vein=(x,y,w,h,c,v=0,n=0)=>{if(TX||!isWood(c))return '';const F=tone(c),s=v?w:h,l=v?h:w;let a='',b='';n=n||Math.max(2,Math.round(s/6));const P=(q,t)=>v?f(x+q)+' '+f(y+t):f(x+t)+' '+f(y+q);
+  for(let i=0;i<n;i++){const q=s*(i+.5)/n+rr(-.18,.18)*s/n,t0=l*(i%3===1?rr(.12,.4):rr(.01,.06)),t1=l*(i%3===2?rr(.55,.8):rr(.93,.99)),k=rr(-1.1,1.1);const d='M'+P(q,t0)+'C'+P(q+k,t0+(t1-t0)*.33)+' '+P(q-k,t0+(t1-t0)*.66)+' '+P(q+k*.4,t1);i%2?a+=d:b+=d;}
+  const k=lum(c)<115?mix(F,'#1C0D0A',.62):mix(F,'#4A2A18',.6);return pth(a,k,1.1,.34)+pth(b,k,.75,.26);};
+/* 車旋件：pr＝[半徑,高度]…由上到下（高度＝離底）；cx 中心、y 底 */
+function lathe(cx,y,pr,c,g,o={}){const F=tone(c),S=t=>pr.map(([r,z])=>[cx+r*t,y-z]),k=o.k==null?.13:o.k,B=(a,b)=>{const A=S(a),D=S(b).reverse();return path(A,k)+'L'+f(D[0][0])+' '+f(D[0][1])+SM(D,k)+'Z';};
+  const own=OWN.has(c);let u=fil(B(-1,1),shade(F,own?.2:.24))+fil(B(-1,.3),own?F:shade(F,.05))+fil(B(.62,1),shade(F,.42))+pth(path(S(-.5).slice(o.g0||1,-1),k),tone(lt(c,.6)),o.gw||1.3,TX?0:lum(c)<115?.28:.75);
+  if(TX){[-.66,-.3,.05,.38,.7].forEach((t,j)=>u+=grainL(path(S(t).slice(o.g0||1),k),c,j,.9));}
+  for(const z of g||[])u+=ring(cx,y-z[1],z[0],z[2]);return u+pth(B(-1,1),line(F),1.3*(o.lw||.85),.9);}
+/* 柱上的一圈（金環或車槽） */
+const ring=(cx,y,r,c)=>pth(`M${f(cx-r+.4)} ${f(y-.5)}Q${f(cx)} ${f(y+1)} ${f(cx+r-.4)} ${f(y-.5)}`,tone(c),1.7,1)+pth(`M${f(cx-r+.4)} ${f(y+.7)}Q${f(cx)} ${f(y+2.2)} ${f(cx+r-.4)} ${f(y+.7)}`,line(tone(c)),.6,.55);
+/* 線板鑲板：外框一圈斜面、中央板略浮起。gold＝沿線一圈金線 */
+function field(x,y,w,h,c,gold,o={}){const F=tone(c),m=o.m||4.5,X=x+w,Y=y+h,q=(d,t)=>fil(d,shade(F,t));if(w<m*2+4||h<m*2+4)return '';
+  let u=fil(R(x,y,w,h,1.6),shade(F,.3))+q(`M${f(x)} ${f(y)}H${f(X)}L${f(X-m)} ${f(y+m)}H${f(x+m)}V${f(Y-m)}L${f(x)} ${f(Y)}Z`,.46)+q(`M${f(X)} ${f(Y)}H${f(x)}L${f(x+m)} ${f(Y-m)}H${f(X-m)}V${f(y+m)}Z`,OWN.has(c)?.1:.04);
+  u+=put(R(x+m,y+m,w-m*2,h-m*2,1.4),up(c,lum(c)<115?.05:.25),{v:PV(c),s:o.s||3.5,lw:.5})+vein(x+m+2,y+m+2,w-m*2-6,h-m*2-5,c,o.vert,o.n)+pth(R(x,y,w,h,1.6),line(F),.8,.7);
+  if(gold)u+=pth(R(x+m*.45,y+m*.45,w-m*.9,h-m*.9,1.4),tone(gold),1.15,.95);
+  return u+glint(`M${f(x+m+3)} ${f(y+m+1.6)}H${f(X-m-6)}`,c,1,.7);}
+/* 線腳：上亮下暗的一道突起，下緣落影 */
+const mould=(x,y,w,h,c)=>ov(R(x+2,y+h-.5,w-4,3.4,1),.24,sk(c))+put(R(x,y,w,h,Math.min(2.4,h/2)),c,{v:OWN.has(c)?0:.06,lw:.8})+fil(R(x+.8,y+h*.56,w-1.6,h*.42,1),shade(tone(c),.33))+glint(`M${f(x+3)} ${f(y+1.5)}H${f(x+w-5)}`,c,1.1,.8);
+/* 浮雕葉：同木色，左上受光、右下暗；由 (x,y) 往 dir 展開 */
+const leafR=(x,y,s,dir,c,rot=0)=>{const P=(a,b)=>f(a*s)+' '+f(b*s),d=`M${P(0,-1.2)}C${P(5,-6)} ${P(12,-6.4)} ${P(17,-2.6)}C${P(20,-.6)} ${P(23,-.6)} ${P(25.5,-3)}C${P(25,2.2)} ${P(20,4.4)} ${P(15.4,2.4)}C${P(11,.6)} ${P(6,.4)} ${P(0,2.6)}Z`,F=tone(c);
+  return `<g transform="translate(${f(x)} ${f(y)}) scale(${dir} 1) rotate(${rot})">`+ov(`M${P(2,2)}C${P(8,1.6)} ${P(12,2.4)} ${P(16,4)}C${P(20,5.8)} ${P(24,4)} ${P(25.5,-1)}L${P(26,1)}C${P(25,6)} ${P(19,7.4)} ${P(14,5)}C${P(10,3.4)} ${P(6,3)} ${P(2,4)}Z`,.22,sk(c))+fil(d,up(F,.18))+fil(`M${P(0,2.6)}C${P(6,.4)} ${P(11,.6)} ${P(15.4,2.4)}C${P(20,4.4)} ${P(25,2.2)} ${P(25.5,-3)}C${P(23,1)} ${P(19,1.4)} ${P(15,-.4)}C${P(10,-2.4)} ${P(5,-1.6)} ${P(0,1)}Z`,shade(F,.36))+pth(d,line(F),.8,.75)+pth(`M${P(3,-1)}C${P(8,-3.4)} ${P(12,-3)} ${P(16,-.8)}`,line(F),.6,.5)+'</g>';};
+/* 金屬圓鈕與橢圓飾 */
+const knob=(x,y,r,c)=>TX?HKQ.brass(x,y,r,r,c):ov(E(x+r*.45,y+r*.7,r*1.1,r),.34,'#2E2436')+put(E(x,y,r,r),c,{s:r*.55,lw:.6})+fil(E(x-r*.35,y-r*.38,r*.28,r*.22),TX?'#F1DFB4':'#FFFFFF');
+/* 彎腿：中心線 P＝[x,y,半寬]…，右側暗；dir＝往外的方向；g＝腳尖金套 */
+function limb(P,c,g,lw=.85){const F=tone(c),A=P.map(p=>[p[0]-p[2],p[1]]),D=P.map(p=>[p[0]+p[2],p[1]]).reverse(),M=P.map(p=>[p[0]+p[2]*.25,p[1]]),d=path(A)+'L'+f(D[0][0])+' '+f(D[0][1])+SM(D)+'Z';
+  let u=fil(d,OWN.has(c)?F:shade(F,.08))+fil(path(M)+'L'+f(D[0][0])+' '+f(D[0][1])+SM(D)+'Z',shade(F,.36))+pth(path(P.slice(0,-1).map(p=>[p[0]-p[2]*.45,p[1]])),tone(lt(c,.6)),1.1,lum(c)<115?.25:.7);
+  if(WOO.has(c))u+=grain(d,c,1);
+  if(g){const n=P.length,a=P[n-2],b=P[n-1],gd=`M${f(a[0]-a[2]-.3)} ${f(a[1])}Q${f(a[0])} ${f(a[1]-2.2)} ${f(a[0]+a[2]+.3)} ${f(a[1])}C${f(a[0]+a[2]+.3)} ${f((a[1]+b[1])/2)} ${f(b[0]+b[2]+.5)} ${f(b[1]-4)} ${f(b[0]+b[2]+.5)} ${f(b[1]-1.8)}Q${f(b[0]+b[2]+.4)} ${f(b[1]+.4)} ${f(b[0]+b[2]-1.6)} ${f(b[1]+.4)}H${f(b[0]-b[2]+1.6)}Q${f(b[0]-b[2]-.4)} ${f(b[1]+.4)} ${f(b[0]-b[2]-.5)} ${f(b[1]-1.8)}C${f(b[0]-b[2]-.5)} ${f(b[1]-4)} ${f(a[0]-a[2]-.3)} ${f((a[1]+b[1])/2)} ${f(a[0]-a[2]-.3)} ${f(a[1])}Z`;u+=fil(gd,shade(tone(g),.1))+fil(`M${f(a[0]+.4)} ${f(a[1]-1)}L${f(a[0]+a[2]+.3)} ${f(a[1])}L${f(b[0]+b[2]+.2)} ${f(b[1]-1.2)}L${f(b[0]+b[2]-1.4)} ${f(b[1]+.2)}H${f(b[0]+.6)}Z`,shade(tone(g),.4))+pth(gd,line(tone(g)),.7,.85);}
+  return u+pth(d,line(F),1.3*lw,.9);}
+/* ── 床 ── 4 單位＝遊戲 1 格。W 寬、gy 地面；b＝乙 */
+/* 荷葉邊睡枕：外圈鬆軟的打褶邊、枕面沿邊一道滾邊 */
+function ruffle(cx,cy,w,h,c,pipe,a,un){/* 沿枕形等距取點，波峰高低不一 */
+  const base=[];let len=0;for(let i=0;i<=240;i++){const t=Math.PI*2*i/240+.02,q=Math.cos(t),s=Math.sin(t),e=.45,p=[cx+Math.sign(q)*Math.pow(Math.abs(q),e)*w/2,cy+Math.sign(s)*Math.pow(Math.abs(s),e)*h/2-(s<0?(1-q*q)*5:0)+(s>0?(1-q*q)*1.5:0)];if(i)len+=Math.hypot(p[0]-base[i-1][0],p[1]-base[i-1][1]);base.push(p.concat(len));}
+  const N=Math.round(len/10.5),o=[];let pl='',k=0;const at=(d,z)=>{d=(d+len)%len;k=0;while(k<239&&base[k+1][2]<d)k++;const A=base[k],Bq=base[k+1],u=(d-A[2])/(Bq[2]-A[2]||1),x=A[0]+(Bq[0]-A[0])*u,y=A[1]+(Bq[1]-A[1])*u,nx=x-cx,ny=(y-cy)*w/h,m=Math.hypot(nx,ny)||1;return [x+nx/m*z,y+ny/m*z];};
+  for(let i=0;i<N;i++){const s=len/N,j=rr(-.1,.1)*s,z=rr(.7,2);o.push(at(i*s+j,-.7),at((i+.3)*s+j,z*.8),at((i+.7)*s+j,z*.8));const p=at(i*s+j,-1.2),q=at(i*s+j+.6,-5.5);pl+=`M${f(p[0])} ${f(p[1])}L${f(q[0])} ${f(q[1])}`;}
+  o.push(o[0]);const d=path(o)+'Z';return `<g transform="rotate(${a} ${f(cx)} ${f(cy)})">`+shOn(d,6,6,.7,un)+put(d,dk(c,.05),{s:5,lw:.8})+L(pl,dk(c,.42),.7,.36)+'</g>'+face(cx,cy+.5,w-13,h-12,c,a)+`<g transform="rotate(${a} ${f(cx)} ${f(cy)})">`+pth(pilO(cx,cy+.5,w-18,h-17),shade(tone(pipe),.12),1.5,1)+'</g>';}

@@ -1,0 +1,70 @@
+ u+=`<g filter="url(#wrB)" opacity=".55"><ellipse cx="70" cy="70" rx="120" ry="60" fill="#E3EDF6"/><ellipse cx="330" cy="60" rx="110" ry="60" fill="#F7EAEF"/><ellipse cx="210" cy="110" rx="120" ry="40" fill="#ECE8F6"/></g>`;
+ u+=put(R(-9,y-16,408,16),lum(w)>.9?'#EEF1F7':mix(w,'#ffffff',.55),{lw:1});
+ u+=P(R(-9,y,408,FL+9),'#fff')+P(R(-9,y,408,FL+9),pig(H.f),'filter="url(#wrD)" opacity=".85"')+clip(R(0,y,390,FL),grain(0,y,390,FL,H.f,14)+`<path d="M0 ${y+20}H390M0 ${y+43}H390M120 ${y}V${y+20}M300 ${y+20}V${y+43}M60 ${y+20}V${y+43}M210 ${y+43}V${ht}" stroke="${ink(H.f)}" stroke-width=".9" opacity=".5"/>`)+shade(R(-9,y,408,6),.2);return u;}
+/* ---------- 書櫃：X 左、W 寬、T 內膛起點、rows [{y 上緣, h 開口高}]；BT＝層板厚 ---------- */
+const X=15,W=360,BT=13,DP=9;
+const GEO={mod:{s:9,n:1,top:16,bot:84},eu:{s:22,n:1,top:44,bot:96},cn:{s:11,n:2,top:14,bot:66},kr:{s:9,n:2,top:12,bot:66},jade:{s:17,n:1,top:34,bot:44}};
+function bays(d,i){const g=GEO[d],a=X+g.s,b=X+W-g.s;if(d==='mod'){const m=a+(b-a)*(i%2?.36:.64);return [[a,m-3.500],[m+3.500,b]];}if(d==='cn'){const m=X+W/2;return [[a,m-4.500],[m+4.500,b]];}if(d==='kr'){const m=X+W/2;return [[a,m-13],[m+13,b]];}return [[a,b]];}
+function inner(d,x0,x1,y,h,k,dark,b,i){const w=x1-x0,s=7,B=R(x0+s,y,w-2*s,h-DP),L=poly([[x0,y],[x0+s,y],[x0+s,y+h-DP],[x0,y+h]]),Q=poly([[x1,y],[x1-s,y],[x1-s,y+h-DP],[x1,y+h]]),F=poly([[x0+s,y+h-DP],[x1-s,y+h-DP],[x1,y+h],[x0,y+h]]);
+ let u='';if(d!=='kr')u+=wood(B,k,.8,1)+clip(B,grain(x0+s,y,w-2*s,h-DP,k,8,1));
+ u+=wood(L,mix(b,GL,.12),.8,1)+wood(Q,mix(b,'#ffffff',dark?.1:.3),.8,1)+wood(F,mix(b,'#ffffff',dark?.16:.35),.86);
+ /* 實邊影：層板在上、左側板在左 */
+ const o=dark?.44:.3;u+=shade(`M${x0} ${y-1}H${x1}V${y+15}H${x0+s+15}V${y+h-DP}L${x0+s+9} ${y+h}H${x0}Z`,d==='kr'?.2:o);
+ return u+line(B,k,.7,.6)+line(L+Q,b,.8,.7);}
+function svg(K,rows,ht,H,o={}){S=7;const d=K.d,{b,k,a}=K.c,dark=lum(b)<.6,g=GEO[d],T=rows[0].y,E=rows[rows.length-1],Eb=E.y+E.h+BT,FB=ht-FL+26,xr=X+W;let u=room(H,ht);
+ const bk=d==='cn'?mix(b,'#3A2A2C',.3):d==='jade'?mix(mix(b,'#2F3550',.25),k,.24):k,top=T-g.top;
+ /* 整座落影（牆面往右下、地面） */
+ u+=shade(R(X+8,top+10,W+18,FB-top-30),.2)+shade(poly([[X+4,FB-3],[xr,FB-3],[399,FB+8],[399,FB+17],[X+26,FB+17]]),.36);
+ DK=dark;
+ /* 櫃頂 */
+ let crown='';
+ if(d==='mod')crown=plank(X-4,T-16,W+8,16,b,{g:5});
+ if(d==='eu'){const c=195,p=`M${X+4} ${T-30}Q${c-120} ${T-31} ${c-86} ${T-46}T${c} ${T-66}T${c+86} ${T-46}T${xr-4} ${T-30}Z`;crown=cast(p,4,5,.18)+put(p,b,{lw:1.2})+hi(p,.8)+[-1,1].map(s=>lf(c+s*9,T-42,s>0?-14:194,34,5,'#D9BC7E')+lf(c+s*28,T-39,s>0?10:170,24,4,'#D9BC7E')).join('')+flo(c,T-45,10,'#E7C98E')+plank(X-9,T-32,W+18,13,b,{q:3})+P(R(X-4,T-20,W+8,3),'#C9A65A','filter="url(#wrA)" opacity=".85"')+plank(X-3,T-17,W+6,17,b);}
+ if(d==='cn')crown=plank(X-5,T-14,W+10,14,b,{g:7,q:3});
+ if(d==='jade'){const p=`M${X-11} ${T-44}Q${X-5} ${T-26} ${X+34} ${T-28}H${xr-34}Q${xr+5} ${T-26} ${xr+11} ${T-44}Q${xr+9} ${T-20} ${xr-4} ${T-10}H${X+4}Q${X-9} ${T-20} ${X-11} ${T-44}Z`;crown=cast(p,3,5,.24)+put(p,b,{lw:1.3})+clip(p,grain(X,T-30,W,20,b,8))+hi(p,dark?.4:.8)+`<path d="M${X-3} ${T-29}Q${X+8} ${T-20} ${X+34} ${T-21}H${xr-34}Q${xr-8} ${T-20} ${xr+3} ${T-29}" fill="none" stroke="#C9A65A" stroke-width="2" filter="url(#wrA)"/>`+plank(X+2,T-13,W-4,13,b);}
+ /* 櫃身 */
+ const ys=[T,Eb];
+ if(d!=='kr'){u+=wood(R(X,T-2,W,Eb-T+g.bot-8),b,.92,1);}
+ rows.forEach((q,i)=>bays(d,i).forEach(([x0,x1])=>u+=inner(d,x0,x1,q.y,q.h,bk,dark,b,i)));
+ /* 擺件（層板之後、立柱之前） */
+ DK=0;rows.forEach((q,i)=>(q.deco||[]).forEach(([n,x])=>{u+=n==='stack'?O.stack(x,q.y+q.h-2,STK[d]):n==='frame'?O.frame(x,q.y+q.h-2,lum(a)<.85?a:0):O[n](x,q.y+q.h-2);}));
+ DK=dark;
+ /* 立柱 */
+ const post=(x,w,c)=>plank(x,T-1,w,Eb-T+(d==='cn'||d==='kr'?g.bot+4:1),c||b,{v:1,g:Math.max(2,Math.round(w/5)),q:1});
+ if(d==='kr')[[X,X+W/2-4],[X+W/2+4,xr]].forEach(([p,q])=>{u+=post(p,9)+post(q-9,9);});
+ else{u+=post(X,g.s)+post(xr-g.s,g.s);if(d==='cn')u+=post(X+W/2-4.500,9);}
+ if(d==='mod')rows.forEach((q,i)=>{const [p]=bays(d,i);u+=plank(p[1],q.y-1,7,q.h+2,b,{v:1,g:2,q:.5});});
+ if(d==='eu')[X,xr-22].forEach(x=>{u+=`<path d="M${x+6} ${T+22}V${Eb-14}M${x+11} ${T+22}V${Eb-14}M${x+16} ${T+22}V${Eb-14}" stroke="${ink(b)}" stroke-width="1" opacity=".5" fill="none"/>`+[[T+4,14],[Eb-13,10]].map(([y,h])=>plank(x-2,y,26,h,b,{q:2})).join('');});
+ /* 層板 */
+ rows.forEach((q,i)=>{const y=q.y+q.h,seg=d==='kr'?[[X-2,W/2],[X+W/2+2,W/2]]:[[X+(d==='mod'?g.s-4:d==='eu'?14:d==='jade'?10:4),W-2*(d==='mod'?g.s-4:d==='eu'?14:d==='jade'?10:4)]];seg.forEach(([x,w])=>{u+=plank(x,y,w,BT,b,{g:6,q:2})+(d==='eu'?P(R(x+3,y+8.500,w-6,1.600),'#C9A65A','filter="url(#wrA)" opacity=".7"'):'')+(d==='jade'?P(R(x+3,y+3,w-6,1.400),'#C9A65A','filter="url(#wrA)" opacity=".8"'):'');});});
+ /* 最上層裝飾 */
+ if(d==='eu'){const x0=X+22,x1=xr-22,m=(x1-x0)/3;let p='';for(let i=0;i<3;i++){const q=x0+m*i;p+=`M${f(q)} ${T-2}H${f(q+m)}V${T+22}Q${f(q+m-5)} ${T+7} ${f(q+m/2)} ${T+6}Q${f(q+5)} ${T+7} ${f(q)} ${T+22}Z`;}u+=`<g transform="translate(3 5)">${shade(p,.24)}</g>`+put(p,b,{lw:1.1})+hi(p,.7);}
+ if(d==='cn'||d==='kr'&&0)bays(d,0).forEach(([x0,x1])=>{const p=`M${x0} ${T-2}H${x1}V${T+30}Q${x1-3} ${T+20} ${x1-9} ${T+19}Q${x1-9} ${T+12} ${x1-17} ${T+12}Q${x1-19} ${T+6} ${x1-32} ${T+6}H${x0+32}Q${x0+19} ${T+6} ${x0+17} ${T+12}Q${x0+9} ${T+12} ${x0+9} ${T+19}Q${x0+3} ${T+20} ${x0} ${T+30}Z`;u+=`<g transform="translate(3 5)">${shade(p,.34)}</g>`+put(p,b,{lw:1.1})+hi(p,.4);});
+ /* 底座 */
+ const by=Eb,bh=g.bot;
+ const knob=(x,y,c='#D2AE68')=>cast(ell(x,y,3.400,3.400),2,3,.3)+put(ell(x,y,3.600,3.600),c,{lw:.9})+`<circle cx="${x-1}" cy="${y-1.200}" r=".9" fill="#fff"/>`;
+ const ring=(x,y)=>put(ell(x,y,7,7),'#D2AE68',{lw:.9})+`<ellipse cx="${x}" cy="${y+6}" rx="4.500" ry="5" fill="none" stroke="#7A5C38" stroke-width="2.600"/><ellipse cx="${x}" cy="${y+6}" rx="4.500" ry="5" fill="none" stroke="#DDBD7C" stroke-width="1.400"/>`;
+ if(d==='mod'){const w=(W-2*g.s-14)/3,h=52;for(let i=0;i<3;i++){const x=X+g.s+i*(w+7);if(i===1){u+=inner(d,x,x+w,by,h,k,dark,b,0)+O.basket(x+w/2,by+h-2,w-26);}else{u+=plank(x+1,by+2,w-2,h-4,b,{g:6})+clip(R(x,by,w,h),shade(R(x,by-1,w,9),.28))+put(box(x+w/2-15,by+29,30,5,2.500),lum(a)<.8?a:'#9AA6BC',{lw:.8});}}u+=plank(X,by+h,W,10,b,{g:4})+[X+10,xr-22].map(x=>plank(x,by+h+10,12,FB-by-h-10,b,{v:1})).join('')+shade(R(X+1,by+h+10,W-2,5),.25);}
+ if(d==='eu'){const h=74,w=(W-30)/2;u+=plank(X,by,W,h,b);[X+11,X+19+w].forEach((x,i)=>{const o=box(x,by+8,w,h-14,2),n=box(x+12,by+18,w-24,h-34,2);u+=put(o,b,{lw:1})+shade(`M${x} ${by+7}H${x+w}V${by+11}H${x+4}V${by+h-6}H${x}Z`,.2)+put(n,mix(b,'#C8C0E6',.12),{lw:.9})+shade(`M${x+12} ${by+17}H${x+w-12}V${by+22}H${x+17}V${by+h-16}H${x+12}Z`,.26)+lf(x+w/2,by+h/2+1,-8,24,4,'#D9BC7E')+lf(x+w/2,by+h/2+1,188,24,4,'#D9BC7E')+knob(i?x+6:x+w-6,by+h/2+2);});u+=plank(X-6,by+h,W+12,FB-by-h,b,{q:3});}
+ if(d==='cn'){const h=38;u+=plank(X,by,W,h+4,b,{q:1});bays(d,0).forEach(([x0,x1])=>{const o=box(x0+3,by+4,x1-x0-6,h-7,2);u+=wood(o,mix(b,'#ffffff',.12),.9)+clip(o,grain(x0,by,x1-x0,h,b,8))+shade(`M${x0+3} ${by+3}H${x1-3}V${by+8}H${x0+8}V${by+h-3}H${x0+3}Z`,.32)+line(o,b,1)+ring((x0+x1)/2,by+h/2-3);});const p=`M${X+11} ${by+h+3}H${xr-11}V${FB}Q${xr-14} ${by+h+14} ${xr-40} ${by+h+12}H${X+40}Q${X+14} ${by+h+14} ${X+11} ${FB}Z`;u+=put(p,b,{lw:1.1})+hi(p,.35)+plank(X,by+h,12,FB-by-h,b,{v:1})+plank(xr-12,by+h,12,FB-by-h,b,{v:1});}
+ if(d==='kr'){[[X,X+W/2-4],[X+W/2+4,xr]].forEach(([p,q])=>{const h=36,o=box(p+9,by+1,q-p-18,h-3,1.500);u+=wood(o,mix(b,'#ffffff',.12),.9)+clip(o,grain(p,by,q-p,h,b,7))+shade(`M${p+9} ${by}H${q-9}V${by+6}H${p+14}V${by+h-2}H${p+9}Z`,.28)+line(o,b,1)+ring((p+q)/2,by+13)+plank(p+4,by+h-2,q-p-8,8,b)+[p,q-9].map(x=>plank(x,by-2,9,FB-by+2,b,{v:1,g:2})).join('');});}
+ if(d==='jade'){u+=plank(X-3,by,W+6,16,b,{g:6})+P(R(X+4,by+9,W-8,2),'#C9A65A','filter="url(#wrA)" opacity=".85"')+plank(X-9,by+16,W+18,FB-by-16,b,{g:6,q:3});for(let i=0;i<5;i++){const x=X+36+i*72;u+=`<path d="M${x-16} ${by+31}q4 -8 11 -4q5 -7 11 0q8 -3 10 4" fill="none" stroke="#C9A65A" stroke-width="1.400" stroke-linecap="round" opacity=".85"/>`;}}
+ DK=0;
+ /* 櫃頂在最前，蓋住內膛 */
+ if(d==='kr')[[X-3,W/2+1],[X+W/2+2,W/2+1]].forEach(([x,w])=>{u+=plank(x,T-12,w,12,b,{g:5,q:2});});else u+=crown;
+ if(o.top)u+=o.top.map(([n,x,y])=>O[n](x,T+y)).join('');
+ /* 窗光：左上斜入 */
+ if(H.t!=='night'){const c={morn:'#FFF3DC',day:'#FFFFFF',dusk:'#FFDDB8'}[H.t||'day'];u+=`<g fill="${c}" opacity="${dark?.13:.3}" filter="url(#wrC)"><path d="M-10 ${T+20}L180 ${T-90}L300 ${T-90}L-10 ${T+150}Z"/><path d="M-10 ${T+180}L330 ${T-90}L390 ${T-90}V${T-60}L-10 ${T+260}Z"/></g>`;}
+ const GZ={morn:['#E9F0FA',.55],dusk:['#F6D9D6',.7],night:['#A3A9D6',.86]}[H.t];if(GZ)u+=`<rect width="390" height="${ht}" fill="${GZ[0]}" opacity="${GZ[1]}" style="mix-blend-mode:multiply"/>`;
+ const DV=DEF2.replace('wrD','wrV').replace('.0022 .021','.021 .0022').replace('numOctaves="3" seed="21"','numOctaves="3" seed="9"');
+ return `<svg class="bsv" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 ${ht}" width="390" height="${ht}" style="isolation:isolate;display:block"><defs>${DEF}${DEF2}${DV}</defs>${u}</svg>`;}
+return {seed:()=>{S=7;},svg,bays,GEO,SET,BT,DP,FL,X,W,lf,flo,wood,grain,R};})();
+/* 紙面元件：介面區塊改由場景的同一套顏料、線、影子、光畫出，文字疊在上面。
+   BSP.under(容器, 寬, 高)：量容器裡 data-p 的元素位置，回傳放在文字底下的 <svg>。
+   種類：card 卡片、page 書頁（多層）、chip 標籤、btn 淺鈕、btnk 深鈕、bar 進度槽、fill 進度、tag 名牌、on 選取暈染 */
+const BSP=(()=>{const {put,shade,cast,clip,line,hi,box,P,mix,DEF,DEF2}=WR,PAP='#F3EEE2',LN='#8F8AA0';let S=11,N=0;const r=(a,b)=>{S=S*16807%2147483647;return a+(b-a)*S/2147483647};
+/* 由書（信）的顏色配一組：紙、選取（三個相近色）、標籤、進度、深鈕。灰黑的書用中性紙 */
+const hsl=h=>{const [a,b,c]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),M=Math.max(a,b,c),m=Math.min(a,b,c),q=M-m,L=(M+m)/2,H=!q?0:M===a?((b-c)/q+6)%6*60:M===b?((c-a)/q+2)*60:((a-b)/q+4)*60;return [H,q?q/(1-Math.abs(2*L-1)):0,L];},
+ hx=(H,s,L)=>{const k=n=>{const t=(n+((H%360+360)%360)/30)%12;return Math.round(255*(L-s*Math.min(L,1-L)*Math.max(-1,Math.min(t-3,9-t,1)))).toString(16).padStart(2,'0');};return '#'+k(0)+k(8)+k(4);};
+/* 選取的兩個顏色：左＝書色，右＝色環上的鄰色（差 40～60 度，看得出兩色，仍同冷暖） */
+const pair=(h,g)=>g?[[222,.3,.85],[318,.3,.875]]:h<20||h>=335?[[350,.62,.865],[30,.72,.845]]:h<85?[[44,.76,.8],[14,.7,.865]]:h<165?[[138,.36,.81],[56,.5,.83]]:h<235?[[202,.62,.82],[262,.6,.885]]:[[258,.6,.87],[328,.58,.885]];

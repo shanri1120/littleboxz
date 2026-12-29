@@ -1,0 +1,86 @@
+  gigRnd(c.id+'|tp',()=>{const [G,T]=pickA(L);if(tkTake(c,G.id,pickA(T)))S.tn=nx(simV('tk.iv'));});}
+
+/* ---- 執行 ---- */
+/* 在家的任務：做事時當成只有這一件事的工作（15e2d ptJ） */
+function tkJ(c){const T=((cfg.pt||{})[c.id]||{}).t,G=T&&T.s!=null&&!T.go&&tkOf(T.i);return G?{id:'tk_'+G.id,n:G.n,d:'',sch:'free',loc:'desk',e:G.e,act:G.n,sfx:[],txt:[]}:null;}
+/* 快要開始或正在做：不出門逛、不在家開工（ptSoon） */
+function tkSoon(c,m){const T=((cfg.pt||{})[c.id]||{}).t,G=T&&tkOf(T.i);return !!G&&sim.t>=T.a-m&&sim.t<(T.e||Math.max(T.a,sim.t)+G.m*60);}
+/* 每分鐘（15e2d ptMinute，排在兼職之後）；回傳 true＝正要去或正在做，不再安排正職與委託 */
+function tkMinute(c,L){const S=ptSt(c),T=S.t;if(!T){tkAuto(c,S);return false;}const G=tkOf(T.i);if(!G){delete S.t;return false;}
+  if(T.go){if(sim.t>=T.e)tkPay(c);else{delete T.go;delete T.s;delete T.e;}return false;}/* 外出途中被帶回家（換內景等）：時間到就結算，否則重新出發 */
+  if(sim.t<T.a)return false;const w=L.act==='work'&&L.jq==='p';
+  if(T.s!=null){if(sim.t>=T.e){if(w)L.until=Math.min(L.until,sim.t);tkPay(c);return false;}if(w)return true;}
+  else if(ptSick(c)||sim.t>T.x||G.o&&!jwOn()){tkFail(c,G);return false;}
+  if(!plHome()||T.s!=null&&T.e-sim.t<10||!ptReady(c,!G.o,sim.t-T.a>=simV('jw.late')))return true;const m=G.m*60;
+  if(G.o){Object.assign(T,{go:1,s:sim.t,e:sim.t+m});jwGo(c,{W:{wy:'out'},gg:1,pt:{tk:T.i},G:{m:[m,m]}});return true;}
+  const P=G.q==='pc'?tkPcs(c).filter(p=>!taken(p.x,p.y,c.id)):[],p=P.length?P.reduce((a,b)=>Math.hypot(b.x-L.x,b.y-L.y)+(b.room===L.room?0:400)<Math.hypot(a.x-L.x,a.y-L.y)+(a.room===L.room?0:400)?b:a):null;if(G.q==='pc'&&!p)return true;
+  if(T.s==null){T.s=sim.t;T.e=sim.t+m;}const r=p?roomById(p.room):pickRoom(c,workRooms(c,'p'),'work',workTags(c,'p'))||pickRoom(c,ACTS.work.r,'work');if(!r)return true;
+  const q=simV('jw.dur');goAct(c,{a:'work',jq:'p',room:r.id,...(p?{spot:p}:{}),dur:Math.max(10,Math.min(T.e-sim.t,ri(q[0],q[1]))),why:'任務時間'});return true;}
+function tkFail(c,G){delete ptSt(c).t;if(G.f)plLog(G.f.replace(/\{A\}/g,c.name),[c]);return 0;}
+/* 結算：成敗的機率與職業共用，成功加成把失敗、大失敗的一部分改計為成功 */
+function tkPr(G){const p=jobSetD().pr.slice(),k=G.up/100,m=(p[3]+p[4])*k;p[3]*=1-k;p[4]*=1-k;p[1]+=m;return p;}
+function tkPay(c){const S=ptSt(c),T=S.t,G=T&&tkOf(T.i);if(!G){delete S.t;return 0;}(S.td=S.td||{})[G.id]=sim.t;Object.keys(S.td).forEach(k=>{if(!tkOf(k))delete S.td[k];});const g=gigRoll(c,tkPr(G));if(g>2)return tkFail(c,G);delete S.t;
+  return gigRnd(c.id+'|ta',()=>{const v=Math.round((G.a[0]+Math.random()*(G.a[1]-G.a[0]))*simV('tk.x'+g)/10)*10,s=pickA(G.s.split('\n').map(x=>x.trim()).filter(Boolean))||'{A}完成了'+G.n;
+    if(v>0){walSet(c,walGet(c)+v,G.w||'任務・'+G.n);smsPay(c,'任務酬勞入帳',v);tkInc(c,v);}plLog(s.replace(/\{A\}/g,c.name)+(v>0?'，收入 '+moneyTxtL(v):''),[c]);return v;});}
+
+/* ---- 手機「兼職」頁的「任務」分頁 ---- */
+const tkHr=G=>G.m+' 時',tkA=G=>itNum(G.a[0])+'～'+itNum(G.a[1]);
+function tkBody(c){const S=ptSt(c),T=S.t,C=T&&tkOf(T.i),A=tkList(c),L=C&&!A.includes(C)?A.concat([C]):A,t=C&&(T.s!=null?T.s:T.a),q=C&&ptSpan(t%1440/60,C.m,6,24);
+  return ptView(c,{cur:C&&{ic:tkIc(C,'pi'),n:C.n,a:tkHr(C)+'・'+tkA(C),b:'今日 '+tkHm(t),bt:T.s!=null?'':'取消',q:'tkx'},no:'無任務',inc:tkInc(c),h:'可承接',s:'共 '+L.length+' 項',
+    g:'<div class="dy"><s>'+(C?'<i style="left:'+q[0]+'%;width:'+q[1]+'%"></i>':'')+'</s><p>'+[6,9,12,15,18,21,24].map(x=>'<span>'+x+'</span>').join('')+'</p></div>',
+    R:L.map(G=>({id:'data-tkg="'+esc(G.id)+'"',ic:tkIc(G,'pi'),n:G.n,v:tkA(G).replace('～','<q>～</q>'),p:tkHr(G)+'・'+(G.o?'外出':'在家'),me:C===G?'已承接':'',w:tkWhy(c,G)}))});}
+function tkPop(c,G){const T=ptSt(c).t,me=T&&T.i===G.id,w=tkWhy(c,G),t=me?(T.s!=null?T.s:T.a):w?null:tkSlots(c,G)[0];
+  ptBox(tkIc(G,'pi'),G.n,['酬勞',tkA(G)],[['需時',tkHr(G)],['地點',G.o?'外出':'在家'],['條件',esc(tkCond(c,G)[0])]].concat(t!=null?[['時間','今日 '+tkHm(t)]]:[],w&&!me?[['無法承接',w]]:[]),w?'':'承接',()=>{tkTake(c,G.id);save();DV.keep=1;dvDraw();});}
+/* 開發版：直接改這個角色已承接的任務、時間、本週收入 */
+function tkEdit(c){const S=ptSt(c),T=S.t;dvaForm('修改任務',[{k:'i',l:'任務',ty:'sel',v:T?T.i:'',o:[['','無']].concat(simV('tk.L').map(G=>[G.id,G.n]))},{k:'a',l:'時間',ty:'time',v:T?tkHm(T.a):hhmm(sim.t+30)},{k:'w',l:'本週收入',ty:'num',v:tkInc(c)}],V=>{
+  if(T&&T.go&&(V.i!==T.i||V.a!==tkHm(T.a))){toast(c.name+'外出接任務中');return false;}
+  const m=/^(\d+):(\d+)/.exec(V.a||''),G=tkOf(V.i);if(!G)delete S.t;else if(!T||V.i!==T.i||V.a!==tkHm(T.a)){const a=Math.floor(sim.t/1440)*1440+(m?+m[1]*60+ +m[2]:sim.t%1440);S.t={i:G.id,a,x:Math.max(a,sim.t)+60};}
+  tkInc(c);S.tw[1]=Math.max(0,Math.round(+V.w||0));});}
+
+/* ---- 設定庫：任務清單（開發版；新增、複製、刪除、每一則的內容） ---- */
+const TK_OPEN={};
+function tkHTML(){const L=simV('tk.L'),JX=(JOBS.modern||[]).filter(r=>r&&r[0]&&r[13]).map(r=>[r[13],r[0]]),Q=[['','無'],['pc','需電腦']].concat(AT_K.map(a=>['at:'+a[0],a[1]]),SKILLS.map(s=>['sk:'+skKey(s),s.n]));
+  return '<div class="tkl">'+L.map((G,i)=>{const nb=(k,v,lo,hi,j)=>'<input type="number" inputmode="decimal" class="pvn" data-tkx="'+i+'|'+k+(j==null?'':'|'+j)+'" value="'+v+'" min="'+lo+'" max="'+hi+'" step="any">',f=(t,x,w)=>'<label class="gtf'+(w?' w':'')+'"><small>'+t+'</small><span>'+x+'</span></label>',tx=(k,n,ph)=>'<input type="text" data-tkx="'+i+'|'+k+'" value="'+esc(G[k])+'" maxlength="'+n+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+'>',
+      sl=(k,O,v)=>'<select data-tkx="'+i+'|'+k+'">'+O.map(([a,n])=>'<option value="'+esc(a)+'"'+(String(a)===String(v)?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>',q=(Q.find(x=>x[0]===G.q)||Q[0])[1];
+    return '<details class="gtk'+(G.on?'':' off')+'" data-tkk="'+esc(G.id)+'"'+(TK_OPEN[G.id]?' open':'')+'><summary>'+tkIc(G)+' '+esc(G.n)+'<span class="sub">　'+[tkHr(G),tkA(G),G.o?'外出':'在家'].concat(G.q?[q+(G.q==='pc'?'':' '+itNum(G.v))]:[],G.on?[]:['未上架']).join('・')+'</span></summary><div class="gtg">'+
+      f('名稱',tx('n',20))+f('圖示（編號或 emoji）',tx('e',12))+f('酬勞',nb('a',G.a[0],0,1e9,0)+'～'+nb('a',G.a[1],0,1e9,1))+f('需時（時）',nb('m',G.m,.5,8))+
+      f('重新上架（天）',nb('d',G.d,0,60))+f('地點',sl('o',[[1,'外出'],[0,'在家']],G.o))+f('條件',sl('q',Q,G.q))+(G.q&&G.q!=='pc'?f('條件數值',nb('v',G.v,0,1e6)):'')+f('成功加成（%）',nb('up',G.up,0,100))+f('記帳名稱',tx('w',20,'任務・'+G.n))+
+      '<div class="gtf w gtcs"><label class="gtc"><input type="checkbox" data-tkx="'+i+'|on"'+(G.on?' checked':'')+'>上架</label></div>'+
+      '<div class="gtf w"><small>適用身分（未選擇＝不限）</small><div class="cmdg">'+G.js.map(k=>'<span class="chip on" data-tkj="'+i+'|'+esc(k)+'">'+esc((JX.find(x=>x[0]===k)||[k,k])[1])+' ×</span>').join('')+'<select data-tkp="'+i+'" aria-label="適用身分"><option value="">＋</option>'+JX.filter(x=>!G.js.includes(x[0])).map(([k,n])=>'<option value="'+esc(k)+'">'+esc(n)+'</option>').join('')+'</select></div></div>'+
+      f('完成的句子（一行一句）','<textarea rows="3" maxlength="1500" data-tkx="'+i+'|s">'+esc(G.s)+'</textarea>',1)+f('未完成的句子',tx('f',120),1)+
+      '</div><button type="button" class="btn sm" data-tkc="'+i+'">複製</button> <button type="button" class="btn sm danger" data-tkd="'+i+'">刪除</button></details>';}).join('')+'<button type="button" class="btn sm" data-tka="1" style="margin-top:8px">＋ 新增任務</button></div>';}
+function tkPut(fn){const L=JSON.parse(JSON.stringify(simV('tk.L')));fn(L);simSetV('tk.L',L);const y=window.scrollY;simRe('tk');window.scrollTo(0,y);}
+$('#lexIn').addEventListener('change',e=>{const D=e.target.dataset||{},t=e.target;if(D.tkp!=null&&D.tkp!==''){e.stopImmediatePropagation();if(t.value)tkPut(L=>L[+D.tkp].js.push(t.value));return;}if(!D.tkx)return;e.stopImmediatePropagation();
+  const [i,k,j]=D.tkx.split('|'),v=t.type==='checkbox'?(t.checked?1:0):k==='o'?+t.value:t.value;tkPut(L=>{const G=L[+i];if(!G||t.type==='number'&&v==='')return;if(j!=null)G[k][+j]=+v;else G[k]=v;});},true);
+$('#lexIn').addEventListener('click',e=>{const q=s=>e.target.closest&&e.target.closest(s);let b;if(q('[data-tkj],[data-tka],[data-tkc],[data-tkd]'))e.stopImmediatePropagation();
+  if(b=q('[data-tkj]')){const [i,k]=b.dataset.tkj.split('|');tkPut(L=>{L[+i].js=L[+i].js.filter(x=>x!==k);});return;}
+  if(q('[data-tka]')){const id='k'+uid();TK_OPEN[id]=1;tkPut(L=>L.push(tkFix({id,on:0,n:'新任務',o:1,s:'{A}完成了任務，收下酬勞',f:TK_DEF[0].f})));return;}
+  if(b=q('[data-tkc]')){const id='k'+uid();TK_OPEN[id]=1;tkPut(L=>{const G=JSON.parse(JSON.stringify(L[+b.dataset.tkc]));G.id=id;G.n=(G.n+'（複製）').slice(0,20);G.on=0;L.splice(+b.dataset.tkc+1,0,G);});return;}
+  if(b=q('[data-tkd]')){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次刪除';return;}tkPut(L=>L.splice(+b.dataset.tkd,1));toast('已刪除');}},true);
+document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.tkk)TK_OPEN[t.dataset.tkk]=t.open;},true);
+/* 世界總覽的位置與建築資料：由 Arts 設計稿/1222/世界總覽/遊戲素材.py 產生，不手改（欄位見 15z） */
+const WM_DATA={
+m:{n:"現代",A:{"m1":{"a":[200.0,435.0],"s":[400,477],"bw":320},"m2":{"a":[200.0,465.0],"s":[400,507],"bw":320},"md":{"a":[200.0,470.0],"s":[400,512],"bw":320},"o3":{"a":[200.0,338.0],"s":[400,380],"bw":320},"o4":{"a":[200.0,440.0],"s":[400,482],"bw":320},"o5":{"a":[200.0,308.0],"s":[400,350],"bw":320},"o6":{"a":[200.0,320.0],"s":[400,362],"bw":320},"o7":{"a":[200.0,288.0],"s":[400,330],"bw":320},"o8":{"a":[200.0,365.0],"s":[400,407],"bw":320},"sk3":{"a":[200.0,377.0],"s":[400,419],"bw":320},"sk4":{"a":[200.0,463.0],"s":[400,505],"bw":320},"sk5":{"a":[200.0,388.0],"s":[400,430],"bw":320},"sk6":{"a":[200.0,388.0],"s":[400,430],"bw":320},"sk7":{"a":[200.0,323.0],"s":[400,365],"bw":320},"sk8":{"a":[200.0,460.0],"s":[400,502],"bw":320},"wh":{"a":[200.0,568.0],"s":[400,610],"bw":320},"公園":{"a":[200.0,262.0],"s":[400,304],"bw":320},"咖啡廳":{"a":[200.0,310.0],"s":[400,352],"bw":320},"店面":{"a":[200.0,258.0],"s":[400,300],"bw":320},"教室":{"a":[200.0,280.0],"s":[400,322],"bw":320},"練習室":{"a":[200.0,219.0],"s":[400,261],"bw":320},"辦公室":{"a":[200.0,336.0],"s":[400,378],"bw":320}},
+ S:[
+  {"i":"h01","n":"住宅 01","k":"home","b":"m2","x":190,"y":390.5,"w":78,"h":104.3},
+  {"i":"h02","n":"住宅 02","k":"home","b":"o7","x":232,"y":254.5,"w":80,"h":62.7},
+  {"i":"h03","n":"住宅 03","k":"home","b":"o4","x":440,"y":341.2,"w":70,"h":88.0},
+  {"i":"h04","n":"住宅 04","k":"home","b":"sk4","x":560,"y":248.9,"w":82,"h":108.9},
+  {"i":"h05","n":"住宅 05","k":"home","b":"o6","x":298,"y":567.4,"w":82,"h":72.5},
+  {"i":"h06","n":"住宅 06","k":"home","b":"o3","x":556,"y":519.9,"w":82,"h":77.1},
+  {"i":"h07","n":"住宅 07","k":"home","b":"sk5","x":768,"y":461.6,"w":74,"h":81.0},
+  {"i":"h08","n":"住宅 08","k":"home","b":"o5","x":960,"y":486.8,"w":88,"h":74.5},
+  {"i":"h09","n":"住宅 09","k":"home","b":"m1","x":912,"y":628.6,"w":80,"h":99.3},
+  {"i":"h10","n":"住宅 10","k":"home","b":"sk6","x":404,"y":690.6,"w":66,"h":72.4},
+  {"i":"h11","n":"住宅 11","k":"home","b":"md","x":330,"y":789.5,"w":72,"h":97.3},
+  {"i":"h12","n":"住宅 12","k":"home","b":"sk3","x":720,"y":812.1,"w":76,"h":80.6},
+  {"i":"h13","n":"住宅 13","k":"home","b":"wh","x":958,"y":820.3,"w":62,"h":102.8},
+  {"i":"h14","n":"住宅 14","k":"home","b":"sk7","x":866,"y":934.0,"w":92,"h":82.1},
+  {"i":"h15","n":"住宅 15","k":"home","b":"sk8","x":610,"y":1082.1,"w":76,"h":100.2},
+  {"i":"h16","n":"住宅 16","k":"home","b":"o8","x":706,"y":1060.6,"w":84,"h":86.0},
+  {"i":"p01","n":"教室","k":"pub","b":"教室","x":652,"y":461.4,"w":104,"h":78.8},
+  {"i":"p02","n":"辦公室","k":"pub","b":"辦公室","x":606,"y":643.1,"w":94,"h":87.8},
+  {"i":"p03","n":"店面","k":"pub","b":"店面","x":746,"y":619.1,"w":100,"h":68.8},
+  {"i":"p04","n":"公園","k":"pub","b":"公園","x":552,"y":814.2,"w":150,"h":105.1},
+  {"i":"p05","n":"練習室","k":"pub","b":"練習室","x":846,"y":734.5,"w":100,"h":56.7},
+  {"i":"p06","n":"咖啡廳","k":"pub","b":"咖啡廳","x":318,"y":904.5,"w":92,"h":78.4},

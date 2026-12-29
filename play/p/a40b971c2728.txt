@@ -1,0 +1,57 @@
+      +(bf?'<button class="btn sm danger" data-bflop="delb">'+(B.flDel==='bot'?'再按一次：刪除 '+flNm(L,1):'刪除最下層（'+flNm(L,1)+'）')+'</button>':'')+'</div>':'')
+      +'<div class="hint" style="margin:4px 0 0">各樓層大小相同，最多 5 層（含地下室），由地圖上方的樓層鈕切換。1F 為地面層，向下為 B1、B2。上下樓須設置樓梯：由「家具」的「樓層」類擺放於下方樓層（箭頭朝向上樓的一端），樓上的相同位置自動產生樓梯口；地下室的樓梯擺放於地下室，通往 1F。未以樓梯連通 1F 的樓層，角色無法前往。</div>';}
+    const RS=flN(L)>1?L.rooms.filter(r=>flOf(L,r.x)===B.fl):L.rooms;
+    if(RS.length)h+='<div class="tl" style="margin-top:12px">房間</div><div class="cmdg">'+RS.map(r=>'<span class="chip" data-brsel="'+r.id+'">'+esc(r.n)+' <small style="color:var(--sub)">'+esc(rtName(r))+'</small></span>').join('')+'</div>';
+    return h;}
+function roomPanel(L){let h='';const R=bRoom();
+  if(!R)return '';
+  const k=rKind(R);
+  h+='<div class="row"><label>名稱</label><input type="text" data-rname value="'+esc(R.n)+'"></div>';
+  h+='<div class="tl" style="margin-top:8px">種類</div><div class="cmdg">'+ROOM_KINDS.map(([v,n])=>'<span class="chip'+(k===v?' sel':'')+'" data-rkind="'+v+'">'+n+'</span>').join('')+'</div>';
+  if(ROOM_SUB[k])h+='<div class="tl" style="margin-top:8px">細分</div><div class="cmdg"><span class="chip'+(!rSubName(R)?' sel':'')+'" data-rsub="">不細分</span>'+ROOM_SUB[k].map(([v,n])=>'<span class="chip'+(R.sub===v?' sel':'')+'" data-rsub="'+v+'">'+n+'</span>').join('')+'</div><div class="hint" style="margin:4px 0 0">細分只改名稱，角色的行為和'+(ROOM_KINDS.find(x=>x[0]===k)||[])[1]+'一樣。</div>';
+  h+='<div class="hint" style="margin:4px 0 0">'+({pub:'房屋外的公共區域，例：街道、公園、樹林、河邊。不可設定歸屬，其中的家具亦無專屬者。內景須設有出入口，角色方會前來；水面與柏油路不停留。',yard:'庭院屬於全戶，所有成員皆可使用；受天氣影響，下雨時不前往。製作屋頂時，使用庭院搭配水泥地，不設出入口。',balcony:'陽台可附屬於房間，可進入該房間的角色即可使用。',hall:'玄關、走廊、儲藏室、車庫等空間。無氛圍加成，擺放家具後即可使用。',bed:'夜間就寢僅使用臥室的床。',bath:'僅可於浴室洗澡。'}[k]||'')+'</div>';
+  h+='<div class="tl" style="margin-top:10px">地面</div><div class="cmdg">'+FLOORS.map(([v,n])=>'<span class="chip'+(R.f===v?' sel':'')+'" data-rfloor="'+v+'"><i style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;border:1px solid rgba(0,0,0,.12);background:'+FLOOR_COL[v]+'"></i> '+n+'</span>').join('')+'</div>'+cpHTML('floor',FLOOR2[R.f]?FLOOR2[R.f][1]:'地面顏色',R.fc||'')+(FLOOR2[R.f]?cpHTML('floor2',FLOOR2[R.f][2],R.fc2||''):'')+'<div class="hint" style="margin:4px 0 0">更換顏色時保留地面紋路；'+(FLOOR2[R.f]?'兩種格子可分別更換顏色；':'')+'草地、泥土更換顏色後，種植規則不變。</div>';
+  // 第364輪：內牆材質（她 12-19：每個房間的牆獨立換；看得到的牆面照牆前面那個房間）
+  {const sw=v=>'<i style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;border:1px solid rgba(0,0,0,.12);background:'+(WALL_COL[v]||'#FFFFFF')+'"></i> ';
+   h+='<div class="tl" style="margin-top:10px">牆面</div><div class="cmdg"><span class="chip'+(!R.wm?' sel':'')+'" data-rwall="">'+sw('')+'無</span></div>'+WALL_GRP.map(([g,n])=>'<div class="cpf"><small>'+n+'</small>'+WALLS.filter(x=>x[2]===g).map(([v,nm])=>'<span class="chip'+(R.wm===v?' sel':'')+'" data-rwall="'+v+'">'+sw(v)+nm+'</span>').join('')+'</div>').join('')+cpHTML('wall',WALL2[R.wm]?WALL2[R.wm][1]:'牆面顏色',R.wc||'')+(WALL2[R.wm]?cpHTML('wall2',WALL2[R.wm][2],R.wc2||''):'');}
+  if(R.t==='balcony'&&!R.yard)h+='<div class="tl" style="margin-top:10px">所屬房間</div><div class="cmdg"><span class="chip'+(!R.of?' sel':'')+'" data-rof="">公共</span>'+L.rooms.filter(r=>r.t!=='balcony').map(r=>'<span class="chip'+(R.of===r.id?' sel':'')+'" data-rof="'+r.id+'">'+esc(r.n)+'</span>').join('')+'</div>';
+  const err=checkRoom(R);if(err)h+='<div class="hint" style="color:#c0392b;margin-top:8px"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L21 19.5H3Z"/><path d="M12 10V14M12 16.8V16.9"/></svg></i> '+esc(err)+'</div>';
+  return h;}
+function doorNewPanel(L){let h='';const g=bG();
+    h+='<div class="hint" style="margin:0 0 10px">門窗須放在牆上，門的位置不設牆面。點選門窗後，沿牆拖曳移動，拖曳圓點調整長度。紅框表示不在牆上或重疊。</div>';
+    h+='<div class="cmdg">'+[['d:door','＋ 門'],['d:glass','＋ 玻璃門'],['d:slide','＋ 推拉門'],['d:open','＋ 開放門洞'],['d:entry','＋ 出入口'],['w:','＋ 窗戶'],['p:','＋ 隔間牆']].map(([k,n])=>'<button class="btn sm" data-bonew="'+k+'">'+n+'</button>').join('')+'</div>';
+    h+='<div class="hint" style="margin:8px 0 0">出入口為大門，角色外出由此進出。'+(g?'目前有 '+g.doors.filter(d=>d.entry).length+' 個出入口。':'')+'</div>';
+  return h;}
+function doorPanel(L){let h='';const X=bOpen(B.osel),g=bG();
+  if(!X)return '';
+  const o=X.o,t=X.t;
+  if(t==='d'){const k=dKind(o);
+    h+='<div class="bdsz">長度 '+Math.round(o.len/GRID*10)/10+' 格</div><div class="tl" style="margin-top:6px">種類</div>';
+    h+='<div class="cmdg">'+DOOR_KINDS.map(([v,n])=>'<span class="chip'+(k===v?' sel':'')+'" data-dkind="'+v+'">'+n+'</span>').join('')+'</div>';
+    h+='<div class="tl" style="margin-top:10px">大小</div><div class="cmdg">'+OPEN_SIZES[k].map(([n,v])=>'<span class="chip'+(o.len===v?' sel':'')+'" data-olen="'+v+'">'+n+'</span>').join('')+(k==='open'?'<span class="chip" data-oact="whole">整面打通</span>':'')+'</div>';
+    h+='<div class="cmdg" style="margin-top:10px">'+(k==='door'||k==='glass'||k==='entry'?'<button class="btn sm" data-oact="sw">↕ 更換開門方向</button><button class="btn sm" data-oact="hg">⇆ 更換門軸</button>':'')+'</div>';}
+  else if(t==='w'){
+    h+='<div class="bdsz">長度 '+Math.round(o.len/GRID*10)/10+' 格</div>';
+    h+='<div class="tl" style="margin-top:6px">大小</div><div class="cmdg">'+OPEN_SIZES.w.map(([n,v])=>'<span class="chip'+(o.len===v?' sel':'')+'" data-olen="'+v+'">'+n+'</span>').join('')+'</div>';
+    {const st=(bU()&&bU().style)||bL().style||'modern',cur=winSt(o,st),dn=(WIN_ST.find(x=>x[0]===winSt({},st))||[])[1];
+     h+='<div class="tl" style="margin-top:10px">樣式</div><div class="cmdg"><span class="chip'+(!o.ws?' sel':'')+'" data-wst="">依風格（'+dn+'）</span>'+WIN_ST.map(([v,n])=>'<span class="chip'+(o.ws===v?' sel':'')+'" data-wst="'+v+'">'+n+'</span>').join('')+'</div>';
+     if(cur==='round')h+='<div class="hint" style="margin:6px 0 0">圓窗建議使用「小窗」。</div>';}}
+  else{
+    h+='<div class="bdsz">長度 '+Math.round(o.len/GRID*10)/10+' 格</div><div class="hint" style="margin:0 0 8px">自行增設的隔牆，不會將房間分開；須分為兩個房間時，請於「房間」繪製。隔牆上亦可放置門。</div>';
+}
+  const err=checkOpen(t,o);if(err)h+='<div class="hint" style="color:#c0392b;margin-top:8px"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L21 19.5H3Z"/><path d="M12 10V14M12 16.8V16.9"/></svg></i> '+esc(err)+'</div>';
+  return h;}
+function bCenter(){const V=bVB(),wr=$('#bwrap'),sv=$('#bov');let cx=V.x+V.w/2,cy=bUnY(V.y+V.h/2);
+  if(wr&&sv){const r=sv.getBoundingClientRect(),vw=wr.getBoundingClientRect();const mx=(Math.max(vw.left,r.left)+Math.min(vw.right,r.right))/2,my=(Math.max(vw.top,r.top,0)+Math.min(vw.bottom,r.bottom,window.innerHeight))/2;cx=V.x+(mx-r.left)*V.w/r.width;cy=bUnY(V.y+(my-r.top)*V.h/r.height);}
+  return [cx,cy];}
+function bGeoDone(msg){const n=dropStray();delete PLAN[B.id];save();renderBuild();if(n)toast((msg?msg+'；':'')+n+' 個門窗不在牆上，已移除（可復原）');else if(msg)toast(msg);}
+// 房間、門窗模式的點按與拖曳（家具模式在 bindBuild 原本的處理）
+function geoDown(e){
+  if(B.drag)return false;const p=svgPt(e),L=bL();
+  if(B.mode==='room'){
+    const hh=e.target.closest('[data-brh]'),rm=e.target.closest('[data-br]');
+    if(B.drawArm&&!hh){e.preventDefault();B.drag={mode:'draw',sx:Math.round(p.x/GRID)*GRID,sy:Math.round(p.y/GRID)*GRID,moved:false};try{e.target.setPointerCapture(e.pointerId);}catch(_){}return true;}
+    const R=bRoom();if(!R)return false;
+    if(hh||(rm&&rm.dataset.br===R.id)){e.preventDefault();bPush();
+      const inF=bF().filter(F=>F.x>=R.x-1&&F.y>=R.y-1&&F.x+F.w<=R.x+R.w+1&&F.y+F.h<=R.y+R.h+1).map(F=>[F,F.x,F.y]);
+      const g=bG(),inP=(g.parts||[]).filter(q=>{const s=oSpan(q);return s.hz?(q.y>R.y&&q.y<R.y+R.h&&s.a>=R.x&&s.b<=R.x+R.w):(q.x>R.x&&q.x<R.x+R.w&&s.a>=R.y&&s.b<=R.y+R.h);}).map(q=>[q,q.x,q.y]);

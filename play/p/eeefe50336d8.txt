@@ -1,0 +1,168 @@
+let evEdI=null;
+function openEvEd(i){evEdI=i;const c=lexC();if(!c)return;const o=evParse(lexGet(c)[i]||'');
+  let h='<div class="shead"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L5.8 15.2L15.5 5.5L18.5 8.5L8.8 18.2ZM13.5 7.5L16.5 10.5"/></svg></i> 事件順序</b><button class="btn" data-evd="1">完成</button></div>';
+  h+='<div class="hint">依發生的順序填寫，<b>一行一步</b>，於記錄中依序顯示。台詞格式為 <b>{A}：「……」</b> 或 <b>{B}：「……」</b>，並顯示對話框。僅填寫一行時為單句事件。</div>';
+  h+='<textarea data-evf="steps" rows="6">'+esc(o.steps.join('\n'))+'</textarea>';
+  h+='<div class="tl">最後的反應（選填，一行一句，隨機抽一句）</div><textarea data-evf="rx" rows="3">'+esc(o.rx.join('\n'))+'</textarea>';
+  h+='<div class="row"><label>好感</label><input type="number" data-evf="aff" value="'+(o.aff||'')+'" placeholder="不額外加減"></div><div class="hint" style="margin-top:0">兩人的好感另外增減此數值（例：2、-3），空白＝依預設。</div>';
+  h+='<div class="tl">後續事件（選填，一行一件，選用一件）</div><textarea data-evf="next" rows="3" placeholder="{B}跑來問{A}那首歌叫什麼名字">'+esc(o.next.join('\n'))+'</textarea><div class="hint">於 30 分鐘至 2 小時後、兩人皆醒著時發生；可用＞分步驟。</div>';
+  $('#lexsIn').innerHTML=h;openSheet('#lexs');}
+$('#lexsIn').addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.evf||evEdI==null)return;const c=lexC();if(!c)return;const v=lexGet(c),o=evParse(v[evEdI]||''),q=k=>$('#lexsIn [data-evf="'+k+'"]').value;
+  const ln=x=>x.split('\n').map(y=>y.trim()).filter(Boolean);
+  o.steps=ln(q('steps')).map(x=>x.replace(/＞/g,'，'));o.rx=ln(q('rx')).map(x=>x.replace(/[／〔〕]/g,' '));o.aff=+q('aff')||0;o.next=ln(q('next')).map(x=>x.replace(/[《》]/g,''));
+  v[evEdI]=evBuild(o);lexSave(c);});
+$('#lexsIn').addEventListener('click',e=>{if(e.target.closest('[data-evd]')){evEdI=null;closeSheets();renderLex();}});
+// 第五十二輪：時段、地點選單（存成句子開頭的【…】）
+let ctPick=null;
+/* 第800輪：自言自語的單句也能用完整條件（跟性格的自言自語同一套）；改的是句首標籤的文字 */
+const LN_CX=new Set(['mono']),CT_SHOW=new Set();
+function lnCxCK(){return MONO_CK.filter(k=>!['tm','rm','ac'].includes(k)).map(k=>PEV_CKA.find(x=>x[0]===k)||[k,CND[k].n,CND[k].ty]);}
+// 編輯用的條件：剛加、還沒選內容的清單類先補空的才看得到
+function lnCxOf(cur){const c=JSON.parse(JSON.stringify(cur.cx||{}));if((cur.sy||[]).length)c.sy=cur.sy.slice();CT_SHOW.forEach(x=>{const k=x.slice(3);if(c[k]==null&&['multi','pick','txt'].includes(cndTy(k)))c[k]=[];});return c;}
+function lnCxSet(c,d,v){const q=(d.lca!=null?'a|'+v:d.lcp!=null?'p|'+d.lcp:d.lcm!=null?'m|'+d.lcm:d.lcx!=null?'x|'+d.lcx:'v|'+d.lcv).split('|'),op=q.shift();let k,s=null,val=v;
+  if(op==='a'){k=q[0];const ty=cndTy(k);CT_SHOW.add('ct|'+k);c[k]=ty==='num'?0:ty==='flag'?1:ty==='md'?{k:MOOD[0].k,q:1}:ty==='at'?{k:AT_K[0][0],min:400}:ty==='skm'?{k:skKey(SKILLS[0]),min:200}:[];return;}
+  if(op==='m')val=q.pop();if(op==='v'&&q.length>2)s=q.pop();k=q.pop();if(op==='x'){delete c[k];CT_SHOW.delete('ct|'+k);return;}
+  if(op==='m'||op==='p'){const a=(Array.isArray(c[k])?c[k]:[]).slice(),i=a.indexOf(val);CT_SHOW.add('ct|'+k);if(i<0)a.push(val);else if(op==='m')a.splice(i,1);c[k]=a;return;}
+  if(s){const o=c[k]=Object.assign({},c[k]);if(s==='k'){o.k=v;if(cndTy(k)==='md')o.q=1;}else if(v==='')delete o[s];else o[s]=+v;return;}
+  const ty=cndTy(k);if(ty==='txt')c[k]=v.split(/[、,，\s]+/).filter(Boolean);else if(v==='')delete c[k];else c[k]=+v;}
+function lnCxEv(t,v){const g=ctGet();if(!g)return;const cur=ctParse(g.get())||{},txt=ctStrip(g.get()),c=lnCxOf(cur);lnCxSet(c,t.dataset,v);const sy=c.sy||[];delete c.sy;
+  g.set(ctTag({tm:cur.tm,rm:cur.rm,st:cur.st,ta:cur.ta,tb:cur.tb,ac:cur.ac,sy},c)+txt);lexSave(g.c);const y=$('#lexs').scrollTop;renderCtPick();$('#lexs').scrollTop=y;}
+function ctGet(){const c=lexC();if(!c||!ctPick)return null;const v=lexGet(c),[k,i]=ctPick.split(':');if(k==='l')return {c,get:()=>v[+i],set:x=>{v[+i]=x;}};const d=v[+i];if(!d)return null;return {c,get:()=>d.a,set:x=>{d.a=x;}};}
+function openCtPick(key){ctPick=key;CT_SHOW.clear();renderCtPick();openSheet('#lexs');}
+function renderCtPick(){const g=ctGet();if(!g)return;const cur=ctParse(g.get())||{tm:[],rm:[],st:[]},txt=ctStrip(g.get());
+  let h='<div class="shead"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12H8.5"/></svg></i> 時段、'+icE('📍')+' 地點、進行中的活動</b><button class="btn" data-ctd="1">完成</button></div><div class="hint">「'+esc(txt||'（尚未填寫句子）')+'」<br>皆不選＝不限時段與地點。選取後，僅於符合的時段與房間選用（同一列可複選）。地點以說話者所在的房間為準，兩人事件以主動者為準。</div>';
+  h+='<div class="tl">時段</div><div class="cmdg">'+Object.keys(CT_TM).map(k=>{const [a,b]=CT_TM[k];return '<span class="chip'+(cur.tm.includes(k)?' sel':'')+'" data-ctt="'+k+'">'+k+' <small>'+a+'–'+(b%24)+'點</small></span>';}).join('')+'</div>';
+  h+='<div class="tl">地點</div><div class="cmdg">'+CT_RMN.map(([k,n])=>'<span class="chip'+(cur.rm.includes(k)?' sel':'')+'" data-ctr="'+k+'">'+n+'</span>').join('')+'</div>';
+  h+='<div class="tl">關係階段（兩人事件、關係升級用）</div><div class="cmdg">'+CT_ST.map(k=>'<span class="chip'+((cur.st||[]).includes(k)?' sel':'')+'" data-cts="'+k+'">'+k+'</span>').join('')+'</div>';
+  {const ACN=[...new Set(Object.keys(DACT_ACT).filter(k=>!DV_ACT.has(k)).map(k=>ACTS[k].n))],ex=(cur.ac||[]).filter(k=>!ACN.includes(k));
+   h+='<div class="tl">進行中的活動'+hqBtn('ctac')+'</div><div class="cmdg">'+ACN.map(k=>'<span class="chip'+((cur.ac||[]).includes(k)?' sel':'')+'" data-cta="'+esc(k)+'">'+esc(actLb(k))+'</span>').join('')+'</div>'+
+     '<div class="row"><label>其他</label><input type="text" data-ctai="1" value="'+esc(ex.join('、'))+'" placeholder="興趣、習慣的名稱，例：彈吉他、追劇"></div>';}
+  if(LN_CX.has(g.c.k))h+='<div class="tl">其他條件</div>'+pevCondHTML(lnCxOf(cur),'ct',lnCxCK(),'lc',CT_SHOW);
+  h+='<div class="hint">性格條件直接輸入，例： <b>【A:彆扭｜B:害羞】</b>（A 為主動者）。</div>';
+  h+='<div class="hint">亦可直接填於句子開頭，例： <b>【晚上、深夜｜臥室】</b>，一鍵貼上與 AI 生成亦適用。</div><button class="btn wide" data-ctc="1" style="margin-top:8px">清除條件</button>';
+  $('#lexsIn').innerHTML=h;}
+$('#lexsIn').addEventListener('change',e=>{const x=e.target;if(ctPick&&x.dataset&&['lca','lcp','lcv'].some(k=>x.dataset[k]!=null)){if(x.value!==''||x.dataset.lcv!=null)lnCxEv(x,x.value);return;}});
+$('#lexsIn').addEventListener('click',e=>{const x=ctPick&&e.target.closest('[data-lcm],[data-lcx]');if(x)lnCxEv(x,'');});
+$('#lexsIn').addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-ctai]');if(!t||!ctPick)return;const g=ctGet();if(!g)return;
+  const cur=ctParse(g.get())||{tm:[],rm:[],st:[],ta:[],tb:[],ac:[]},txt=ctStrip(g.get()),ACN=new Set(Object.keys(DACT_ACT).filter(k=>!DV_ACT.has(k)).map(k=>ACTS[k].n));
+  const ac=(cur.ac||[]).filter(k=>ACN.has(k)).concat(String(t.value||'').split(/[、,，／\/｜|\s]+/).map(x=>x.trim().replace(/[【】:：]/g,'')).filter(Boolean));
+  g.set(ctTag(Object.assign({},cur,{ac:[...new Set(ac)]}),cur.cx)+txt);lexSave(g.c);renderCtPick();});
+$('#lexsIn').addEventListener('click',e=>{const t=e.target.closest('[data-ctt],[data-ctr],[data-cts],[data-ctc],[data-ctd],[data-cta]');if(!t)return;const g=ctGet();if(!g)return;
+  if(t.dataset.ctd){ctPick=null;closeSheets();renderLex();return;}
+  const cur=ctParse(g.get())||{tm:[],rm:[]},txt=ctStrip(g.get());let tm=cur.tm.slice(),rm=cur.rm.slice(),st=(cur.st||[]).slice(),ac=(cur.ac||[]).slice();const ta=cur.ta||[],tb=cur.tb||[];
+  if(t.dataset.cta){const k=t.dataset.cta;ac=ac.includes(k)?ac.filter(x=>x!==k):ac.concat(k);}
+  if(t.dataset.ctc){tm=[];rm=[];st=[];ac=[];}
+  if(t.dataset.cts){const k=t.dataset.cts;st=st.includes(k)?st.filter(x=>x!==k):st.concat(k);}
+  if(t.dataset.ctt){const k=t.dataset.ctt;tm=tm.includes(k)?tm.filter(x=>x!==k):tm.concat(k);}
+  if(t.dataset.ctr){const k=t.dataset.ctr;rm=rm.includes(k)?rm.filter(x=>x!==k):rm.concat(k);}
+  g.set((t.dataset.ctc?'':ctTag({tm,rm,st,ta,tb,ac,sy:cur.sy},cur.cx))+txt);lexSave(g.c);renderCtPick();});
+function openRenCat(c){pasteCat=c;
+  $('#lexsIn').innerHTML='<div class="shead"><b>分類改名</b><button class="btn" data-ps2="close">取消</button></div><div class="row"><label>新名稱</label><input type="text" id="catName" value="'+esc(c.n)+'"></div><button class="btn wide" data-ps2="rencat" style="background:var(--accent);color:#fff;border-color:var(--accent)">改名</button>';
+  openSheet('#lexs');}
+function renMap(){store.lex=store.lex||{};return store.lex.__ren=store.lex.__ren||{};}
+function renameRaw(type,key,nn){// key: lex key；回傳新 key
+  if(type==='job'){const k=key.slice(4),j=JOBCATS.find(x=>x[0]===k);if(j)j[1]=nn;return key;}
+  const old=key.replace(/^(int|pt|holi)_/,'');
+  const mvCat=(pre)=>{const P=store.packs;if(!P||!P.cat)return;const ok=pre+old,nk=pre+nn;if(P.cat[ok]!==undefined&&P.cat[nk]===undefined){P.cat[nk]=P.cat[ok];delete P.cat[ok];}};
+  if(type==='holi'){if(HOLI_DATA[old]){HOLI_DATA[nn]=HOLI_DATA[old];delete HOLI_DATA[old];}mvCat('holi:');return 'holi_'+nn;}
+  if(type==='interest'){mvCat('int:');const it=INTERESTS.find(x=>x[0]===old);if(it)it[0]=nn;return 'int_'+nn;}
+  if(type==='ptag'){if(PT_DATA[old]){PT_DATA[nn]=PT_DATA[old];delete PT_DATA[old];}return 'pt_'+nn;}}
+function applyRenames(){const R=renMap();
+  Object.entries(R).forEach(([k,nn])=>{const type=k.startsWith('job_')?'job':k.startsWith('int_')?'interest':k.startsWith('holi_')?'holi':'ptag';renameRaw(type,k,nn);});}
+function renameCat(c,nn){nn=nn.trim();if(!nn||nn===c.n)return;
+  if(LEXC.some(x=>x.type===c.type&&x.n===nn)){toast('已有相同名稱的分類');return;}
+  if(delOf(c.type).some(d=>d.n===nn)){toast('此名稱為已刪除的內建分類，請先找回或更換名稱');return;}
+  const cc=customCats(),R=renMap(),oldK=c.k;
+  if(isCustomCat(c)){
+    if(c.type==='job'){const e=cc.job.find(x=>'job_'+x[0]===c.k);e[1]=nn;}
+    if(c.type==='interest'){const i=cc.int.indexOf(c.n);cc.int[i]=nn;}
+    if(c.type==='ptag'){const i=cc.pt.indexOf(c.n);cc.pt[i]=nn;}
+    if(c.type==='holi'){const i=cc.holi.indexOf(c.n);cc.holi[i]=nn;}
+  } else {
+    let orig=Object.keys(R).find(k=>R[k]===c.n&&(c.type==='job'?k===c.k:true)&&k.startsWith(c.k.split('_')[0]+'_'));
+    if(c.type==='job')orig=c.k;
+    if(!orig)orig=c.k;
+    const origName=orig.replace(/^(int|pt|job|holi)_/,'');
+    if(c.type!=='job'&&origName===nn)delete R[orig]; else R[orig]=nn;
+  }
+  const newK=renameRaw(c.type,c.k,nn);
+  {const od=store.lex.__order&&store.lex.__order[c.type];if(od){const ix=od.indexOf(oldK);if(ix>=0)od[ix]=newK;}}
+  if(newK!==oldK){if(store.lex[oldK]!==undefined){store.lex[newK]=store.lex[oldK];delete store.lex[oldK];}if(LEX_DEF[oldK]!==undefined){LEX_DEF[newK]=LEX_DEF[oldK];delete LEX_DEF[oldK];}}
+  {const M=store.lex[c.type==='interest'?'__isec':c.type==='ptag'?'__psec':''];if(M&&M[c.n]!==undefined){M[nn]=M[c.n];delete M[c.n];}}
+  if(c.type==='ptag')rebuildPtags(); if(c.type==='interest')rebuildIntMap();
+  LEXC=lexCats();lexCur=newK;save();renderLex();toast('已改名為「'+nn+'」');}
+function openAddCat(kind){const kk=String(kind).split('|')[0];
+  $('#lexsIn').innerHTML='<div class="shead"><b>新增分類</b><button class="btn" data-ps2="close">取消</button></div><div class="row"><label>分類名稱</label><input type="text" id="catName" placeholder="'+({job:'例：宮廷、末日、軍校',int:'例：戶外、收藏',pt:'例：戀愛觀',holi:'例：魔法公會、仙門'}[kk])+'"></div><button class="btn wide" data-ps2="addcat" data-kind="'+kind+'" style="background:var(--accent);color:#fff;border-color:var(--accent)">新增</button>';
+  openSheet('#lexs');}
+/* 一鍵貼上 */
+function pasteFmt(c){return pasteFmt0(c)+(c.type!=='job'?'<br>亦可直接貼上<b>好讀版</b>（於「一鍵整理」下載，由「### 」或「#### 」該行起貼上'+(c.type==='line'?'，或一句一行用「- 」開頭':'')+'）。':'');}
+function pasteFmt0(c){
+  if(STRUCT.includes(c.type)) return genFmt(c);
+  if(c.type==='line') return '一行一句。'+(c.rx?'事件分為多個步驟時，以 <b>＞</b> 分隔，句尾可加 <b>《好感+2》</b>、<b>《之後：……》</b>。':'')+'句子開頭可加時段、地點，例： <b>【晚上、深夜｜臥室】</b>（未加＝不限時段與地點）。';
+  if(c.type==='tones') return '一行一句，每行前方可加語氣：<b>溫和：</b>、<b>彆扭：</b>、<b>熱情：</b>、<b>冷淡：</b>，未加則視為溫和。';
+  if(c.type==='bicker') return '一行一組：<b>話題｜開場｜溫和回嘴｜彆扭回嘴｜熱情回嘴｜冷淡回嘴</b>（後方欄位可省略）。同一格有多句時以「／」分隔。';
+  return '一行一組：<b>開場｜溫和回應｜彆扭回應｜熱情回應｜冷淡回應'+(c.type==='dialog'?'｜開場者的接話':'')+'</b>（後方欄位可省略，省略的語氣使用溫和的句子）。同一格有多句時以「／」分隔。'+(c.noCtx?'':'<br>開頭可加情境，例： <b>[雨天]你有帶傘嗎？｜有啊</b>。')+'<br>開場句前方可加時段、地點，例： <b>'+(c.noCtx?'':'[雨天]')+'【晚上｜陽台】你有帶傘嗎？｜有啊</b>。';
+}
+function parsePaste(c,txt){
+  if(STRUCT.includes(c.type)) return parseGeneric(c,txt);
+  const ls=txt.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(c.type==='line') return ls;
+  if(c.type==='tones'){const o={soft:[],tsun:[],pep:[],cool:[]};const map={溫和:'soft',彆扭:'tsun',嘴硬:'tsun',熱情:'pep',冷淡:'cool'};
+    ls.forEach(l=>{const m=l.match(/^(溫和|彆扭|嘴硬|熱情|冷淡)[:：]\s*(.+)$/);if(m)o[map[m[1]]].push(m[2]);else o.soft.push(l);});return o;}
+  return ls.map(l=>{
+    let ctx='any';const m=l.match(/^\[(.+?)\]\s*(.*)$/);if(m){const f=DCTX.find(x=>x[1]===uwV(m[1])||x[0]===m[1]);if(f)ctx=f[0];l=m[2];}
+    const p=l.split(/[｜|]/).map(x=>x.trim());
+    let topic=null;if(c.type==='bicker')topic=p.shift();
+    const a=p[0]||'';if(!a)return null;
+    const ms=x=>String(x||'').split('／').map(y=>y.trim()).filter(Boolean);
+    const soft=ms(p[1]).length?ms(p[1]):['嗯。'],o=x=>ms(x).length?ms(x):soft.slice();
+    const d={a,r:{soft,tsun:o(p[2]),pep:o(p[3]),cool:o(p[4])}};
+    if(c.type==='dialog'&&ms(p[5]).length)d.f=ms(p[5]);
+    if(c.type==='bicker')d.t=topic||'雜事';else if(!c.noCtx)d.c=ctx;
+    return d;}).filter(Boolean);
+}
+let pasteCat=null;
+const GKIND={job:'job',interest:'int',ptag:'pt',holi:'holi'}, GNAME={job:'職業',interest:'興趣與喜惡',ptag:'性格與生活習慣',holi:'節日'};
+function ensureCat(type,name,g){let c=LEXC.find(x=>x.type===type&&x.n===name);if(c)return c;
+  {const dd=delOf(type).find(d=>d.n===name);if(dd){restoreCat(dd.k,true);c=LEXC.find(x=>x.type===type&&x.n===name);if(c)return c;}}
+  const cc=customCats();
+  if(type==='job'){const k='u'+uid();cc.job.push([k,name]);JOBS[k]=[];JOBCATS.splice(JOBCATS.length-1,0,[k,name]);}
+  if(type==='interest'){cc.int.push(name);INTERESTS.push([name,[]]);}
+  if(type==='ptag'){cc.pt.push(name);PT_DATA[name]=[];}
+  if(type==='holi'){cc.holi.push(name);HOLI_DATA[name]=[];}
+  setSec(type,name,g);if(type==='ptag')rebuildPtags();
+  LEXC=lexCats();return LEXC.find(x=>x.type===type&&x.n===name);}
+function itemName(x){return Array.isArray(x)?x[0]:x&&!x.n&&x.a&&DACT_ACT[x.a]&&x.st?dName(x):x&&!x.n&&x.k&&RTX_K[x.k]&&x.lg?rtxName(x):x&&!x.n&&x.k&&GM_K[x.k]&&x.lg?gmName(x):(x&&(x.n||''));}
+function pasteStruct(base,txt,group,rep,keepOld){
+  if(base.type==='furnev'){const v=lexGet(base),its=parseGeneric(base,txt);if(rep)v.splice(0,v.length);v.push(...its);lexSave(base);save();return [its.length,0];}
+  const type=base.type,segs=[];let cur={cat:group?null:base,lines:[]};segs.push(cur);
+  txt.split('\n').forEach(l=>{const m=l.match(/^\s*(?:[#＃]\s*(.+?)|【\s*(.+?)\s*】)\s*$/);if(m&&GKIND[type]){cur={cat:ensureCat(type,(m[1]||m[2]).trim()),lines:[]};segs.push(cur);}else cur.lines.push(l);});
+  let n=0,skipped=0;const touched=new Set();
+  if(rep&&!group){lexGet(base).splice(0,lexGet(base).length);}
+  segs.forEach(sg=>{const items=parseGeneric(sg.cat||base,sg.lines.join('\n'));
+    items.forEach(it=>{const nm=itemName(it);let done=false;
+      if(nm){for(const c of LEXC.filter(x=>x.type===type)){const v=lexGet(c),i=v.findIndex(y=>itemName(y)===nm);if(i>=0){if(!keepOld){keepSpec(type,v[i],it);v[i]=it;touched.add(c);}else skipped++;done=true;break;}}}
+      if(!done&&sg.cat){const v=lexGet(sg.cat),i=v.findIndex(y=>itemName(y)===nm);if(i>=0){keepSpec(type,v[i],it);v[i]=it;}else v.push(it);touched.add(sg.cat);done=true;}
+      if(!done){const c=ensureCat(type,'自訂');lexGet(c).push(it);touched.add(c);}
+      n++;});});
+  touched.forEach(c=>lexSave(c));save();afterStruct(base);LEXC=lexCats();return [n-skipped,skipped];}
+const GOOD_TXTK=['k','n','e','cs','cx','ef','q','p','st','l','sl','ds','d','dsa'];
+function keepSpec(type,o,it){
+  if(type==='good'){if(o&&it&&o.k)it.k=o.k;
+    /* 第548輪：好讀版沒有的欄位（上架條件、不上架）沿用原本的，導入不會洗掉；文字欄位（含效果、持續時間）以檔案為準 */
+    if(o&&it)Object.keys(o).forEach(q=>{if(!GOOD_TXTK.includes(q)&&it[q]==null)it[q]=JSON.parse(JSON.stringify(o[q]));});return;}
+  if(type==='petkind'||type==='skill'||type==='ctrl'||type==='gcat'){if(o&&it&&o.k)it.k=o.k;return;}
+  if(IDT[type]&&o&&it&&!idGet(IDT[type],it)&&idGet(IDT[type],o))idSet(IDT[type],it,idGet(IDT[type],o)); // 第628輪：同名項目沿用原本的編號
+  if(type==='job'){if(Array.isArray(o)&&Array.isArray(it)){if(!it[11]&&o[11])jobMerge(o,it);if(!it[8]&&o[8])it[8]=o[8];if(!(it[9]||[]).length&&(o[9]||[]).length)it[9]=o[9].slice();if(!(it[10]||[]).length&&(o[10]||[]).length)it[10]=JSON.parse(JSON.stringify(o[10]));if(!it[12]&&o[12])it[12]=JSON.parse(JSON.stringify(o[12]));}return;}
+  if(type==='ptag'){if(o&&it&&typeof o==='object'&&typeof it==='object')['dc','dfx','one'].forEach(q=>{if(o[q]!=null&&it[q]==null)it[q]=JSON.parse(JSON.stringify(o[q]));});return;}
+  if(type!=='interest'||!Array.isArray(o)||!Array.isArray(it)||!o[1]||!it[1])return;['x','s','k','dc','dfx'].forEach(q=>{if(o[1][q]!=null&&it[1][q]==null)it[1][q]=o[1][q];});
+  const a=o[1].h,b=it[1].h;if(a&&b&&a[3]&&[...a[2]].sort().join()===[...b[2]].sort().join())b[3]=a[3].slice();}
+function rmName(r){return r==='balcony'?'陽台':RTYPE[r]||r;}
+function serItem(type,it){const J=a=>(a||[]).join('、'),S=a=>(a||[]).join('／'),JS=a=>{a=a||[];return a.join('／')+(a.length===1&&/、/.test(a[0])?'／':'');};
+  if(type==='job'){const loc=LOCS[it[3]]==='窗邊／陽台'?'窗邊':LOCS[it[3]];return [it[0],it[1],SCH[it[2]],loc,it[4],it[5],JS(it[6]),JS(it[7])].concat(it[8]||(it[9]||[]).length?[it[8]||'',S((it[9]||[]).map(jobNm))]:[]).join('｜')+(it[10]||[]).map(x=>{const lo=LOCS[x.loc]==='窗邊／陽台'?'窗邊':(LOCS[x.loc]||'');return '\n＞'+[x.n||'',x.act||'',JS(x.sfx),JS(x.txt),SCH[x.sch]||'',lo,x.d||'',x.e||''].join('｜').replace(/(｜)+$/,'');}).join('');}
+  if(type==='interest'){const [n,e]=it,kd=intKind(e);
+    if(kd==='boost')return n+'｜加成：'+e.a.map(a=>BOOSTABLE[a]||a).join('、')+(e.sk&&skOf(e.sk)?'｜練：'+skOf(e.sk).n:'');
+    if(kd==='plain')return n;
+    const arr=[n,e.h[0],e.h[1],e.h[2].map(rmName).join('、'),e.h[4]?TM[e.h[4]]:'',S(e.l),S(e.sf),S(e.nd),e.tgt?'找人':'',S(e.rp),e.sk&&skOf(e.sk)?skOf(e.sk).n:''];while(arr.length>7&&!arr[arr.length-1])arr.pop();return arr.join('｜');}
+  if(type==='holi')return [it.n,it.e,it.d,{ev:'全員',love:'情侶',show:'只顯示'}[it.k]||'全員',HOLI_RM[it.rm]||'',it.at||'',S(it.ev)].join('｜');
+  if(type==='ptag'){ptDefFill(it);const A=[it.n,it.opp?ptNm(it.opp):'',it.fx,S(it.mono),it.an,it.ae,(it.ar||[]).map(rmName).join('、'),S(it.al),S(it.as),S(it.ev)].concat((it.nd||[]).length||it.tgt||(it.rp||[]).length?[S(it.nd)]:[]).concat(it.tgt||(it.rp||[]).length?[it.tgt?'找人':'']:[]).concat((it.rp||[]).length?[S(it.rp)]:[]);if(oneNm(it.one))A.push('擇一組：'+oneNm(it.one));return A.join('｜');}

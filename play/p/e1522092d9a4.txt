@@ -1,0 +1,140 @@
+const blade = (x, y, len, w, ang, col, droop) => { const a = ang * Math.PI / 180, ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len + (droop || 0), mx = (x + ex) / 2, my = (y + ey) / 2 - (droop || 0) * .2, nx = -Math.sin(a) * w, ny = Math.cos(a) * w; return Pth('M' + f(x) + ' ' + f(y) + 'Q' + f(mx + nx) + ' ' + f(my + ny) + ' ' + f(ex) + ' ' + f(ey) + 'Q' + f(mx - nx) + ' ' + f(my - ny) + ' ' + f(x) + ' ' + f(y) + 'Z', { fill: col, stroke: dk(col, .62), 'stroke-width': .14 }); };
+// 一撮草（畫面座標）
+const tuft = (x, y, h, col, n, seed, spread) => { const R1 = rng(seed); let g = ''; for (let i = 0; i < n; i++) { const a = -90 + (i - (n - 1) / 2) * (spread || 16) + (R1() - .5) * 10, l = h * (.7 + R1() * .4); g += blade(x + (i - (n - 1) / 2) * .12, y, l, .22, a, i % 2 ? col : mix(col, .15), Math.abs(a + 90) * .03); } return g; };
+// 水面（物件座標的橢圓）
+const waterOval = (S, cu, cv, ru, rv, col) => { const pts = ell(cu, cv, ru, rv, 40).map(q => [q[0], q[1], 0]); return S.poly(pts, col, { 'stroke-width': .35 }); };
+// 石頭
+const stone = (S, u, v, r, col, seed) => { const p = S.p(u, v, 0); S.g(p[0] - r * 1.2, p[1] - r); S.g(p[0] + r * 1.2, p[1] + r * .5); const top = S.flat ? 0 : r * .45; return Pth(blobD(p[0], p[1] - top, r, S.flat ? .8 : .7, seed, 9, .2), { fill: col, 'stroke-width': .3 }) + (S.flat ? '' : Pth(blobD(p[0] - r * .2, p[1] - top - r * .18, r * .5, .6, seed + 3, 7, .2), { fill: mix(col, .2), stroke: 'none' })); };
+
+/* 1 竹林 */
+add({
+  key: 'bamboo', name: '竹林', cat: CAT, place: '地面・庭院・和室庭・古風宅邸・山林', lw: 20, lh: 12, h: 42,
+  slots: [{ k: 'stalk', n: '竹竿', mod: '#7FA65A', alt: '#D9C25A' }, { k: 'node', n: '竹節', mod: '#5E7E3E', alt: '#8FA84A' }, { k: 'leaf', n: '竹葉', mod: '#5E8A42', alt: '#6E9A4A' }],
+  styles: ['mod', 'alt'], note: '一小片竹林：十幾根高低不一的竹竿，竿上一節一節的竹節，上半部抽出一叢叢細長竹葉，地上散著落葉與一兩支竹筍。可拉長（線性，越長竿越多）。佔地以竹竿計（竹葉不擋地上家具）。古風、朝鮮、日系都適用。點位＝站 1（「聽竹」「散步」；春天可挖竹筍＝物品，之後做）。另一色為黃金竹。',
+  draw(c) {
+    scene(c, 0, 0, 20, 12, 0, 42, S => {
+      const P = S.P, R1 = rng(311), st = [];
+      S.add(-99, shadow(S, 10, 6, 11, 6));
+      for (let i = 0; i < 15; i++) st.push([1.6 + R1() * 16.8, 1.6 + R1() * 8.8, 26 + R1() * 14, (R1() - .5) * 2.4, .55 + R1() * .3, Math.floor(R1() * 1000)]);
+      st.forEach(([u, v, h, lean, w, sd]) => {
+        const d = S.d(u, v), top = [u + lean, v, h], base = [u, v, 0];
+        let g = S.rod([base, [u + lean * .5, v, h * .55], top], P('stalk'), w);
+        for (let z = 3.4; z < h - 1; z += 3.6 + (sd % 3) * .3) { const t = z / h, uu = u + lean * t * (t < .55 ? .91 : 1), [x, y] = S.p(uu, v, z); g += Ln(x - w * .62, y, x + w * .62, y, { stroke: P('node'), 'stroke-width': .32 }); }
+        if (!S.flat) {
+          const R2 = rng(sd + 7);
+          for (let k = 0; k < 4; k++) { const z = h * (.62 + k * .11), t = z / h, [x, y] = S.p(u + lean * t, v, z), side = k % 2 ? 1 : -1; S.g(x - 6, y - 4); S.g(x + 6, y + 3); for (let j = 0; j < 5; j++) g += blade(x, y, 2.6 + R2() * 1.6, .38, side > 0 ? 8 + j * 14 + R2() * 8 : 172 - j * 14 - R2() * 8, j % 2 ? P('leaf') : mix(P('leaf'), .18), .5); }
+          const [tx, ty] = S.p(...top); for (let j = 0; j < 4; j++) g += blade(tx, ty, 2.2 + R2(), .34, -60 - j * 22, P('leaf'), .2);
+        }
+        S.add(d, g);
+      });
+      if (!S.flat) { const R3 = rng(77); let g = ''; for (let i = 0; i < 26; i++) { const [x, y] = S.p(1 + R3() * 18, 1 + R3() * 10, 0); g += blade(x, y, 1, .18, R3() * 360, mix(P('leaf'), .35 - R3() * .2)); } [[4.5, 9.6], [15.4, 8.8]].forEach(([u, v]) => { const [x, y] = S.p(u, v, 0); g += Pth('M' + f(x - .8) + ' ' + f(y) + 'Q' + f(x - .5) + ' ' + f(y - 1.8) + ' ' + f(x) + ' ' + f(y - 2.6) + 'Q' + f(x + .5) + ' ' + f(y - 1.8) + ' ' + f(x + .8) + ' ' + f(y) + 'Z', { fill: '#B08A5A', 'stroke-width': .22 }) + Ln(x - .5, y - .8, x + .5, y - 1.2, { stroke: '#7A5A3A', 'stroke-width': .15 }); }); S.add(-50, g); }
+    });
+  }
+});
+
+/* 2 蘆葦 */
+add({
+  key: 'reeds', name: '蘆葦', cat: CAT, place: '水邊・池塘邊・河岸・溼地', lw: 14, lh: 8, h: 22,
+  slots: [{ k: 'stem', n: '莖葉', mod: '#9AA86A', alt: '#6E9A4A' }, { k: 'plume', n: '花穗', mod: '#D9C7A6', alt: '#A9B87A' }, { k: 'water', n: '淺水', mod: '#9FC0C0', alt: '#9FC0C0' }],
+  styles: ['mod', 'alt'], note: '一叢長在淺水裡的蘆葦：細長的莖高低錯落，頂上蓬鬆的花穗被風吹得往一邊彎，莖間長長的葉片拱垂下來；腳下一小灘淺水。適合池塘、溪邊、湖岸。點位＝無（可接「看風景」）。季節外觀：秋＝米白花穗（預設）、夏＝青綠（另一色）。',
+  draw(c) {
+    scene(c, 0, 0, 14, 8, 0, 22, S => {
+      const P = S.P, R1 = rng(421), it = [];
+      S.add(-99, waterOval(S, 7, 4, 6.6, 3.6, P('water')) + (S.flat ? '' : (() => { let g = ''; [[4, 5.6, 1.8], [9.6, 2.6, 1.4], [7.5, 6.2, 1.2]].forEach(([u, v, r]) => { const [x, y] = S.p(u, v, 0); g += E(x, y, r, r * K * .5, 'none', { stroke: W2, 'stroke-width': .2, 'stroke-opacity': .7 }); }); return g; })()));
+      for (let i = 0; i < 34; i++) { const a = R1() * 6.283, r = Math.sqrt(R1()); it.push([2.4 + 4.6 + Math.cos(a) * r * 4.4, 4 + Math.sin(a) * r * 2.2, 12 + R1() * 9, R1() < .7, Math.floor(R1() * 999)]); }
+      it.sort((a, b) => S.d(a[0], a[1]) - S.d(b[0], b[1])).forEach(([u, v, h, pl, sd]) => {
+        const R2 = rng(sd), bend = 1.4 + R2() * 1.2, top = [u + bend, v, h];
+        let g = S.line([[u, v, 0], [u + bend * .25, v, h * .55], top], { stroke: dk(P('stem'), .8), 'stroke-width': .3 });
+        if (!S.flat) {
+          const [bx, by] = S.p(u, v, h * (.15 + R2() * .2)); g += blade(bx, by, 5 + R2() * 3, .35, -60 - R2() * 60, P('stem'), 2.5);
+          if (pl) { const [x, y] = S.p(...top); S.g(x - 3, y - 2); S.g(x + 4, y + 3); g += Pth('M' + f(x - .4) + ' ' + f(y + 2.8) + 'Q' + f(x - .9) + ' ' + f(y + .4) + ' ' + f(x + 1.6) + ' ' + f(y - .6) + 'Q' + f(x + .6) + ' ' + f(y + 1.6) + ' ' + f(x + .4) + ' ' + f(y + 2.8) + 'Z', { fill: P('plume'), stroke: dk(P('plume'), .7), 'stroke-width': .15 }) + Pth('M' + f(x) + ' ' + f(y + 2.4) + 'Q' + f(x - .2) + ' ' + f(y + .8) + ' ' + f(x + 1.2) + ' ' + f(y - .2), { stroke: mix(P('plume'), .4), 'stroke-width': .18 }); }
+          else { const [x, y] = S.p(...top); g += blade(x, y, 2.4, .25, -20, P('stem'), .6); }
+        } else { const [x, y] = S.p(...top); g += Cc(x, y, .5, pl ? P('plume') : P('stem'), { 'stroke-width': .12 }); }
+        S.add(S.d(u, v), g);
+      });
+    });
+  }
+});
+const W2 = '#FFFFFF';
+
+/* 3 蓮池 */
+add({
+  key: 'lotuspond', vary: { min: [36, 24] }, vs: 1, name: '蓮池', cat: CAT, place: '地面・庭院・古風宅邸・寺院・公園', lw: 24, lh: 16, h: 7,
+  slots: [{ k: 'water', n: '水', mod: '#7FB2B0', alt: '#7FA8B8' }, { k: 'stone', n: '池邊石', mod: '#A9A49A', alt: '#C9BFAE' }, { k: 'pad', n: '荷葉', mod: '#5E9A52', alt: '#7FA86A' }, { k: 'lotus', n: '荷花', mod: '#F2A8BE', alt: '#F7F2EC' }],
+  styles: ['mod', 'alt'], note: '圓弧形的小蓮池：一圈大小不一的池邊石，水面浮著一片片荷葉（有缺口），幾朵粉色荷花挺出水面，旁邊還有花苞與一個蓮蓬。古風、朝鮮、日系庭院都適用；夏天。佔地＝整個池（不能踩進去）。點位＝池邊站 2（「賞荷」「餵魚」，之後可放錦鯉＝寵物或物品，先問）。另一色為白荷。',
+  draw(c) {
+    const Z = c.lw && c.lw > 30 ? 2 : 1, W0 = c.lw || 24, D0 = c.lh || 16, sx = W0 / 24, sy = D0 / 16, AR = W0 * D0 / (384 * Z * Z); // 第347輪：遊戲裡照實際大小重畫（設計單位＝遊戲單位，Z＝設計圖的 2 倍：石頭、荷葉、荷花跟著放大；池子、池邊石照邊長，荷葉荷花照比例散開，大池多補）
+    scene(c, 0, 0, W0, D0, 0, 7 * Z, S => {
+      const P = S.P, R1 = rng(531);
+      S.add(-99, waterOval(S, W0 / 2, D0 / 2, W0 / 2 - 1.4 * Z, D0 / 2 - 1.2 * Z, P('water')) + (S.flat ? '' : [[8, 6, 2.4], [15, 10, 2], [12, 4, 1.6]].map(([u, v, r]) => { const [x, y] = S.p(u * sx, v * sy, 0); return E(x, y, r * Z, r * Z * K * .45, 'none', { stroke: W2, 'stroke-width': .2, 'stroke-opacity': .6 }); }).join('')));
+      // 池邊石
+      const NS = Math.max(14, Math.round(26 * (W0 + D0) / (40 * Z))); for (let i = 0; i < NS; i++) { const a = i / NS * 6.283, u = W0 / 2 + Math.cos(a) * (W0 / 2 - .8 * Z), v = D0 / 2 + Math.sin(a) * (D0 / 2 - .7 * Z), r = (.9 + R1() * .7) * Z; S.add(S.d(u, v) - (Math.sin(a) < 0 ? 0 : -.01), stone(S, u, v, r, mix(P('stone'), (R1() - .5) * .2), 40 + i)); }
+      // 荷葉
+      const pads = [[7, 6.5, 2.2], [10.4, 9.8, 2], [14.6, 6.2, 2.4], [17, 9.4, 1.8], [12.6, 11.6, 1.6], [6.4, 10, 1.5], [16, 3.6, 1.3], [9.4, 3.6, 1.2]];
+      const RX = rng(533), inP = k => { const o = []; for (let i = 0; i < k; i++) { const t = RX() * 6.283, q = Math.sqrt(RX()) * .78; o.push([W0 / 2 + Math.cos(t) * q * (W0 / 2 - 1.4 * Z), D0 / 2 + Math.sin(t) * q * (D0 / 2 - 1.2 * Z), RX()]); } return o; };
+      pads.splice(0, pads.length, ...pads.map(([u, v, r]) => [u * sx, v * sy, r * Z]), ...inP(Math.max(0, Math.round((AR - 1) * 8))).map(([u, v, t]) => [u, v, (1.2 + t * 1.1) * Z]));
+      pads.forEach(([u, v, r], i) => { const [x, y] = S.p(u, v, .15), ry = r * K, a0 = (i * 1.3) % 6.28; let d = 'M' + f(x) + ' ' + f(y); for (let k = 0; k <= 30; k++) { const a = a0 + .35 + k / 30 * (6.283 - .7); d += 'L' + f(x + Math.cos(a) * r) + ' ' + f(y + Math.sin(a) * ry); } S.add(-60 + S.d(u, v) * .01, Pth(d + 'Z', { fill: P('pad'), stroke: dk(P('pad'), .6), 'stroke-width': .25 }) + Pth('M' + f(x - r * .55) + ' ' + f(y - ry * .2) + 'L' + f(x) + ' ' + f(y) + 'L' + f(x + r * .5) + ' ' + f(y - ry * .3) + 'M' + f(x) + ' ' + f(y) + 'L' + f(x + r * .1) + ' ' + f(y + ry * .6), { stroke: mix(P('pad'), .3), 'stroke-width': .15 })); });
+      // 荷花、花苞、蓮蓬
+      const lot = (u, v, z, s, kind) => { const [b0, b1] = [S.p(u, v, 0), S.p(u, v, z)]; let g = Ln(b0[0], b0[1], b1[0], b1[1], { stroke: '#4E7A3A', 'stroke-width': .3 }); const [x, y] = b1, col = P('lotus'); S.g(x - s * 2, y - s * 2.4); S.g(x + s * 2, y + s);
+        if (S.flat) return Cc(x, y, s * 1.2, kind === 'pod' ? '#9AB86A' : col, { 'stroke-width': .2 });
+        if (kind === 'bud') return g + Pth('M' + f(x) + ' ' + f(y - s * 2) + 'Q' + f(x + s * .9) + ' ' + f(y - s * .6) + ' ' + f(x) + ' ' + f(y) + 'Q' + f(x - s * .9) + ' ' + f(y - s * .6) + ' ' + f(x) + ' ' + f(y - s * 2) + 'Z', { fill: col, 'stroke-width': .2 }) + Pth('M' + f(x) + ' ' + f(y - s * 1.8) + 'L' + f(x) + ' ' + f(y - s * .3), { stroke: mix(col, -.25), 'stroke-width': .15 });
+        if (kind === 'pod') return g + Pth('M' + f(x - s * .9) + ' ' + f(y - s * .7) + 'L' + f(x + s * .9) + ' ' + f(y - s * .7) + 'L' + f(x + s * .4) + ' ' + f(y) + 'L' + f(x - s * .4) + ' ' + f(y) + 'Z', { fill: '#9AB86A', 'stroke-width': .2 }) + E(x, y - s * .7, s * .9, s * .3, '#B9CC84', { 'stroke-width': .2 }) + [-.4, 0, .4].map(dx => Cc(x + dx * s, y - s * .72, s * .1, '#5E7A3A', { stroke: 'none' })).join('');
+        const pet = (a, l, w, c2) => { const r = a * Math.PI / 180, ex = x + Math.cos(r) * l, ey = y + Math.sin(r) * l * .9; return Pth('M' + f(x) + ' ' + f(y) + 'Q' + f(x + Math.cos(r - .5) * l * .7) + ' ' + f(y + Math.sin(r - .5) * l * .6) + ' ' + f(ex) + ' ' + f(ey) + 'Q' + f(x + Math.cos(r + .5) * l * .7) + ' ' + f(y + Math.sin(r + .5) * l * .6) + ' ' + f(x) + ' ' + f(y) + 'Z', { fill: c2, stroke: mix(col, -.35), 'stroke-width': .14 }); };
+        [-160, -20, 180, 0].forEach(a => g += pet(a, s * 1.6, 0, mix(col, -.1)));
+        [-130, -50, -150, -30].forEach(a => g += pet(a, s * 1.9, 0, col));
+        [-110, -70, -90].forEach(a => g += pet(a, s * 2, 0, mix(col, .25)));
+        return g + E(x, y - s * .55, s * .45, s * .2, '#E8C56B', { 'stroke-width': .12 });
+      };
+      [[8, 7.6, 4.6, 1.35, 'f'], [13.4, 9.2, 5.4, 1.5, 'f'], [16.4, 6.8, 3.8, 1.2, 'f'], [10.6, 5.6, 3.8, 1, 'bud'], [15, 11.8, 3, .95, 'bud'], [6.4, 9, 4.4, 1.1, 'pod']].map(([u, v, z, s, k]) => [u * sx, v * sy, z * (.7 + Z * .3), s * Z * .8, k]).concat(inP(Math.max(0, Math.round((AR - 1) * 4))).map(([u, v, t], i) => [u, v, (3.4 + t * 1.8) * (.7 + Z * .3), (1 + t * .4) * Z * .8, ['f', 'bud', 'f', 'pod'][i % 4]])).sort((p, q) => S.d(p[0], p[1]) - S.d(q[0], q[1])).forEach(([u, v, z, s, k]) => S.add(S.d(u, v), lot(u, v, z, s, k)));
+    });
+  }
+});
+
+/* 4 藤蔓牆 */
+add({
+  key: 'vinewall', name: '藤蔓牆', cat: CAT, place: '牆面・圍牆・院子圍籬・陽台', lw: 18, lh: 3, h: 26,
+  slots: [{ k: 'frame', n: '格架', mod: '#9A7A5A', alt: '#E9E5DF' }, { k: 'leaf', n: '藤葉', mod: '#4E8A4A', alt: '#5E8A42' }, { k: 'bloom', n: '花', mod: '#D9548A', alt: '#F2F0EA' }],
+  styles: ['mod', 'alt'], note: '靠牆立著的木格架，常春藤從下往上爬滿大半面，左上和右側還有幾串牽牛花（另一色為白漆格架＋白色藤花）。可拉長（線性）；靠牆擺，也能當院子的隔間或圍籬。算植物（澆水、修剪；接既有的照顧花草）。點位＝無。',
+  draw(c) {
+    scene(c, 0, 0, 18, 3, 0, 26, S => {
+      const P = S.P, Fr = P('frame'), v0 = 1;
+      let lat = '';
+      [[.4, 24.6], [17.6, 24.6]].forEach(([u, h]) => lat += S.rod([[u, v0, 0], [u, v0, h]], Fr, .6));
+      lat += S.rod([[.4, v0, 24.6], [17.6, v0, 24.6]], Fr, .5) + S.rod([[.4, v0, 1], [17.6, v0, 1]], Fr, .4);
+      for (let k = -6; k <= 7; k++) { const a = [.4 + k * 2.6, v0, 1], b = [.4 + k * 2.6 + 23.6, v0, 24.6], cl = (p, q) => { const t0 = Math.max(0, (.4 - p[0]) / (q[0] - p[0])), t1 = Math.min(1, (17.6 - p[0]) / (q[0] - p[0])); if (t1 <= t0) return null; const L2 = t => [p[0] + (q[0] - p[0]) * t, v0, p[2] + (q[2] - p[2]) * t]; return [L2(t0), L2(t1)]; }; const s1 = cl(a, b); if (s1) lat += S.rod(s1, Fr, .28); const c2 = [17.6 - k * 2.6, v0, 1], d2 = [17.6 - k * 2.6 - 23.6, v0, 24.6], s2 = (() => { const t0 = Math.max(0, (c2[0] - 17.6) / (c2[0] - d2[0])), t1 = Math.min(1, (c2[0] - .4) / (c2[0] - d2[0])); if (t1 <= t0) return null; const L2 = t => [c2[0] + (d2[0] - c2[0]) * t, v0, c2[2] + (d2[2] - c2[2]) * t]; return [L2(t0), L2(t1)]; })(); if (s2) lat += S.rod(s2, Fr, .28); }
+      S.add(S.d(9, v0), lat);
+      // 藤蔓：葉子在格架前面（v 1.6～2.4）
+      const R1 = rng(611), lv = [];
+      for (let i = 0; i < 150; i++) { const u = .6 + R1() * 16.8, z = Math.pow(R1(), 1.25) * 23.5 + .6; const cover = (z < 10 ? 1 : z < 18 ? .8 : .45) * (u < 5 || u > 13 ? 1 : .75); if (R1() > cover) continue; lv.push([u, 1.5 + R1() * .9, z, .7 + R1() * .55, Math.floor(R1() * 999)]); }
+      if (!S.flat) {
+        // 主藤
+        [[[2, 1.6, 0], [3.4, 1.7, 8], [2.4, 1.7, 15], [4.6, 1.7, 22]], [[14, 1.6, 0], [12.6, 1.7, 7], [15, 1.7, 14], [13.4, 1.7, 20]], [[8, 1.6, 0], [9.4, 1.7, 5], [8.2, 1.7, 11]]].forEach(pts => S.add(S.d(9, 1.6), S.line(pts, { stroke: '#6B5A3A', 'stroke-width': .35 })));
+        lv.forEach(([u, v, z, r, sd]) => { const [x, y] = S.p(u, v, z), col = mix(P('leaf'), (sd % 5 - 2) * .07); S.add(S.d(u, v) + z * .0001, Pth('M' + f(x) + ' ' + f(y + r) + 'Q' + f(x - r * 1.2) + ' ' + f(y) + ' ' + f(x - r * .7) + ' ' + f(y - r * .6) + 'Q' + f(x - r * .3) + ' ' + f(y - r) + ' ' + f(x) + ' ' + f(y - r * .5) + 'Q' + f(x + r * .3) + ' ' + f(y - r) + ' ' + f(x + r * .7) + ' ' + f(y - r * .6) + 'Q' + f(x + r * 1.2) + ' ' + f(y) + ' ' + f(x) + ' ' + f(y + r) + 'Z', { fill: col, stroke: mix(col, -.4), 'stroke-width': .15 })); });
+        const R2 = rng(612); [[3.2, 20], [2, 17.4], [4.6, 18.6], [15.2, 13], [16, 10.6], [14.4, 9], [13.2, 15.4], [9, 9.6]].forEach(([u, z]) => { const [x, y] = S.p(u, 2.5, z); const col = P('bloom'); S.add(S.d(u, 2.5) + .5, Pth('M' + f(x - .3) + ' ' + f(y + .5) + 'L' + f(x - .9) + ' ' + f(y - .7) + 'Q' + f(x) + ' ' + f(y - 1.3) + ' ' + f(x + .9) + ' ' + f(y - .7) + 'L' + f(x + .3) + ' ' + f(y + .5) + 'Z', { fill: col, stroke: mix(col, -.4), 'stroke-width': .15 }) + E(x, y - .75, .85, .35, mix(col, .3), { stroke: mix(col, -.4), 'stroke-width': .12 }) + Cc(x, y - .72, .18, '#F7EFC9', { stroke: 'none' })); });
+      } else {
+        S.add(0, S.poly([[.4, v0 - .3, 0], [17.6, v0 - .3, 0], [17.6, v0 + .3, 0], [.4, v0 + .3, 0]], Fr, { 'stroke-width': .3 }));
+        S.add(1, lv.filter((_, i) => i % 3 === 0).map(([u, v, z, r, sd]) => { const [x, y] = S.p(u, v, 0); return Cc(x, y, r * .8, mix(P('leaf'), (sd % 5 - 2) * .07), { 'stroke-width': .12 }); }).join(''));
+      }
+    });
+  }
+});
+
+/* 5 草叢野花 */
+add({
+  key: 'wildflowers', name: '草叢野花', cat: CAT, place: '地面・庭院・公園・草地・路邊', lw: 14, lh: 10, h: 5,
+  slots: [{ k: 'grass', n: '草', mod: '#7FA85A', alt: '#A8B86A' }, { k: 'f1', n: '花一', mod: '#F7F2E8', alt: '#F2C230' }, { k: 'f2', n: '花二', mod: '#F2C230', alt: '#D8572E' }, { k: 'f3', n: '花三', mod: '#8A9AD8', alt: '#B8323A' }],
+  styles: ['mod', 'alt'], note: '一小片不規則的野草地：一撮撮長短不一的草，中間冒出小白菊、黃色野花、藍紫色小花和幾株三葉草。用來點綴院子、公園、路邊空地，好幾片拼起來就是一片草原。可拉大小（面）。點位＝無（可接「摘花」＝物品、「坐在草地上」，之後做）。另一色為秋天的乾草＋暖色野花。',
+  draw(c) {
+    scene(c, 0, 0, 14, 10, 0, 5, S => {
+      const P = S.P, G = P('grass'), R1 = rng(711);
+      const [cx, cy] = S.p(7, 5, 0), rr = S.dir === 'e' || S.dir === 'w' ? [5.6, 7.2] : [7.2, 5.6];
+      S.add(-99, Pth(blobD(cx, cy, rr[0], rr[1] / rr[0] * K, 712, 12, .18), { fill: mix(G, .35), stroke: mix(G, -.15), 'stroke-width': .25 }));
+      const it = [];
+      for (let i = 0; i < 40; i++) { const a = R1() * 6.283, r = Math.sqrt(R1()); it.push(['g', 7 + Math.cos(a) * r * 6.2, 5 + Math.sin(a) * r * 4.2, 1.6 + R1() * 2.2, Math.floor(R1() * 999)]); }
+      for (let i = 0; i < 16; i++) { const a = R1() * 6.283, r = Math.sqrt(R1()); it.push([['f1', 'f2', 'f3', 'f1'][i % 4], 7 + Math.cos(a) * r * 5.6, 5 + Math.sin(a) * r * 3.8, 1.8 + R1() * 2.4, Math.floor(R1() * 999)]); }
+      for (let i = 0; i < 4; i++) it.push(['clover', 3 + i * 2.6 + R1(), 3 + R1() * 4, .4, 1]);
+      it.sort((a, b) => S.d(a[1], a[2]) - S.d(b[1], b[2])).forEach(([k, u, v, h, sd]) => {
+        const [x, y] = S.p(u, v, 0);
+        if (S.flat) { S.add(1, k === 'g' ? Cc(x, y, .55, mix(G, (sd % 3 - 1) * .1), { 'stroke-width': .1 }) : k === 'clover' ? Cc(x, y, .4, '#5E8A42', { 'stroke-width': .1 }) : flower(x, y, .45, P(k), '#E8C56B')); return; }
+        S.g(x - 2, y - h - 1);
+        if (k === 'g') return S.add(S.d(u, v), tuft(x, y, h, mix(G, (sd % 3 - 1) * .1), 5, sd, 18));

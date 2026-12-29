@@ -1,0 +1,94 @@
+      nP++;if(!left.length)return;c={cells:left,x0:c.x0,y0:c.y0,x1:c.x1,y1:c.y1,part:1};}
+    const X0=c.x0*U,Y0=c.y0*U,X1=c.x1*U,Y1=c.y1*U;
+    // 不規則外形：平屋頂（每格蓋一塊，邊上伸出去），沿外緣描邊、前緣一條女兒牆
+    let top='';c.cells.forEach(j=>{const x=j%nx,y=(j/nx)|0,l=inC(ci,x-1,y)?0:OV,rr2=inC(ci,x+1,y)?0:OV,t=inC(ci,x,y-1)?0:OV,bo=inC(ci,x,y+1)?0:OV+HB;
+      const xa=x*U-l,xb=(x+1)*U+rr2+.3,ya=y*U-t,yb=(y+1)*U+bo+.3,Y=d3y(ya)-Z-2;top+='M'+f(xa)+' '+f(Y)+'h'+f(xb-xa)+'v'+f((yb-ya)*K)+'h'+f(xa-xb)+'z';});
+    g+='<path d="'+top+'" fill="'+roofC+'"/>';
+    if(c.part){out.push([Y1+HB+3.4,5,'<g class="xroof">'+g+'</g>']);return;}
+    const edge=(x1,y1,x2,y2)=>'<path d="M'+f(x1)+' '+f(d3y(y1)-Z-2)+'L'+f(x2)+' '+f(d3y(y2)-Z-2)+'" stroke="'+INK+'" stroke-width=".8"/>';
+    runs.N.filter(r=>inC(ci,Math.floor((r.a+r.b)/2/U),Math.round(r.c/U))).forEach(r=>{g+=edge(r.a-OV,r.c-OV,r.b+OV,r.c-OV);});
+    runs.W.filter(r=>inC(ci,Math.round(r.c/U),Math.floor((r.a+r.b)/2/U))).forEach(r=>{g+=edge(r.c-OV,r.a-OV,r.c-OV,r.b+OV+HB);});
+    runs.E.filter(r=>inC(ci,Math.round(r.c/U)-1,Math.floor((r.a+r.b)/2/U))).forEach(r=>{g+=edge(r.c+OV,r.a-OV,r.c+OV,r.b+OV+HB);});
+    runs.S.filter(r=>inC(ci,Math.floor((r.a+r.b)/2/U),Math.round(r.c/U)-1)).forEach(r=>{const y=r.c+OV+HB;g+=poly([[r.a-OV,y,Z-.6],[r.b+OV,y,Z-.6],[r.b+OV,y,Z+2],[r.a-OV,y,Z+2]],fasC,{sw:.6});});
+    for(let x=X0+20;x<X1-4;x+=20)g+='<path d="M'+f(x)+' '+f(d3y(Y0)-Z-2)+'V'+f(d3y(Y1)-Z-2)+'" stroke="'+INK+'" stroke-opacity=".08" stroke-width=".5"/>';
+    out.push([Y1+HB+3.5,5,'<g class="xroof">'+g+'</g>']);});
+  out.pitched=comps.length>0&&nP===comps.length;
+  return out;}
+
+/* ---------- 第一百九十四輪：預設外觀 ----------
+   1) 範本內景各配一款（L.extd；複製出來的內景沒自己選就跟範本）。
+   2) 整套：外觀樣式＋設計圖總覽裡那一套院子零件（照角色擺：porch 貼著出入口外、pair 出入口兩側、wallL／wallR 貼著前牆兩端、yardL／yardC／yardR 前院左中右），
+      擺上去的零件記 F.xp＝款式，換一套或移除時一起拿掉。
+   3) 選單縮圖：一棟小屋＋前院，照那款的整套擺好、完整顯示。 */
+const EXT_TPL_DEF={apt:'ap',share:'m7',yard:'m8',tower:'m3',court:'cn',tower_anc:'cn',manor:'wh',studio:'ap',loft:'mod',mvilla:'m8',cabin:'m4',zhai_anc:'cn',hanok_kr:'kr',palace_kr:'kr',estate_eu:'eu',siheyuan_cn:'cn',wangfu_cn:'cn',hanok_big_kr:'kr',gung_kr:'kr',machiya_jp:'m5',yashiki_jp:'m5',castle_eu:'eu',mansion_mod:'m3',guild_eu:'gl',zongmen_xian:'xm',dongfu_xian:'xg'};
+for(const k in EXT_TPL_DEF)if(LAYOUTS[k])LAYOUTS[k].extd=EXT_TPL_DEF[k];
+/* 第二百零二輪：整套改成照設計圖總覽「整棟外觀」的位置擺（'@'＝設計圖座標的左上角，'@c'＝中心點）。
+   設計圖那間小屋＝屋內 0～100 × 0～70，房子外面照原尺寸往外量（見 extPresetPlan 的 dX、dY）；第五欄＝改色（F.cols）。
+   porch／path／pair／wallL／wallR／quay／edge 這些角色仍跟著實際的門走。
+   第二百零六輪：第五欄 _s:[寬,高]＝鋪面（照設計圖座標鋪、超出院子切掉）；_c＝中心要在水上（跨運河的橋，沒有側運河就不放）；_o＝同一種零件可以疊（設計圖一長排欄杆）；_k＝可以擺在門口通道上（玫瑰拱門，第211輪）；_h＝正上方要是屋內（公寓鄰居的陽台，沒有鄰居就不放）。
+   第二百一十八輪：fdoor／fdoorL／fdoorR／fwin0／fwin1＝掛在房子前牆上（門正上方、門左右、門以外的第一二扇窗），照門窗寬度拉長（原本 02e FRONT 自動畫的那幾件）。 */
+const EUT={leaf:'#6E9460'},WHT={flower:'#FFFFFF'};
+const EXT_PRESET={
+  mod:[['x_olive2','@c',-14,6],['x_olive2','@c',116,40],['x_hedge','@',66,88],['x_loungew','@',74,98],['x_loungew','@',86,98]],
+  eu:[['x_tree','@c',-12,6,EUT],['x_tree','@c',116,40,EUT],['x_topiary','pair'],['x_hydrangea','@c',-14,88],['x_hydrangea','@c',114,88],['x_hedge2','@',66,96],['x_lamppost','@',6,96]],
+  xm:[['x_spirittree','@',-29,-12],['x_spirittree','@',111,-12],['x_spirittree','@',-26,80],['x_spirittree','@',112,84],['x_spiritlamp','@',24,104],['x_spiritlamp','@',69,104],['x_spiritlamp','@',24,132],['x_spiritlamp','@',69,132],['x_stele','@',4,122],['x_floatrock','@',93,116]],
+  xg:[['x_spirittree','@',-29,-12],['x_spirittree','@',111,-12],['x_spirittree','@',-26,80],['x_spirittree','@',112,84],['x_spiritlamp','@',24,104],['x_spiritlamp','@',69,104],['x_spiritlamp','@',24,132],['x_spiritlamp','@',69,132],['x_stele','@',4,122],['x_floatrock','@',93,116]],
+  m1:[['pv_moss','@',-24,78,{_s:[14,40]}],['pv_moss','@',108,-18,{_s:[18,50]}],['pv_moss','@',60,86,{_s:[52,30]}],['x_birch2','@c',-14,4],['x_birch2','@c',118,30],['x_maple2','@c',-18,86],['x_slats','@',7,73],['x_planter','@',68,77],['x_stonepath','path'],['x_canopy','fdoor'],['x_porchlight','fdoorR']],
+  m2:[['pv_stone','@',56,84,{_s:[56,26]}],['pv_stone','@',104,6,{_s:[26,104]}],['x_olive2','@c',-14,30],['x_olive2','@c',-14,92],['x_olive2','@c',118,0],['x_pool','@',106,12,{_d:'e'}],['x_loungew','@',64,90],['x_loungew','@',76,90],['x_loungew','@',88,90],['x_planter','@',70,77],['x_canopy','fdoor']],
+  m3:[['pv_moss','@',-24,78,{_s:[14,40],main:'#C9D5BA'}],['pv_moss','@',108,-18,{_s:[18,70],main:'#C9D5BA'}],['x_tree','@c',-14,10],['x_tree','@c',118,20],['x_planter','@',66,78],['x_planter','@',94,84],['x_bistro','@',60,90],['x_awning','fwin0'],['x_awning','fwin1'],['x_porchlight','fdoorL']],
+  m4:[['pv_gravel','@',26,80,{_s:[34,8],main:'#E4E2DC'}],['x_birch','@',-22,-10],['x_birch','@',-14,-16],['x_birch','@',-24,8],['x_birch','@',112,-12],['x_woodpile','@',108,34],['x_deck','@',60,74],['x_birch','@',-20,96],['x_birch','@',-10,104],['x_birch','@',112,100]],
+  m5:[['pv_lawn','@',-26,80,{_s:[40,14]}],['pv_lawn','@',94,0,{_s:[30,30]}],['x_maple','@',108,-10],['x_maple','@',-24,-8],['x_engawa','porch'],['x_stonesjp','@',70,84],['x_maple','@',-16,92],['x_tsukubai','@',2,88]],
+  m6:[['x_palm','@',-22,-8],['x_palm','@',112,-14],['x_cactus','@',110,30],['x_poolk','@',72,84],['x_palm','@',113,80],['x_lounge','@',58,92],['x_lounge','@',58,100],['x_palm','@',-20,92],['x_cactus','@',-8,100],['x_cactus','@',4,88]],
+  m7:[['pv_pavers','@',-10,76,{_s:[120,6],main:'#E9E2D2'}],['x_treem7','@',-22,-10],['x_treem7','@',112,30],['x_poolm7','@',46,88],['x_treem7','@',-10,96],['x_treem7','@',104,100]],
+  m8:[['x_oak','@',106,-14],['x_porch','porch'],['x_oak','@',-22,92],['x_beds','@',62,98]],
+  ap:[['x_balcony','porch'],['x_ac','@',72,72]],
+  ven:[['x_bougain','@',1,72],['x_canallamp','@',4,88],['x_bench','@',64,80],['x_pot','@c',-8,92],['x_pot','@c',54,92],['x_pot','@c',96,92],
+    ['x_fence','@',-38,94,{_o:1}],['x_fence','@',-18,94,{_o:1}],['x_fence','@',46,94,{_o:1}],['x_fence','@',74,94,{_o:1}],['x_wsteps','edgeC','a'],['x_paline','edgeR','w'],['x_gondola','@',72,113,{_w:1}],
+    ['x_bridge','@',111,10,{_c:1}],['x_canallamp','@',108,4],['x_canallamp','@',144,4],['x_pot','@c',-12,-12],['x_pot','@c',-4,-14],['x_pot','@c',-20,38],['x_juliet','fwin0'],['x_juliet','fwin1'],['x_porchlight','fdoorR']],
+  wh:[['pv_lawn','@',-36,-30,{_s:[24,98],main:'#D5E3C8'}],['pv_lawn','@',104,-30,{_s:[24,98],main:'#D5E3C8'}],['pv_lawn','@',-24,96,{_s:[44,22],main:'#D5E3C8'}],['pv_lawn','@',44,96,{_s:[72,22],main:'#D5E3C8'}],['x_cypress','@c',-18,-8],['x_cypress','@c',-10,-14],['x_cypress','@c',112,-14],['x_cypress','@c',120,-8],['x_cypress','@c',-20,30],['x_cypress','@c',122,30],
+    ['x_hydrangea','@c',-20,64],['x_hydrangea','@c',118,64,WHT],['x_hydrangea','@c',118,76],['x_portico','porch'],['x_topiary','pair'],
+    ['x_hydrangea','@c',6,76,WHT],['x_hydrangea','@c',58,76],['x_hydrangea','@c',76,76,WHT],['x_hydrangea','@c',92,76],
+    ['x_hedge2','@',-24,97],['x_urn','@',-2,104],['x_urn','@',10,104],['x_fountain','@',70,97],['x_lamppost','@',6,91],['x_lamppost','@',52,91],['x_rosearch','@',24,97,{_k:1}],['x_benchw','@',92,104],['x_urn','@',108,98]],
+  vw:[['x_canallamp','@',-20,62],['x_pali2','@',13,76,{_w:1}],['x_pali2','@',50,76,{_w:1}],['x_gondola','@',56,90,{_w:1,seat:'#E9E4DA',trim:'#B9B2A6'}]],
+  md:[['x_olive','@',-24,-10],['x_olive','@',110,-12],['x_lemon','@',112,34],['x_bougain','wallL'],['x_lemon','@',16,78],['x_lemon','@',44,78],['x_olive','@',70,96],['x_olive','@',-16,98],['x_lemon','@',104,96]],
+  kr:[['pv_bak','@',18,88,{_s:[64,30]}],['pv_bak','@',-14,76,{_s:[128,12]}],['x_pine','@',-24,-10],['x_pine','@',110,-14],['x_jars','@',-26,30],['x_chimney','@',114,30],['x_terrace','porch'],['x_pine','@',-18,96],['x_pond','@',72,92],['x_pine','@',2,108]],
+  cn:[['pv_bed','@',-24,92,{_s:[30,20]}],['pv_bed','@',94,92,{_s:[30,20]}],['x_pine','@',-24,-12],['x_crabapple','@',112,-12],['x_rock','@',116,36],['x_terrace','porch'],['x_lantern','pair'],['x_crabapple','@',-15,98],['x_rock','@',-2,104],['x_crabapple','@',103,98],['x_fishbowl','@',20,98],['x_fishbowl','@',72,98],['x_screenwall','@',35,107]],
+  // 第467輪：第七批（設計圖 build10 CFG 的 back／front，sp＝中心點）
+  ca:[['x_yew','@c',-20,-12],['x_yew','@c',120,-12],['x_yew','@c',10,92],['x_yew','@c',10,106],['x_yew','@c',54,92],['x_yew','@c',54,106],['x_fountain2','@c',80,102],['x_yew','@c',-18,100],['x_yew','@c',118,100]],
+  fa:[['x_startree','@c',-20,-8],['x_crystal','@c',116,0],['x_mushroom','@c',8,96],['x_glowlamp','@c',22,104],['x_glowlamp','@c',44,90],['x_crystal','@c',62,96],['x_startree','@c',112,104],['x_mushroom','@c',-16,110],['x_crystal','@c',78,112]],
+  gl:[['x_supply','@c',118,-10],['x_supply','@c',-18,-8],['x_questkiosk','@c',6,94],['x_strawman','@c',66,98],['x_strawman','@c',82,104],['x_strawman','@c',98,98],['x_yardrack','@c',82,90],['x_supply','@c',112,116]]
+};
+/* 院子地面：設計圖整棟外觀的院子鋪面（庭院類房間的地板，原本的記在 r.xpy，移除整套時還原） */
+const EXT_YARD_F={mod:'grass',eu:'grass',xm:'grass',xg:'cement',m1:'cement',m2:'grass',m3:'brick',wh:'stone',kr:'terrazzo',cn:'cement',m4:'meadow',m5:'terrazzo',m6:'lime',md:'lime',m7:'grass',m8:'meadow',ca:'grass',fa:'meadow',gl:'soil'};
+function extYardGround(geo,st){const f=EXT_YARD_F[st];if(!f||!geo||!geo.rooms)return false;let n=0;
+  geo.rooms.forEach(r=>{if(!r.yard||r.f===f)return;if(r.xpy==null)r.xpy=r.f||'';r.f=f;n++;});return n>0;}
+function extYardUndo(geo){if(!geo||!geo.rooms)return false;let n=0;geo.rooms.forEach(r=>{if(r.xpy==null)return;if(r.xpy)r.f=r.xpy;else delete r.f;delete r.xpy;n++;});return n>0;}
+// 回傳要新增的家具（不動 FL）；mk(k,cx,cy)＝建一件家具
+function extPresetPlan(L,FL,st,mk){const P=EXT_PRESET[st]||[];if(!P.length)return [];
+  const fw=flN(L)>1?flW(L):L.W,IN=L.rooms.filter(r=>extIndoor(r)&&r.x<fw);if(!IN.length)return [];
+  const x0=Math.min(...IN.map(r=>r.x)),x1=Math.max(...IN.map(r=>r.x+r.w)),y1=Math.max(...IN.map(r=>r.y+r.h));
+  const outR=(x,y)=>{if(x<1||y<1||x>fw-1||y>L.H-1)return false;const r=roomAt(L,x,y);return !!r&&(r.t==='pub'||r.t==='balcony'||!!r.yard);};
+  // 第一百九十六輪：門口＝房子本身朝外的門（上面屋內、下面屋外，最南那扇）；沒有才用出入口（院門）
+  const hd=(L.doors||[]).filter(d=>d.d==='h'&&d.len&&d.x<fw&&(()=>{const m=d.x+d.len/2,r=roomAt(L,m,d.y-3);return r&&extIndoor(r)&&outR(m,d.y+3);})()).sort((a,b)=>b.y-a.y)[0];
+  const ent=hd||(L.doors||[]).filter(d=>d.entry&&d.d==='h'&&d.x<fw).sort((a,b)=>b.y-a.y)[0];
+  let ex=ent?ent.x+ent.len/2:(x0+x1)/2,fy=ent?ent.y:y1;const dl=ent?ent.len:30;
+  // 前牆正下方要是屋外；不是的話往下找第一個屋外的 y
+  for(let k=0;k<40&&!outR(ex,fy+4);k++)fy+=5;
+  let dep=0;while(dep<240&&outR(ex,fy+4+dep))dep+=5;
+  const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+  const all=FL.slice(),out=[],keep={x:ex-14,y:fy,w:28,h:Math.min(40,dep)};
+  const fits=(F,role)=>{const R={x:F.x,y:F.y,w:F.w,h:F.h};
+    for(const [px,py] of [[R.x+1,R.y+1],[R.x+R.w-1,R.y+1],[R.x+1,R.y+R.h-1],[R.x+R.w-1,R.y+R.h-1],[R.x+R.w/2,R.y+R.h/2]])if(!outR(px,py))return false;
+    if(F.__gw!=='a'){const wet=(x,y)=>{const r=roomAt(L,x,y);return !!r&&r.f==='water';};for(const [px,py] of [[R.x+1,R.y+1],[R.x+R.w-1,R.y+1],[R.x+1,R.y+R.h-1],[R.x+R.w-1,R.y+R.h-1]])if(wet(px,py)!==(F.__gw==='w'))return false;}
+    if(role!=='porch'&&role!=='path'&&!F.__k&&!AREA_KINDS.has(F.k)&&hit(R,keep))return false;
+    if(AREA_KINDS.has(F.k))return true;return !all.some(G=>!DECO_KINDS.has(G.k)&&!AREA_KINDS.has(G.k)&&!(F.__ov&&G.k===F.k)&&hit(R,G));};
+  const put=(k,tx,ty,role,gw)=>{if(!FURN[k])return;const F=mk(k,tx,ty);F.xp=st;F.__gw=gw||'';
+    for(let rad=0;rad<=140;rad+=5){const n=rad?Math.max(8,Math.round(rad/2.5)):1;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,cx=tx+Math.cos(a)*rad,cy=ty+Math.sin(a)*rad;
+      F.x=Math.round((cx-F.w/2)/5)*5;F.y=Math.round((cy-F.h/2)/5)*5;if(fits(F,role)){delete F.__gw;all.push(F);out.push(F);return;}}}};
+  // 第一百九十六輪：水岸（威尼斯）＝出入口往外第一個水面的 y；quay＝岸上、edge＝水岸邊（w＝水裡）
+  let wy=null;for(let d=0;d<=dep+40&&wy==null;d+=5){const r=roomAt(L,ex,fy+4+d);if(r&&r.f==='water')wy=fy+4+d-((fy+4+d-r.y)%5||0);}
+  if(wy!=null){const r=roomAt(L,ex,wy+1);if(r)wy=r.y;}
+  const yd=Math.min(dep*.5,70);
+  // 第二百零二輪：設計圖座標 → 這一棟（屋內等比例、屋外照原尺寸往外量）
+  const y0=Math.min(...IN.map(r=>r.y)),dX=d=>d<0?x0+d:d>100?x1+d-100:x0+d*(x1-x0)/100,dY=d=>d<0?y0+d:d>70?y1+d-70:y0+d*(y1-y0)/70;
+  const yardAt=(x,y)=>{const r=roomAt(L,x,y);return !!r&&!!r.yard;};

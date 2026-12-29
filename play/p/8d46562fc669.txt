@@ -1,0 +1,120 @@
+  if (b - a > 16 && !k.off.dormer) {
+    g += PL([[a, VC + 4, zv], [b, VC + 4, zv], [b, VC + 4, zt - 1.6], [a, VC + 4, zt - 1.6]], wall, { 'stroke-width': .5 });
+    for (let u = a + 1.2; u < b - .6; u += 1.2) g += Ln(...p(u, VC + 4, zv + .4), ...p(u, VC + 4, zt - 2), { stroke: wood, 'stroke-width': .5 });
+    g += PL([[a2, VC - 4, zt + 1.2], [b2, VC - 4, zt + 1.2], [b2, VC, zt + 2.4], [a2, VC, zt + 2.4]], dk(col, .86)) + PL([[a2, VC + 6, zt - 1.8], [b2, VC + 6, zt - 1.8], [b2, VC, zt + 2.4], [a2, VC, zt + 2.4]], col);
+    for (let u = a2 + 1.6; u < b2 - 1; u += 1.6) g += Ln(...p(u, VC + 6, zt - 1.8), ...p(u, VC, zt + 2.4), { stroke: lt(col), 'stroke-width': .35 });
+    g += R(a2, d3y(VC + 6) - zt + 1.8, b2 - a2, .8, '#2A2B2D', { 'stroke-width': .3 });
+  }
+  g += R(U0, d3y(V1) - z0, U1 - U0, 1, '#2A2B2D', { 'stroke-width': .4 }) + R(U0 + 4, d3y(V1) - z0 + 1, U1 - U0 - 8, 1.6, '#00000022', { stroke: 'none' });
+  [U0, U1].forEach(u => g += Ln(...p(u, V1, z0), ...p(u, VC, zr), { stroke: L, 'stroke-width': 1 }));
+  return g;
+}
+function roofM6(k) {
+  const { X0, X1, Ya, Yb, p, PL, mx, my, box, pe, pw } = k, U0 = X0 - 12, U1 = X1 + 12, V0 = Ya - 10, V1 = Yb + 10, cm = (U0 + U1) / 2, hw = (U1 - U0) / 2, zL = u => 35 + Math.abs(u - cm) / hw * 7, col = pe.roof;
+  let g = '';
+  [[U0, cm], [cm, U1]].forEach(([a, b], i) => { g += PL([[a, V0, zL(a)], [b, V0, zL(b)], [b, V1, zL(b)], [a, V1, zL(a)]], i ? dk(col, .95) : col); for (let kk = 0; kk < Math.round(140 * (b - a) * (V1 - V0) / (62 * 90)); kk++) { const u = a + hash(kk, i + 7) * (b - a), v = V0 + hash(i + 7, kk) * (V1 - V0); g += Cc(...p(u, v, zL(u)), .22, hash(kk, 3) > .5 ? dk(col, .85) : '#FFFFFF', { stroke: 'none' }); } });
+  g += Ln(...p(cm, V0, 35), ...p(cm, V1, 35), { stroke: dk(col, .75), 'stroke-width': .9 });
+  if (!k.off.roofx) [[mx(14), my(20)], [mx(72), my(20)]].forEach(([u, v]) => { if (u + 14 > U1 - 4) return; const z = zL(u + 7); g += PL([[u, v, z + .4], [u + 14, v, zL(u + 14) + .4], [u + 14, v + 10, zL(u + 14) + .4], [u, v + 10, z + .4]], '#D3E3EC', { 'stroke-width': .5 }) + Ln(...p(u + 3, v + 8, zL(u + 3) + .5), ...p(u + 7, v + 3, zL(u + 7) + .5), { stroke: '#FFFFFF', 'stroke-width': .6 }); });
+  if (!k.off.chim) {
+  const cx0 = mx(18), cv0 = my(46), zc = zL(cx0 + 5), stone = pw.base || '#C9BBA6'; g += box(cx0, cv0, 10, 8, zc, 12, stone, { face: dk(stone, .95) }) + box(cx0 - .6, cv0 - .6, 11.2, 9.2, zc + 12, 1, pw.trim || '#4A4038');
+  for (let z = 2; z < 12; z += 2) g += Ln(cx0, d3y(cv0 + 8) - zc - z, cx0 + 10, d3y(cv0 + 8) - zc - z, { stroke: '#F3EEE4', 'stroke-width': .4 });
+  }
+  const top = [U0, cm, U1].map(u => p(u, V1, zL(u))), bot = [U1, cm, U0].map(u => { const q = p(u, V1, zL(u)); return [q[0], q[1] + 3]; });
+  g += Poly(top.concat(bot), pe.fascia || '#FFFFFF', { 'stroke-width': .7 }) + Pth('M' + top.map(q => f(q[0]) + ' ' + f(q[1] + .9)).join('L'), { stroke: '#D9D4CA', 'stroke-width': .4 });
+  g += Pth('M' + bot.map(q => f(q[0]) + ' ' + f(q[1] + .5)).join('L'), { stroke: pe.trim || '#C9A77C', 'stroke-width': 1 });
+  return g;
+}
+/* ===== 屋頂：build9 玻璃屋、現代農舍 ===== */
+function roofM7(k) {
+  const { X0, X1, Ya, Yb, box, pe } = k, U0 = X0 - 14, U1 = X1 + 14, V0 = Ya - 12, V1 = Yb + 16;
+  let g = box(U0, V0, U1 - U0, V1 - V0, 32, 1.6, pe.roof || '#E9E8E4', { face: pe.fascia || '#FFFFFF' });
+  const T = ROOFTOP.layer(k, 'm7', ROOFTOP.region('m7', k.X0, k.X1, k.Y0, k.Y1));
+  return g + T.under + T.objs + Ln(U0, d3y(V1) - 32.6, U1, d3y(V1) - 32.6, { stroke: '#D9D6CF', 'stroke-width': .4 });
+}
+function roofM8(k) {
+  const { X0, X1, Ya, Yb, p, PL, mx, my, pe, pw } = k, U0 = X0 - 7, U1 = X1 + 7, V0 = Ya - 8, V1 = Yb + 8, VC = (V0 + V1) / 2, z0 = 31, s = .72, zr = z0 + Math.min(V1 - VC, 50) * s, col = pe.roof, BLK = pe.trim || '#2A2B2D', wall = pw.wall || '#F7F6F2';
+  const zB = v => z0 + Math.min(v - V0, VC - V0) / (VC - V0) * (zr - z0), zF = v => z0 + (V1 - v) / (V1 - VC) * (zr - z0);
+  let g = PL([[U0, V0, z0], [U1, V0, z0], [U1, VC, zr], [U0, VC, zr]], dk(col, .86));
+  const cu = mx(74), cv = my(22), cb = p(cu, cv, zB(cv)); if (!k.off.chim) g += R(cb[0] - 3, cb[1] - 16, 6, 16, wall, { 'stroke-width': .5 }) + R(cb[0] - 3.6, cb[1] - 17.4, 7.2, 1.4, BLK, { 'stroke-width': .4 });
+  g += PL([[U0, V1, z0], [U1, V1, z0], [U1, VC, zr], [U0, VC, zr]], col);
+  for (let u = U0 + 2; u < U1; u += 2) g += Ln(...p(u, V1, z0), ...p(u, VC, zr), { stroke: lt(col), 'stroke-width': .4 });
+  const v = V1 - 20; if (v > VC + 4 && !k.off.dormer) [mx(22), mx(66)].forEach(u => { if (u + 13 > U1) return; const z = zF(v), sl = (zr - z0) / (V1 - VC); g += PL([[u, v, z], [u + 12, v, z], [u + 12, v, z + 10], [u, v, z + 10]], wall, { 'stroke-width': .5 }) + PL([[u + 2, v, z + 1.6], [u + 10, v, z + 1.6], [u + 10, v, z + 8.4], [u + 2, v, z + 8.4]], '#D3E3EC', { stroke: BLK, 'stroke-width': .7 }) + Ln(...p(u + 6, v, z + 1.6), ...p(u + 6, v, z + 8.4), { stroke: BLK, 'stroke-width': .5 }); g += PL([[u - 1, v + .6, z + 10], [u + 13, v + .6, z + 10], [u + 13, v - 8, z + 10 + 8 * sl * .62], [u - 1, v - 8, z + 10 + 8 * sl * .62]], col); });
+  g += Ln(...p(U0, VC, zr + .3), ...p(U1, VC, zr + .3), { stroke: L, 'stroke-width': 1.6 }) + Ln(...p(U0, V1, z0 - .4), ...p(U1, V1, z0 - .4), { stroke: L, 'stroke-width': 1.6 });
+  return g;
+}
+/* ===== 屋頂：平屋頂一圈簷（build5 純白歐式、build6 威尼斯兩層、build9 地中海） ===== */
+// 第二百四十輪：純白歐式、威尼斯兩層、地中海的頂面（設計圖 RoofEu）：一圈簷的北邊先畫，頂面與零件，再畫左右、南邊
+function ringTop(k, st, z, col) {
+  const r = ring(k, z, col), T = ROOFTOP.layer(k, st, ROOFTOP.region(st, k.X0, k.X1, k.Y0, k.Y1));
+  return r.fill + r.head + T.under + T.objs + r.sides + r.south;
+}
+function roofWh(k) { return ringTop(k, 'wh', 31.4, k.pe.roof || '#DCDEDF'); }
+function roofVw(k) { return ringTop(k, 'vw', 31.4, k.pe.roof || '#DFE0E0'); }
+function roofMd(k) { return ringTop(k, 'md', 32.6, k.pe.roof || '#F4F2EC'); }
+/* ===== 現代公寓（build9 houseAp 整棟）：這戶上面再一層（同一面牆、陽台），頂上屋頂與設備 ===== */
+function roofAp(k, B) {
+  const { X0, X1, Y0, Y1, mx, my, box, put } = k, FH = 34, HB = 1.875, HA = 4.125, len = X1 - X0;
+  let g = '';
+  const up = !k.off.up, TOP = up ? 2 * FH : FH;
+  const open = (B.wins || []).map(w => ({ a: w.x - X0, b: w.x + w.len - X0, t: 'win' })).concat((B.doors || []).map(d => ({ a: d.x - X0, b: d.x + d.len - X0, t: 'door' }))).filter(o => o.a >= 0 && o.b <= len).sort((a, b) => a.a - b.a);
+  if (up) {
+  g += box(X0 - 3, Y1 + HB, len + 6, 2, FH - 2, 2, '#2A2B2D', { face: '#1F2022' });
+  g += put('wall', X.wallItem({ len, open, s0: 1, s1: 1 }), 's', X0, Y1 - HA, { dz: FH });
+  // 第二百一十一輪：每扇前門都一座陽台（鄰居那幾戶也有，照設計圖 apBalc）
+  g += apBalcs(k, B, FH, -1);
+  }
+  // 第二百四十輪：頂面＝02f（設計圖 RoofMod 的公寓大樓頂）；後面那道女兒牆先畫，前面最後
+  const T = ROOFTOP.layer(k, 'ap', ROOFTOP.region('ap', X0, X1, Y0, Y1, k.off));
+  g += box(X0 - 3, Y0 - 4.125, len + 6, (Y1 + HB) - (Y0 - 4.125), TOP, 1, '#F7F7F5') + box(X0 - 3, Y0 - 4.125, len + 6, 2, TOP, 4, '#2A2B2D') + T.under + T.objs + box(X0 - 3, Y1 + HB - 2, len + 6, 2, TOP, 4, '#2A2B2D');
+  return g;
+}
+/* ===== 整棟才有的門口、窗下零件（照設計圖總覽擺；位置跟著這面牆的門窗） ===== */
+const FRONT = {
+  mod: [['porchlight', 'doorL'], ['canopy', 'door'], ['windowbox', 'win0'], ['windowbox', 'win1']],
+  eu: [['porchlight', 'doorL'], ['canopy', 'door'], ['windowbox', 'win0'], ['awning', 'win1']],
+  m1: [['canopy', 'door'], ['porchlight', 'doorR']],
+  m2: [['canopy', 'door']],
+  m3: [['awning', 'win0'], ['awning', 'win1'], ['porchlight', 'doorL']],
+  ven: [['juliet', 'win0'], ['juliet', 'win1'], ['porchlight', 'doorR']],
+  md: [['bougain', 'wallL']]
+};
+const EXTRA = { canopy: 0, windowbox: 6, awning: 2, juliet: 4 };
+// 第二百一十八輪：這些零件改成家具（整套零件會照門窗擺上）；這一版以後套過整套（F.xpv）、或自己擺了這幾種，就不再自動畫（舊內景、只選了款式的樣子不變）
+const FRONT_K = new Set(['x_porchlight', 'x_canopy', 'x_windowbox', 'x_awning', 'x_juliet', 'x_bougain']);
+function front(k, B) {
+  const L0 = FRONT[B.es]; if (!L0) return '';
+  const FL = (B.L && (B.L._furn || B.L.items)) || [];
+  if (FL.some(F => F.xpv || FRONT_K.has(F.k))) return '';
+  const y = B.Y1 + 1.875, dr = (B.doors || [])[0], wins = (B.wins || []).filter(w => !dr || w.x + w.len <= dr.x - 1 || w.x >= dr.x + dr.len + 1);
+  let g = '';
+  L0.forEach(([key, at]) => {
+    const it = IT[key] || X.IT[key]; if (!it) return;
+    if (at === 'wallL') { if (!dr || dr.x - B.X0 > 24) g += k.put(key, it, 's', B.X0 - 1, y); return; }
+    if (at.indexOf('door') === 0) { if (!dr) return; const dc = dr.x + dr.len / 2;
+      if (at === 'door') { const su = Math.max(1, (dr.len + 16) / it.lw); g += k.put(key, it, 's', dc - it.lw * su / 2, y, { su }); }
+      else g += k.put(key, it, 's', at === 'doorL' ? dr.x - it.lw - 1 : dr.x + dr.len + 1, y); return; }
+    const w = wins[+at.slice(3)]; if (!w) return;
+    const ww = w.len + (EXTRA[key] || 0), su = ww / it.lw; g += k.put(key, it, 's', w.x + w.len / 2 - ww / 2, y, { su });
+  });
+  return g;
+}
+/* ===== 第467輪：第七批整棟外觀（設計圖 build10 caWhole／faWhole／glWhole、tower、slopeTex 搬過來）
+   設計圖那間小屋 0～100 × 0～70 換成這一棟（mx、my）；塔、垛口、鐘樓、門廊照設計圖的大小不縮放，主樓與坡高照房子大小、有上限。 ===== */
+const GLOW7 = '#FFF1C4', GOLD7 = '#C9A24A';
+function bilin7(q) { return (s, t) => { const a = [q[0][0] + (q[1][0] - q[0][0]) * s, q[0][1] + (q[1][1] - q[0][1]) * s], b = [q[3][0] + (q[2][0] - q[3][0]) * s, q[3][1] + (q[2][1] - q[3][1]) * s]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }; }
+function slope7(k, pts3, col, kind, rows, cols) {
+  const q = pts3.map(x => k.p(...x)), bil = bilin7(q); let g = Poly(q, col, { 'stroke-width': .7 });
+  for (let j = 1; j < rows; j++) { const t = j / rows; if (kind === 'scale') { for (let i = 0; i < cols; i++) { const a = bil((i + (j % 2) * .5) / cols, t), b = bil((i + 1 + (j % 2) * .5) / cols, t); if ((i + 1 + (j % 2) * .5) / cols > 1.001) continue; g += Pth('M' + f(a[0]) + ' ' + f(a[1]) + 'Q' + f((a[0] + b[0]) / 2) + ' ' + f((a[1] + b[1]) / 2 + 1.3) + ' ' + f(b[0]) + ' ' + f(b[1]), { stroke: dk(col, .8), 'stroke-width': .4 }); } } else { const a = bil(0, t), b = bil(1, t); g += Ln(a[0], a[1], b[0], b[1], { stroke: dk(col, .82), 'stroke-width': .35 }); for (let i = 0; i < cols; i++) { const s = (i + (j % 2) * .5 + hash(i, j) * .3) / cols; if (s >= 1) continue; const c0 = bil(s, t), c1 = bil(s, Math.max(0, t - 1 / rows)); g += Ln(c0[0], c0[1], c1[0], c1[1], { stroke: dk(col, .85), 'stroke-width': .3 }); } } }
+  if (kind === 'scale') for (let n = 0; n < cols * rows / 9; n++) { const c = bil(hash(n, 4), hash(4, n)); g += Cc(c[0], c[1], .7, lt(col), { stroke: 'none', 'fill-opacity': .6 }); }
+  return g;
+}
+// 圓塔（設計圖 build10 tower；cx、cv＝塔心的遊戲平面座標）
+function tower7(o) {
+  const { cx, cv, r, z0, h, wall, roof, roofH } = o, x = cx, yb = d3y(cv) - z0, yt = yb - h, ry = r * K, rr = r + (o.over == null ? 1.8 : o.over);
+  let g = Pth('M' + f(x - r) + ' ' + f(yt) + 'V' + f(yb) + 'A' + f(r) + ' ' + f(ry) + ' 0 0 0 ' + f(x + r) + ' ' + f(yb) + 'V' + f(yt) + 'Z', { fill: wall, 'stroke-width': .6 });
+  if (o.tex === 'ashlar') for (let z = 3.2, i = 0; z < h; z += 3.2, i++) { g += Pth('M' + f(x - r) + ' ' + f(yb - z) + 'A' + f(r) + ' ' + f(ry) + ' 0 0 0 ' + f(x + r) + ' ' + f(yb - z), { stroke: dk(wall, .8), 'stroke-width': .3 }); for (let n = 1; n < 6; n++) { const an = Math.PI * (n + (i % 2 ? .5 : 0)) / 6, xx = x - Math.cos(an) * r; g += Ln(xx, yb - z + Math.sin(an) * ry, xx, yb - z + 3.2 + Math.sin(an) * ry, { stroke: dk(wall, .8), 'stroke-width': .3 }); } }
+  if (o.tex === 'plaster') { g += Pth('M' + f(x - r) + ' ' + f(yb - 9) + 'A' + f(r) + ' ' + f(ry) + ' 0 0 0 ' + f(x + r) + ' ' + f(yb - 9) + 'V' + f(yb) + 'A' + f(r) + ' ' + f(ry) + ' 0 0 1 ' + f(x - r) + ' ' + f(yb) + 'Z', { fill: '#A8A196', 'stroke-width': .5 }); for (let z = 2, i = 0; z < 9; z += 2.2, i++) for (let n = 0; n < 7; n++) { const an = Math.PI * (n + .5 + (i % 2) * .5) / 7.5; g += El(x - Math.cos(an) * r * .95, yb - z + Math.sin(an) * ry, 1.2, .8, hash(n, i) > .5 ? '#B9B1A6' : '#CFC8BC', { 'stroke-width': .25 }); } [h * .45, h - 1.2].forEach(z => g += Pth('M' + f(x - r) + ' ' + f(yb - z) + 'A' + f(r) + ' ' + f(ry) + ' 0 0 0 ' + f(x + r) + ' ' + f(yb - z), { stroke: o.band || '#6A5468', 'stroke-width': 1.1 })); }
+  (o.wins || []).forEach(([dz, kind]) => { const wy = yb - dz; if (kind === 'slit') g += R(x - .5, wy - 4, 1, 4, '#3E3F42', { stroke: 'none' }); else if (kind === 'arch') g += Pth('M' + f(x - 1.8) + ' ' + f(wy) + 'V' + f(wy - 4) + 'A1.8 1.8 0 0 1 ' + f(x + 1.8) + ' ' + f(wy - 4) + 'V' + f(wy) + 'Z', { fill: '#C9D8E4', 'stroke-width': .45 }) + Ln(x, wy, x, wy - 5.6, { stroke: '#7E8A94', 'stroke-width': .3 }); else if (kind === 'glow') g += Cc(x, wy - 2.4, 4, GLOW7, { stroke: 'none', 'fill-opacity': .4 }) + Cc(x, wy - 2.4, 2.2, '#F6E2A8', { stroke: '#4A3E5C', 'stroke-width': .5 }) + Ln(x - 2.2, wy - 2.4, x + 2.2, wy - 2.4, { stroke: '#4A3E5C', 'stroke-width': .35 }) + Ln(x, wy - 4.6, x, wy - .2, { stroke: '#4A3E5C', 'stroke-width': .35 }); });
+  if (o.vine) for (let i = 0; i < 16; i++) { const t = i / 15, xx = x - r * .7 + Math.sin(t * 6) * 1.6, yy = yb - t * h * .8; g += Cc(xx, yy, .9, i % 4 === 0 ? '#E7B3C8' : '#8FAE7E', { 'stroke-width': .25 }); }
+  if (roofH > 0) {
+    const ap = o.bend ? [x + o.bend, yt - roofH] : [x, yt - roofH];

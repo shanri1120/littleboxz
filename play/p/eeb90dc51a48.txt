@@ -1,0 +1,83 @@
+  put('uimg',ob(j.uimg).filter(([,v])=>/^data:image\/[\w.+-]+;base64,[A-Za-z0-9+\/=]+$/.test(v)));
+  const W=(Array.isArray(j.uiw)?j.uiw:[]).filter(w=>w&&/^[a-z]+$/.test(w.id)&&(UW_T[w.t]||w.t==='copy'));if(W.length)o.uiw=W;const FV=(Array.isArray(j.uifav)?j.uifav:[]).filter(f=>f&&typeof f.n==='string'&&Array.isArray(f.L)&&f.L.every(q=>q&&q.w&&(UW_T[q.w.t]||q.w.t==='copy')));if(FV.length)o.uifav=FV;return o;}
+function uioSet(d){UIO_K.forEach(k=>{const v=d[k];if(v&&(Array.isArray(v)?v.length:Object.keys(v).length))store[k]=JSON.parse(JSON.stringify(v));else delete store[k];});
+  uwGC();uwSync();save();uxApply();utRefresh();}
+function uioGo(rep){const d=UIO.d;if(!d)return;const P=uioCopy();let n=d;
+  if(!rep){n={};['lbl2','uix','uimg'].forEach(k=>{n[k]=Object.assign({},P[k],d[k]);});const F=new Set((d.uifav||[]).map(f=>JSON.stringify(f)));n.uifav=(P.uifav||[]).filter(f=>!F.has(JSON.stringify(f))).concat(d.uifav||[]);const S=new Set((d.uiw||[]).map(w=>w.id));n.uiw=(P.uiw||[]).filter(w=>!S.has(w.id)).concat(d.uiw||[]);
+    S.forEach(i=>{const s='#uw-'+i;Object.keys(P.uix||{}).forEach(k=>{if(k===s&&!(d.uix||{})[k])delete n.uix[k];});});/* 同代號的元件以檔案為準，外觀一併 */}
+  uioSet(n);UIO.prev=P;UIO.d=null;UIO.paste=0;renderUtLex();toast('已導入');}
+function uioHTML(){const up='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8L12 4L16 8M5 19H19"/></svg>',dn='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V15M8 11L12 15L16 11M5 19H19"/></svg>',cp='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6A1 1 0 0 1 6 5H15"/></svg>',
+  b=(k,ic,n,dis)=>'<button type="button" class="btn" data-uio="'+k+'"'+(dis?' disabled':'')+'>'+(ic?'<i class="ui">'+ic+'</i> ':'')+n+'</button>',no=!uxCount(),D=UIO.d;
+  return '<div class="card uio"><div class="hqh"><b>導出與導入</b>'+hqBtn('uio')+'</div><div class="dtg">'+b('dl',dn,'導出檔案',no)+b('cp',cp,'複製文字',no)+
+    '<label class="btn"><i class="ui">'+up+'</i> 選擇檔案<input type="file" accept=".json,.txt,application/json,text/plain" data-uiof hidden></label>'+b('ps',cp,'貼上文字')+'</div>'+
+    (UIO.paste&&!D?'<textarea id="uioTx" rows="4" aria-label="貼上導出的文字"></textarea><div class="dtg">'+b('psx','','取消')+b('rd','','讀取')+'</div>':'')+
+    (D?'<div class="uion">檔案內容：'+uioN(D).map(([n,c])=>n+' '+c+' 項').join('、')+'</div><div class="dtg">'+b('mg','','合併')+b('rp','','取代')+'</div><div class="dtg one">'+b('no','','取消')+'</div>':'')+
+    (D||UIO.paste?'':'<div class="dtg one"><a class="btn" href="'+UIO_UP+'" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">上傳到分享版</a></div>')+
+    (UIO.prev&&!D?'<div class="dtg one">'+b('bk','','復原導入前的設定')+'</div>':'')+'</div>';}
+HQ_TXT.uio=['導出與導入','只包含介面編輯器的修改：元件、常用元件、版面（含「叫出」的提醒與視窗）、用語與上傳的圖片。不含台詞、事件等設定庫內容；於「用語」直接寫入設定庫原文的修改屬設定庫內容，請以資料庫備份保存。<br><b>合併</b>：相同項目以檔案為準，其餘保留。<b>取代</b>：清除目前的修改，只保留檔案內容。<br>導入後、離開此頁前，可復原導入前的設定。資料庫備份檔亦可導入，僅讀取介面編輯器的部分。<br><b>上傳到分享版</b>：先按「導出檔案」取得 ui.json，再按此鍵開啟 GitHub 上傳頁，選擇該檔案後按 Commit changes，約 5 分鐘後生效。檔名必須是 ui.json；手機重複下載時檔名可能變成 ui (1).json，請先刪除舊檔再導出。分享版採用 ui.json 與「發布」兩者中較新的介面設定；只發布「資料庫」不會改變介面設定。'];
+function uioTake(tx){const d=uioRead(tx);if(!d){toast('無法讀取，請選擇介面編輯器導出的檔案');return;}if(!UIO_K.some(k=>k!=='uimg'&&d[k])){toast('檔案內無介面編輯器的修改');return;}UIO.d=d;renderUtLex();}
+$('#lexIn').addEventListener('click',e=>{if(lexCur!=='__ut')return;const b=e.target.closest('[data-uio]');if(!b)return;e.stopPropagation();const a=b.dataset.uio;
+  if(a==='dl')dlFile('ui.json',uioText(),'application/json');
+  else if(a==='cp')copyText(uioText());
+  else if(a==='ps'||a==='psx'){UIO.paste=a==='ps'?1:0;UIO.d=null;renderUtLex();const t=$('#uioTx');if(t)t.focus();}
+  else if(a==='rd')uioTake($('#uioTx').value);
+  else if(a==='mg'||a==='rp')uioGo(a==='rp');
+  else if(a==='no'){UIO.d=null;UIO.paste=0;renderUtLex();}
+  else if(a==='bk'){const p=UIO.prev;UIO.prev=null;uioSet(p);renderUtLex();toast('已復原');}});
+$('#lexIn').addEventListener('change',e=>{const t=e.target;if(lexCur!=='__ut'||!t.hasAttribute('data-uiof')||!t.files||!t.files[0])return;e.stopPropagation();const r=new FileReader();r.onload=()=>uioTake(r.result);r.onerror=()=>toast('無法讀取檔案');r.readAsText(t.files[0]);t.value='';});
+/* ---------- 第671輪：介面編輯器——直接操作、多選、排列、複製、常用元件 ----------
+   一、量測：uxVR 看得到的範圍、uxGrab 改大小前的量測、uxKeep 改大小後以外距補差（p.mr p.mb）並固定左上角，旁邊的元件不移動
+   二、拖動：uxDrag（選取框、滑鼠直接按住元件、多選項目共用）；對齊線 uxLines、uxSnap
+   三、多選 UX.ms、框選 uxBand；對齊、分布、整齊排列、內部一致
+   四、選單 uxItems（右鍵與標題列的「更多」共用）、鍵盤
+   五、複製：uxClipOf 取出、uxPaste 放入；已有元件以 uxSnapEl 存成自訂元件 t:'copy'（複製當下的樣子，不即時更新）；常用 store.uifav＝[{n 名稱,L:[{w 元件,u 版面設定,dx,dy}]}]
+   六、更換圖示 p.ic（uxIcSync） */
+UX.ms=[];
+const r1=v=>Math.round(v*10)/10;
+/* ---- 一、量測 ---- */
+/* 純文字：沒有框與底、裡面只有字 */
+function uxPlain(e){if(!e||e.namespaceURI!=='http://www.w3.org/1999/xhtml'||e.closest('.uw')&&!e.classList.contains('uw-text')||/^(INPUT|SELECT|TEXTAREA|IMG)$/.test(e.tagName))return false;if([...e.children].some(c=>!c.matches('.uwtx,br'))||!e.textContent.trim())return false;return !uxHas(e);}
+const uxTxR=e=>{const g=document.createRange();g.selectNodeContents(e);return g.getBoundingClientRect();};
+/* 看得到的範圍：沒有框與底的外層，以內容的實際範圍為準（u＝1） */
+function uxVR(el){const R=el.getBoundingClientRect(),mk=(l,t,r,b)=>({left:l,top:t,right:r,bottom:b,width:r-l,height:b-t,u:1});if(el.namespaceURI!=='http://www.w3.org/1999/xhtml'||el.classList.contains('uw')||/^(INPUT|SELECT|TEXTAREA|IMG|CANVAS|VIDEO)$/.test(el.tagName))return R;
+  if(uxPlain(el)){const q=uxTxR(el);return q.width>1&&(q.width<R.width-1||q.width>R.width+1&&getComputedStyle(el).overflowX==='visible')?mk(q.left,R.top,q.right,R.bottom):R;}if(!el.children.length||uxHas(el))return R;
+  let a=null,n=0;const add=r=>{if(r.width<.5||r.height<.5)return;a=a?[Math.min(a[0],r.left),Math.min(a[1],r.top),Math.max(a[2],r.right),Math.max(a[3],r.bottom)]:[r.left,r.top,r.right,r.bottom];};
+  const go=(p,d)=>{for(const k of p.childNodes){if(k.nodeType===3){if(k.data.trim()){const g=document.createRange();g.selectNode(k);add(g.getBoundingClientRect());}continue;}if(k.nodeType!==1)continue;const c=getComputedStyle(k);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<.02)continue;if(++n>160){add(k.getBoundingClientRect());continue;}
+    if(k.tagName!=='svg'&&k.childNodes.length&&d<8&&!uxHas(k)&&!/hidden|clip|auto|scroll/.test(c.overflow)){if(uxPlain(k))add(uxTxR(k));else go(k,d+1);}else add(k.getBoundingClientRect());}};go(el,0);
+  if(!a||(Math.abs(a[0]-R.left)<=3&&Math.abs(a[1]-R.top)<=3&&Math.abs(a[2]-R.right)<=3&&Math.abs(a[3]-R.bottom)<=3))return R;return mk(...a);}
+/* 上層的縮放倍率（手機、本本整個縮放顯示） */
+function uxKs(el){const z=parseFloat(getComputedStyle(el).zoom)||1;for(let q=el.parentElement;q&&q!==document.body;q=q.parentElement){if(q.offsetWidth>30){const k=q.getBoundingClientRect().width/q.offsetWidth;return (Math.abs(k-1)<.02||!(k>.05)?1:k)*z;}}return z;}
+const UX_SZ=['w','h','fs','ph','pv'];
+/* 實際空白：尺寸固定而內容置中的按鈕、圖示格，內距以邊緣到內容的距離表示 */
+function uxHug(el){const c=UX.cur;if(!el||!c||c.all||el.namespaceURI!=='http://www.w3.org/1999/xhtml'||!c.scan||c.scan.inn&&!c.self||/^(INPUT|SELECT|TEXTAREA|IMG)$/.test(el.tagName)||el.matches('.uw-box,.uw-line,.uw-wash,.uw-img')||el.querySelectorAll('*:not(svg *)').length>6)return null;
+  const s=getComputedStyle(el),q=el.getBoundingClientRect(),t=uxKs(el)*(uxP().sc||100)/100,n=k=>parseFloat(s[k])||0;if(!q.width||q.width>220*t||s.display==='inline'||!uxHas(el))return null;let a=null;const u=r=>{if(r.width>.5&&r.height>.5)a=a?[Math.min(a[0],r.left),Math.min(a[1],r.top),Math.max(a[2],r.right),Math.max(a[3],r.bottom)]:[r.left,r.top,r.right,r.bottom];};
+  for(const k of el.childNodes){if(k.nodeType===1){const z=getComputedStyle(k);if(z.display!=='none'&&z.position!=='absolute')u(uxVR(k));}else if(k.nodeType===3&&k.data.trim()){const g=document.createRange();g.selectNode(k);u(g.getBoundingClientRect());}}
+  if(!a)return null;const b=k=>n('border'+k+'Width'),l=(a[0]-q.left)/t-b('Left'),r=(q.right-a[2])/t-b('Right'),o=(a[1]-q.top)/t-b('Top'),d=(q.bottom-a[3])/t-b('Bottom');
+  return {ph:Math.max(0,r1(Math.min(l,r))),pv:Math.max(0,r1(Math.min(o,d))),cw:(a[2]-a[0])/t,ch:(a[3]-a[1])/t,bw:b('Left')+b('Right'),bh:b('Top')+b('Bottom')};}
+/* 編輯視窗顯示的目前值 */
+function uxV(k){const p=uxP();if(k==='ph'||k==='pv'){const g=uxHug(uxEl());if(g)return g[k];}return p[k]!=null?p[k]:uxDef(k);}
+function uxGrab(){const c=UX.cur,el=uxEl();if(!el)return null;const p=uxP(),m=getComputedStyle(el),ks=uxKs(el),t=ks*(p.sc||100)/100,r=el.getBoundingClientRect(),fl=!c.uw&&!/absolute|fixed/.test(m.position),S=fl&&el.parentElement?[...el.parentElement.children].filter(e=>e===el||uxVis(e)&&!/absolute|fixed/.test(getComputedStyle(e).position)):[],i=S.indexOf(el),e=S[i+1]||S[i-1]||null;
+  return {ks,t,r,v:uxVR(el),W:r.width/t,H:r.height/t,x:p.x||0,y:p.y||0,fl,mr:p.mr||[p.mh!=null?p.mh:parseFloat(m.marginRight)||0,0],mb:p.mb||[p.mv!=null?p.mv:parseFloat(m.marginBottom)||0,0],hb:!!(c.hb0||p.hb)&&p.mv==null&&!p.mb,hg:uxHug(el),pl:uxPlain(el),fs:parseFloat(m.fontSize),lh:parseFloat(m.lineHeight)||1e3,ol:!/nowrap|pre/.test(m.whiteSpace)&&uxPlain(el)&&uxTxR(el).height<parseFloat(m.fontSize)*2*t,p:Object.assign({},p),ref:e&&[e,e.getBoundingClientRect(),S[i+1]?1:-1]};}
+/* 一起改的欄位：內距＝外框伸縮、內容不動；純文字改字級時，已設定的寬高與行高跟著調整，原本一行的維持一行（nw） */
+function uxFit(ch){const c=UX.cur,g=c.g,o=Object.assign({},ch),lv=c.lv||{};
+  if(g.hg){[['ph','w','cw','bw'],['pv','h','ch','bh']].forEach(([k,w,n,b])=>{if(o[k]!=null){o[w]=r1(g.hg[n]+g.hg[b]+2*o[k]);g.ct=(g.ct||'')+k;}else if(o[w]!=null&&g.p[k]!=null&&!(k in lv))o[k]=Math.max(0,Math.min(g.p[k],r1((o[w]-g.hg[n]-g.hg[b])/2)));});}
+  if(o.fs!=null&&g.pl){const q=o.fs/g.fs;if(g.p.w!=null)o.w=r1(g.p.w*q);if(g.p.h!=null)o.h=r1(g.p.h*q);if(g.lh<o.fs*1.15)o.lh=1.2;if(g.ol&&g.p.w==null)o.nw=1;}if(o.w!=null&&g.p.nw&&ch.w!=null)o.nw=null;return o;}
+/* 改大小後：差額記為右、下外距，並固定左上角（內距以中心為準），量測後修正到旁邊的元件不移動 */
+function uxKeep(c){const g=c.g,el=uxEl();if(!g||!el)return;const L=c.lv,set=()=>uxLiveSet(c),R=()=>el.getBoundingClientRect(),sz='sc' in L&&!UX_SZ.some(k=>k in L);
+  if(g.fl&&!sz){const q=R();let a=g.mr[1]+g.W-q.width/g.t,b=g.mb[1]+g.H-q.height/g.t;const w=()=>{L.mr=[g.mr[0],r1(a)];if(!g.hb)L.mb=[g.mb[0],r1(b)];set();};w();
+    if(g.ref&&g.ref[0].isConnected){const [e,r0,s]=g.ref,d=()=>{const z=e.getBoundingClientRect();return [(z.left-r0.left)/g.ks*s,(z.top-r0.top)/g.ks*s];};let D=d(),a0=a,b0=b;for(let i=0;i<4&&(Math.abs(D[0])>.25||!g.hb&&Math.abs(D[1])>.25);i++){a-=D[0];if(!g.hb)b-=D[1];w();const N=d();if(Math.hypot(...N)>Math.hypot(...D)+.1){a=a0;b=b0;w();break;}a0=a;b0=b;D=N;}}}
+  const V=g.pl&&'fs' in L||sz,o=V?g.v:g.r,n=V?uxVR(el):R(),ct=g.ct||'',dx=/ph/.test(ct)?o.left+o.width/2-n.left-n.width/2:o.left-n.left,dy=/pv/.test(ct)?o.top+o.height/2-n.top-n.height/2:o.top-n.top,cx=L.x!=null?L.x:g.x,cy=L.y!=null?L.y:g.y;
+  if(Math.abs(dx)>.2||Math.abs(dy)>.2){L.x=r1(cx+dx/g.ks);L.y=r1(cy+dy/g.ks);set();}}
+/* 直接輸入或清除一個值：寬高類清除時，補差與位移一併重算 */
+function uxSet(k,v){if(UX.ms.length&&/^[xy]$/.test(k)){const d=(v||0)-(uxP()[k]||0);uxPut(c=>({[k]:(uxWith(c,uxP)[k]||0)+d}));uxPop();return;}
+  if(!UX_SZ.includes(k)||UX.cur.all){uxPut({[k]:v});return;}
+  if(v!=null){uxLive({[k]:v});uxCommit();return;}
+  const T=uxTs();T.forEach(c=>uxWith(c,()=>{c.g=uxGrab();}));uxPush();uxPutL(T.map(c=>[c,Object.assign({[k]:null},/^p/.test(k)&&c.g&&c.g.hg?{[k==='ph'?'w':'h']:null}:null,k==='fs'?{lh:null,nw:null}:null)]));
+  T.forEach(c=>uxWith(c,()=>{const el=uxEl(),g=c.g;if(!el||!g)return;c.lvE=[[el,el.getAttribute('style')]];c.lv={};c.g=g;}));
+  uxCommit('',1);uxBar();}
+/* 會裁切的外層：每一層都檢查，可捲動的除外 */
+function uxClips(el){const o=[];if(!el)return o;const r=el.getBoundingClientRect();for(let q=el.parentElement;q&&q!==document.body&&!/^(home|game|lexv|bldv|house|hwrap)$/.test(q.id);q=q.parentElement){const s=getComputedStyle(q),v=s.overflowX+s.overflowY;if(/auto|scroll/.test(v)||!/hidden|clip/.test(v))continue;const z=q.getBoundingClientRect();if(r.left<z.left-1||r.top<z.top-1||r.right>z.right+1||r.bottom>z.bottom+1)o.push([uxSel(q),s.minWidth==='auto'?1:0]);}return o;}
+
+/* ---- 二、對齊線與拖動 ---- */
+/* 對齊的對象：外層、同層、鄰近區塊、同類元件；邊對邊、中對中 */
+function uxLines(){const T=uxTs().map(c=>uxWith(c,uxEl)).filter(Boolean),el=T[0],p=el&&el.parentElement,X=[],Y=[];if(!p)return {X,Y};const L=new Set([p,...[...p.children].slice(0,60)]),far=new Set(),add=e=>{if(!L.has(e)){L.add(e);far.add(e);}};

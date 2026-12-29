@@ -1,0 +1,76 @@
+  const cs=cfg.chars;
+  for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){
+    const a=cs[i],b=cs[j],La=live[a.id],Lb=live[b.id];
+    if(La.room!==Lb.room) continue;
+    if(awake(a.id)&&awake(b.id))pevSeen(a.id,b.id); // 第一百八十四輪：記碰面（條件「剛碰面」）
+    if(walking(La)||walking(Lb)) continue;
+    PKR=La.room;
+    if(La.act==='shower'||Lb.act==='shower') continue;
+    if(sim.t<La.cool||sim.t<Lb.cool||jwaHush(La)||jwaHush(Lb)) continue;
+    if(shTalkTry(a,b)) continue; // 代領包裹後第一次碰面（15l）
+    if(HH_C&&hhMeetTry(a,b,La,Lb)) continue; // 第632輪：不同家戶還不認識（07e）
+    const r=rel(a.id,b.id), aw=awake(a.id), bw=awake(b.id);
+    if(aw&&bw){
+      const su=(200-La.n.social-Lb.n.social)/200;
+      const tog=togPair(La,Lb,a,b);
+      const p=(house.blackout&&sim.t<house.blackout?3:1)*.019*((TR(a).out+TR(b).out)/100+.2)*(ENEMY.has(r.st)?.9+.6*negBad(a,b,r):(1+((aff(a.id,b.id)+aff(b.id,a.id))/2-30)/150))*(.5+su)*chatMul(a)*chatMul(b)*(ROMANTIC.has(r.st)?1.4:1)*(tog?3.5:1)*Math.sqrt(behMul(a,'soc')*behMul(b,'soc'));
+      if(Math.random()<p&&(tog||nearPair(a,b))&&!aprBlock(a,b)) interact(a,b,r);
+    } else if(aw!==bw && aff(aw?a.id:b.id,aw?b.id:a.id)>55 && Math.random()<.002 && !ng(aw?b:a,'love') && nearPair(a,b)){
+      const A=aw?a:b,B=aw?b:a,LB2=live[B.id],bedB=LB2.act==='sleep'&&(LB2.sk?LB2.sk==='sleep':!sleepSlot(B).bk);
+      const SP=pevCcFilt(SPECIAL_SLEEP,A,B).filter(t=>!(/床|房門|房間/.test(t)&&!bedB)&&!(/被子|被窩|枕頭/.test(t)&&LB2.act!=='sleep'));
+      if(SP.length){logEv(evFill(pickA(SP),A,B),[A.id,B.id],'sp',A,B); bump(A.id,B.id,1,1); evolve(A.id,B.id);}
+      La.cool=Lb.cool=sim.t+90;
+    }
+  }
+}
+// 事件句子後面可以接〔反應／反應〕（第三十六輪）：rxSplit 拆開、evFill 代入、logEv 記在同一則下面
+function rxSplit(s){s=String(s==null?'':s);const m=s.match(/^([\s\S]*?)〔([^〔〕]*)〕\s*$/);return m?{t:m[1].trim(),rx:slash(m[2])}:{t:s,rx:[]};}
+// 第五十二輪：事件可以照順序拆成好幾步（用＞隔開），句尾可接《好感+2》、《之後：下一件事》（可寫好幾個，抽一個）
+function evMeta(s){s=String(s==null?'':s);const m={aff:0,next:[],sk:0,mood:0,sfx:null,ra:''};{const q=s.match(RA_TOK);if(q){m.ra=q.join('');s=raStrip(s);}}{const q=sfxTake(s);s=q.t;m.sfx=q.sf;}
+  s=s.replace(/《([^《》]*)》/g,(x,b)=>{let r=b.match(/^\s*好感\s*([+＋\-－−]?)\s*(\d+(?:\.\d+)?)\s*$/);if(r){m.aff+=(/[\-－−]/.test(r[1])?-1:1)*(+r[2]);return '';}
+    r=b.match(/^\s*(熟練|心情)\s*([+＋\-－−]?)\s*(\d+(?:\.\d+)?)\s*$/);if(r){m[r[1]==='熟練'?'sk':'mood']+=(/[\-－−]/.test(r[2])?-1:1)*(+r[3]);return '';}
+    r=b.match(/^\s*之後\s*[：:]\s*([\s\S]+)$/);if(r){m.next.push(r[1].trim());return '';}return x;}).trim();return {s,m};}
+function evParse(raw){const tg=ctParse(raw),tag=tg?String(raw).slice(0,tg.len):'',e=evMeta(ctStrip(raw)),p=rxSplit(e.s);
+  return {tag,steps:p.t.split('＞').map(x=>x.trim()).filter(Boolean),rx:p.rx,aff:e.m.aff,next:e.m.next,sk:e.m.sk,mood:e.m.mood};}
+function evBuild(o){return (o.tag||'')+o.steps.map(x=>x.trim()).filter(Boolean).join('＞')+(o.rx.length?'〔'+o.rx.join('／')+'〕':'')+(o.aff?'《好感'+(o.aff>0?'+':'')+o.aff+'》':'')+o.next.filter(Boolean).map(n=>'《之後：'+n+'》').join('')+(o.mood?'《心情'+(o.mood>0?'+':'')+o.mood+'》':'')+(o.sk?'《熟練'+(o.sk>0?'+':'')+o.sk+'》':'');}
+function evFill(raw,X,Y){const e=evMeta(raw),p=rxSplit(e.s),st=p.t.split('＞').map(x=>x.trim()).filter(Boolean);
+  return {t:fill2(st[0]||'',X,Y),more:st.slice(1).map(x=>fill2(x,X,Y)),rx:p.rx.length?fill2(pickA(p.rx),X,Y):'',aff:e.m.aff,next:e.m.next,sk:e.m.sk,mood:e.m.mood,ra:e.m.ra,sf:e.m.sfx?{w:e.m.sfx.w,t:fill2(e.m.sfx.t,X,Y)}:null};}
+function logEv(o,ids,kind,X,Y,opt){const l0=cfg&&cfg.logs?cfg.logs[cfg.logs.length-1]:null;log(o.t,ids,kind,opt);if(!cfg||!cfg.logs)return;if(o.ra)try{raRunTok(o.ra,X,Y);}catch(e){}
+  if(o.sf&&o.sf.t){const e0=cfg.logs[cfg.logs.length-1];if(e0&&e0!==l0&&!e0.sfx&&ngOK(o.sf.t,ids)){e0.sfx=o.sf.t;refreshLogEntry(e0);try{sfx(sfxWho(e0,o.sf.w),o.sf.t);}catch(e){}}}
+  const add=(o.more||[]).concat(o.rx?[o.rx]:[]);if(!add.length){const m=String(o.t).match(/^(.+?)[：:]\s*「([\s\S]+)」$/),W=m&&[X,Y].find(z=>z&&z.name===m[1]);if(W)goAfter(W,m[2],'','',W===X?Y:X);}
+  if(!add.length&&!o.aff&&!(o.next&&o.next.length))return;
+  const en=cfg.logs[cfg.logs.length-1];if(!en||en===l0)return;
+  // 第二百九十一輪（D2：「韓諾亞安靜地聽完韓諾亞：「…」」「都銀虎聽了一下都銀虎：「這首不錯。」」）：動作後面接同一個人說的話，名字不再重複
+  const dn=x=>{x=String(x||'');[X,Y].forEach(W=>{if(!W||!W.name)return;const k=W.name+'：「',i=x.indexOf(k);if(i>0&&x.indexOf(W.name)===0&&!/[，。！？」]$/.test(x.slice(0,i)))x=x.slice(0,i)+'：「'+x.slice(i+k.length);});return x;};
+  let ok=add.map(dn).filter(x=>x&&ngOK(x,ids)),held=null;const sp=x=>{const m=String(x).match(/^(.+?)[：:]\s*「([\s\S]+)」$/),W=m&&[X,Y].find(z=>z&&z.name===m[1]);return W?[W.id,m[2]]:['',''];};
+  if(X&&Y){const k=gdCut([o.t].concat(ok).map(sp));if(k<=ok.length){held=ok.slice(k-1).map(sp).filter(x=>x[0]);ok=ok.slice(0,k-1);}} // 說要幫忙找：對方找完了才說「找到了」
+  {const m=sp(o.t),W=m[0]&&charById(m[0]);if(W)goAfter(W,m[1],o.t+'｜'+ok.join('｜'),'',W===X?Y:X,ok.length?null:held);}
+  if(ok.length){(en.rx=en.rx||[]).push(...ok);refreshLogEntry(en);}
+  ok.forEach((x,i)=>{const m=x.match(/^(.+?)[：:]\s*「([\s\S]+)」$/);/* 已在 fill2 換好稱呼 */if(m){const W=[X,Y].find(z=>z&&z.name===m[1]);if(W){gLater(()=>{if(cfg&&live[W.id])bubble(W.id,m[2]);},1600+i*1800);goAfter(W,m[2],o.t+'｜'+ok.join('｜'),i?ok[i-1]:o.t,W===X?Y:X,i===ok.length-1?held:null);}}});
+  if(o.aff&&X&&Y&&X!==Y){bump(X.id,Y.id,o.aff,0);bump(Y.id,X.id,o.aff,0);}
+  if(o.next&&o.next.length&&X&&Y){const f={t:sim.t+ri(30,120),a:X.id,b:Y.id,s:pickA(o.next)};if([X,Y].some(W=>!awake(W.id)||(live[W.id]||{}).wkb))f.x=sim.t+2880;(house.fu=house.fu||[]).push(f);}}
+// 事件後續：時間到、兩人都醒著才發生，不然就算了。事情發生時有人在睡（f.x）：等到兩人都醒著、在同一處，
+// 而且那個人所在的地方合適（照鏡子要有鏡子）才發生，等超過兩天才算了
+// 第804輪：「在他臉上畫畫」已拿掉，存檔裡還沒發生的後續一併取消
+function fuGone(f){return /才發現臉上的鬍子/.test(f.s||'')||!!f.E&&JSON.stringify(f.E).includes('{B}醒來照到鏡子');}
+function fuMinute(){if(!house.fu||!house.fu.length)return;house.fu=house.fu.filter(f=>{if(fuGone(f))return false;if(f.E)return fuTick(f);if(sim.t<f.t)return true;const A=charById(f.a),B=charById(f.b);
+  if(A&&B&&live[A.id]&&live[B.id]&&!plAway2(A.id,B.id)&&awake(A.id)&&awake(B.id)){const ids=f.x&&/^\s*\{B\}/.test(f.s)?[B.id,A.id]:[A.id,B.id];PKR=live[ids[0]].room;const o=evFill(f.s,A,B);if(o.t&&ngOK(o.t,ids)){logEv(o,[A.id,B.id],'sp',A,B);return false;}}
+  return !!(A&&B&&f.x&&sim.t<f.x);});}
+/* 第633輪（她 12-22）：句子裡指對方的「他」依性別顯示，對方確定是女生顯示「她」，其他性別照用「他」。
+   指誰：引號外的「他」＝句子主詞以外的那個人（{A} 開頭的句子指 {B}，反過來指 {A}；一個人的句子指自己）；「其他、吉他、他們、他人」不算。
+   引號內的「他」多半在說第三個人，不動；台詞要指對方時寫 {他}。 */
+const TA_RE=/(?<![其吉])他(?![們人])/g;
+function taOf(X){return X&&X.sex==='f'?'她':'他';}
+function taSex(s,A,B){if(!/他/.test(s))return s;const m=/\{([AB])\}/.exec(s),X=!B?A:m&&m[1]==='B'?A:B,t=taOf(X);s=s.replace(/\{他\}/g,t);
+  return t==='他'?s:s.split(/(「[^」]*」)/).map((x,i)=>i%2?x:x.replace(TA_RE,t)).join('');}
+function taLab(s,B){return taOf(B)==='他'?String(s):String(s).replace(TA_RE,'她');} // 指令、行為狀態的名稱（稱讚他…）
+function fill2(s,A,B){if(A&&B&&A===B&&/\{B\}|\{對方\}/.test(String(s==null?'':s))){SCN_STAT.self++;return '';} /* 第一百六十九輪（她 12-17：自己抱自己）：一個人做的事不用寫了對方的句子 */ s=pevTok(String(s==null?'……':s),A,B).replace(/《[^《》]*》/g,'').replace(/〔[^〔〕]*〕\s*$/,'').replace(/＞/g,'，');s=taSex(cnQuote(s,A,B),A,B);return fnText(s).replace(/\{A\}/g,A.name).replace(/\{B\}/g,B.name);}
+// 第八十二輪：{A}：「…」／{B}說：「…」 引號裡提到對方，換成說話的人對他的稱呼
+function cnQuote(s,A,B){if(!A||!B||A===B||!/「/.test(s))return s;return s.replace(/\{([AB])\}([^「」{}]{0,12}?)[：:]\s*「([^」]*)」/g,(m,w,mid,q)=>{const X=w==='A'?A:B,Y=w==='A'?B:A,o=w==='A'?'B':'A';
+  return '{'+w+'}'+mid+'：「'+q.replace(new RegExp('\\{'+o+'\\}','g'),()=>callName(X,Y))+'」';});}
+function interact(a,b,r,forceA){const o0=PKST;PKST=r&&r.st||null;try{return interact0(a,b,r,forceA);}finally{PKST=o0;}}
+function interact0(a,b,r,forceA){
+  const pa=TR(a).out+rnd(0,60)+((likes(a,'請教別人')||likesK(a,'聊天'))?15:0), pb=TR(b).out+rnd(0,60)+((likes(b,'請教別人')||likesK(b,'聊天'))?15:0);
+  let A=forceA?a:(pa>=pb?a:b), B=A===a?b:a;
+  // 第三百零三輪（B1：韓諾亞正「一個人安靜待著」，南藝俊一進房就牽他的手、兩人並排躺著聊天，他的標籤還是一個人待著、還說「終於安靜了」）：
+  // 想一個人待著的人不先開口（換對方開口）；對方來找他時，他照 tgtDecide 決定陪不陪——陪就放下獨處，不陪就說想一個人靜一靜

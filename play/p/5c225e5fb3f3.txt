@@ -1,0 +1,94 @@
+function bwPut(b){const L=bwAll(),i=L.findIndex(x=>x.k===b.k);b.bn=bwAuN(b);if(i>=0)L[i]=b;else L.push(b);if(b.lib)bwLibSync(b);}
+/* 沒按存檔就離開：新書、草稿收成草稿；已完成的書直接套用 */
+function bwRecover(){if(BW||!cfg||!cfg.bkw)return;const b=cfg.bkw;delete cfg.bkw;if(!bwEmpty(b))bwPut(b);save();}
+function bwEnd(){if(!BW)return;const W=BW;BW=null;if(W.h===cfg&&W.sp)setSpeed(W.sp);}
+/* kgPanels 之後：面板已關或換了內容 */
+function bwWatch(){if(typeof PCD!=='undefined'&&PCD)return;/* 第609輪：在電腦裡編寫 */if(BW&&(BW.h!==cfg||kgCC!=='it'||!/^bw[wc]$/.test(IT.mode))){bwEnd();if(cfg)bwRecover();}bwBub(null);if(!bsOn())bsHide();if(kgCC!=='it'){BWS.fid=BWS.open=BWS.f='';}}
+/* 書架、編寫、閱讀不需要選取角色（她 12-22 10:39：不要強選角色） */
+function bwOn(){return kgCC==='it'&&/^bw/.test(IT.mode);}
+/* 地圖上的書架家具：同其他家具，點一下開圓環，選「書架」（她 12-22 20:29） */
+function bwIsShelf(F){return !!F&&sameFn(F.k,'shelf');}
+function bwFurnOpen(fid){BWS.fid=fid;BWS.open='';bwGo('bws');}
+function bwGo(m){if(PCD){pcGo(m);return;}IT.mode=m;if(kgCC!=='it'){kgCC='it';kgPanels();}else{itDraw();fitCP();}const p=$('#itp');if(p)p.scrollTop=0;}
+function bwBlank(c,ty){const g=ty||'novel';return {k:'bk'+uid(),st:'draft',t:'',by:c?c.id:'',an:'',g,s:'',bc:BW_COL[0][0],tc:'auto',tv:'h',fm:'',pk:'',ch:[{n:'',x:''}],d0:bwDay(),d1:'',q:0,u:['gift','act'],l:INT_MAP[idI('看書')]?[idI('看書')]:[],ct:sim.t};}
+function bwEdit(b,o){o=o||{};if(BW)bwEnd();bwRecover();const nb=bwCopy(b);BW=Object.assign({b:nb,from:'inv',f:'',ci:0,sp:typeof speed!=='undefined'?speed:0,h:cfg},o);BW.s0=JSON.stringify(nb);cfg.bkw=nb;if(BW.sp)setSpeed(0);bwGo('bww');}
+function bwDirty(){return !!BW&&JSON.stringify(BW.b)!==BW.s0;}
+function bwBack(to){let f=to||(BW&&BW.from)||'inv';if(f==='inv'&&!selId)f='bws';bwEnd();if(cfg)delete cfg.bkw;IT.cat=f==='inv'?'book':IT.cat;bwGo(f==='bwi'&&BWR?'bwi':f==='bws'?'bws':'inv');}
+function bwAsk(t,x,B,fn){const el=itPopEl();el.innerHTML='<div class="skpbox ipbox"><div class="iph"><b>'+t+'</b></div>'+(x?'<div class="pbdt">'+x+'</div>':'')+'<div class="skpbtn">'+B.map(([k,n,c])=>'<button type="button" class="btn'+(c?' '+c:'')+'" data-ip="'+k+'">'+n+'</button>').join('')+'</div></div>';ITP={on:k=>{itPopClose();fn(k);}};el.style.display='flex';}
+function bwSaveDraft(){const b=BW.b;bwPut(b);delete cfg.bkw;save();toast(b.st==='done'?'已儲存':'已存草稿');bwBack();}
+/* ---------- 從「加入…」「創作…」開始 ---------- */
+function bwIsDiary(n){return /日記|手帳/.test(n||'');}
+function bwIsWr(n){if(!n||bwIsDiary(n))return false;if(/^寫信|書信/.test(n))return true;try{const x=skFind(n,0);return !!(x&&skKey(x)==='write');}catch(e){return false;}}
+function bwTyOf(n){const k=bwIsDiary(n)?'diary':/信/.test(n)?'letter':/小說/.test(n)?'novel':/詩/.test(n)?'poem':'';return k&&bwTys().some(x=>x.k===k)?k:'';}
+function bwStart(c,lab,via,fid){
+  /* 第609輪：在有電腦的地方寫作＝開電腦（日記照舊用書稿面板） */if(via!=='nb'&&!bwIsDiary(lab)){const f=pcHas(fid)?fid:pcSeat(c);if(f){pcOpen(c,lab,f);return;}}
+  const ty=bwTyOf(lab),o={from:'inv',via:via||'',job:{lab,cid:c.id},lk:!!ty};if(selId!==c.id)selectChar(c.id);bwRecover();
+  const L=bwAll().filter(b=>b.st==='draft'&&b.by===c.id&&(!ty||b.g===ty));if(!L.length){bwEdit(bwBlank(c,ty),Object.assign({nw:1},o));return;}
+  const el=itPopEl();el.innerHTML='<div class="skpbox ipbox"><div class="iph"><b>'+esc(lab)+'</b></div><div class="bwp">'+L.map(b=>'<button type="button" class="bwch" data-ip="d:'+b.k+'"><span>'+bwCover(b,28,36,7)+'</span><span class="n">'+esc(b.t||'未命名')+'</span><span class="bwcnt">'+itNum(bwSum(b))+' 字</span></button>').join('')+'</div><div class="skpbtn"><button type="button" class="btn" data-ip="x">取消</button><button type="button" class="btn ai" data-ip="new">新書稿</button></div></div>';
+  ITP={on:k=>{itPopClose();if(k==='new')bwEdit(bwBlank(c,ty),Object.assign({nw:1},o));else if(k[0]==='d'){const b=bwGet(k.slice(2));if(b)bwEdit(b,o);}}};el.style.display='flex';}
+function bwJoin(re){return (c,L)=>L.act==='custom'&&L.custom&&re(L.custom)?L.custom:null;}
+function bwHob(c,re,d){try{const h=hobbies(c).find(h=>re(h.name));if(h)return h.name;}catch(e){}return d;}
+/* 沒勾「寫作」喜好的角色寫作時用的預設（第675輪：電腦一律可寫作） */
+function bwHbDef(){const h=INT_MAP[idI('寫作')].h;return {name:h[0],e:h[1],r:h[2],t:h[3].slice()};}
+function bwFree(re,d){return (c,o)=>{const n=bwHob(c,re,d);let ok=false;try{ok=pzForce(c,'custom',n,o&&o.fid?{fid:o.fid}:undefined);}catch(e){console.error(e);}if(ok===false)return;try{render();}catch(e){}bwStart(c,n,o&&o.via,o&&o.fid);};}
+joinReg({k:'write',e:'✏️',of:bwJoin(bwIsWr),open:bwStart});
+joinReg({k:'diary',e:'📔',of:bwJoin(bwIsDiary),open:bwStart});
+freeReg({k:'write',e:'✏️',ok:c=>!!bwHob(c,bwIsWr,'')||(()=>{const s=skOf('write');return !!s&&skOn(s)&&skPeek(c,s)>0;})(),is:bwIsWr,open:bwFree(bwIsWr,'寫作')});
+freeReg({k:'diary',e:'📔',ok:c=>!!bwHob(c,bwIsDiary,''),is:bwIsDiary,open:bwFree(bwIsDiary,'寫日記')});
+/* ---------- 物品頁「作品」分頁 ---------- */
+function bwDrafts(c){return bwAll().filter(b=>b.st==='draft'&&b.by===c.id);}
+/* ---------- 畫面分派（itDraw） ---------- */
+function bwDraw(p,c){const m=IT.mode;if((m==='bww'||m==='bwc')&&!BW){IT.mode=c?'inv':'bws';itDraw();return;}if((m==='bwi'||m==='bwr')&&!(BWR&&bwGet(BWR.id))){IT.mode='bws';}
+  if(!p._bw)bwBind(p);p.dataset.via=BW&&BW.via||'';const sc=p.scrollTop;
+  if(bsOn()){p.innerHTML='';bsDraw(c);return;}bsHide();
+  p.innerHTML=IT.mode==='bww'?bwFormHTML():bwChHTML();p.scrollTop=sc;bwPaint(p);}
+/* 書本體的背景（依書型；書信＝信紙） */
+function bwBgK(b){return bwIsLt(b)?'letter':b.fm&&BG.B[b.fm]?b.fm:'book';}
+function bwPaint(p){const b=BW&&BW.b;if(!b||!/^bw[wc]$/.test(IT.mode))return;const k=bwBgK(b),d=BG.B[k],nt=document.documentElement.classList.contains('ng');
+  p.querySelectorAll('textarea').forEach(e=>{e.style.cssText+=';'+BG.css(k);e.style.borderColor=d.edge;if(!nt)return;/* 夜間把紙壓暗，保留書型的紙色與花紋（淺淺 12-26 選「壓暗」） */const g='linear-gradient(rgba(66,74,118,.3),rgba(66,74,118,.3))',u=/url\(.*\)/.exec(BG.css(k));e.style.backgroundImage=g+(u?','+u[0]:'');if(u)e.style.backgroundSize='auto,'+d.tw+'px '+d.th+'px';});}
+/* fitCP 之後：有章節清單時，面板高度只到內容，底部對齊，上方露出遊戲畫面 */
+function bwFit(){const p=$('#itp');if(!p)return;const on=kgCC==='it'&&/^bw/.test(IT.mode)&&p.style.display!=='none';p.classList.toggle('bwgl',on);p.classList.toggle('nxp',on&&NX_ON);if(!on||!NX_ON||IT.mode!=='bww'||!BW||!bwMulti(BW.b))return;
+  const top=parseFloat(p.style.top)||0,h=parseFloat(p.style.height)||p.offsetHeight;p.style.height='auto';const n=Math.min(h,p.scrollHeight+2);p.style.height=n+'px';p.style.top=(top+h-n)+'px';}
+function bwHead(l,r,hq){return '<div class="ith"><button type="button" class="bwbk" data-bw="back">'+KGI.left+'<span>'+l+'</span></button><span class="itsp"></span>'+hqBtn(hq)+(r||'')+'</div>';}
+function bwBtn(k,n,c){return '<button type="button" class="btn sm'+(c?' '+c:'')+'" data-bw="'+k+'">'+n+'</button>';}
+/* ---------- 書架 ---------- */
+const BWS={st:'all',g:'all',s:'all',open:'',fid:'',f:''}; // fid 從哪件書架家具開啟
+HQ_TXT.bwshelf=['書架','列出此小盒子所有角色持有的書，每位角色一層；最後一層為草稿。點書脊開啟封面與目錄，點草稿繼續編寫。點選地圖上的書架家具亦可開啟；書架的款式與顏色依該件家具顯示，牆面與地板依所在房間，光線依遊戲時間。書信疊為一落，點選後展開清單。<br>「名牌」開啟時，各層前緣顯示持有角色與數量。'];
+/* ---------- 編寫 ---------- */
+HQ_TXT.bwform=['編寫','類型決定版面：分章類型列出章節，可拖曳左側把手排序；單頁類型直接輸入內文。切換類型時，各章合併為一段，或將內文轉為第一章。<br>封面：書型長按可預覽。書型帶有書衣時，可疊加重複類花樣。書信以信件圖示為封面。<br>「存草稿」保留至書架的草稿；「完成」後成為物品，收進作者的物品（自填作者則收進目前選取的角色，未選取時於完成視窗指定）。編寫期間遊戲暫停。未存檔即離開時，內容自動保留為草稿。'];
+/* 不再列入選單的書型（科幻，淺淺 12-26 選定）：畫法保留，已使用的書照樣顯示 */
+const BW_FMX=['holocard','cartridge','projector'];
+function bwSegs(){const B=BKP,T=s=>['DI','TL','MJ','SK','MD'].map(g=>[g,B.TGN[g],(B[g]||[]).filter(p=>p.sty===s)]).filter(x=>x[2].length);return {現代:[['','通用',[].concat(B.FM,B.FN,B.FS).filter(p=>!BW_FMX.includes(p.k))]].concat(T('現代')),古風:[['','通用',B.F]].concat(T('古風')),歐風:[['','通用',B.FE]].concat(T('歐風'))};}
+function bwFmN(b){const p=b.fm&&BKP.get(0,b.fm);return p?p.n:'書本';}
+function bwColN(c){return (BW_COL.find(x=>x[0].toLowerCase()===String(c).toLowerCase())||[0,'自訂'])[1];}
+function bwCoverPop(b){const S=bwSegs(),W=BW;
+  if(!W.seg){W.seg=Object.keys(S).find(s=>S[s].some(x=>x[2].some(p=>p.k===b.fm)))||({mod:'現代',eu:'歐風'}[itSt()]||'古風');}
+  const L=S[W.seg];if(W.sub==null||!L.some(x=>x[0]===W.sub)){const o=b.fm&&L.find(x=>x[2].some(p=>p.k===b.fm)),t=BW_TG[b.g];W.sub=o?o[0]:t&&L.some(x=>x[0]===t)?t:'';}
+  const cur=L.find(x=>x[0]===W.sub),f=b.fm&&BKP.get(0,b.fm),G=BW_PGK.map(([k,n])=>[k,n,(BKP[k]||[]).filter(p=>!f||(f.surf&&p.tile))]).filter(x=>x[2].length);
+  if(!G.some(x=>x[0]===W.pg))W.pg=((G.find(x=>x[2].some(p=>p.k===b.pk))||G[0])||[''])[0];const P=G.find(x=>x[0]===W.pg);
+  return '<div class="bwpop"><div class="bwrl"><span>書型</span><div><span class="bpseg">'+Object.keys(S).map(s=>'<span class="'+(s===W.seg?'on':'')+'" data-bwv="seg:'+s+'">'+s+'</span>').join('')+'</span><div class="bpsub">'+L.map(([k,n,l])=>'<span class="'+(k===W.sub?'on':'')+'" data-bwv="sub:'+k+'">'+n+'<small>'+(l.length+(k===''?1:0))+'</small></span>').join('')+'</div><div class="bwfc">'+(W.sub===''?'<span class="chip'+(b.fm?'':' on')+'" data-bwv="fm:" data-bwl="">書本</span>':'')+cur[2].map(p=>'<span class="chip'+(p.k===b.fm?' on':'')+'" data-bwv="fm:'+p.k+'" data-bwl="'+p.k+'">'+p.n+'</span>').join('')+'</div></div></div>'+
+    '<div class="bwrl"><span>底色</span><div class="bwcol">'+BW_COL.map(([c,n])=>'<i class="'+(c===b.bc?'on':'')+'" title="'+n+'" style="background:'+c+'" data-bwv="bc:'+c+'"></i>').join('')+'<i class="add'+(bwColN(b.bc)==='自訂'?' on':'')+'"'+(bwColN(b.bc)==='自訂'?' style="background:'+b.bc+'"':'')+' data-bwv="bc+:">＋</i></div></div>'+
+    '<div class="bwrl"><span>字色</span><div class="bwcol"><i class="au'+(b.tc==='auto'?' on':'')+'" data-bwv="tc:auto">自動</i>'+BW_TCL.map(c=>'<i class="'+(c===b.tc?'on':'')+'" style="background:'+c+'" data-bwv="tc:'+c+'"></i>').join('')+'<i class="add'+(b.tc!=='auto'&&!BW_TCL.includes(b.tc)?' on':'')+'"'+(b.tc!=='auto'&&!BW_TCL.includes(b.tc)?' style="background:'+b.tc+'"':'')+' data-bwv="tc+:">＋</i></div></div>'+
+    '<div class="bwrl"><span>書名</span><div><span class="bpseg" style="margin:0">'+[['h','橫排'],['v','直排']].map(([k,n])=>'<span class="'+(k===b.tv?'on':'')+'" data-bwv="tv:'+k+'">'+n+'</span>').join('')+'</span></div></div>'+
+    '<div class="bwrl"><span>花樣</span><div>'+(P?'<div class="bwfc">'+G.map(([k,n])=>'<span class="chip'+(k===W.pg?' on':'')+'" data-bwv="pg:'+k+'">'+n+'</span>').join('')+'</div><div class="bwpt"><span class="o no'+(b.pk?'':' on')+'" data-bwv="pk:">無</span>'+P[2].map(p=>'<span class="o'+(p.k===b.pk?' on':'')+'" title="'+p.n+'" data-bwv="pk:'+p.k+'">'+BKP.cover({t:'',bc:b.bc,pk:p.k,tv:'h',tc:'auto'},26,34,6)+'</span>').join('')+'</div>':'<span style="line-height:24px">無</span>')+'</div></div></div>';}
+function bwPopHTML(b){const f=BW.f,chip=(k,v,n,on)=>'<span class="chip'+(on?' on':'')+'" data-bwv="'+k+':'+v+'">'+n+'</span>';
+  if(f==='a')return '<div class="bwpop"><div class="cmdg">'+cfg.chars.map(c=>chip('by',c.id,avHTML(c,18)+esc(c.name),b.by===c.id)).join('')+chip('by','','自填',!b.by)+'</div>'+(b.by?'':'<input type="text" maxlength="20" data-bwi="an" placeholder="作者名稱" value="'+esc(b.an||'')+'" style="margin-top:8px">')+'</div>';
+  if(f==='g')return '<div class="bwpop"><div class="cmdg">'+bwTys().map(x=>chip('g',x.k,esc(x.n),b.g===x.k)).join('')+'</div></div>';
+  if(f==='s')return '<div class="bwpop"><div class="cmdg">'+chip('s','','-',!b.s)+bwSts().map(x=>chip('s',x.k,esc(x.n),b.s===x.k)).join('')+'</div></div>';
+  if(f==='c'&&!bwIsLt(b))return bwCoverPop(b);
+  if(f==='d0'||f==='d1')return '<div class="bwpop"><input type="date" data-bwi="'+f+'" value="'+esc(b[f]||'')+'"></div>';
+  return '';}
+function bwItemTxt(b){return [ITQ[b.q||0],(b.u||[]).filter(gCat).map(gCatN).join('、'),(b.l||[]).map(intNm).join('、')].filter(Boolean).join('・');}
+function bwItemHTML(b){if(!PB_LIB)return ''; /* 第606輪：分享版不開放物品資料 */const on=BW.f==='it',chip=(k,v,n,o)=>'<span class="chip'+(o?' on':'')+'" data-bwv="'+k+':'+esc(v)+'">'+n+'</span>';
+  let h='<button type="button" class="bwfold'+(on?' on':'')+'" data-bwv="f:it"><span>物品資料</span><small>'+esc(bwItemTxt(b))+'</small>'+KGI.down+'</button>';if(!on)return h;
+  h+='<div class="bwpop"><div class="bwdl"><span>品質</span><div class="cmdg">'+ITQ.map((n,i)=>chip('q',i,n,(b.q||0)===i)).join('')+'</div><span>分類</span><div class="cmdg">'+bwCats().map(u=>chip('u',u,esc(gCatN(u)),(b.u||[]).includes(u))).join('')+'</div><span>對應喜好</span><div class="cmdg">'+(b.l||[]).map(n=>'<span class="chip" data-bwv="l-:'+esc(n)+'">'+esc(intNm(n))+' ×</span>').join('')+'<select data-bwi="l"><option value="">＋ 加入</option>'+INTERESTS.map(([g,l])=>'<optgroup label="'+esc(g)+'">'+l.filter(x=>!(b.l||[]).includes(idKey('int',x))).map(x=>'<option value="'+esc(idKey('int',x))+'">'+esc(x[0])+'</option>').join('')+'</optgroup>').join('')+'</select></div>';
+  if(PB_LIB&&b.st==='done')h+='<span>物品庫'+edo()+'</span><div class="cmdg">'+(b.lib?'<span class="chip on">已加入</span>':chip('lib','1','加入物品庫',false))+'</div>';
+  return h+'</div></div>';}
+/* 編寫頁的封面：疊一層水彩書皮，做法同封面目錄頁（特殊外形的書只加顏料痕，不加書脊、邊線）；書信不疊 */
+function bwCvH(b){const h=bwCover(b,84,116,12);return bwIsLt(b)?h:h.replace(/^(<[^>]*>)/,'$1<i class="ov"></i>');}
+function bwFormHTML(){const b=BW.b,lt=bwIsLt(b),mu=bwMulti(b),fb=(k,lab,v,no)=>'<div class="cef bfr"><label>'+lab+'</label>'+(no?'<span style="font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+v+'</span>':'<button type="button" class="btn sm ceb'+(BW.f===k?' on':'')+(/^d[01]$/.test(k)&&itCnD()?' cnd'+(v.length>5?' s':''):'')+'" data-bwv="f:'+k+'">'+v+'</button>')+'</div>',done=b.st==='done';
+  let h='<div class="bwp'+(mu?'':' fl')+'">'+bwHead(BW.from==='bws'?'書架':BW.from==='bwi'?'封面':'物品',done?'':bwBtn('draft','存草稿'),'bwform')+
+    '<div class="bwfm"><span id="bwcv"'+(!lt&&BKP.formOf(bwObj(b))?' class="fm"':'')+'>'+bwCvH(b)+'</span><div class="f"><div class="tl">書名</div><input type="text" maxlength="40" data-bwi="t" placeholder="未命名" value="'+esc(b.t)+'"><div class="lyfold" style="margin-top:10px">'+
+      fb('a','作者',esc(bwAuN(b)),!!BW.job)+fb('g','類型',esc(bwTy(b.g).n),!!BW.lk)+fb('s','風格',esc(bwStN(b.s)))+fb('c','封面',lt?'-':bwColN(b.bc)+'・'+bwFmN(b),lt)+fb('d0','開始',bwMD(b.d0))+fb('d1','完成',bwMD(b.d1))+'</div></div></div>'+
+    bwPopHTML(b)+bwItemHTML(b);
+  if(mu)h+='<div class="bwsec">章節<small>'+b.ch.length+'</small><span class="bwcnt" style="order:2">'+itNum(bwSum(b))+' 字</span></div><div class="bwcl">'+b.ch.map((c,i)=>'<div class="bwch" role="button" data-bwc="'+i+'"><span class="g" data-bwdg="'+i+'">'+BWI.grip+'</span><span class="no">'+(i+1)+'</span><span class="n">'+esc(bwChN(b,i))+'</span><span class="bwcnt">'+itNum(bwLen(c.x))+' 字</span><span class="e">'+KGI.edit+'</span></div>').join('')+'</div><button type="button" class="bwadd" data-bw="chadd">＋ 新增章節</button>';

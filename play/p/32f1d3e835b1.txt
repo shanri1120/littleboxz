@@ -1,0 +1,76 @@
+  spots: [[11, 12.6, 0, '鑄劍（站在台前）']],
+  draw(c) {
+    const P = c.col, ST = P('main'), MT = P('metal'), FI = P('fire'), WT = P('water');
+    c.B(.6, 1.6, 18.8, 8.8, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+    x3(c, 0, 0, 20, 11, 0, 18, (cx, Pp, flat) => {
+      if (flat) return p3(Pp, [[.6, 1.6, 0], [19.4, 1.6, 0], [19.4, 10.4, 0], [.6, 10.4, 0]], { fill: ST, 'stroke-width': .4 }) + p3(Pp, [[1.4, 3.6, 0], [5.4, 3.6, 0], [5.4, 9, 0], [1.4, 9, 0]], { fill: WT, 'stroke-width': .3 }) + p3(Pp, [[7, 6, 0], [17.4, 5.6, 0], [18.2, 6.2, 0], [17.4, 6.8, 0], [7, 6.4, 0]], { fill: FI, 'stroke-width': .25 });
+      const it = [], zt = 6;
+      // 劍架（台後）
+      let rk = rod([Pp(8, 1, 0), Pp(8, 1, 13)], WOOD, .5) + rod([Pp(18, 1, 0), Pp(18, 1, 13)], WOOD, .5) + rod([Pp(7.6, 1, 12.4), Pp(18.4, 1, 12.4)], WOOD, .55) + rod([Pp(7.8, 1, 4), Pp(18.2, 1, 4)], WOOD, .45);
+      [10.5, 13, 15.5].forEach(u => { rk += rod([Pp(u, 1.05, 4.2), Pp(u, 1.05, 11.6)], MT, .42) + rod([Pp(u - .7, 1.05, 11.6), Pp(u + .7, 1.05, 11.6)], '#C9A86A', .3) + rod([Pp(u, 1.05, 11.6), Pp(u, 1.05, 13.6)], '#5A3A2A', .38) + Cc(...Pp(u, 1.05, 13.8), .3, '#C9A86A', { 'stroke-width': .15 }); });
+      it.push([depth(Pp, 13, 1), rk]);
+      // 石台
+      let g = boxT(Pp, .6, 1.6, 19.4, 10.4, 0, 1, dk(ST, .85), { sw: .4 });
+      g += boxT(Pp, 1, 2, 19, 10, 1, zt, ST, { topC: lt(ST), sw: .4, face: (i, b0, b1, t0, t1) => { let s = ''; [.3, .7].forEach(t => s += curl(lerp(lerp(b0, b1, t), lerp(t0, t1, t), .5), .9, dk(ST, .7))); return s; } });
+      // 淬劍石槽
+      g += p3(Pp, [[1.4, 3.6, zt], [5.4, 3.6, zt], [5.4, 9, zt], [1.4, 9, zt]], { fill: dk(ST, .6), 'stroke-width': .3 }) + p3(Pp, [[1.7, 3.9, zt - .1], [5.1, 3.9, zt - .1], [5.1, 8.7, zt - .1], [1.7, 8.7, zt - .1]], { fill: WT, 'stroke-width': .2 });
+      const wq = Pp(3.4, 6.3, zt); g += E(wq[0] - .6, wq[1], .8, .2, '#FFFFFF', { stroke: 'none', 'fill-opacity': .6 }) + mist([wq[0] - .6, wq[1] - .3], 1.3, .9) + mist([wq[0] + .7, wq[1] - .5], 1.6, .7);
+      // 劍形凹模＋熔金
+      const mold = [[7, 5.9, zt], [17.2, 5.5, zt], [18.4, 6.2, zt], [17.2, 6.9, zt], [7, 6.5, zt]];
+      g += p3(Pp, mold.map(q => [q[0], q[1] + (q[1] < 6.2 ? -.4 : .4), q[2]]), { fill: dk(ST, .55), 'stroke-width': .3 }) + p3(Pp, mold, { fill: FI, 'stroke-width': .2 }) + pl(Pp, [[7.4, 6.2, zt], [17.6, 6.2, zt]], { stroke: lt(lt(FI)), 'stroke-width': .2 }) + halo(Pp(12.5, 6.2, zt + .4), 4, FI, .25);
+      g += p3(Pp, [[5.8, 5.2, zt], [6.8, 5.2, zt], [6.8, 7.2, zt], [5.8, 7.2, zt]], { fill: dk(ST, .55), 'stroke-width': .25 });
+      // 鍛錘、火鉗
+      g += rod([Pp(14, 8.6, zt + .3), Pp(17.6, 9.2, zt + .3)], '#8A5A3A', .3) + boxT(Pp, 13.2, 8.2, 14.2, 9.2, zt, zt + .7, '#3E3C3A', { sw: .25 });
+      g += rod([Pp(7.4, 8.6, zt + .15), Pp(11.4, 9.4, zt + .15)], '#3E3C3A', .22) + rod([Pp(7.4, 8.9, zt + .15), Pp(11.4, 9.2, zt + .15)], '#3E3C3A', .22);
+      it.push([depth(Pp, 10, 6), g]);
+      return paint(it);
+    }, true);
+  }
+});
+
+/* ---------- 比試台 ---------- */
+xian({
+  key: 'bishitai', name: '比試台', lw: 36, lh: 36, h: 4, place: '地面鋪設・演武場、山門廣場、院子', kind: '地面鋪設（比試・練武）', noShadow: true,
+  slots: [{ k: 'main', n: '台面', xian: '#D9D4C8', ghost: '#2E2A2C' }, { k: 'edge', n: '台邊', xian: '#9A948A', ghost: '#1E1A1C' }, { k: 'mark', n: '陣紋', xian: '#8FD0E8', ghost: '#C8303A' }, { k: 'flag', n: '旗', xian: SKY, ghost: '#8E1E2A' }],
+  note: '方形的白石擂台，比地面高一階：台邊一圈深色石條，正面中間三級台階；台面鋪方石板，正中刻一個圓形陣紋（護台結界），兩端各刻一道起手線；四角立旗桿，掛長條旗。點位＝比試（兩人各站一端起手線）、觀戰（台下前方）。',
+  spots: [[11, 18, 3, '比試・甲方（站起手線）'], [25, 18, 3, '比試・乙方（站起手線）'], [18, 38.6, 0, '觀戰（台下前方）']],
+  draw(c) {
+    const P = c.col, ST = P('main'), ED = P('edge'), MK = P('mark'), FL = P('flag');
+    x3(c, 0, 0, 36, 36, 0, 16, (cx, Pp, flat) => {
+      const zt = flat ? 0 : 3;
+      let g = '';
+      if (!flat) g += boxT(Pp, 0, 0, 36, 36, 0, zt, ED, { topC: ED, sw: .45, face: (i, b0, b1, t0, t1) => { let s = ''; for (let k = 1; k < 9; k++) s += Ln(...lerp(b0, b1, k / 9), ...lerp(t0, t1, k / 9), { stroke: dk(ED, .8), 'stroke-width': .15 }); if (i === 2) { [0, 1, 2].forEach(n => { const a = lerp(b0, b1, .4 - n * .02), b = lerp(b0, b1, .6 + n * .02), h = (n + 1) / 3.4; s += poly([lerp(a, lerp(t0, t1, .4 - n * .02), 0), lerp(b, lerp(t0, t1, .6 + n * .02), 0), lerp(b, lerp(t0, t1, .6), h), lerp(a, lerp(t0, t1, .4), h)], { fill: lt(ED), 'stroke-width': .2 }); }); } return s; } });
+      g += p3(Pp, [[1.2, 1.2, zt], [34.8, 1.2, zt], [34.8, 34.8, zt], [1.2, 34.8, zt]], { fill: ST, 'stroke-width': .35 });
+      for (let k = 1; k < 6; k++) { const t = 1.2 + k * 33.6 / 6; g += pl(Pp, [[t, 1.2, zt], [t, 34.8, zt]], { stroke: dk(ST, .88), 'stroke-width': .15 }) + pl(Pp, [[1.2, t, zt], [34.8, t, zt]], { stroke: dk(ST, .88), 'stroke-width': .15 }); }
+      const ring = (r, w) => Pth(pd(circ(18, 18, zt, r, 60).map(q => Pp(...q)), true), { fill: 'none', stroke: MK, 'stroke-width': w });
+      g += halo(Pp(18, 18, zt), 9, MK, .12) + ring(9, .45) + ring(8.2, .2) + ring(3, .3);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * 6.2832; g += pl(Pp, [[18 + Math.cos(a) * 3, 18 + Math.sin(a) * 3, zt], [18 + Math.cos(a) * 8.2, 18 + Math.sin(a) * 8.2, zt]], { stroke: MK, 'stroke-width': .18 }); }
+      [11, 25].forEach(u => g += pl(Pp, [[u, 14, zt], [u, 22, zt]], { stroke: MK, 'stroke-width': .4 }));
+      if (flat) return g;
+      const it = [[-1e5, g]], D0 = depth(Pp, 18, 18);
+      [[.8, .8], [35.2, .8], [35.2, 35.2], [.8, 35.2]].forEach(([u, v], k) => {
+        const a = Pp(u, v, zt), b = Pp(u, v, zt + 13), d = depth(Pp, u, v);
+        const fl = [[b[0], b[1] + .6], [b[0] + 1.6, b[1] + .6], [b[0] + 1.6, b[1] + 7], [b[0] + .8, b[1] + 6.2], [b[0], b[1] + 7]];
+        it.push([d > D0 ? 1e5 + d : d, cylS(Pp, u, v, zt, zt + .6, .9, ED, { sw: .3 }) + rod([a, b], '#5A3A2A', .35) + poly(fl, { fill: FL, 'stroke-width': .25 }) + Cc(b[0], b[1], .3, '#C9A86A', { 'stroke-width': .15 })]);
+      });
+      return paint(it);
+    }, true);
+  }
+});
+
+/* ---------- 正座（古風通用：龍椅以外的主位） ---------- */
+pairA({
+  key: 'zhengzuo', name: '正座', cat: '起居', lw: 16, lh: 14, h: 18, hK: 13, place: '地面・正廳、書房、堂屋主位', kind: '家具（主位座椅）',
+  slots: [{ k: 'main', n: '木作', cn: '#5E3B2A', cnp: '#A63A2C' }, { k: 'cloth', n: '坐墊', cn: '#3D5A8A', cnp: '#C9A86A' }, { k: 'acc', n: '雕飾', cn: '#C9A86A', cnp: '#E0C27A' }],
+  slotsK: [{ k: 'main', n: '屏風框', kr: '#7A5236', krp: '#3B2A20' }, { k: 'cloth', n: '坐墊', kr: '#9A3A2E', krp: '#2F4F8A' }, { k: 'acc', n: '屏面', kr: '#EDE6D2', krp: '#E9D6A8' }],
+  noteC: '主位的太師椅：落在一方矮木台（地平）上，靠背正中一塊圓形雕板（雲紋），搭腦兩端微翹，兩側扶手；椅面鋪錦緞坐墊，椅前一張腳踏。比龍椅樸素，宅邸、門派掌門、家主都用。宮廷配色＝朱漆金飾、金黃坐墊。點位＝坐（主位）。',
+  noteK: '韓國主位（보료 자리）：地上鋪一張厚墊（보료），後面靠一個方形靠枕（안석），左右各一個長枕（장침）當扶手，身後立一座四扇屏風（花鳥）。主人盤坐在墊上。宮廷配色＝藍緞墊、深色框、淡金屏面。點位＝坐（盤坐墊上）。',
+  spots: [[8, 7.2, 6, '坐（主位）']], spotsK: [[8, 8.4, 1.6, '坐（盤坐墊上）']],
+  draw(c) {
+    const P = c.col, WD = P('main'), CL = P('cloth'), AC = P('acc'), kr = c.pal.kr;
+    c.B(.6, .6, 14.8, 12.8, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+    x3(c, 0, 0, 16, 14, 0, 20, (cx, Pp, flat) => {
+      if (kr) {
+        if (flat) return p3(Pp, [[1.6, 3.4, 0], [14.4, 3.4, 0], [14.4, 13, 0], [1.6, 13, 0]], { fill: CL, 'stroke-width': .4 }) + p3(Pp, [[1, .6, 0], [15, .6, 0], [15, 1.6, 0], [1, 1.6, 0]], { fill: WD, 'stroke-width': .3 });
+        const it = [];
+        // 四扇屏風

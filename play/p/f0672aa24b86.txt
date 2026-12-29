@@ -1,0 +1,89 @@
+      g += poly(hullOf([[1.1, 9.4, 2.4], [3.9, 9.4, 2.4], [3.9, 10.1, 5.2], [1.1, 10.1, 5.2], [1.1, 9.8, 2.4], [3.9, 9.8, 2.4]].map(q => Pp(...q))), { fill: IN, 'stroke-width': .3 });
+      [1.1, 3.9].forEach(u => { const a = Pp(u, 10, 4.6), b = Pp(u, 13, 3.9); g += Ln(a[0], a[1], b[0], b[1], { stroke: GD, 'stroke-width': .35 }) + Cc(b[0], b[1], .2, GD, { stroke: 'none' }); });
+      [[2.5, 15, 2.4], [2.5, 7, 2.4]].forEach(([u, v, z]) => { g += lathe(Pp, u, v, [[.55, z], [.55, z + .9]], IN, { sw: .25, hl: false }); });
+      if (!along) g += sideFace(farL ? Rr : L);
+      // 金線
+      const gl = (farL ? Rr : L).map(q => [q[0] + (farL ? -.02 : .02), q[1], q[2] - .35]); g += Pth(pd(gl.slice(2, -2).map(q => Pp(...q)), false), { stroke: GD, 'stroke-width': .22 });
+      // 船首梳齒（v 大端）、船尾平台
+      const bw = sec[N], bp = Pp(2.5, bw.v, bw.zt);
+      const fq2 = [Pp(2.5, bw.v - .4, bw.zt - .4), Pp(2.5, bw.v + (along ? .1 : .4), bw.zt + (along ? 1.8 : 2.4))];
+      g += Ln(fq2[0][0], fq2[0][1], fq2[1][0], fq2[1][1], { 'stroke-width': .9 }) + Ln(fq2[0][0], fq2[0][1], fq2[1][0], fq2[1][1], { stroke: '#D9DCDF', 'stroke-width': .55 });
+      for (let k = 0; k < 6; k++) { const q = Pp(2.5, bw.v - .2 + k * .1, bw.zt + .2 + k * .35); g += Ln(q[0], q[1], q[0] + (Pp(2.5, bw.v + (along ? .5 : 1.2), 0)[0] - Pp(2.5, bw.v, 0)[0]) + .02, q[1] + (Pp(2.5, bw.v + (along ? .5 : 1.2), 0)[1] - Pp(2.5, bw.v, 0)[1]), { stroke: '#D9DCDF', 'stroke-width': .3 }); }
+      const st = sec[1]; g += p3(Pp, [[1.6, 1.4, st.zt + .2], [3.4, 1.4, st.zt + .2], [3.4, 2.8, st.zt - .2], [1.6, 2.8, st.zt - .2]], { fill: '#8A6A4A', 'stroke-width': .25 });
+      // 槳
+      const o1 = Pp(3.6, 3.2, 3.2), o2 = Pp(4.4, 18, 3.4); g += Ln(o1[0], o1[1], o2[0], o2[1], { 'stroke-width': .6 }) + Ln(o1[0], o1[1], o2[0], o2[1], { stroke: '#C9A27A', 'stroke-width': .35 });
+      return g;
+    });
+  }
+});
+
+
+};
+__F['b10'] = (module, exports) => {
+
+// 第301輪・已實裝家具重繪第十批（歐風補三件）：火盆、馬、馬車（只有歐風；古風版在古風重繪第一、二批）
+// 共用：h9.js 的 caps／paint；馬的身體照古風第二批 horse()，鞍具改英式。
+const { R, Cc, E, Pth, Ln, el, lt, dk, f } = require('./engine');
+const { pd, poly } = require('./kit');
+const { pair } = require('./common');
+const { rod, rng, depth, hullOf } = require('./helpers');
+const { lathe, flame, shC, shB, x3 } = require('./b8');
+const { paint, caps, capsPts } = require('./h9');
+const WE = '#F8F7F4', GD = '#C9A86A', BL = '#3A6EA5', LB = '#A9C6E0', L0 = '#2B2B2B', IRON = '#2E2C2A', SILV = '#C8CCCF', FIRE = '#E8743A', EMB = '#F2A541';
+const CA = '冷暖', CC = '車馬';
+
+// 從畫面投影推「朝觀者」方向：d＝(∂depth/∂u, ∂depth/∂v)/K 加 z 分量 K（與 mapper 無關）
+function viewDir(Pp) { const K = .8, o = Pp(0, 0, 0)[1], gu = Pp(1, 0, 0)[1] - o, gv = Pp(0, 1, 0)[1] - o; return [gu / K, gv / K, K]; }
+// 凸多面體：faces＝[{ pts:[[u,v,z]…], fill, deco(q) }]；只畫朝向觀者的面。q(s,t)＝面上雙線性點（只用前四點）
+function convex(Pp, faces, o) {
+  o = o || {}; const d = viewDir(Pp), sw = o.sw || .4;
+  const all = [].concat(...faces.map(fc => fc.pts)), c = [0, 1, 2].map(i => all.reduce((s, p) => s + p[i], 0) / all.length);
+  let g = '';
+  faces.forEach(fc => {
+    const P = fc.pts; let n = [0, 0, 0];
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1]); }
+    const fcC = [0, 1, 2].map(i => P.reduce((s, p) => s + p[i], 0) / P.length);
+    if (n[0] * (fcC[0] - c[0]) + n[1] * (fcC[1] - c[1]) + n[2] * (fcC[2] - c[2]) < 0) n = n.map(x => -x);
+    const L = Math.hypot(...n) || 1, vis = (n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) / L;
+    if (vis <= .02) return;
+    g += poly(P.map(p => Pp(...p)), { fill: fc.fill, 'stroke-width': fc.sw || sw });
+    if (fc.deco) { const q = (s, t) => { const [a, b, cc, dd] = P; const x = [0, 1, 2].map(i => (a[i] + (b[i] - a[i]) * s) * (1 - t) + (dd[i] + (cc[i] - dd[i]) * s) * t); return Pp(...x); }; g += fc.deco(q, vis); }
+  });
+  return g;
+}
+// 長方體（給 convex）：faces 名稱 top、u0、u1、v0、v1
+function boxF(u0, v0, u1, v1, z0, z1, col, deco) {
+  deco = deco || {}; const sh = { top: col, u0: dk(col, .88), u1: dk(col, .88), v0: dk(col, .92), v1: lt(col) };
+  const F = {
+    top: [[u0, v0, z1], [u1, v0, z1], [u1, v1, z1], [u0, v1, z1]],
+    v1: [[u0, v1, z0], [u1, v1, z0], [u1, v1, z1], [u0, v1, z1]], v0: [[u1, v0, z0], [u0, v0, z0], [u0, v0, z1], [u1, v0, z1]],
+    u1: [[u1, v1, z0], [u1, v0, z0], [u1, v0, z1], [u1, v1, z1]], u0: [[u0, v0, z0], [u0, v1, z0], [u0, v1, z1], [u0, v0, z1]],
+  };
+  return Object.keys(F).map(k => ({ pts: F[k], fill: sh[k], deco: deco[k] }));
+}
+const qp = (q, pts, o) => poly(pts.map(p => q(p[0], p[1])), o);
+const ql = (q, pts, o) => Pth(pd(pts.map(p => q(p[0], p[1])), false), o);
+
+/* ======================= 冷暖 ======================= */
+
+/* ---------- 火盆（只有歐風） ---------- */
+pair({
+  key: 'brazier2', oldKey: 'brazier', old: '火盆（brazier，歐風）', name: '火盆', cat: CA, lw: 9, lh: 9, h: 9.4, hE: 9.4, place: '地面・大廳、起居室、露台、院子', kind: '家具（取暖）', onlyEu: true,
+  slots: [{ k: 'main', n: '盆身', eu: '#B9784A', med: '#C9A86A' }, { k: 'frame', n: '鐵架', eu: IRON, med: '#2F3E52' }],
+  noteE: '鍛鐵三腳火盆：三條鍛鐵腳從地面捲成渦形腳掌，往上先收細、再向外撐住盆沿（S 形），腰間一圈鐵環把三腳箍在一起；上面一只敲花紅銅淺盆，盆沿外翻、壓一道細線；盆裡炭塊燒紅、冒出幾簇小火苗，四周一圈暖光。地中海配色＝黃銅盆、深藍鐵架。舊版色塊 main（顏色）沿用，多一格 frame（鐵架）。沒有點位（之後接「烤火」可放四周）。',
+  draw(c) {
+    const P = c.col, MN = P('main'), FR = P('frame'), cu = 4.5, cv = 4.5;
+    shC(c, cu, cv, 4.2);
+    x3(c, 0, 0, 9, 9, 0, 9.4, (cx, Pp, flat) => {
+      const rimR = 4.1, zB = 3.8, zR = 7.4, ang = [Math.PI / 2, Math.PI / 2 + 2.094, Math.PI / 2 + 4.189];
+      if (flat) { const q = Pp(cu, cv, 0); let g = ''; ang.forEach(a => { const p = Pp(cu + Math.cos(a) * 3.9, cv + Math.sin(a) * 3.9, 0); g += Cc(p[0], p[1], .5, FR, { 'stroke-width': .2 }); }); return g + E(q[0], q[1], rimR, rimR * .8, MN, { 'stroke-width': .4 }) + E(q[0], q[1], rimR - .6, (rimR - .6) * .8, '#4A3A32', { 'stroke-width': .25 }) + E(q[0], q[1], 1.6, 1.2, FIRE, { stroke: 'none', 'fill-opacity': .8 }); }
+      const leg = a => { const C = Math.cos(a), S = Math.sin(a), at = r => [cu + C * r, cv + S * r];
+        const pts = [[3.8, .3], [3.4, 1.2], [3, 2.4], [3, 3.6], [3.6, 5], [4.1, 6.3], [rimR + .2, zR - .2]].map(([r, z]) => Pp(...at(r), z));
+        const ft = Pp(...at(3.9), .3), ft2 = Pp(...at(4.4), .45);
+        const sc = Pth('M' + f(pts[0][0]) + ' ' + f(pts[0][1]) + 'Q' + f(ft2[0]) + ' ' + f(ft2[1] + .4) + ' ' + f(ft2[0]) + ' ' + f(ft2[1] - .5) + 'Q' + f(ft2[0] - .1) + ' ' + f(ft2[1] - 1) + ' ' + f(ft[0]) + ' ' + f(ft[1] - .7), { stroke: L0, 'stroke-width': .8, 'stroke-linecap': 'round' }) + Pth('M' + f(pts[0][0]) + ' ' + f(pts[0][1]) + 'Q' + f(ft2[0]) + ' ' + f(ft2[1] + .4) + ' ' + f(ft2[0]) + ' ' + f(ft2[1] - .5) + 'Q' + f(ft2[0] - .1) + ' ' + f(ft2[1] - 1) + ' ' + f(ft[0]) + ' ' + f(ft[1] - .7), { stroke: FR, 'stroke-width': .4, 'stroke-linecap': 'round' });
+        // 腿上一個小渦卷
+        const m = Pp(...at(3), 3.2), m2 = Pp(...at(2.4), 2.6);
+        const curl = Pth('M' + f(m[0]) + ' ' + f(m[1]) + 'Q' + f(m2[0]) + ' ' + f(m2[1] - .8) + ' ' + f(m2[0] + (m[0] - m2[0]) * .3) + ' ' + f(m2[1] + .2), { stroke: FR, 'stroke-width': .35, 'stroke-linecap': 'round' });
+        return rod(pts, FR, .42) + sc + curl; };
+      const ring = (z, r, front) => { const o = []; for (let i = 0; i <= 24; i++) { const t = (front ? 0 : Math.PI) + i / 24 * Math.PI; o.push(Pp(cu + Math.cos(t) * r, cv + Math.sin(t) * r, z)); } return rod(o, FR, .35); };
+      const it = [], dC = depth(Pp, cu, cv);

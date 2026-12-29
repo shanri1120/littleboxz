@@ -1,0 +1,60 @@
+  gd:{n:'家事與答應的事',s:'晾衣服次數、答應的事',hq:'simgd',g:[
+    ['家事',[['gd.ld','全家每天晾衣服','n',2,0,20,'次']]],
+    ['答應的事',[['gd.wait','「等一下」的延後時間','r',[20,40],1,240,'分'],['gd.drop','手上有事時最多等候','n',120,10,720,'分'],['gd.wk','叫醒他人的提前時間','n',10,0,120,'分']]]]},
+  pe:{n:'寵物的數值',s:'討食的機率與間隔',hq:'simpe',g:[
+    ['討食',[['pe.bp','有人吃飯時前往討食','n',30,0,100,'%'],['pe.bg','兩次討食至少間隔','n',24,0,720,'小時']]]]},
+  sh:{n:'送貨與領取',s:'出貨、送達、領取時限、代領',hq:'simsh',g:[
+    ['出貨',[['sh.shp','下單至出貨的時間','r',[180,360],1,2880,'分'],['sh.shh','出貨時段','r',[8,20],0,24,'時']]],
+    ['送達',[['sh.day','送達時段','r',[9,18],0,24,'時'],['sh.now','當日送達所需','r',[90,180],1,720,'分'],['sh.cut','當日送達最晚（超過改隔天）','n',21,1,24,'時']]],
+    ['領取',[['sh.to','領取時限','n',18,1,240,'小時'],['sh.px','超過時限由同住的人代領','b',1],['sh.bad','關係不佳時仍代領','b',0],['sh.tk','代領後碰面提起的期限','n',24,0,240,'小時'],['sh.re','無人可領時的再送次數','n',1,0,5,'次'],['sh.p1','閒著時每分鐘去領','n',25,0,100,'%'],['sh.p2','活動中每分鐘前往領取','n',4,0,100,'%']]]]}
+};
+/* 第647輪：夜間安靜。深夜家裡有別人在睡時，唱歌、彈琴、錄音這類會出聲的事少做；工作改做同一份職業裡安靜的事 */
+function qtOn(c){if(!simV('qt.on'))return false;const h=hourF(),a=simV('qt.from'),b=simV('qt.to');if(!(a>b?h>=a||h<b:h>=a&&h<b))return false;
+  return cfg.chars.some(o=>o.id!==c.id&&live[o.id]&&!live[o.id].out&&live[o.id].act==='sleep');}
+function qtLoud(n){n=String(n||'');return simV('qt.n').split(/[、,，\s]+/).some(x=>x&&n.startsWith(x));}
+let SIMK=null;
+function simK(){if(!SIMK){SIMK={};Object.values(SIMN).forEach(G=>G.g.forEach(([,L])=>L.forEach(f=>{SIMK[f[0]]=f;})));}return SIMK;}
+/* 不合規的值回傳 undefined（匯入、手改的資料都過這一關） */
+function simOk(f,v){const [, ,ty,,lo,hi]=f,num=x=>x!==''&&x!=null&&isFinite(+x)?clamp(+x,lo,hi):undefined;
+  if(ty==='b')return v?1:0;if(ty==='l')return f[6](v);if(ty==='o'){const a=num(v);return a===undefined?a:Math.round(a);}if(ty==='c')return /^#[0-9a-f]{6}$/i.test(v)?v.toUpperCase():undefined;if(ty==='t'){const s=String(v==null?'':v).trim().slice(0,hi||20);return s||undefined;}
+  if(ty==='r'){if(!Array.isArray(v))return undefined;const a=num(v[0]),b=num(v[1]);return a===undefined||b===undefined?undefined:a<=b?[a,b]:[b,a];}
+  return num(v);}
+function sim0(k){return simK()[k][3];}
+function simV(k){const f=simK()[k],s=typeof store!=='undefined'&&store&&store.simSet;if(s&&Object.prototype.hasOwnProperty.call(s,k)){const v=simOk(f,s[k]);if(v!==undefined)return v;}return f[3];}
+function simSetV(k,v){const f=simK()[k];if(!f)return;const x=simOk(f,v),S=store.simSet=store.simSet||{};if(x===undefined||JSON.stringify(x)===JSON.stringify(f[3]))delete S[k];else S[k]=x;if(!Object.keys(S).length)delete store.simSet;save();}
+function simLoad(o){const S={};Object.keys(o||{}).forEach(k=>{const f=simK()[k];if(!f)return;const v=simOk(f,o[k]);if(v!==undefined)S[k]=v;});if(Object.keys(S).length)store.simSet=S;else delete store.simSet;}
+/* 範圍取亂數；上限 0＝沒有這項 */
+function simHas(k){const v=simV(k);return Array.isArray(v)?v[1]>0:v>0;}
+function simRow(f){if(f[2]==='l')return f[7]();const [k,n,ty,d,lo,hi,u]=f,v=simV(k),on=JSON.stringify(v)!==JSON.stringify(d)?' simon':'',wd=ty==='r'?64:72;
+  const inp=(i,x)=>'<input type="number" inputmode="decimal" class="pvn'+on+'" data-sim="'+k+(i==null?'':'|'+i)+'" value="'+x+'" min="'+lo+'" max="'+hi+'" step="any" aria-label="'+n+(i==null?'':i?'上限':'下限')+'" style="width:'+wd+'px">';
+  return '<div class="simr'+(ty==='t'||ty==='r'?' w':'')+'"><span>'+n+'</span><span class="simv">'+(ty==='o'?'<select class="'+on.trim()+'" data-sim="'+k+'" aria-label="'+n+'">'+f[7].map((x,i)=>'<option value="'+i+'"'+(i===v?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>':ty==='b'?'<input type="checkbox" class="'+on.trim()+'" data-sim="'+k+'" aria-label="'+n+'"'+(v?' checked':'')+'>':ty==='c'?'<input type="color" class="'+on.trim()+'" data-sim="'+k+'" value="'+v+'" aria-label="'+n+'">':ty==='t'?'<input type="text" class="'+on.trim()+'" data-sim="'+k+'" value="'+esc(v)+'" maxlength="'+(hi||20)+'" aria-label="'+n+'" style="width:'+(hi?'min(210px,48vw)':'140px')+'">':ty==='r'?inp(0,v[0])+'～'+inp(1,v[1]):inp(null,v))+(u?'<small>'+u+'</small>':'')+'</span></div>';}
+/* 同樣外觀的欄位，值另存在別處時用（職業的兼職欄位，15e2d） */
+function simCell(n,x,cls){return '<div class="simr'+(cls?' w '+cls:'')+'"><span>'+n+'</span><span class="simv">'+x+'</span></div>';}
+function simBox(n,h,cls){return '<div class="simg two '+(cls||'')+'"><b>'+n+'</b>'+h+'</div>';}
+const SIM_OPEN={};
+/* 收合列的摘要：選項寫名稱，數字併成一段（0＝不淡忘） */
+function simBrief(L){const N=L.filter(f=>f[2]==='n').map(f=>simV(f[0]));return L.filter(f=>f[2]==='o').map(f=>f[7][simV(f[0])]).join('・')+(N.length?'　'+(N.some(x=>x)?N.map(x=>x||'不淡忘').join('／')+' 天':'不淡忘'):'');}
+function simHTML(g){const G=SIMN[g];if(!DV_ED||!G)return '';const ch=G.g.flatMap(x=>x[1]).filter(f=>JSON.stringify(simV(f[0]))!==JSON.stringify(f[3])).length;
+  return '<details class="card lxd simc" data-simg="'+g+'"'+(SIM_OPEN[g]?' open':'')+'><summary>'+G.n+'<span class="sub">　'+(ch?'已改 '+ch+' 項':G.s)+'</span></summary><div class="tl hqh">數值'+edo()+hqBtn(G.hq)+'</div>'+
+    G.g.map(([n,L,fd])=>{const q=L.map(simRow).join(''),t=G.two?' two':'';if(!fd)return '<div class="simg'+t+'"><b>'+n+'</b>'+q+'</div>';/* 第三項為 1：可收合，標題右側顯示目前的值 */
+      const k=g+'|'+n,cg=L.some(f=>JSON.stringify(simV(f[0]))!==JSON.stringify(f[3]));return '<details class="simf" data-simg="'+k+'"'+(SIM_OPEN[k]?' open':'')+'><summary><span'+(cg?' class="simon"':'')+'>'+n+'</span><small>'+simBrief(L)+'</small></summary><div class="simg'+t+'">'+q+'</div></details>';}).join('')+(ch?'<button type="button" class="btn sm" data-simrs="'+g+'" style="margin-top:8px">還原初始值</button>':'')+'</details>';}
+function simRe(g){document.querySelectorAll('.simc[data-simg="'+g+'"]').forEach(e=>{const t=document.createElement('div');t.innerHTML=simHTML(g);e.replaceWith(t.firstChild);});}
+document.addEventListener('change',e=>{const d=e.target.dataset;if(!d||!d.sim)return;const [k,i]=d.sim.split('|'),f=simK()[k];if(!f)return;let v=f[2]==='b'?(e.target.checked?1:0):e.target.value;
+  if(i!=null){const a=simV(k).slice();if(v===''){a[i]=f[3][i];}else a[i]=+v;v=a;if(v[0]>v[1])v=[v[+i],v[+i]];}
+  simSetV(k,v);simRe(k.split('.')[0]);if(/^(lt|hj)\./.test(k))ltRedo();});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-simrs]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次還原';return;}
+  const g=b.dataset.simrs;SIMN[g].g.forEach(([,L])=>L.forEach(f=>{if(store.simSet)delete store.simSet[f[0]];}));if(store.simSet&&!Object.keys(store.simSet).length)delete store.simSet;save();simRe(g);if(g==='lt'||g==='hj')ltRedo();toast('已還原初始值');});
+document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.simg)SIM_OPEN[t.dataset.simg]=t.open;},true);
+/* ---------- 技能與熟練度（第五十三輪，⑪ 11-1、11-2；資料庫「技能」） ----------
+   技能是獨立的分類：喜好活動（h）和職業「在做的事」（w，含這些字就算）都會練到它。
+   第五十三輪後段改成每個小盒子各自一份（使用者：「不同盒子是不同存檔」）：cfg.sk[角色id]={技能代號:數值}、cfg.skMul[角色id]、cfg.skAdj／cfg.skOrig[角色id][技能]。
+   角色檔案的 c.skBase＝他本來就會的技能（首頁編輯角色設定），加進小盒子時可選帶不帶過去。
+   cfg.skSet={mul,luck,over}：小盒子設定的成長倍率、運氣加成、可不可以超過 1000。
+   結果等級只在程式內部用（0 大成功、1 成功、2 普通、3 失敗、4 大失敗），遊戲裡不顯示。
+   抽結果時用自己的亂數（skRng），不動到原本的亂數順序，所以沒人做這些事時行為完全不變。 */
+const SK_G=['大成功','成功','普通','失敗','大失敗'];
+const SK_STN=['未習','入門','進階','熟練','精通','極致'],SK_STA=['未習','入門','略通','嫻熟','精湛','登峰'],SK_TH=[0,100,300,500,700,900]; // 第一百二十四輪（她 12-15）
+const SK_P=[[0,[2,28,25,30,15]],[200,[5,40,25,22,8]],[400,[10,50,22,14,4]],[600,[18,57,17,7,1]],[800,[25,60,15,0,0]],[1000,[40,60,0,0,0]]];
+const SK_CARE=['{B}看到了，走過來問{A}還好嗎','{B}過來幫{A}一起收拾','{B}拍拍{A}的肩膀：「下次一定行」','{B}遞了杯水給{A}，什麼也沒多說'];
+const SKILLS=[
+ {k:'sew',n:'縫紉',na:'刺繡',h:['做針線','刺繡','繡花','織毛線'],w:['刺繡','繡花','縫製','裁布','量身','穿線'],

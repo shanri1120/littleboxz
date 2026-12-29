@@ -1,0 +1,94 @@
+// 色塊「畫的配色」：選了吃配色的畫才出現
+Object.keys(CPARTS).forEach(k=>{if(artCK(k)&&!CPARTS[k].some(x=>x[0]==='artc'))CPARTS[k].push(['artc','畫的配色']);});
+// 樣式小視窗「畫面」：預設（家具原本的畫）＋16 款；目前風格的排前面
+function artPicPanel(F,st){const s0=st==='kr'?'kr':stBase(st),nord=F.cs==='nord',cs=artCols(F),rank=a=>!a.st.length?1:(a.st.includes(s0)||(nord&&a.st.includes('nord')))?0:2;
+  const U=ARTPIC.filter(a=>a.u),L=ARTPIC.filter(a=>!a.u).sort((a,b)=>rank(a)-rank(b)); // 第533輪：自繪的畫排最前
+  const card=(v,n,k)=>'<button type="button" class="xcard'+((F.pic||'')===v?' sel':'')+'" data-bpic="'+v+'">'+(k?'<span class="xth"><svg viewBox="0 0 30 22" preserveAspectRatio="xMidYMid slice">'+artPicSvg(k,(F.pic===k&&cs)||null)+'</svg></span>':'<span class="xth xnone">-</span>')+'<b>'+esc(n)+'</b></button>';
+  return '<div data-bfw="畫面"><div class="xcards artpics"><button type="button" class="xcard" data-bpdraw><span class="xth xnone pbadd">＋</span><b>繪製</b></button>'+card('','預設','')+U.map(a=>card(a.k,a.n,a.k)).join('')+L.map(a=>card(a.k,a.n,a.k)).join('')+'</div></div><div class="hint">畫面：「預設」為家具原本的畫。「＋ 繪製」開啟畫板繪製新的畫；點已選取的自繪畫可重新繪製或刪除。抽象色塊、幾何線條、花卉靜物可於色塊「畫的配色」選配色組或單一顏色。</div>';}
+/* ---------- 房屋外觀（第一百六十六輪）：第一百四十九、一百五十二、一百五十三輪設計圖第一頁的外觀零件 ----------
+   「顯示屋外」時，依屋內房間的外緣自動長出：一圈屋簷（中間挖空）、轉角、切矮的前簷、前牆外側材質、出入口台階；
+   圍牆（庭院外緣）換成風格的圍籬，出入口換成院門＋門柱。「只看屋內」照舊。
+   引擎＝設計圖產圖腳本的 engine（第一百四十九輪版：Q 斜面、p3、z 排序），多了平面縮放（su、sv）。
+   零件照設計圖 items3／items4（只搬遊戲用得到的），改長相請改這裡。風格：mod、eu（第149輪）、m1、m2、m3、ven（第152輪）。 */
+const EXT=(()=>{
+let K = .8; const L = '#2B2B2B';
+const f = n => Math.round(n * 100) / 100;
+function hx(c) { return /^#[0-9a-f]{6}$/i.test(c) ? c : null; }
+function lt(c) { const h = hx(c); if (!h) return c; const v = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), lum = v[0] * .3 + v[1] * .59 + v[2] * .11, m = lum > 215 ? .935 : .84; return '#' + v.map(x => Math.round(x * m).toString(16).padStart(2, '0')).join(''); }
+function dk(c, m) { const h = hx(c); if (!h) return c; return '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(h.substr(i, 2), 16) * m)).toString(16).padStart(2, '0')).join(''); }
+// 第604輪：零件正面＝本色混一點灰藍（日照硬邊影），不再只是變暗
+function cool(c) { return hx(c) ? d2Mix(d2RGB(c), [95, 104, 128], d2L(d2RGB(c)) < .4 ? .06 : .13) : c; }
+const el = (tag, a, inner) => '<' + tag + Object.entries(a).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => ' ' + k + '="' + (typeof v === 'number' ? f(v) : v) + '"').join('') + '>' + (inner || '') + '</' + tag + '>';
+const R = (x, y, w, h, fill, o) => el('rect', Object.assign({ x, y, width: Math.max(0, w), height: Math.max(0, h), fill: fill || 'none', stroke: L, 'stroke-width': .6 }, o || {}));
+const Cc = (cx, cy, r, fill, o) => el('circle', Object.assign({ cx, cy, r, fill: fill || 'none', stroke: L, 'stroke-width': .5 }, o || {}));
+const E = (cx, cy, rx, ry, fill, o) => el('ellipse', Object.assign({ cx, cy, rx, ry, fill: fill || 'none', stroke: L, 'stroke-width': .5 }, o || {}));
+const Pth = (d, o) => el('path', Object.assign({ d, fill: 'none', stroke: L, 'stroke-width': .5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, o || {}));
+const Ln = (x1, y1, x2, y2, o) => Pth('M' + f(x1) + ' ' + f(y1) + 'L' + f(x2) + ' ' + f(y2), o);
+const Poly = (pts, fill, o) => el('polygon', Object.assign({ points: pts.map(q => f(q[0]) + ',' + f(q[1])).join(' '), fill: fill || 'none', stroke: L, 'stroke-width': .6, 'stroke-linejoin': 'round' }, o || {}));
+
+function mapper(dir, lw, lh, su, sv) {
+  su = su || 1; sv = sv || 1; const LW = lw * su, LH = lh * sv;
+  if (dir === 's') return { P: (u, v) => [u * su, v * sv], W: LW, H: LH, m: [su, 0, 0, sv, 0, 0] };
+  if (dir === 'n') return { P: (u, v) => [LW - u * su, LH - v * sv], W: LW, H: LH, m: [-su, 0, 0, -sv, LW, LH] };
+  if (dir === 'e') return { P: (u, v) => [v * sv, LW - u * su], W: LH, H: LW, m: [0, -su, sv, 0, 0, LW] };
+  return { P: (u, v) => [LH - v * sv, u * su], W: LH, H: LW, m: [0, su, -sv, 0, LH, 0] };
+}
+const SIDE = { s: 'front', n: 'back', e: 'left', w: 'right' };
+
+function render(item, dir, pal, op) {
+  op = op || {};
+  const M = mapper(dir, item.lw, item.lh, op.su, op.sv), parts = [];
+  const col = k => (k && k[0] === '#') || k === 'none' ? k : (pal[k] || '#ff00ff');
+  const p3 = (u, v, z) => { const q = M.P(u, v); return [q[0], q[1] * K - z]; };
+  const ctx = {
+    dir, side: SIDE[dir], pal, col, flat: false, p3,
+    B(u, v, w, h, e, hh, c, o) { parts.push(Object.assign({ t: 'box', u, v, w, h, e, hh, c }, o || {})); },
+    C(cu, cv, r, e, hh, c, o) { parts.push(Object.assign({ t: 'cyl', u: cu - r, v: cv - r, w: 2 * r, h: 2 * r, cu, cv, r, e, hh, c }, o || {})); },
+    S(cu, cv, r, e, c, o) { parts.push(Object.assign({ t: 'sph', u: cu - r, v: cv - r, w: 2 * r, h: 2 * r, cu, cv, r, e, hh: 2 * r, c }, o || {})); },
+    G(pts, e, hh, c, o) { const us = pts.map(p => p[0]), vs = pts.map(p => p[1]); parts.push(Object.assign({ t: 'poly', pts, u: Math.min(...us), v: Math.min(...vs), w: Math.max(...us) - Math.min(...us), h: Math.max(...vs) - Math.min(...vs), e, hh, c }, o || {})); },
+    X(u, v, w, h, e, hh, fn, o) { parts.push(Object.assign({ t: 'free', u, v, w, h, e, hh, fn }, o || {})); },
+    Q(pts3, c, o) { const us = pts3.map(p => p[0]), vs = pts3.map(p => p[1]), zs = pts3.map(p => p[2]); parts.push(Object.assign({ t: 'quad', pts3, c, u: Math.min(...us), v: Math.min(...vs), w: Math.max(...us) - Math.min(...us), h: Math.max(...vs) - Math.min(...vs), e: Math.min(...zs), hh: Math.max(...zs) - Math.min(...zs) }, o || {})); },
+  };
+  item.draw(ctx);
+  const rs = ((op.su || 1) + (op.sv || 1)) / 2;
+  parts.forEach(p => {
+    const a = M.P(p.u, p.v), b = M.P(p.u + p.w, p.v + p.h);
+    p.x = Math.min(a[0], b[0]); p.y = Math.min(a[1], b[1]); p.W = Math.abs(b[0] - a[0]); p.H = Math.abs(b[1] - a[1]);
+    if (p.t === 'cyl' || p.t === 'sph') { const c = M.P(p.cu, p.cv); p.cx = c[0]; p.cy = c[1]; p.r = p.r * rs; }
+    p.E = p.e; p.HH = p.hh;
+  });
+  const order = sortParts(parts);
+  let svg = '', sh = '';
+  const Ht = parts.length ? Math.max(...parts.map(p => p.e + p.hh)) : 0;
+  if (!item.noShadow) {
+    const dx = Math.min(10, 2 + Math.min(Ht, 26) * .35) * .55, dy = Math.min(8, 1.5 + Math.min(Ht, 26) * .25) * .55;
+    const sp = parts.some(p => p.shadow) ? parts.filter(p => p.shadow) : parts.filter(p => p.e <= (item.shadowE == null ? 2 : item.shadowE) && !p.noShadow && p.hh > .6 && p.t !== 'quad' && p.t !== 'free');
+    sp.forEach(p => {
+      if (p.t === 'cyl' || p.t === 'sph') sh += E(p.cx + dx, (p.cy) * K + dy, p.r, p.r * K, '#00000014', { stroke: 'none' });
+      else if (p.t === 'poly') sh += el('polygon', { points: p.pts.map(q => { const r = M.P(q[0], q[1]); return f(r[0] + dx) + ',' + f(r[1] * K + dy); }).join(' '), fill: '#00000014' });
+      else sh += R(p.x + dx, p.y * K + dy, p.W, p.H * K, '#00000014', { stroke: 'none', rx: (p.rx || 0) * .8 });
+    });
+  }
+  // 第604輪：影子改成從零件腳下連續拖出（灰藍硬邊）；量範圍時（d2Raw）照原本的，框才不會變
+  if (sh && !D2FX.off) { const dx = Math.min(10, 2 + Math.min(Ht, 26) * .35) * .55, dy = Math.min(8, 1.5 + Math.min(Ht, 26) * .25) * .55; sh = '<g transform="translate(' + f(-dx) + ' ' + f(-dy) + ')">' + d2Sweep(sh, dx * 1.6, dy * 1.4).replace('/>', ' fill-opacity=".21"/>') + '</g>'; }
+  order.forEach(p => {
+    const top = col(p.c), face = p.face ? col(p.face) : cool(top), sw = p.sw || .7;
+    const yb = (p.y + p.H) * K - p.E, yt = p.y * K - p.E - p.HH;
+    let g = '';
+    if (p.t === 'box' && p.hide) { }
+    else if (p.t === 'box') {
+      if (p.HH > 0) g += R(p.x, yb - p.HH, p.W, p.HH, face, { 'stroke-width': sw, rx: Math.min(p.rx || 0, 1.2) });
+      if (p.top !== false) g += R(p.x, yt, p.W, p.H * K, top, { 'stroke-width': sw, rx: p.rx || 0 });
+    } else if (p.t === 'cyl') {
+      const yc = p.cy * K - p.E, ry = p.r * K;
+      if (p.HH > 0) g += Pth('M' + f(p.cx - p.r) + ' ' + f(yc - p.HH) + 'V' + f(yc) + 'A' + f(p.r) + ' ' + f(ry) + ' 0 0 0 ' + f(p.cx + p.r) + ' ' + f(yc) + 'V' + f(yc - p.HH) + 'Z', { fill: face, 'stroke-width': sw });
+      if (p.top !== false) g += E(p.cx, yc - p.HH, p.r, ry, top, { 'stroke-width': sw });
+    } else if (p.t === 'sph') {
+      g += Cc(p.cx, p.cy * K - p.E - p.r, p.r, top, { 'stroke-width': sw });
+    } else if (p.t === 'poly') {
+      const pt = (q, z) => { const r = M.P(q[0], q[1]); return [r[0], r[1] * K - p.E - z]; };
+      const bot = p.pts.map(q => pt(q, 0)), tp = p.pts.map(q => pt(q, p.HH));
+      if (p.HH > 0) { for (let i = 0; i < bot.length; i++) { const j = (i + 1) % bot.length; g += el('polygon', { points: [bot[i], bot[j], tp[j], tp[i]].map(q => f(q[0]) + ',' + f(q[1])).join(' '), fill: face, stroke: L, 'stroke-width': sw * .8, 'stroke-linejoin': 'round' }); } }
+      g += el('polygon', { points: tp.map(q => f(q[0]) + ',' + f(q[1])).join(' '), fill: top, stroke: L, 'stroke-width': sw, 'stroke-linejoin': 'round' });
+    } else if (p.t === 'quad') {
+      const sc = p.pts3.map(q => p3(q[0], q[1], q[2]));

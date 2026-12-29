@@ -1,0 +1,67 @@
+function kgRef(){try{if(typeof kgCC!=='undefined'&&kgCC==='exp'&&selId)kgExp();}catch(e){}try{if(view==='game'&&$('#info').style.display==='block'){const sc=$('#info').scrollTop;buildInfo();$('#info').scrollTop=sc;}}catch(e){}}
+function kgTabsHTML(c){const T=[['at','屬性'],['sk','技能'],['eq','裝備'],['fx','加成']];if(kgTab==='sub')kgTab='at';
+  let h='<div class="kgtabs">'+T.map(([k,n])=>'<button type="button" class="btn'+(kgTab===k?' ai':'')+'" data-kgtab="'+k+'">'+n+'</button>').join('')+'</div>';
+  if(kgTab==='at')h+=trPgHTML(c)+atAllHTML(c);else if(kgTab==='eq')h+=eqPageHTML(c);else if(kgTab==='sk')h+=jobPgHTML(c)+skCardsHTML(c);else h+=fxRowsHTML(c);
+  return h;}
+function atCardsHTML(c){return '<div class="kgat">'+AT_K.map(([k,n])=>{const v=atN(c,k),q=AT_Q[atQ(v)];
+  return '<button type="button" class="kac" style="--k:'+q[2]+'" data-atv="'+k+'"><span class="knm">'+n+'</span><span class="knb">'+v+'</span><span class="ksp">'+q[1]+'</span>'+((k==='look'||k==='iq')?'<span class="klo" aria-label="不自行成長">'+BF_LOCK+'</span>':'')+'</button>';}).join('')+'</div>';}
+/* 第541輪：職位・級數卡（升職只在修改模式切換；角卡不放升職鈕）
+   第557輪（她 12-21 19:37）：改成整行一條——上排職章、職位名、第 N 級、右邊薪水（叫法依風格 payN）；下排進度條＋進度數字 */
+/* 角色卡：定位放「屬性」、職業放「技能」，各一行（淺淺 12-27：不要兩行疊在一起） */
+function jobPgHTML(c){const h=jobPgRow(c,jobPg(c)),q=ptRowHTML(c);return q?'<div class="ptw2">'+h+q+'</div>':h;}
+function trPgHTML(c){return jobPgRow(c,trPg(c),1);}
+function jobPgRow(c,P,t){if(!P)return '';const p=P.b.p,g=P.b.g,mx=P.P.mx,nx=P.nx,S=payShow(c,P),nl=P.P.nl,kg=nl||P.P.tk==='priv';
+  const st=kg?'':g<mx?Math.floor(p)+'／100':nx?'級數已滿':'最高';
+  return '<button type="button" class="kjob" style="--k:#C9A24A" data-jpg="'+(t?'t':'v')+'"><span class="kj1"><span class="kst">'+(t?'定':'職')+'</span><span class="kjn">'+esc(P.J.n)+'</span>'+(kg?'':'<span class="kjg">第 '+g+' 級</span>')+
+    (t?'':'<span class="kjp">'+(S.v!=null?esc(S.n)+' <b>'+moneyShort(S.v)+'</b>':esc(S.n)+' -')+'</span>')+'</span>'+(nl?'':'<span class="kj2"><span class="kbar"><i style="width:'+(g<mx?p:100)+'%"></i></span>'+(t&&st?'<small>'+st+'</small>':'')+'</span>')+'</button>';}
+/* 技能頁：與職業同一行（15u4、06 共用）；放不下時先收起時薪（c2Fit 呼叫 ptFit） */
+function ptRowHTML(c){if(!ptHere())return '';const S=ptSt(c),C=S.k&&ptCfg(ptRow(S.k));return '<button type="button" class="kjob ptq" style="--k:#6F9BD1" data-ptg="1"><span class="kj1"><span class="kst">兼</span><span class="kjn">'+(C?esc(C.n):'無')+'</span>'+(C?'<span class="kjp"><b>'+itNum(C.r)+'</b>/時</span>':'')+'</span><span class="kj2"><span class="kbar"></span></span></button>';}
+function jobPgClick(c,x,after){if(!c)return;const P=jobPg(c,x.dataset.jpg==='t');if(!P||P.P.nl||P.P.tk==='priv')return;
+  kgNumPop({t:'級數進度',info:'0～100，每一級由 0 起算。每完成一項事，依結果增加'+(tplPub()?'':'（設定庫「職業」最上方可修改）')+'，執行力另有加成；滿 100 升一級，級數滿階即升職（「設定 › 規則 › 技能」可關閉自然升職）。職位與級數於角色修改模式切換。',v:Math.floor(P.b.p),min:0,max:100,step:1,save:v=>{P.b.p=v;save();after();}});}
+function skFxOf(c,sk){return fxSum(c,'sk')+(AT_KNOW_SK.has(sk.k)?fxSum(c,'skw'):0);}
+function skCardsHTML(c){const AD=(cfg.skAdj&&cfg.skAdj[c.id])||{},has=SKILLS.filter(sk=>skOn(sk)&&(skPeek(c,sk)>0||AD[skKey(sk)])).sort((a,b)=>skPeek(c,b)-skPeek(c,a));
+  if(!has.length)return uiEmpty('尚無技能','sm');
+  return '<div class="kgsk">'+has.map(sk=>{const k=skKey(sk),v=skPeek(c,sk),st=skStage(v),col=skColor(v),f=skFxOf(c,sk),nt=skNext(v),nx=nt?SK_STN[st+1]:'',need=nt?nt-v:0,pr=nt?Math.max(0,(v-SK_TH[st])/(nt-SK_TH[st])*100):100;
+    return '<button type="button" class="ksc k3" style="--k:'+col+'" data-skv="'+esc(k)+'"><span class="k3a"><span class="kst">'+skStageN(v)[0]+'</span><span class="k3n">'+esc(skName(sk))+'</span></span><span class="k3b"><b class="knv">'+v+'</b><small class="'+fxCls('sk',f)+'">'+fxFmt('sk',f)+'</small></span>'+
+      '<span class="kbar"><i style="width:'+pr+'%"></i></span></button>';}).join('')+'</div>';}
+function fxRowsHTML(c){const T=fxTot(c,true),E=eqFxRowsHTML(c);if(!T.length&&!E)return uiEmpty('尚無加成','sm');
+  return E+T.map(r=>'<div class="kfr"><span class="kfl"><span>'+FX_K[r.t].n+'</span><small>來自：'+esc(r.src.join('、'))+'</small></span><b class="'+fxCls(r.t,r.v)+'">'+fxFmt(r.t,r.v)+'</b></div>').join('');}
+/* 屬性小視窗（E5）＋修改中（E6）：左邊直尺，點數字或尺上的小牌就能改 */
+const AT_RUL=[[0,46,1000,850],[48,94,850,700],[96,158,700,500],[160,206,500,350],[208,254,350,200],[256,318,200,0]]; // [上 y, 下 y, 上的值, 下的值]，順序 SS→N
+function atRY(v){v=clamp(v,0,1000);for(const [y0,y1,a,b] of AT_RUL)if(v>=b)return y1-(v-b)/(a-b)*(y1-y0);return 318;}
+function atRV(y){y=clamp(y,0,318);for(const [y0,y1,a,b] of AT_RUL)if(y<=y1+1)return Math.round(clamp(b+(y1-Math.max(y,y0))/(y1-y0)*(a-b),b,a));return 0;}
+/* 1221-1（設計稿定案）：屬性小視窗「效果」＝固定說明＋此角色依目前數值的實際加成（逐項）；項目附帶的計算說明點了才顯示（名稱下虛線）；公式收進說明鍵。
+   每項 [名稱, 數值文字, 顏色類別, 小說明]；數值照目前屬性（含裝備）算，與遊戲裡實際用的函式相同。 */
+function atSg(v){const r=Math.round(v);return r>0?'+'+r:r<0?'−'+Math.abs(r):'0';}
+function atSgC(v,good){const r=Math.round(v);return !r?'efn':(good?r>0:r<0)?'efu':'efd';}
+/* 第558輪：屬性效果各列的名稱可在設定庫「主屬性」自改（store.lbl[鍵]）；空白＝內建名稱。只影響顯示，不影響程式 */
+const LBL_DEF=[['look','他人初識好感'],['chm','他人好感、心動增長'],['en','精力消耗速度'],['skg','技能成長速度'],['skw','上班、寫作類技能成功率'],['bk','衝突機率'],['mk','和好機率、安慰效果'],['cf','告白、求婚門檻'],['phys','體魄成長速度'],['luck','行動成功率'],['cre1','成功時效果'],['cre2','作品品質提升'],['exe1','職業級數進度'],['exe2','工作專注度'],['dec','失敗時損失']];
+function LB(k){const d=(LBL_DEF.find(x=>x[0]===k)||[])[1]||k;return ((store&&store.lbl||{})[k]||'').trim()||d;}
+const AT_DS={look:'初識時的第一印象。',charm:'他人好感與心動的增長速度。',body:'精力的消耗速度。',iq:'技能的成長速度。',know:'上班與寫作類技能的成功率。',eq:'衝突、和好、安慰與告白。'};
+const AT_FXT={look:c=>{const v=(atP(c,'look')-50)/10;return [[LB('look'),atSg(v),atSgC(v,1),'僅於初次相識時計入，對象為新認識的人。']];},
+  charm:c=>[[LB('chm'),fxFmt('chm',atChM(c)),fxCls('chm',atChM(c)),'他人與此角色相處時，好感與心動的增長倍率。']],
+  body:c=>[[LB('en'),fxFmt('en',atEnergy(c)),fxCls('en',atEnergy(c)),'數值低於 ×1 時精力消耗較慢。']],
+  iq:c=>[[LB('skg'),fxFmt('skg',atIqMul(c)),fxCls('skg',atIqMul(c)),'']],
+  know:c=>{const K=clamp((atP(c,'know')-50)/5,-10,10);return [[LB('skw'),fxFmt('skw',K),fxCls('skw',K),'適用於上班，以及寫作、書法、棋藝等技能。']];},
+  eq:c=>{const t=atEqTh(c);return [[LB('bk'),fxFmt('bk',atBk(c,c)),fxCls('bk',atBk(c,c)),'依雙方情商的平均值計算；此為對方情商相同時的數值。'],[LB('mk'),fxFmt('chm',atEqM(c)),fxCls('chm',atEqM(c)),''],[LB('cf'),atSg(-t),atSgC(-t,0),'所需戀愛好感的增減；負值表示門檻降低。']];}};
+const AT_FML={look:'他人初識好感＝（外貌÷10−50）÷10，四捨五入：0 為 −5，500 為 0，1000 為 +5。',charm:'好感、心動增長倍率＝0.85＋魅力÷10×0.003：0 為 ×0.85，1000 為 ×1.15。',
+  body:'精力消耗速度＝1.2−體魄÷10×0.004：0 為 ×1.2，1000 為 ×0.8。',iq:'技能成長速度＝0.6＋智慧÷10×0.008：0 為 ×0.6，500 為 ×1，1000 為 ×1.4。',
+  know:'成功率＝（學識÷10−50）÷5，上下限 ±10%。',eq:'衝突機率＝1.3−雙方情商平均÷10×0.006（×0.7～×1.3）。\n和好機率、安慰效果＝0.7＋情商÷10×0.006。\n告白、求婚門檻＝−（情商÷10−50）÷10，四捨五入。'};
+function epFxHTML(ds,rows){return (ds?'<div class="eptx">'+esc(ds)+'</div>':'')+(rows||[]).map(([n,v,cl,tp])=>tp?'<button type="button" class="epfx" data-eptip><span class="epfn tp">'+esc(n)+'</span><b class="'+cl+'">'+v+'</b><span class="eptip">'+esc(tp)+'</span></button>':'<div class="epfx"><span class="epfn">'+esc(n)+'</span><b class="'+cl+'">'+v+'</b></div>').join('');}
+function epTip(t){const b=t.closest('[data-eptip]');if(!b)return false;const on=!b.classList.contains('on');b.closest('.epbox').querySelectorAll('[data-eptip].on').forEach(x=>x.classList.remove('on'));if(on)b.classList.add('on');return true;}
+const AT_WAY={look:'先天屬性，不隨行動成長。',iq:'先天屬性，不隨行動成長。',charm:'經由打扮、保養、化妝提升。',know:'經由閱讀、寫作、上課、上班提升。',eq:'經由相處、照顧、和好提升。',body:'經由運動、散步、伸展、打掃提升。'};
+/* 第558輪：主屬性小視窗的效果、途徑說明可在設定庫「主屬性」自填（store.atx[鍵]；古風、歐風各自一份），空白用內建文字 */
+function atTx(k,f){return dtxPick((store&&store.atx||{})[k],f)||(f==='ef'?AT_DS[k]:AT_WAY[k])||'';}
+let atEO=null;
+function atEPop(c,k,edit){atEO={id:c.id,k,edit:!!edit,v:atRaw(c,k)};atERender();}
+function atRulerHTML(v,ed){const qi=atQ(v);let h='<span class="rgl" style="top:-6px"></span><span class="rgl" style="top:324px"></span>';
+  AT_RUL.forEach(([y0,y1],j)=>{const i=5-j,q=AT_Q[i],on=i===qi;h+='<span class="rbd" style="top:'+y0+'px;height:'+(y1-y0)+'px;background:'+(on?q[2]:'color-mix(in srgb,'+q[2]+' 28%,#fff)')+'"></span>'+
+    '<span class="rlt'+(on?' on':'')+'" style="top:'+(y1-y0>40?(y0+y1)/2-9:y0+1)+'px;color:color-mix(in srgb,'+q[2]+' var(--gk,72%),var(--nx-ink,#2B2B2B))">'+q[1]+'</span><span class="rlv" style="top:'+(y1-10)+'px">'+(i?q[0]:atMin())+'</span>';});
+  const y=atRY(v);return h+'<span class="rml" style="top:'+(y-1)+'px"></span><span class="rmb'+(ed?' ed':'')+'" data-atdrag style="top:'+y+'px">'+(ed?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>':'')+'<span data-atrv>'+v+'</span></span>';}
+function atERender(){const O=atEO,c=O&&charById(O.id);if(!c)return;let el=$('#atpop');
+  if(!el){el=document.createElement('div');el.id='atpop';el.className='eppop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const t=e.target,O=atEO;if(!O)return;if(t===el){el.style.display='none';atEO=null;return;}if(epTip(t))return;const b=t.closest('[data-ate]');if(!b)return;const a=b.dataset.ate,cc=charById(O.id);if(!cc)return;
+      if(a==='ed'){O.edit=true;O.v=atRaw(cc,O.k);atERender();setTimeout(()=>{const i=$('#atpIn');if(i){i.focus();i.select();}},30);}
+      else if(a==='x'){O.edit=false;O.v=atRaw(cc,O.k);atERender();}
+      else if(a==='rs'){const s0=cc.at||{};O.v=s0[O.k]!=null&&s0[O.k]!==''?clamp(+s0[O.k]||0,0,1000):500;atESync();}
+      else if(a==='ok'){const v=clamp(Math.round(+O.v||0),atMin(),atMax()),bx=atBox(cc),d=v-bx[O.k];bx[O.k]=v;if(bx._d0&&bx._d0[O.k]!=null)bx._d0[O.k]+=d;

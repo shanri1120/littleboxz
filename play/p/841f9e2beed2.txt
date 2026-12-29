@@ -1,0 +1,70 @@
+function colPale(h){return colLum(h)>.8;}       // 很淺（白）：外框改灰
+function pickCol(){const used=new Set((store&&store.lib||[]).map(c=>String(c.color||'').toLowerCase()));const free=COLORS.filter(x=>!used.has(x));return pickA(free.length?free:COLORS);}
+function newChar(o){
+  return Object.assign({id:'c'+uid(),name:'新角色',icon:'新',avMode:'text',emoji:'🙂',img:'',color:pickCol(),
+    traits:{out:50,dil:50,night:50,cling:50,tsun:50,glut:50},fav:'living',custom:'',lines:{},pair:{}},o||{});
+}
+function newHouse(o){return Object.assign({holiV:1,id:'h'+uid(),name:'新小盒子',layout:'apt',created:Date.now(),residents:[],petRes:[],rel:{},relMode:'free',multiLove:false,sim:{t:570},logs:[]},o||{});}
+const INT_RENAME={'洗衣晾衣':'洗衣服','做家事':'整理房間','護膚打扮':'護膚保養','咖啡':'咖啡','喝茶':'茶','追劇看電視':'追劇','刷手機':'滑手機','聽歌':'聽音樂','運動':'健身','做手工':'手作','拼圖樂高':'拼圖','養花':'種花草','網購':'逛網拍','拍照':'攝影','擼貓擼狗':'摸寵物','餵寵物':'摸寵物','寫東西':'寫作','樂器':'彈吉他','練字':'寫書法','辣':'辣的','照顧人':'照顧別人','打遊戲':'打電動','洗澡唱歌':'邊洗澡邊唱歌','洗澡':'泡澡','叫外送':'點外送','吃貨':'吃零食'};
+Object.assign(INT_RENAME,{網購:'購物',逛網拍:'購物',拼模型:'組模型',解謎遊戲:'解謎',看直播:'滑手機',睡前閱讀:'看書',邊洗澡邊唱歌:'唱歌'});
+function sanitizeChar(c){c.traits=Object.assign({out:50,dil:50,night:50,cling:50,tsun:50,glut:50},c.traits||{});c.lines=c.lines||{};c.pair=c.pair||{};if(!c.avMode)c.avMode='text';if(!c.color)c.color=pickCol();if(c.icon==null)c.icon=(c.name||'?')[0];delete c.bed;
+  ['likes','dislikes','likesC','dislikesC','ptags'].forEach(k=>{if(!Array.isArray(c[k]))c[k]=[];});
+  ['likes','dislikes'].forEach(k=>{c[k]=[...new Set(c[k].map(n=>(!LEX_OK||INT_MAP[n])?n:idOf('int',n)||idOf('int',INT_RENAME[n])||n).filter(n=>!LEX_OK||INT_MAP[n]))];});c.ng=c.ng||{};c.ng.cats=c.ng.cats||[];c.ng.words=c.ng.words||[];if(c.solo==null)c.solo='';c.job=normJob(c.job||null);if(c.tr)c.tr=normJob(c.tr);else delete c.tr;ptFix98(c);}
+const RO=1;let store=null, cfg=null, sim={t:570}, live={}, plive={}, house={meal:null}, speed=1, filter='', view='home';
+// 第六十九輪：存檔搬到 IndexedDB（空間比 localStorage 的 5MB 大很多）。打不開時退回 localStorage。
+const IDB_N='littlebox',IDB_S='kv';let idbDb=null,idbOk=false,saveLen=0,idbQuota=0;
+function idbOpen(){return new Promise(r=>{let done=0;const fin=v=>{if(!done){done=1;r(v);}};setTimeout(()=>fin(false),3000);
+  try{const q=indexedDB.open(IDB_N,1);q.onupgradeneeded=()=>{try{q.result.createObjectStore(IDB_S);}catch(e){}};q.onsuccess=()=>{idbDb=q.result;fin(true);};q.onerror=q.onblocked=()=>fin(false);}catch(e){fin(false);}});}
+function idbGet(k){return new Promise(r=>{try{const q=idbDb.transaction(IDB_S).objectStore(IDB_S).get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(undefined);}catch(e){r(undefined);}});}
+function idbPut(k,v){return new Promise(r=>{try{const tx=idbDb.transaction(IDB_S,'readwrite');tx.objectStore(IDB_S).put(v,k);tx.oncomplete=()=>r(true);tx.onerror=tx.onabort=()=>r(false);}catch(e){r(false);}});}
+function idbDel(k){return new Promise(r=>{try{const tx=idbDb.transaction(IDB_S,'readwrite');tx.objectStore(IDB_S).delete(k);tx.oncomplete=()=>r(true);tx.onerror=tx.onabort=()=>r(false);}catch(e){r(false);}});}
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+/* 第618輪（她 12-22 22:26）：性格「傲嬌」、語氣「嘴硬」都改名「彆扭」。舊存檔、備份檔、好讀版、舊角色檔載入時換名；語氣代號仍是 tsun。
+   只換名稱（性格、條件、設定包鍵名、【A:…】、效果欄），角色介紹、自訂標籤、句子裡的字不動 */
+function nmTsun(o){const O='傲嬌',N='彆扭',SK={tags:1,name:1,bio:1,tx:1,text:1,msg:1,note:1,logs:1,layouts:1,uimg:1};
+  const st=(s,k)=>{if(k==='fx')return s.replace(/嘴硬(?=[+\-−]\d)/g,N).replace(/語氣嘴硬/g,'語氣'+N);if(s===O)return N;if(s.indexOf(O)<0)return s;return s.replace(/【[^】]*】/g,m=>m.split(O).join(N));};
+  const w=x=>{if(Array.isArray(x)){let hit=0;for(let i=0;i<x.length;i++){const v=x[i];if(typeof v==='string'){const y=st(v);if(y!==v){x[i]=y;hit=1;}}else if(v&&typeof v==='object')w(v);}
+      if(hit&&x.filter(v=>v===N).length>1){let s=0;for(let i=x.length-1;i>=0;i--)if(x[i]===N&&s++)x.splice(i,1);}return;}
+    Object.keys(x).forEach(k=>{if(SK[k])return;const v=x[k];if(typeof v==='string'){const y=st(v,k);if(y!==v)x[k]=y;}else if(v&&typeof v==='object')w(v);
+      if(k===O||k==='pt:'+O){const n=k.replace(O,N);if(x[n]==null)x[n]=x[k];delete x[k];}});};
+  if(o&&typeof o==='object')w(o);return o;}
+/* ---------- 第810輪（淺淺 12-29）：條件、選項、好讀版欄位的顯示名稱改書面語 ----------
+   存檔存的是代號，名稱只用來顯示與導出。讀取時舊名稱照樣認得：uwC 條件名稱、uwV 選項、uwTx 整份文字。
+   句首標籤【名稱：值】存在句子裡，寫回時用舊名稱（uwOld），未更新的版本才讀得懂。再改名稱時舊名加進這裡，不可只改顯示。 */
+const UW_V={"看電視／玩":"休閒娛樂","忙正事時":"處理正事時","忙正事":"處理正事","沒在忙":"閒暇","剛吃過":"已用餐","到飯點還沒吃":"逾時未用餐","很熱":"炎熱","很冷":"寒冷","只有兩人":"僅兩人","剛起過衝突":"剛發生衝突","今天起過衝突":"今日發生衝突","剛被拒絕":"剛遭拒絕","都沒有":"皆無","還有別人醒著":"有其他成員醒著","還有別人同住":"有其他成員同住","玩家叫":"玩家指揮","不限（關係不好除外）":"不限（關係不佳除外）","關係不好":"關係不佳","剛和人聊完天":"剛結束聊天","剛被稱讚":"剛受稱讚","剛收到東西":"剛收到物品","剛輸了比賽":"比賽剛落敗","正在講電話":"通話中","夜裡活躍":"夜間活躍","做到一半":"進行中","快結束":"即將結束","親密的人":"親密對象","都可以":"不限","照顧：餓了":"照顧：飢餓","照顧：累了":"照顧：疲累","照顧：心情不好":"照顧：心情不佳","取暖・湊到旁邊":"取暖・靠近對方","取暖・自己鑽暖桌":"取暖・獨自使用暖桌","取暖・自己縮著":"取暖・獨自","乘涼・自己":"乘涼・獨自","寵物・叫人餵卻被裝沒聽到":"寵物・請人餵食未獲回應","寵物・叫人清貓砂卻被裝沒聽到":"寵物・請人清貓砂未獲回應","戀人（沒設相處方式）":"戀人（未設相處方式）","一般（沒設相處方式）":"一般（未設相處方式）","彆扭（和好用）":"彆扭（用於和好）","關係不好（代領包裹用）":"關係不佳（用於代領包裹）","自己湊過來":"主動加入","缺人、到處找人（麻將）":"缺人、尋找玩家（麻將）","湊不齊、散了（麻將）":"人數不足、散場（麻將）","輸了嘴硬不服氣":"落敗後嘴硬","輸了撒嬌耍賴":"落敗後撒嬌","讓對方（故意輸）":"禮讓對方","輸贏後拌嘴":"勝負後拌嘴","大家待在同一間時（閒聊）":"多人同處一室時（閒聊）"};
+const UW_L={"大家說的話":"全員台詞","被找的人回應":"受邀者回應","會練到它的喜好":"可提升的喜好","職業裡的事":"相關的職業工作","男生叫哥哥":"男性稱哥哥","男生叫姐姐":"男性稱姐姐","男生叫弟弟":"男性稱弟弟","男生叫妹妹":"男性稱妹妹","女生叫哥哥":"女性稱哥哥","女生叫姐姐":"女性稱姐姐","女生叫弟弟":"女性稱弟弟","女生叫妹妹":"女性稱妹妹"};
+const UW_C=[["這一餐是對方煮的","本餐由對方製作"],["沒有不喜歡的項目","不排斥的項目"],["沒有的性格","不具備的性格"],["正在做的事","進行中的活動"],["在做的事","目前的行動"],["剛一起做完","剛共同完成"],["正在一起做","共同進行中"],["剛做完","剛完成"],["家裡的人","家中成員"],["身邊沒有別人","身旁無他人"],["情侶以上的對象正和別人在一起","情侶以上的對象與他人相處中"],["害羞時避開旁人","害羞時迴避旁人"],["家裡有人正在洗澡","家中有人洗澡中"],["有人在煮飯","有人做飯中"],["同一隻寵物對同一個人只發生一次","同一寵物對同一人僅發生一次"],["每人每天一次","每人每日一次"],["每對每天一次","每對每日一次"],["只發生一次","僅發生一次"],["剛發生過","近期關係事件"],["剛發生的事","近期個人事件"],["兩隻寵物的好感","寵物之間的好感"],["這一餐","用餐狀態"]];
+/* 單獨出現時可能是台詞的字，｜分隔的格子裡不換 */
+const UW_TALK=new Set(['都可以','都沒有','很熱','很冷','關係不好','剛吃過','快結束','做到一半']);
+function uwV(x){x=String(x==null?'':x).trim();return Object.prototype.hasOwnProperty.call(UW_V,x)?UW_V[x]:x;}
+function uwC(n){n=String(n==null?'':n).trim();for(const [a,b] of UW_C)if(n.endsWith(a)||n.endsWith(a+'（細項）'))return n.replace(a,b);return n;}
+/* 一段「名稱：值」換回舊名稱 */
+const UW_VR=Object.fromEntries(Object.entries(UW_V).map(([a,b])=>[b,a]));
+function uwOld(t){const m=String(t).match(/^(.+?)：(.*)$/);if(!m)return t;let n=m[1];for(const [a,b] of UW_C)if(n.endsWith(b)){n=n.slice(0,-b.length)+a;break;}return n+'：'+m[2].split('、').map(x=>UW_VR[x]||x).join('、');}
+/* 導入、貼上的文字：欄位名稱、事件標題、情境、選項、｜分隔的格子 */
+function uwTx(t){return String(t||'').split('\n').map(l=>{if(/^\s*>/.test(l))return l;let m;
+  if(/^\s*#/.test(l)){if(m=l.match(/^(\s*#+\s*)(情境\s*[：:]\s*)?(.*?)(・事件.*)?(\s*)$/)){const x=m[3];return m[1]+(m[2]||'')+(UW_L[x]||uwV(x))+(m[4]||'')+m[5];}return l;}
+  if(m=l.match(/^(\s*(?:動作|音效|台詞)\s*[一二三四五六七八九十\d]+\s*[（(]\s*)誰都可以(.*)$/))return m[1]+'任一方'+m[2];
+  if(m=l.match(/^(\s*)([^：:｜|\-\s][^：:｜|]{0,11}?)(\s*[：:]\s*)(.*)$/)){const k=UW_L[m[2]]||m[2];if(k!==m[2])return m[1]+k+m[3]+m[4];if(/^(對象|誰|作息|相處方式|時機|類型)$/.test(k))return m[1]+k+m[3]+(m[4].trim()==='誰都可以'?'不限':uwV(m[4]));}
+  if(/[｜|]/.test(l)&&!/【/.test(l)){const fv=/^\s*(正面|一起做|拌嘴)\s*[｜|]/.test(l);return l.replace(/(^|[｜|])([^｜|]*)(?=[｜|]|$)/g,(q,a,b)=>{const x=b.trim();return a+(fv&&x==='誰都可以'?'不限':UW_TALK.has(x)?b:uwV(x)===x?b:uwV(x));});}
+  return l;}).join('\n');}
+function nmTsunTx(t){return uwTx(t).replace(/傲嬌/g,'彆扭').replace(/^(\s*(?:#+\s*)?)嘴硬(?=\s*$|收尾|[・:：]|語氣)/gm,'$1彆扭').replace(/嘴硬(?=[+\-−±]\d)/g,'彆扭').replace(/語氣嘴硬/g,'語氣彆扭').replace(/^(\s*-?\s*(?:\{[AB]\} 的)?語氣[:：].*)$/gm,m=>m.replace(/嘴硬/g,'彆扭'));}
+function load(pre){
+  try{const s=JSON.parse((pre!=null?pre:lsGet(KEY))||'null'); if(s&&Array.isArray(s.lib)&&Array.isArray(s.houses)){nmTsun(s);store=s;store.lib.forEach(sanitizeChar);return;}}catch(e){}
+  try{const o=JSON.parse(lsGet(OLDKEY)||'null'); if(o&&o.cfg&&Array.isArray(o.cfg.chars)){
+    const c=o.cfg,res=c.chars.map(ch=>({id:ch.id,job:'',bed:ch.bed||''}));c.chars.forEach(sanitizeChar);
+    store={v:3,lib:c.chars,houses:[newHouse({name:'我的家',layout:c.layout||'apt',residents:res,pets:c.pets||[],rel:c.rel||{},relMode:c.relMode||'free',multiLove:!!c.multiLove,sim:{t:(o.sim&&o.sim.t)||570,needs:o.sim&&o.sim.needs}})]};return;}}catch(e){}
+  store={v:3,lib:[],houses:[]};
+  myDbSeed();
+}
+// 第四十一輪：三房兩廳左邊加了公寓走廊（整個往右 50）。沒有自己房間的自訂內景，家具跟著移一次
+// 第三百三十四輪：存檔裡固定大小的設計圖家具，框縮成畫出來的範圍（畫面不動；一次）
+function migFit334(){if(!document.body||typeof rdFitOf!=='function')return;(store.layouts||[]).forEach(u=>{if(u.fit334)return;const L=LAYOUTS[u.id];if(!L)return;const sv=lst(L);
+  (u.furn||[]).forEach(F=>{if(!F||typeof F.x!=='number')return;let b=null;try{b=rdFitOf(F,L,sv);}catch(e){b=null;}if(b){F.x=b[0];F.y=b[1];F.w=b[2];F.h=b[3];}});u.fit334=1;});PLAN&&Object.keys(PLAN).forEach(k=>delete PLAN[k]);}
+// 第351輪：大小選項另畫了設計圖（衣櫃小大、雙人吊椅、魚缸小大、兩人鞦韆；寬樓梯整件不縮），存檔裡這些大小的框縮到畫出來的範圍（一次）
+const FIT351=new Set(['wardrobe','hangchair','aquarium','swing']);
+function migFit351(){if(!document.body||typeof rdFitOf!=='function')return;(store.layouts||[]).forEach(u=>{if(u.fit351)return;const L=LAYOUTS[u.id];if(!L)return;const sv=lst(L);
+  (u.furn||[]).forEach(F=>{if(!F||typeof F.x!=='number'||!FIT351.has(F.k))return;let b=null;try{b=rdFitOf(F,L,sv);}catch(e){b=null;}if(b){F.x=b[0];F.y=b[1];F.w=b[2];F.h=b[3];}});u.fit351=1;});PLAN&&Object.keys(PLAN).forEach(k=>delete PLAN[k]);}
+// 第405輪：第334輪之後換成設計圖畫法的家具（盆樹、盆景、盆花、大盆栽等，她 12-20 05:14：框還沒改），存檔裡的框再縮一次到畫出來的範圍（畫面不動；一次）
+function migFit405(){if(!document.body||typeof rdFitOf!=='function')return;(store.layouts||[]).forEach(u=>{if(u.fit405)return;const L=LAYOUTS[u.id];if(!L)return;
+  (u.furn||[]).forEach(F=>{if(!F||typeof F.x!=='number')return;const B=F.bb||F,st=F.bb?F.bb.st:lst(L);let b=null;try{b=rdFitOf(Object.assign({},F,{x:B.x,y:B.y,w:B.w,h:B.h}),L,st);}catch(e){b=null;}

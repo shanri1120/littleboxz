@@ -1,0 +1,135 @@
+
+// 浮雕帶：上下兩條線，中間一排小圓花＋小菱形
+function frieze(F, a, b, z0, z1, T) {
+  const zm = (z0 + z1) / 2, r = Math.min(.75, (z1 - z0) * .26); let g = fr(F, a, b, z0, z1, T, { 'stroke-width': .4 }) + fl(F, a, z0 + .45, b, z0 + .45, { stroke: dk(T, .85), 'stroke-width': .3 }) + fl(F, a, z1 - .45, b, z1 - .45, { stroke: dk(T, .85), 'stroke-width': .3 });
+  for (let x = a + 2; x < b - 1; x += 4) { g += fc(F, x, zm, r, 'none', { stroke: dk(T, .8), 'stroke-width': .3 }) + fc(F, x, zm, r * .35, dk(T, .85), { stroke: 'none' }); if (x + 2 < b - 1) g += fp(F, [[x + 2 - .5, zm], [x + 2, zm + r * .7], [x + 2 + .5, zm], [x + 2, zm - r * .7]], 'none', { stroke: dk(T, .82), 'stroke-width': .28 }); }
+  return g;
+}
+// 圓柱（畫在牆面上）：x＝中心，z0～z1
+function colF(F, x, z0, z1, T) {
+  let g = fr(F, x - 1, x + 1, z0 + 1, z1 - 1.2, W, { 'stroke-width': .45 }) + fr(F, x + .35, x + .95, z0 + 1.1, z1 - 1.3, '#E9E5DE', { stroke: 'none' }) + fr(F, x - .9, x - .6, z0 + 1.1, z1 - 1.3, '#F1EEE9', { stroke: 'none' });
+  g += fr(F, x - 1.45, x + 1.45, z0, z0 + 1, T, { 'stroke-width': .4 }) + fr(F, x - 1.2, x + 1.2, z1 - 1.2, z1 - .6, T, { 'stroke-width': .35 }) + fr(F, x - 1.6, x + 1.6, z1 - .6, z1, T, { 'stroke-width': .4 });
+  return g;
+}
+// 窗台花箱：a～b，箱頂 zt
+function flowerBox(F, a, b, zt, seed) {
+  let g = fr(F, a, b, zt - 2.2, zt, '#EEE9E1', { 'stroke-width': .45 }) + fr(F, a + .5, b - .5, zt - 1.7, zt - .5, 'none', { stroke: dk('#EEE9E1', .85), 'stroke-width': .3 });
+  for (let x = a + .4, i = 0; x < b - .3; x += 1.1, i++) { const h = .8 + hash(i, seed) * 1.6; g += fc(F, x, zt + h * .6, .85 + hash(seed, i) * .35, hash(i, seed + 2) > .5 ? FL.leaf : FL.leaf2, { 'stroke-width': .28 }); }
+  for (let x = a + .9, i = 0; x < b - .6; x += 1.5, i++) { const c = [FL.a, FL.b, FL.a, FL.c][i % 4]; g += fc(F, x + hash(i, seed + 3) * .5, zt + 1.4 + hash(seed + 4, i), .5, c, { 'stroke-width': .22 }); }
+  [a + .8, b - 1.2, (a + b) / 2].forEach((x, i) => { const L0 = 2 + hash(i, seed + 5) * 2.4; g += fl(F, x, zt - 1.8, x + .4, zt - 1.8 - L0, { stroke: FL.leaf2, 'stroke-width': .4 }); for (let k = .8; k < L0; k += 1.1) g += fc(F, x + .2 + (k % 2 ? .5 : -.3), zt - 1.8 - k, .38, FL.leaf, { 'stroke-width': .2 }); });
+  return g;
+}
+
+/* ============ 一樓：水門層 ============ */
+MATX.vg = {
+  face(F, a, b, H, P, s, e) {
+    const C = P('wall'), T = P('trim'); let g = fr(F, a, b, 0, H, C, { 'stroke-width': .6 });
+    const top = H > 30 ? 28.4 : H;
+    for (let z = 3.2, r = 0; z < top - .2; z += 3.2, r++) { g += fl(F, a, z, b, z, { stroke: dk(C, .86), 'stroke-width': .35 }); for (let x = a + (r % 2 ? 4 : 0) + 8; x < b - .4; x += 8) if (x > a + .4) g += fl(F, x, z - 3.2, x, z, { stroke: dk(C, .9), 'stroke-width': .28 }); }
+    g += fr(F, a, b, 0, Math.min(1.1, H), '#C9D3C4', { stroke: 'none', 'fill-opacity': .55 });
+    if (H > 30) g += frieze(F, a, b, 28.4, H, T);
+    return g;
+  },
+  win(F, a, b, P) {
+    const T = P('trim'), m = (a + b) / 2; let g = fr(F, a - 1.2, b + 1.2, 11.2, 21.8, T, { 'stroke-width': .5 }) + fr(F, a, b, 12, 21, '#C9D7DD', { 'stroke-width': .35 });
+    for (let x = a + 1.2; x < b - .4; x += 1.3) g += fl(F, x, 12, x, 21, { stroke: '#9AA0A4', 'stroke-width': .45 });
+    [15, 18].forEach(z => g += fl(F, a, z, b, z, { stroke: '#9AA0A4', 'stroke-width': .45 }));
+    g += fr(F, a - 1.6, b + 1.6, 10.4, 11.2, T, { 'stroke-width': .4 }) + fr(F, a - 1.6, b + 1.6, 21.8, 23, T, { 'stroke-width': .4 }) + fr(F, m - .7, m + .7, 21.6, 23.4, T, { 'stroke-width': .35 });
+    return g;
+  },
+  door(F, a, b, P) {
+    const T = P('trim'), w = b - a;
+    if (w < 18) { let g = fr(F, a - 1.2, b + 1.2, 0, 23, T, { 'stroke-width': .5 }) + fr(F, a, b, 0, 22, '#EEEAE3', { 'stroke-width': .45 }); [[a + .8, (a + b) / 2 - .3], [(a + b) / 2 + .3, b - .8]].forEach(([p, q]) => g += fr(F, p, q, 1.4, 9.6, 'none', { 'stroke-opacity': .5 }) + fr(F, p, q, 11, 20.6, 'none', { 'stroke-opacity': .5 })); return g; }
+    // 水門：方口、平楣、兩根圓柱；裡面是暗的水道
+    let g = fr(F, a, b, 0, 22, '#5E7A82', { 'stroke-width': .5 }) + fr(F, a, b, 0, 9, '#86AAB4', { stroke: 'none' }) + fr(F, a, b, 9, 12, '#6F8F98', { stroke: 'none' });
+    g += fr(F, a + 1.4, a + 7, 0, 3.2, '#D9D2C5', { 'stroke-width': .35 }) + fr(F, a + 1.4, a + 7, 3.2, 4.6, '#CFC8BA', { 'stroke-width': .3 });
+    for (let i = 0; i < 6; i++) { const x = a + 2 + hash(i, 7) * (w - 4), z = 1.2 + hash(7, i) * 5; g += Pth('M' + f(F.fx(x) - 1.2) + ' ' + f(F.fz(z)) + 'q.6 -.4 1.2 0t1.2 0', { stroke: '#C9E0E6', 'stroke-width': .4 }); }
+    g += fr(F, a - 1.8, a, 0, 22, T, { 'stroke-width': .45 }) + fr(F, b, b + 1.8, 0, 22, T, { 'stroke-width': .45 });
+    [a + w / 3, a + 2 * w / 3].forEach(x => g += colF(F, x, 0, 22, T) + Pth('M' + f(F.fx(x) - 2) + ' ' + f(F.fz(.3)) + 'q1 -.5 2 0t2 0', { stroke: W, 'stroke-width': .45 }));
+    g += frieze(F, a - 1.8, b + 1.8, 22, 25, T);
+    return g;
+  }
+};
+
+/* ============ 二樓：居住層 ============ */
+MATX.vw = {
+  face(F, a, b, H, P, s, e) {
+    const C = P('wall'), T = P('trim'); let g = fr(F, a, b, 0, H, C, { 'stroke-width': .6 });
+    for (let x = a + 1; x < b; x += 2.6) for (let z = 2; z < H - 1; z += 3) if (hash(x, z) > .8) g += fc(F, x + hash(z, x), z + hash(x * 2, z), .15, dk(C, .93), { stroke: 'none' });
+    g += fr(F, a, b, 0, Math.min(1.2, H), T, { 'stroke-width': .35 });
+    if (H > 30) g += frieze(F, a, b, 27.4, 30.6, T) + fr(F, a, b, 30.6, H, T, { 'stroke-width': .4 });
+    if (H > 12) { const pil = (p, q) => fr(F, p, q, 1.2, 27.4, T, { 'stroke-width': .4 }) + fr(F, p + .5, q - .5, 3, 25.6, 'none', { stroke: dk(T, .86), 'stroke-width': .3 }); if (s) g += pil(a, a + 2.4); if (e) g += pil(b - 2.4, b); }
+    return g;
+  },
+  win(F, a, b, P) {
+    const T = P('trim'), m = (a + b) / 2, z0 = 7, z1 = 23; let g = fr(F, a - 1.4, b + 1.4, z0 - .6, z1 + .8, T, { 'stroke-width': .55 }) + fr(F, a - .6, b + .6, z0 - .2, z1 + .4, 'none', { stroke: dk(T, .85), 'stroke-width': .3 });
+    g += fr(F, a, b, z0, z1, GL, { 'stroke-width': .4 }) + fl(F, m, z0, m, z1, { stroke: W, 'stroke-width': 1 }) + [12.4, 17.8].map(z => fl(F, a, z, b, z, { stroke: W, 'stroke-width': .6 })).join('') + glassRef(F, a, m, z0, z1);
+    g += fr(F, b - 1.6, b - .3, z0 + .2, z1 - .2, '#F4F0EA', { stroke: 'none', 'fill-opacity': .8 });
+    // 平窗楣＋中間一朵圓花、兩端小方塊
+    g += fr(F, a - 2, b + 2, z1 + .8, z1 + 2.2, T, { 'stroke-width': .45 }) + fr(F, a - 1.4, b + 1.4, z1 + 2.2, z1 + 2.8, T, { 'stroke-width': .35 }) + fc(F, m, z1 + 1.5, .55, 'none', { stroke: dk(T, .8), 'stroke-width': .3 }) + fc(F, m, z1 + 1.5, .2, dk(T, .8), { stroke: 'none' });
+    [a - 1.6, b + 1.6].forEach(x => g += fr(F, x - .5, x + .5, z1 + 1.1, z1 + 1.9, 'none', { stroke: dk(T, .8), 'stroke-width': .28 }));
+    return g + flowerBox(F, a - 1.6, b + 1.6, z0 - .6, Math.round(a));
+  },
+  door(F, a, b, P) {
+    const T = P('trim'), m = (a + b) / 2, w = b - a;
+    if (w < 18) { let g = fr(F, a - 1.4, b + 1.4, 0, 23.8, T, { 'stroke-width': .55 }) + fr(F, a, b, 0, 23, GL, { 'stroke-width': .4 }) + fl(F, m, 0, m, 23, { stroke: W, 'stroke-width': 1 }); [6, 12, 18].forEach(z => g += fl(F, a, z, b, z, { stroke: W, 'stroke-width': .6 })); return g + glassRef(F, a, m, 6, 23); }
+    // 涼廊：方口、平楣浮雕、兩根圓柱，後面一對玻璃門，前面實心矮欄板（方格浮雕）＋一排盆花
+    let g = fr(F, a, b, 0, 25, '#ECE8E1', { 'stroke-width': .5 }) + fr(F, a, b, 22.6, 25, '#E2DDD5', { stroke: 'none' });
+    g += fr(F, m - 6.4, m + 6.4, 0, 20.6, W, { 'stroke-width': .5 });
+    [[m - 5.8, m - .3], [m + .3, m + 5.8]].forEach(([p, q]) => { g += fr(F, p, q, 1, 20, GL, { 'stroke-width': .35 }); [5.6, 10.4, 15.2].forEach(z => g += fl(F, p, z, q, z, { stroke: W, 'stroke-width': .5 })); g += glassRef(F, p, q, 10.4, 20); });
+    g += fr(F, a - 1.8, a, 0, 25, T, { 'stroke-width': .45 }) + fr(F, b, b + 1.8, 0, 25, T, { 'stroke-width': .45 });
+    [a + w * .22, b - w * .22].forEach(x => g += colF(F, x, 0, 25, T));
+    g += frieze(F, a - 1.8, b + 1.8, 25, 28, T);
+    g += fr(F, a, b, 0, 7.6, T, { 'stroke-width': .5 }) + fr(F, a - .4, b + .4, 7.6, 8.4, T, { 'stroke-width': .45 });
+    const n = Math.max(2, Math.round(w / 5)); for (let i = 0; i < n; i++) { const p = a + .7 + i * (w - 1.4) / n, q = p + (w - 1.4) / n - .7; g += fr(F, p, q, 1.2, 6.6, 'none', { stroke: dk(T, .84), 'stroke-width': .3 }) + fp(F, [[(p + q) / 2, 1.9], [q - .5, 3.9], [(p + q) / 2, 5.9], [p + .5, 3.9]], 'none', { stroke: dk(T, .84), 'stroke-width': .28 }); }
+    [a + 3, m, b - 3].forEach((x, i) => { g += fr(F, x - 1.1, x + 1.1, 8.4, 10, '#EEE9E1', { 'stroke-width': .35 }); [[-.7, 10.8], [.6, 11.3], [0, 12], [-.2, 10.6], [.9, 10.5]].forEach(([dx, z], k) => g += fc(F, x + dx, z, k < 3 ? .75 : .5, k < 3 ? FL.leaf : (i % 2 ? FL.b : FL.a), { 'stroke-width': .22 })); });
+    return g;
+  }
+};
+
+/* ============ 屋頂：方形女兒牆（實心欄板、方格浮雕） ============ */
+EAVEX.vw = (c, P, len, D0, Z, corner) => {
+  const zt = 31.4, bw = 1.6, ro = D0 - bw;
+  const cz = F => { let g = fl(F, F.along[0], .6, F.along[1], .6, { stroke: dk(P('fascia'), .82), 'stroke-width': .35 }); for (let x = F.along[0] + .5; x < F.along[1] - .5; x += 1.4) g += fr(F, x, x + .7, .8, 1.5, dk(P('fascia'), .94), { 'stroke-width': .2 }); return g; };
+  const panel = F => { const a = F.along[0], b = F.along[1]; let g = ''; for (let x = a + .6; x < b - 3; x += 5) { const q = Math.min(x + 4.2, b - .6); g += fr(F, x, q, .7, 3.3, 'none', { stroke: dk(P('fascia'), .84), 'stroke-width': .3 }); } return g; };
+  const roofTop = (w, d) => () => { let g = R(0, 0, w, d, P('roof'), { stroke: 'none' }); for (let x = 1.4; x < w - .6; x += 3.2) for (let y = 1.2; y < d - .6; y += 2.6) g += Cc(x + hash(x, y), y + hash(y, x) * .6, .15, dk(P('roof'), .86), { stroke: 'none' }); return g; };
+  if (!corner) {
+    c.B(0, 0, len, D0, 29.6, 1.8, 'fascia', { z: Z(len / 2, D0 / 2, 1), front: cz, side: cz, back: cz });
+    c.B(0, 0, len, ro, zt, .2, 'roof', { z: Z(len / 2, ro / 2, 2), top: false, topDeco: roofTop(len, ro) });
+    c.B(0, ro, len, bw, zt, 4, 'fascia', { z: Z(len / 2, ro + bw / 2, 3), front: panel, back: panel, side: panel });
+    c.B(-.2, ro - .2, len + .4, bw + .4, zt + 4, .7, 'fascia', { z: Z(len / 2, ro + bw / 2, 4) });
+    return 'nopipe';
+  }
+  c.B(0, 0, D0, D0, 29.6, 1.8, 'fascia', { z: Z(D0 / 2, D0 / 2, 1), front: cz, side: cz, back: cz });
+  c.B(0, 0, ro, ro, zt, .2, 'roof', { z: Z(ro / 2, ro / 2, 2), top: false, topDeco: roofTop(ro, ro) });
+  c.B(0, ro, D0, bw, zt, 4, 'fascia', { z: Z(D0 / 2, ro + bw / 2, 3), front: panel, side: panel });
+  c.B(ro, 0, bw, ro, zt, 4, 'fascia', { z: Z(ro + bw / 2, ro / 2, 3), front: panel, side: panel });
+  c.B(ro - .6, ro - .6, bw + 1.2, bw + 1.2, zt, 5.4, 'fascia', { z: Z(ro + bw / 2, ro + bw / 2, 5) });
+  c.B(-.2, ro - .2, D0 + .4, bw + .4, zt + 4, .7, 'fascia', { z: Z(D0 / 2, ro + bw / 2, 4) });
+  c.B(ro - .2, -.2, bw + .4, ro, zt + 4, .7, 'fascia', { z: Z(ro + bw / 2, ro / 2, 4) });
+  return 'nopipe';
+};
+
+/* ============ 零件 ============ */
+add({
+  key: 'pali2', name: '繫船柱・素面', cat: '威尼斯兩層・水岸', place: '水面（水門前）', lw: 12, lh: 6, h: 26, kind: '外觀', styles: ['vw'],
+  slots: [{ k: 'post', n: '柱', vw: '#C9B59C' }, { k: 'cap', n: '柱頭', vw: '#FFFFFF' }, { k: 'band', n: '環', vw: '#E9E4DA' }],
+  note: '水門前三根一束的木頭繫船柱：原木色、頂上白色圓頭、兩道米白環。不上條紋顏色，素雅款。可單根放。',
+  draw(c) {
+    const P = c.col;
+    [[2, 3, 24], [6, 2.4, 26], [9.6, 3.4, 23]].forEach(([u, v, h], i) => { c.C(u, v, .75, -3, h, 'post', { z: i, front: F => fr(F, F.along[0], F.along[1], h - 7, h - 6, P('band'), { 'stroke-width': .3 }) + fr(F, F.along[0], F.along[1], h - 10, h - 9, P('band'), { 'stroke-width': .3 }) + fl(F, u - .2, 1, u - .2, h - 11, { stroke: dk(P('post'), .85), 'stroke-width': .3 }) }); c.S(u, v, 1, h - 3, 'cap', { on: true, sw: .4, z: i + .5 }); });
+  }
+});
+EXT.addItems(B5);
+}})();
+
+/* ===== items8 ===== */
+(()=>{const {R,Cc,E,Pth,Ln,Poly,el,lt,dk,f,K,L,fr,fl,fc,fp,archD,hash,glassRef,vase,BLK,bricks,stones,tiles,MATX,FENCEX,EAVEX,wallGhost,smoke}=EXT.H;const I3=EXT.H;
+{
+// 第163輪：古風外觀兩款——韓式王宮（kr，朝鮮宮殿：石間朱柱、白紙格扇、丹青、灰瓦白脊）、中式王府（cn，朱柱紅格扇、青磚檻牆、旋子彩畫、灰瓦綠琉璃剪邊）
+const W = '#FFFFFF', GOLD = '#C9A24A';
+const B6 = [];
+const add = o => B6.push(o);
+// 兩款的固定配色（可改色的走色塊 P(...)）
+const AS = {
+  kr: { paper: '#F6F2E8', lat: '#8A4A36', panel: '#7E3F30', red: '#B8473A', wht: '#F4F1EA', yel: '#E3C46A', blu: '#3F6E8C', ridgeTop: '#55595D', glaze: null },

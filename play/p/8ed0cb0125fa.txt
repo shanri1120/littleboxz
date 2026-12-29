@@ -1,0 +1,50 @@
+const KIND={'@r_bed3cn':'bed','@r_bed3scn':'bed','@r_cabinet3cn':'cabinet','@r_shelf3cn':'shelf','@r_lantern2cn':'lantern'},old=dzSvg,CA=new Map();
+/* 預設色的沉色：色相照遊戲，壓一點飽和；玩家選過的顏色照原色碼 */
+const calm=c=>{const a=rgb(c),L=lum(c),s=Math.max(...a)-Math.min(...a);return hex(a.map((x,i)=>{const v=L+(x-L)*(s>30&&a[0]>a[1]&&a[1]>a[2]&&L<130?.96:s>60?.74:.9);return v*[1,.985,.955][i]*(L>200?.985:1);}));};
+function draw(F,vk,st,L,plan,o){const k=KIND[vk],it=dzItem(vk),fd=(o&&o.fd)||dzFd(F,L),sg=vk==='@r_bed3scn';if(!(F.w>1&&F.h>1))return null;
+  let P=dzPal(it,F,st);if(P._pat||F.pat)return null;if(o&&o.pf)P=Object.assign({},P,o.pf);K=plan?DZ.getK():.8;const base=dzPal(it,F.cs?{cs:F.cs}:{},st),key=[vk,fd,plan?1:0,F.w,F.h,K,JSON.stringify(P),JSON.stringify(base),it.slots.map(q=>partGet(F,q.k)||'').join()].join('|');if(CA.has(key))return CA.get(key);
+  const sd=fd==='e'||fd==='w',W0=sd?it.lh:it.lw,H0=sd?it.lw:it.lh,s=Math.min(F.w/W0,F.h/H0),ox=(F.w-W0*s)/2,oy=(F.h-H0*s)/2;let hs=5381;for(const q of vk)hs=(hs*33^q.charCodeAt(0))>>>0;seed(hs%2147483646);OWN.clear();const c={};
+  for(const q of it.slots){const v=hx3(P[q.k]);if(!v)return null;const own=v.toLowerCase()!==String(hx3(base[q.k])||'').toLowerCase()||partGet(F,q.k);c[q.k]=own?v:calm(v);if(own)OWN.add(v);}
+  if(k==='bed'){const a=rgb(c.pillow);c.pe=a[0]*.3+a[1]*.59+a[2]*.11>185?'#96504A':dkk(c.pillow,.42);}
+  const long=k==='shelf';if(long){const b9=P._bks&&P._bks.map(q=>hx3(q)||q);if(b9)b9.forEach(q=>OWN.add(q));c.bk=b9||[c.back,P.st==='cnp'||F.cs==='cnp'?'#CFAE62':'#D6C9AC',c.back];c.rod='#93463C';c.scr='#4C6480';}
+  /* 平面圖先照原位畫，再依面向轉；LW、LH＝轉之前的寬深 */const LW=long?(sd?F.h:F.w)*4:it.lw*8,LH=long?(sd?F.w:F.h)*4:it.lh*8,flat=q=>tf(q,{s:[1,0,0,K,0,0],n:[-1,0,0,-K,LW,LH*K],e:k==='lantern'?[0,-K,1,0,0,LW*K]:[0,K,1,0,0,0],w:[0,K,-1,0,LH,0]}[fd]),d=fd==='e'?1:-1;let g,tx=ox,ty=oy*K,sc=s/8;
+  if(long){tx=plan?0:sd?(F.w-15.25)/2:.75;ty=0;sc=.25;g=plan?flat(shelfP(c,LW-8,LH-12)):sd?shelfE(c,61,(F.h*4-4)*K,(F.h*4-4)*K):shelfC(c,F.w*4-6,F.h*4*K,F.h*25.6/7*K,fd==='n');}
+  else if(k==='lantern')g=plan?flat(lanP(c)):lanC(c,{e:'s',w:'n'}[fd]||fd);else if(k==='bed')g=plan?flat(bedP(c,sg)):fd==='n'?bedN(c,sg):sd?bedE(c,sg,d):bedC(c,sg);else g=plan?flat(cabP(c)):sd?cabE(c,d):cabC(c,fd==='n'?1:0);
+  const r='<g class="hkg hkf d2x hjd" transform="translate('+f2(tx)+' '+f2(ty)+') scale('+f3(sc)+')">'+pack(nm(g))+'</g>';if(CA.size>200)CA.clear();CA.set(key,r);return r;}
+dzSvg=function(F,vk,st,L,plan,o){if(HKGF.on&&KIND[vk]&&!HKGF.off[vk==='@r_bed3scn'?'beds':KIND[vk]]){try{const r=draw(F,vk,st,L,plan||D3.FL,o);if(r)return r;}catch(e){console.warn('hkg',vk,e&&e.stack);}}return old(F,vk,st,L,plan,o);};
+if(typeof DZ_CACHE!=='undefined')DZ_CACHE.clear();
+if(typeof window!=='undefined')window.HKGF=HKGF;
+})();
+
+;
+/* 朝鮮方席、小飯桌、青紗燈籠、床・定稿。由 定稿/組檔.py 產生，請改 分段/。HKK.on=0 恢復舊款；HKK.off.<mat|soban|chorong|bed>=1 恢復單件 */
+var HKK={on:1,off:{mat:1,soban:1,bed:1}};
+/* 傢俱質感共用底稿 HKQ：見 02b15b */
+(()=>{
+const {seed,rnd,rr,f2,rgb,hex,lum,mix,R,E,ps,ser,dkk,ltt,ink,pth,FL,ol,stitch,gnd,cast,weave,fold,rose,silk,emb,grain,bar,plank,brass,wire,gauze,tf,tfd,pack}=HKQ;
+/* ── 朝鮮四件・定稿畫法（四面向＋平面圖）── 質感一律取自 傢俱質感共用底稿；這裡只管造型。
+   1 設計格＝8 單位；y＝深度×6.4−高度（平面圖：深度×8、沒有高度）。fd＝面向、P＝平面圖 */
+let MM=[1,0,0,1,0,0];/* 目前的換座標矩陣：皺褶依它決定哪一側是暗面，轉了面向光仍從左上來 */
+const fo=(x0,y0,x1,y1,b,w,c,s)=>{const dx=x1-x0,dy=y1-y0,nx=-dy,ny=dx,n=nx+ny,m=MM[0]*nx+MM[2]*ny+MM[1]*nx+MM[3]*ny;return fold(x0,y0,x1,y1,b,n*m<0?-w:w,c,s);};
+/* 地面上的一點 (a,b)（正面看的右、前）轉到各面向 */const turnG=(fd,a,b)=>fd==='n'?[-a,-b]:fd==='e'?[b,-a]:fd==='w'?[-b,a]:[a,b];
+
+/* ── 方席 ── 扁平方墊：緣布四邊斜接、席心鑲入，團壽與四朵小花為細線繡，前兩角一粒布結 */
+function mat(c,fd,FP){const x=1.5,w=61,y=FP?1.500:-8.500,h=FP?61:46.500,t=FP?0:7.2,B=9.6,q=.9,KY=FP?1:.8;/* 暖色淺布（米白）：暗部走深一階的米色，不走灰 */const WM=lum(c.edge)>175&&rgb(c.edge)[0]-rgb(c.edge)[2]>18,DE=(k,t)=>WM?hex(rgb(k).map((v,n)=>v*(1-t*[.4,.52,.72][n]))):dkk(k,t),OL=(d,w)=>WM?pth(d,mix(DE(c.edge,1.05),ink(c.edge),.45),w,.9):ol(d,c.edge,w),RS=WM?DE(c.edge,.3):c.edge;
+  const sil=(g,dy=0)=>`M${f2(x+3+g)} ${f2(y+g+dy)}Q32 ${f2(y-q+g+dy)} ${f2(x+w-3-g)} ${f2(y+g+dy)}Q${f2(x+w-g)} ${f2(y+g+dy)} ${f2(x+w-g)} ${f2(y+3+g+dy)}Q${f2(x+w+q-g)} ${f2(y+h/2+dy)} ${f2(x+w-g)} ${f2(y+h-3-g+dy)}Q${f2(x+w-g)} ${f2(y+h-g+dy)} ${f2(x+w-3-g)} ${f2(y+h-g+dy)}Q32 ${f2(y+h+q-g+dy)} ${f2(x+3+g)} ${f2(y+h-g+dy)}Q${f2(x+g)} ${f2(y+h-g+dy)} ${f2(x+g)} ${f2(y+h-3-g+dy)}Q${f2(x-q+g)} ${f2(y+h/2+dy)} ${f2(x+g)} ${f2(y+3+g+dy)}Q${f2(x+g)} ${f2(y+g+dy)} ${f2(x+3+g)} ${f2(y+g+dy)}Z`;
+  const ED=c.edge,CL=c.cloth,EM=c.emb;let u=FP?'':gnd(sil(.5,t),.8);
+  if(!FP)u+=FL(sil(0,t),DE(ED,.34))+weave(sil(0,t),ED,.8)+OL(sil(0,t),.9)+stitch(`M${x+4} ${f2(y+h+3.900)}Q32 ${f2(y+h+4.900)} ${x+w-4} ${f2(y+h+3.900)}`,EM,.75,.8,'1.900 1.900');
+  u+=FL(sil(0),ED)+weave(sil(0),ED);const ix0=x+B,ix1=x+w-B,iy0=y+B*KY,iy1=y+h-B*KY,ry=B/2*KY;
+  /* 緣布暗紋：前後各六朵、左右各四朵 */const row=(X0,Y0,X1,Y1,n)=>{for(let i=0;i<n;i++){const k=i/(n-1);u+=rose(X0+(X1-X0)*k,Y0+(Y1-Y0)*k,2.200,RS,.4);}};row(ix0+2,y+ry,ix1-2,y+ry,6);row(ix0+2,y+h-ry,ix1-2,y+h-ry,6);row(x+4.900,iy0+3,x+4.900,iy1-3,4);row(x+w-4.900,iy0+3,x+w-4.900,iy1-3,4);
+  /* 斜接縫與四邊明暗：上、左受光，下、右較暗 */const C4=[[x+.8,y+.8],[x+w-.8,y+.8],[x+w-.8,y+h-.8],[x+.8,y+h-.8]],I4=[[ix0,iy0],[ix1,iy0],[ix1,iy1],[ix0,iy1]];u+=FL(ps([C4[1],C4[2],I4[2],I4[1]])+'Z',DE(ED,.6),.24)+FL(ps([C4[2],C4[3],I4[3],I4[2]])+'Z',DE(ED,.6),.16)+FL(ps([C4[0],C4[1],I4[1],I4[0]])+'Z',ltt(ED,.5),.1);
+  for(let i=0;i<4;i++)u+=pth(ps([C4[i],I4[i]]),DE(ED,.7),.6,.8)+pth(ps([[C4[i][0]+.6,C4[i][1]],[I4[i][0]+.6,I4[i][1]]]),ltt(ED,.4),.35,.4);
+  /* 四角被拉緊的小皺 */for(const [a,b,e,g,k] of [[6,y+5,14,y+3.6,1.200],[58,y+5,50,y+3.6,-1.2],[5,y+h-6,13,y+h-3.8,-1.2],[59,y+h-6,51,y+h-3.8,1.2],[4.6,y+13,4.2,y+22,1.200],[59.400,y+15,60,y+25,-1.2]])u+=fold(a,b,e,g,k,1.700,ED,1.1);
+  u+=OL(sil(0),.95)+pth(sil(1.1),ltt(ED,.4),.5,.5);
+  /* 席心：凹下半分，織紋、滾線、坐痕 */const sR=R(ix0,iy0,ix1-ix0,iy1-iy0,1);u+=FL(R(ix0-.6,iy0-.6,ix1-ix0+1.2,iy1-iy0+1.2,1.2),DE(ED,.72))+FL(sR,CL)+weave(sR,CL);
+  for(const [a,b,k] of [[17,11,.05],[13,8.400,.06],[9,5.600,.06]])u+=FL(E(33,y+h/2+1,a,b),dkk(CL,.6),k);u+=FL(`M${ix0} ${f2(iy0)}H${ix1}V${f2(iy0+1.400)}H${ix0+1.300}V${f2(iy1)}H${ix0}Z`,dkk(CL,.75),.32)+FL(`M${ix0} ${f2(iy1)}H${ix1}V${f2(iy0)}H${ix1-.8}V${f2(iy1-.8)}H${ix0}Z`,ltt(CL,.4),.25);
+  /* 金線雙邊、團壽（字頭朝背後）、四朵小花 */u+=emb(R(ix0+2.300,iy0+2.100,ix1-ix0-4.600,iy1-iy0-4.200,.4),EM,.5)+emb(R(ix0+3.300,iy0+3,ix1-ix0-6.600,iy1-iy0-6,.4),EM,.28,.8);
+  const X=32,Y=(iy0+iy1)/2;u+=emb(E(X,Y,9.200,9.200*KY+.2),EM,.55)+emb(E(X,Y,8.200,8.200*KY+.1),EM,.25,.8);let s='';const G=(a,b)=>{const [p,q]=turnG(fd,a*.78,b*.825);return f2(X+p)+' '+f2(Y+q*KY);},seg=(a,b,e,g)=>s+=`M${G(a,b)}L${G(e,g)}`;
+  seg(0,-8,0,8);for(const [a,b] of [[4.200,-6.600],[6.800,-4],[4.600,-1.500],[7.600,1],[5,3.600],[3.200,6.400]])seg(-a,b,a,b);for(const k of [-1,1]){seg(6.800*k,-4,6.800*k,-1.500);seg(7.600*k,1,7.600*k,4.500);seg(5*k,3.600,5*k,6);seg(2.400*k,-4,2.400*k,-1.500);}u+=emb(s,EM,.62);
+  for(const [a,b] of [[ix0+6.400,iy0+6.700*KY],[ix1-6.400,iy0+6.700*KY],[ix0+6.400,iy1-6.700*KY],[ix1-6.400,iy1-6.700*KY]]){let d='';for(let k=0;k<5;k++){const v=k*1.2566-1.57,p=(o,r)=>f2(a+Math.cos(v+o)*r)+' '+f2(b+Math.sin(v+o)*r*(FP?1:.86));d+=`M${p(0,.5)}C${p(-.75,1.600)} ${p(-.42,2.500)} ${p(0,2.200)}C${p(.42,2.500)} ${p(.75,1.600)} ${p(0,.5)}Z`;}u+=FL(d,EM,.9)+pth(d,dkk(EM,.6),.28,.8)+FL(E(a,b,.55,.5),CL);}
+  u+=ol(sR,CL,.6,.9);
+  /* 布結 */const kn=(X2,Y2)=>brass(X2,Y2,2.100,1.900,EM)+pth(`M${f2(X2-1.500)} ${f2(Y2-.3)}Q${f2(X2)} ${f2(Y2-1.500)} ${f2(X2+1.500)} ${f2(Y2-.3)}M${f2(X2-1.200)} ${f2(Y2+.9)}Q${f2(X2)} ${f2(Y2-.2)} ${f2(X2+1.300)} ${f2(Y2+.8)}`,dkk(EM,.65),.4,.8);
+  if(FP)for(const [a,b] of [[1.8,1.8],[62.2,1.8],[1.8,62.2],[62.2,62.2]])u+=kn(a,b);else for(const a of [x+1.600,x+w-1.600])u+=kn(a,y+h+2.600);

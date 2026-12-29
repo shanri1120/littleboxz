@@ -1,0 +1,50 @@
+  if(t==='text')w.tx='文字';if(t==='icon')w.ic='ln:star';if(t==='box')w.lk='card';if(t==='line')w.lk='solid';if(t==='wash'){w.ws='mix';}if(t==='btn'){w.lk='pill';w.ic='ln:star';w.ac=cfg?'log':'h_box';}if(t==='val'){w.vk='tm';w.lk='tag';}
+  const ov=ho||uwRoot(el);if(ov){w.host=ov.sel;if(ov.over)w.scr='';}if(t==='wash'&&w.host)w.bk=1;if(!w.scr)delete w.scr;
+  store.uiw=uwL().concat(w);uwSync();const e=UW.el[id];if(!e||!e.isConnected){store.uiw=uwL().filter(q=>q.id!==id);uwSync();toast('此處無法放置');return;}
+  const r=e.getBoundingClientRect();uwMoveTo(w,px-r.width/2,py-r.height/2);save();uxTake(e);UX.s0=s0;UX.fold='cnt';uxPop();uxBar();}
+function uwRoot(el){const dv=el.closest('#dvov');if(dv){/* 手機、本本：放進點到的那一頁內容，不會出現在其他 App */const sc=el.closest('.phscr,.nbscr')||dv.firstElementChild||dv;let q=el;while(q!==sc&&q.parentElement&&q.parentElement!==sc)q=q.parentElement;return {sel:uxSel(q!==sc&&q.tagName==='DIV'&&!/wash|bg/.test(q.className)?q:sc),over:1};}
+  const sh=el.closest('.sheet');if(sh)return {sel:'#'+CSS.escape((sh.querySelector('.in[id]')||sh).id||sh.id),over:1};
+  const v=el.closest('#home,#game,#lexv,#bldv');if(!v){let q=el;while(q.parentElement&&q.parentElement!==document.body)q=q.parentElement;if(q===document.body||q===document.documentElement)return view==='game'?null:{sel:'#home'};const box=q.querySelector('.skpbox')||q;return {sel:uxSel(box),over:1};}
+  return v.id==='home'?{sel:'#home'}:v.id==='lexv'?{sel:'#lexIn'}:null;}
+/* 把元件左上角放到畫面座標（換固定／跟隨時位置不變） */
+function uwMoveTo(w,L,T){w=uwBy(w.id);let x,y;const H=w.host&&document.querySelector(w.host);if(w.host&&H){const r=H.getBoundingClientRect(),k=H.offsetWidth?r.width/H.offsetWidth:1;x=(L-r.left)/r.width*100;y=(T-r.top)/k+H.scrollTop;}else{x=L/innerWidth*100;y=T/innerHeight*100;}
+  uwSet(w,{x:Math.round(x*100)/100,y:Math.round(y*100)/100});}
+function uwHost(w,sel){const e=UW.el[w.id],r=e.getBoundingClientRect(),U=store.uix&&store.uix['#uw-'+w.id];uxPush();if(U){const M=Object.assign({},store.uix),p=Object.assign({},U.p);delete p.x;delete p.y;if(Object.keys(p).length)M['#uw-'+w.id]=Object.assign({},U,{p});else delete M['#uw-'+w.id];store.uix=M;uxApply();}
+  const ch={host:sel||null};if(sel){const over=!/^#(home|game|lexv|lexIn|bldv|gdock|glog|ccard|log)\b/.test(sel)&&!document.querySelector(sel).closest('#home,#game,#lexv,#bldv');ch.scr=over?null:uwScr();}else{ch.scr=uwScr();ch.bk=null;}
+  uwSet(w,ch);const e2=UW.el[w.id];if(!e2.isConnected)return;const w2=uwBy(w.id);uwMoveTo(w2,r.left,r.top);const q=e2.getBoundingClientRect();if(Math.abs(q.left-r.left)>1||Math.abs(q.top-r.top)>1)uwMoveTo(w2,r.left*2-q.left,r.top*2-q.top);save();uxTake(e2);}
+function uwDel(w){uxPush();const D=new Set([w.id]);for(let n=0;n!==D.size;){n=D.size;uwL().forEach(q=>{if([...D].some(i=>q.host==='#uw-'+i))D.add(q.id);});}/* 區塊刪除時，放在其中的元件一併刪除 */const dw=[w].concat(uwL().filter(q=>q.id!==w.id&&D.has(q.id))),du={};D.forEach(i=>{const v=(store.uix||{})['#uw-'+i];if(v)du['#uw-'+i]=v;});store.uiw=uwL().filter(q=>!D.has(q.id));if(!store.uiw.length)delete store.uiw;if(store.uix){const M=Object.assign({},store.uix);D.forEach(i=>delete M['#uw-'+i]);if(Object.keys(M).length)store.uix=M;else delete store.uix;}store.uix=Object.assign({},store.uix,{['#uw-'+w.id]:{n:UW_T[w.t],p:{},dw,du}});uwSync();uxApply();save();}
+function uwDup(w){uxPush();const id=uwNewId(),o=JSON.parse(JSON.stringify(w));o.id=id;if(o.host){o.x+=3;o.y+=12;}else{o.x+=3;o.y+=2;}store.uiw=uwL().concat(o);const U=(store.uix||{})['#uw-'+w.id];if(U)store.uix=Object.assign({},store.uix,{['#uw-'+id]:JSON.parse(JSON.stringify(U))});uwSync();uxApply();save();const e=UW.el[id];if(e&&e.isConnected){uxTake(e);UX.fold='cnt';uxPop();}uxBar();}
+function uwLoadImg(file,cb){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width||300,im.height||300)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round((im.width||300)*k));cv.height=Math.max(1,Math.round((im.height||300)*k));const g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cv.width,cv.height);
+  let u=cv.toDataURL('image/webp',.88);if(!/^data:image\/webp/.test(u)){const D=g.getImageData(0,0,cv.width,cv.height).data;let al=false;for(let i=3;i<D.length;i+=4)if(D[i]<250){al=true;break;}u=al?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',.88);}cb(u,cv.width,cv.height);};im.onerror=()=>toast('無法讀取此圖片');im.src=fr.result;};fr.readAsDataURL(file);}
+function uwGC(){if(!store.uimg)return;const S=new Set(uwL().concat(...Object.values(store.uix||{}).map(u=>u.dw||[])).map(w=>w.im).filter(Boolean));Object.keys(store.uimg).forEach(k=>{if(!S.has(k))delete store.uimg[k];});if(!Object.keys(store.uimg).length)delete store.uimg;}
+const uwRow=(n,b)=>'<div class="uxr"><span>'+n+'</span>'+b+'</div>';
+const uwSeg=(k,v,O)=>'<div class="seg">'+O.map(([a,n])=>'<span data-uwk="'+k+':'+a+'"'+((v||'')===a?' class="on"':'')+'>'+n+'</span>').join('')+'</div>';
+const uwSel=(k,v,G)=>'<select data-uwf="'+k+'">'+G.map(([g,L])=>g?'<optgroup label="'+esc(g)+'">'+L.map(([a,n])=>'<option value="'+esc(a)+'"'+((v||'')===a?' selected':'')+'>'+esc(n)+'</option>').join('')+'</optgroup>':L.map(([a,n])=>'<option value="'+esc(a)+'"'+((v||'')===a?' selected':'')+'>'+esc(n)+'</option>').join('')).join('')+'</select>';
+const uwIn=(k,v,ph)=>'<input type="text" maxlength="40" data-uwf="'+k+'" value="'+esc(v||'')+'" placeholder="'+esc(ph||'-')+'">';
+function uwWhoSel(k,v){const L=(cfg?cfg.chars:store.lib||[]).map(c=>[c.id,c.name]);if(v&&!L.some(x=>x[0]===v)){const c=(store.lib||[]).find(q=>q.id===v);L.push([v,c?c.name:'（不存在）']);}return uwSel(k,v,[['',[['',k==='wb'?'自動':'目前角色']].concat(L)]]);}
+function uwIcPick(w){const g=UW.ico,L=g==='ln'?[...new Set(Object.keys(HMI).concat(Object.keys(KGI)))].filter(k=>/^<svg/.test(hmIc(k))).map(k=>'ln:'+k):Object.keys(ICON_NO).filter(k=>k[0]===g&&ICON_IMG[ICON_NO[k]]).map(k=>ICON_NO[k]);
+  return uwRow('圖示','<select data-uwico>'+UW_IC.map(([k,n])=>'<option value="'+k+'"'+(k===g?' selected':'')+'>'+n+'</option>').join('')+'</select>')+'<div class="uwics">'+(w.t==='btn'?'<button type="button" data-uwk="ic:"'+(w.ic?'':' class="on"')+'>無</button>':'')+L.map(k=>'<button type="button" data-uwk="ic:'+esc(k)+'"'+(w.ic===k?' class="on"':'')+'>'+uwIcon(k)+'</button>').join('')+'</div>';}
+const uwUp=w=>uwRow('圖片','<label class="btn sm">'+(w.im?'更換':'上傳')+'<input type="file" accept="image/*" data-uwimg hidden></label>');
+/* 功能列：按鈕必選；其他元件可選「無」（已有的元件為「預設」，照原本運作） */
+function uwActRows(w,op){const a=uwFind(UW_ACT,w.ac);let h=uwRow('功能',uwSel('ac',w.ac,(op?[['',[['',w.id?'無':'預設']]]]:[]).concat(UW_ACT.map(([g,L])=>[g,L.map(x=>[x[0],x[1]])]))));
+  if(a&&a[3]==='w')h+=uwRow('角色',uwWhoSel('wa',w.wa));
+  if(a&&a[3]==='l')h+=uwRow('項目','<input type="text" data-uwq value="'+esc(UW.q)+'" placeholder="'+esc(w.gn||'搜尋名稱')+'">')+'<div class="udl" id="uwQ">'+uwLexHits()+'</div>';return h;}
+function uwPanel(w){let h='';const font=uwRow('字體',uwSel('ft',w.ft,[['',UW_FONT.map(x=>[x[0],x[1]])]]));
+  if(w.t==='text')h='<textarea rows="2" maxlength="300" data-uwf="tx">'+esc(w.tx||'')+'</textarea>'+font+uwRow('方向',uwSeg('vt',w.vt,[['','橫書'],['1','直書']]));
+  if(w.t==='icon')h=uwIcPick(w);
+  if(w.t==='copy')h=uwRow('名稱',uwIn('sn',w.sn))+'<div class="utv">複製當下的樣子，內容不會即時更新。需要即時的資料請新增「數值」。</div>';
+  if(w.t==='img')h=uwUp(w);
+  if(w.t==='box')h=uwRow('樣式',uwSeg('lk',w.lk,[['card','卡片'],['fill','色塊'],['dash','虛線']]));
+  if(w.t==='line')h=uwRow('樣式',uwSeg('lk',w.lk,[['solid','實線'],['dash','虛線'],['dbl','雙線']]))+uwRow('方向',uwSeg('vt',w.vt,[['','橫向'],['1','直向']]));
+  if(w.t==='wash')h=uwRow('色調',uwSel('ws',w.ws,[['',UW_WASH.map(x=>[x[0],x[1]])]]));
+  if(w.t==='btn'){h=uwActRows(w,/^(ck|sw)$/.test(w.lk)?1:0)+(uwDead(w)?'<div class="utv">僅作外觀，未指定功能時點選無作用</div>':'');
+    h+='<div class="uwbs">'+UW_BTN.map(([k,n])=>'<button type="button" data-uwk="@b:'+k+'"'+(uwBtnCur(w)===k?' class="on"':'')+'>'+n+'</button>').join('')+'</div>';
+    if(w.lk==='img')h+=uwUp(w);else{if(!/^(round|ico|sw)$/.test(w.lk))h+=uwRow('名稱',uwIn('tx',w.tx,uwDead(w)?'名稱':uwActN(w)))+font;if(!/^(ck|sw)$/.test(w.lk))h+=uwIcPick(w);}}
+  if(w.t==='val'){const d=uwFind(UW_VAL,w.vk);h=uwRow('資料',uwSel('vk',w.vk,UW_VAL.map(([g,L])=>[g,L.filter(x=>x[0]!=='ho'||holiSw()||w.vk==='ho').map(x=>[x[0],x[1]])])));if(d&&d[3]!=='g')h+=uwRow('角色',uwWhoSel('wa',w.wa));if(d&&d[3]==='p')h+=uwRow('對方',uwWhoSel('wb',w.wb));
+    h+=uwRow('樣式',uwSeg('lk',w.lk,[['tag','標籤'],['bare','無框']].concat(/^n_/.test(w.vk||'')?[['bar','進度條']]:[])))+uwRow('前綴',uwIn('pf',w.pf))+uwRow('後綴',uwIn('sf',w.sf))+font;}
+  return h;}
+function uwPosPanel(w){let h=uwRow('放置',uwSeg('@host',w.host?'1':'',[['','固定於畫面'],['1','跟隨區塊']]))+(w.host?uwRow('區塊','<button type="button" class="btn sm" data-uwk="@pick:1">重新選擇</button>')+uwRow('層次',uwSeg('bk',w.bk?'1':'',[['','內容上方'],['1','內容下方']])):'');
+  if(!w.host||/^#(home|lexIn)$/.test(w.host))h+=uwRow('顯示於',uwSeg('@scr',w.scr?'1':'',[['1','此畫面'],['','所有畫面']]));
+  h+=uwRow('順序','<span class="uwod"><button type="button" class="btn sm" data-uwk="@z:-1">後移</button><button type="button" class="btn sm" data-uwk="@z:1">前移</button>'+uxLzB()+'</span>');return h;}
+function uwLexHits(){const q=UW.q.trim().toLowerCase();if(!q)return '';UW.hits=udIndex().filter(x=>String(x.nm).toLowerCase().includes(q)).sort((a,b)=>String(a.nm).length-String(b.nm).length).slice(0,8);return UW.hits.length?UW.hits.map((x,i)=>'<button type="button" data-uwgo="'+i+'"><b>'+esc(x.nm)+'</b><small>'+esc(x.path)+'</small></button>').join(''):'<div class="utv">無符合項目</div>';}
+/* 編輯視窗裡屬於元件的操作；處理了就回傳 true */

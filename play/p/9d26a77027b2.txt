@@ -1,0 +1,100 @@
+// 寵物之間的好感度階段（第一百四十三輪：以前是「很要好、處得來、還不熟、合不來」）
+function petPFSt(v){return v>=70?'親密':v>=45?'友好':v>=25?'生疏':'不睦';}
+const PET_FAV_INFO='好感度 0～100，點選可直接修改（拖曳或輸入數值）。人：陌生 0～19、熟悉 20～49、親近 50～79、依戀 80 以上。寵物之間：不睦 0～24、生疏 25～44、友好 45～69、親密 70 以上，雙方共用同一數值。';
+/* 第558輪（她 12-21）：好感度列＝角卡需求條同款（名稱、五段條、數字），條色由淺至深；人與寵物之間用虛線隔開，不加小標題 */
+function petFavRow(attr,nm,v,heart){v=clamp(Math.round(v),0,100);return '<button type="button" class="cxnd pxfv" '+attr+'><span class="cxnn">'+esc(nm)+(heart?'<small class="pxht">♥</small>':'')+'</span><div class="need"><div class="tr"><i style="width:'+v+'%;background-size:'+(10000/Math.max(v,1)).toFixed(1)+'% 100%"></i></div></div><b>'+v+'</b></button>';}
+function petFavGrid(a,b){return (a?'<div class="cxneeds nd2 pxbd">'+a+'</div>':'')+(a&&b?'<div class="pxsep"></div>':'')+(b?'<div class="cxneeds nd2 pxbd">'+b+'</div>':'');}
+function petFavPop(p,k,id,after){if(k==='c'){const c=charById(id);if(!c)return;kgNumPop({t:p.name+' → '+c.name+' 的好感度',info:PET_FAV_INFO,col:'#D9A3AE',v:Math.round(petBond(p,id)),min:0,max:100,step:1,save:v=>{p.bond=p.bond||{};p.bond[id]=v;save();after();}});return;}
+  const q=petOf(id);if(!q)return;kgNumPop({t:p.name+' ↔ '+q.name+' 的好感度',info:PET_FAV_INFO,col:'#D9A3AE',v:Math.round(petPF(p,q)),min:0,max:100,step:1,save:v=>{petPF(p,q);p.pf[id]=q.pf[p.id]=v;save();after();}});}
+function petShy(p){const t=p.ptags||[];return t.includes('膽小')||t.includes('怕生');}
+function petBond(p,cid){p.bond=p.bond||{};if(p.bond[cid]==null)p.bond[cid]=p.cling===cid?60:petShy(p)?0:p.cl==='cold'?10:20;return p.bond[cid];}
+function petBondSt(b){return PBOND_ST.find(x=>b>=x[0])[1];}
+function petBondAdd(p,cid,v){if(!p||!cid||!charById(cid)||!cfg)return;const b=petBond(p,cid),o=petBondSt(b);p.bond[cid]=clamp(Math.round((b+v)*10)/10,0,100);const n=petBondSt(p.bond[cid]);
+  if(n!==o&&v>0&&(n==='親近'||n==='依戀')){const c=charById(cid),t=n==='依戀'?p.name+'目前最親近'+c.name+'了，'+c.name+'走到哪就跟到哪':p.name+'跟'+c.name+'越來越熟了，會主動湊到'+c.name+'身邊';memPetUp(c,p,t);log(t,[cid],'sp rel',{pets:[p.id]});}}
+function petTop(p,min){let best=null,bv=-1;(cfg.chars||[]).forEach(c=>{if(!live[c.id])return;const b=petBond(p,c.id);if(b>bv){bv=b;best=c;}});return best&&bv>=(min||0)?best:null;}
+function petPF(p,q){p.pf=p.pf||{};q.pf=q.pf||{};if(p.pf[q.id]==null){const v=q.pf[p.id]!=null?q.pf[p.id]:(p.kind===q.kind?50:40)-((p.ptags||[]).includes('記仇')||(q.ptags||[]).includes('記仇')?10:0)-(p.cl==='cold'&&q.cl==='cold'?10:0);p.pf[q.id]=q.pf[p.id]=v;}return p.pf[q.id];}
+function petPFAdd(p,q,v){const b=petPF(p,q);p.pf[q.id]=q.pf[p.id]=clamp(Math.round((b+v)*10)/10,0,100);}
+function wPick(arr,w){const ws=arr.map(w),t=ws.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<arr.length;i++){r-=ws[i];if(r<=0)return arr[i];}return arr[arr.length-1];}
+// 寵物對寵物的自動互動：同一間、都醒著時偶爾發生（句子在資料庫「操控動作 → 寵物：…」，跟指揮共用）
+function petPair(p,P,q){const af=petPF(p,q),tg=x=>(p.ptags||[]).includes(x)||(q.ptags||[]).includes(x),bowl=petFurnList(['petbowl']).length>0;
+  const W={sniff:af<30?.35:.05,pplay:.35*(tg('活潑')||tg('調皮')||tg('好奇')?1.5:1),groom:.25*(af>=60?1.6:af<30?.3:1),scuffle:.15*(tg('調皮')?1.5:1),psun:.15,
+    bowl:bowl?.08*(tg('貪吃')?2:1):0,pfight:.04*(af<30?3:af>=60?.2:1)*(tg('記仇')?1.5:1)};
+  Object.assign(W,{chase:.18*(tg('活潑')||tg('調皮')?1.5:1),window:.14*(tg('好奇')?1.5:1),nest2:af>=60?.1:0,copy:.1,protect:af>=50?.08*(tg('護主')?2:1):0,greetp:af>=30?.15:.05,sharetoy:af>=45?.1:0}); // 第一百四十三輪：新的事
+  // 第一百四十六輪：照寵物對寵物那一區的事抽；事寫了「多常發生」就用它，沒寫照上面（看感情、個性）；自己新增的預設 3
+  const cands=[];ppList().forEach(T=>{const k=String(T.lk).slice(4),cust=k==='pp';let w=T.w!=null&&T.w!==''?PP_W[clamp(Math.round(+T.w)||0,0,5)]:cust?PP_W[3]:(W[k]||0);
+    if(!cust&&!PCA.some(a=>a.k===k&&(a.ev||[]).length))w=0;if(cust&&T.mv==='bowl'&&!bowl)w=0;if(w>0&&!cands.some(x=>x.k===k&&!cust))cands.push({T,k,w,cust});});
+  if(!cands.length)return false;const x=wPick(cands,o=>o.w);
+  if(x.cust){ppDo(p,x.T,q);return true;}
+  pcaDo(p,x.k,q.id);petPFAdd(p,q,x.T.pf?caRng(x.T.pf):x.k==='pfight'?-rnd(1,2):x.k==='bowl'?-.5:rnd(1,2));return true;}
+function tickPet(p){const o=PFP;PFP=p;try{return tickPet0(p);}finally{PFP=o;petKeep(p);}}
+// 第537輪：活動區域外的房間不待（任何移動之後都檢查一次；跟人、討食、被叫過去都一樣）
+function petKeep(p){const P=plive[p.id];if(!P||P.out||petTank(p))return;const r=roomById(P.room),alone=r&&r.t==='pub'&&!cfg.chars.some(c=>live[c.id]&&live[c.id].room===P.room&&!live[c.id].go);if(petRoomOK(p,P.room)&&!alone)return;/* 第537輪修（她 12-21 14:05）：出門＝走到公共地；公共地上沒有人在，寵物就回家裡 */const o=PFP;PFP=p;try{const s=petSpot(p,P);P.room=s.room;P.x=s.x;P.y=s.y;}finally{PFP=o;}}
+// 第537輪：自主跟隨的寵物，親近的人出門時可能跟著出去（愛出門的更常、不愛出門的不會）
+function petTagAlong(p,P){if(!petCanOut(p)||p.fol!=='auto'||petHomey(p)||P.sleep||P.out||wet())return false;const pt=p.ptags||[],m=pt.includes('愛出門')?1.8:1;
+  for(const c of cfg.chars){const L=live[c.id];if(!L||L.act!=='walk'||L.trip||L.walkPet||L.petTag===sim.t-1||!(L.st>=sim.t-2)||ng(c,'pet'))continue;if(petBond(p,c.id)<50)continue;
+    if(Math.random()<.35*m){L.walkPet=p.id;P.out=L.until||sim.t+40;log(p.name+'跟著'+c.name+'一起出門了',[c.id],'sp',{pets:[p.id]});return true;}}return false;}
+function tickPet0(p){
+  const P=plive[p.id]; if(!P) return;
+  const h=hourF();
+  if(P.out){ if(sim.t>=P.out){P.out=0;} else return; }
+  // 魚：固定在魚缸
+  if(petTank(p)){const s=tankSpot(p,P);if(!s){P.noHome=1;P.sleep=false;return;}P.noHome=0;P.room=s.room;P.x=s.x;P.y=s.y;P.sleep=false;
+    if(Math.random()<.004){const c=cfg.chars.find(c2=>live[c2.id].room===s.room&&awake(c2.id)&&!ng(c2,'pet'));if(c){memPet(c,p,'feed');log(petEv('{人}餵了{寵}一點飼料',p,c),[c.id]);}}
+    if(Math.random()<.002) sfx(p.id,pickA(petCries(p))); return;}
+  // 叫聲
+  if(!P.sleep&&Math.random()<.004*(p.ptags.includes('吵鬧')?2:p.ptags.includes('安靜')?.4:1)) sfx(p.id,pickA(petCries(p)));
+  // 遛（第539輪，她 12-21 14:22）：寵物不會自己出門。自由活動的寵物早晚可能被角色帶去散步（兩種出門方式都會）；個性愛出門 ×2、不愛出門 ×0.2。自主跟隨另外會跟著出門（走到公共地）的人走
+  if(petTagAlong(p,P))return;
+  if(petCanOut(p)&&!P.sleep&&!wet()&&((h>=7&&h<9)||(h>=18&&h<20))){
+    const slot=day()+(h<12?'a':'b'),pt=p.ptags||[];
+    if(P.walked!==slot&&Math.random()<.015*(pt.includes('愛出門')?2:pt.includes('不愛出門')?.2:1)){
+      const pool=cfg.chars.filter(c=>awake(c.id)&&!['work','shower','walk','eat','cook'].includes(live[c.id].act)&&!ng(c,'pet'));
+      const c=pool.find(x=>x.id===p.cling)||(pool.length?wPick(pool,memSeek):null);
+      if(c&&plStayOK()){P.walked=slot;const L=live[c.id];L.act='walk';L.label='帶'+p.name+'去散步';L.emo='🦮';L.room='__out_'+c.id;L.until=sim.t+ri(35,60);L.target=null;
+        L.walkPet=p.id;P.out=L.until;memPet(c,p,'walk');log(c.name+'牽著'+p.name+'出門散步了',[c.id],'sp');return;}
+    }
+  }
+  if(sim.t<P.next) return;
+  if(qRunPet(p,P)) return; // 第482輪：行程
+  const sleepy=petSleepy(p,h);
+  P.next=sim.t+Math.round(((p.ptags||[]).includes('愛睡覺')?ri(50,120):ri(20,60))*(p.ptags.includes('活潑')?.7:p.ptags.includes('慵懶')?1.4:1));
+  const tgt=p.cling&&live[p.cling]?p.cling:(()=>{const t=petTop(p,80);return t?t.id:null;})();
+  if(sleepy){
+    if(!P.sleep){
+      P.sleep=true;
+      /* 第428輪（她 12-20：五隻都指定了自己的窩，仍有三隻疊在同一點位）：有指定窩的寵物睡自己的窩，不再自動挪去別隻旁邊並排睡 */
+      {const mate=petOwnBed(p)?null:cfg.pets.find(q=>q.id!==p.id&&plive[q.id]&&plive[q.id].sleep&&!plive[q.id].out&&!plive[q.id].noHome&&!petTank(q)&&petPF(p,q)>=45);
+       if(mate&&!(tgt&&!awake(tgt))&&Math.random()<.4){pcaDo(p,'psleep',mate.id);petPFAdd(p,mate,rnd(1,2));return;}}
+      if(!petOwnBed(p)&&tgt&&!awake(tgt)&&live[tgt].act==='sleep'&&petRoomOK(p,live[tgt].room)&&!ng(charById(tgt),'pet')&&p.cl!=='cold'&&Math.random()<.6){
+        const L=live[tgt],r=roomById(L.room);P.room=r.id;P.x=clamp(L.x+rnd(-8,8),r.x+8,r.x+r.w-8);P.y=clamp(L.y+10,r.y+12,r.y+r.h-8);
+        log(p.name+'鑽進了'+charById(tgt).name+'的被窩',[tgt],'sp');
+      } else {const fs=petFurnSpot(p,'sleep'),s=fs||petSpot(p,P);P.room=s.room;P.x=s.x;P.y=s.y;if(Math.random()<.3)log(fs?p.name+(fs.ev==='tower'?'蜷在貓跳台上睡著了':fs.ev==='cage'?'在鳥籠裡把頭埋進翅膀睡了':'窩在自己的窩裡睡著了'):p.name+'窩在'+rName(roomById(s.room))+'睡著了',[],'',fs?{pets:[p.id]}:undefined);}
+    }
+    return;
+  }
+  if(P.sleep)P.wk=sim.t;P.sleep=false;
+  // 貪吃：有人在吃飯就去討食；機率與間隔在 SIMN.pe（全小盒子共用一個間隔，貪吃與討吃的句子一併計算）
+  const begOK=petBegOK();
+  const eater=p.ptags.includes('貪吃')&&cfg.chars.find(c=>live[c.id].act==='eat');
+  const follow=p.cl==='clingy'?.7:p.cl==='normal'?.45:.15;
+  let r;
+  if(eater&&begOK&&petRoomOK(p,live[eater.id].room)&&Math.random()*100<simV('pe.bp')){const L=live[eater.id],r0=P.room;r=roomById(L.room);P.room=r.id;const t1=scnPickPet([...PET_BEGE],p,eater,x=>petEv(x,p,eater));if(t1!=null){P.x=clamp(L.x+rnd(-12,12),r.x+8,r.x+r.w-8);P.y=clamp(L.y+12,r.y+12,r.y+r.h-8);cfg.begT=sim.t;PZ_FT.set(p.id,P.x+'|'+P.y);/* 第739輪：蹲在腳邊，不上桌 */log(petEv(t1,p,eater),[eater.id]);petUsed(p,eater,t1);return;}P.room=r0;}
+  const anyAwake=cfg.chars.filter(c=>awake(c.id)&&live[c.id].act!=='walk'&&!(petShy(p)&&petBond(p,c.id)<20));
+  const who=tgt&&awake(tgt)&&live[tgt].act!=='walk'?tgt:(anyAwake.length&&Math.random()<.5?wPick(anyAwake,c=>5+petBond(p,c.id)).id:null);
+  let fol=follow;if(who){const b=petBond(p,who);if(b>=80)fol=Math.max(fol,.7);else if(b>=50)fol=Math.max(fol,.45);else if(b<20&&p.cl==='cold')fol*=.5;}
+  // 寵物找寵物：家裡有別的寵物醒著，偶爾跑過去找牠
+  const mates0=cfg.pets.filter(q=>q.id!==p.id&&plive[q.id]&&!plive[q.id].out&&!plive[q.id].noHome&&!plive[q.id].sleep&&!petTank(q));
+  if(mates0.length&&Math.random()<.15){const q=wPick(mates0,x=>10+petPF(p,x));if(petPair(p,P,q))return;}
+  if(who){const wr=roomById(live[who].room);if(wr&&wr.t==='pub'){const pt=p.ptags||[];if(pt.includes('愛出門'))fol*=1.5;}} // 跟到公共地：愛出門較常
+  if(who&&Math.random()<fol&&petRoomOK(p,live[who].room)){const L=live[who];r=roomById(L.room);if(r){P.room=r.id;P.x=clamp(L.x+rnd(-14,14),r.x+8,r.x+r.w-8);P.y=clamp(L.y+rnd(10,16),r.y+12,r.y+r.h-8);petBondAdd(p,who,.5);}}
+  else if((P.fs=petFurnSpot(p,'awake'))){const s=P.fs;P.room=s.room;P.x=s.x;P.y=s.y;if(Math.random()<.35)log(petEv(pickA(PET_FURN_LOG[s.ev]),p),[],'',{pets:[p.id]});P.fs=null;}
+  else{const s=Math.random()<.7?petSpot(p,P):(()=>{const rr=pickA((a=>{const b=a.filter(x=>rmOK(x.id)&&petRoomOK(p,x.id));return b.length?b:a;})(lay().rooms.filter(x=>x.t!=='bath'&&x.t!=='hall'&&x.t!=='pub')));const q=spotIn(rr,20);return {room:rr.id,x:q.x,y:q.y};})();P.room=s.room;P.x=s.x;P.y=s.y;}
+  r=roomById(P.room);
+  const here=cfg.chars.filter(c=>live[c.id].room===P.room&&awake(c.id)&&live[c.id].act!=='shower'&&!ng(c,'pet'));
+  const own=(p.events||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  const mates=cfg.pets.filter(q=>q.id!==p.id&&plive[q.id]&&plive[q.id].room===P.room&&!plive[q.id].out&&!plive[q.id].noHome&&!plive[q.id].sleep&&!petTank(q));
+  if(mates.length&&Math.random()<.25&&petPair(p,P,pickA(mates)))return;
+  const evP=p.cl==='clingy'?.4:p.cl==='normal'?.28:.15;
+  if(here.length&&Math.random()<evP*(here.some(c=>petBond(p,c.id)>=50)?1.3:1)){
+    const c=wPick(here,c=>5+petBond(p,c.id)),b=petBond(p,c.id);
+    if(mqLap(p,c))return;

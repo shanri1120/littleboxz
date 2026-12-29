@@ -1,0 +1,85 @@
+ corner:{ttv:{x:36,y:16,w:28,h:68}}};
+for(const k in BV){const p=B.find(q=>q.k===k),o=BV[k];if(o.svg){p.svgv=o.svgv;p.svg=o.svg;p.tt=o.tt;}else if(o.svgv)p.svgv=o.svgv;p.ttv=o.ttv;}
+// 有 lab／labv（字框隨橫直切換）的花樣：組成 svg／svgv
+for(const v in VER)for(const p of VER[v])if(p.lab){p.svgv=p.svg+p.labv;p.svg=p.svg+p.lab;}
+const ALL=[].concat(A,B,C,G,H_,XZ,JS_,E,F,FM,FE,FN,FS);
+const get=(v,k)=>ALL.find(p=>p.k===k);
+
+// ---------- 畫法 ----------
+// 書本欄位：bc 底色、pk 花樣代號（空＝無）、tv 書名 'h' 橫排／'v' 直排、tc 字色（'auto' 或色碼）
+const isTile=p=>!!p.tile;
+const halo=c=>'text-shadow:0 0 2px '+c+',0 0 2px '+c+',0 0 3px '+c+';';
+// 封面背景
+const bg=(k,base,w,tv)=>{const p=get(0,k);if(!p)return '';const T=tone(base);
+  if(p.tile){const tw=p.tw||12,th=p.th||12,s=Math.max(6,Math.min(14,w/7));return uri(fill('<svg '+NS+' viewBox="0 0 '+tw+' '+th+'" width="'+tw+'" height="'+th+'">'+p.tile+'</svg>',T))+' 0 0/'+s.toFixed(1)+'px '+(s*th/tw).toFixed(1)+'px repeat';}
+  const body=(tv==='v'&&p.svgv)?p.svgv:p.svg;
+  return uri(fill('<svg '+NS+' viewBox="0 0 72 100" preserveAspectRatio="none">'+GRAD+body+'</svg>',T))+' 0 0/100% 100% no-repeat';};
+// 書名框：橫＝tt（沒有就上方）；直＝ttv（沒有就由 tt 的中心推一個直欄；沒有 tt 就右側直欄）
+const H0={x:10,y:6,w:84,h:28},V0={x:66,y:6,w:28,h:70};
+const box=(p,tv)=>{if(tv!=='v')return Object.assign({on:'b'},p&&p.tt||H0);
+  if(p&&p.ttv)return Object.assign({on:'b'},p.ttv,{v:1});
+  if(p&&p.tt){const cx=p.tt.x+p.tt.w/2,cy=p.tt.y+p.tt.h/2;return {x:cx-14,y:Math.max(6,cy-32),w:28,h:64,on:p.tt.on||'b',v:1};}
+  return Object.assign({on:'b'},V0,{v:1});};
+const ttl=(k,base,tv,tc)=>{const T=tone(base),p=get(0,k),b=box(p,tv);
+  const on=b.on==='pp'?T.pp:b.on==='t2'?T.t2:base;
+  const c=(tc&&tc!=='auto')?tc:auto(on);
+  return {box:b,color:c,halo:(b.on==='b'&&p)?halo(base):''};};
+// 書名框座標一律為左上角＋寬高（%）
+// 書型：書本 fm＝書型代號（或 pk 本身就是書型）；fm 時 pk 若是底紋，疊在書衣上
+const onC=(o,T,b)=>o==='pp'?T.pp:o==='t1'?T.t1:o==='t2'?T.t2:o==='scr'?'#1C2430':b;
+const formOf=b=>{const p=get(0,b.fm||b.pk);return p&&p.form?p:null;};
+const tileDefs=(t,sz)=>{const tw=t.tw||12,th=t.th||12;return '<pattern id="tp" width="'+sz+'" height="'+(sz*th/tw).toFixed(2)+'" patternUnits="userSpaceOnUse" viewBox="0 0 '+tw+' '+th+'">'+t.tile+'</pattern>';};
+const formSvg=(f,base,tv,pk,w)=>{const T=tone(base),t=pk&&get(0,pk);const tl=t&&t.tile&&f.surf?t:null;
+  const body='<defs>'+(tl?tileDefs(tl,Math.max(5,Math.min(9,560/w))):'')+'</defs>'+GRAD+f.under+(f.surf?'<path d="'+f.surf+'" fill="{b}"/>'+(tl?'<path d="'+f.surf+'" fill="url(#tp)"/>':''):'')+f.over+(tv==='v'?f.sv:f.sh);
+  return uri(fill('<svg '+NS+' viewBox="0 0 72 100" preserveAspectRatio="none">'+body+'</svg>',T));};
+const formCover=(b,f,w,h,fs)=>{const base=b.bc,tv=b.tv||'h',T=tone(base),bx=Object.assign({on:'b'},tv==='v'?f.ttv:f.tt),on=onC(bx.on,T,base);
+  const c=(b.tc&&b.tc!=='auto')?b.tc:auto(on),f2=fs||10,lines=Math.max(1,Math.floor((tv==='v'?w*bx.w:h*bx.h)/100/(f2*1.3)));
+  return '<span class="bpf" style="width:'+w+'px;height:'+h+'px;background:'+formSvg(f,base,tv,b.fm?b.pk:'',w)+' 0 0/100% 100% no-repeat"><span class="tt bx'+(tv==='v'?' v':'')+'" style="left:'+bx.x+'%;top:'+bx.y+'%;width:'+bx.w+'%;height:'+bx.h+'%;font-size:'+f2+'px;color:'+c+';'+(bx.on==='b'?halo(base):'')+'"><span style="-webkit-line-clamp:'+lines+'">'+esc(b.t)+'</span></span></span>';};
+const formSpine=(b,f,h,dr)=>{const base=b.bc,T=tone(base),st=f.spt,on=st.on==='pp'?T.pp:base,c=(b.tc&&b.tc!=='auto')?b.tc:auto(on);
+  const sv=uri(fill('<svg '+NS+' viewBox="0 0 30 100" preserveAspectRatio="none">'+f.sp+'</svg>',T));
+  return '<span class="bksp bpfs'+(dr?' dr':'')+'" style="height:'+h+'px;background:'+sv+' 0 0/100% 100% no-repeat"><span class="vt" style="position:absolute;left:0;right:0;top:'+st.y+'%;height:'+st.h+'%;display:flex;align-items:center;justify-content:center;max-height:none;color:'+c+';'+(st.on==='b'?halo(base):'')+'">'+esc(b.t)+'</span></span>';};
+const cover=(b,w,h,fs)=>{const base=b.bc,k=b.pk,tv=b.tv||'h';
+  if(b.g==='書信')return env(b,w,h,fs);
+  const fm=formOf(b);if(fm)return formCover(b,fm,w,h,fs);
+  const t=ttl(k,base,tv,b.tc),bx=t.box,f=fs||10,bgs=k?bg(k,base,w,tv):'';
+  const L=bx.x;
+  const lines=Math.max((!bx.v&&bx.on==='b')?2:1,Math.floor((bx.v?w*bx.w:h*bx.h)/100/(f*1.3)));
+  return '<span class="bpc" style="width:'+w+'px;height:'+h+'px;background-color:'+base+';'+(bgs?'background:'+bgs+','+base+';':'')+'"><span class="sp"></span>'+
+   '<span class="tt bx'+(bx.v?' v':'')+'" style="left:'+L+'%;top:'+bx.y+'%;width:'+bx.w+'%;height:'+bx.h+'%;font-size:'+f+'px;color:'+t.color+';'+t.halo+'"><span style="-webkit-line-clamp:'+lines+'">'+esc(b.t)+'</span></span></span>';};
+// 書脊：畫法由花樣決定（底紋／上下帶／紙籤／框線／角飾／兩端小圖），書名一律直排
+const spMode=p=>!p?'':p.form?'label':p.tile?'tile':p.end?'end':(p.sp||'band');
+const spine=(b,h,dr)=>{const base=b.bc,p=get(0,b.pk),T=tone(base),m=spMode(p);
+  if(b.g==='書信')return envL(b,dr);
+  const fm=formOf(b);if(fm)return formSpine(b,fm,h,dr);
+  let inner='',st='height:'+h+'px;background-color:'+base+';',on=base,hl='';
+  if(m==='tile'){st+='background:'+bg(p.k,base,44)+','+base+';';hl=halo(base);}
+  if(m==='band')inner='<i class="sb" style="top:0;height:14px;background:'+T.t2+'"></i><i class="sb" style="bottom:0;height:14px;background:'+T.t2+'"></i>';
+  if(m==='frame')inner='<i class="sf" style="border-color:'+T.t2+'"></i>';
+  if(m==='corner')inner='<i class="sb" style="top:6px;height:2px;left:4px;right:4px;background:'+T.t2+'"></i><i class="sb" style="bottom:6px;height:2px;left:4px;right:4px;background:'+T.t2+'"></i><i class="sd" style="top:11px;background:'+T.t2+'"></i><i class="sd" style="bottom:11px;background:'+T.t2+'"></i>';
+  if(m==='label'){on=T.pp;inner='<i class="sl" style="background:'+T.pp+';border-color:'+T.ink+'"></i>';}
+  if(m==='end'){const e=uri(fill('<svg '+NS+' viewBox="0 0 30 20">'+GRAD+p.end+'</svg>',T));inner='<i class="se" style="top:2px;background-image:'+e+'"></i><i class="se" style="bottom:2px;transform:rotate(180deg);background-image:'+e+'"></i>';}
+  if(!m)inner='<span class="bd" style="top:10px"></span><span class="bd" style="bottom:10px"></span>';
+  const c=(b.tc&&b.tc!=='auto')?b.tc:auto(on);
+  return '<span class="bksp bps'+(dr?' dr':'')+'" style="'+st+'">'+inner+'<span class="vt" style="color:'+c+';'+hl+'">'+esc(b.t)+'</span></span>';};
+// 信封：底紋＝滿版；兩端小圖＝左下角；其他＝地址籤（紙）。書名一律橫排
+const envBody=(b,small)=>{const base=b.bc,p=get(0,b.pk),T=tone(base),m=spMode(p);let st='background-color:'+base+';',inner='',on=base,hl='';
+  if(m==='tile'){st+='background:'+bg(p.k,base,small?44:70)+','+base+';';hl=halo(base);}
+  else if(m==='end')inner='<i class="ee" style="background-image:'+uri(fill('<svg '+NS+' viewBox="0 0 30 20">'+GRAD+p.end+'</svg>',T))+'"></i>';
+  else if(m){on=T.pp;inner='<i class="el" style="background:'+T.pp+';border-color:'+T.ink+'"></i>';}
+  const c=(b.tc&&b.tc!=='auto')?b.tc:auto(on);return {st,inner,c,hl};};
+const env=(b,w,h,fs)=>{const eh=Math.round(w*.66),e=envBody(b);return '<span style="width:'+w+'px;height:'+h+'px;display:inline-flex;align-items:center;justify-content:center;flex:none"><span class="bkenv bpe" style="width:'+w+'px;height:'+eh+'px;'+e.st+'">'+e.inner+'<span class="fl"></span><span class="tt" style="font-size:'+(fs||10)+'px;color:'+e.c+';'+e.hl+'">'+esc(b.t)+'</span></span></span>';};
+const envL=(b,dr)=>{const e=envBody(b,1);return '<span class="bkenvl bpe'+(dr?' dr':'')+'" style="'+e.st+'">'+e.inner+'<span class="fl"></span><span class="tt" style="color:'+e.c+';'+e.hl+'">'+esc(b.t)+'</span></span>';};
+return {formOf,FM,FE,FN,FS,A,B,C,G,E,F,H:H_,X:XZ,J:JS_,ALL,GRP,VER,get,tone,auto,ctr,mix,lum,bg,box,ttl,cover,spine,env,fill,spMode};})();
+/* ---------- 第586輪：類型書封 23 種（複製自 Arts 設計稿/1221/類型書封/tk.js；欄位與畫法同 15k 書型） ---------- */
+(()=>{
+const NSS=' vector-effect="non-scaling-stroke"';
+const LN='stroke="#2B2B2B" stroke-width="1.1"'+NSS,LNs='stroke="#2B2B2B" stroke-width=".7"'+NSS;
+const PG='<path d="M6 5H70V98H6Z" fill="#FBF8F1" '+LNs+'/><path d="M68.6 6V97M69.4 6V97M7 96.6H69M7 97.4H69" stroke="#D9D2C3" stroke-width=".4"/>';
+const R4=(x0,y0,x1,y1,r)=>'M'+(x0+r)+' '+y0+'H'+(x1-r)+'Q'+x1+' '+y0+' '+x1+' '+(y0+r)+'V'+(y1-r)+'Q'+x1+' '+y1+' '+(x1-r)+' '+y1+'H'+(x0+r)+'Q'+x0+' '+y1+' '+x0+' '+(y1-r)+'V'+(y0+r)+'Q'+x0+' '+y0+' '+(x0+r)+' '+y0+'Z';
+const OL=d=>'<path d="'+d+'" fill="none" '+LN+'/>';
+const SPB=d=>'<path d="'+(d||'M2 0H28V100H2Z')+'" fill="{b}" '+LN+'/>';
+const CLIP=(id,d)=>'<defs><clipPath id="'+id+'"><path d="'+d+'"/></clipPath></defs>';
+// 書名框：以 viewBox 單位給（寬 72、高 100），換成 %
+const tb=(x,y,w,h,on)=>({x:+(x/.72).toFixed(1),y,w:+(w/.72).toFixed(1),h,on:on||'b'});
+const slip=(x,y,w,h)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="{pp}" stroke="{ink}" stroke-width=".8"/><rect x="'+(x+1.4)+'" y="'+(y+1.4)+'" width="'+(w-2.8)+'" height="'+(h-2.8)+'" fill="none" stroke="{ink}" stroke-width=".35"/>';
+const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;

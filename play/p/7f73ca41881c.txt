@@ -1,0 +1,127 @@
+      else sh += R(p.x + dx, p.y * K + dy, p.W, p.H * K, '#DCDCDA', { stroke: 'none', rx: (p.rx || 0) * .8 });
+    });
+  }
+  order.forEach(p => {
+    const top = col(p.c), face = p.face ? col(p.face) : lt(top), sw = p.sw || .7;
+    const yb = (p.y + p.H) * K - p.E, yt = p.y * K - p.E - p.HH;
+    let g = '';
+    if (p.t === 'box' && p.hide && !flat) { grow(p.x, yt, p.x + p.W, yb); }
+    else if (p.t === 'box') {
+      if (p.HH > 0) g += R(p.x, yb - p.HH, p.W, p.HH, face, { 'stroke-width': sw, rx: Math.min(p.rx || 0, 1.2) });
+      if (p.top !== false) g += R(p.x, yt, p.W, p.H * K, top, { 'stroke-width': sw, rx: p.rx || 0 });
+      grow(p.x, yt, p.x + p.W, yb);
+    } else if (p.t === 'cyl') {
+      const yc = p.cy * K - p.E, ry = p.r * K;
+      if (p.HH > 0) g += Pth('M' + f(p.cx - p.r) + ' ' + f(yc - p.HH) + 'V' + f(yc) + 'A' + f(p.r) + ' ' + f(ry) + ' 0 0 0 ' + f(p.cx + p.r) + ' ' + f(yc) + 'V' + f(yc - p.HH) + 'Z', { fill: face, 'stroke-width': sw });
+      if (p.top !== false) g += E(p.cx, yc - p.HH, p.r, ry, top, { 'stroke-width': sw });
+      grow(p.cx - p.r, yc - p.HH - ry, p.cx + p.r, yc + ry);
+    } else if (p.t === 'sph') {
+      const yc = p.cy * K - p.E - p.r;
+      g += Cc(p.cx, yc, p.r, top, { 'stroke-width': sw });
+      grow(p.cx - p.r, yc - p.r, p.cx + p.r, yc + p.r);
+    } else if (p.t === 'poly') {
+      const pt = (q, z) => { const r = M.P(q[0], q[1]); return [r[0], r[1] * K - p.E - z]; };
+      const bot = p.pts.map(q => pt(q, 0)), tp = p.pts.map(q => pt(q, p.HH));
+      if (p.HH > 0) { for (let i = 0; i < bot.length; i++) { const j = (i + 1) % bot.length; g += el('polygon', { points: [bot[i], bot[j], tp[j], tp[i]].map(q => f(q[0]) + ',' + f(q[1])).join(' '), fill: face, stroke: L, 'stroke-width': sw * .8, 'stroke-linejoin': 'round' }); } }
+      g += el('polygon', { points: tp.map(q => f(q[0]) + ',' + f(q[1])).join(' '), fill: top, stroke: L, 'stroke-width': sw, 'stroke-linejoin': 'round' });
+      bot.concat(tp).forEach(q => grow(q[0], q[1], q[0], q[1]));
+    } else if (p.t === 'quad') {
+      const sc = p.pts3.map(q => p3(q[0], q[1], q[2]));
+      // 面朝哪邊：畫面上順逆時針決定是看到正面還是背面（背面用 back 色）
+      const ar = sc.reduce((s, q, i) => { const r = sc[(i + 1) % sc.length]; return s + (q[0] * r[1] - r[0] * q[1]); }, 0);
+      const fill = (ar < 0 && p.backC) ? col(p.backC) : (p.shade ? (p.shade === 'lt' ? lt(top) : p.shade === 'dk' ? dk(top, .86) : top) : top);
+      if (Math.abs(ar) > .05 || flat) g += Poly(sc, fill, { 'stroke-width': sw });
+      if (p.deco && (Math.abs(ar) > .4)) {
+        const bil = (s, t) => { const a = p.pts3[0], b = p.pts3[1], c2 = p.pts3[2], d = p.pts3[3]; const lerp = (P, Q, k) => P.map((x, i) => x + (Q[i] - x) * k); const A = lerp(a, b, s), B = lerp(d, c2, s), Z = lerp(A, B, t); return p3(Z[0], Z[1], Z[2]); };
+        g += p.deco(ctx, bil, ar < 0);
+      }
+      sc.forEach(q => grow(q[0], q[1], q[0], q[1]));
+    }
+    if (p.topDeco) {
+      const m = M.m, a = m[0], b = m[1] * K, c = m[2], d = m[3] * K, e = m[4], ff = m[5] * K - p.E - p.HH;
+      g += '<g transform="matrix(' + [a, b, c, d, e, ff].map(f).join(' ') + ')">' + p.topDeco(ctx) + '</g>';
+    }
+    if (!flat && p.HH > 0 && p.t !== 'sph' && p.t !== 'quad') {
+      const side = SIDE[dir], fn = p[side] || (side === 'left' || side === 'right' ? p.side : null);
+      if (fn) {
+        const fx = side === 'front' ? (a => M.P(a, p.v + p.h)[0]) : side === 'back' ? (a => M.P(a, p.v)[0]) : side === 'left' ? (a => M.P(p.u, a)[0]) : (a => M.P(p.u + p.w, a)[0]);
+        const base = p.t === 'cyl' ? p.cy * K - p.E + p.r * K * .75 : yb;
+        const fz = z => base - z;
+        const along = side === 'front' || side === 'back' ? [p.u, p.u + p.w] : [p.v, p.v + p.h];
+        g += fn({ fx, fz, x0: p.x, x1: p.x + p.W, yb: base, yt: base - p.HH, along, side, ctx, frontRight: side === 'left', H: p.HH });
+      }
+    }
+    if (p.t === 'free') { const o = p.fn(ctx, M, p); g += o.svg; if (o.box) grow(...o.box); }
+    if (p.after) g += p.after(ctx, M, p);
+    svg += g;
+  });
+  return { svg: sh + svg, box: bx, W: M.W, H: M.H };
+}
+
+function sortParts(ps, flat) {
+  if (flat) return ps.slice().sort((a, b) => (a.e + a.hh) - (b.e + b.hh) || (a.y + a.H) - (b.y + b.H) || (a.z || 0) - (b.z || 0));
+  const n = ps.length, before = ps.map(() => new Set()), eps = .01;
+  const ov = (a1, a2, b1, b2) => a1 < b2 - eps && b1 < a2 - eps;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    if (i === j) continue; const A = ps[i], B = ps[j];
+    if (A.z != null && B.z != null && A.z !== B.z) { if (A.z < B.z) before[j].add(i); continue; }
+    if (!ov(A.x, A.x + A.W, B.x, B.x + B.W)) continue;
+    const yo = ov(A.y, A.y + A.H, B.y, B.y + B.H);
+    let ab = false;
+    if (yo && B.on && A.e < B.e) ab = true;
+    else if (yo && A.on && B.e < A.e) ab = false;
+    else if (yo && A.e + A.hh <= B.e + eps) ab = true;
+    else if (yo && B.e + B.hh <= A.e + eps) ab = false;
+    else if (A.y + A.H <= B.y + eps) ab = true;
+    else if (B.y + B.H <= A.y + eps) ab = false;
+    else ab = (A.y + A.H) < (B.y + B.H) - eps || (Math.abs((A.y + A.H) - (B.y + B.H)) <= eps && A.e < B.e) || (Math.abs((A.y + A.H) - (B.y + B.H)) <= eps && A.e === B.e && i < j);
+    if (ab) before[j].add(i);
+  }
+  const out = [], done = new Set();
+  while (out.length < n) {
+    let pick = -1;
+    for (let i = 0; i < n; i++) if (!done.has(i) && [...before[i]].every(k => done.has(k))) { pick = i; break; }
+    if (pick < 0) pick = [...Array(n).keys()].filter(i => !done.has(i)).sort((a, b) => (ps[a].y + ps[a].H) - (ps[b].y + ps[b].H))[0];
+    done.add(pick); out.push(ps[pick]);
+  }
+  return out;
+}
+
+module.exports = { setTheme, SH, shp, isDark: () => DARK, DEFS, setK: k => { K = k; }, getK: () => K, render, R, Cc, E, Pth, Ln, Poly, el, lt, dk, f, K, L };
+});
+/* ===== kit12 ===== */
+def('kit12',(module,require)=>{
+// 修真外觀・共用畫法：顏色、投影盒、旋轉體、凹曲屋頂（四向與俯視同一套立體座標）
+// P(u,v,z)→畫面座標；flat＝俯視（z 不影響位置）。面的正反用投影後的順逆時針判斷，所以前後左右上都用同一份資料。
+const { R, Cc, E, Pth, Ln, Poly, el, dk, f, L, getK, SH, shp, isDark } = require('./engine');
+const f1 = n => Math.round(n * 10) / 10, hash = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
+const rgb = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16));
+const hex = v => '#' + v.map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return hex(p.map((x, i) => x + (q[i] - x) * t)); };
+const lum = c => { const v = rgb(c); return (v[0] * .3 + v[1] * .59 + v[2] * .11) / 255; };
+const up = (c, t) => mix(c, '#FFFFFF', t);
+const lnc = (c, k) => lum(c) < .3 ? mix(c, '#E8C9C6', (k || 1) * .2) : mix(c, '#2A3F66', .3 * (k || 1)); // 紋路線：淺底加深、深底提亮
+const shade = (c, m) => m >= 1 ? c : lum(c) < .3 ? mix(c, '#12131F', (1 - m) * 1.1) : mix(c, m < .8 ? '#474F70' : '#5F6880', Math.min(.6, (1 - m) * 1.15)); // 暗面一律偏藍，不用灰
+const faceC = c => mix(c, '#5F6880', lum(c) < .3 ? .06 : .13); // 立體零件正面
+const area = p => p.reduce((s, q, i) => { const r = p[(i + 1) % p.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0);
+const d2 = (pts, close) => pts.map((q, i) => (i ? 'L' : 'M') + f(q[0]) + ' ' + f(q[1])).join('') + (close ? 'Z' : '');
+const lerp = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+const NS = { stroke: 'none' };
+// 場景：依遠近（俯視依高度）排序
+function Scene(P, flat) { const it = []; return { P, flat, add(u, v, z, svg, bias) { if (svg) it.push([(flat ? z : P(u, v, 0)[1] + z * .002) + (bias || 0), it.length, svg]); }, out() { return it.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).join(''); } }; }
+// 盒子；o.face(bil, side)＝朝向看的人那一面的細節（side 0後 1右 2前 3左）；o.top(bil)
+function box(P, x0, y0, x1, y1, z0, z1, col, o) {
+  o = o || {}; const c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], e = o.ex || 0, t = [[x0 - e, y0 - e], [x1 + e, y0 - e], [x1 + e, y1 + e], [x0 - e, y1 + e]]; let g = '';
+  const sw = o.sw || .45;
+  [0, 3, 1, 2].forEach(i => { const j = (i + 1) % 4, q = [P(...c[i], z0), P(...c[j], z0), P(...t[j], z1), P(...t[i], z1)]; if (area(q) > .05) { g += Poly(q, faceC(o.fc || col), { 'stroke-width': sw }); const w = Math.abs(q[1][0] - q[0][0]); if (o.face && w > .8) { const l = q[0][0] < q[1][0]; const A = l ? q[0] : q[1], B = l ? q[1] : q[0], C = l ? q[2] : q[3], D = l ? q[3] : q[2]; g += o.face((s, k) => lerp(lerp(A, B, s), lerp(D, C, s), k), i, w); } } });
+  const tp = t.map(p => P(...p, z1)); if (o.top !== false) g += Poly(tp, o.tc || col, { 'stroke-width': sw, _g: o.tg });
+  if (o.deco) g += o.deco((s, k) => P(x0 - e + (x1 - x0 + 2 * e) * s, y0 - e + (y1 - y0 + 2 * e) * k, z1));
+  return g;
+}
+// 旋轉體：prof＝[[半徑,高],…] 由下往上
+function lathe(P, flat, u, v, prof, col, o) {
+  o = o || {}; const K = getK(), q = P(u, v, 0), sw = o.sw || .45; let g = '';
+  if (flat) { prof.slice().sort((a, b) => b[0] - a[0]).slice(0, 4).forEach((p, i) => g += Cc(q[0], q[1], p[0], mix(col, '#FFFFFF', lum(col) < .3 ? i * .05 : i * .12), { 'stroke-width': i ? .25 : sw })); return g + (o.topIn ? Cc(q[0], q[1], prof[prof.length - 1][0] * .8, o.topIn, { 'stroke-width': .25 }) : ''); }
+  const l = prof.map(p => [q[0] - p[0], q[1] - p[1]]), r = prof.map(p => [q[0] + p[0], q[1] - p[1]]), n = prof.length - 1;
+  let d = 'M' + f(l[n][0]) + ' ' + f(l[n][1]); for (let i = n - 1; i >= 0; i--) d += 'L' + f(l[i][0]) + ' ' + f(l[i][1]);
+  d += 'A' + f(prof[0][0]) + ' ' + f(prof[0][0] * K) + ' 0 0 0 ' + f(r[0][0]) + ' ' + f(r[0][1]); for (let i = 1; i <= n; i++) d += 'L' + f(r[i][0]) + ' ' + f(r[i][1]); d += 'Z';

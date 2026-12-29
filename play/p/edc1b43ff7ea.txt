@@ -1,0 +1,110 @@
+  if(!forceA&&aloneL(live[A.id])&&!aloneL(live[B.id])){const t=A;A=B;B=t;}
+  if(aloneL(live[B.id])&&!(live[B.id].act==='custom'&&live[B.id].target===A.id)){const D=tgtDecide(A,B);if(D){D.thing='';tgtApply(A,B,D);if(!D.ok)return;}}
+  const tsun=(TR(A).tsun+TR(B).tsun)/200;
+  const roll=Math.random(), tags=r.tags||[], kind=stKind(r.st);
+  const LA=live[A.id],LB=live[B.id];
+  const avg=(aff(A.id,B.id)+aff(B.id,A.id))/2;
+  const rough=likesK(A,'打打鬧鬧')||likesK(B,'打打鬧鬧');
+  let pB=((ENEMY.has(r.st)?.15+.4*negBad(A,B,r):0)+tsun*.16*(tags.includes('鬥嘴')?2:1)*(tags.includes('客氣')?.3:1))*Math.sqrt(fightMul(A)*fightMul(B))+(rough?.07:0);
+  if(!bickery(A,B,r)) pB*=bkHard(A,B,r)?.2:0;// 第一百一十九輪：不會鬥嘴、關係也沒變差的兩人不拌嘴
+  pB*=bkMul(A,B,r);
+  if(ng(A,'bicker')||ng(B,'bicker')||!bkCool(A,B,r)) pB=0;
+  const cud=likesK(A,'貼貼')||likesK(B,'貼貼');
+  // 第一百四十三輪（B4）：兩人互動「事」的機會：敵對 .3（照舊）、戀人 .45、友情平均 60 以上 .38、30～60 之間 .2（以前 60 以下只會聊天）
+  const evP=kind==='enemy'?.3:ROMANTIC.has(r.st)?.45:avg>=60?.38:avg>=30?.2:0;
+  const HB=(handsBusy(LA)||handsBusy(LB))&&!(LA.target===B.id||LB.target===A.id);if(HB){pB=0;}
+  let fe=pickFurnEv(A,B,r,pB,avg,kind);if(HB&&fe&&!((fe.e.aa||[]).includes(live[fe.U.id].act)&&!handsBusy(live[fe.O.id])))fe=null; // 手上有事時只留「就是在做這件事」的家具事件（煮飯時叫人遞蔥），而且被叫的人手上沒事
+  if(fe&&runFurnEv(fe,r)){}
+  else if(pB>0&&roll<(pB=Math.min(1,pB*bkLvF(A,B,r)))){
+    const bk=bickerConvo(A,B,r),lv=bkLv(A,B,r,bk.lv);
+    log(A.name+'和'+B.name+'為了「'+bk.topic+'」'+bkW(lv),[A.id,B.id],'bk');
+    playConvo(bk.lines,'bk');if(bk.after)bk.after();
+    const flirt=(tags.includes('鬥嘴')||rough)&&r.romance&&!ENEMY.has(r.st), df=bkDf(lv,(rough||tags.includes('鬥嘴'))&&!ENEMY.has(r.st));
+    bump(A.id,B.id,df,bkDl(lv,flirt)); bump(B.id,A.id,df,bkDl(lv,flirt));
+    LA.n.fun=clamp(LA.n.fun+5,0,100);afterBicker(A,B,r,lv);
+    [A,B].forEach(X=>{if(hasTrait(X,'愛哭')&&df<0&&Math.random()<.5*Math.min(1,bkMul(A,B,r)*1.5)){const O=X===A?B:A;gLater(()=>{bubble(X.id,'😭');},1500);log(X.name+'被'+O.name+'說得眼眶一紅，躲到一邊去了',[X.id,O.id],'sp');}});
+  } else if(!HB&&(evP>0||kind==='enemy'||(cud&&avg>=40))&&roll<pB+Math.max(evP,cud&&avg>=40?.3:0)*(cud?1.4:1)&&(kind!=='enemy'||pevNegGate(A,B,r))){
+    const own=(r.events||'').split('\n').map(x=>x.trim()).filter(Boolean);
+    const noLove=ng(A,'love')||ng(B,'love');
+    // 第一百一十六輪：基本的事改從「兩人互動」抽（pevAutoCands）；這裡只收性格、喜好、相處方式加料的句子
+    let pool=[];
+    [A,B].forEach(X=>{const O=X===A?B:A;
+      if(careK(X)) pool=pool.concat(EV_TAG['互相照顧'].map(x=>({s:x,act:X.id})));
+      if(likesK(X,'被照顧')) pool=pool.concat(EV_TAG['互相照顧'].map(x=>({s:x,act:O.id})));
+      if(likesK(X,'惡作劇')&&!dislikesK(O,'惡作劇')&&kind!=='enemy') pool=pool.concat([{s:'{A}對{B}惡作劇，自己先笑到不行',act:X.id}]);
+      if(likesK(X,'一起玩')&&kind!=='enemy') pool=pool.concat([{s:'{A}拉著{B}一起玩了起來，笑聲傳遍整間屋子',act:X.id},{s:'{A}提議和{B}玩桌遊，結果玩到忘了時間',act:X.id}]);
+      (X.ptags||[]).forEach(p=>{if(PT_EV[p]&&Math.random()<.5&&kind!=='enemy')pool=pool.concat(PT_EV[p].map(t=>({s:t,act:X.id})));});
+      if(likesK(X,'貼貼')&&!ng(O,'clung')&&!dislikesK(O,'貼貼')&&kind!=='enemy') pool=pool.concat([{s:'{A}黏過去跟{B}貼貼',act:X.id},{s:'{A}從背後抱住了{B}',act:X.id}]);
+      if(likesK(X,'被誇獎')&&kind!=='enemy') pool=pool.concat([{s:'{B}誇了{A}一句，{A}整天都心情很好',act:X.id}]);
+    });
+    tags.forEach(t=>{
+      if(EV_DIR[t]){ if(Math.random()<.6) tagActors(A.id,B.id,t).forEach(act=>{pool=pool.concat(EV_DIR[t].map(x=>({s:x,act})));}); }
+      else if(EV_TAG[t]&&Math.random()<.5) pool=pool.concat(EV_TAG[t]);
+    });
+    if(kind==='enemy')pool=[];
+    pool=pool.filter(ev=>typeof ev==='string'?pevCcPass(ev,A,B):ev.act===B.id?pevCcPass(ev.s,B,A):pevCcPass(ev.s,A,B)); // 第三百零八輪：其他事件的完整條件
+    const PC=pevAutoCands(A,B,r,kind);let Wp=0;PC.forEach(x=>Wp+=x.w);
+    const CE=kind==='enemy'?[]:ceEvs(A);
+    if(own.length&&Math.random()<.65) pool=own;
+    else if(CE.length&&Math.random()<.3){if(pevPlay(pickA(CE),A,B,r,'sp')){bubble(A.id,'✨');bump(A.id,B.id,rnd(1,2),0);bump(B.id,A.id,rnd(.8,1.6),0);}pool=null;}
+    else if(PC.length&&(!pool.length||Math.random()*(Wp+pool.length)<Wp)){const rk=rcnK(A,B,'pev');let left=rcnW(PC,rk);for(let tr=0;tr<6&&left.length;tr++){const p=pevWPick(left);if(!pevAutoPlay(A,B,r,p,kind)){left=left.filter(x=>x.E!==p.E);continue;}/* 第一百六十九輪：場景對不上的事件換一個抽 */
+      rcnPush(rk,p.T.id);if(kind==='enemy')r.lneg=sim.t;if(PEV_STAT.rec)PEV_STAT.auto.push({cd:negCD(A,B,r),a:A.id,b:B.id,cat:p.cat,stg:p.stg,has:Object.keys(p.T.st||{}).length>0,t:sim.t,st:r.st});break;}pool=null;}
+    if(pool&&pool.length){
+    if(kind==='enemy')r.lneg=sim.t;
+    let txt='',ox=null;for(let k=0;k<10;k++){const ev=pickA(pool);ox=typeof ev==='string'?evFill(ev,A,B):(ev.act===A.id?evFill(ev.s,A,B):evFill(ev.s,B,A));txt=ox.t;if(ngOK(txt,[A.id,B.id]))break;txt='';}
+    if(txt) logEv(ox,[A.id,B.id],kind==='enemy'?'bk':'sp',A,B);
+    if(kind==='enemy'){bump(A.id,B.id,-1,0);bump(B.id,A.id,-1,0);}
+    else{bubble(A.id,kind==='love'?'💗':'✨');const lg=r.romance?rnd(.5,2.5):0;bump(A.id,B.id,rnd(1.5,3),lg);bump(B.id,A.id,rnd(1,2.5),lg*rnd(.4,1.2));}
+    }
+  } else {
+    if(aiOn()&&!aiBusy&&Math.random()<aiChance()) aiScene(A,B,'').then(ok=>{if(!ok&&live[A.id]&&live[B.id])playConvo(convo(A,B,r));});
+    else{JL_LAST=null;playConvo(convo(A,B,r));jlHook(A,B,JL_LAST&&JL_LAST.T,JL_LAST?JL_LAST.cat:'dl',JL_LAST&&JL_LAST.E);}
+    const warm=r.romance&&(ROMANTIC.has(r.st)||r.st==='單戀'||(r.d[A.id].f+r.d[B.id].f)/2>45);
+    const boost=(tags.includes('默契')||isActor(A.id,B.id,'黏人'))?1.3:1;
+    const th=thawMul(A,B,r);
+    bump(A.id,B.id,rnd(1,2.5)*th,warm?rnd(0,2)*boost:rnd(0,.4));
+    bump(B.id,A.id,rnd(.8,2)*th,warm?rnd(0,2)*boost:rnd(0,.4));
+  }
+  pevFmUse(A,B); // 第一百八十四輪：這次碰面已經互動過
+  evolve(A.id,B.id);
+  LA.n.social=clamp(LA.n.social+22,0,100); LB.n.social=clamp(LB.n.social+18,0,100);
+  LA.cool=LB.cool=sim.t+ri(25,55);
+}
+let lastDay=null;
+/* 第632輪：目前家戶先走一分鐘（日期、天氣的記錄由它負責），其他家戶各走一分鐘，再走公共地塊 */
+function simMinute(){SIM_IN++;plUse(PL_HOME);try{simMinute0();if(HH_C)hhList().forEach(h=>{if(h.id!==HH_CUR&&hhMem(h.id).length)hhDo(h.id,()=>simMinute0(1));});plMinute();try{memMinute();}catch(e){if(!window._mmErr){window._mmErr=1;console.error(e);}}}finally{SIM_IN--;plUse(PL_VIEW);}}
+function simMinute0(bg){
+  if(!bg)sim.t++;
+  cfg.chars.forEach(c=>{const L=live[c.id];if(!L)return;if(L.inRm!==L.room){L.inRm=L.room;L.inT=sim.t;}}); // 第二百八十八輪：記進這個房間的時間（場景條件「剛走進來」）
+  if(day()!==lastDay){lastDay=day(); if(!bg)log('— 第 '+lastDay+' 天 —',[],'day');qClearDay();try{jobPayDay(lastDay);}catch(e){console.error(e);}}
+  if(house.blackout&&sim.t===house.blackout){house.blackout=0;log('💡 來電了',[],'sp');}
+  if(house.meal&&(sim.t>house.meal.until||house.meal.left<=0)) house.meal=null;
+  cfg.chars.forEach(c=>{if(live[c.id]&&live[c.id].stub)return;PKR=live[c.id]&&live[c.id].room;tickChar(c);moodTick(c);try{stTick(c);}catch(e){if(!window._stErr){window._stErr=1;console.error(e);}}});
+  gdMinute();
+  interactions();
+  motMinute();
+  caMinute();
+  fuMinute();
+  delivMinute();
+  if(!bg)try{rmdMinute();}catch(e){}
+  try{shopMinute();}catch(e){if(!window._shErr){window._shErr=1;console.error(e);}}
+  PKR=null;grpMinute();if(sim.t%15===0)grpChat();
+  gmMinute();
+  cfg.pets.forEach(p=>{curPet=p.id;PKR=plive[p.id]&&plive[p.id].room;tickPet(p);curPet=null;});
+  PKR=null;worldMinute();
+  if(sim.t%60===0){const cs=cfg.chars;for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++)evolve(cs[i].id,cs[j].id);}
+  posFix();
+  try{mqMinute();}catch(e){if(!window._mqErr){window._mqErr=1;console.error(e);}}
+}
+
+/* ---------- 第一百六十九輪：句子的場景條件＋描述的動作頭像真的動＋走路三種速度（她 12-17 23:13～23:17） ----------
+   她回報：沒人在床邊、沒人睡卻「藏在枕頭旁」；沒鏡子的地方寫鏡子、沒桌椅寫日記；自己抱自己；描述的動作地圖上頭像沒動；頭像有時太快。
+   ① scnWhy(文字, 角色ids)：句子提到的家具、地點、時段、天氣、姿勢跟現在對不上 → 回傳原因（空字串＝可以）。
+      接在 ngOK 裡：所有抽句子時會用 ngOK 過濾的地方（兩人互動、相處、性格、喜好與習慣、技能、職業、自言自語、全員事件、寵物…）一起生效；
+      log() 也會擋，所以沒經過 ngOK 的地方也不會記出對不上的句子。
+      家具看「說話的人現在所在的房間」裡有沒有那種家具（照家具名稱比對，新家具、古風名稱也算）。
+      這件事本身就是在做那件事（例：正在照鏡子、標籤有「日記」）時一律可以。
+   ② scnMove(文字, 角色ids)：記錄寫了一起走、靠過去、抱住、走到床邊、坐到沙發、追著跑、走開……頭像就照著動。
+   ③ 走路速度三種（gait）：走路 walk、慢跑 jog、跑步 run；畫面速度不再跟著模擬分鐘硬塞（以前畫面晚半秒才開始走，就用剩下的一點點時間衝過去）。 */
+let SCN_OFF=0;const SCN_STAT={rec:0,bad:[],why:{},self:0,mv:{},gen:{}};
+// 房間裡有哪些家具（名稱，含功能名）和點位種類；跟 plan 一起快取

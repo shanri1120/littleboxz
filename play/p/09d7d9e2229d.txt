@@ -1,0 +1,95 @@
+const eCut={key:'eave_cut_ex',name:'前簷・切矮',lw:40,lh:13,h:10,place:'切矮的前牆頂',slots:eEave.slots,note:'前牆切矮時前簷跟著降低，露出兩排石板與天溝，不擋室內。地上一條石板散水。',
+ draw(){const LL=this.lw;const D=VW.D,l=loc(0,6,LL,13);let g=tp(...l,0,'#DDE2E6',.35);for(let u=0;u<LL;u+=5)g+=line([PW(u,6,0),PW(u,13,0)],.16,eC.ln);g+=wb(0,0,LL,6,0,5.6,W2(),'#F6F8F9',.45);const Q=(w,t)=>PW(w,9.4-7*t,5.4+3.6*t),p=[Q(0,0),Q(LL,0),Q(LL,1),Q(0,1)];
+  if(T()||D!=='n')g+=clip(poly(p,'#000'),tiles(Q,()=>0,()=>LL,3,2.5,eC.r2,eC.r1,0))+poly(p,'none',.4);
+  if(D==='e'||D==='w'){const u=D==='e'?0:LL;g+=poly([PW(u,9.4,5.4),PW(u,2.4,9),PW(u,2.4,5.4)],W2(),.38)}if(D==='n'&&!T())g+=wb(0,2.2,LL,2.8,5.6,9,W2(),'#F4F7F9',.38);
+  if(D!=='n')g+=wb(0,8.8,LL,9.9,4.4,6.2,W2(),'#F4F7F9',.36);return g+E.roll([PW(0,2.4,9.2),PW(LL,2.4,9.2)],.8)}};
+// ── 圍牆
+const mFence={key:'fence_mx',name:'圍牆・木格柵',lw:40,lh:4,h:16,place:'院子外圈',slots:[['白牆','w'],['石柱','ch2'],['木格柵','wood'],['框','ch']],note:'深色石柱、白色矮牆、上段淺木橫條，矮牆頂一道燈帶。每 40 一柱，可連續拉長。',
+ draw(){const LL=this.lw;let g='';const v=loc(0,0,LL,4)[3],sd=S();const col=()=>wb(0,0,5,4,0,16,mC.ch,'#6B727A',.45)+(T()||!sd&&VW.D==='w'?'':stone(loc(0,0,5,4)[3],loc(0,0,5,4)[0],loc(0,0,5,4)[2],0,16))+wb(-.4,-.4,5.4,4.4,16,17,mC.w,mC.w2,.35);
+  const body=()=>{let q=wb(5,.4,LL,3.6,0,6,'#EEF2F5','#F8FAFB',.45);if(!T()&&sd){const l=loc(5,.4,LL,3.6);for(let a=l[0]+8.75;a<l[2]-2;a+=8.75)q+=line([P(a,l[3],0),P(a,l[3],6)],.16,'#B9C6D1');q+=fr(l[3],l[0],l[2],5.4,5.8,'#FFF0C4',.1)}
+   q+=Array.from({length:Math.max(2,Math.round((LL-5)/11.4)+1)},(_,i,n=Math.max(1,Math.round((LL-5)/11.4)))=>5.2+(LL-6)*i/n).map(u=>wb(u,1.5,u+.7,2.5,6,14.6,mC.ch,mC.ch2,.2)).join('');for(let z=7;z<14.4;z+=1.5)q+=wb(5,1.2,LL,2.8,z,z+1.05,M.pick(M.WD),M.pick(M.WD),.2);return q+wb(5,1,LL,3,14.6,15.3,mC.ch,mC.ch2,.25)};
+  g+=wsh(0,0,LL,4,0,.12);return g+(VW.D==='e'?body()+col():VW.D==='w'?col()+body():col()+body())}};
+const ironW=(u0,v0,u1,v1,z,h,n)=>{const l=loc(u0,v0,u1,v1);if(T())return line([P(l[0],l[1]),P(l[2],l[3])],1,INK)+line([P(l[0],l[1]),P(l[2],l[3])],.4,'#8C98A3');if(l[2]-l[0]>l[3]-l[1])return E.iron(X(l[0]),Y(l[3],z+h),l[2]-l[0],h,n);let g='';for(let i=0;i<=n*2;i++){const v=l[1]+(l[3]-l[1])*i/n/2;g+=line([P(l[0],v,z),P(l[0],v,z+h)],.34,eC.iron)}return g+line([P(l[0],l[1],z+h),P(l[0],l[3],z+h)],1,INK)+line([P(l[0],l[1],z+h),P(l[0],l[3],z+h)],.35,'#8C98A3')};
+const pier=(u,v,s,h,top)=>{const c=loc(u,v,u+s,v+s);let g=wb(u-.5,v-.5,u+s+.5,v+s+.5,0,2.4,eC.st,eC.w,.35)+wb(u,v,u+s,v+s,2.4,h,grad([[0,'#FFFFFF'],[1,'#DCE2E8']]),eC.w,.42);if(!T()){for(let z=5;z<h-1;z+=2.8)g+=line([P(c[0],c[3],z),P(c[2],c[3],z)],.16,eC.ln);g+=fr(c[3],c[0]+s*.24,c[2]-s*.24,h*.36,h*.78,'none',.2,eC.ln)+E.shell(X((c[0]+c[2])/2),Y(c[3],h*.46),s*.17)}
+ g+=wb(u-.7,v-.7,u+s+.7,v+s+.7,h,h+1.5,W2(),eC.w,.38);const p=lw(u+s/2,v+s/2),x=X(p[0]),y=Y(p[1],h+1.5);return g+top(x,y,s)};
+const ballTop=(x,y,s)=>T()?el(x,y,s*.4,s*.4,W2(),.32):rc(x-s*.2,y-1,s*.4,1,eC.st,.25)+el(x,y-1-s*.36,s*.38,s*.38,gradK([[0,'#FFFFFF'],[1,'#BCC7D1']],'d'),.34);
+const urnTop=(x,y,s)=>{const F=(a,b,k)=>foliage([[a-1.2,b-.4,1.9,1.7],[a+1.3,b-.3,1.9,1.6],[a,b-1.6,2,1.8]],70,eC.leaf,.5,{n:15,s:.72,c:eC.rose});return T()?el(x,y,2.4,2.4,eC.st,.3)+F(x,y+.6,1):E.urn(X.inv?0:x+50,(y/VW.K)+35,0,.86,F)};
+const eFence={key:'fence_ex',name:'圍牆・鍛鐵欄',lw:40,lh:4,h:17,place:'院子外圈',slots:[['石件','w'],['鐵欄','iron'],['金件','gold'],['葉','leaf0'],['玫瑰','rose0']],note:'白石柱頂球、矮石牆、卷紋鍛鐵欄，牆頂攀幾叢玫瑰。每 40 一柱，可連續拉長。',
+ draw(){const LL=this.lw;let g=wsh(0,0,LL,4,0,.12);const c=()=>pier(0,0,4,14,ballTop),b=()=>{let q=wb(4,.5,LL,3.5,0,5,W2(),eC.w,.42)+wb(4,.1,LL,3.9,5,6,W2(),'#F6F8F9',.32);if(!T()&&S()){const l=loc(4,.5,LL,3.5);for(let a=l[0]+6;a<l[2]-1;a+=6)q+=line([P(a,l[3],0),P(a,l[3],5)],.16,eC.ln)}q+=ironW(4.4,2,LL,2,6,8.4,Math.round((LL-4.4)/3.96));if(!T()&&S()){const l=loc(4.4,2,LL,2);for(let a=l[0]+2;a<l[2];a+=3.96)q+=path(`M${f(X(a)-.5)} ${f(Y(2,14.6))}Q${f(X(a))} ${f(Y(2,15))} ${f(X(a))} ${f(Y(2,16.6))}Q${f(X(a))} ${f(Y(2,15))} ${f(X(a)+.5)} ${f(Y(2,14.6))}Z`,eC.gold,.14,eC.gd)}
+   const bl=[[10,7],[12.4,9.6],[14.6,7.2],[28,7],[30.4,8.4]].map(([u,z])=>{const p=PW(u,2.6,z);return [p[0],p[1],2.1,1.9]});return q+ivy(bl,120)};return g+(VW.D==='e'?b()+c():c()+b())}};
+// ── 院門（角色由中間通過）
+const mGate={key:'gate_mx',name:'院門・框架門',lw:44,lh:8,h:27,place:'圍牆缺口（含兩側柱位）',slots:[['石柱','ch2'],['木格柵','wood'],['框','ch'],['白板','w']],note:'兩座石柱托一道深色薄框與白色頂板，淺木格柵門扇往兩側推開，頂板下嵌燈。角色由中間通過。',
+ draw(){const L=[];const sp=(u)=>{const l=loc(u,1,u+7,7);return wb(u,1,u+7,7,0,23,mC.ch,'#6B727A',.45)+(T()?'':stone(l[3],l[0],l[2],0,23))+(VW.D==='s'&&!T()?lit(l[3],(l[0]+l[2])/2,14):'')};
+  let g=wsh(0,1,44,7,0,.13)+wt(7,0,37,8,0,'#D5DBE0',.3);g+=clip(tp(...loc(7,0,37,8),0,'#000'),pave(...loc(7,0,37,8),0,7.5,4));
+  L.push([lw(3,4)[1],()=>sp(0)],[lw(41,4)[1],()=>sp(37)]);
+  [[7,16],[28,37]].forEach(([a,b])=>L.push([lw((a+b)/2,4)[1],()=>{let q=wb(a,3.4,b,4.6,.6,19,mC.ch3,mC.ch,.35);if(!T()&&S()){const l=loc(a,3.4,b,4.6);q+=slats(l[3],l[0]+.7,l[2]-.7,1.3,18.3,1.1)+fr(l[3],a<20===(VW.D==='s')?l[2]-1.9:l[0]+1.3,a<20===(VW.D==='s')?l[2]-1.3:l[0]+1.9,7,13,'#E3E6E8',.18)}return q}]));
+  g+=byV(L);const o=loc(-1.5,-.6,45.5,8.6);g+=wb(0,1.4,44,6.6,22.4,23.6,mC.ch3,mC.ch,.3)+wb(-1.5,-.6,45.5,8.6,23.6,26,W1(),'#F4F7F9',.5)+wt(.4,1,43.6,7,26,TOPc(),.25);if(!T()){g+=fr(o[3],o[0],o[2],23.6,24.1,mC.ch,.15);if(S())[14,22,30].forEach(a=>g+=el(X(a),Y(o[3],23.6)+.1,1.3,.32,'#FFF1C9',.12)+glow(X(a),Y(o[3],19),4,6,'#FFE0A0',.3))}return g}};
+const TOPc=()=>M.TOPG('#E3E9ED');
+const eGate={key:'gate_ex',name:'院門・玫瑰拱',lw:44,lh:8,h:36,place:'圍牆缺口（含兩側柱位）',slots:[['石件','w'],['鐵件','iron'],['金件','gold'],['葉','leaf0'],['玫瑰','rose0']],note:'兩座白石柱頂花甕，卷紋鐵門往內開，上方鐵拱攀滿玫瑰，中央懸一盞燈。角色由中間通過。',
+ draw(){let g=wsh(0,1,44,7,0,.12)+wt(8,0,36,8,0,'#E9EDF0',.3);for(let u=8;u<36;u+=4)g+=line([PW(u,0,0),PW(u,8,0)],.16,eC.ln);
+  const arc=(v,h=0)=>{const p=[];for(let k=0;k<=24;k++){const a=Math.PI*k/24;p.push(PW(22-Math.cos(a)*15,v,18+Math.sin(a)*13+h))}return p};
+  const L=[[lw(3.5,4)[1],()=>pier(.5,1,6,18,urnTop)],[lw(40.5,4)[1],()=>pier(37.5,1,6,18,urnTop)],[lw(9.5,4)[1],()=>ironW(7,4,12.5,4,.6,14.4,2)],[lw(34.5,4)[1],()=>ironW(31.5,4,37,4,.6,14.4,2)],[lw(12.6,0)[1],()=>ironW(12.6,-7,12.6,4,.6,15.4,3)],[lw(31.4,0)[1],()=>ironW(31.4,-7,31.4,4,.6,15.4,3)]];
+  const A=()=>{let q='';[3,5].forEach(v=>q+=line(arc(v),1,INK)+line(arc(v),.4,'#8C98A3'));for(let k=1;k<24;k+=1){const a=Math.PI*k/24,p=[3,5].map(v=>PW(22-Math.cos(a)*15,v,18+Math.sin(a)*13));q+=line(p,.35,eC.iron)}
+   if(!T()&&S())q+=line(arc(4,-2.6).slice(3,22),.5,eC.iron)+[7,12,17].map(k=>{const p=arc(4,-1.4)[k];return el(p[0],p[1],.6,.6,eC.gold,.14,eC.gd)}).join('');
+   const bl=[];for(let k=0;k<=24;k++){const a=Math.PI*k/24,j=(rnd()-.5)*1.4;const p=PW(22-Math.cos(a)*(15.4+j),4+(k%3-1)*.7,18+Math.sin(a)*(13.4+j));bl.push([p[0],p[1],2.2+rnd()*.6,2+rnd()*.5])}
+   const c=PW(22,4,30.4);if(!T())q+=glow(c[0],c[1]+5,7,7,'#FFE0A0',.5)+line([c,[c[0],c[1]+2.4]],.35,eC.iron)+path(`M${f(c[0]-1.5)} ${f(c[1]+3.8)}L${f(c[0])} ${f(c[1]+2.2)}L${f(c[0]+1.5)} ${f(c[1]+3.8)}L${f(c[0]+1)} ${f(c[1]+7.2)}H${f(c[0]-1)}Z`,'#FFF3CF',.32,eC.iron)+line([[c[0],c[1]+3.8],[c[0],c[1]+7.2]],.2,eC.iron);
+   return q+ivy(bl,620)};L.push([lw(22,S()?4:4)[1]+(S()?1:0),A]);return g+byV(L)}};
+// ── 院子零件：沿用整棟圖上的同一份畫法
+const from=(o,fn,W,H,ou,ov,dz,h)=>Object.assign({lw:W,lh:H,ou,ov,dz,h,draw:fn},o);
+const MOD=[mWall,mEave,mCorner,mCut,mFence,mGate,
+ from({key:'steps_mx',name:'懸浮台階',place:'正門外',slots:[['石板','con2'],['側面','con']],note:'三塊錯開的石板，板下藏燈，看起來像浮著。'},()=>M4.steps()+(VW.D==='s'&&!T()?[[17,85,.6,42],[15.4,91,-1.2,44]].map(([u,v,z,b])=>fr(lw(0,v)[1],u-14+2,b-14-1,z-2.3,z-1.9,'#FFF0C4',0)).join(''):''),32,17,14,80,6.6,7),
+ from({key:'pool_mx',name:'長形水景',place:'院子、窗前',slots:[['石框','con2'],['水','gl'],['葉','leaf2']],note:'低矮石框淺池，水面倒映天光，浮幾片睡蓮。'},()=>M4.pool(),52,14,52,82,5,3),
+ from({key:'planter_mx',name:'觀賞草花台',place:'院子、牆邊',slots:[['花台','ch2'],['草','gr1']],note:'深色窄花台種一排觀賞草，可當院子隔屏。'},()=>M4.midP(),6,19,46,79,5,16),
+ from({key:'pergola_mx',name:'露台棚架',place:'露台、院子',slots:[['框','ch'],['木條','wood']],note:'深色細框、淺木遮陽條，下方可放躺椅或桌椅。'},()=>wsh(-6,14,15,49,34,.1)+M4.pergola(),22,38,-6.4,12.4,-34,27),
+ from({key:'tree_mx',name:'多幹橄欖樹花台',place:'院子、門口',slots:[['花台','con2'],['樹幹','bark'],['葉','olive2']],note:'三支斜幹撐起銀綠樹冠，腳邊觀賞草與圓球灌木。'},()=>M4.treeP(),22,9,-9,82,4,38)];
+const EUR=[eWall,eEave,eCorner,eCut,eFence,eGate,
+ from({key:'steps_ex',name:'弧形台階',place:'正門外',slots:[['石面','w'],['側面','st2'],['鑲石','gold']],note:'三層半圓石階，頂階一圈花瓣鑲石。'},()=>E4.steps(),35,14,29,84,5,5),
+ from({key:'portico_ex',name:'門廊・陽台',place:'正門外（貼外牆）',slots:[['石件','w'],['鐵欄','iron'],['金件','gold'],['玫瑰','rose0']],note:'兩根金頭石柱托一座小陽台，卷紋鐵欄，兩角立花甕。'},()=>E4.portico(),27,11,33,73,1,43),
+ from({key:'bay_ex',name:'凸窗',place:'貼外牆',slots:[['石件','w'],['鉛皮','lead'],['玻璃','glass']],note:'三面拱窗往外凸，上蓋鉛皮斜頂。'},()=>{let g='';if(VW.D==='s'&&!T()){const v=6;g+=poly([PW(75,80,0),PW(79,86,0),PW(79,86,26),PW(75,80,26)],'#DDE3E9',.42)}return g+E4.bay()+(VW.D==='s'&&!T()?E.wall(6,5.4,21.4,0,26).replace(/$/,'')+fr(6,5.4,21.4,0,5.6,eC.st,.35)+E.win(X(9.6),Y(6,6.6),5.4,16.6,{arch:1,sw:.6,sill:0,key:0})+E.win(X(17.2),Y(6,6.6),5.4,16.6,{arch:1,sw:.6,sill:0,key:0})+fr(6,5,21.8,5.4,6.6,eC.w,.3)+bayTop():VW.D==='n'&&!T()?fr(lw(0,80)[1],1.4,28.2,0,27.8,'#EEF2F5',.42)+fr(lw(0,80)[1],5,24.6,3,24,'none',.2,eC.ln):'')},27,8,73.6,80,0,31),
+ from({key:'bed_ex',name:'薰衣草花境',place:'牆邊、院子',slots:[['石緣','st'],['樹籬','leaf1'],['薰衣草','lav0']],note:'前緣一排修剪矮籬，後方薰衣草，石緣收邊。'},()=>E4.bed(-6,83,29,91,90,85.4),36,10,-6.6,82.4,3,8),
+ from({key:'topi_ex',name:'三球修剪樹',place:'門口兩側、院子',slots:[['花甕','w'],['葉','leaf1'],['玫瑰','rose0']],note:'石甕種三層圓球修剪樹，甕口一圈小玫瑰。'},()=>E4.topi(4,4),8,8,0,0,0,24)];
+function bayTop(){const z=26,p=[[73.6,80],[78.4,87.4],[95.6,87.4],[100.4,80]],o=[[78,80],[80.5,81],[93.5,81],[96,80]];let g=poly([...p.map(q=>PW(...q,z+1.8)),...p.slice().reverse().map(q=>PW(...q,z))],eC.w,.38);[0,2,1].forEach(i=>{const q=[PW(...o[i],z+5),PW(...o[i+1],z+5),PW(...p[i+1],z+1.8),PW(...p[i],z+1.8)];g+=poly(q,grad([[0,'#A5B2BE'],[1,'#CDD6DD']]),.4);const n=i===1?8:3;for(let k=1;k<n;k++){const t=k/n,l=(a,b)=>a.map((x,j)=>x+(b[j]-x)*t);g+=line([l(q[0],q[1]),l(q[3],q[2])],.24,'#7E8D9B')}});return g}
+// 出一件一面
+function render(it,d,flat,seed=1){B.setView(flat?'s':d,flat,it.lw,it.lh,it.ou||0,it.ov||0);setSeed(500+seed*37+it.key.length);const g=it.draw();return it.dz&&!flat?`<g transform="translate(0 ${f(-it.dz)})">${g}</g>`:g}
+// 放進場景：u,v＝零件左後角
+const at=(it,d,u,v,seed)=>`<g transform="translate(${f(u)} ${f(v*.8)})">${render(it,d,false,seed)}</g>`;
+module.exports={MOD,EUR,render,at,find:k=>MOD.concat(EUR).find(x=>x.key===k)};
+});
+/* ===== pal12 ===== */
+def('pal12',(module,require)=>{
+// 兩套配色：仙門（冷白、青瓦、深木）／鬼境（黑、炭灰、暗紅）。左＝色塊鍵，右＝名稱
+const C = {
+  xian: { n: '仙門', ge: 'ge', roof: '#6F94AB', eave: '#A9C8D6', edge: '#CFE6EC', ridge: '#F1F5F7', raf: '#8DB6CA', gable: '#EDF3F6', wall: '#F5F8F9', base: '#D5DEE3', stone: '#E6ECEF', col: '#5B4A42', beam: '#8FBACD', lat: '#5B4A42', paper: '#D3EBF4', panel: '#C9DAE2', gold: '#D8C48C', orb: '#86CDE6', jade: '#9FD6C5', leaf: '#8DB9A4', flower: '#F3F8FC', flower2: '#BBD8EC', water: '#BFE0EA', lawn: '#D9E6E1', pave: '#E9EDEF', mist: '#FFFFFF', bg: '#EDF3F6', tint: [['#5FA79C', .3], ['#8C8FC4', .3], ['#E4F3F6', .38], ['#2F536B', .3]], moss: '#7FA58A', wash: '#A9BCDD', grass: ['#BFD6C4', '#CBDDDC', '#E6EDDD', '#B3CDC4'], blade: ['#7FA58A', '#93B7A6', '#6E9A95'], blush: '#C9C0E6', stain: '#B8A48F', floor: '#D8CDC2', floor2: '#E3E9EC', cloth: '#C6DDE8' },
+  ghost: { n: '鬼境', ge: 'gk', roof: '#241F23', eave: '#4A2A30', edge: '#7E2029', ridge: '#8F2732', raf: '#5A1E26', gable: '#3A2B30', wall: '#453C41', base: '#2C2629', stone: '#4C4347', col: '#6B1C25', beam: '#2B2327', lat: '#1C1618', paper: '#C24A48', panel: '#37292D', gold: '#A98658', orb: '#E2434C', jade: '#8C2B36', leaf: '#5A2A30', flower: '#B02C37', flower2: '#74202B', water: '#5A1C25', lawn: '#4B4245', pave: '#5A5054', mist: '#B9A3A6', bg: '#CFC6C7', tint: [['#7A2B36', .34], ['#3E3350', .42], ['#8A5B5E', .22], ['#0A0709', .4]], moss: '#6A3A40', wash: '#2A1F33', grass: ['#5A3E44', '#3E3744', '#5E4C48', '#38292F'], blade: ['#7A4048', '#6A5560', '#8A3A40'], blush: '#E8803E', stain: '#1E1416', floor: '#3D3033', floor2: '#4A3F43', cloth: '#7A1F2A' }
+};
+const NAMES = { roof: '瓦（脊側）', eave: '瓦（簷側）', edge: '剪邊、吻獸', ridge: '脊', raf: '椽頭', gable: '山花', wall: '牆面', base: '基座', stone: '石', col: '柱', beam: '額枋', lat: '窗門木', paper: '窗紙', panel: '裙板', gold: '金屬', orb: '靈光', jade: '玉', leaf: '葉', flower: '花', flower2: '花（暗面）', water: '水', cloth: '織物', floor: '木地板' };
+module.exports = { C, NAMES };
+});
+/* ===== engine ===== */
+def('engine',(module,require)=>{
+// 小盒子 2.5D 繪製引擎（與遊戲 build3 同一套斜俯視：頂面 y 壓 0.8、正面垂直、描線 #2B2B2B）
+// 第147輪家具設計圖的 engine.js；第149輪加 Q（斜面四邊形）與 p3（局部→畫面）
+let K = 0.8; const L = '#2B2B2B';
+const f = n => Math.round(n * 100) / 100;
+function hx(c) { return /^#[0-9a-f]{6}$/i.test(c) ? c : null; }
+function lt(c) { const h = hx(c); if (!h) return c; const v = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), lum = v[0] * .3 + v[1] * .59 + v[2] * .11, m = lum > 215 ? .935 : .84; return '#' + v.map(x => Math.round(x * m).toString(16).padStart(2, '0')).join(''); }
+function dk(c, m) { const h = hx(c); if (!h) return c; return '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(h.substr(i, 2), 16) * m)).toString(16).padStart(2, '0')).join(''); }
+const el = (tag, a, inner) => '<' + tag + Object.entries(a).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => ' ' + k + '="' + (typeof v === 'number' ? f(v) : v) + '"').join('') + '>' + (inner || '') + '</' + tag + '>';
+// 立體感（第 157 輪）：外框線的實色圖形自動疊一層透明漸層。o._g 指定種類、0＝不疊；漸層定義在 DEFS，每張圖放一次
+const T2 = '#1F2E48';
+const st4 = a => a.map(([o, c, k]) => '<stop offset="' + o + '" stop-color="' + c + '" stop-opacity="' + k + '"/>').join('');
+const DEFS = '<defs><linearGradient id="xmgv" x1="0" y1="0" x2=".12" y2="1">' + st4([[0, '#FFFFFF', .3], [.3, '#FFFFFF', 0], [.5, T2, 0], [1, T2, .27]]) + '</linearGradient><linearGradient id="xmgh">' + st4([[0, T2, .1], [.28, '#FFFFFF', .36], [.52, '#FFFFFF', 0], [1, T2, .42]]) + '</linearGradient><radialGradient id="xmgr" cx=".36" cy=".3" r=".78">' + st4([[0, '#FFFFFF', .45], [.45, '#FFFFFF', 0], [.6, T2, 0], [1, T2, .32]]) + '</radialGradient><linearGradient id="xmge" x1="0" y1="0" x2="0" y2="1">' + st4([[0, T2, .5], [.45, T2, .2], [1, T2, 0]]) + '</linearGradient><linearGradient id="xmgk" x1="0" y1="0" x2="0" y2="1">' + st4([[0, '#0C0608', .8], [.45, '#0C0608', .4], [1, '#0C0608', 0]]) + '</linearGradient><radialGradient id="xmgw">' + st4([[0, '#FFFFFF', .7], [.55, '#FFFFFF', .1], [.75, T2, .02], [1, T2, .3]]) + '</radialGradient>' + [['x', ['#F0D690', '#7FCFA0', '#5C9BE0', '#F09A8C', '#D9A878']], ['g', ['#E0BC70', '#5FA07A', '#6A84D0', '#FF8A5A', '#B07A4C']]].map(([n, l]) => l.map((c, i) => '<radialGradient id="xmw' + n + i + '">' + st4([[0, .95], [.35, .72], [.7, .26], [1, 0]].map(([o, k]) => [o, c, k * (n === 'g' && i !== 3 ? .66 : 1)])) + '</radialGradient>').join('')).join('') + '<radialGradient id="xmwl">' + st4([[0, '#FFFFFF', .75], [.5, '#FFFFFF', .28], [1, '#FFFFFF', 0]]) + '</radialGradient></defs>';
+// ---- 日照硬邊影：平塗＋材質細紋（mat 取自 design-scripts/日照硬邊影畫法），漸層只留圓柱、球、玻璃 ----
+const RGB = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)), HEX = v => '#' + v.map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, t) => { const p = RGB(a), q = RGB(b); return HEX(p.map((x, i) => x + (q[i] - x) * t)); };
+const lum = c => { const v = RGB(c); return (v[0] * .3 + v[1] * .59 + v[2] * .11) / 255; };
+const H1 = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
+const raw = (t, a) => el(t, a), tone = c => c, INK2 = '#39424D';
+// 影子色碼照說明；深色配色（鬼境）底色比影子還暗，用同色相加深的藍黑，否則影子會變亮
+let DARK = false; const setTheme = C => { DARK = lum(C.wall) < .4; };
+const SH = { wall: () => DARK ? ['#12131F', .46] : ['#474F70', .24], wall2: () => DARK ? ['#12131F', .22] : ['#474F70', .12], win: () => DARK ? ['#240816', .5] : ['#3C4260', .34], roof: () => DARK ? ['#07091F', .5] : ['#474F70', .25], ground: () => DARK ? ['#12131F', .42] : ['#474F70', .24], item: () => DARK ? ['#12131F', .36] : ['#474F70', .21] };
+const shp = (d, k) => { const [c, o] = SH[k](); return raw('path', { d, fill: c, 'fill-opacity': o }); };
+const mk = (d, c, sw, op) => d ? raw('path', { d, stroke: c, 'stroke-width': sw, 'stroke-opacity': op, fill: 'none', 'stroke-linecap': 'round' }) : '';
+const fl2 = (d, c, op) => d ? raw('path', { d, fill: c, 'fill-opacity': op }) : '';
+function mat(x, y, w, h, c0) { const c = tone(c0), v = RGB(c), l = lum(c), sat = (Math.max(...v) - Math.min(...v)) / 255, mn = Math.min(w, h), hz = w >= h, ln = Math.max(w, h); let g = '';
+  const dkc = mix(c, '#1F2C40', .62), wood = v[0] > v[1] && v[1] > v[2] && sat > .16 && l > .16 && l < .8, metal = l < .36 && sat < .2;

@@ -1,0 +1,87 @@
+   '<div class="nhm" style="--ink:'+ink+'"><div class="cap">最近記事</div>'+[['12/21','冬至。和阿橘守著爐火說故事到天亮。'],['12/19','整理書架，找到幾本舊冊子。']].map(([d,t])=>'<div class="r"><em>'+d+'</em><span>'+t+'</span></div>').join('')+'</div>',bk);};
+P.nbBgPick=(c,st,keys,cur)=>{const ink=st==='eu'?'#2E3D5C':'#2F2B2B';
+  return P.nbWrap2(c,st,'<div class="nbtop"><button class="nbbk">'+P.IC.left+'<span>內頁</span></button><span class="nbtab"><span>封面</span><i>｜</i><span class="on">內頁</span></span></div>'+
+   '<div class="bgp" style="--ink:'+ink+'">'+keys.map(k=>'<div class="o'+(k===cur?' on':'')+'"><i style="'+BG.css(k)+';border-color:'+BG.B[k].edge+'"></i><span>'+BG.B[k].n+'</span></div>').join('')+'</div>'+
+   '<div class="bgbt"><span>取消</span><span class="ok">套用</span></div>',cur);};
+})();
+// 她 22:17：書封（64 種花樣）與寫書背景全部搬過來：本本封面／內頁、手機桌布都能選
+(()=>{const P=window.PH;
+const GRP=['底紋','版式','水彩','古風','宮廷','修真','朝鮮','歐風'],GK={底紋:'A',版式:'B',水彩:'C',古風:'G',宮廷:'H',修真:'X',朝鮮:'J',歐風:'E'};
+P.nbBgAll=(c,st,cur)=>P.nbWrap2(c,st,'<div class="nbtop"><button class="nbbk">'+P.IC.left+'<span>內頁</span></button><span class="nbtab"><span>封面</span><i>｜</i><span class="on">內頁</span></span></div>'+
+  Object.entries(BGGRP).map(([g,ks])=>'<div class="nhm"><div class="cap">'+g+'・'+ks.length+'</div></div><div class="bgp sm">'+ks.map(k=>'<div class="o'+(k===cur?' on':'')+'"><i style="'+BG.css(k)+';border-color:'+BG.B[k].edge+'"></i><span>'+BG.B[k].n+'</span></div>').join('')+'</div>').join(''),cur);
+P.nbCoverAll=(c,st,cur)=>{const N=P.NB[st];P.setTs(12);
+  return P.nbWrap2(c,st,'<div class="nbtop"><button class="nbbk">'+P.IC.left+'<span>封面</span></button><span class="nbtab"><span class="on">封面</span><i>｜</i><span>內頁</span></span></div>'+
+  '<div class="nhm"><div class="cap">底色</div></div><div class="wpcol" style="margin:2px 0 8px">'+['#56698F','#B8857E','#8FA88A','#C9A96A','#9C8BB0','#5B5B5E','#F3E6D3','#7E9A7E'].map(x=>'<i class="'+(x===N.bc?'on':'')+'" style="background:'+x+'"></i>').join('')+'<i class="add">＋</i></div>'+
+  GRP.map(g=>'<div class="nhm"><div class="cap">'+g+'</div></div><div class="cvp">'+BKP[GK[g]].map(p=>'<span class="o'+(p.k===cur?' on':'')+'"><i style="'+P.wp(p.k,N.bc).replace(' center top/100% auto repeat-y',' center/cover no-repeat')+'"></i><span>'+p.n+'</span></span>').join('')+'</div>').join(''),'xianzhuang');};
+// 手機桌布：書封花樣＋寫書背景（現代、通用等全部）
+P.wpSet2=(curBg)=>{const mini=k=>'<div class="wpv" style="margin:0 0 10px"><div class="mini" style="'+BG.css(k)+'"><span class="w"></span><span class="g">'+'<i></i>'.repeat(8)+'</span><span class="dk"></span></div></div>';
+  const chips=['書封花樣','背景・現代','背景・古風','背景・歐風','背景・其他'];
+  return P.app('桌布',mini(curBg)+'<div class="cef bfr"><label>來源</label><button type="button" class="btn sm ceb on">背景・現代</button></div><div class="bfpop lyfb"><div class="wpgrp">'+chips.map(x=>'<span'+(x==='背景・現代'?' class="on"':'')+'>'+x+'</span>').join('')+'</div>'+
+   '<div class="wpsw">'+BGGRP['現代'].map(k=>'<span class="o'+(k===curBg?' on':'')+'"><i style="'+BG.css(k)+'"></i>'+BG.B[k].n+'</span>').join('')+'</div></div>'+
+   '<div class="skpbtn" style="margin-top:10px"><button class="btn">取消</button><button class="btn ai">套用</button></div>');};
+})();
+// 手抖框：向量版（先算好的抖動路徑，不用濾鏡）
+(()=>{const P=window.PH;
+P.wobble=(w,h,r,seed,amp)=>{let s=seed;const rn=()=>((s=(s*16807)%2147483647)/2147483647-.5)*2*amp;const pts=[];const step=7;
+  const push=(x,y)=>pts.push([x+rn(),y+rn()]);
+  for(let x=r;x<=w-r;x+=step)push(x,0);for(let a=-90;a<=0;a+=30)push(w-r+r*Math.cos(a*Math.PI/180),r+r*Math.sin(a*Math.PI/180));
+  for(let y=r;y<=h-r;y+=step)push(w,y);for(let a=0;a<=90;a+=30)push(w-r+r*Math.cos(a*Math.PI/180),h-r+r*Math.sin(a*Math.PI/180));
+  for(let x=w-r;x>=r;x-=step)push(x,h);for(let a=90;a<=180;a+=30)push(r+r*Math.cos(a*Math.PI/180),h-r+r*Math.sin(a*Math.PI/180));
+  for(let y=h-r;y>=r;y-=step)push(0,y);for(let a=180;a<=270;a+=30)push(r+r*Math.cos(a*Math.PI/180),r+r*Math.sin(a*Math.PI/180));
+  let d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];d+=' Q'+a[0].toFixed(1)+' '+a[1].toFixed(1)+' '+((a[0]+b[0])/2).toFixed(1)+' '+((a[1]+b[1])/2).toFixed(1);}return d+'Z';};
+P.vframe=(w,h,col)=>'<svg class="vfr" width="'+w+'" height="'+h+'" viewBox="-3 -3 '+(w+6)+' '+(h+6)+'" aria-hidden="true"><path d="'+P.wobble(w,h,8,7,.7)+'" fill="none" stroke="'+col+'" stroke-width="1.3" opacity=".75" stroke-linecap="round"/><path d="'+P.wobble(w-1,h-1,8,29,.9)+'" transform="translate(-1.2 .8)" fill="none" stroke="'+col+'" stroke-width=".9" opacity=".45"/></svg>';
+})();
+// 她 22:22：本本主畫面重做，要有手札感。古風＝線裝書的目錄頁（直書、右起、朱印）；歐風＝手帳的 Contents 頁
+(()=>{const P=window.PH;const CN='〇一二三四五六七八九十';
+const cnday=D=>CN[Math.floor(D.m/10)?1:0]&&(D.m>10?'十'+CN[D.m-10]:D.m===10?'十':CN[D.m])+'月'+(D.d<=10?'初'+CN[D.d]:D.d<20?'十'+CN[D.d-10]:D.d===20?'二十':D.d<30?'廿'+CN[D.d-20]:'三十'+(D.d>30?CN[D.d-30]:''));
+P.nbHome3=(c,st,bk)=>{const N=P.NB[st],eu=st==='eu',D=ymd(sim.t);
+  const F=[['記事','三則'],['記帳','本日支出一百二十'],['提醒','無'],['報時','無'],['書信','草稿一封'],['採買','清單三筆']];
+  if(!eu){const seal='<span class="seal">'+esc(c.name.slice(-1))+'</span>';
+    return P.nbWrap2(c,st,'<div class="vt3w"><div class="vt3">'+
+      '<div class="vtitle"><b>'+esc(c.name)+N.t+'</b>'+seal+'<small>'+cnday(D)+'</small></div>'+
+      '<div class="vtoc"><div class="vh">目錄</div>'+F.map(([n,s],i)=>'<div class="vi"><span class="no">'+CN[i+1]+'</span><b>'+n+'</b><small>'+s+'</small></div>').join('')+'</div></div><div class="vsep"></div><div class="vt3 lo">'+
+      '<div class="vnote"><div class="vh">近記</div><div class="vi2"><em>'+cnday(D)+'</em><span>冬至。和阿橘守著爐火說故事到天亮。</span></div><div class="vi2"><em>'+cnday(ymd(sim.t-2*1440))+'</em><span>整理書架，找到幾本舊冊子。</span></div></div><div class="vlks"><span class="vlk">封面</span><span class="vlk">內頁</span><span class="vlk">款式</span></div></div></div>',bk);}
+  return P.nbWrap2(c,st,'<div class="eh3"><div class="tt">My Journal</div><div class="nm">'+esc(c.name)+'的'+N.t+' · '+D.m+'/'+D.d+'</div></div>'+
+   '<div class="etoc"><div class="cap">Contents</div>'+F.map(([n,s],i)=>'<div class="ei"><span class="no">'+(i+1)+'.</span><b>'+n+'</b><span class="dl"></span><small>'+s+'</small></div>').join('')+'</div>'+
+   '<div class="enote"><span class="tape"></span><em>12/21</em><span>冬至。和阿橘守著爐火說故事到天亮。</span></div>'+
+   '<div class="eft"><span>封面</span><span>內頁</span><span>款式</span></div>',bk);};
+})();
+// 她 22:24：書封設計稿裡已做好的書型（古籍 8＋其他風格 16＋類型 23）全部拉來當本本款式
+(()=>{const P=window.PH,B=window.BKP;
+const SEG={古風:[].concat(B.F,B.ALL.filter(p=>p.sty==='古風')),現代:[].concat(B.FM,B.FN,B.FS,B.ALL.filter(p=>p.sty==='現代')),歐風:[].concat(B.FE,B.ALL.filter(p=>p.sty==='歐風'),B.MD||[])};
+const uniq=a=>a.filter((p,i)=>a.findIndex(q=>q.k===p.k)===i);for(const k in SEG)SEG[k]=uniq(SEG[k]);P.FSEG=SEG;
+P.nbForm=(c,st,seg,cur,bc)=>{const N=P.NB[st];bc=bc||N.bc;
+  return P.nbWrap2(c,st,'<div class="nbtop"><button class="nbbk">'+P.IC.left+'<span>款式</span></button><span class="nbtab">'+Object.keys(SEG).map(k=>'<span'+(k===seg?' class="on"':'')+'>'+k+'</span>').join('<i>｜</i>')+'</span></div>'+
+   '<div class="nhm"><div class="cap">'+seg+'・'+SEG[seg].length+' 款（書型）</div></div><div class="fmp">'+SEG[seg].map(p=>'<span class="o'+(p.k===cur?' on':'')+'">'+B.cover({t:esc(c.name)+'的'+N.t,bc,pk:p.k,tv:st==='eu'?'h':'v',tc:'auto'},56,76,8)+'<span>'+p.n+'</span></span>').join('')+'</div>',null);};
+})();
+// 她 22:30：網購更像購物 App：右上購物車、我的訂單；進來就是商店；訂單頁照購物 App
+(()=>{const P=window.PH,S=(p)=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+P.IC.cart=S('<path d="M3 4.5H5.5L7.6 15H18L20 7.5H6.4"/><circle cx="9" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>');
+P.IC.rcpt=S('<path d="M6 3.5H18V20.5L15 18.5L12 20.5L9 18.5L6 20.5Z"/><path d="M9 8H15M9 11.5H15M9 15H12.5"/>');
+const hb=(ic,n)=>'<button class="rb hbd">'+P.IC[ic]+(n?'<i>'+n+'</i>':'')+'</button>';
+const hdr=t=>'<div class="phah"><button class="bk">'+P.IC.left+'</button><h3>'+t+'</h3>'+hb('rcpt',2)+hb('cart',3)+'</div>';
+P.shopHome2=c=>'<div class="phap" style="top:30px">'+hdr('網購')+'<div class="phab"><div class="phsrch">'+P.IC.srch+'搜尋商店或商品</div><div class="shg">'+P.STORES.map(P.shopCard).join('')+'</div></div></div>';
+const ORD=[{no:'1222-0003',s:'sweet',g:[['cakebox',1],['mac',2]],st:'wait',t:0},{no:'1222-0002',s:'wear',g:[['scarf',1]],st:'go',t:1},{no:'1222-0001',s:'book',g:[['novel',2]],st:'go',t:2},{no:'1221-0002',s:'flower',g:[['flw',1]],st:'done',t:-1},{no:'1219-0001',s:'digi',g:[['ph_blue',1]],st:'done',t:-3}];
+const SN={go:'配送中',wait:'待領取',done:'已完成'};
+const oc=o=>{const s=P.STORES.find(x=>x.k===o.s),D=ymd(sim.t+o.t*1440),tot=o.g.reduce((a,[k,n])=>a+gP(P.gd(k))*n,0),cnt=o.g.reduce((a,[k,n])=>a+n,0);
+  return '<div class="oc2"><div class="h">'+P.zz(s)+'<b>'+s.n+'</b><span class="st '+o.st+'">'+SN[o.st]+'</span></div>'+
+   o.g.map(([k,n])=>{const d=P.gd(k);return '<div class="it">'+gIc(d)+'<span class="nm">'+esc(d.n)+'</span><span class="q">×'+n+'</span><span class="pr">'+moneyHTML(gP(d)*n)+'</span></div>';}).join('')+
+   '<div class="f"><span>訂單編號 <em>'+o.no+'</em></span><span>共 '+cnt+' 件・合計 '+moneyHTML(tot)+'</span></div><div class="f2">'+(o.st==='done'?'完成日期 '+D.m+'/'+D.d:o.st==='wait'?'送達日期 '+D.m+'/'+D.d+'・待角色領取':'預計送達 '+D.m+'/'+D.d)+'</div></div>';};
+P.orders2=c=>'<div class="phap" style="top:30px"><div class="phah"><button class="bk">'+P.IC.left+'</button><h3>我的訂單</h3></div><div class="phab">'+
+  '<div class="otab"><span class="on">全部</span><span>配送中<i>2</i></span><span>待領取<i>1</i></span><span>已完成</span></div>'+ORD.map(oc).join('')+'</div></div>';
+P.cart=c=>{const L=[['cakebox','sweet',1],['tart','sweet',2],['candle','scent',1]];let tot=0;
+  const by={};L.forEach(x=>(by[x[1]]=by[x[1]]||[]).push(x));
+  return '<div class="phap" style="top:30px"><div class="phah"><button class="bk">'+P.IC.left+'</button><h3>購物車</h3></div><div class="phab">'+
+   Object.entries(by).map(([sk,a])=>{const s=P.STORES.find(x=>x.k===sk);return '<div class="oc2"><div class="h"><span class="ck on"></span>'+P.zz(s)+'<b>'+s.n+'</b><span class="st">'+P.dd(s.dd)+'</span></div>'+a.map(([k,,n])=>{const d=P.gd(k);tot+=gP(d)*n;return '<div class="it"><span class="ck on"></span>'+gIc(d)+'<span class="nm">'+esc(d.n)+'</span><span class="sstp"><i>−</i><b>'+n+'</b><i>＋</i></span><span class="pr">'+moneyHTML(gP(d)*n)+'</span></div>';}).join('')+'</div>';}).join('')+
+   '</div><div class="cbar"><span class="ck on"></span><span>全選</span><span class="sp"></span><span>合計 '+moneyHTML(tot)+'</span><button class="btn ai">結帳（4）</button></div></div>';};
+})();
+(()=>{const P=window.PH,B=window.BKP;
+P.formIcons=(c,bc)=>'<div class="pnlbox" style="padding:14px 14px;overflow:hidden"><div class="dhd"><b>本本款式：書型直接當物品圖示（示意）</b><button class="btn sm">關閉</button></div>'+
+  Object.entries(P.FSEG).map(([g,L])=>'<div class="dsec">'+g+'・'+L.length+'</div><div class="fic">'+L.map(p=>'<span class="o"><span class="ib">'+B.cover({t:'',bc:bc[g],pk:p.k,tv:'v',tc:'auto'},34,46,6)+'</span><span>'+p.n+'</span></span>').join('')+'</div>').join('')+'</div>';
+})();
+// 她 22:42：購物 App 背景加淡色水彩暈染
+(()=>{const P=window.PH;const bg=()=>'<div class="apbg">'+P.wash(['#C6DBF0','#D6CAEF','#F3CDD6'],{blobs:[[12,8,40,26],[96,40,30,30],[30,96,44,22]],op:.55,ds:30,bl:8,bf:.025})+'</div>';
+['shopHome2','orders2','cart'].forEach(k=>{const f=P[k];P[k]=c=>f(c).replace('<div class="phap" style="top:30px">','<div class="phap ap2" style="top:30px">'+bg());});})();
+
+/* 本本的書框、內頁、花草、圖示素材：由 tools/nb_assets.py 產生，不要直接改。用法在 15o1-本本外觀.js */
+const NB_F={"paper_cn":"paper_cn-3493e859.webp","paper_kr":"paper_kr-ee09603c.webp","paper_eu":"paper_eu-f994903a.webp","paper_xian":"paper_xian-9cae2b60.webp","line_cn":"line_cn-78497cd4.webp","line_kr":"line_kr-706749d6.webp","line_xian":"line_xian-7b87abca.webp","frame_cn":"frame_cn-218b7ace.webp","rim_cn":"rim_cn-c7889d37.webp","frame_kr":"frame_kr-6350d0ef.webp","rim_kr":"rim_kr-485d295f.webp","frame_eu":"frame_eu-54b6e06a.webp","rim_eu":"rim_eu-e6b367d6.webp","frame_xian":"frame_xian-9a7a9e16.webp","rim_xian":"rim_xian-f75f529c.webp","bamboo1":"bamboo1-68241000.webp","bamboo2":"bamboo2-c1f535ab.webp","plum1":"plum1-3398643f.webp","plum2":"plum2-31deb2ee.webp","wplum1":"wplum1-0cb5dad7.webp","wplum2":"wplum2-edc5acab.webp","orchid1":"orchid1-6eaffb1f.webp","orchid2":"orchid2-02425c6c.webp","lotus1":"lotus1-efe7dcd4.webp","lotus2":"lotus2-06ef5e81.webp","wist1":"wist1-703612f5.webp","wist2":"wist2-7f7d4fe6.webp","ginkgo1":"ginkgo1-148abf1c.webp","ginkgo2":"ginkgo2-cf645802.webp","rose1":"rose1-737a15b7.webp","rose2":"rose2-be5a484c.webp","wrose1":"wrose1-61746430.webp","wrose2":"wrose2-f4ddf4ad.webp","lily1":"lily1-e6483012.webp","lily2":"lily2-3ba0efdb.webp","eucal1":"eucal1-ee49ee52.webp","eucal2":"eucal2-13e25f42.webp","fern1":"fern1-dea5cee1.webp","fern2":"fern2-fab9673c.webp","wild1":"wild1-7ebb698c.webp","wild2":"wild2-8776816f.webp","hills1":"hills1-af60d3db.webp","hills2":"hills2-1f5e1d48.webp","cloud1":"cloud1-57672c5f.webp","cloud2":"cloud2-fa7aee34.webp","water1":"water1-b0cabbc2.webp","water2":"water2-0c503650.webp","scroll1":"scroll1-a7f49836.webp","scroll2":"scroll2-07b4a9f2.webp","astro1":"astro1-4ab139be.webp","astro2":"astro2-e7b70c89.webp","th":"th-c17dc674.webp"};

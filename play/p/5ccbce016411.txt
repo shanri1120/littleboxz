@@ -1,0 +1,87 @@
+    deck(1, 1, 6.4, 6.4, 21.6 - 13);
+    deck(6.2, 1.6, 6, 6.4, 15);
+    if (!kr) {
+      lathe(c, 2.6, 2.6, [[2.4, 22], [2.8, 23.2], [3, 24.4], [3.1, 24.7]], { face: MN, top: 'open', rim: .35, inner: PL, sw: .35, deco: (Pp) => weave(Pp, 2.6, 2.6, 22.1, 24.4, 2.4, 3, MN, 4, 10) });
+    } else {
+      c.B(.6, .6, 4.4, 4.4, 22, 3.6, 'main', { sw: .35, front: F => { const m = (F.along[0] + F.along[1]) / 2; return Pth('M' + f(F.fx(m) - 1) + ' ' + f(F.fz(.3)) + 'v-1.4a1 1 0 0 1 2 0v1.4Z', { fill: '#3A3634', 'stroke-width': .2 }); }, side: F => fL(F, F.along[0] + .3, 1.8, F.along[1] - .3, 1.8, { stroke: dk(MN, .7), 'stroke-width': .1 }) });
+      x3(c, 0, 0, 5.6, 5.6, 25.6, 2.2, (cx, Pp, flat) => hipRoof(Pp, 2.8, 2.8, 2.8, 2.8, 25.6, 27.6, '#5A544E'), true);
+    }
+    post(4.4, 8.4, 1, 6.4);
+    deck(3, 7, 6.8, 5, 7.4);
+    x3(c, 10.4, 7.4, 1.6, 1.6, 9.6, 5.4, (cx, Pp, flat) => { if (flat) return ''; const t = Pp(11.2, 8, 15), b = Pp(11.2, 8, 11.4); let g = Ln(t[0], t[1], b[0], b[1], { stroke: '#8E6A48', 'stroke-width': .12 }) + Cc(b[0], b[1] + .7, .8, AC, { 'stroke-width': .15 }); g += kr ? R(b[0] - .35, b[1] + .35, .7, .7, '#E8C46A', { 'stroke-width': .08, transform: 'rotate(45 ' + f(b[0]) + ' ' + f(b[1] + .7) + ')' }) : Pth('M' + f(b[0] - .8) + ' ' + f(b[1] + .7) + 'q.8 -.4 1.6 0', { stroke: '#F4F1EA', 'stroke-width': .12 }); g += tassel([b[0], b[1] + 1.5], 1.6, AC); return g; });
+  }
+});
+
+};
+__F['Ab13'] = (module, exports) => {
+
+// 第308輪（古風重繪第七批）：通用家具的中國／韓國版——戶外：涼亭、鞦韆、長凳、晾衣繩、烤肉架、路燈、箭靶、池塘、樓梯、吊床
+// 色塊鍵、佔地、點位照現代／歐風重畫版（pavilion2、swing2、bench2、clothesline2、bbq2、lamppost2、pond2、hammock2）；箭靶、樓梯現代歐風沒重畫，照舊版鍵
+const { R, Cc, E, Pth, Ln, el, lt, dk, f, getK } = require('./engine');
+const { x3, pd, poly } = require('./kit');
+const { rod, rng, depth, hullOf } = require('./helpers');
+const { shad, pairA, ePt, farc, ell, lathe, prism, regPts, smoke, glow } = require('./h7');
+const { paint, slab, quad, qpath, caps } = require('./h9');
+const GD = '#C9A86A', BR = '#B08A4A', ZHU = '#A63A2C', L0 = '#2B2B2B', INK = '#3A3A38', TILE = '#5E6266', STONE = '#B3AEA4', WOOD = '#8B6A4A', BAM = '#C2AD72', FIRE = '#E8743A', EMB = '#F2A541', LIT = '#F6C77A', DCG = '#3F7A6A', DCR = '#B5413A';
+const CA = '庭院亭台', CB = '院落起居';
+const hide = (c, u, v, w, h) => c.B(u, v, w, h, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+
+// ---------- 共用 ----------
+// 從投影推「朝觀者」方向
+function viewDir(Pp) { const K = getK(), o = Pp(0, 0, 0)[1], gu = Pp(1, 0, 0)[1] - o, gv = Pp(0, 1, 0)[1] - o; return [gu / K, gv / K, K]; }
+function nrm(P) { let n = [0, 0, 0]; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1]); } return n; }
+// 凸多面體：只畫朝觀者的面；q(s,t)＝面上雙線性點（P0→P1 底、P3→P2 頂）
+function convex(Pp, faces, o) {
+  o = o || {}; const d = viewDir(Pp), sw = o.sw || .4;
+  const all = [].concat(...faces.map(fc => fc.pts)), c = [0, 1, 2].map(i => all.reduce((s, p) => s + p[i], 0) / all.length);
+  let g = '';
+  faces.forEach(fc => {
+    const P = fc.pts; let n = nrm(P);
+    const fcC = [0, 1, 2].map(i => P.reduce((s, p) => s + p[i], 0) / P.length);
+    if (n[0] * (fcC[0] - c[0]) + n[1] * (fcC[1] - c[1]) + n[2] * (fcC[2] - c[2]) < 0) n = n.map(x => -x);
+    const L = Math.hypot(...n) || 1, vis = (n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) / L;
+    if (vis <= .02) return;
+    g += poly(P.map(p => Pp(...p)), { fill: fc.fill, 'stroke-width': fc.sw || sw });
+    if (fc.deco) { const q = (s, t) => { const [a, b, cc, dd] = P.length === 4 ? P : [P[0], P[1], P[2], P[2]]; const x = [0, 1, 2].map(i => (a[i] + (b[i] - a[i]) * s) * (1 - t) + (dd[i] + (cc[i] - dd[i]) * s) * t); return Pp(...x); }; g += fc.deco(q, vis, fc); }
+  });
+  return g;
+}
+function boxF(u0, v0, u1, v1, z0, z1, col, deco) {
+  deco = deco || {}; const sh = { top: col, u0: dk(col, .86), u1: dk(col, .86), v0: dk(col, .9), v1: dk(col, .94) };
+  const F = { top: [[u0, v0, z1], [u1, v0, z1], [u1, v1, z1], [u0, v1, z1]], v1: [[u0, v1, z0], [u1, v1, z0], [u1, v1, z1], [u0, v1, z1]], v0: [[u1, v0, z0], [u0, v0, z0], [u0, v0, z1], [u1, v0, z1]], u1: [[u1, v1, z0], [u1, v0, z0], [u1, v0, z1], [u1, v1, z1]], u0: [[u0, v0, z0], [u0, v1, z0], [u0, v1, z1], [u0, v0, z1]] };
+  return Object.keys(F).map(k => ({ pts: F[k], fill: sh[k], deco: deco[k] }));
+}
+const box3 = (Pp, u0, v0, u1, v1, z0, z1, col, deco, o) => convex(Pp, boxF(u0, v0, u1, v1, z0, z1, col, deco), o);
+const ql = (q, pts, o) => Pth(pd(pts.map(p => q(p[0], p[1])), false), o);
+const P3 = (Pp, pts) => pts.map(p => Pp(p[0], p[1], p[2]));
+const line3 = (Pp, a, b, o) => { const p = Pp(...a), q = Pp(...b); return Ln(p[0], p[1], q[0], q[1], o); };
+// 柱：u,v 中心、半徑 r、z0～z1（圓柱，lathe 的簡化）
+function col3(Pp, u, v, r, z0, z1, fill, o) {
+  o = o || {}; const K = getK(), b = Pp(u, v, z0), t = Pp(u, v, z1);
+  let g = Pth('M' + f(b[0] - r) + ' ' + f(t[1]) + 'V' + f(b[1]) + 'A' + f(r) + ' ' + f(r * K) + ' 0 0 0 ' + f(b[0] + r) + ' ' + f(b[1]) + 'V' + f(t[1]) + 'Z', { fill, 'stroke-width': o.sw || .35 });
+  g += Pth('M' + f(b[0] + r * .45) + ' ' + f(t[1]) + 'V' + f(b[1] + r * K * .9), { stroke: '#000', 'stroke-width': r * .5, 'stroke-opacity': .1 }) + Pth('M' + f(b[0] - r * .45) + ' ' + f(t[1]) + 'V' + f(b[1] + r * K * .9), { stroke: '#fff', 'stroke-width': r * .35, 'stroke-opacity': .18 });
+  if (o.top !== false) g += E(t[0], t[1], r, r * K, o.top || lt(fill), { 'stroke-width': .25 });
+  return g;
+}
+// 屋頂：四角（u0,v0,u1,v1）在簷高 z，屋脊 r0→r1（沿 u，ru0 == ru1 ＝攢尖）高 zr；o.gable＝歇山山花高、o.curl 起翹、o.ridge 脊色
+function roof(Pp, u0, v0, u1, v1, z, ru0, ru1, zr, col, o) {
+  o = o || {}; const cv = (v0 + v1) / 2, c0 = [u0, v0, z], c1 = [u1, v0, z], c2 = [u1, v1, z], c3 = [u0, v1, z], r0 = [ru0, cv, zr], r1 = [ru1, cv, zr];
+  const pyr = Math.abs(ru1 - ru0) < .01, vd = viewDir(Pp);
+  const tiles = (n) => (q) => { let g = ''; for (let i = 1; i < n; i++) g += ql(q, [[i / n, 0], [i / n, .96]], { stroke: dk(col, .78), 'stroke-width': .18 }); return g + ql(q, [[0, .04], [1, .04]], { stroke: dk(col, .6), 'stroke-width': .45 }); };
+  const W = u1 - u0, D = v1 - v0, nW = Math.max(4, Math.round(W / 2.4)), nD = Math.max(4, Math.round(D / 2.4));
+  const faces = [{ pts: [c0, c1, r1, r0], fill: dk(col, .9), deco: tiles(nW) }, { pts: [c2, c3, r0, r1], fill: lt(col), deco: tiles(nW) }];
+  if (pyr) { faces.push({ pts: [c1, c2, r1], fill: col, deco: tiles(nD) }, { pts: [c3, c0, r0], fill: dk(col, .84), deco: tiles(nD) }); }
+  else { faces.push({ pts: [c1, c2, r1], fill: col, deco: tiles(nD) }, { pts: [c3, c0, r0], fill: dk(col, .84), deco: tiles(nD) }); }
+  // 簷口厚度（先畫，壓在屋面下）
+  const et = o.eave || .7; let g = '';
+  [[c0, c1], [c1, c2], [c2, c3], [c3, c0]].forEach(([a, b]) => { const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; const n = [mid[0] - (u0 + u1) / 2, mid[1] - cv]; if (n[0] * vd[0] + n[1] * vd[1] > .01) g += poly([Pp(a[0], a[1], z), Pp(b[0], b[1], z), Pp(b[0], b[1], z - et), Pp(a[0], a[1], z - et)], { fill: o.fascia || dk(col, .7), 'stroke-width': .3 }); });
+  g += convex(Pp, faces, { sw: .4 });
+  // 歇山山花
+  if (o.gable && !pyr) [[ru0, -1], [ru1, 1]].forEach(([u, s]) => { if (s * vd[0] <= .02) return; const gh = o.gable, gw = (v1 - v0) * .22; g += poly([Pp(u, cv - gw, zr - gh), Pp(u, cv + gw, zr - gh), Pp(u, cv, zr)], { fill: o.gableC || dk(col, .7), 'stroke-width': .3 }) + (o.gableDeco ? o.gableDeco(Pp, u, cv, gw, zr, gh) : ''); });
+  // 脊
+  const ridge = o.ridge || dk(col, .55);
+  [c0, c1, c2, c3].forEach(c => { const r = (Math.abs(c[0] - ru0) < Math.abs(c[0] - ru1)) ? r0 : r1; const vis = true; g += Pth(pd([Pp(...c), Pp(...r)], false), { stroke: L0, 'stroke-width': .75 }) + Pth(pd([Pp(...c), Pp(...r)], false), { stroke: ridge, 'stroke-width': .45 }); });
+  if (!pyr) g += Pth(pd([Pp(...r0), Pp(...r1)], false), { stroke: L0, 'stroke-width': 1.3, 'stroke-linecap': 'round' }) + Pth(pd([Pp(...r0), Pp(...r1)], false), { stroke: ridge, 'stroke-width': .9, 'stroke-linecap': 'round' });
+  // 起翹
+  const cu = (u0 + u1) / 2, cl = o.curl == null ? 1.2 : o.curl;
+  if (cl) [c0, c1, c2, c3].forEach(c => { const p = Pp(c[0], c[1], z), q = Pp(c[0] + Math.sign(c[0] - cu) * cl * .5, c[1] + Math.sign(c[1] - cv) * cl * .5, z + cl); g += Pth('M' + f(p[0]) + ' ' + f(p[1]) + 'Q' + f(q[0]) + ' ' + f(p[1]) + ' ' + f(q[0]) + ' ' + f(q[1]), { stroke: L0, 'stroke-width': .9, 'stroke-linecap': 'round' }) + Pth('M' + f(p[0]) + ' ' + f(p[1]) + 'Q' + f(q[0]) + ' ' + f(p[1]) + ' ' + f(q[0]) + ' ' + f(q[1]), { stroke: o.curlC || ridge, 'stroke-width': .5, 'stroke-linecap': 'round' }); });

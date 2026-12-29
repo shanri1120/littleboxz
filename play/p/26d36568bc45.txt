@@ -1,0 +1,122 @@
+      S.add(0, turned(S, 4.6, v, [[0, 3], [.5, 2.9], [.8, 2.4], [1.2, 1.9], [1.5, 1.3], [2.2, .9], [2.6, 1.1]], B));
+      // 月牙
+      const oc = [6.2, 9], oR = 6.4, ic = [7.9, 9.7], iR = 5.4, inO = (x, z) => (x - oc[0]) ** 2 + (z - oc[1]) ** 2 <= oR * oR, inI = (x, z) => (x - ic[0]) ** 2 + (z - ic[1]) ** 2 < iR * iR;
+      const outer = [], inner = [];
+      for (let i = 0; i <= 120; i++) { const t = Math.PI * .28 + i / 120 * Math.PI * 1.5, x = oc[0] + Math.cos(t) * oR, z = oc[1] + Math.sin(t) * oR; if (!inI(x, z)) outer.push([x, z]); }
+      for (let i = 120; i >= 0; i--) { const t = Math.PI * .28 + i / 120 * Math.PI * 1.5, x = ic[0] + Math.cos(t) * iR, z = ic[1] + Math.sin(t) * iR; if (inO(x, z)) inner.push([x, z]); }
+      const pts = outer.concat(inner).map(([x, z]) => [x, v + .3, z]);
+      const [, moon] = S.prism(pts, [0, -.6, 0], B, dk(B, .85), dk(B, .75), () => {
+        let s = '';
+        for (let i = 2; i < 13; i++) { const t = Math.PI * .45 + i / 14 * Math.PI * 1.25, cx = oc[0] + Math.cos(t) * (oR - .55 - Math.max(0, Math.cos(t - Math.PI)) * .5), cz = oc[1] + Math.sin(t) * (oR - .55 - Math.max(0, Math.cos(t - Math.PI)) * .5); if (inI(cx, cz)) continue; const sp = []; for (let k = 0; k <= 10; k++) { const a = k / 10 * Math.PI * 1.6 + t, rr = .45 * (1 - k / 12); sp.push([cx + Math.cos(a) * rr, v + .32, cz + Math.sin(a) * rr]); } s += S.line(sp, { stroke: dk(B, .55), 'stroke-width': .2 }); }
+        return s;
+      });
+      S.add(1, moon);
+      // 吊鈎與鏈
+      const hu = 7.6, hz = 15.2, gz = 8.6, gr = 2.4;
+      S.add(1.5, S.rod([[6.6, v, 15.1], [hu, v, hz], [hu, v, hz - .5]], B, .3));
+      let ch = ''; for (let z = hz - .7; z > gz + gr * 1.3 + .2; z -= .55) { const r = S.p(hu, v, z); ch += E(r[0], r[1], .17, .26, 'none', { stroke: B, 'stroke-width': .18 }); }
+      S.add(1.6, ch);
+      const cp = caps(S, hu, v, gz, gr, B);
+      S.add(2, cp.top + cp.bot + globe(S, hu, v, gz, gr));
+      S.add(2.1, (() => { if (S.flat) return ''; const r = S.p(hu, v, gz - gr * 1.35); S.g(r[0] - 1, r[1] + 2.4); return Ln(r[0], r[1], r[0], r[1] + 1.2, { stroke: B, 'stroke-width': .25 }) + Cc(r[0], r[1] + 1.5, .35, B, { 'stroke-width': .2 }) + Pth('M' + f(r[0] - .3) + ' ' + f(r[1] + 1.8) + 'L' + f(r[0]) + ' ' + f(r[1] + 2.4) + 'L' + f(r[0] + .3) + ' ' + f(r[1] + 1.8), { fill: P('glass1'), 'stroke-width': .2 }); })());
+    });
+  }
+});
+
+add({
+  key: 'turklamp', name: '土耳其燈・桌燈', cat: CE, place: '桌面・櫃面・床頭', lw: 6, lh: 6, h: 14, kind: '桌面擺設', main: 'eu',
+  slots: TSL, styles: ['eu', 'warm'],
+  note: '最常見的土耳其桌燈：車花黃銅燈座（圓盤、細頸、花瓣托）上一顆馬賽克玻璃燈球，上蓋接尖頂飾。小巧，放床頭、書桌、窗台。點位＝無；燈照燈規則。可接新活動「做土耳其燈」（手作技能，做好變成這件）。',
+  draw(c) {
+    c.C(3, 3, 2.4, 0, .01, 'none', { shadow: true, top: false, sw: .001 });
+    scene(c, .2, .2, 5.6, 5.6, 0, 14, S => {
+      const P = S.P, B = P('brass');
+      S.add(0, turned(S, 3, 3, [[0, 2.4], [.4, 2.3], [.8, 1.7], [1.1, 1.2], [1.5, .9], [2.2, .55], [3.4, .5], [3.8, .85], [4.1, .6], [4.6, .5]], B));
+      const gz = 7.4, gr = 2.4, cp = caps(S, 3, 3, gz, gr, B);
+      S.add(1, cp.bot);
+      S.add(2, globe(S, 3, 3, gz, gr) + cp.top + S.cyl(3, 3, .25, gz + gr * 1.3, gz + gr * 1.3 + 1, B) + (() => { const r = S.p(3, 3, gz + gr * 1.3 + 1.3); return Cc(r[0], r[1], .4, B, { 'stroke-width': .2 }); })() + spike(S, 3, 3, gz + gr * 1.3 + 1.6, 1.2, B));
+    });
+  }
+});
+
+add({
+  key: 'swanlamp', name: '土耳其燈・天鵝', cat: CE, place: '桌面・櫃面', lw: 10, lh: 6, h: 15, kind: '桌面擺設', main: 'eu',
+  slots: TSL, styles: ['eu', 'warm'],
+  note: '天鵝頸土耳其燈：圓盤黃銅底座伸出一根扭紋鐵臂，往上彎成天鵝頸，頸端吊一顆馬賽克燈球，底下垂飾。放桌角、櫃面、玄關桌。點位＝無；燈照燈規則。',
+  draw(c) {
+    c.C(3, 3, 2.4, 0, .01, 'none', { shadow: true, top: false, sw: .001 });
+    scene(c, .4, .4, 9.2, 5.2, 0, 15, S => {
+      const P = S.P, B = P('brass'), v = 3;
+      S.add(0, turned(S, 3, v, [[0, 2.4], [.4, 2.3], [.8, 1.6], [1.1, 1.1], [1.6, .7], [2, .5]], B));
+      const arm = []; for (let z = 2; z <= 10; z += .5) arm.push([3, v, z]); for (let i = 0; i <= 16; i++) { const th = Math.PI - i / 16 * Math.PI; arm.push([5.1 + Math.cos(th) * 2.1, v, 10 + Math.sin(th) * 2.4]); } arm.push([7.2, v, 9.4]);
+      let tw = S.rod(arm, B, .5); const dash = arm.filter((_, i) => i % 1 === 0); tw += S.line(dash, { stroke: dk(B, .6), 'stroke-width': .2, 'stroke-dasharray': '.3 .35' });
+      S.add(1, tw);
+      const gz = 6.3, gr = 2, cp = caps(S, 7.2, v, gz, gr, B);
+      S.add(2, S.rod([[7.2, v, 9.4], [7.2, v, gz + gr * 1.3]], B, .25) + globe(S, 7.2, v, gz, gr) + cp.top + cp.bot + (() => { if (S.flat) return ''; const r = S.p(7.2, v, gz - gr * 1.35); S.g(r[0] - 1, r[1] + 2.2); return Ln(r[0], r[1], r[0], r[1] + 1, { stroke: B, 'stroke-width': .25 }) + Pth('M' + f(r[0] - .35) + ' ' + f(r[1] + 1) + 'L' + f(r[0]) + ' ' + f(r[1] + 2) + 'L' + f(r[0] + .35) + ' ' + f(r[1] + 1) + 'Z', { fill: B, 'stroke-width': .2 }); })());
+    });
+  }
+});
+
+
+})();
+(()=>{
+const {scene}=SCN;
+/* 第二百八十輪：桌上物品第一批（第197輪設計圖原樣：kit2.js＋it.js，只拿掉 require／module.exports） */
+// 第197輪・桌上物品共用小工具：車削體 lathe（瓶、碗、杯、壺）、柔光球面 soft、水果、花材、抱枕 puff、圓筒枕 bolster、流蘇 tassel
+let CID = 0;
+const W = '#FFFFFF';
+// Catmull-Rom 補點（[[z,r],…]）
+function smooth(pts, n) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; out.push([0, 1].map(j => .5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3))); }
+  }
+  out.push(pts[pts.length - 1]); return out;
+}
+const poly = (pts, o) => el('path', Object.assign({ d: 'M' + pts.map(q => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z', fill: 'none', stroke: L, 'stroke-width': .45, 'stroke-linejoin': 'round' }, o || {}));
+const clip = (pts, inner) => { const id = 'k2_' + (CID++); return '<clipPath id="' + id + '"><path d="M' + pts.map(q => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z"></path></clipPath><g clip-path="url(#' + id + ')">' + inner + '</g>'; };
+
+/* ---------- 車削體 ----------
+   prof：[[z, r], …]（r 須單峰）；o.top：'open'（看得到內部，o.inside）／'closed'（頂面）／'none'
+   o.bands：[[z, 顏色, 線寬]]；o.deco(x, y0, prof, S)：畫在瓶身上（會裁進輪廓）；o.gloss：亮面高光
+   回傳 { body, front, x, y0, top:[x,y,r] }：front＝開口前緣以下的外壁（給碗、盤蓋住裡面的東西） */
+function lathe(S, u, v, prof, fill, o) {
+  o = o || {};
+  const P = smooth(prof, 5), [x, y0] = S.p(u, v, 0), sw = o.sw || .38;
+  const zt = P[P.length - 1][0], rt = P[P.length - 1][1];
+  if (S.flat) {
+    const Rm = Math.max(...P.map(q => q[1]));
+    let s = E(x, y0, Rm, Rm * K, fill, { 'stroke-width': .35, 'fill-opacity': o.alpha == null ? 1 : Math.min(1, o.alpha + .3) });
+    if (o.top === 'open') s += E(x, y0, rt * .9, rt * .9 * K, o.inside || dk(fill, .85), { 'stroke-width': .2, 'stroke-opacity': .6 });
+    else if (rt < Rm * .75) s += E(x, y0, rt, rt * K, o.lid || lt(fill), { 'stroke-width': .25 });
+    return { body: s, front: '', x, y0, top: [x, y0, rt] };
+  }
+  const Rm = Math.max(...P.map(q => q[1])), N = 44, up = [], lo = [];
+  S.g(x - Rm, y0 - zt - rt * K); S.g(x + Rm, y0 + Rm * K);
+  for (let i = 0; i <= N; i++) {
+    const dx = -Rm + 2 * Rm * i / N; let a = 1e9, b = -1e9;
+    P.forEach(([z, r]) => { if (r >= Math.abs(dx) - 1e-6) { const h = Math.sqrt(Math.max(0, r * r - dx * dx)) * K, yc = y0 - z; a = Math.min(a, yc - h); b = Math.max(b, yc + h); } });
+    if (a < 1e9) { up.push([x + dx, a]); lo.push([x + dx, b]); }
+  }
+  const out = up.concat(lo.slice().reverse());
+  // 陰影、高光、紋樣（裁進輪廓）
+  let inner = '';
+  const sh = []; P.forEach(([z, r]) => sh.push([x + r * .42, y0 - z])); for (let i = P.length - 1; i >= 0; i--) sh.push([x + P[i][1] * 1.2, y0 - P[i][0]]);
+  inner += poly(sh, { fill: '#000000', 'fill-opacity': o.shade == null ? .08 : o.shade, stroke: 'none' });
+  if (o.deco) inner += o.deco(x, y0, P, S);
+  (o.bands || []).forEach(([z, c, w]) => { const r = rAt(P, z); inner += Pth('M' + f(x - r) + ' ' + f(y0 - z) + 'A' + f(r) + ' ' + f(r * K) + ' 0 0 0 ' + f(x + r) + ' ' + f(y0 - z), { stroke: c, 'stroke-width': w || .5 }); });
+  if (o.gloss !== false) { const hl = P.filter(([z]) => z > zt * .18 && z < zt * .8); if (hl.length > 2) inner += Pth('M' + hl.map(([z, r]) => f(x - r * .58) + ' ' + f(y0 - z)).join('L'), { stroke: W, 'stroke-width': Math.max(.35, Rm * .14), 'stroke-opacity': .5 }); }
+  let body = poly(out, { fill, 'fill-opacity': o.alpha == null ? 1 : o.alpha, 'stroke-width': sw }) + clip(out, inner) + poly(out, { 'stroke-width': sw });
+  if (o.top === 'open') body += E(x, y0 - zt, rt, rt * K, o.rim || lt(fill), { 'stroke-width': sw * .9 }) + E(x, y0 - zt + rt * .03, rt * .91, rt * .91 * K, o.inside || dk(fill, .82), { 'stroke-width': .2, 'stroke-opacity': .6 });
+  else if (o.top === 'closed') body += E(x, y0 - zt, rt, rt * K, o.lid || lt(fill), { 'stroke-width': sw * .9, 'fill-opacity': o.alpha == null ? 1 : Math.min(1, o.alpha + .15) });
+  let front = '';
+  if (o.top === 'open') {
+    const fp = []; for (let i = 0; i <= 24; i++) { const dx = -rt + 2 * rt * i / 24; fp.push([x + dx, y0 - zt + Math.sqrt(Math.max(0, rt * rt - dx * dx)) * K]); }
+    const lw = lo.filter(q => Math.abs(q[0] - x) <= rt + 1e-6).reverse();
+    const fr = fp.concat(lw);
+    front = poly(fr, { fill, stroke: 'none' }) + clip(fr, inner) + Pth('M' + fp.map(q => f(q[0]) + ' ' + f(q[1])).join('L'), { 'stroke-width': sw * .9 }) + Pth('M' + lo.map(q => f(q[0]) + ' ' + f(q[1])).join('L'), { 'stroke-width': sw });
+  }
+  return { body, front, x, y0, top: [x, y0 - zt, rt] };
+}
+function rAt(P, z) { for (let i = 0; i < P.length - 1; i++) if (z >= P[i][0] && z <= P[i + 1][0]) { const t = (z - P[i][0]) / ((P[i + 1][0] - P[i][0]) || 1); return P[i][1] + (P[i + 1][1] - P[i][1]) * t; } return P[P.length - 1][1]; }

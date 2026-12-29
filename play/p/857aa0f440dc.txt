@@ -1,0 +1,91 @@
+/* 第二百一十八輪：任何款式都能一鍵加水（佈置「外觀」分頁的「水岸與河道」）。
+   front＝水岸：extWaterFront（前面的馬路改運河，或從岸邊往外切出水面）；水的另一邊還有陸地時，門口正前方放一座石拱橋（直放）。
+   river＝河道：房子和院子的右邊（放不下改左邊）切一條直向的河，從地圖上緣通到下緣，只切公共地（馬路照舊留著當路）；房子前面那一排放一座石拱橋。
+   橋上可以走（03 NAV_BRIDGE），角色不用涉水。手動加的水記 geo.xwm，套用或移除整套零件時不還原；按「移除水岸與河道」才還原（連橋一起拿掉，橋記 F.xw）。
+   回傳 {ok, add:[要新增的橋], msg}。 */
+function extWaterAdd(L,geo,kind,FL,mk){const fw=flN(L)>1?flW(L):L.W,IN=L.rooms.filter(r=>extIndoor(r)&&r.x<fw);if(!IN.length)return {ok:false,msg:'沒有屋內房間'};
+  const x0=Math.min(...IN.map(r=>r.x)),x1=Math.max(...IN.map(r=>r.x+r.w)),y1=Math.max(...IN.map(r=>r.y+r.h)),add=[];
+  const bridge=(cx,cy,vert,len)=>{if(!FURN.x_bridge)return;const F=mk('x_bridge',0,0),a=Math.max(F.w,len||0),b=F.h;F.xw=1;if(vert){F.w=b;F.h=a;F.fs='e';}else{F.w=a;F.h=b;}F.x=Math.round(cx-F.w/2);F.y=Math.round(cy-F.h/2);add.push(F);};
+  if(kind==='front'){if(!extWaterFront(L,geo))return {ok:false,msg:'房子前面沒有夠深的公共地（要有馬路，或 60 以上深的空地），或前面已經有水'};
+    const W=geo.rooms.filter(r=>r.f==='water'&&r.y>=y1-1&&r.x<x1&&r.x+r.w>x0).sort((a,b)=>a.y-b.y)[0];
+    const hd=(L.doors||[]).filter(d=>d.d==='h'&&d.len&&Math.abs(d.y-y1)<3).sort((a,b)=>b.len-a.len)[0],ex=hd?hd.x+hd.len/2:(x0+x1)/2;
+    if(W){const yb=W.y+W.h,far=geo.rooms.some(r=>r.f!=='water'&&r.y>=yb-1&&r.y<yb+5&&r.x<ex&&r.x+r.w>ex);if(far&&W.h<=60)bridge(ex,W.y+W.h/2,1,W.h+12);}
+    return {ok:true,add};}
+  // 河道：靠在房子與院子外側（只切公共地）
+  const NP=geo.rooms.filter(r=>r.t!=='pub'&&r.x<fw),ax0=Math.min(x0,...NP.map(r=>r.x)),ax1=Math.max(x1,...NP.map(r=>r.x+r.w)),RW=20;
+  const tryAt=sx0=>{const sx1=sx0+RW;if(sx0<5||sx1>fw-5)return false;if(geo.rooms.some(r=>(r.t!=='pub'||r.yard)&&r.x<sx1&&r.x+r.w>sx0))return false;
+    const C=geo.rooms.filter(r=>r.t==='pub'&&r.f!=='road'&&r.f!=='water'&&r.x<sx1&&r.x+r.w>sx0);if(!C.length)return false;
+    C.forEach(R=>{const a=Math.max(R.x,sx0),b=Math.min(R.x+R.w,sx1),e=R.x+R.w,base=JSON.parse(JSON.stringify(R)),put=o=>geo.rooms.push(Object.assign({},base,{id:'xw'+uid(),xpw:1},o));
+      R.xps={x:R.x,w:R.w,h:R.h,y:R.y,f:R.f,n:R.n};const wat={x:a,w:b-a,f:'water',n:'河道'};
+      if(a>R.x){R.w=a-R.x;put(wat);if(b<e)put({x:b,w:e-b});}else if(b<e){R.x=b;R.w=e-b;put(wat);}else Object.assign(R,{f:'water',n:'河道'});});
+    bridge(sx0+RW/2,Math.min(L.H-12,y1+12),0,RW+16);return true;};
+  const R0=Math.round((ax1+10)/5)*5,L0=Math.round((ax0-10-RW)/5)*5;
+  if(!tryAt(R0)&&!tryAt(L0))return {ok:false,msg:'房子兩側沒有夠寬的公共地可以切河道'};
+  return {ok:true,add};}
+// 選單縮圖（款式→svg），只算一次
+const EXT_THUMB={};
+function extThumbs(sts){const need=sts.filter(s=>!EXT_THUMB[s]);if(!need.length)return;const keep=store.layouts||(store.layouts=[]);
+  const geo={W:220,H:170,rooms:[{id:'h',t:'living',n:'屋',x:30,y:15,w:160,h:70,f:'wood'},{id:'p1',t:'pub',n:'',x:0,y:85,w:220,h:85,f:'grass'},{id:'p2',t:'pub',n:'',x:0,y:0,w:30,h:85,f:'grass'},{id:'p3',t:'pub',n:'',x:190,y:0,w:30,h:85,f:'grass'},{id:'p4',t:'pub',n:'',x:30,y:0,w:160,h:15,f:'grass'}],
+    doors:[{x:95,y:85,len:30,d:'h',sw:-1,entry:1}],windows:[{x:45,y:85,len:30,d:'h'},{x:145,y:85,len:30,d:'h'}],parts:[]};
+  try{need.forEach(st=>{const id='__xpv_'+st,g2=JSON.parse(JSON.stringify(geo));if(EXT_WATER.has(st)){g2.rooms[1]={id:'p1',t:'pub',n:'',x:0,y:85,w:220,h:30,f:'stone'};g2.rooms.push({id:'p5',t:'pub',n:'',x:0,y:115,w:220,h:55,f:'water'});}
+    const u={id,base:'yard',name:'',style:st==='kr'?'kr':st==='cn'||st==='xm'||st==='xg'?'anc':EXT.STY&&['eu','ven','wh','vw','md'].includes(st)?'eu':'modern',geo:g2,furn:[],ext:st};keep.push(u);});
+    regLayouts();
+    need.forEach(st=>{const id='__xpv_'+st,u=keep.find(x=>x.id===id),L=LAYOUTS[id];u.furn=extPresetPlan(L,[],st,(k,x,y)=>newFurn(k,x,y,u.style));L._furn=u.furn;
+      let sv='';try{sv=plan3(id,null,'full');}catch(e){console.warn('thumb',st,e);}
+      EXT_THUMB[st]=sv.replace(/<g class="d3skyall"[\s\S]*?<!--\/sky-->/,'').replace(/viewBox="[^"]*"/,'viewBox="0 -30 220 '+(150*D3.K+D3.T+30)+'"');});}
+  finally{store.layouts=keep.filter(u=>!/^__xpv_/.test(u.id));regLayouts();}}
+/* ---------- 房屋外觀・設計圖第一頁院子、第二頁、第三頁（第一百六十七輪） ----------
+   設計圖產圖腳本 items4～items10 原樣搬進來（只拿掉 require／module.exports、前簷切矮的長度改成跟著牆、wallGhost 在遊戲不畫）。
+   每段包成自己的區塊，用 EXT.H 的引擎與零件；MATX／EAVEX／FENCEX 掛新風格，add() 的零件進 EXT.IT（院子零件當家具用，見 01 的 EXTF）。
+   改長相請改這裡，設計圖腳本不再是正本。 */
+
+/* ===== items4 ===== */
+(()=>{const {R,Cc,E,Pth,Ln,Poly,el,lt,dk,f,K,L,fr,fl,fc,fp,archD,hash,glassRef,vase,BLK,bricks,stones,tiles,MATX,FENCEX,EAVEX,wallGhost,smoke}=EXT.H;const I3=EXT.H;
+{
+// 第150輪新零件：都市摩登（屋頂露台、水塔、木格柵、長花槽）、威尼斯水岸（屋頂木平台、窗前小陽台、九重葛、水岸台階、繫船柱、石拱橋）
+const W = '#FFFFFF';
+const B2 = [];
+const add = o => B2.push(o);
+// 一叢觀賞草（畫面座標）
+function grass(x, y, h, col, n) { let g = ''; n = n || 6; for (let i = 0; i < n; i++) { const d = (i - (n - 1) / 2) * .55; g += Pth('M' + f(x + d * .4) + ' ' + f(y) + 'q' + f(d * .8) + ' ' + f(-h * .55) + ' ' + f(d * 1.9 + (i % 2 ? .4 : -.4)) + ' ' + f(-h - (i % 3) * .6), { stroke: i % 2 ? col : dk(col, .82), 'stroke-width': .5 }); } return g; }
+// 多邊形場景：每片 {pts:[[u,v,z]], fill, n:[nu,nv]（直立面的朝向，沒有＝水平面）, o, deco(p3)}；依畫面深度排
+function scene(cx, M, list) {
+  const p = cx.p3, out = [];
+  list.forEach(it => {
+    if (it.n) { const a = M.P(0, 0), b = M.P(it.n[0], it.n[1]); if (b[1] - a[1] <= .01) return; }
+    const sc = it.pts.map(q => p(...q)); const dep = it.pts.reduce((s, q) => s + M.P(q[0], q[1])[1], 0) / it.pts.length + it.pts.reduce((s, q) => s + q[2], 0) / it.pts.length * .002 + (it.k || 0);
+    out.push([dep, Poly(sc, it.fill, Object.assign({ 'stroke-width': .6 }, it.o || {})) + (it.deco ? it.deco(p) : ''), sc]);
+  });
+  out.sort((a, b) => a[0] - b[0]);
+  const all = out.flatMap(x => x[2]); const xs = all.map(q => q[0]), ys = all.map(q => q[1]);
+  return { svg: out.map(x => x[1]).join(''), box: xs.length ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] : [0, 0, 0, 0] };
+}
+
+/* ---------- 都市摩登 ---------- */
+add({
+  key: 'roofdeck', name: '屋頂露台', cat: '摩登・屋頂', place: '平屋頂上（女兒牆內）', lw: 40, lh: 28, h: 46, kind: '外觀', styles: ['m1', 'm2', 'm3'],
+  slots: [{ k: 'deck', n: '木平台', m1: '#B08A66', m2: '#C9A98A', m3: '#8A6A4F' }, { k: 'planter', n: '花槽', m1: '#A9A8A4', m2: '#F2F2F0', m3: '#8A4B2E' }, { k: 'fabric', n: '傘布', m1: '#EDE9E2', m2: '#2E3033', m3: '#C9B79A' }, { k: 'leaf', n: '植栽', m1: '#7E9468', m2: '#6E8F63', m3: '#7A8F5C' }],
+  note: '放在平屋頂上（離地 33），角色之後可以上去曬太陽、乘涼、喝東西（接樓梯與屋頂房間）。木平台＋後排長花槽（觀賞草）＋遮陽傘＋兩張躺椅＋小邊桌，前緣一道玻璃欄杆。',
+  draw(c) {
+    const P = c.col, z0 = 33;
+    c.B(0, 0, 40, 28, z0, .8, 'deck', { topDeco: () => { let g = ''; for (let y = 2; y < 28; y += 2) g += Ln(.3, y, 39.7, y, { stroke: dk(P('deck'), .84), 'stroke-width': .3 }); for (let y = 0; y < 28; y += 2) g += Ln(6 + (y % 4) * 4, y, 6 + (y % 4) * 4, y + 2, { stroke: dk(P('deck'), .84), 'stroke-width': .25 }); return g; } });
+    c.B(1, 1, 38, 4, z0 + .8, 3.6, 'planter', { front: F => fl(F, F.along[0], 3, F.along[1], 3, { 'stroke-opacity': .3 }) });
+    c.X(1, 1, 38, 4, z0 + 4.4, 7, (cx) => { let g = ''; for (let u = 3; u < 38; u += 3.2) { const q = cx.p3(u, 3, z0 + 4.4); g += grass(q[0], q[1], 5 + hash(u, 1) * 2, P('leaf'), 7); } const a = cx.p3(1, 3, z0 + 4.4), b = cx.p3(39, 3, z0 + 12); return { svg: g, box: [Math.min(a[0], b[0]) - 2, b[1], Math.max(a[0], b[0]) + 2, a[1]] }; }, { on: true });
+    // 躺椅
+    [[6, 12], [15, 12]].forEach(([u, v]) => { c.B(u, v, 6, 12, z0 + .8, 2.2, '#3A3C3F', { sw: .5 }); c.B(u + .4, v + 3.6, 5.2, 8, z0 + 3, .8, 'fabric', { rx: .8, sw: .5 }); c.Q([[u + .4, v + 3.6, z0 + 3.8], [u + 5.6, v + 3.6, z0 + 3.8], [u + 5.6, v + .6, z0 + 8.6], [u + .4, v + .6, z0 + 8.6]], 'fabric', { sw: .5, shade: 'lt' }); });
+    c.C(24.5, 18, 2, z0 + .8, 4.4, '#3A3C3F', { sw: .5 }); c.C(24.5, 18, .9, z0 + 5.2, 1.4, '#F2C6B4', { sw: .4 });
+    // 傘
+    c.C(30, 15, .35, z0 + .8, 13.4, '#3A3C3F', { sw: .4 });
+    c.X(22, 7, 16, 16, z0 + 11, 4, (cx) => { const t = cx.p3(30, 15, z0 + 15.4); let pts = []; for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4 + Math.PI / 8; pts.push(cx.p3(30 + Math.cos(an) * 8, 15 + Math.sin(an) * 8, z0 + 12.2)); } let g = ''; const ord = [...Array(8).keys()].sort((a, b) => pts[a][1] + pts[(a + 1) % 8][1] - pts[b][1] - pts[(b + 1) % 8][1]); ord.forEach(i => { const j = (i + 1) % 8; g += Poly([t, pts[i], pts[j]], i % 2 ? P('fabric') : dk(P('fabric'), .93), { 'stroke-width': .5 }); }); pts.forEach((q, i) => { const r = pts[(i + 1) % 8]; g += Pth('M' + f(q[0]) + ' ' + f(q[1]) + 'Q' + f((q[0] + r[0]) / 2) + ' ' + f((q[1] + r[1]) / 2 + 1.2) + ' ' + f(r[0]) + ' ' + f(r[1]), { fill: P('fabric'), 'stroke-width': .4 }); }); const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]); return { svg: g, box: [Math.min(...xs), t[1], Math.max(...xs), Math.max(...ys) + 2] }; });
+    c.B(0, 27.4, 40, .6, z0 + .8, 5.4, '#D6E5EE', { face: '#D6E5EE', sw: .5, front: F => fr(F, F.along[0], F.along[1], 4.8, 5.4, '#3A3C3F', { stroke: 'none' }) + fl(F, F.along[0] + 3, 4, F.along[0] + 6, 1.2, { stroke: W, 'stroke-width': .6 }) });
+  }
+});
+add({
+  key: 'watertank', name: '屋頂水塔', cat: '摩登・屋頂', place: '平屋頂上', lw: 14, lh: 14, h: 62, kind: '外觀', styles: ['m3'],
+  slots: [{ k: 'wood', n: '木桶', m3: '#8A6A4F' }, { k: 'metal', n: '鋼架', m3: '#1F2022' }, { k: 'roof', n: '尖頂', m3: '#4F5155' }],
+  note: '紐約式木造水塔：四支鋼腳、木桶身加鐵箍、圓錐尖頂、旁邊一道爬梯。純外觀，放在深灰磚款的平屋頂上。',
+  draw(c) {
+    const P = c.col, z0 = 33;
+    [[2, 2], [11, 2], [2, 11], [11, 11]].forEach(([u, v]) => c.B(u, v, 1, 1, z0, 10, 'metal', { sw: .5 }));
+    c.X(1, 1, 12, 12, z0 + 2, 6, (cx) => { let g = ''; const pr = [[2.5, 2.5], [11.5, 2.5], [11.5, 11.5], [2.5, 11.5]]; for (let i = 0; i < 4; i++) { const a = pr[i], b = pr[(i + 1) % 4]; g += Ln(...cx.p3(a[0], a[1], z0 + 2), ...cx.p3(b[0], b[1], z0 + 8), { stroke: P('metal'), 'stroke-width': .5 }) + Ln(...cx.p3(a[0], a[1], z0 + 8), ...cx.p3(b[0], b[1], z0 + 2), { stroke: P('metal'), 'stroke-width': .5 }); } const q = cx.p3(1, 13, z0), r = cx.p3(13, 1, z0 + 10); return { svg: g, box: [Math.min(q[0], r[0]), r[1], Math.max(q[0], r[0]), q[1]] }; });
+    c.B(1, 1, 12, 12, z0 + 10, .8, 'metal', { sw: .5 });

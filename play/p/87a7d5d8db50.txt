@@ -1,0 +1,23 @@
+    '<textarea data-dvin="x" maxlength="2000" placeholder="內容">'+esc(x)+'</textarea><small><u>'+x.length+'</u> ／ 2000</small></div>'+
+    '<div class="ft">'+(E.id==='new'?'':dvBtn('del','刪除','dl'))+'<s></s>'+dvBtn('back','取消')+dvBtn('save','儲存','ai')+'</div></div>';}
+/* 樣式小視窗：縮圖即目前記事套用該樣式的清單；沒有記事時以空白卡片示意 */
+function n5Pop(L,s){const M=(L.length?L.slice(0,7):[0,1,2,3,4].map(i=>({id:'',t:sim.t-i*600,x:'　\n　'}))),mini=k=>n5List(M,k).replace(/ (data-dvid="[^"]*"|role="button")/g,'');
+  return '<div class="nw" data-n5="x"></div><div class="ns" role="dialog" aria-label="樣式"><h4>樣式</h4><div class="o3">'+N5S.map(([k,n])=>'<div role="radio" aria-checked="'+(k===s)+'" class="o'+(k===s?' on':'')+'" data-n5="'+k+'"><div class="pv"><div class="sc">'+mini(k)+'</div></div><span>'+n+'</span></div>').join('')+'</div><div class="ft"><s></s><button type="button" class="dvb" data-n5="x">取消</button><button type="button" class="dvb ai" data-n5="ok">套用</button></div></div>';}
+function n5HTML(c){const L=cynOf(c),v=n5v(c),E=DV.ed,P=window.PH,w=E?['#A9D8FF','#CFC2FF','#FFC2D6']:['#C6DBF0','#D6CAEF','#F3CDD6'];
+  return '<div class="phap ap2 dvap n5p" style="top:30px"><div class="apbg">'+P.wash(w,{blobs:[[12,8,40,26],[96,40,30,30],[30,96,44,22]],op:E?.5:.55,ds:30,bl:8,bf:.025})+'</div>'+
+    '<div class="phah"><button type="button" class="bk" data-dv="'+(E?'back':'home')+'" aria-label="返回">'+P.IC.left+'</button><h3>記事'+(E?'':'<small>共 '+L.length+' 則</small>')+'</h3>'+
+    (E?'':'<button type="button" class="sb'+(DV.n5?' on':'')+'" data-n5="open" aria-label="樣式">'+n5svg('<rect x="4" y="4" width="16" height="6" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="14" y="13" width="6" height="7" rx="1.6"/>')+'</button>')+hqBtn('cy_note')+
+    (E?'':'<button type="button" class="rb" data-dvb="new" aria-label="新增">'+n5svg('<path d="M12 5.500V18.500M5.500 12H18.500"/>')+'</button>')+'</div>'+
+    '<div class="phab dvit dvfn">'+(E?n5Edit(c,L,v,E):L.length?n5List(L,v):uiEmpty('無記事','sm'))+'</div>'+(!E&&DV.n5?n5Pop(L,DV.n5):'')+'</div>';}
+/* 樣式小視窗的操作；回傳 true＝已處理 */
+function n5Click(t,c,d){const x=t.closest('[data-n5]'),k=x&&x.dataset.n5;if(!k){if(DV.n5&&t.closest('.ns'))return true;DV.n5=0;return false;}
+  if(k==='open')DV.n5=n5v(c);else if(k==='x')DV.n5=0;else if(k==='ok'){cySet(c,d,'nst',DV.n5);DV.n5=0;}else DV.n5=+k;DV.keep=1;dvDraw();return true;}
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#dvov .n5p .ne'))return;const u=$('#dvov .n5p .ne u');if(u)u.textContent=t.value.length;});
+/* ---------- 手機提醒、記帳、鬧鐘（第706輪；設計 Arts「手機介面.md」第三批 R1v5、L1v3、K1） ----------
+   只用於手機；本本的記帳、提醒、報時仍用 15p。資料 cfg.led、cfg.rmd 與操作（data-dvb、data-dvid、data-dvtg、data-ledi）都沿用 15p、15s，沒有新增存檔欄位。
+   外框 n6Frame 由 15p 的 dvFrame 呼叫，編輯頁的欄位仍是 15p dvRmd 那一份；樣式表 css/17，限定於 .n6p。
+   底圖：天空、撕曆、硬幣、淺色的牆與桌面是固定圖 N6_IMG；角色臥室的牆或書桌有顏色時，由 WR 依該色畫好後轉成點陣圖快取（15r pcRas），顏色改變才重畫。
+   調整處：牆與桌面最深到多深 N6_LM（避免深色房間讓文字看不清）；其餘暫用值在 css/17 第一條的變數。 */
+const N6_APP={ledger:'n6l',remind:'n6r',alarm:'n6a'};
+const N6_LM=.74;/* 牆、桌面的最低亮度（暫用） */
+const N6_RC=['#E3B7C0','#AFCBE3','#B4D2BC','#EFD9A6'];/* 提醒便條左側的顏色，依序輪替 */

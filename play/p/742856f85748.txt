@@ -1,0 +1,65 @@
+/* ---------- 第586輪：寫書、書架、閱讀（Arts 設計稿/1221：寫書介面、寫書背景、書封花樣、類型書封、信件、書架背景） ----------
+   書：cfg.books＝[{k 代號, st 'draft'|'done', t 書名, by 作者（角色 id）, an 自填作者, bn 作者名備份, g 類型, s 風格,
+     bc 底色, tc 字色（auto＝自動）, tv 書名排法 h|v, fm 書型, pk 花樣, ch 章節 [{n,x}], d0 開始日, d1 完成日（都可自行修改）, q 品質, u 用途, l 對應喜好, lib 物品庫代號, ct 建立時間}]。
+   完成的書＝物品（類別 book，goodBy 找不到時問 bwGood）；加入物品庫的書＝GOODS 一項，內容放在 g.bk（分享版也讀得到）。
+   編寫中：cfg.bkw＝正在編輯的那一份（跟著存檔）；沒按存檔就離開或關掉網頁，下次由 bwRecover 收回。
+   閱讀進度：cfg.bkrd[書][角色]＝{c 章, q 該章第幾頁, rd 已讀章}。
+   筆圖示：創作的書封面左上。cfg.bkpen[書]＝指定的筆（'-'＝不顯示）；沒指定＝依小盒子風格（設定庫「書本」可改對應）。
+   設定庫「書本」：store.lex.books＝{ty 類型, st 風格, pen 風格→筆}；沒改過＝下面的預設。 */
+const BW_TY0=[{k:'novel',n:'小說',ch:1},{k:'poem',n:'詩集',ch:1},{k:'prose',n:'散文',ch:1},{k:'diary',n:'日記',ch:1},{k:'letter',n:'書信',ch:0},{k:'note',n:'筆記',ch:1},{k:'tool',n:'工具書',ch:1},{k:'miji',n:'秘笈',ch:1},{k:'skill',n:'技能書',ch:1},{k:'magic',n:'魔導書',ch:1},{k:'recipe',n:'食譜',ch:1},{k:'atlas',n:'圖鑑',ch:1},{k:'other',n:'其他',ch:0}];
+/* 風格＝書的基調；讀完一次影響心情（m 心情、v 幅度 0～100） */
+const BW_ST0=[{k:'happy',n:'開心',m:'joy',v:15},{k:'warm',n:'溫馨',m:'calm',v:15},{k:'inspire',n:'振奮人心',m:'hope',v:20},{k:'romance',n:'浪漫',m:'hope',v:10},{k:'funny',n:'詼諧',m:'joy',v:15},{k:'sad',n:'感傷',m:'down',v:10},{k:'gloom',n:'陰鬱',m:'down',v:15},{k:'mystery',n:'懸疑',m:'nerv',v:10}];
+const BW_PEN=[['pen_ink_v1','墨水筆・黑'],['pen_ink','墨水筆・藍'],['pen_quill','羽毛筆'],['pen_magic','魔法羽毛筆'],['pen_brush','毛筆・竹桿'],['pen_brush_v1','毛筆・深色桿'],['pen_brush_v2','毛筆・白桿'],['pen_brush_v3','毛筆・青玉桿'],['pen_brush_v4','毛筆・暗紅桿']];
+const BW_PST=[['mod','現代','pen_ink_v1'],['eu','歐風','pen_quill'],['fan','奇幻','pen_magic'],['anc','華夏','pen_brush'],['kr','朝鮮','pen_brush_v1'],['xian','修真','pen_brush_v2'],['wuxia','武俠','pen_brush_v4']];
+const BW_COL=[['#7E9DB8','藍'],['#B8857E','赭'],['#8FA88A','綠'],['#C9A96A','黃'],['#9C8BB0','紫'],['#5B5B5E','墨'],['#F3E6D3','米']],BW_TCL=['#FFFFFF','#2B2B2B','#7A2E28','#3B2E14','#F3E6D3'];
+const BW_TG={diary:'DI',note:'DI',tool:'TL',miji:'MJ',skill:'SK',magic:'MD'}; // 類型 → 類型書封分組
+const BW_PGK=[['A','底紋'],['B','版式'],['C','水彩'],['G','古風'],['H','宮廷'],['X','修真'],['J','朝鮮'],['E','歐風']];
+const BWI={grip:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="1.2"/><circle cx="15" cy="7" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="17" r="1.2"/><circle cx="15" cy="17" r="1.2"/></svg>'};
+HMI.book=KGI.book;
+const bwCopy=o=>JSON.parse(JSON.stringify(o));
+function bwCfg(){return (store&&store.lex&&store.lex.books)||{};}
+function bwTys(){const L=bwCfg().ty;return Array.isArray(L)&&L.length?L:BW_TY0;}
+function bwSts(){const L=bwCfg().st;return Array.isArray(L)?L:BW_ST0;}
+function bwTy(k){return bwTys().find(x=>x.k===k)||{k:'',n:'-',ch:1};}
+function bwSt(k){return bwSts().find(x=>x.k===k)||null;}
+function bwStN(k){const s=bwSt(k);return s?s.n:'-';}
+/* ---------- 資料 ---------- */
+function bwAll(){if(!cfg)return [];if(!Array.isArray(cfg.books))cfg.books=[];return cfg.books;}
+function bwGood(id){const L=cfg&&cfg.books;if(!Array.isArray(L))return undefined;const b=L.find(x=>x.k===id&&x.st==='done');if(!b)return undefined;return {k:b.k,n:b.t||'未命名',cs:bwCs(b),q:b.q||0,p:0,st:[],l:b.l||[],au:bwAuN(b),bk:b};}
+/* 書的分類：作品，另加「分類」所選（b.u） */
+function bwCs(b){return [...new Set(['book'].concat(b.u||[]))];}
+function bwCats(){return GCATS.filter(c=>c.k!=='book'&&!['med','wear'].includes(c.w)).map(c=>c.k);}
+/* 取一本書（自寫或物品庫）；物品庫的書名以物品名稱為準 */
+function bwGet(id){const L=cfg&&cfg.books,b=Array.isArray(L)&&L.find(x=>x.k===id);if(b)return b;const g=GOODS.find(x=>x&&x.k===id&&x.bk);return g?bwOf(g):null;}
+function bwOf(g){return g.bk.k===g.k?g.bk:Object.assign({},g.bk,{k:g.k,t:g.n,q:gQ(g),st:'done',isLib:1});}
+function bwAuN(b){const c=b.by&&charById(b.by);return c?c.name:b.an||b.bn||'-';}
+function bwAuH(b,s){const c=b.by&&charById(b.by);return (c?avHTML(c,s||18):'')+'<span>'+esc(bwAuN(b))+'</span>';}
+function bwIsLt(b){return b.g==='letter';}
+function bwLen(x){return String(x||'').replace(/\s/g,'').length;}
+function bwSum(b){return (b.ch||[]).reduce((a,c)=>a+bwLen(c.x),0);}
+function bwMulti(b){return !!bwTy(b.g).ch;}
+function bwDay(t){const D=ymd(t==null?sim.t:t);return D.y+'-'+pad2(D.m)+'-'+pad2(D.d);}
+function bwMD(s){const m=String(s||'').match(/^\d+-(\d+)-(\d+)$/);return m?itMD({m:+m[1],d:+m[2]}):'-';}
+function bwNum(n){const D='〇一二三四五六七八九';return n<10?D[n]:n<20?'十'+(n%10?D[n%10]:''):n<100?D[Math.floor(n/10)]+'十'+(n%10?D[n%10]:''):String(n);}
+function bwChN(b,i){const c=b.ch[i];return (c&&String(c.n||'').trim())||'第'+bwNum(i+1)+'章';}
+function bwHeld(id){return cfg.chars.reduce((a,c)=>a+invCnt(c,id),0);}
+/* ---------- 封面 ---------- */
+function bwObj(b){return {t:b.t||'未命名',bc:b.bc||'#7E9DB8',pk:b.pk||'',fm:b.fm||'',tv:b.tv||'h',tc:b.tc||'auto'};}
+function bwCover(b,w,h,fs){return bwIsLt(b)?'<span class="bplt" style="width:'+w+'px;height:'+h+'px"><img src="'+ICON_IMG.letter+'" alt="" draggable="false"></span>':BKP.cover(bwObj(b),w,h,fs);}
+/* ---------- 筆圖示 ---------- */
+function bwPst(){if(!cfg)return 'mod';const g=genOf(cfg),s=cfg.gen===g?cfg.gsub||'':'';if(g==='fan')return 'fan';if(g==='wuxia'||(g==='cn'&&s==='武俠'))return 'wuxia';if(g==='xian'||(g==='cn'&&s==='修仙'))return 'xian';if(g==='cn')return 'anc';if(g==='kr'||g==='eu')return g;return itSt();}
+function bwPenOf(st){const k=(bwCfg().pen||{})[st];return k&&ICON_IMG[k]?k:(BW_PST.find(x=>x[0]===st)||BW_PST[0])[2];}
+function bwPen(id){const k=cfg&&cfg.bkpen&&cfg.bkpen[id];if(k==='-')return '';return k&&ICON_IMG[k]?k:bwPenOf(bwPst());}
+/* 已加入物品庫的書＝一般物品：物品庫那一項與原書都不掛筆 */
+function bwInLib(g){return !!g&&!!g.bk&&(g.bk.k!==g.k||!!(g.bk.lib&&GOODS.some(x=>x&&x.k===g.bk.lib)));}
+function bwPenN(k){return (BW_PEN.find(x=>x[0]===k)||['','無'])[1];}
+function bwIc(g,cls){const b=bwOf(g),lg=/iphi/.test(cls||''),k=bwInLib(g)?'':bwPen(g.k);return '<span class="bwic'+(lg?' lg':'')+'">'+(k?'<i class="bwpen">'+icImg(k,'bwpi')+'</i>':'')+bwCover(b,lg?36:28,lg?48:36,lg?8:7)+'</span>';}
+function bwPenGrid(cur,at,auto){return '<div class="bwpg">'+(auto?'<button type="button" class="'+(!cur?'on':'')+'" '+at+'="p:">'+icImg(auto,'')+'<span>依風格</span></button>':'')+BW_PEN.map(([k,n])=>'<button type="button" class="'+(k===cur?'on':'')+'" '+at+'="p:'+k+'">'+icImg(k,'')+'<span>'+n+'</span></button>').join('')+(auto?'<button type="button" class="'+(cur==='-'?'on':'')+'" '+at+'="p:-"><span>不顯示</span></button>':'')+'</div>';}
+function bwPenRow(id){const k=bwPen(id),o=cfg.bkpen&&cfg.bkpen[id];return ['筆圖示','<button type="button" class="btn sm ceb bwpb" data-ip="pen">'+(k?icImg(k,''):'')+(o?bwPenN(k):'依風格')+'</button>'];}
+function bwPenSet(id,k){cfg.bkpen=cfg.bkpen||{};if(k)cfg.bkpen[id]=k;else delete cfg.bkpen[id];save();}
+/* ---------- 編寫狀態 ---------- */
+let BW=null; // {b 編輯中的書, nw 新書, from 返回處, f 展開的欄位, ci 章, job {lab,s}, lk 鎖定類型, sp 原速度, via 從哪裡開始（pc 電腦、nb 筆記本；之後電腦版介面依此切換，面板有 data-via）, s0 開啟時內容, h 小盒子}
+let BWR=null; // 閱讀：{id, from, p 頁, n 總頁, st 各章起始頁, step}
+let bwSaveT=0;
+function bwLater(){clearTimeout(bwSaveT);bwSaveT=setTimeout(()=>{try{if(cfg)save();}catch(e){}},900);}
+function bwEmpty(b){return !String(b.t||'').trim()&&!bwSum(b);}

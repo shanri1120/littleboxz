@@ -1,0 +1,57 @@
+  const me=m.w===c.id;
+  return '<div class="hld'+(me?' mr':'')+'"><div class="dim"></div><div class="by cb md"><div class="rx">'+CH_RE.filter(k=>ICON_IMG[k]).map(k=>'<img src="'+ICON_IMG[k]+'" alt="" role="button" data-chre="'+k+'">').join('')+'<span role="button" data-chk="re" aria-label="其他回應">'+SI.plus+'</span></div>'+chOneMs(c,h,m,1,1)+'<div class="mn">'+
+    (S.sh?it('back','back','返回')+it('sp','call','手機畫面')+it('sg','shot','遊戲畫面'):it('rep','reply','回覆')+it('ann','horn','設為公告')+(m.x?it('copy','copy','複製'):'')+it('edit','pen','編輯')+it('shot','shot','截圖')+it('del','trash','刪除','rd'))+'</div></div></div>';}
+function sxInb(w,A,v,ph,o){o=o||{};return '<div class="in">'+(o.top||'')+'<div class="r">'+(o.l||'')+'<label class="tx"><input type="text" '+A+'v maxlength="1000" enterkeyhint="send" autocomplete="off" value="'+esc(v||'')+'" placeholder="'+esc(ph)+'">'+(o.r||'')+'</label><button type="button" class="who" '+A+'="who" aria-label="切換身分">'+chAv(w,32)+'<i>'+SI.swap+'</i></button>'+(o.ok||'')+'</div>'+(o.bot||'')+'</div>';}
+function chInb(c,h,S){const w=chC(S.as||c.id),v=S.val||'',Q=S.rp&&chM().find(y=>y.id===S.rp);
+  return sxInb(w,'data-ch',v,'輸入訊息',{top:Q?'<div class="rpq"><div class="qt" style="--c:'+chCol(chC(Q.w))+'"><b>'+esc(chNk(c.id,Q.w))+'</b><p>'+esc(chTxt(Q))+'</p></div>'+sxIb('x','data-ch="rpx"','取消回覆')+'</div>':'',
+    l:sxIb('plus','data-ch="add"','附件','sm'),r:'<button type="button" class="stk" data-ch="pan" aria-label="'+(S.pan===1?'鍵盤':'貼圖')+'">'+(S.pan===1?CHI.kb:SI.face)+'</button>',ok:sxIb('send','data-ch="send"','傳送','sm k'+(v.trim()?'':' of')),
+    bot:S.pan===1?chPan(S):S.pan==='add'?'<div class="tl"><label>'+SI.img+'照片<input type="file" accept="image/*" data-chf="msg" hidden></label><span role="button" data-ch="snap">'+SI.shot+'遊戲畫面</span></div>':''});}
+function chConv(c,S){const h=chBy(S.tid);if(!h){S.v='list';return chHTML1(c,S);}if(S.un0===undefined){const u=chMs(h).find(m=>!m.sy&&m.w!==c.id&&!(m.rd||[]).includes(c.id));S.un0=u?u.id:null;}
+  let ch=0;chMs(h).forEach(m=>{if(!m.sy&&m.w!==c.id){m.rd=m.rd||[];if(!m.rd.includes(c.id)){m.rd.push(c.id);ch=1;}}});if(ch)save();
+  const O=chOther(h,c.id),grp=h.g!=null,cols=O.concat(c.id).slice(0,3).map(i=>chCol(chC(i))),sub=grp?O.concat(c.id).map(i=>chNk(c.id,i)).join('、'):cpG(chC(O[0]||c.id)).sg;
+  return sxPg('cv1 wx',sxIm(h.bg,cols,'wp',.6)+'<div class="hc1">'+sxIb('back','data-ch="back"','返回')+(grp?'':'<span role="button" data-chpf="'+(O[0]||c.id)+'">')+chTAv(h,c.id,36,1)+(grp?'':'</span>')+'<div><b>'+sxNq(chNm(h,c.id))+(grp?'<small>'+h.m.length+'</small>':'')+'</b>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</div>'+sxIb('srch','data-ch="so"','搜尋')+sxIb('more','data-ch="set"','聊天室設定')+'</div>'+
+    (S.so?'<div class="srw">'+sxSrch(S)+'</div>':'')+(h.an?'<div class="an'+(S.ao?' op':'')+'" role="button" data-ch="ann">'+SI.horn+'<span>'+esc(h.an.x)+'</span>'+SI.dn+(S.ao?'<button type="button" class="btx" data-ch="annx">移除公告</button>':'')+'</div>':'')+
+    '<div class="by cb cbt" id="chcv">'+chBub(c,h,S)+'</div>'+chInb(c,h,S)+(S.pop?sxSheet('傳送身分',sxPick([c.id].concat(O),[S.as||c.id],'chw',c.id),'data-ch'):'')+(S.hold?chHold(c,h,S):''));}
+/* ---- 編輯頁：新對話、聊天室設定、照片與貼圖、編輯訊息 ---- */
+function chNew(c,S){const R=S.dr,O=hhKnown(c.id).map(o=>o.id),grp=R.m.length>1;
+  return sxPg('ch ed',chHdE('新對話','建立',!R.m.length)+sxBy('<h4>對象'+hqBtn('cy_chnew')+'</h4>'+(O.length?sxPick(O,R.m,'chp',c.id):'<p class="non">無其他角色</p>')+(grp?'<label class="fd"><small>群組名稱</small><input type="text" data-sxd="g" maxlength="20" value="'+esc(R.g||'')+'" placeholder="未填則列出成員名字"></label><h4>成員<small>'+(R.m.length+1)+'</small></h4>':'')));}
+function chSet(c,S){const R=S.dr,h=chBy(S.tid),grp=h.g!=null,O=R.m.filter(i=>i!==c.id),cols=O.concat(c.id).slice(0,3).map(i=>chCol(chC(i))),D=ymd(h.t),n=chMs(h).filter(m=>m.pi||m.st).length;
+  return sxPg('ch ed',chHdE('聊天室設定')+sxBy('<div class="cs">'+chTAv({g:h.g,m:R.m},c.id,58)+'<div><b>'+esc(chNm(h,c.id))+'</b><small>'+itMD(D)+' 建立</small></div></div>'+
+    (grp?'<label class="fd"><small>群組名稱</small><input type="text" data-sxd="g" maxlength="20" value="'+esc(R.g||'')+'" placeholder="未填則列出成員名字"></label>':O.length?'<label class="fd"><small>備註名稱</small><input type="text" data-sxd="nk" maxlength="20" value="'+esc(R.nk||'')+'" placeholder="'+esc(chDn(chC(O[0])))+'"></label>':'')+
+    '<h4>聊天室背景</h4>'+sxBgs(R.bg,cols,'chbg',1,'bg')+(grp?'<div class="rw" role="button" data-ch="mem"><span>成員</span><b class="cvl">'+R.m.length+' 人</b></div>'+(R.pk?sxPick([...new Set(h.m.concat(hhKnown(c.id).map(o=>o.id)))].filter(i=>i!==c.id),R.m,'chp',c.id):''):'')+
+    '<div class="rw"><span>置頂</span>'+sxSw(R.pn,'data-ch="pn"','置頂')+'</div><div class="rw"><span>訊息提醒</span>'+sxSw(R.nt,'data-ch="nt"','訊息提醒')+'</div><div class="rw" role="button" data-ch="med"><span>照片與貼圖</span><b>'+n+'</b>'+SI.right+'</div>'+
+    '<button type="button" class="dl" data-ch="clr">'+SI.trash+'清除對話紀錄</button><button type="button" class="dl" data-ch="delg">'+SI.trash+(grp?'刪除群組':'刪除對話')+'</button>'));}
+function chMed(c,S){const L=chMs(chBy(S.tid)).filter(m=>phPicSrc(m.pi)||ICON_IMG[m.st]).reverse();return sxPg('ch ed','<div class="hc1 pl">'+sxIb('back','data-ch="medx"','返回')+'<h3>照片與貼圖</h3></div>'+sxBy(L.length?'<div class="g3">'+L.map(m=>phPicSrc(m.pi)?sxIm(m.pi):'<span class="im sti"><img src="'+ICON_IMG[m.st]+'" alt=""></span>').join('')+'</div>':uiEmpty('無照片與貼圖','')));}
+function chEdit(c,S){const R=S.dr,h=chBy(S.tid),src=phPicSrc(R.pi);
+  return sxPg('ch ed',chHdE('編輯訊息')+sxBy('<h4>內容</h4><textarea class="tar" data-sxd="x" maxlength="1000" rows="4">'+esc(R.x||'')+'</textarea><h4>傳送者</h4>'+sxPick([...new Set(h.m.concat(R.w))],[R.w],'che',c.id)+
+    '<div class="rw"><span>日期</span><input type="date" class="cvl" data-sxd="d" value="'+R.d+'"></div><div class="rw"><span>時間</span><input type="time" class="cvl" data-sxd="tm" value="'+R.tm+'"></div>'+
+    '<div class="rw"><span>附件</span>'+(R.pi?(src?sxIm(R.pi,[],'mini'):'<b>-</b>')+sxIb('x','data-ch="nopi"','移除附件'):'<label class="cvl">無<input type="file" accept="image/*" data-chf="edit" hidden></label>')+'</div><div class="rw"><span>貼圖</span>'+(R.st?'<img class="mini" src="'+(ICON_IMG[R.st]||'')+'" alt="">'+sxIb('x','data-ch="nost"','移除貼圖'):'<b class="cvl" role="button" data-ch="pan">無</b>')+'</div>'+(S.pan?chPan(S):'')));}
+function chHTML1(c,S){const v=S.v;if(v==='conv')return chConv(c,S);if(v==='new')return chNew(c,S);if((v==='set'||v==='edit'||v==='med')&&chBy(S.tid))return (v==='set'?chSet:v==='edit'?chEdit:chMed)(c,S);if(v==='prof'||v==='me')return chProf(c,S);if(v==='pfe')return chPfe(c,S);if(v==='dec')return chDec(c,S);if(v==='shop')return dcHTML(c,S);
+  const a=v==='fri',u=chOf(c).reduce((n,h)=>n+(chUnr(c,h)?1:0),0);return sxPg('ch',sxBy('<div class="tt">'+sxIb('back','data-dv="home"','返回')+'<h2>'+(a?'好友':'聊天')+'</h2>'+sxIb('srch','data-ch="so"','搜尋')+sxIb(a?'addp':'plus','data-ch="new"','新對話')+hqBtn('cy_chat')+'</div>'+sxSrch(S)+(a?'':sxChips([['all','全部'],['un','未讀',u],['fr','好友'],['gp','群組']],S.ft||'all','data-chft'))+'<div id="sxres">'+(a?chFriB(c,S):chListB(c,S))+'</div>')+chNav(c,a?'fri':'list'));}
+function chHTML(c){const S=DV.ch||(DV.ch={v:'list'});return chHTML1(c,S);}
+/* 狀態列、底部橫條的深淺 */
+function sxDark(){const c=DV&&charById(DV.id);if(!c)return false;if(DV.app==='chat'){const S=DV.ch||{};return (S.v==='me'||(S.v==='prof'&&(!S.pid||S.pid===c.id)))&&sxLt(cpG(c).cv);}return DV.app==='feed'?fdDark(c):false;}
+/* 畫完：產生對話框；第一次開啟捲到未讀分隔線 */
+function chAfter(el){BUB.skin(el);fdTick(el);if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if(DV&&el.isConnected)BUB.skin(el);});const b=el.querySelector('.sx .cbt');if(!b||DV.keep)return;b.scrollTop=b.scrollHeight;b.querySelectorAll('.cph').forEach(i=>{if(!i.complete)i.onload=()=>{if(b.scrollHeight-b.scrollTop-b.clientHeight<260)b.scrollTop=b.scrollHeight;};});const u=el.querySelector('#chun'),S=DV.ch;if(u&&S&&!S.jmp){S.jmp=1;const y=u.offsetTop-b.offsetTop-40;if(y<b.scrollTop)b.scrollTop=Math.max(0,y);}}
+/* ---- 日期時間換算（遊戲日期 ↔ 分鐘） ---- */
+function chDs(t){const D=ymd(t);return String(D.y).padStart(4,'0')+'-'+pad2(D.m)+'-'+pad2(D.d);}
+function chTs(d,tm,t0){const a=/^(\d+)-(\d+)-(\d+)/.exec(d||''),b=/^(\d+):(\d+)/.exec(tm||'');if(!a||!b)return null;const Z=ymd(0),dy=Math.round((Date.UTC(+a[1],a[2]-1,+a[3])-Date.UTC(Z.y,Z.m-1,Z.d))/864e5);return dy*1440+ +b[1]*60+ +b[2];}
+/* ---- 操作 ---- */
+function chOpen(tid,as){const o=DV.ch||{},h=chBy(tid);DV.ch={v:'conv',tid,as:as||DV.id,q:'',from:o.v==='list'||o.v==='fri'?o.v:o.from||'list',ft:o.ft,val:h&&h.df&&h.df[DV.id]||''};dvDraw();}
+/* 草稿：離開對話時保留 */
+function chDraft(S){const h=S&&S.tid&&chBy(S.tid);if(!h||!DV||S.v!=='conv')return;const v=String(S.val||'').trim(),d=h.df||{};if((d[DV.id]||'')===v)return;if(v)(h.df=d)[DV.id]=v;else{delete d[DV.id];if(!Object.keys(d).length)delete h.df;}save();}
+function chReact(m,w,k){const R=m.re=m.re||{},a=R[k]=R[k]||[],i=a.indexOf(w);if(i>=0)a.splice(i,1);else a.push(w);if(!a.length)delete R[k];if(!Object.keys(R).length)delete m.re;save();}
+function chClick(e,c){const t=e.target,S=DV.ch||(DV.ch={v:'list'});let x;const rd=()=>{DV.keep=1;dvDraw();},go=(v,dr)=>{S.v=v;S.dr=dr||null;S.hold=null;S.pan=0;S.pop=0;S.so=0;S.q='';S.pq='';dvDraw();};
+  if(t.closest('[data-hq]'))return true;
+  if((S.v==='dec'||S.v==='shop')&&dcClick(e,c,S))return true;
+  const pf=()=>{const p=cpG(c);return Object.assign(p,{av:chCav(c)});};
+  if(S.v==='conv'&&S.hold){const m=chM().find(y=>y.id===S.hold);
+    if(m&&(x=t.closest('.hld [data-chsg]'))){S.sg=x.dataset.chsg;rd();return true;}
+    if(m&&(x=t.closest('.hld [data-chst]'))){chStkUse(x.dataset.chst);chReact(m,S.as||c.id,x.dataset.chst);S.hold=null;S.pan=0;rd();return true;}
+    if(m&&(x=t.closest('.hld .rx [data-chre]'))){chReact(m,S.as||c.id,x.dataset.chre);S.hold=null;rd();return true;}
+    x=t.closest('[data-chk]');if(!x||!m){if(t.closest('.cpn'))return true;S.hold=null;S.sh=0;S.pan=0;rd();return true;}const k=x.dataset.chk;
+    if(k==='re'){S.pan='re';rd();return true;}if(k==='shot'){S.sh=1;rd();return true;}if(k==='back'){S.sh=0;rd();return true;}
+    if(k==='rep'){S.rp=m.id;S.hold=null;rd();chFocus();return true;}
+    if(k==='ann'){chBy(S.tid).an={x:chTxt(m)};S.hold=null;save();rd();return true;}
+    if(k==='copy'){copyText(m.x);S.hold=null;rd();return true;}
+    if(k==='edit'){chDraft(S);S.hold=null;S.v='edit';S.pan=0;S.dr={id:m.id,x:m.x||'',w:m.w,d:chDs(m.t),tm:hhmm(m.t),pi:m.pi||'',st:m.st||''};dvDraw();return true;}

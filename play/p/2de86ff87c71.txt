@@ -1,0 +1,122 @@
+      else{const m1=pj*W+ki,m2=kj*W+pi;if(!(pass(prev,m1)&&pass(m1,k))||!(pass(prev,m2)&&pass(m2,k)))return false;}
+      prev=k;}}
+  return true;}
+// 完整路線：不同層就先走到樓梯、跳到另一層，再走過去；樓梯不通回傳 null（照舊直接移）
+function routeOf(L,nv,a,b){let sp=[];if(flN(L)>1&&flOf(L,a.x)!==flOf(L,b.x)){sp=stairPath(L,a,b);if(!sp.length)return null;}
+  const out=[];let p=a;const way=q=>{const r=nv&&(navPath(nv,p,q)||navEntry(nv,p,q));if(r)out.push(...r);else out.push({x:q.x,y:q.y});p=q;};
+  sp.forEach(q=>{if(q.j){out.push(q);p=q;}else way(q);});way(b);return out;}
+// 走不通時（例如出入口開在外牆、外面的公共地沒接上）：走到出入口，在那裡出門／進門
+function navEntry(nv,a,b){const cp=p=>{const k=navNear(nv,p.x,p.y);return k<0?-1:nv.fd(nv.comp[k]);},ca=cp(a),cb=cp(b);let best=null,bd=1e9;
+  (nv.L.doors||[]).filter(o=>o.entry).forEach(o=>{const hz=o.d==='h',m=o.len/2;[-4,4].forEach(sd=>{const e={x:hz?o.x+m:o.x+sd,y:hz?o.y+sd:o.y+m},ce=cp(e);if(ce<0)return;
+    if(ce===ca){const d=Math.hypot(e.x-a.x,e.y-a.y);if(d<bd){bd=d;best={e,out:1};}}else if(ce===cb){const d=Math.hypot(e.x-b.x,e.y-b.y)+1e5;if(d<bd){bd=d;best={e,out:0};}}});});
+  if(!best)return null;
+  if(best.out){const r=navPath(nv,a,best.e);return r?r.concat([{x:b.x,y:b.y,j:1}]):null;}
+  const r=navPath(nv,best.e,b);return r?[{x:best.e.x,y:best.e.y,j:1}].concat(r):null;}
+// 走路速度（地圖單位／秒），整段最多約 5 秒
+// 第一百四十三輪（B1）：正在走路的角色，畫面上剛好在模擬「走到了」那一刻走到（sec＝還剩幾秒）
+function walkSec(id){const L=live&&live[id];if(!L||!walking(L)||!SPD[speed])return 0;const m=Math.max(.6,L.until-sim.t-spdAcc);return m*.5/SPD[speed];}
+// 第一百六十九輪：速度看步伐（走路、慢跑、跑步，gaitV）；跟模擬同步時也不會比步伐快太多（以前畫面晚半秒開始，就用剩下的時間衝過去）
+function navTrip(a,pts,to,now,sec,v){v=v||85;const P=[{x:a.x,y:a.y}].concat(pts);let tot=0;
+  const seg=pts.map((q,i)=>{const p=P[i],d=q.j?0:Math.hypot(q.x-p.x,q.y-p.y);tot+=d;return d;});
+  if(sec>0)sec=Math.max(sec,tot/(v*1.25));
+  const k=sec>0?Math.max(.01,tot/v/sec):tot/v>8?tot/v/8:1,ts=seg.map((d,i)=>pts[i].j?(sec>0?Math.min(.25,sec*.2):.25):d/v/k);let T=0;ts.forEach(x=>T+=x);
+  return {P,ts,T:Math.max(T,.05),to,t0:now};}
+// 走到哪了：整段時間頭尾稍微緩一點（不是每個轉角都停）；跳層那一段是在樓梯口停一下再出現在另一層
+function navAt(tr,now){let u=Math.min(1,(now-tr.t0)/1000/tr.T);u=u*.75+u*u*(3-2*u)*.25;let t=u*tr.T;const P=tr.P;
+  for(let i=0;i<tr.ts.length;i++){const q=P[i+1];if(t<=tr.ts[i]||i===tr.ts.length-1){if(q.j)return {x:q.x,y:q.y,j:1};const f=tr.ts[i]?Math.min(1,t/tr.ts[i]):1,p=P[i];return {x:p.x+(q.x-p.x)*f,y:p.y+(q.y-p.y)*f};}t-=tr.ts[i];}
+  return {x:tr.to.x,y:tr.to.y};}
+function anc(){return isAncSt(curStyle());}
+const EU_NAMES={wash:'盥洗',washam:'盥洗',washn:'盥洗',stroll:'上街散步',tv:'喝紅茶聽音樂',game:'下西洋棋',phone:'讀書信',work:'處理事務',cook:'生火煮飯',shower:'泡澡',balcony:'在庭院散步',stretch:'練劍',snack:'翻找點心'};
+const EU_EMO={tv:'🫖',game:'♟️',phone:'✉️',work:'🪶',cook:'🔥',read:'📖',stretch:'🗡️'};
+const STYLE_ACT={anc:[ANC_NAMES,ANC_EMO],eu:[EU_NAMES,EU_EMO]};
+function actName(a,c){const S=STYLE_ACT[curStyle()];return a==='custom'?c:((S&&S[0][a])||actLb(ACTS[a].n));}
+function actEmo(a){const S=STYLE_ACT[curStyle()];return a==='custom'?'✨':((S&&S[1][a])||(ACTS[a]||ACTS.idle).e);}
+function lines(c,cat){
+  const own=(c.lines[cat]||'').split('\n').map(s=>s.trim()).filter(Boolean);
+  return own.length?own:DEF[cat];
+}
+/* ---------- 稱呼（第八十二輪，㉑）：A 怎麼叫 B ----------
+   ①這對關係裡手動寫的（cfg.rel[..].call[A.id]）優先；②沒寫就照資料庫「稱呼 → 預設稱呼」：每行「關係或身份、…｜叫法／叫法」，身份比關係階段優先；
+   ③都沒對上用 {名}。叫法可用 {全名}、{名}（三個字的名字拿掉第一個字，四個字以上取後兩個）、{小名}（角色檔案「小名」，沒填＝{名}）。
+   只換角色說出口的話（台詞、對話框、引號裡的話），旁白和記錄照舊用名字。 */
+const CALL_DEF=DEF.callname.slice();
+function cnGiven(c){const n=String(c&&c.name||'').trim();if(/^[\x00-\x7f]+$/.test(n))return n.split(/\s+/)[0]||n;const a=[...n];return a.length===3?a.slice(1).join(''):a.length>=4?a.slice(-2).join(''):n;}
+/* 第八十三輪：依年齡、性別叫哥哥姐姐。小盒子的「稱呼習慣」（台灣／韓國）決定用哪一套詞；
+   資料庫「稱呼 → 哥哥姐姐的叫法」一行一個地區：「地區｜男生叫哥哥｜女生叫哥哥｜男生叫姐姐｜女生叫姐姐」。
+   {哥姐}＝對方比自己大、性別是男或女時的那個詞（不然是空的）；{哥姐/小名}＝有詞就只叫詞，沒有就叫小名（/名、/全名 也可以）。
+   預設稱呼的一行前面可以加地區：「韓國｜關係…｜叫法」，那個地區的小盒子先看這種行。 */
+// 第八十三輪（她 12-13）：稱呼習慣跟著小盒子（規則 → 稱呼；新建小盒子時選）。「通用」不看年齡；其他的照資料庫「哥哥姐姐的叫法」有哪幾行就有哪幾種，可以自己加。
+function callRegs(){const a=['通用'];(DEF.callage||[]).forEach(l=>{const k=String(l).split(/[｜|]/)[0].trim();if(k&&!a.includes(k))a.push(k);});return a;}
+function callRegAuto(hh){const g=genOf(hh),rs=callRegs();let w=g==='kr'?'古風・朝鮮':g==='cn'?'古風・華夏':g==='eu'?'歐風':'通用';
+  if(w==='通用'&&hh&&(hh.packOff||[]).length){const tops=packKids(null).filter(p=>packOnIn(hh,p.id)).map(p=>p.id);if(tops.length===1&&tops[0]==='jp')w='日系';} // 第426輪：只開日系＝日系
+  return rs.includes(w)?w:'通用';}
+function callReg(){const v=cfg&&cfg.callReg;return v&&callRegs().includes(v)?v:callRegAuto(cfg);}
+/* 稱號：每個人在這個小盒子裡，別人叫他時要不要帶稱號或職業（cfg.callTtl[id]：''＝不帶、t＝名字＋稱號、o＝只叫稱號、j＝名字＋職業）。
+   預設稱呼裡寫 {稱號} 的地方才會用到（預設只有同事、上下級、師生、師徒、前輩後輩這類）。 */
+const CTTL=[['','不帶'],['t','名字＋稱號'],['o','只叫稱號'],['j','名字＋職業']];
+function callTtlOf(B){const m=(cfg&&cfg.callTtl||{})[B.id]||'';if(m==='t'||m==='o')return {m,w:ttl(B)};if(m==='j'){const J=cfg&&cfg.residents?wkOf(B):null;return {m,w:J&&J.n||''};}return {m:'',w:''};}
+/* 第426輪（她 12-20）：「哥哥姐姐的叫法」每行後面可再接四格「男生叫弟弟｜女生叫弟弟｜男生叫妹妹｜女生叫妹妹」，給 {長幼} 用 */
+function callAgeWord(A,B,yg){if(!A||!B||(B.sex!=='m'&&B.sex!=='f'))return '';const a=ageNow(A),b=ageNow(B);if(a==null||b==null||(yg?b>=a:b<=a))return '';
+  const rg=callReg(),row=(DEF.callage||[]).map(l=>String(l).split(/[｜|]/).map(x=>x.trim())).find(m=>m[0]===rg);
+  if(!row)return '';const o=yg?4:0,fm=A.sex==='f'?1:0,i=o+(B.sex==='m'?1:3)+fm;return row[i]||row[o+(B.sex==='m'?1:3)]||'';}
+/* 第426輪：上下位（師門排行、主僕、君臣、父母子女…）。關係裡設了「上位」照設定；沒設看年齡；同年或沒填年齡照角色順序（先加入的為上位），不會兩人互為上位。
+   回傳 true＝B 在 A 之上 */
+function callBUp(A,B){const r=cfg&&cfg.rel&&cfg.rel[relKey(A.id,B.id)],u=r&&r.up;if(u===B.id)return true;if(u===A.id)return false;
+  const a=ageNow(A),b=ageNow(B);if(a!=null&&b!=null&&a!==b)return b>a;const L=(cfg&&cfg.chars)||[],ia=L.findIndex(x=>x.id===A.id),ib=L.findIndex(x=>x.id===B.id);return ib>=0&&ia>=0?ib<ia:false;}
+// {男女:男用,女用}、{上下:B在上,B在下}：可以包一層 {名}、{小名} 這類
+const CALL_SEL=/\{(男女|上下):((?:[^{},]|\{[^{}]*\})*),((?:[^{},]|\{[^{}]*\})*)\}/g;
+function cnTok(t,B,A){const w=A?callAgeWord(A,B):'';t=String(t);
+  for(let i=0;i<3&&/\{(男女|上下):/.test(t);i++)t=t.replace(CALL_SEL,(_,k,x,y)=>k==='男女'?(B.sex==='f'?y:x):(A&&callBUp(A,B)?x:y));
+  if(/\{(師門|長幼)/.test(t)&&A){const up=callBUp(A,B),f=B.sex==='f',lw=callAgeWord(A,B)||callAgeWord(A,B,1);
+    t=t.replace(/\{師門\}/g,up?(f?'師姐':'師兄'):(f?'師妹':'師弟')).replace(/\{長幼\/(全名|名|小名)\}/g,(_,k)=>lw||'{'+k+'}').replace(/\{長幼\}/g,lw);}
+  if(String(B.nick||'').trim())t=t.replace(/\{名\}(?=\{哥姐\})/g,'{小名}'); // 第一百六十九輪（她 12-17）：有小名時「名＋哥」也用小名（以前只有單叫小名的那幾行用）
+  if(/\{稱號\}/.test(t)){const T=callTtlOf(B);if(T.m==='o'&&T.w)return T.w;t=t.replace(/\{稱號\}/g,T.w);}
+  t=t.replace(/\{哥姐\/(全名|名|小名)\}/g,(_,k)=>w||'{'+k+'}').replace(/\{哥姐\}/g,w);
+  return String(t).replace(/\{全名\}/g,B.name).replace(/\{名\}/g,cnGiven(B)).replace(/\{小名\}/g,String(B.nick||'').trim()||cnGiven(B)).trim()||B.name;}
+function cnHash(s){let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h;}
+function callDef(A,B){if(!cfg||!cfg.rel)return cnGiven(B);const r=cfg.rel[relKey(A.id,B.id)],st=r?r.st:'陌生',ids=(r&&r.ids)||[],rg=callReg();let rId=null,rSt=null,byId=null,bySt=null;
+  /* 第八十五輪（她 12-13：「吃到同事身份」）：有好幾行對得上時照優先順序：
+     家人類身份（家人、兄弟姐妹、青梅竹馬、摯友）＞親近的關係（朋友以上、單戀、曖昧、情侶…）＞其他身份（同事、上下級、師生…）＞疏遠的關係（陌生、認識、不和…）；
+     同一級裡，小盒子稱呼習慣的那幾行先。自己在關係頁改的稱呼永遠最優先（callCustom）。 */
+  let best=null,br=99;
+  (DEF.callname||CALL_DEF).forEach(l=>{let m=String(l).split(/[｜|]/).map(x=>x.trim());let reg='',pk=0;if(m.length>=3&&callRegs().includes(m[0])){reg=m[0];m=m.slice(1);}if(m.length<2)return;if(reg&&reg!==rg)return;
+    /* 第426輪：「#宮廷、官職｜」＝這些設定包有一個開著才用（子設定包的身份稱呼，比背景的基本稱呼優先） */
+    if(m.length>=3&&/^[#＃]/.test(m[0])){const ns=m[0].slice(1).split(/[、,，\s]+/).filter(Boolean);if(!ns.some(n=>packs().list.some(p=>p.n===n&&packOnIn(cfg,p.id))))return;pk=1;m=m.slice(1);}
+    const cs=m[0].split(/[、,，\s]+/).filter(Boolean),opts=m.slice(1).join('｜').split('／').map(x=>x.trim()).filter(Boolean);if(!opts.length)return;
+    const hitI=cs.filter(x=>ids.includes(x)),hitS=cs.includes(st);if(!hitI.length&&!hitS)return;
+    let rk=9;if(hitI.some(x=>CALL_FAM.has(x)))rk=0;if(hitS)rk=Math.min(rk,CALL_FAR.has(st)?3:1);if(hitI.length)rk=Math.min(rk,2);
+    rk=rk*4+(pk?0:2)+(reg?0:1);if(rk<br){br=rk;best=opts;}});
+  const o=best;return o?cnTok(o[cnHash(A.id+'>'+B.id)%o.length],B,A):cnGiven(B);}
+const CALL_FAM=new Set(['家人','兄弟姐妹','青梅竹馬','摯友']),CALL_FAR=new Set(['陌生','認識','不和','討厭','死對頭','前任','離異']);
+function callCustom(A,B){const r=cfg&&cfg.rel&&cfg.rel[relKey(A.id,B.id)];return r&&r.call&&String(r.call[A.id]||'').trim()||'';}
+function callName(A,B){if(!A||!B)return B?B.name:'';if(A.id===B.id)return '我';return callCustom(A,B)||callDef(A,B);}
+function fill(s,c,ctx){
+  ctx=ctx||{}; s=String(s==null?'……':s);
+  const pin=c&&live[c.id]?(cfg.pets||[]).filter(q=>plive[q.id]&&!plive[q.id].out&&plive[q.id].room===live[c.id].room):[]; // 第一百七十四輪：{寵物} 先挑同一個房間的寵物
+  const pet=pin.length?pickA(pin).name:cfg.pets.length?pickA(cfg.pets).name:'小傢伙';
+  const L0=c&&live[c.id],pp=L0&&L0.act==='pet'&&L0.petId&&cfg.pets.find(q=>q.id===L0.petId);
+  return fnText(s).replace(/\{他\}/g,taOf(ctx.t)).replace(/\{我\}/g,c?c.name:'').replace(/\{對方\}/g,ctx.t?(c?callName(c,ctx.t):ctx.t.name):'你').replace(/\{寵物\}/g,ctx.pet||(pp&&pp.name)||pet);
+}
+function say(c,cat,ctx){
+  if(live[c.id])PKR=live[c.id].room;
+  const ak0=PKACT;PKACT=actKeys(c);try{
+  let pool=lines(c,cat);if(pool!==DEF[cat]&&DEF[cat]&&ctHas(pool)&&!ctPool(pool).length)pool=DEF[cat];
+  if(cat==='greet'&&ctx&&ctx.t){const p=(c.pair[ctx.t.id]||'').split('\n').map(s=>s.trim()).filter(Boolean); if(p.length&&Math.random()<.65) pool=p;}
+  {let t0=pickA(pool),t=fill(t0,c,ctx);for(let i=0;i<6&&typeof scnWhy==='function'&&scnWhy('「'+t+'」',[c.id]);i++){t0=pickA(pool);t=fill(t0,c,ctx);}return t;} // 第一百七十三輪：說的話跟現場對不上就換一句  // 第一百四十二輪：{我}一律換成名字（以前這裡先換成「我」，台詞就沒辦法提到自己的名字）
+  }finally{PKACT=ak0;}
+}
+// 第一百四十九輪：這個人正在做的事（給【做:…】條件比對；名稱裡有那幾個字就算）
+function actKeys(c){const L=c&&live[c.id];if(!L||!L.act)return null;const o=[];try{o.push(actName(L.act,L.custom));if(L.act!=='custom'&&ACT_LB[ACTS[L.act].n])o.push(ACTS[L.act].n);}catch(e){}if(L.label)o.push(L.label);if(L.custom)o.push(L.custom);if(L.act==='with'||L.act==='follow')o.push('陪著');return o.filter(Boolean);}
+// 第八十三輪：最早 7 點起床；每個人每天睡、醒的時間各自浮動（醒 0～20 分鐘、睡 ±15 分鐘），固定由角色＋日期算，不吃亂數
+function sleepJit(c,k){let h=cnHash(c.id+'|'+k+'|'+day());h=Math.imul(h^(h>>>16),0x45d9f3b);h=Math.imul(h^(h>>>16),0x45d9f3b);h^=h>>>16;return ((h>>>0)%1000)/1000;}
+function slpT(c,h){
+  const W=jwWake(c,h); // 第648輪：要出門上班的日子，配合上班時間起床、前一晚早點睡
+  const T=TR(c),bed0=22.5+T.night/100*4+(sleepJit(c,'b')-.5)*.5, wake0=7+T.night/100*4+(likesK(c,'賴床')||hasTrait(c,'賴床')?1.2:0)+sleepJit(c,'w')/3,wake=W==null?wake0:Math.min(wake0,W),bed=W==null?bed0:Math.min(bed0,wake+17);
+  return {bed,wake};
+}
+/* 答應叫人起床的人當天早一點醒（gdUp）；被叫醒的人當天不再睡回去（L.wkd） */
+function inSleep(c,h){
+  const T=slpT(c,h),u=gdUp(c,h),L=live[c.id];if(L&&L.wkd===day()&&h>=4&&h<12)return false;
+  const hh=h<12?h+24:h; return hh>=T.bed && hh<(u==null?T.wake+gdLate(c,h):Math.min(T.wake,u))+24;
+}
+function awake(id){const L=live[id];return L&&L.act!=='sleep'&&L.act!=='nap';}

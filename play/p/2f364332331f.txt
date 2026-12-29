@@ -1,0 +1,78 @@
+  else if (p === 'cloud') g += each(x, y, w, h, 4.6, 3.2, 2.3, (xx, yy) => Pth('M' + f(xx - 1.6) + ' ' + f(yy + .4) + 'a.8 .8 0 1 1 1.4 -.6a.9 .9 0 1 1 1.6 .2a.6 .6 0 1 1 .2 .9Z', { fill: Lt, stroke: Pt, 'stroke-width': .2 }) + Pth('M' + f(xx - .9) + ' ' + f(yy) + 'a.35 .35 0 1 1 .5 -.4M' + f(xx + .5) + ' ' + f(yy - .2) + 'a.4 .4 0 1 1 .6 0', { stroke: Pt, 'stroke-width': .15, fill: 'none' }));
+  else if (p === 'crack') { const R1 = (() => { let s0 = 7; return () => (s0 = (s0 * 9301 + 49297) % 233280) / 233280; })(); for (let yy = y; yy < y + h + 4; yy += 4) for (let xx = x; xx < x + w + 4; xx += 4.4) { const pts = [[xx + R1() * 1.4, yy + R1() * 1.2], [xx + 2.4 + R1() * 2, yy + R1() * 1.4], [xx + 3.4 + R1() * 1, yy + 2.4 + R1() * 1.6], [xx + 1 + R1() * 1.4, yy + 3.2 + R1() * 1.2], [xx - .4 + R1() * .8, yy + 1.8 + R1()]]; g += el('polygon', { points: pts.map(q => f(q[0]) + ',' + f(q[1])).join(' '), fill: R1() < .3 ? Lt : 'none', 'fill-opacity': .4, stroke: Pt, 'stroke-width': .22, 'stroke-linejoin': 'round' }); } }
+  else if (p === 'coin') g += each(x, y, w, h, 2.8, 2.8, 0, (xx, yy) => Cc(xx, yy, 1.4, 'none', { stroke: Pt, 'stroke-width': .25 }) + rect(xx - .4, yy - .4, .8, .8, 'none', { stroke: Pt, 'stroke-width': .2 }));
+  else if (p === 'chilbo') g += each(x, y, w, h, 3.4, 3.4, 0, (xx, yy) => Cc(xx, yy, 1.7 * 1.414, 'none', { stroke: Pt, 'stroke-width': .24 })) + each(x, y, w, h, 3.4, 3.4, 0, (xx, yy) => Cc(xx + 1.7, yy + 1.7, .35, Lt, { stroke: 'none' }));
+  else if (p === 'taeguk') g += each(x, y, w, h, 4.4, 3.8, 2.2, (xx, yy, r) => { const q = 1.2; return Cc(xx, yy, q, r % 2 ? '#3F5F8F' : Pt, { stroke: D, 'stroke-width': .1 }) + Pth('M' + f(xx - q) + ' ' + f(yy) + 'a' + f(q) + ' ' + f(q) + ' 0 0 1 ' + f(2 * q) + ' 0a' + f(q / 2) + ' ' + f(q / 2) + ' 0 0 1 ' + f(-q) + ' 0a' + f(q / 2) + ' ' + f(q / 2) + ' 0 0 0 ' + f(-q) + ' 0Z', { fill: r % 2 ? Pt : '#3F5F8F', stroke: 'none' }); });
+  else if (p === 'hwamun') g += each(x, y, w, h, 3.2, 3.2, 1.6, (xx, yy, r) => el('polygon', { points: [[xx - 1.3, yy], [xx, yy - 1.3], [xx + 1.3, yy], [xx, yy + 1.3]].map(q => f(q[0]) + ',' + f(q[1])).join(' '), fill: 'none', stroke: Pt, 'stroke-width': .2 }) + [0, 1, 2, 3].map(k => { const a = k * Math.PI / 2; return E(xx + Math.cos(a) * .45, yy + Math.sin(a) * .45, .3, .3, r % 2 ? Pt : '#3F5F8F', { stroke: 'none' }); }).join('') + Cc(xx, yy, .18, C, { stroke: 'none' }));
+  return '<clipPath id="' + id + '"><rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="' + f(h) + '"/></clipPath><g clip-path="url(#' + id + ')">' + g + '</g>';
+}
+module.exports = { PATS, patUV };
+
+};
+__F['flat'] = (module, exports) => {
+// 第361輪：平鋪地面 12 件（第354輪 flat.js 原樣）。改動：K 用遊戲的；地毯花紋看 c.pal._pat（遊戲 F.pat）；花圃類的花色看 c.pal._fl5（MIXSCH 配色方案）
+// 第354輪・平鋪地面類 12 件（舊手畫最後一批）：地毯、草地、小徑、花圃、條列花圃、野花叢、圓形花壇、船塢、地墊、菜園、榻榻米、聚靈陣
+// 都是可拉大小（rect）：畫法全部照 this.lw／this.lh 算，石條、磚、花、菜照邊長排；設計圖畫的是預設大小。
+const { R, Cc, E, Pth, Ln, el, lt, dk, f, L } = require('./engine');
+const { fr, fl, fc } = require('./kit');
+const { scene, ell } = require('./scene');
+const { mix, blobD, clump, rng } = require('./plh2');
+const { patUV } = require('./pats');
+// 輕量葉叢（兩層，給大量重複的花、菜用；畫板太大畫布載不出來）
+const clumpL = (x, y, r, col, sq, seed, n) => Pth(blobD(x, y, r, sq, seed, 7, .26), { fill: col, stroke: mix(col, -.38), 'stroke-width': .2 }) + Pth(blobD(x - r * .22, y - r * .28, r * .5, sq, seed + 13, 6, .3), { fill: mix(col, .25), stroke: 'none' });
+const A = [];
+const add = o => A.push(Object.assign({ main: 'mod', noShadow: true, kind: '家具（平鋪）' }, o));
+const ST4 = ['mod', 'eu', 'anc', 'kr'];
+const CAT = '平鋪地面';
+
+/* ---------- 共用 ---------- */
+// 細長葉片、一撮草（畫面座標）
+const blade = (x, y, len, w, ang, col, droop) => { const a = ang * Math.PI / 180, ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len + (droop || 0), mx = (x + ex) / 2, my = (y + ey) / 2, nx = -Math.sin(a) * w, ny = Math.cos(a) * w; return Pth('M' + f(x) + ' ' + f(y) + 'Q' + f(mx + nx) + ' ' + f(my + ny) + ' ' + f(ex) + ' ' + f(ey) + 'Q' + f(mx - nx) + ' ' + f(my - ny) + ' ' + f(x) + ' ' + f(y) + 'Z', { fill: col, stroke: dk(col, .62), 'stroke-width': .12 }); };
+const tuft = (x, y, h, col, n, R1) => { let g = ''; for (let i = 0; i < n; i++) { const a = -90 + (i - (n - 1) / 2) * 18 + (R1() - .5) * 12, l = h * (.7 + R1() * .4); g += blade(x + (i - (n - 1) / 2) * .15, y, l, .2, a, i % 2 ? col : mix(col, .15), Math.abs(a + 90) * .02); } return g; };
+// 石頭（畫面座標中心在地面點）
+const stone = (S, u, v, z, r, col, seed) => { const p = S.p(u, v, z); S.g(p[0] - r * 1.2, p[1] - r); S.g(p[0] + r * 1.2, p[1] + r * .5); const top = S.flat ? 0 : r * .4; return Pth(blobD(p[0], p[1] - top, r, S.flat ? .8 : .68, seed, 9, .2), { fill: col, 'stroke-width': .3 }) + (S.flat ? '' : Pth(blobD(p[0] - r * .2, p[1] - top - r * .18, r * .5, .6, seed + 3, 7, .2), { fill: mix(col, .22), stroke: 'none' })); };
+// 磚面（正面／側面裝飾）：rows 列、每塊長 bl
+const brickF = (col, rows, bl) => F => { let g = ''; const a0 = Math.min(...F.along), a1 = Math.max(...F.along), H = F.H; for (let r = 1; r < rows; r++) g += fl(F, a0, H * r / rows, a1, H * r / rows, { stroke: col, 'stroke-width': .22 }); for (let r = 0; r < rows; r++) { for (let a = a0 + (r % 2 ? bl / 2 : bl); a < a1 - .2; a += bl) g += fl(F, a, H * r / rows, a, H * (r + 1) / rows, { stroke: col, 'stroke-width': .22 }); } return g; };
+const plankF = (col, n) => F => { let g = ''; const H = F.H; for (let i = 1; i < n; i++) g += fl(F, F.along[0], H * i / n, F.along[1], H * i / n, { stroke: col, 'stroke-width': .25 }); return g; };
+// 平面上的線、點（物件座標，給 topDeco 用）
+const LN = (u1, v1, u2, v2, col, w, o) => Ln(u1, v1, u2, v2, Object.assign({ stroke: col, 'stroke-width': w || .2 }, o || {}));
+const PL = (pts, fill, o) => el('polygon', Object.assign({ points: pts.map(q => f(q[0]) + ',' + f(q[1])).join(' '), fill, stroke: L, 'stroke-width': .2, 'stroke-linejoin': 'round' }, o || {}));
+// 四邊矮框：t 厚、hh 高；deco 給正面
+function rim(c, W, H, t, hh, col, deco, rx) {
+  const o = d => ({ sw: .35, rx: rx || 0, front: d, back: d, side: d });
+  c.B(0, 0, W, t, 0, hh, col, o(deco)); c.B(0, H - t, W, t, 0, hh, col, o(deco));
+  c.B(0, t, t, H - 2 * t, 0, hh, col, o(deco)); c.B(W - t, t, t, H - 2 * t, 0, hh, col, o(deco));
+}
+// 花：莖葉一團＋花頭；cols＝五色
+const FL5 = c1 => [c1, '#F7D16D', '#FFFFFF', '#C9A2E6', '#F2A26B'];
+// 第414輪（她 12-20 06:04：花太小）：遊戲裡拉大的花圃，花照設計圖的比例跟著放大（花、間距、高度同乘；設計圖預設大小＝1，最多 2）
+const FZ = it => it.lw0 && it.lh0 ? Math.max(1, Math.min(2, Math.min(it.lw / it.lw0, it.lh / it.lh0))) : 1;
+// 小花（細描邊，小尺寸不會糊成黑點）
+const bloom = (x, y, r, col, core) => { let d = ''; const q = r * .45; for (let i = 0; i < 5; i++) { const an = -Math.PI / 2 + i * 2 * Math.PI / 5, cx = x + Math.cos(an) * r * .55, cy = y + Math.sin(an) * r * .55; d += 'M' + f(cx - q) + ' ' + f(cy) + 'a' + f(q) + ' ' + f(q) + ' 0 1 0 ' + f(2 * q) + ' 0a' + f(q) + ' ' + f(q) + ' 0 1 0 ' + f(-2 * q) + ' 0'; } return el('path', { d, fill: col, stroke: dk(col, .55), 'stroke-width': .06 }) + Cc(x, y, r * .3, core || '#E8C56B', { stroke: 'none' }); };
+function bloomAt(S, u, v, z, h, r, col, leaf, R1) {
+  const b = S.p(u, v, z), t = S.p(u, v, z + h), sd = Math.floor(R1() * 900), heads = [[0, 0], [-.7, .35], [.65, .3]].slice(0, 1 + Math.floor(R1() * 3));
+  if (S.flat) return clumpL(b[0], b[1], r * 1.9, leaf, .85, sd, 9) + heads.map(([dx, dy]) => bloom(b[0] + dx * r * 1.6, b[1] + dy * r * 1.6, r, col)).join('');
+  return clumpL(b[0], b[1] - h * .3, r * 1.9, leaf, .7, sd, 9) + heads.map(([dx, dy], i) => { const x = t[0] + dx * r * 1.6, y = t[1] + dy * r * 1.6 + i * .25; return Ln(x, y, x - dx * .3, b[1] - h * .35, { stroke: dk(leaf, .75), 'stroke-width': .18 }) + bloom(x, y, r * (1 - i * .1), col); }).join('');
+}
+// 依格點排：在 [u0,u1]×[v0,v1] 每 step 一株，輕微抖動
+function grid(u0, v0, u1, v1, su, sv, R1, jit) { const a = []; for (let v = v0 + sv / 2; v < v1; v += sv) for (let u = u0 + su / 2; u < u1; u += su) a.push([u + (R1() - .5) * (jit || 0), v + (R1() - .5) * (jit || 0)]); return a; }
+const EDGE = { mod: '#E8E6E1', eu: '#B5654A', anc: '#8E9692', kr: '#A9A397' };
+const SOIL = '#8A6A4A';
+const soilDeco = (W, H, seed) => () => { const R1 = rng(seed); let g = ''; const n = Math.round(W * H / 2.2); for (let i = 0; i < n; i++) g += Cc(R1() * W, R1() * H, .12 + R1() * .1, '#5E4630', { stroke: 'none', 'fill-opacity': .55 }); return g; };
+// 花圃類共用的邊：照風格（現代＝白色清水模矮牆、歐風＝紅磚、中國＝青磚立砌、朝鮮＝自然石）
+function bedRim(c, W, H, st, z) {
+  const P = c.col;
+  if (st === 'kr') {
+    scene(c, 0, 0, W, H, 0, 2.4, S => { const R1 = rng(W * 7 + H); const per = 2 * (W + H), n = Math.round(per / 1.9); for (let i = 0; i < n; i++) { let s = i / n * per, u, v; if (s < W) { u = s; v = .9; } else if ((s -= W) < H) { u = W - .9; v = s; } else if ((s -= H) < W) { u = W - s; v = H - .9; } else { s -= W; u = .9; v = H - s; } u = Math.min(W - .9, Math.max(.9, u)); v = Math.min(H - .9, Math.max(.9, v)); S.add(S.d(u, v), stone(S, u, v, 0, .95 + R1() * .35, mix(P('edge'), (R1() - .5) * .22), 300 + i)); } }, null);
+    return .9;
+  }
+  const t = st === 'mod' ? .8 : 1, hh = z || (st === 'mod' ? 2.2 : 2);
+  const deco = st === 'eu' ? brickF(dk(P('edge'), .7), 3, 2.2) : st === 'anc' ? brickF(dk(P('edge'), .72), 2, 1.1) : F => fl(F, F.along[0] + .4, F.H - .5, F.along[1] - .4, F.H - .5, { 'stroke-opacity': .25 });
+  rim(c, W, H, t, hh, 'edge', deco, st === 'mod' ? .2 : 0);
+  return t;
+}
+
+/* 1 地毯 */
+add({
+  key: 'rug4', oldKey: 'rug', old: '地毯（rug）', name: '地毯', cat: CAT, place: '地面・客廳・臥室・書房・廳堂', lw: 50, lh: 35, h: .6,
+  slots: [{ k: 'color', n: '底色', mod: '#D9D3C8', eu: '#9A3B36', anc: '#C9A86A', kr: '#B5413A' }, { k: 'edge', n: '邊框', mod: '#8C8A84', eu: '#2F3E5C', anc: '#3F4F6B', kr: '#2F4A6B' }, { k: 'pat', n: '花紋色', mod: '#B8AE9E', eu: '#E2C98A', anc: '#8E3B30', kr: '#E8D8A8' }],

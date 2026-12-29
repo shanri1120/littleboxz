@@ -1,0 +1,68 @@
+    L.map(([e,i,d])=>b('data-eq="v'+i+'"',d.n,EQ_QC[gQ(d)],gIc(d,'eqi'))).join('')+(X?Array.from({length:Math.max(0,Math.min(2,X.max)-L.length)},()=>b('data-kgtab="eq"','信物','','＋')).join(''):'')+'</div></div>';}
+const c2S=n=>'<div class="c2s">'+n+'</div>';
+/* 屬性（職業列只放在「技能」，淺淺 12-26；定位列放在這一頁最上面，淺淺 12-27）：特殊屬性（兩欄）、主屬性、副屬性（三欄，五項時第五項在第二列第三欄） */
+function c2At(c){const row=(attr,col,n,v,st,lk)=>'<button type="button" class="klr" style="--k:'+col+'" '+attr+'><span class="klb"></span><span class="kln">'+esc(n)+'</span>'+(lk?'<span class="kllk" aria-label="不自行成長">'+BF_LOCK+'</span>':'')+'<span class="klv">'+v+'</span><span class="klst'+(st===''?' no':'')+'">'+st+'</span></button>',
+  G=(h,k)=>{const L=(h.match(/<button[\s\S]*?<\/button>/g)||[]),i=L.length===5?L.findIndex(x=>x.includes('>創造力<')):-1;if(i>=0)L.push(L.splice(i,1)[0]);return L.length?'<div class="c2g '+k+(i>=0?' n5':'')+'">'+L.join('')+'</div>':'';},sb=G(satRowsHTML(c,row),'sb');
+  return trPgHTML(c)+G(spRowsHTML(c,false,row),'x2')+c2S('主屬性')+G(AT_K.map(([k,n])=>{const v=atN(c,k),q=AT_Q[atQ(v)];return row('data-atv="'+k+'"',q[2],n,v,q[1],k==='look'||k==='iq');}).join(''),'')+(sb?c2S('副屬性')+sb:'');}
+/* 屬性與加成：先照原本大小，放不下時整區一起縮小一級（樣式 f1～f4），固定欄數；特殊屬性與「階段」的文字值才佔兩欄 */
+function c2Fit(p){const W=e=>getComputedStyle(e).display==='none'?0:e.classList.contains('klv')||e.tagName==='SMALL'?Math.max(e.scrollWidth,e.offsetWidth):e.offsetWidth,
+  lv=(g,n,bad)=>{const F=l=>{for(let i=1;i<=n;i++)g.classList.toggle('f'+i,i===l);return bad();},m=F(n);/* 最小一級仍放不下的不算 */let l=0;while(l<n&&F(l)>m)l++;if(l===n)F(n);};
+  p.querySelectorAll('.c2g').forEach(g=>{const R=[...g.children],N=g.classList.contains('x2')?2:3,T=r=>N===2||r.querySelector('.klvt:not(.n)');let any=false;if(!g.clientWidth)return;
+    const nd=r=>{const q=[...r.children].filter(e=>getComputedStyle(e).display!=='none');return q.reduce((s,e)=>s+W(e),0)+parseFloat(getComputedStyle(r).columnGap)*(q.length-1);};
+    R.forEach(r=>{r.style.gridColumn='';});lv(g,4,()=>R.filter(r=>!T(r)&&nd(r)>r.clientWidth+.5).length);
+    R.forEach(r=>{if(!T(r))return;const w=r.clientWidth,s=Math.min(N,Math.ceil((nd(r)+12-1.5)/(w+12)));if(s>1){any=true;r.style.gridColumn='span '+s;}});g.classList.toggle('sp',any);});
+  p.querySelectorAll('.c2f').forEach(g=>{if(!g.clientWidth)return;const S=[...g.querySelectorAll('.kfl small')];S.forEach(e=>{if(e.classList.contains('mqon'))mqOff(e);});lv(g,3,()=>S.filter(e=>e.scrollWidth>e.clientWidth).length);});}
+/* 技能：兩欄，名稱、等級、數值，下方進度 */
+function c2Sk(c){const AD=(cfg.skAdj&&cfg.skAdj[c.id])||{},has=SKILLS.filter(sk=>skOn(sk)&&(skPeek(c,sk)>0||AD[skKey(sk)])).sort((a,b)=>skPeek(c,b)-skPeek(c,a));
+  return jobPgHTML(c)+(has.length?'<div class="c2k">'+has.map(sk=>{const v=skPeek(c,sk),st=skStage(v),f=skFxOf(c,sk),nt=skNext(v),pr=nt?Math.max(0,(v-SK_TH[st])/(nt-SK_TH[st])*100):100;
+    return '<button type="button" class="c2kr" style="--k:'+skColor(v)+';--v:'+pr+'%" data-skv="'+esc(skKey(sk))+'"><span>'+esc(skName(sk))+'</span><small>'+esc(skStageN(v))+'</small>'+(fxNeutral('sk',f)?'':'<small class="'+fxCls('sk',f)+'">'+fxFmt('sk',f)+'</small>')+'<b>'+v+'</b></button>';}).join('')+'</div>':uiEmpty('尚無技能','sm'));}
+/* 裝備：各組空格逐格列出；背包排在「隨身」最前，沒裝時顯示預設款；右側為裝備加成 */
+function c2Eq(c){const R=eqRules();if(!R.length)return uiEmpty('尚未設定裝備格','sm');const L=eqOf(c),low=R.filter(r=>r.ks.some(k=>k==='main'||k==='sub')),xr=R.find(r=>r.ks.includes('xin')),inf=low[0]||R[R.length-1],
+  grp=r=>{const its=L.map((e,i)=>[e,i]).filter(([e])=>r.ks.includes(e.s)),cy=r.ks.includes('bag'),bi=L.findIndex(e=>e.s==='bag'),nb=cy&&bi<0,left=Math.max(0,eqLeft(c,r)-(nb?1:0)),on=EQS&&EQS.id===c.id&&EQS.g===r.g;if(r.ks.includes('main'))its.sort((a,b)=>(a[0].s==='main'?0:1)-(b[0].s==='main'?0:1));
+    return '<div><div class="eqh">'+esc(r.g)+' <span class="eqc">'+(its.length+(nb?1:0))+'/'+r.max+'</span>'+(r===inf?hqBtn('eqpage'):'')+'</div><div class="eqrow">'+(cy?'<button type="button" class="eqw" data-eq="'+(bi<0?'bag':'v'+bi)+'"><span class="eqb" style="border-color:'+EQ_QC[0]+'">'+c2Bag(c)+'</span><span class="eqcp">'+ITSL.bag+'</span></button>':'')+its.filter(([e])=>e.s!=='bag').map(([e,i])=>eqCell(c,e,i)).join('')+
+      Array.from({length:left},(_,i)=>'<button type="button" class="eqw" data-eq="g'+esc(r.g)+'" aria-label="放入'+esc(r.g)+'"><span class="eqb e'+(on&&!i?' sel':'')+'">＋</span></button>').join('')+'</div></div>';},
+  A=R.filter(r=>r!==xr&&!low.includes(r)),B=[xr].concat(low).filter(Boolean),fx=c2EqFx(c);
+  return '<div class="c2e"><div class="eqpg">'+[A,B].filter(x=>x.length).map(x=>'<div class="c2er">'+x.map(grp).join('')+'</div>').join('')+'</div><div class="c2es"><div>裝備加成</div>'+(fx||'<p>-</p>')+'</div></div>'+(EQS&&EQS.id===c.id?eqSheetHTML(c):'');}
+function c2EqFx(c){const B={};eqOf(c).forEach(e=>{const d=goodBy(e.i);if(d)gFx(d,'wear').forEach(t=>{const p=eqFxParse(t);if(p){const n=AT_ALIAS[p.n]||p.n;B[n]=(B[n]||0)+p.v;}});});
+  return Object.keys(B).filter(n=>B[n]).map(n=>'<p>'+esc(n)+' <b class="'+(B[n]<0?'efd':'efu')+'">'+(B[n]<0?'−':'+')+Math.abs(B[n])+'</b></p>').join('');}
+/* 加成：兩欄，名稱、來源、數值 */
+function c2Fx(c){const h=fxRowsHTML(c);return /class="kfr"/.test(h)?'<div class="c2f">'+h.replace(/<small>來自(裝備)?：/g,'<small>')+'</div>':h;}
+const c2Act=(k,n,i,l)=>'<button type="button" class="c2a" data-cc="'+k+'" aria-label="'+(l||n)+'">'+KGI[i]+'<span>'+n+'</span></button>';
+function kgExp2(c,p){const sc=p.scrollTop,T=ttl(c),lg=charLogs(c.id,2);if(kgTab==='sub')kgTab='at';const eq=kgTab==='eq';
+  p.innerHTML='<div class="cxh"><button class="cxav" data-cc="ring" aria-label="操控'+esc(c.name)+'">'+avHTML(c,41)+'</button><div class="cxi"><div class="cxn"><b>'+esc(c.name)+'</b><span class="cctt">'+esc(T||'')+'</span></div><div class="cxs" id="ccNow2" data-cc="why" role="button" aria-label="行動原因"></div></div><div class="cxhr c2h">'+c2Act('prof','資料','card','詳細資料')+c2Act('rel','關係','heart')+'</div><button class="ccx" data-cc="col" aria-label="收合">'+KGI.down+'</button></div>'+
+    '<div class="c2t"><div class="c2l"><div class="c2st"><button type="button" class="bfsl" data-cc="bfpop">狀態</button><div class="bfrow" id="ccBf">'+bfTilesHTML(c)+'</div></div><div class="cxneeds nd2">'+NEEDS.map(([k,n])=>'<div class="cxnd" data-ndset="'+k+'"><span class="cxnn">'+n+'</span><div class="need"><div class="tr"><i data-cneed="'+k+'"></i></div></div><b data-cnum="'+k+'"></b></div>').join('')+'</div></div>'+(eq?'':c2Side(c))+'</div>'+
+    '<div class="kgtabs">'+[['at','屬性'],['sk','技能'],['eq','裝備'],['fx','加成']].map(([k,n])=>'<button type="button" class="btn'+(kgTab===k?' ai':'')+'" data-kgtab="'+k+'">'+n+'</button>').join('')+'</div>'+
+    '<div class="c2b">'+(eq?c2Eq(c):kgTab==='sk'?c2Sk(c):kgTab==='fx'?c2Fx(c):c2At(c))+'</div>'+
+    '<div class="cxlog" data-cc="log"><div class="cxlt">最近的日誌</div>'+(lg.length?lg.map(e=>'<div class="cxl"><span class="tm">'+hhmm(e.t)+'</span><span>'+icLead(e.text)+'</span></div>').join(''):uiEmpty('尚無紀錄','sm'))+'</div>';
+  p.dataset.t=kgTab;p.scrollTop=sc;fillCard();requestAnimationFrame(()=>{c2Fit(p);ptFit(p);});}
+/* 贈送途中：狀態列顯示對象與物品，可取消（物品頁 C5k） */
+function giftX(L){const on=!!(L.pca&&L.pca.k==='gift'),h=$('#ccard .ccl');if(!h)return;let b=h.querySelector('.ccgx');if(on&&!b){b=document.createElement('button');b.type='button';b.className='btn ccgx';b.dataset.cc='giftx';b.textContent='取消';h.appendChild(b);}else if(!on&&b)b.remove();}
+function giftOff(id){const c=charById(id),L=live[id];if(!c||!L||!L.pca||L.pca.k!=='gift')return;delete L.pca;if(endAct(c)!==true&&!qRun(c))chooseAct(c);render();save();fillCard();}
+/* ---- 物品頁（物品頁.md 寬包版）：下方半透明面板，上方保留場景；資料、點選、詳情卡沿用 15e3 ---- */
+/* 各款包包的擺法：[類別, 圖下方空白, 圖右側空白]（占圖高比例） */
+const IG_KD={mod:['big',.027,.057],eu:['big',.07,.04],krB:['wrap',.081,.038],anc:['pouch',.015,.046],xian:['pouch',.018,.043],krA:['pouch',.107,.036],krC:['pouch',.146,.037]},IG_ST=new Map();
+/* 包圖縮小後量每格的不透明度、平均明度、花紋（相鄰格明度差） */
+function igStat(th,cs){const k=th+cs.join('');if(!IG_ST.has(k)){if(IG_ST.size>16)IG_ST.clear();IG_ST.set(k,igPx(th,10).then(({W,H,b,A:M})=>{const A=new Float32Array(W*H),L=new Float32Array(W*H),K=cs.map(x=>[1,3,5].map(t=>(parseInt(x.substr(t,2),16)/200-1)/255));let s=0,n=0,e=0,q=0;
+  for(let p=0;p<W*H;p++){A[p]=b[p*4+3]/255;[.299,.587,.114].forEach((w,t)=>{let v=b[p*4+t];for(let i=0;i<M.length;i++)v*=1+M[i][p]*K[i][t];L[p]+=w*Math.min(255,v)/255;});if(A[p]>.9){s+=L[p];n++;}}
+  for(let y=1;y<H;y++)for(let x=1;x<W;x++){const p=y*W+x;if(A[p]>.9&&A[p-1]>.9&&A[p-W]>.9){e+=Math.abs(L[p]-L[p-1])+Math.abs(L[p]-L[p-W]);q++;}}return {W,H,A,lum:n?s/n:.5,tex:q?e/q/2*.8:0};}));}return IG_ST.get(k);}
+/* 疊在包上的物品加淡底：包越不利於讀字、花紋越重越濃 */
+function igPads(){const el=$('#igov'),g=el&&el.querySelector('.bagi'),S=el&&el._st,V=el&&el.querySelector('.iv');if(!g||!S||!V)return;const r=g.getBoundingClientRect(),v=V.getBoundingClientRect(),ng=document.documentElement.classList.contains('ng'),o=ng?.46:.5,base=ng?.2:.9,mix=base+(S.lum-base)*o,pd=clamp(.1+(ng?Math.max(0,mix-.22):Math.max(0,.9-mix))*.85+S.tex*o*3.2,.12,.45).toFixed(2);
+  if(!r.width)return;V.style.setProperty('--pd',pd);const M=[...V.querySelectorAll('.ce')].map(e=>{const q=e.getBoundingClientRect();if(q.bottom<v.top||q.top>v.bottom)return [e,false];let n=0,t=0;for(let y=q.top+4;y<q.bottom-4;y+=8)for(let x=q.left+4;x<q.right-4;x+=8){n++;const a=Math.floor((x-r.left)/r.width*S.W),b=Math.floor((y-r.top)/r.height*S.H);if(a>=0&&b>=0&&a<S.W&&b<S.H)t+=S.A[b*S.W+a];}return [e,n&&t/n>.2];});
+  M.forEach(([e,on])=>e.classList.toggle('pad',!!on));}
+/* 自主交易的小視窗（淺淺 12-27）：按鈕留在物品頁上方，關閉時點選＝開啟並跳出；已開啟時點選＝跳出，在裡面改上限（mq，品質）、數量（am）或關閉。IT.so＝'mks' */
+const mkOpt=(c,k)=>k==='mq'?['上限',ITQ,mkMq(c)]:['數量',MK_AM,mkAm(c)];
+function mkSetHTML(c){const row=k=>{const [n,L,v]=mkOpt(c,k);return '<div class="mr"><small>'+n+'</small>'+L.map((t,i)=>'<button type="button" class="'+(v===i?'on':'')+'"'+(k==='mq'?' style="--t:'+IG_QT[i]+'"':'')+' data-ig="'+k+':'+i+'">'+t+'</button>').join('')+'</div>';};
+  return '<div class="so0 mks"><div class="mh"><b>自主交易</b><button type="button" class="asw on" data-ig="aoff" aria-label="關閉自主交易"><i></i></button><button type="button" class="hb" data-ig="ax" aria-label="關閉視窗">'+IG_IC.x+'</button></div>'+row('mq')+row('am')+'</div>';}
+function igDraw2(c,el){const th=igSt(),bk=igKey(c,th),KD=IG_KD[bk]||IG_KD.mod,bc=!!IT.bc,get=IT.mode==='get',{L,cats,D}=igData(c),n=L.length+D.length,book=!get&&IT.cat==='book';
+  const old=el.querySelector('.iv'),sk=IT.mode+IT.cat+IT.sort+IT.src,sy=old&&el.dataset.k===sk?old.scrollTop:0,nw=el.style.display==='none'||!el.firstChild;
+  const cell=(i,a,ic,x,q,r)=>'<button type="button" class="ce'+(i&&IT.sel===i?' sel':'')+'" '+a+' style="--t:'+IG_QT[q]+'">'+ic+'<span>'+esc(x)+'</span>'+(r?'<i>'+r+'</i>':'')+(!get&&i&&itLk(c,i)?'<i class="lk">'+IG_LK[1]+'</i>':'')+'</button>';
+  const cells=L.map(g=>{const d=goodBy(g.i),b=get&&IT.bought[d.k];return cell(g.i,'data-igs="'+esc(g.i)+'"',gIc(d,'big'),d.n,gQ(d),get?(b?'+'+b:''):g.n>1?String(g.n):'');}).join('')+D.map(b=>cell('','data-bwo="'+b.k+'"','<span class="bwic">'+bwCover(b,30,40,8)+'</span>',b.t||'未命名',0,'<em>草稿</em>')).join('');
+  const C=itCur(),W=curParts(walGet(c)),wt=IT_CHEAT?'button':'span',wal='<'+wt+(IT_CHEAT?' type="button" data-it="wal" aria-label="修改金額"':'')+' class="wa">'+C.map((x,i)=>'<span class="'+(W[i]?'':'z')+'">'+itIc(x[1],'wi')+'<b>'+itNum(W[i])+'</b></span>').join('')+'</'+wt+'>';
+  const act=(a,ic,l)=>'<button type="button" class="c2a" data-ig="'+a+'" aria-label="'+l[1]+'">'+ic+'<span>'+l[0]+'</span></button>',ib=(a,ic,l)=>'<button type="button" class="hb" data-ig="'+a+'" aria-label="'+l+'">'+ic+'</button>',srt=ITSORT.find(x=>x[0]===IT.sort)[1]+(IT.src!=='all'?'・'+itSrcL().find(x=>x[0]===IT.src)[1]:'');
+  const so=IT.so==='mks'?mkSetHTML(c):IT.so?'<div class="so0"><div><small>排序</small>'+ITSORT.map(([a,x])=>'<button type="button" class="'+(IT.sort===a?'on':'')+'" data-itsort="'+a+'">'+x+'</button>').join('')+'</div><div><small>來源</small>'+itSrcL().map(([a,x])=>'<button type="button" class="'+(IT.src===a?'on':'')+'" data-itsrc="'+a+'">'+x+'</button>').join('')+'</div></div>':'';
+  const html='<div class="igp nxp">'+(th==='mod'?'<img class="vin" src="'+IG_VINE+'" alt="" aria-hidden="true">':'<div class="airb"><img class="air" data-pk="'+th+'" alt="" aria-hidden="true"></div>')+'<div class="bagc"><img class="bagi k-'+KD[0]+(bk==='mod'?' k-tote':'')+'" style="--e:'+KD[1]+';--re:'+KD[2]+'" alt="" aria-hidden="true"></div>'+
+    '<div class="hd"><span class="hv">'+avHTML(c,38)+'</span><div class="ht"><b>'+(get?'取得物品':'物品')+'</b>'+(get?edo():'')+'<small>'+esc(c.name)+'</small></div>'+hqBtn(get?'itget':'itinv')+'<span class="sp"></span>'+(bc?'':get?ib('back',IG_IC.b,'返回')+ib('x',IG_IC.x,'關閉'):'<button type="button" class="c2a asw'+(mkOn(c)?' on':'')+'" data-ig="auto" aria-pressed="'+mkOn(c)+'"><i></i><span>自主交易</span></button>'+(IT_GET?act('get',IG_IC.p,['取得','取得']):'')+ib('x',IG_IC.x,'關閉'))+'</div>'+
+    (bc?'':'<div class="r2">'+wal+(get?'':'<button type="button" class="sr'+(IT.so===1?' on':'')+'" data-ig="so">'+IG_IC.s+'<span>'+srt+'</span></button>')+'</div>'+
+    '<div class="i3tab">'+cats.map(([a,x])=>'<button type="button" class="'+(a===IT.cat?'on':'')+'" data-igc="'+esc(a)+'">'+esc(x)+'</button>').join('')+'</div>'+
+    '<div class="iv"><div class="in0'+(book?' pb':'')+'">'+(n?cells:uiEmpty(IT.src==='all'?'尚無物品':'無符合的物品','sm'))+'</div></div>'+
+    (book?'<div class="bkb"><button type="button" class="btn" data-bw="new">寫作</button><button type="button" class="btn" data-bw="shelf">書架</button></div>':''))+so+(bc?igColCard(c,th):IT.sel?igCard(c):'')+'</div>';

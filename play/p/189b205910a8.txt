@@ -1,0 +1,133 @@
+ u:[['鐘樓街',[0,19,25]],['玫瑰街',[1,6,24]],['薰衣草街',[5,9,7,8]],['風車街',[4,10]],['橄欖街',[2,11,12,15,17,14,16,13]],['葡萄街',[3,23,22,21,20,18]],['白沙島',[],[900,1290,70,60]]],
+ ue:[['海鷗街',[1,7]],['百合街',[3,11]],['檸檬街',[6,4]],['雛菊街',[5,9,8]],['橡樹街',[2,10,12]],['燈塔街',[13]],['沙灘街',[0,14]],['貝殼島',[15]],['風帆島',[16]]]};
+/* 用街巷的世界的寫法：lane＝巷名＋第幾家或門戶名稱；num＝街 號 門戶名稱；其餘＝街 號。奇幻看 WM_FD、修真看 WM_XD，不登記 */
+const WM_ADF={a:'lane',u:'num'},WM_ADU={lane:'巷'};
+/* ---------- 奇幻的指路句（寫法、地標、每戶叫法淺淺 12-24 同意） ----------
+   WM_FD[世界＋東側e]：S 位置代號:[指路句,地圖標籤,x,y]，x、y＝寫句子時的位置，建築移開超過 40 就改用自動句；L 地標:[名稱,x,y,橫半徑,縱半徑]。座標同 WM_DATA。
+   WM_FE[世界]：結尾的房子樣子，外觀代號開頭:叫法（變色款同一個叫法）。
+   編輯者改過的存 store.wmap.fd[世界＋東側e]={L:{序號:地標名},E:{外觀:叫法},S:{位置代號:[指路句,標籤,x,y]}}（E 只存在主地圖；空字串＝用初始值），隨地圖資料發布，玩家不可改。 */
+const WM_FE={f:{ca:'城堡',fa:'尖帽屋','草廬':'茅屋',gl:'鐘塔屋',ven:'白樓'}};
+const WM_FD={f:{
+ S:{
+  h01:['過湖心橋，島上','湖心島',746,415],h02:['紫羅峰下，林子邊','紫羅峰下',232,343],h03:['繞環路走，最底端','環路底',232,868],
+  h04:['環路入口，靠林子','環路口',140,687],h05:['過大石橋，蘑菇屋右邊','蘑菇屋右',884,709],h06:['飛泉浮島下，湖右岸','浮島下',952,509],
+  h07:['繞過彩織花田，正下方','花田下',856,1023],h08:['長夢林前，三條小路口','長夢林口',340,1249],h09:['霧冠峰下，路盡頭','霧冠峰下',900,164],
+  h10:['過粉水晶，小路盡頭','粉水晶旁',950,1331],h11:['四岔路往左，彎道上','四岔路左',500,1094],h12:['出長夢林往右，第一個岔口','林外右岔',780,1209],
+  h13:['千燈樹左下，兩片林子間','兩林之間',420,708],
+  l01:['出長夢林往左，彎道裡','林外左彎',560,1200],l02:['長夢林邊，小路圈裡','林邊圈內',266,1290],l03:['過星溪小橋，左下方','小橋左下',376,310]},
+ L:[['紫羅峰',100,130,150,120],['霧冠峰',980,100,90,120],['低語石陣',478,190,25,20],['月鏡湖',740,392,190,150],['飛泉浮島',930,385,25,25],['千燈樹',566,470,45,60],['彩織花田',865,850,90,45],['靜水池',150,1010,70,42],['長夢林',420,1360,170,60],['星溪小橋',411,232,12,20],['大石橋',617,650,22,12],['環路',215,740,110,140],['四岔路',600,1080,8,8],['粉水晶',900,1240,8,8]]},
+ fe:{
+ S:{eh01:['拾星林前，岔路左邊','拾星林前',228,470],
+  eh02:['過垂水浮島，彎路起點','彎路起點',470,222],
+  eh03:['織霞花田往下，棋盤路左上角','棋盤路左上',396,1040],
+  eh04:['過三朵蘑菇屋，往右走','蘑菇屋右',236,1026],
+  eh05:['過石板橋，往右直走','石板橋右',650,604],
+  eh06:['大彎路底，轉角右邊','彎路底右',950,740],
+  eh07:['小花田下，暮紫林前','小花田下',966,1174],
+  eh08:['繞進林間彎路，小浮島下','小浮島下',566,1322],
+  eh09:['拾星林左下，兩條路之間','林外左下',120,572],
+  el01:['過木板橋，左手邊','木板橋左',236,881],
+  el02:['石板橋左邊，風鈴溪畔','石板橋左',398,695],
+  el03:['過石板橋，往右下走','石板橋右下',648,731],
+  el04:['織霞花田右邊，路口上','花田右',656,855],
+  el05:['大彎路底，轉角左邊','彎路底左',800,719],
+  el06:['小花田往上，兩條路之間','小花田上',950,849],
+  el07:['棋盤路上排，花田右下','棋盤路上排',530,1001],
+  el08:['松影林右上，棋盤路邊','松影林右上',534,1131],
+  el09:['松影林正上方，棋盤路邊','松影林上',400,1139],
+  el10:['沉月林上方，棋盤路左邊','沉月林上',250,1115],
+  el11:['棋盤路下排，正中間','棋盤路下排',676,1143],
+  el12:['棋盤路右上角，小花田左邊','棋盤路右上',826,1007],
+  el13:['棋盤路右下角，暮紫林左上','棋盤路右下',834,1141],
+  el14:['林間彎路圈裡，小浮島右邊','林間彎路',686,1281]},
+ L:[['霧冠峰',130,90,160,120],['疊嵐嶺',740,30,260,50],['垂水浮島',420,112,22,20],['拾星林',185,320,120,130],['藏島林',485,400,115,155],['三帆湖',808,405,125,82],['湖畔浮島',920,355,22,20],['石板橋',535,632,20,12],['木板橋',328,773,12,18],['織霞花田',465,825,110,75],['三朵蘑菇屋',68,1008,35,10],['小花田',968,990,50,50],['棋盤路',605,1060,8,8],['沉月林',140,1310,135,110],['松影林',415,1320,60,100],['小浮島',603,1265,20,15],['暮紫林',910,1310,85,100]]}};
+/* 讀入編輯者改過的：代號要存在；地標、叫法、標籤 1～8 字，指路句 1～20 字 */
+function wmFdOk(o){const r={},T=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'',O=v=>v&&typeof v==='object'?v:{};
+  const M=Object.assign({},WM_FD,WM_XD);for(const k in M){const q=O(O(o)[k]),L={},E={},S={};for(const j in O(q.L))if(M[k].L[j]&&T(q.L[j],8))L[j]=T(q.L[j],8);for(const j in O(q.E))if((WM_FE[k]||{})[j]&&T(q.E[j],8))E[j]=T(q.E[j],8);
+    for(const i in O(q.S)){const v=q.S[i];if(/^[a-z0-9]+$/.test(i)&&Array.isArray(v)&&Number.isFinite(v[2])&&Number.isFinite(v[3])&&(T(v[0],20)||T(v[1],8)))S[i]=[T(v[0],20),T(v[1],8),v[2],v[3]];}
+    const g={};[['L',L],['E',E],['S',S]].forEach(([n,v])=>{if(Object.keys(v).length)g[n]=v;});if(Object.keys(g).length)r[k]=g;}
+  return Object.keys(r).length?r:null;}
+const wmFdEd=(k,g)=>((store.wmap&&store.wmap.fd||{})[k]||{})[g]||{};
+/* 由近到遠的地標：[地標＋方位] */
+function wmFdNear(L,x,y){return L.map(([n,a,b,rx,ry])=>{const dx=x-a,dy=y-b,k=Math.hypot(dx/rx,dy/ry),e=k>1?Math.hypot(dx,dy)*(1-1/k):0;return [e,n+(k<.8?'裡':wmDir(dx,dy,['右','右下','下','左下','左','左上','上','右上']))];}).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);}
+/* 每個位置的 {位置代號:[指路句,標籤]}。先用編輯者寫的，再用 WM_FD 的（地標改名時一併換），其餘自動：最近的地標，重複就依序補第二、第三近的。
+   公共建築排最後；新增的位置在清單後面，不會改到別戶的句子。raw＝不用編輯者寫的句子（編輯欄的初始值） */
+const WM_FDC={};
+function wmFdMap(k,raw){const F=WM_FD[k],e=k[1]==='e',S=wmSlots(e,k[0]),nm=wmFdEd(k,'L'),ed=raw?{}:wmFdEd(k,'S'),key=JSON.stringify([S.map(s=>[s.i,s.k,s.x,s.y]),nm,ed]),ck=k+(raw?'r':''),C=WM_FDC[ck];if(C&&C.key===key)return C.m;
+  const L=F.L.map((l,j)=>[nm[j]||l[0],...l.slice(1)]),ren=t=>F.L.reduce((t,l,j)=>nm[j]?t.split(l[0]).join(nm[j]):t,t),at=(h,s)=>h&&Math.hypot(h[2]-s.x,h[3]-s.y)<=40?h:null,m={},used=new Set(),rest=[],put=(s,a,b)=>{m[s.i]=[a,b];used.add(a);used.add(b);};
+  S.forEach(s=>{const o=at(ed[s.i],s)||[],h=at(F.S[s.i],s),a=o[0]||h&&ren(h[0]);a?put(s,a,o[1]||(h?ren(h[1]):a)):rest.push([s,o[1]]);});
+  rest.sort((a,b)=>(a[0].k==='pub')-(b[0].k==='pub')).forEach(([s,b])=>{const N=wmFdNear(L,s.x,s.y),c=[N[0]];for(let i=1;i<N.length;i++)c.push(N[0]+'，'+N[i]);for(let i=1;i<N.length;i++)for(let j=i+1;j<N.length;j++)c.push(N[i]+'，'+N[j]);const a=c.find(v=>!used.has(v))||c[0];put(s,a,b||a);});
+  WM_FDC[ck]={key,m};return m;}
+/* 房子樣子的叫法：住宅看建築外觀，蓋在空地上的看地塊選的外觀 */
+function wmFdEnd(p,w){const s=wmSlots(p.map===WM_E,w).find(s=>s.i===p.at),D=WM_DATA[w],b=s&&s.k==='home'?s.b:D.A[p.sk]?p.sk:D.S.find(q=>q.k==='home').b,c=Object.keys(WM_FE[w]).find(c=>b.startsWith(c));return c?wmFdEd(w,'E')[c]||WM_FE[w][c]:'房子';}
+/* ---------- 修真的島與洞府（地圖名稱與寫法淺淺 12-24 選定） ----------
+   WM_XD[世界＋東側e]：L 島:[名稱,中心x,y,橫半徑,縱半徑]，位置歸最近的島，不看道路（有的小島沒有路）；S 位置代號:[島,位置詞,x,y]，建築移開超過 40 或換了島就改用自動詞。
+   編輯者改過的同 store.wmap.fd，L＝島名，S＝[洞府名,'',x,y]。 */
+const WM_XD={
+ x:{
+ L:[['天樞峰',541,550,273,172],['棲霞峰',175,299,155,113],['飛瀑峰',797,215,187,115],['靈田谷',181,839,171,127],['碧波峰',802,937,192,137],['迎客坪',406,1176,182,96],['望星嶼',466,191,74,55],['望舒嶼',929,588,67,58],['聽潮嶼',842,1237,102,61],['梨雪嶼',138,564,76,52],['翠微嶼',110,1205,70,55],['停雲嶼',470,890,66,44]],
+ S:{h01:['棲霞峰','竹邊',180,317],h02:['飛瀑峰','溪畔',800,246],h03:['天樞峰','松徑',438,510],h04:['靈田谷','田上',220,795],h05:['碧波峰','崖邊',706,896],h06:['望舒嶼','花間',930,612],h07:['聽潮嶼','瀑上',850,1258],h08:['碧波峰','峰下',896,895],h09:['迎客坪','橋畔',510,1154],h10:['迎客坪','松下',310,1176],h11:['梨雪嶼','松前',134,570],h12:['飛瀑峰','橋頭',690,190],l01:['翠微嶼','林下',90,1231],l02:['停雲嶼','林邊',474,913],l03:['天樞峰','花下',340,563]}},
+ xe:{
+ L:[['瑤光峰',532,540,272,175],['凌雲峰',232,220,162,104],['寒玉峰',800,202,174,116],['丹霞峰',228,905,174,118],['青鸞峰',760,928,196,136],['迎仙坪',418,1222,184,96],['松風嶼',130,547,64,44],['鶴鳴嶼',913,567,58,42],['拜月嶼',500,194,64,42],['疏影嶼',479,898,64,38],['枕雲嶼',108,1232,58,40],['靈石嶼',807,1222,74,42]],
+ S:{eh01:['凌雲峰','峰前',200,222],eh02:['寒玉峰','橋邊',730,200],eh03:['丹霞峰','松前',180,910],eh04:['青鸞峰','峰下',836,929],eh05:['鶴鳴嶼','橋頭',912,569],eh06:['松風嶼','花間',130,543],eh07:['疏影嶼','花畔',480,904],eh08:['迎仙坪','橋畔',530,1214],eh09:['瑤光峰','松間',440,423],el01:['瑤光峰','花前',390,574],el02:['瑤光峰','林畔',672,527],el03:['瑤光峰','徑旁',572,604],el04:['寒玉峰','花前',862,278],el05:['凌雲峰','花下',160,291],el06:['丹霞峰','田邊',172,973],el07:['丹霞峰','橋畔',330,873],el08:['青鸞峰','橋頭',690,1010],el09:['青鸞峰','花間',862,1012],el10:['青鸞峰','崖邊',640,902],el11:['迎仙坪','花前',488,1275],el12:['迎仙坪','松邊',348,1277],el13:['枕雲嶼','松下',104,1247]}}};
+const wmDir=(dx,dy,D)=>D[Math.floor(((Math.atan2(dy,dx)*180/Math.PI+360)%360+22.5)/45)%8],WM_XDD=['右側','右下','下方','左下','左側','左上','上方','右上'];
+/* 每個位置的 {位置代號:[島序,洞府名]}。先用編輯者寫的，再用 WM_XD 的，其餘自動：島上的方位（右下洞府），重複就分外側、內側，再重複就用同島最近的位置（溪畔右下洞府）。
+   同島不重複；新增的位置在清單後面，不會改到別戶。raw＝不用編輯者寫的（編輯欄的初始值） */
+const WM_XDC={};
+function wmXdMap(k,raw){const D=WM_XD[k],Z=wmSlots(k[1]==='e',k[0]),ed=raw?{}:wmFdEd(k,'S'),key=JSON.stringify([Z.map(s=>[s.i,s.x,s.y]),ed]),ck=k+(raw?'r':''),K=WM_XDC[ck];if(K&&K.key===key)return K.m;
+  const m={},U={},A={},rest=[],near=(h,s)=>Math.hypot(h[2]-s.x,h[3]-s.y)<=40,put=(i,n,v)=>{m[i]=[n,v];(U[n]=U[n]||new Set()).add(v);},is=(x,y)=>{let b=0,q=1e9;D.L.forEach(([,a,c,r,g],n)=>{const d=Math.hypot((x-a)/r,(y-c)/g);if(d<q){q=d;b=n;}});return b;};
+  Z.forEach(s=>{const n=is(s.x,s.y),h=D.S[s.i],o=ed[s.i],ok=h&&D.L[n][0]===h[0]&&near(h,s);if(ok)(A[n]=A[n]||[]).push([h[1],s.x,s.y]);if(o&&near(o,s))put(s.i,n,o[0]);else if(ok)put(s.i,n,h[1]+'洞府');else rest.push([s,n]);});
+  rest.forEach(([s,n])=>{const [,a,c,r,q]=D.L[n],e=Math.hypot((s.x-a)/r,(s.y-c)/q),d=e<.25?'中央':wmDir((s.x-a)/r,(s.y-c)/q,WM_XDD),C=[d,...(e>.6?['外側','內側']:['內側','外側']).map(v=>d+v)];
+    (A[n]||[]).slice().sort((p,t)=>Math.hypot(p[1]-s.x,p[2]-s.y)-Math.hypot(t[1]-s.x,t[2]-s.y)).forEach(p=>C.push(p[0]+wmDir(s.x-p[1],s.y-p[2],WM_XDD)));WM_XDD.concat('中央').forEach(v=>C.push(v,v+'內側',v+'外側'));
+    put(s.i,n,(C.find(v=>!(U[n]&&U[n].has(v+'洞府')))||d)+'洞府');});
+  WM_XDC[ck]={key,m};return m;}
+function wmAdN(k,j){return store.wmap&&store.wmap.ad&&store.wmap.ad[k+'.'+j]||WM_AD[k][j][0];}
+/* 讀入編輯者改過的名稱：代號要存在，名稱 1～8 字 */
+function wmAdOk(o){const r={};if(o&&typeof o==='object')for(const c in o){const [k,j]=c.split('.'),v=typeof o[c]==='string'?o[c].trim().slice(0,8):'';if(v&&(j===undefined?WM_W[k]:WM_AD[k]&&WM_AD[k][+j]))r[c]=v;}return Object.keys(r).length?r:null;}
+const WM_ADC={},wmCn=n=>{const C='〇一二三四五六七八九十';return n<=10?C[n]:(n<20?'':C[Math.floor(n/10)])+'十'+(n%10?C[n%10]:'');};
+/* 每個位置的街與號碼：{位置代號:[街序,號碼,第幾家]}；第幾家＝由巷的東端（南北向的巷由北端）數起 */
+function wmAdMap(w,e){const k=w+(e?'e':''),S=wmSlots(e,w),key=S.map(s=>[s.i,Math.round(s.x),Math.round(s.y)]).join('|'),C=WM_ADC[k];if(C&&C.key===key)return C.m;
+  const G=wmGraph(w,e),T={},Q={},P={};S.forEach(s=>{P[s.i]=s;});WM_AD[k].forEach(([,R],j)=>R.forEach((r,n)=>{T[r]=[j,n];}));
+  S.forEach(s=>{const l=WM_AD[k].findIndex(g=>g[2]&&Math.hypot((s.x-g[2][0])/g[2][2],(s.y-g[2][1])/g[2][3])<=1);if(l>=0){(Q[l]=Q[l]||[]).push([0,0,0,s.i]);return;}let b=-1,m=1e9;G.N.forEach((n,x)=>{if(!T[n[2]])return;const d=Math.hypot(n[0]-s.x,n[1]-s.y-4);if(d<m){m=d;b=x;}});if(b<0)return;const t=T[G.N[b][2]],c=t[0];(Q[c]=Q[c]||[]).push([t[1],b,m,s.i]);});
+  const m={};for(const c in Q)Q[c].sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||(a[3]<b[3]?-1:1)).forEach((q,n,A)=>{if(n===0){const X=A.map(v=>P[v[3]].x),Y=A.map(v=>P[v[3]].y),h=Math.max(...X)-Math.min(...X)>=Math.max(...Y)-Math.min(...Y);A.o=A.map(v=>v[3]).sort((a,b)=>h?P[b].x-P[a].x||P[a].y-P[b].y:P[a].y-P[b].y||P[b].x-P[a].x);A.h=h?'東':'北';}m[q[3]]=[+c,n+1,A.h+'首第'+wmCn(A.o.indexOf(q[3])+1)+'家'];});WM_ADC[k]={key,m};return m;}
+/* 玩家取的名稱：地塊名稱（地圖、地塊設定）優先，其次門戶名稱；沒取名、或與系統給的「住宅」「門戶一」同格式時為空 */
+function hhNamed(h){const p=h&&plOf(h.plot),ok=n=>/^(住宅|門戶[一二三四五六七八九十\d]+(住宅)?)$/.test(n=(n||'').trim())?'':n;return ok(p&&p.n)||ok(h&&h.n);}
+/* 還沒排進這張地圖的地塊：先照 wmFix 的結果算，算完放回原位（查地址不改動存檔裡的位置，開地圖時才真的排入） */
+function wmTry(f){const K=['wm','map','at','wo'],O=plWorld().plots.map(p=>[p,K.map(k=>p[k])]);try{wmFix();return f();}catch(e){return '';}finally{O.forEach(([p,v])=>K.forEach((k,i)=>{if(v[i]===undefined)delete p[k];else p[k]=v[i];}));}}
+/* 地塊的地址；地圖上沒有位置時為空。ord＝不論有沒有取名都用「第幾家」；sh＝短的：不寫地圖名稱 */
+function wmAddr(p,ord,sh){const w=wmW();if(p.wm!==w||!p.at)return wmTry(()=>p.wm===w&&p.at?wmAddr(p,ord,sh):'');
+  const e=p.map===WM_E;if(WM_FD[w+(e?'e':'')]){const g=wmFdMap(w+(e?'e':''))[p.at],n=hhNamed(hhPlot(p.id));return !g?'':sh?n||g[1]:wmNm(e)+' '+g[0]+'的'+(n||(p.use==='home'?wmFdEnd(p,w):plN(p.id)));}
+  if(WM_XD[w]){const k=w+(e?'e':''),g=wmXdMap(k)[p.at];return !g?'':(sh?'':wmNm(e)+' ')+(wmFdEd(k,'L')[g[0]]||WM_XD[k].L[g[0]][0])+' '+(hhNamed(hhPlot(p.id))||(p.use==='home'?g[1]:plN(p.id)));}
+  const a=wmAdMap(w,e)[p.at];if(!a)return '';const k=w+(e?'e':''),s=wmAdN(k,a[0]),t=sh?'':wmNm(e)+' ';const f=WM_ADF[w],h=hhPlot(p.id);if(f!=='lane')return t+s+' '+a[1]+' 號'+(f==='num'&&hhNamed(h)?' '+hhNamed(h):'');
+  const n=ord||h&&h.adr==='ord'?'':hhNamed(h);return t+s+' '+(n||a[2]);}
+/* 門戶的地址寫法（h.adr：'ord'＝第幾家，沒有＝門戶名稱）；只有取過名、且地圖用巷名時可選 */
+function hhAdrOn(h){return WM_ADF[wmW()]==='lane'&&!!hhNamed(h)&&!!plOf(h.plot);}
+function hhAdrPop(h){const o=wmAddr(plOf(h.plot),1,1);kgPickPop({t:'地址寫法',sub:hhN(h),v:h.adr||'name',opts:[['name',o.split(' ')[0]+' '+hhNamed(h)],['ord',o]],save:v=>{if(v==='ord')h.adr=v;else delete h.adr;hhAfter();}});}
+/* 改名：門戶清單改門戶名稱，地圖（map）改地塊名稱；兩邊以後改的為準，清空則都恢復 */
+function hhName(h,n,map){const p=plOf(h.plot),own=p&&p.n!==PL_USE.home.n;if(!map||!n)h.n=n;if(p&&(map||own))p.n=n||PL_USE.home.n;if(!hhNamed(h))delete h.adr;}
+/* 門戶的地址（清單、直列等） */
+function hhAddr(h){const p=h&&plOf(h.plot);return p?wmAddr(p):'';}
+/* 地圖畫面上的地塊名稱：公共地塊照舊；住宅＝地址，省略地圖名稱，現代取過名的寫名稱，其餘保留街巷或島名；奇幻＝短標籤，取過名的寫名稱 */
+function wmName(id){const p=plOf(id);if(!p||p.use!=='home')return plN(id);const h=hhPlot(id),a=wmAddr(p,0,1);return !a?hhNamed(h)||(HH_C&&h?hhN(h)+'住宅':p.n):wmW()!=='m'?a:hhNamed(h)||a;}
+/* 編輯地名（僅編輯者）：地圖名稱與目前這張地圖的街巷；奇幻＝地標、房子樣子、每個位置的句子與標籤；修真＝島與洞府 */
+function wmAdPop(){const w=wmW(),k=w+(WM.e?'e':''),u=WM_ADU[WM_ADF[w]]||'街',i=(at,n,v,d,x)=>'<input maxlength="'+(x||8)+'" '+at+' value="'+esc(v)+'" placeholder="'+esc(d)+'" aria-label="'+esc(n)+'">',f=(at,n,v,d)=>'<label><span>'+n+'</span>'+i(at,n,v,d)+WMI.pen+'</label>',ad=(c,n,v,d)=>f('data-ad="'+c+'"',n,v,d);
+  let b;if(WM_FD[k]){const M=wmFdMap(k),I=wmFdMap(k,1),L=wmFdEd(k,'L'),E=wmFdEd(w,'E');
+    b='<p>地標</p><div>'+WM_FD[k].L.map((l,j)=>f('data-fd="L.'+j+'"',j+1,L[j]||l[0],l[0])).join('')+'</div>'+(WM.e?'':'<p>房子樣子</p><div>'+Object.entries(WM_FE[w]).map(([c,n],j)=>f('data-fd="E.'+c+'"',j+1,E[c]||n,n)).join('')+'</div>')+
+      '<p>指路句、地圖標籤</p><div class="fd">'+wmSlots(WM.e).filter(s=>s.k!=='pub').map((s,j)=>{const n=s.k==='lot'?'空地':s.n||'住宅';return '<div><span>'+esc(n.replace('住宅 ','住宅'))+'</span>'+i('data-fd="S.'+s.i+'.0"',n+'指路句',M[s.i][0],I[s.i][0],20)+i('data-fd="S.'+s.i+'.1"',n+'地圖標籤',M[s.i][1],I[s.i][1])+'</div>';}).join('')+'</div>';}
+  else if(WM_XD[k]){const M=wmXdMap(k),I=wmXdMap(k,1),L=wmFdEd(k,'L');
+    b='<p>島</p><div>'+WM_XD[k].L.map((l,j)=>f('data-fd="L.'+j+'"',j+1,L[j]||l[0],l[0])).join('')+'</div><p>洞府</p><div class="cv">'+wmSlots(WM.e).filter(s=>s.k!=='pub').map(s=>f('data-fd="S.'+s.i+'.0"',s.k==='lot'?'空地':esc((s.n||'住宅').replace('住宅 ','住宅')),M[s.i][1],I[s.i][1])).join('')+'</div>';}
+  else b='<div>'+WM_AD[k].map((g,j)=>ad(k+'.'+j,g[0].endsWith('島')?'島':u,wmAdN(k,j),g[0])).join('')+'</div>';
+  return '<div class="mask"></div><div class="dlg adr"><div class="mhh"><h3>地名'+edo()+'</h3>'+hqBtn('wmad')+'</div><div class="adl"><div>'+ad(w,'地圖',wmNm(0),WM_W[w].t)+'</div>'+b+'</div>'+wmFoot([['px','取消'],['adok',WMI.check+'儲存','pr']])+'</div>';}
+function wmAdSave(){const w=wmW(),k=w+(WM.e?'e':''),W=store.wmap=store.wmap||{},o=Object.assign({},W.ad),val=e=>{const v=e.value.trim();return v===e.placeholder?'':v;};document.querySelectorAll('#wmap [data-ad]').forEach(e=>{const c=e.dataset.ad,v=val(e);if(v)o[c]=v;else delete o[c];});
+  const r=wmAdOk(o);if(r)W.ad=r;else delete W.ad;
+  if(WM_FD[k]||WM_XD[k]){const d=JSON.parse(JSON.stringify(W.fd||{})),g=c=>d[c]=d[c]||{},P={};g(k).L={};g(k).S={};if(!WM.e&&WM_FE[w])g(w).E={};wmSlots(WM.e).forEach(s=>{P[s.i]=s;});
+    document.querySelectorAll('#wmap [data-fd]').forEach(e=>{const [t,c,n]=e.dataset.fd.split('.'),v=val(e);if(!v)return;if(t==='S')(g(k).S[c]=g(k).S[c]||['','',P[c].x,P[c].y])[+n]=v;else g(t==='E'?w:k)[t][c]=v;});
+    const q=wmFdOk(d);if(q)W.fd=q;else delete W.fd;}
+  if(!Object.keys(W).length)delete store.wmap;WM.pop=null;wmSaved();}
+HQ_TXT.wmad=['地名','設定地圖名稱與目前地圖的街巷、地標、島與洞府名稱，用於門戶的地址，作為正式版的預設；玩家不可更改。<br><br>地圖：用於地圖標題與地址開頭；東側的地圖自動在後面加「東」。<br><br>現代：「街名 1 號」。古風：「巷名 東首第三家」；門戶取過名稱時為「巷名 門戶名稱」。歐風：「街名 1 號 門戶名稱」，離島以島名代替街名。號碼與家數依位置沿路排列，空地與公共建築也計入。<br><br>奇幻：「指路句的房子樣子」；門戶取過名稱時為「指路句的門戶名稱」。地圖標籤是地圖上顯示的短名。新增或移動過的建築，由最近的地標與方位自動組成。地標改名時，初始的指路句一併更換。<br><br>修真：「島名 溪畔洞府」；門戶取過名稱時為「島名 門戶名稱」。新增或移動過的建築，由島上的方位自動組成。<br><br>清空欄位可恢復初始內容。'];
+/* ---------- 地圖上走路、跟著走（第782輪） ----------
+   淺淺 12-25：角色在地圖上實際走路；走在地圖上時，從角色列點那個角色會跳到地圖並跟著走。12-27 看圖同意「照圖做，兩項都加」：跟隨時暫用一倍速、走路時頭像輕微起伏。
+   途中的人不放在 .wmms，另放一層 .wmwk：每一格只改 transform，不重建內容。走到哪裡一律問 wmMove（15z），路程時間一律看 trip.at，這裡不另算。
+   WKF＝跟隨狀態 {on:跟隨中, ar:剛抵達、正在移到目的地, sp:跟隨前的速度（要恢復才有）, x,y:鏡頭與角色還差多少}。
+   跟隨在拖動、兩指縮放以外的操作不中斷；拖動＝停止跟隨，再點一次那個角色＝繼續。速度在抵達、取消選取、關閉地圖時恢復。 */
+const WMS=28; // 選取的角色頭像大小；外面的兩個圈與室內相同（css/33）

@@ -1,0 +1,114 @@
+/* ---------- 第一百零三輪：狀態（身體＋開關類）、心情狀態定義進設定庫、語氣清單 ----------
+   心情＝情緒那幾條；狀態＝疲累、健康（含分支）＋僅開關的（獨處、深夜、下雨）。兩組同一套 0～100 與分階。
+   名稱、階名、圖示、退多快、健康的分支、開關的名字圖示都存在 store.moodDef，可以在設定庫改；語氣說明存在 store.toneDef。 */
+const MOOD0=JSON.parse(JSON.stringify(MOOD));
+const SICK_B0=['感冒','發燒','頭痛','肚子痛','過敏','受傷'];let SICK_B=SICK_B0.slice();
+const ST_SW0=[{k:'alone',n:'獨處',e:'🚪'},{k:'late',n:'深夜',e:'🌙'},{k:'rain',n:'下雨',e:'🌧️'}];let ST_SW=JSON.parse(JSON.stringify(ST_SW0));
+// 語氣：清單固定、不能新增（語氣與事件討論紀錄第二節）；w＝冷暖線位置（冷 -2～暖 2，null＝不在線上）；fb＝退回
+const TONE_L0=[
+  {k:'plain',n:'平靜',w:0,d:'一般語氣，無特定情緒。無規則符合時採用平靜。'},
+  {k:'warm',n:'熱情',w:null,fb:'lively',d:'主動、熱絡、話多，常帶驚嘆。'},
+  {k:'lively',n:'活潑',w:null,fb:'plain',d:'輕快、跳躍；與熱情相近，內向者亦適用。'},
+  {k:'easy',n:'隨和',w:1,fb:'plain',d:'隨和、順應對方；溫柔的前一階。'},
+  {k:'gentle',n:'溫柔',w:2,fb:'easy',d:'輕聲、體貼，顧及對方感受。'},
+  {k:'cute',n:'撒嬌',w:null,d:'語調柔軟、拉長尾音，尋求對方關心。'},
+  {k:'tsun',n:'彆扭',w:null,d:'說話不直接，較少直說自己的想法。態度的冷熱仍依交情與其他性格；不等於兇、命令或嫌棄。'},
+  {k:'polite',n:'客氣',w:null,d:'有禮貌、保持距離。'},
+  {k:'flat',n:'淡然',w:-1,fb:'plain',d:'起伏小、話短；冷漠的前一階。'},
+  {k:'cold',n:'冷漠',w:-2,fb:'flat',d:'冷淡、敷衍，話少。'}];
+let TONE_L=TONE_L0.map(t=>Object.assign({},t));
+/* ---------- 第一百二十輪：語氣規則（事件格式方案第九節）----------
+   一條規則＝條件（全部符合）→ 把分數加到某個語氣（弱 1 分、強 3 分，設定庫可改）。最高分的語氣用。
+   冷暖線（冷漠—淡然—平靜—隨和—溫柔）上的分數互相抵消：取加權平均的位置（往中間取整），分數＝兩邊相減後剩下的。
+   角色的預設語氣選了固定語氣：算一條弱規則，平手時它贏；沒有任何規則符合就用它。都沒有＝平靜。
+   穩定度（性格天秤 穩定↔善變）只縮放心情、狀態來的規則：穩定 ×0.5、偏穩定 ×0.75、中間 ×1、偏善變 ×1.25、善變 ×1.5。 */
+const TONE_K={};TONE_L0.forEach(t=>TONE_K[t.k]=t);
+const TR_CK=[['cat','關係類別','multi'],['st','關係階段','multi'],['fmin','友情至少','num'],['fmax','友情最多','num'],['lmin','戀愛至少','num'],['lmax','戀愛最多','num'],['ta','說話的人的性格','txt'],['tb','對方的性格','txt'],['md','心情／狀態','md'],['sw','環境','multi'],['at','屬性範圍','at'],['tm','時段','multi'],['rm','地點','multi'],['cx','情境','multi']];
+const TR_LOVE=['情侶','訂婚','結婚','恩愛'];
+const TONE_RULE0=[
+  {id:'p_tsun',k:'tsun',s:1,c:{ta:['彆扭']}},
+  {id:'p_gentle',k:'gentle',s:0,c:{ta:['溫柔']}},
+  {id:'p_care',k:'gentle',s:0,c:{ta:['體貼']}},
+  {id:'p_nice',k:'easy',s:0,c:{ta:['老好人']}},
+  {id:'p_easy',k:'easy',s:0,c:{ta:['隨和']}},
+  {id:'p_out',k:'warm',s:0,c:{ta:['外向']}},
+  {id:'p_talk',k:'lively',s:0,c:{ta:['嘮叨']}},
+  {id:'p_sun',k:'lively',s:0,c:{ta:['樂天']}},
+  {id:'p_quiet',k:'flat',s:0,c:{ta:['寡言']}},
+  {id:'p_prim',k:'polite',s:0,c:{ta:['端莊']}},
+  {id:'r_neg',k:'cold',s:1,c:{cat:['neg']}},
+  {id:'r_negts',k:'tsun',s:1,c:{cat:['neg'],ta:['彆扭']}},
+  {id:'r_new',k:'polite',s:0,c:{st:['認識']}},
+  {id:'r_far',k:'flat',s:0,c:{fmax:11,lmax:29}},
+  {id:'r_inshy',k:'flat',s:0,c:{ta:['內向'],fmax:29}},
+  {id:'r_love',k:'gentle',s:0,c:{st:TR_LOVE.slice()}},
+  {id:'r_cute',k:'cute',s:1,c:{ta:['愛撒嬌'],st:TR_LOVE.slice()}},
+  {id:'r_cling',k:'cute',s:0,c:{ta:['依賴'],st:TR_LOVE.slice()}},
+  {id:'m_joy',k:'lively',s:0,c:{md:{k:'joy',q:2}}},
+  {id:'m_joy3',k:'warm',s:0,c:{md:{k:'joy',q:3}}},
+  {id:'m_calm',k:'easy',s:0,c:{md:{k:'calm',q:2}}},
+  {id:'m_down',k:'flat',s:0,c:{md:{k:'down',q:2}}},
+  {id:'m_hurt',k:'flat',s:0,c:{md:{k:'hurt',q:2}}},
+  {id:'m_irr',k:'cold',s:0,c:{md:{k:'irr',q:2}}},
+  {id:'m_irr3',k:'cold',s:1,c:{md:{k:'irr',q:3}}},
+  {id:'m_tired',k:'flat',s:0,c:{md:{k:'tired',q:2}}},
+  {id:'m_sick',k:'flat',s:0,c:{md:{k:'sick',q:2}}}];
+function toneRules(){const R=typeof store!=='undefined'&&store&&store.toneRule;return R&&Array.isArray(R.rules)?R.rules:TONE_RULE0;}
+function toneRuleW(){const R=(typeof store!=='undefined'&&store&&store.toneRule)||{};return {w:+R.w>0?+R.w:1,s:+R.s>0?+R.s:3};}
+function toneRuleEdit(){const R=store.toneRule=store.toneRule||{};if(!Array.isArray(R.rules))R.rules=JSON.parse(JSON.stringify(TONE_RULE0));return R;}
+function trMoodSrc(c){return !!(c&&(c.md&&c.md.k||(c.sw||[]).length));}
+function trStab(X){return 1-.5*ptLv(X,'穩定')+.5*ptLv(X,'善變');}
+function trCatOK(cats,A,B,r){return cats.some(k=>k==='kin'||k==='id'?pevCatOK(k,A,B,r):pevStagesOf(k,A,B,r).length>0);}
+function trMatch(R,A,B,r){const c=R.c||{};
+  if((c.cat||[]).length&&!trCatOK(c.cat,A,B,r))return false;
+  if((c.sw||[]).length&&!c.sw.some(k=>stSwOn(A,k)))return false;
+  const o=Object.assign({},c);delete o.cat;delete o.sw;return pevCond(o,A,B,r,{noTgt:1});}
+function trHash(s){let h=7;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
+// 回傳 {k:語氣, sc:各語氣分數, hit:[{R,v}], pre:預設語氣}
+function toneCalc(X,Y,r){r=r||rel(X.id,Y.id);const W=toneRuleW(),sc={},hit=[],st=trStab(X);
+  toneRules().forEach(R=>{if(!R||R.off||!TONE_K[R.k])return;let ok=false;try{ok=trMatch(R,X,Y,r);}catch(e){}if(!ok)return;
+    let v=R.s?W.s:W.w;if(trMoodSrc(R.c))v*=st;sc[R.k]=(sc[R.k]||0)+v;hit.push({R,v});});
+  try{stTone(X,Y,sc,hit,W);}catch(e){}
+  let pre=X&&X.tone&&TONE_K[X.tone]?X.tone:null;
+  // 彆扭不跟其他語氣比分數（第622輪簡化）：符合彆扭的規則就是「彆扭」，算出冷漠時維持冷漠。base＝拿掉彆扭之後的語氣，那句沒寫彆扭台詞時用它
+  const man=!!sc.tsun||pre==='tsun',scT=sc.tsun;if(pre==='tsun')pre=null;delete sc.tsun;
+  const R=toneBase(X,Y,sc,pre);if(scT)sc.tsun=scT;const out={k:man&&R.k!=='cold'?'tsun':R.k,sc,hit,pre,lk:R.lk,base:R.k};
+  return out;}
+function toneBase(X,Y,sc,pre){
+  let wm=0,cm=0,tot=0,sum=0;TONE_L0.forEach(t=>{if(t.w==null)return;const v=sc[t.k]||0;if(!v)return;tot+=v;sum+=v*t.w;if(t.w>0)wm+=v;else if(t.w<0)cm+=v;});
+  const cand=[],ls=tot-2*Math.min(wm,cm);let lk=null;
+  if(ls>1e-9){const p=sum/tot,q=Math.max(-2,Math.min(2,Math.sign(p)*Math.ceil(Math.abs(p)-.5-1e-9)));lk=TONE_L0.find(t=>t.w===q).k;cand.push({k:lk,v:ls,line:1});}
+  TONE_L0.forEach(t=>{if(t.w==null&&sc[t.k])cand.push({k:t.k,v:sc[t.k]});});
+  if(!cand.length)return {k:pre||'plain',lk};
+  const mx=Math.max(...cand.map(x=>x.v)),top=cand.filter(x=>x.v>=mx-1e-9);let k=null;
+  if(top.length>1&&pre){const m=top.find(x=>x.k===pre)||(TONE_K[pre].w!=null?top.find(x=>x.line):null);if(m)k=m.k;}
+  if(!k)k=top.length>1?top[trHash(String(X.id)+'|'+String(Y.id))%top.length].k:top[0].k;
+  return {k,lk};}
+// 條件「語氣」用：彆扭的人同時算他原本的語氣（溫柔又彆扭的人也符合「溫柔」）
+function toneHas(v,X,Y,r){let R=null;try{R=toneCalc(X,Y,r||rel(X.id,Y.id));}catch(e){}if(!R)return v.includes('plain');return v.includes(R.k)||v.includes(R.base);}
+const TONE_STAT={rec:0,n:{},enemyWarm:0,ex:[]};
+function toneFor(X,Y,r){if(!X||!Y)return X&&X.tone&&TONE_K[X.tone]?X.tone:'plain';let k='plain';try{r=r||rel(X.id,Y.id);k=toneCalc(X,Y,r).k;}catch(e){}
+  if(TONE_STAT.rec){TONE_STAT.n[k]=(TONE_STAT.n[k]||0)+1;if(r&&ENEMY.has(r.st)&&!X.tone&&(k==='gentle'||k==='easy')){TONE_STAT.enemyWarm++;if(TONE_STAT.ex.length<4)TONE_STAT.ex.push(X.name+'→'+Y.name+' '+k);}}
+  return k;}
+// 抽台詞用：彆扭時連同原本的語氣一起帶（'tsun>gentle'），pevToned 依序找
+function toneKeys(X,Y,r){const k=toneFor(X,Y,r);if(k!=='tsun'||!X||!Y)return k;try{return 'tsun>'+toneCalc(X,Y,r||rel(X.id,Y.id)).base;}catch(e){return k;}}
+function moodDefApply(){const D=(store&&store.moodDef)||{},T=(store&&store.toneDef)||{};
+  const cu=Array.isArray(D.__custom)?D.__custom:[];
+  const base=MOOD0.map(x=>JSON.parse(JSON.stringify(x))).concat(cu.map(c=>{const t=(Array.isArray(c.t)&&c.t.length?c.t:['輕微','明顯']).slice(0,4);while(t.length<2)t.push('明顯');
+    const e=(Array.isArray(c.e)?c.e:[]).slice(0,t.length);while(e.length<t.length)e.push('✨');return {k:c.k,n:c.n||'新心情',g:c.g==='狀態'?'狀態':'心情',t,e,dec:c.dec!=null&&!isNaN(+c.dec)?+c.dec:3,ck:c.ck||'s',cu:1};}));
+  MOOD.length=0;base.forEach(b=>MOOD.push(JSON.parse(JSON.stringify(b))));
+  Object.keys(MOOD_K).forEach(k=>delete MOOD_K[k]);MOOD.forEach(m=>{MOOD_K[m.k]=m;});
+  MOOD.forEach((m,i)=>{const b=base[i],o=D[m.k]||{};m.n=o.n||b.n;m.t=b.t.map((x,j)=>(o.t&&o.t[j])||x);m.e=b.e.map((x,j)=>(o.e&&o.e[j])||x);
+    if(b.dec!=null)m.dec=o.dec!=null&&o.dec!==''&&!isNaN(+o.dec)?Math.max(0,+o.dec):b.dec;
+    const ct=Array.isArray(o.cut)?o.cut.map(x=>+x):null;m.cut=ct&&ct.length===m.t.length&&ct.every(x=>!isNaN(x))&&ct.every((x,j)=>j===0||x>ct[j-1])?ct.map(x=>clamp(Math.round(x),1,100)):null;
+    if(b.der){const df=m.k==='tired'?70:55;m.base=o.base!=null&&o.base!==''&&!isNaN(+o.base)?clamp(Math.round(+o.base),10,100):df;
+      const nd=Array.isArray(o.need)?o.need.map(x=>+x):(MD_NEED0[m.k]||null);
+      if(nd&&nd.length===m.t.length&&nd.every(x=>!isNaN(x)&&x>0&&x<m.base)&&nd.every((x,j)=>j===0||x<nd[j-1])){m.cut=nd.map(x=>clamp(Math.round((m.base-x)/m.base*100),1,100));m.need=nd;}}
+    if(m.cu){MD_CK[m.k]=o.ck||b.ck||'s';m.cu=1;}});
+  SICK_B=(Array.isArray(D.__sickB)&&D.__sickB.length?D.__sickB:SICK_B0).slice();
+  ST_SW=ST_SW0.map(s=>{const o=D['sw_'+s.k]||{};const r={k:s.k,n:o.n||s.n,e:o.e||s.e};if(s.k==='late'){r.a=o.a!=null&&o.a!==''&&!isNaN(+o.a)?clamp(Math.round(+o.a),0,24):23;r.b=o.b!=null&&o.b!==''&&!isNaN(+o.b)?clamp(Math.round(+o.b),0,24):5;}return r;});
+  TONE_L=TONE_L0.map(t=>Object.assign({},t,{d:T[t.k]!=null?T[t.k]:t.d}));}
+// 開關類：不存數值，當下算
+function stSwOn(c,k){const L=live[c.id];if(!L||!awake(c.id))return false;
+  if(k==='late'){const h=hourF(),S=ST_SW.find(x=>x.k==='late')||{a:23,b:5},A=S.a,Bq=S.b;return A>Bq?(h>=A||h<Bq):(h>=A&&h<Bq);}
+  if(k==='rain'){const w=curWx();return w==='rain'||w==='storm'||w==='snow';}

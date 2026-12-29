@@ -1,0 +1,93 @@
+    c.B(1.3, 1.6, 9.4, 8.4, 8.5, .9, 'pad', { rx: 1.6, front: F => fl(F, 2.6, .45, 9.4, .45, { 'stroke-opacity': .3 }) });
+    [1, 10].forEach(u => c.B(u, .5, 1, 1, 8.5, 10.4, 'wood', { sw: .55 }));
+    [4, 6.9].forEach(u => c.B(u, .7, .9, .6, 8.5, 7.8, 'wood', { sw: .45 }));
+    c.B(.7, .3, 10.6, 1.4, 16.3, 2.6, 'wood', { rx: .6 });
+  }
+});
+add({
+  key: 'stool', name: '小圓椅', cat: '座椅', place: '地面', lw: 10, lh: 10, h: 10, kind: '家具',
+  slots: [{ k: 'wood', n: '木', mod: '#DCC2A0', anc: '#8B5A3C', eu: '#A8784F' }, { k: 'pad', n: '坐墊', mod: '#E9C9B8', anc: '#7B9A62', eu: '#B5706A' }],
+  styles: ['mod', 'anc', 'eu'], note: '小凳；不分正反，旋轉外觀相同（腳的位置轉動）。可擺在梳妝台、鋼琴前。',
+  draw(c) {
+    [[2.4, 6.8], [7.6, 6.8], [5, 2.2]].forEach(([u, v]) => c.B(u - .5, v - .5, 1, 1, 0, 6.2, 'wood', { sw: .55 }));
+    c.C(5, 5, 4.4, 6.2, 1.4, 'wood', { shadow: true });
+    c.C(5, 5, 3.9, 7.6, 1.4, 'pad', { topDeco: () => Cc(5, 5, .4, dk(c.col('pad'), .75), { 'stroke-width': .3 }) + Cc(5, 5, 2.6, 'none', { 'stroke-width': .25, 'stroke-opacity': .3 }) });
+  }
+});
+
+add({
+  key: 'pouf', name: '小圓凳', cat: '座椅', place: '地面', lw: 10, lh: 10, h: 7, kind: '家具',
+  slots: [{ k: 'cloth', n: '布面', mod: '#C9D3C4', anc: '#A8443C', eu: '#8A5A66' }, { k: 'pipe', n: '滾邊', mod: '#EFEDEA', anc: '#C4A046', eu: '#C9A86A' }, { k: 'leg', n: '腳', mod: '#DCC2A0', anc: '#6B4226', eu: '#7A5236' }],
+  styles: ['mod', 'anc', 'eu'], note: '布藝圓凳（和小圓椅同一個功能、不同外觀）：整顆包布、上面拉扣、上下滾邊、四個小木腳。古風錦緞、歐風絲絨。',
+  draw(c) {
+    const P = c.col;
+    [[2.3, 2.3], [7.7, 2.3], [2.3, 7.7], [7.7, 7.7]].forEach(([u, v]) => c.C(u, v, .55, 0, 1, 'leg', { sw: .45, noShadow: true }));
+    c.C(5, 5, 4.95, 1, .6, 'pipe', { sw: .5, top: false, shadow: true });
+    const seams = F => { let g = ''; for (let i = 0; i < 7; i++) { const a = 1.2 + i * 1.27; g += Pth('M' + f(F.fx(a)) + ' ' + f(F.fz(.9 - Math.abs(a - 5) * .14)) + 'v' + f(-3.4 + Math.abs(a - 5) * .05), { 'stroke-width': .3, 'stroke-opacity': .35 }); } return g; };
+    c.C(5, 5, 4.85, 1.6, 4, 'cloth', { front: seams, back: seams, side: seams, top: false });
+    c.C(5, 5, 5, 5.6, .6, 'pipe', { sw: .5 });
+    c.C(5, 5, 4.7, 6.2, .6, 'cloth', {
+      topDeco: () => { const cl = dk(P('cloth'), .72); let g = Cc(5, 5, 3.3, 'none', { 'stroke-width': .25, 'stroke-opacity': .3 }); for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; g += Ln(5 + Math.cos(an) * .7, 5 + Math.sin(an) * .7, 5 + Math.cos(an) * 3.9, 5 + Math.sin(an) * 3.9, { 'stroke-width': .3, 'stroke-opacity': .45 }); } [0, 1, 2, 3].forEach(i => { const an = Math.PI / 4 + i * Math.PI / 2; g += Cc(5 + Math.cos(an) * 2.3, 5 + Math.sin(an) * 2.3, .32, cl, { 'stroke-width': .2 }); }); return g + Cc(5, 5, .5, cl, { 'stroke-width': .25 }); }
+    });
+  }
+});
+
+
+ITEMS.push(...ITEMS0);
+})();
+(function(){
+const T = .45, W = '#FFFFFF', INK = L;
+function fr(F, a1, a2, z1, z2, fill, o) { const x1 = F.fx(a1), x2 = F.fx(a2); return R(Math.min(x1, x2), F.fz(z2), Math.abs(x2 - x1), z2 - z1, fill, Object.assign({ 'stroke-width': T }, o || {})); }
+function fl(F, a1, z1, a2, z2, o) { return Ln(F.fx(a1), F.fz(z1), F.fx(a2), F.fz(z2), Object.assign({ 'stroke-width': T }, o || {})); }
+function fc(F, a, z, r, fill, o) { return Cc(F.fx(a), F.fz(z), r, fill, Object.assign({ 'stroke-width': T }, o || {})); }
+const mid = F => (F.along[0] + F.along[1]) / 2;
+const seam = (F, k) => fl(F, F.along[0] + .8, F.H * (k || .5), F.along[1] - .8, F.H * (k || .5), { 'stroke-opacity': .35 });
+const backPanel = F => fl(F, mid(F), .8, mid(F), F.H - .8, { 'stroke-opacity': .3 });
+// 牆線（虛線）：局部 v=0 那一側＝牆
+function wall(c, u0, u1) {
+  if (c.game) return;
+  c.X(u0, -1, u1 - u0, 1, 0, 30, (cx, M, p) => { const a = M.P(u0, 0), b = M.P(u1, 0); const x1 = Math.min(a[0], b[0]), x2 = Math.max(a[0], b[0]), y1 = Math.min(a[1], b[1]) * K, y2 = Math.max(a[1], b[1]) * K; return { svg: (x2 - x1 > 1 ? Ln(x1, y1, x2, y1, { 'stroke-dasharray': '1.5 1.5', 'stroke-opacity': .45, 'stroke-width': .5 }) : Ln(x1, y1 - 1, x1, y2 + 1, { 'stroke-dasharray': '1.5 1.5', 'stroke-opacity': .45, 'stroke-width': .5 })), box: [x1, y1, x2, y2] }; });
+}
+// 錶面（畫面座標）
+function dial(x, y, r, face, hh, mm) {
+  let g = Cc(x, y, r, face, { 'stroke-width': .5 });
+  for (let i = 0; i < 12; i++) { const an = i * Math.PI / 6, r1 = r * (i % 3 ? .82 : .72); g += Ln(x + Math.sin(an) * r1, y - Math.cos(an) * r1, x + Math.sin(an) * r * .9, y - Math.cos(an) * r * .9, { 'stroke-width': i % 3 ? .25 : .45 }); }
+  const ha = (hh % 12 + mm / 60) * Math.PI / 6, ma = mm * Math.PI / 30;
+  return g + Ln(x, y, x + Math.sin(ha) * r * .45, y - Math.cos(ha) * r * .45, { 'stroke-width': .6 }) + Ln(x, y, x + Math.sin(ma) * r * .68, y - Math.cos(ma) * r * .68, { 'stroke-width': .4 }) + Cc(x, y, r * .08, INK, { stroke: 'none' });
+}
+const A = [];
+const add = o => A.push(o);
+
+/* ---------- 餐廚 ---------- */
+add({
+  key: 'espresso', name: '咖啡機・橫式', cat: '餐廚', place: '桌櫃面', lw: 16, lh: 9, h: 15, kind: '物品',
+  slots: [{ k: 'body', n: '機身', mod: '#E8E7E5', eu: '#B5706A' }, { k: 'metal', n: '金屬', mod: '#C8CCCF', eu: '#D8C79A' }, { k: 'cup', n: '杯子', mod: '#FFFFFF', eu: '#F0EEEA' }],
+  styles: ['mod', 'eu'], note: '義式半商用款，雙沖煮頭＋蒸氣管，跟直式咖啡機同一個功能（換外觀）。上面溫杯盤放兩只杯。歐風為復古琺瑯色＋黃銅。',
+  draw(c) {
+    const P = c.col;
+    c.B(.6, 6, 14.8, 3, 0, 1.2, 'metal', { rx: .5, topDeco: () => { let g = ''; for (let i = 0; i < 9; i++)g += Ln(1.4 + i * 1.6, 6.5, 1.4 + i * 1.6, 8.5, { 'stroke-width': .3, 'stroke-opacity': .45 }); return g; } });
+    c.B(0, 0, 16, 6.4, 0, 12, 'body', {
+      rx: 1, front: F => fc(F, 8, 9.2, 1.7, '#FFFFFF', { 'stroke-width': .5 }) + Ln(F.fx(8), F.fz(9.2), F.fx(8.9), F.fz(9.9), { 'stroke-width': .4 }) + fc(F, 8, 9.2, .25, INK, { stroke: 'none' }) + [2.4, 3.6, 12.4, 13.6].map(a => fc(F, a, 10.4, .38, '#3E4246', { stroke: 'none' })).join('') + fl(F, .8, 2, 15.2, 2, { 'stroke-opacity': .3 }),
+      back: F => backPanel(F) + Pth('M' + f(F.fx(3)) + ' ' + f(F.fz(1)) + 'q-1 .8 -2.5 .5', { 'stroke-width': .5 }), side: F => seam(F, .7)
+    });
+    // 溫杯盤＋杯
+    c.B(1, .6, 14, 5.2, 12, .5, 'metal', { sw: .5 });
+    [[5.4, 3.2], [8.2, 3.2]].forEach(([u, v]) => c.C(u, v, 1.1, 12.5, 1.6, 'cup', { sw: .45 }));
+    // 沖煮頭＋把手
+    [3.2, 11.2].forEach(u => { c.C(u + 1.2, 6.9, 1.3, 6.4, 1.8, 'metal', { sw: .5 }); c.B(u + .8, 7.4, .8, 3, 6.6, .9, '#3B3B3B', { sw: .4, rx: .3 }); c.C(u + 1.2, 7, 1.05, 1.2, 2.2, 'cup', { sw: .45, front: F => Pth('M' + f(F.fx(u + 2.25)) + ' ' + f(F.fz(.9)) + 'q.9 0 .9 .6q0 .6 -.9 .6', { 'stroke-width': .35 }) }); });
+    // 蒸氣管
+    c.B(15.2, 4.5, .5, .5, 2.4, 6.4, '#B8BEC3', { sw: .4 });
+  }
+});
+add({
+  key: 'spicewall', name: '壁掛調味料架', cat: '餐廚', place: '牆上・離地 9', lw: 14, lh: 3, h: 17, kind: '壁面', noShadow: true,
+  slots: [{ k: 'rack', n: '架', mod: '#D2B48E', eu: '#A8784F' }, { k: 'jar', n: '瓶身', mod: '#F6F6F4', eu: '#EEF1EE' }, { k: 'l1', n: '瓶蓋一', mod: '#D98C6C', eu: '#8A5A66' }, { k: 'l2', n: '瓶蓋二', mod: '#8FB98A', eu: '#6F9A9A' }],
+  styles: ['mod', 'eu'], note: '掛在流理台上方的牆，兩層各四罐；和桌上的調味料架同一個功能（換外觀）。不佔檯面。',
+  draw(c) {
+    const P = c.col, sp = ['#C9604E', '#E8C56B', '#7E9A6E', '#8C6A4F', '#D98C6C', '#A7C9A3', '#E9A99B', '#C9B3DD'];
+    wall(c, -2, 16);
+    c.B(0, 0, 14, .7, 9, 8.4, 'rack', { back: backPanel, rx: .4 });
+    [9, 13].forEach((e, r) => {
+      c.B(0, .7, 14, 2.3, e, .6, 'rack');
+      for (let i = 0; i < 4; i++) { const u = 2.2 + i * 3.2, k = r * 4 + i; c.C(u, 1.8, .95, e + .6, 2.6, 'jar', { front: F => Pth('M' + f(F.fx(u - .95)) + ' ' + f(F.fz(.2)) + 'V' + f(F.fz(1.3)) + 'q.95 .45 1.9 0V' + f(F.fz(.2)), { fill: sp[k], 'stroke-width': .3 }) }); c.C(u, 1.8, 1, e + 3.2, .7, i % 2 ? 'l2' : 'l1', { sw: .45 }); }
+      c.B(0, 2.7, 14, .35, e + 1.6, .5, 'rack', { sw: .45 });

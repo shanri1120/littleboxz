@@ -1,0 +1,68 @@
+          const sp = [pet, pm, tip], W = 1.15, nrm = (p, q) => { const dx = q[0] - p[0], dy = q[1] - p[1], L_ = Math.hypot(dx, dy) || 1; return [-dy / L_, dx / L_]; };
+          const ln = [], rn = [];
+          for (let k = 0; k <= 12; k++) { const t = k / 12, s = t < .5 ? lerp(sp[0], sp[1], t * 2) : lerp(sp[1], sp[2], (t - .5) * 2), d = t < .5 ? nrm(sp[0], sp[1]) : nrm(sp[1], sp[2]), w = W * Math.min(1, t / .14) * Math.min(1, (1 - t) / .22 + .12); ln.push([s[0] + d[0] * w, s[1] + d[1] * w]); rn.push([s[0] - d[0] * w, s[1] - d[1] * w]); }
+          const col = i % 2 ? LF : lt(LF);
+          g += poly(ln.concat(rn.reverse()), { fill: col, 'stroke-width': .3 });
+          // 裂口
+          [3, 6, 9].forEach((k, j) => { if ((i + j) % 2) return; const e = (j % 2 ? ln : rn.slice().reverse())[k], s = k / 12 < .5 ? lerp(sp[0], sp[1], k / 6) : lerp(sp[1], sp[2], (k - 6) / 6); g += Ln(e[0], e[1], e[0] + (s[0] - e[0]) * .5, e[1] + (s[1] - e[1]) * .5, { stroke: dk(col, .6), 'stroke-width': .15 }); });
+          for (let k = 2; k < 12; k += 2) { const t = k / 12, s = t < .5 ? lerp(sp[0], sp[1], t * 2) : lerp(sp[1], sp[2], (t - .5) * 2), e1 = ln[k], e2 = rn.slice().reverse()[k]; g += Ln(s[0], s[1], e1[0] + (s[0] - e1[0]) * .15, e1[1] + (s[1] - e1[1]) * .15 - .2, { stroke: dk(col, .82), 'stroke-width': .07 }) + Ln(s[0], s[1], e2[0] + (s[0] - e2[0]) * .15, e2[1] + (s[1] - e2[1]) * .15 - .2, { stroke: dk(col, .82), 'stroke-width': .07 }); }
+          g += Pth(pd(sp, false), { stroke: '#C9D6A6', 'stroke-width': .2, fill: 'none' });
+          it.push([depth(Pp, cu + Math.cos(a) * Lg * .6, cv + Math.sin(a) * Lg * .6), g]);
+        });
+        return paint(it);
+      }, true);
+    }
+  }
+});
+
+};
+__F['Ab12'] = (module, exports) => {
+
+// 第309輪（古風重繪第六批）：通用家具的中國／韓國版——休憩桌遊（貴妃榻、搖椅、棋桌、麻將桌、暖桌）、手作（畫架、陶藝轉盤、工作台）、寵物（鳥籠、魚缸、寵物窩、食碗、貓跳台）
+// 搖椅、麻將桌只畫中國（朝鮮沒有這兩樣）
+const { R, Cc, E, Pth, Ln, el, lt, dk, f, getK } = require('./engine');
+const { x3, pd, poly } = require('./kit');
+const { rod, rng, depth, hullOf, leafS } = require('./helpers');
+const { shad, pairA, ePt, farc, ell, lathe, prism, regPts, smoke, glow } = require('./h7');
+const { paint, slab, quad, qpath, caps } = require('./h9');
+const GD = '#C9A86A', BR = '#B08A4A', ZHU = '#A63A2C', L0 = '#2B2B2B', INK = '#3A3A38', PAPER = '#F4F0E6', SILK = '#F2ECDD', BAM = '#C2AD72', WAT = '#A9C9D6';
+const CA = '休憩桌遊', CB = '手作', CC = '寵物';
+const fR = (F, a0, a1, z0, z1, fill, o) => { const x0 = F.fx(a0), x1 = F.fx(a1); return R(Math.min(x0, x1), F.fz(z1), Math.abs(x1 - x0), z1 - z0, fill || 'none', Object.assign({ 'stroke-width': .3 }, o || {})); };
+const fC = (F, a, z, r, fill, o) => Cc(F.fx(a), F.fz(z), r, fill, Object.assign({ 'stroke-width': .15 }, o || {}));
+const fL = (F, a0, z0, a1, z1, o) => Ln(F.fx(a0), F.fz(z0), F.fx(a1), F.fz(z1), Object.assign({ 'stroke-width': .2 }, o || {}));
+const apron = (F, a0, a1, z, d, col) => Pth('M' + f(F.fx(a0)) + ' ' + f(F.fz(z)) + 'L' + f(F.fx(a0)) + ' ' + f(F.fz(z - d)) + 'Q' + f(F.fx(a0 + (a1 - a0) * .12)) + ' ' + f(F.fz(z - d * .35)) + ' ' + f(F.fx(a0 + (a1 - a0) * .3)) + ' ' + f(F.fz(z - d * .3)) + 'L' + f(F.fx(a1 - (a1 - a0) * .3)) + ' ' + f(F.fz(z - d * .3)) + 'Q' + f(F.fx(a1 - (a1 - a0) * .12)) + ' ' + f(F.fz(z - d * .35)) + ' ' + f(F.fx(a1)) + ' ' + f(F.fz(z - d)) + 'L' + f(F.fx(a1)) + ' ' + f(F.fz(z)) + 'Z', { fill: col, 'stroke-width': .3 });
+const hide = (c, u, v, w, h) => c.B(u, v, w, h, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+const stool = (c, u, v, s, H, col) => { [[u, v], [u + s - .6, v], [u, v + s - .6], [u + s - .6, v + s - .6]].forEach(([a, b]) => c.B(a, b, .6, .6, 0, H - .6, col, { sw: .3 })); c.B(u, v, s, s, H - .6, .6, col, { sw: .35 }); };
+const drum = (c, cu, cv, r, H, col) => lathe(c, cu, cv, [[r * .85, 0], [r, H * .3], [r * 1.05, H * .5], [r, H * .7], [r * .9, H], [r * .92, H + .05]], { face: col, top: lt(col), bands: [[H * .15, dk(col, .72), .2], [H * .85, dk(col, .72), .2]], deco: (Pp) => { let g = ''; const q = Pp(cu, cv, H * .5); [.8, 1.57, 2.35].forEach(a => { const p = ePt(q, r * 1.05, a); g += E(p[0], p[1], r * .22, r * .3, 'none', { stroke: dk(col, .65), 'stroke-width': .15 }); }); return g; } });
+const mat = (c, u, v, s, col, band) => c.B(u, v, s, s, 0, .7, col, { sw: .3, rx: .4, topDeco: () => R(u + .5, v + .5, s - 1, s - 1, 'none', { stroke: band, 'stroke-width': .2, rx: .3 }) + Cc(u + s / 2, v + s / 2, s * .16, 'none', { stroke: band, 'stroke-width': .2 }) });
+const weave = (Pp, cu, cv, z0, z1, r0, r1, col, nz, na) => { let g = ''; for (let j = 0; j <= nz; j++) { const z = z0 + (z1 - z0) * j / nz, r = r0 + (r1 - r0) * j / nz; g += farc(Pp(cu, cv, z), r, { stroke: dk(col, .72), 'stroke-width': .15 }); } for (let i = 1; i < na; i++) { const a = i / na * Math.PI; for (let j = 0; j < nz; j++) { if ((i + j) % 2) continue; const za = z0 + (z1 - z0) * j / nz, zb = z0 + (z1 - z0) * (j + 1) / nz, ra = r0 + (r1 - r0) * j / nz, rb = r0 + (r1 - r0) * (j + 1) / nz; const p = ePt(Pp(cu, cv, za), ra, a), q = ePt(Pp(cu, cv, zb), rb, a); g += Ln(p[0], p[1], q[0], q[1], { stroke: dk(col, .78), 'stroke-width': .5, 'stroke-opacity': .5 }); } } return g; };
+function bamboo(a, b, col, w, nn) { let g = rod([a, b], col, w); const n = nn || 4; for (let i = 1; i < n; i++) { const t = i / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L * w * .55, ny = dx / L * w * .55; g += Ln(x - nx, y - ny, x + nx, y + ny, { stroke: dk(col, .6), 'stroke-width': .2 }); } return g; }
+function hipRoof(Pp, cu, cv, hu, hv, z, apex, col) {
+  const E4 = [[cu - hu, cv - hv], [cu + hu, cv - hv], [cu + hu, cv + hv], [cu - hu, cv + hv]], A = Pp(cu, cv, apex), it = [];
+  for (let i = 0; i < 4; i++) { const a = E4[i], b = E4[(i + 1) % 4], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], pa = Pp(a[0], a[1], z), pb = Pp(b[0], b[1], z); const sh = i === 2 ? 1 : i === 1 ? .88 : i === 3 ? .95 : .8; it.push([depth(Pp, m[0], m[1]), poly([pa, pb, A], { fill: dk(col, sh), 'stroke-width': .3 }) + Pth(pd([[(pa[0] + A[0]) / 2, (pa[1] + A[1]) / 2], [(pb[0] + A[0]) / 2, (pb[1] + A[1]) / 2]], false), { stroke: dk(col, .7), 'stroke-width': .12 })]); }
+  return paint(it);
+}
+const tassel = (q, len, col) => Ln(q[0], q[1], q[0], q[1] + len * .35, { stroke: col, 'stroke-width': .15 }) + Cc(q[0], q[1] + len * .35, .22, col, { 'stroke-width': .1 }) + Pth('M' + f(q[0] - .15) + ' ' + f(q[1] + len * .4) + 'L' + f(q[0] + .15) + ' ' + f(q[1] + len * .4) + 'L' + f(q[0] + .3) + ' ' + f(q[1] + len) + 'L' + f(q[0] - .3) + ' ' + f(q[1] + len) + 'Z', { fill: col, 'stroke-width': .1 });
+// 小魚（俯視，x,y 中心、角度 a）
+const fish = (x, y, a, col) => { const c = Math.cos(a), s = Math.sin(a), P = (dx, dy) => f(x + dx * c - dy * s) + ' ' + f(y + dx * s + dy * c); return Pth('M' + P(.9, 0) + 'Q' + P(.2, .45) + ' ' + P(-.5, 0) + 'Q' + P(.2, -.45) + ' ' + P(.9, 0) + 'Z', { fill: col, 'stroke-width': .08 }) + Pth('M' + P(-.4, 0) + 'L' + P(-1, .45) + 'L' + P(-.85, 0) + 'L' + P(-1, -.45) + 'Z', { fill: col, 'stroke-width': .08, 'fill-opacity': .85 }); };
+const lily = (x, y, r, col) => Pth('M' + f(x) + ' ' + f(y) + 'L' + f(x + r) + ' ' + f(y - r * .15) + 'A' + f(r) + ' ' + f(r * .8) + ' 0 1 0 ' + f(x + r * .9) + ' ' + f(y + r * .35) + 'Z', { fill: col, 'stroke-width': .1 });
+
+/* ======================= 休憩桌遊 ======================= */
+
+/* ---------- 貴妃榻 ---------- */
+pairA({
+  key: 'daybed3', oldKey: 'daybed', old: '貴妃榻（daybed）', name: '貴妃榻', cat: CA, lw: 13, lh: 30, h: 12, hK: 6.6, place: '地面・廳堂、臥室、書房（可旋轉）', kind: '家具（躺）',
+  slots: [{ k: 'frame', n: '框與腳', cn: '#6E4A33', cnp: ZHU }, { k: 'cloth', n: '坐褥', cn: '#3D5A8A', cnp: '#C9443A' }, { k: 'pil', n: '圓枕', cn: '#E8DCC2', cnp: '#E8C46A' }, { k: 'throw', n: '毯子', cn: '#B5413A', cnp: '#D9B45A' }],
+  slotsK: [{ k: 'frame', n: '框與欄杆', kr: '#8E6A48', krp: '#2E2A28' }, { k: 'cloth', n: '蓆子', kr: '#D9C38E', krp: '#C9B37E' }, { k: 'pil', n: '木枕', kr: '#6E4A33', krp: '#B5413A' }, { k: 'throw', n: '薄被', kr: '#5E7E9E', krp: '#C8505A' }],
+  noteC: '貴妃榻：長方榻面、壺門牙條、四條三彎腿，頭端一片高起的靠背，上緣捲成一卷圓滾（卷書式），一側一道矮扶欄；榻上鋪藍緞坐褥、頭端橫一個圓枕（兩頭繡花），尾端搭一條紅毯。宮廷配色＝朱漆、紅緞、明黃枕。色塊鍵照重畫的躺床（frame、cloth、pil、throw）。點位＝躺（頭朝圓枕）。',
+  noteK: '臥床（와상）：夏天放在大廳、廊下乘涼的低木榻，三面一圈矮欄杆（直櫺），前面敞開；榻面鋪一張草蓆（돗자리），頭端放一塊木枕（목침），尾端摺一條薄被。宮廷配色＝黑漆、紅木枕、紅被。點位＝躺（地面高度低）。',
+  spots: [[6.5, 15, 7.4, '躺（頭朝圓枕）']], spotsK: [[6.5, 15, 4, '躺（頭朝木枕）']],
+  draw(c) {
+    const P = c.col, kr = c.pal.kr, pal = c.pal.pal, FR = P('frame'), CL = P('cloth'), PI = P('pil'), TH = P('throw');
+    hide(c, 1, 1, 11, 28);
+    if (!kr) {
+      const leg = F => apron(F, F.along[0] + .6, F.along[1] - .6, 4.4, 1.8, FR) + [F.along[0] + .3, F.along[1] - .3].map(a => Pth('M' + f(F.fx(a) - .4) + ' ' + f(F.fz(0)) + 'q.6 0 .7 -.6', { stroke: L0, 'stroke-width': .3 })).join('');
+      c.B(1, 1.4, 11, 27.6, 0, 5.4, 'frame', { sw: .45, front: leg, side: leg, back: leg });
+      c.B(1, 1, 11, 1.4, 5.4, 4.6, 'frame', { sw: .4, front: F => fR(F, F.along[0] + .8, F.along[1] - .8, .6, 3.8, 'none', { stroke: dk(FR, .7) }) + (pal ? fR(F, F.along[0] + 1.1, F.along[1] - 1.1, .9, 3.5, 'none', { stroke: GD, 'stroke-width': .15 }) : ''), back: F => fR(F, F.along[0] + .8, F.along[1] - .8, .6, 3.8, 'none', { stroke: dk(FR, .7) }) });
+      x3(c, .6, .6, 11.8, 2.2, 9.6, 2.2, (cx, Pp, flat) => { const nodes = [[1, 1.7, 10.7, 1], [12, 1.7, 10.7, 1]]; let g = caps(Pp, nodes, FR, { 'stroke-width': .35 }); if (!flat) { [1, 12].forEach(u => { if (Math.abs(Pp(1, 1.7, 0)[0] - Pp(12, 1.7, 0)[0]) < 1 && depth(Pp, u, 1.7) < depth(Pp, 13 - u, 1.7)) return; const q = Pp(u, 1.7, 10.7); g += Pth('M' + f(q[0]) + ' ' + f(q[1]) + 'm-.6 0a.6 .6 0 1 0 .6 -.6a.35 .35 0 1 0 .35 .35', { stroke: pal ? GD : dk(FR, .6), 'stroke-width': .15, fill: 'none' }); }); } return g; }, true);
+      c.B(11.2, 2.4, .8, 12, 5.4, 2.6, 'frame', { sw: .35, side: F => fR(F, F.along[0] + .6, F.along[1] - .6, .5, 2.1, 'none', { stroke: dk(FR, .7) }) });

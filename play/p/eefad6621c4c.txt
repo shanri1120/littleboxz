@@ -1,0 +1,78 @@
+function rgActIt(c,a){const J=a==='work'&&wkOf(c);return {ic:J?icE(J.e,jbn(J)):icE(actEmo(a),actName(a)),n:J?(jobActs(J)[0]||actMN('work')):actMN(a),bd:rgBadge(c,a),cmd:'act:'+a,qe:J?J.e:actEmo(a)};}
+function rgHobIt(c,hb){return {ic:icE(hb.e,hb.name),n:hb.name,bd:rgBadge(c,'custom',hb),cmd:'custom:'+hb.name,qn:hb.name,qe:hb.e};}
+/* 第694輪（她 12-24）分類：要找人的事放「找… → 對方 → 友好」，不在興趣圈；性格、生活習慣自己做的事不放圓環（照樣會自己做）；吃喝放「日常」。
+   RG_DUP_INT＝「找…」裡本來就有的互動（閒聊、撒嬌、惡作劇、拌嘴），不重複列。 */
+const RG_DUP_INT=['聊天','貼貼','惡作劇','吵架'],RG_DRINK=['品茶','飲酒'];
+function rgFoodHb(h){if(!h.lk)return false;if(RG_DRINK.includes(intOg(h.k)))return true;const g=INTERESTS.find(([,l])=>l.some(x=>idKey('int',x)===h.k));return !!g&&g[0]==='飲食';}
+function rgWithIts(c,o){return hobbies(c).filter(h=>h.tgt&&!(h.lk&&RG_DUP_INT.includes(intOg(h.k)))).map(h=>Object.assign(rgHobIt(c,h),{cmd:'hobt:'+o.id+'|'+h.name,qn:h.name+'（'+o.name+'）',dim:!awake(o.id),tgo:o.id}));}
+/* 第732輪（她 12-24 同意）：只換圓環裡的位置，事件的類別、條件、效果都不動。RG_MV＝事件代號:[原類別,圓環類別,排在哪件後面]；
+   事件編輯裡改過類別的（不在原類別）照她改的顯示。RG_LEIS_INT＝放「休閒」的興趣。 */
+const RG_MV={breakup:['neg','lv'],sorry:['neg','fr'],makeup:['neg','fr']},RG_LEIS_INT=['講電話','獨處'];
+function rgPevMenu(c,o){const M=pevMenu(c,o),out={},mv=[];Object.keys(M).forEach(g=>{out[g]=M[g].filter(it=>{const V=RG_MV[it.T.k];if(!V||V[0]!==g)return true;mv.push([it,V]);return false;});});
+  mv.forEach(([it,[,g,af]])=>{const L=out[g]=out[g]||[],i=af?L.findIndex(x=>x.T.k===af):-1;if(i<0)L.push(it);else L.splice(i+1,0,it);});return out;}
+/* 一個角色能做的動作，依類別分好（每個動作只歸一類：興趣＞工作＞培養＞日常、休閒） */
+function rgCats(c){const L=live[c.id],sl=L&&(L.act==='sleep'||L.act==='nap');let can=[];try{can=cmdActs(c);}catch(e){}
+  if(!plHome())return {daily:RG_DAILY.concat(RG_LEIS,RG_GROW).filter(a=>can.includes(a)).map(a=>rgActIt(c,a)),leis:plCmdList(),hob:[],work:[],grow:[]}; // 第630輪：公共地塊＝地塊自己的活動
+  const hb=hobbies(c).filter(h=>!h.tgt&&!h.pt),food=hb.filter(rgFoodHb),lh=hb.filter(h=>h.lk&&RG_LEIS_INT.includes(intOg(h.k))),hn=new Set(hb.map(h=>h.name)),ok=a=>can.includes(a)&&!hn.has(actName(a))&&!(sl&&(a==='sleep'||a==='nap'));
+  const daily=(sl?[{ic:icE('🌤️','起床'),n:'起床',cmd:'getup',qn:'起床',qe:'🌤️',noq:1}]:[]).concat(RG_DAILY.filter(ok).map(a=>rgActIt(c,a))).concat(food.map(h=>rgHobIt(c,h))).concat(!sl&&medHeld(c).length?[{ic:medIc(),n:'吃藥',go:{t:'med'}}]:[]); // 第537輪：有藥才有「吃藥」
+  return {daily,leis:RG_LEIS.filter(ok).map(a=>rgActIt(c,a)).concat(lh.map(h=>rgHobIt(c,h))),hob:rgFreeAfter(c,hb.filter(h=>!rgFoodHb(h)&&!lh.includes(h)).map(h=>rgHobIt(c,h)),null),work:ok('work')?[rgActIt(c,'work')]:[],grow:RG_GROW.filter(ok).map(a=>rgActIt(c,a))};}
+/* 找…：人在前（依關係階段、同階段依友情＋戀愛），寵物在後（依好感度）；睡著、外出的變淡仍可點 */
+const RG_STG=[['恩愛','結婚','訂婚','情侶'],null,['曖昧','單戀'],['知己','好友','朋友'],['認識','陌生'],['不和','討厭','死對頭']];
+function rgStage(r){if(RG_STG[0].includes(r.st))return 0;if(caKin(r))return 1;for(let i=2;i<RG_STG.length;i++)if(RG_STG[i].includes(r.st))return i;return 4;}
+function rgFindList(meC,meP){const out=[];
+  const cs=hhNear().filter(o=>!meC||o.id!==meC.id).map(o=>{let g=4,v=0;if(meC){const r=rel(meC.id,o.id),d=effD(r,meC.id);g=rgStage(r);v=d.f+d.l;}else if(meP)v=petBond(meP,o.id);return {o,g,v};});
+  cs.sort((a,b)=>a.g-b.g||b.v-a.v).forEach(({o})=>{const Lo=live[o.id];out.push({ic:avHTML(o,40),n:o.name,big:1,dim:!Lo||Lo.act==='walk'||!awake(o.id),go:meC?{t:'inter',id:o.id}:{t:'pchar',id:o.id}});});
+  const ps=cfg.pets.filter(q=>!meP||q.id!==meP.id).map(q=>({q,v:meC?petBond(q,meC.id):0}));
+  ps.sort((a,b)=>b.v-a.v).forEach(({q})=>{const Q=plive[q.id];out.push({ic:petAvHTML(q,40),n:q.name,big:1,dim:!Q||Q.out||Q.sleep||Q.noHome,go:meC?{t:'pinter',id:q.id}:{t:'ppet',id:q.id}});});
+  return out;}
+function rgQ(who){const X=who.t==='p'?plive[who.id]:live[who.id];if(!X)return [];if(!Array.isArray(X.q))X.q=[];return X.q;}
+/* 一層的內容：{items:[…], cen:'back'|'close'|'av'} */
+const RG_SHOP_RING=false;
+function rgLevel(lv){const W=RG.who,c=W.t==='c'&&charById(W.id),p=W.t==='p'&&cfg.pets.find(x=>x.id===W.id);
+  if(c){const L=live[c.id];if(!L)return {items:[]};
+    if(hhOut(c.id))return {cen:'av',items:[{ic:KGI.home,n:'切換門戶',noq:1,fn:()=>hhSwitch(hhIdOf(c.id),c.id)}],note:hhN(hhOf(hhIdOf(c.id)))}; // 第632輪：其他家戶的角色
+    if(lv.t==='root'&&NX_ON)return rgRoot2(c); // 第三批：一頁八項，行程、前往在第二頁
+    if(lv.t==='root'){const q=rgQ(W),J=typeof joinFor==='function'?joinFor(c):null,dv=cyOf(c);return {cen:'av',max:RG_MAX+(J?1:0)+(dv?1:0)+(plList().length>1&&plHome()?1:0),items:(J?[{ic:icE(J.e,J.n),n:'加入…',join:J,noq:1,hl:1}]:[]).concat(dv?[{ic:gIc(dv,'ice'),n:cyName(dv),dv:1,noq:1}]:[]).concat([{ic:icE('💤','睡覺'),n:'日常',go:{t:'cat',k:'daily'}},{ic:icE('📺','看電視'),n:'休閒',go:{t:'cat',k:'leis'}},{ic:icE('🎨','興趣'),n:'興趣',go:{t:'cat',k:'hob'}},
+      {ic:wkOf(c)?icE(wkOf(c).e,jbn(wkOf(c))):icE('💼','工作'),n:'工作',go:{t:'cat',k:'work'}},{ic:icE('📖','看書'),n:'培養',go:{t:'cat',k:'grow'}},{ic:KGI.ppl,n:'找…',go:{t:'find'}},
+      {ic:itIc(itS().bag)||KGI.bag,n:'物品',go:{t:'items'}},{ic:KGI.list,n:'行程'+(q.length?' '+q.length:''),go:{t:'queue'}}]).filter(x=>plHome()||!(x.go&&['hob','work','grow'].includes(x.go.k))).concat(plList().length>1?[{ic:KGI.lot,n:'前往',go:{t:'plots'}}]:[])};}
+    if(lv.t==='plots')return {items:plGoList(c.id).map(x=>({ic:KGI[x.i],n:x.pn,cmd:'trip:'+x.id,noq:1}))}; // 已在「前往」內，只寫地點名稱（她 12-26）
+    if(lv.t==='cat')return {items:rgCats(c)[lv.k]||[]};
+    if(lv.t==='med'){const w=medWhy(c);return {items:medHeld(c).map(x=>({ic:gIc(x.d),n:x.d.n+' ×'+x.g.n,med:x.d.k,noq:1,dim:!!w})),note:w||''};}
+    if(lv.t==='find')return {items:rgFindList(c,null)};
+    if(lv.t==='items'){const S=itS();const A=[{ic:itIc(S.bag)||KGI.bag,n:'物品',it:'inv',noq:1}];if(RG_SHOP_RING)A.push({ic:itIc(S.shic)||KGI.bag,n:S.shop,it:'shop',noq:1,dim:L.act==='walk'});return {items:A};} // 第572輪：購物只走手機，原購物頁入口先藏起來（改 true 即恢復）
+    if(lv.t==='inter'){const o=charById(lv.id),Lo=o&&live[o.id];if(!o||!Lo)return {items:[]};if(Lo.act==='walk')return {items:[],note:o.name+plOutTx(o.id)};
+      const M=rgPevMenu(c,o),G=[],W1=rgWithIts(c,o);PEV_CATS.forEach(([g,n])=>{if((M[g]||[]).length||g==='fr'&&W1.length)G.push({ic:icE(PEV_ICON[g],n),n,go:{t:'icat',id:o.id,k:g}});});
+      G.push({ic:icE('🎁','送禮'),n:'送禮',gf:o.id,noq:1,dim:!awake(o.id)});
+      if(aiNS&&awake(o.id))G.push({ic:icE('✨','AI'),n:'AI 對話',cmd:'aifind:'+o.id,noq:1});
+      return {items:G};}
+    if(lv.t==='icat'){const o=charById(lv.id);if(!o)return {items:[]};const M=rgPevMenu(c,o);
+      return {items:(lv.k==='fr'?rgWithIts(c,o):[]).concat((M[lv.k]||[]).map(it=>({ic:icE(it.e||PEV_ICON[lv.k],it.n),n:(it.T&&it.T.mn)||it.n,bd:lv.k==='slp'||it.g==='slp'?'':'情',cmd:'ca:'+o.id+'|'+it.id,qn:it.n+'（'+o.name+'）',qe:it.e||PEV_ICON[lv.k]})))};}
+    if(lv.t==='pinter'){const q=cfg.pets.find(x=>x.id===lv.id),Q=q&&plive[q.id];if(!q||!Q)return {items:[]};if(Q.out)return {items:[],note:q.name+'外出中'};
+      const tank=(q.fav||[]).includes('tank');
+      return {items:(tank?[]:[{ic:icE('👋','叫牠過來'),n:NX_ON?RG_PN.call:'叫牠過來',cmd:'callpet:'+q.id,qn:'叫'+q.name+'過來',qe:'👋'}]).concat(tank?[]:cpaList(q).map(a=>({ic:icE(a.e,a.n),n:NX_ON&&RG_PN[a.k]||a.n,bd:'情',cmd:'pcmd:'+q.id+'|'+a.k,qn:a.n+'（'+q.name+'）',qe:a.e}))).concat(!cmdActs(c).includes('pet')?[]:tank?(cfg.pets.every(x=>(x.fav||[]).includes('tank'))?[rgActIt(c,'pet')]:[]):[Object.assign(rgActIt(c,'pet'),{cmd:'act:pet|'+q.id,qn:actMN('pet')+'（'+q.name+'）'})])};}
+    if(lv.t==='queue')return rgQLevel(W);
+  }
+  if(p){const P=plive[p.id];if(!P)return {items:[]};const can=!P.out&&!P.noHome&&!(p.fav||[]).includes('tank');
+    if(lv.t==='root'){const q=rgQ(W);return {cen:'av',items:[{ic:KGI.paw,n:'去做',go:{t:'pself'}},{ic:KGI.ppl,n:NX_ON?'尋找':'找…',go:{t:'pfind'}},{ic:KGI.list,n:'行程'+(q.length?' '+q.length:''),go:{t:'queue'}}]};}
+    if(!can&&lv.t!=='queue')return {items:[],note:P.out?p.name+'外出中':'無'};
+    if(lv.t==='pself')return {items:pcaList(p,P,'self').map(a=>({ic:icE(a.e,a.n),n:a.n,pa:a.k,qn:a.n,qe:a.e}))};
+    if(lv.t==='pfind')return {items:rgFindList(null,p)};
+    if(lv.t==='pchar'){const o=charById(lv.id);if(!o)return {items:[]};const to=awake(o.id)?'char':'charS';return {items:pcaList(p,P,to).map(a=>({ic:icE(a.e,a.n),n:a.n,pa:a.k+':'+o.id,qn:a.n+'（'+o.name+'）',qe:a.e}))};}
+    if(lv.t==='ppet'){const o=cfg.pets.find(x=>x.id===lv.id);if(!o)return {items:[]};return {items:pcaList(p,P,'pet',o).map(a=>({ic:icE(a.e,a.n),n:a.n,pa:a.k+':'+o.id,qn:a.n+'（'+o.name+'）',qe:a.e}))};}
+    if(lv.t==='queue')return rgQLevel(W);
+  }
+  if(lv.t==='furn'){const O=rgOwnIt(c,lv.fid),A=rgFurnActs(c,lv.fid).concat(O);return {items:A,cen:'close',max:O.length?clamp(A.length,RG_MAX,RG_MAX+3):RG_MAX};} // 第679輪：「專屬…」固定排最後；圈子跟第一圈一樣最多放 11 顆，不必翻頁才看得到
+  if(lv.t==='fpw'){const F=furnById(lv.fid);if(bwIsShelf(F))return {items:[rgShIt(F)],cen:'close'};return {items:F?[rgPwIt(F)].concat(sameFn(F.k,'aircon')?[rgAcIt(F)]:[]):[],cen:'close'};}
+  return {items:[]};}
+function rgQLevel(W){const X=W.t==='p'?plive[W.id]:live[W.id],q=rgQ(W),it=[];
+  if(X){const lab=W.t==='p'?(X.out?'外出中':X.sleep?'睡覺':'自由活動'):(X.label||actName(X.act));
+    const cx=W.t==='p'?!X.out&&!X.noHome:X.act!=='walk'&&X.act!=='idle'&&!X.go;it.push({ic:icE(W.t==='p'?'🐾':(X.emo||actEmo(X.act)),lab),n:lab,cur:1,cx});}
+  q.forEach((e,i)=>it.push({ic:icE(e.e,e.n),n:(i+1)+' '+e.n,qi:i}));return {items:it,q:1};}
+/* 點家具：選取中的角色能在這件家具做的事
+   第606輪（她 12-22 16:36：點電視螢幕沒反應，要點下面）：可點範圍往上延伸到實際畫出來的高度（螢幕、櫃身、床頭），含掛高與放在桌櫃上的高度 */
+function rgUpH(F,sv,L,FL){let u=Math.min(30,F.h*.8);try{let h=rdFullH(F,sv,L)/D3.K;if(F.wz>0)h+=F.wz/D3.K;const T=topHost(L,F,FL,sv);if(T)h+=T.sup/D3.K;u=Math.max(u,Math.min(70,h));}catch(e){}return u;}
+function rgFurnAt(cx,cy){const hw=houseEl.getBoundingClientRect();if(!hw.width)return null;const V=vr(),fx=(cx-hw.left)/hw.width*100,fy=(cy-hw.top)/hw.height*100;
+  const x=V.x+fx/100*V.w;let y;if(D3V){const H=V.h*D3.K+D3.T+d3Top();y=(fy/100*H-d3Top()+V.y*D3.K-D3.T)/D3.K;}else y=V.y+fy/100*V.h;
+  const L=lay(),sv=curStyle(),FL=plan().furn||[],fl=FL.filter(F=>F&&F.w&&F.h&&x>=F.x&&x<=F.x+F.w&&y<=F.y+F.h&&y>=F.y-(D3V?rgUpH(F,sv,L,FL):0));
+  return fl.sort((a,b)=>a.w*a.h-b.w*b.h);}
+function rgFurnActs(c,fid){if(!c||hhOut(c.id))return [];const F=furnById(fid);if(!F)return [];if(!plHome())return plCmdList(fid);const sp=plan().spots.filter(p=>p.f===F.id),ks=new Set(sp.map(p=>p.k)),out=[];let can=[];try{can=cmdActs(c);}catch(e){}

@@ -1,0 +1,80 @@
+  {const L=bL();if(roofOn(L,G)&&bIO()==='full'){const es=extStyle(L,bStyle());e+=(es?ROOFTOP.zOf(L,es):0)/D3.K;}}
+  // 第372輪：放在桌櫃上的東西，選取框抬到桌面高度（跟畫面一樣）
+  {const T=topHost(bL(),G,bF(),bStyle());if(T)return [G.x,G.y-e-T.sup/D3.K,w,h+e];}
+  return [G.x,G.y-e,w,h+e];}
+function bF(){return bL()._furn;}
+// 第414輪：圓形花壇（花圃外型選圓形）框一律正方形——畫出來是圓，框＝短邊的正方形、置中；拉大小時寬高一起變
+const SQ_KINDS=new Set(['roundbed']);
+function bSq(F,st){try{return SQ_KINDS.has(viewKind(F,st||bStyle()));}catch(e){return false;}}
+function bSqFix(F,st){if(!F||!bSq(F,st)||Math.abs(F.w-F.h)<.05)return;const s=Math.min(F.w,F.h),cx=F.x+F.w/2,cy=F.y+F.h/2;F.x=snap(cx-s/2);F.y=snap(cy-s/2);F.w=F.h=s;}
+// 第372輪：擺設跟著桌子走——搬動一件家具時，放在它上面的東西（topHost 是它）一起搬
+function bRiders(F){if(!F||fTier(F,bF())!==1)return [];const L=bL(),FL=bF(),st=bStyle();return FL.filter(G=>G!==F&&fTier(G,FL)===2).filter(G=>{const T=topHost(L,G,FL,st);return T&&T.S===F;}).map(G=>({G,x:G.x,y:G.y}));}
+// 第372輪：旋轉桌子（順時針 90 度）時，上面的東西照相對位置轉過去，自己的方向也跟著轉
+function bRideRot(rd,F){const NX={n:'e',e:'s',s:'w',w:'n'};rd.forEach(({G,px,py})=>{const D=FURN[G.k]||{},nx=1-py,ny=px;
+  if(G.w!==G.h&&D.geo!=='circ'&&D.geo!=='round'){const w=G.w;G.w=G.h;G.h=w;}
+  if(D.ex==='o'&&G.o)G.o=NX[G.o];else if(G.fs)G.fs=NX[G.fs];
+  G.x=Math.round((F.x+F.w*nx-G.w/2)*100)/100;G.y=Math.round((F.y+F.h*ny-G.h/2)*100)/100;});}
+function bRide(rd,dx,dy){(rd||[]).forEach(o=>{o.G.x=Math.round((o.x+dx)*100)/100;o.G.y=Math.round((o.y+dy)*100)/100;const r=document.querySelector('#bov [data-bf="'+CSS.escape(o.G.id)+'"]');if(r){const q=bfR(o.G);r.setAttribute('x',q[0]);r.setAttribute('y',q[1]);}});}
+function bSel(){return bF().find(F=>F.id===B.sel)||null;}
+function bDirty(){delete PLAN[B.id];const u=userLay(B.id);if(u)u.furn=bF();}
+function bPush(){B.undo.push(bState());if(B.undo.length>40)B.undo.shift();B.rb=B.redo;B.redo=[];}
+function bUnpush(){const s=B.undo.pop();if(B.rb){B.redo=B.rb;B.rb=null;}return s;}
+function bSnap(){bPush();}
+function openBuild(id,from,mode){
+  const tpl0=tplCanEd(id)&&tplEdOf(id)?JSON.stringify(tplEdOf(id)):null;if(tplCanEd(id)&&from!=='game')tplEdit(id);
+  furnOf(id);const sp0=(from==='game'&&view==='game')?speed:null;if(sp0!==null)setSpeed(0);
+  B={id,v3:true,fl:1,sel:null,rsel:null,osel:null,drawArm:false,pop:null,mode:mode||'furn',zoom:B.zoom||1,undo:[],redo:[],from:from||'lay',drag:null,orig:null,pubHide:from==='game'&&!!(cfg&&cfg.pubHide&&ioPl()),spd:sp0};
+  if(B.mode!=='furn')ensureGeo();
+  if(B.mode==='ext'){B.pubHide0=B.pubHide;B.extFull0=!!B.extFull;B.pubHide=false;B.extFull=true;B.pop='ext';}
+  B.fl=flG(bL());
+  B.orig=bState();B.origE=bExtSt();B.tpl0=tpl0;
+  $('#bldTitle').innerHTML='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.2A4.3 4.3 0 0 0 9.8 9.6L4.4 15A1.9 1.9 0 0 0 7.1 17.7L12.5 12.3A4.3 4.3 0 0 0 17.9 7.6L15.4 10.1L13.2 9.4L12.5 7.2Z"/></svg></i> '+esc(bL().name);
+  showView('bld');renderBuild();
+}
+function closeBuild(){
+  bDirty();if(tplCanEd(B.id))tplPrune(B.id);save();
+  if(B.from==='game'){showView('game');VF=flG(lay());applyCfg();for(const id in live){live[id].until=sim.t;}render();setSpeed(B.spd!=null?B.spd:1);}
+  else{layReturn(B.id);}
+}
+/* 擺放檢查 */
+function rectOf(F){return {x:F.x,y:F.y,w:F.w,h:F.h};}
+function overlap(a,b){return a.x<b.x+b.w-.5&&b.x<a.x+a.w-.5&&a.y<b.y+b.h-.5&&b.y<a.y+a.h-.5;}
+function groundAt(L,x,y,fl){
+  if(fl.some(G=>G.k==='path'&&x>=G.x&&x<=G.x+G.w&&y>=G.y&&y<=G.y+G.h))return 'hard';
+  if(fl.some(G=>(G.k==='grass')&&x>=G.x&&x<=G.x+G.w&&y>=G.y&&y<=G.y+G.h))return 'grass';
+  const r=roomAt(L,x,y);if(!r)return null;return (r.f==='grass'||r.f==='meadow')?'grass':r.f==='soil'?'soil':'hard';
+}
+function checkPlace(F){
+  const L=bL(),D=FURN[F.k]||{},fl=bF().filter(G=>G!==F),R=rectOf(F),tol=1;
+  // 第二百四十輪：屋頂零件放在屋內範圍上＝在屋頂上：四個角都要在屋內，只跟別的屋頂零件算重疊
+  if(roofOn(L,F)){const pts=[[R.x+1,R.y+1],[R.x+R.w-1,R.y+1],[R.x+1,R.y+R.h-1],[R.x+R.w-1,R.y+R.h-1]];if(pts.some(([x,y])=>!extIndoor(roomAt(L,x,y))))return '屋頂零件須整件放在屋頂範圍內（屋內房間上方），或整件放在屋外';
+    const hit=F.k==='xr_deck'?null:fl.find(G=>roofOn(L,G)&&G.k!=='xr_deck'&&overlap(R,rectOf(G)));return hit?'和'+((FURN[hit.k]||{}).n||'其他屋頂零件')+'重疊':null;}
+  const rooms=L.rooms.filter(r=>R.x>=r.x-tol&&R.y>=r.y-tol&&R.x+R.w<=r.x+r.w+tol&&R.y+R.h<=r.y+r.h+tol);
+  if(!rooms.length)return '須整件放在同一房間內，不可壓到牆';
+  if(F.k==='stairs'){const n=flN(L),f=flOf(L,R.x);if(f>=n)return n>1?'最上層不可放置樓梯，請放在下方樓層':'須先新增第二層，方可放置樓梯（「房間」內的「樓層」）';
+    const U={x:R.x+flW(L)+FGAP,y:R.y,w:R.w,h:R.h};
+    if(!L.rooms.some(r=>U.x>=r.x-tol&&U.y>=r.y-tol&&U.x+U.w<=r.x+r.w+tol&&U.y+U.h<=r.y+r.h+tol))return '樓上的相同位置須有房間，作為樓梯口';
+    const hu=fl.find(G=>!AREA_KINDS.has(G.k)&&!DECO_KINDS.has(G.k)&&overlap(U,rectOf(G)));if(hu)return '樓上的樓梯口被'+((FURN[hu.k]||{}).n||'其他家具')+'擋住了';}
+  else if(!AREA_KINDS.has(F.k)&&!DECO_KINDS.has(F.k)&&flN(L)>1){const hs=fl.find(G=>G.k==='stairs'&&overlap(R,{x:G.x+flW(L)+FGAP,y:G.y,w:G.w,h:G.h}));if(hs)return '與下方樓層的樓梯口重疊';}
+  if(!AREA_KINDS.has(F.k)&&!DECO_KINDS.has(F.k)&&!OVH_KINDS.has(F.k)&&!tvHost(F,fl)){
+    const hit=fl.find(G=>!tvHost(G,bF())&&!AREA_KINDS.has(G.k)&&!DECO_KINDS.has(G.k)&&!OVH_KINDS.has(G.k)&&!roofOn(L,G)&&!(BASE_KINDS.has(G.k)&&!BASE_KINDS.has(F.k))&&!(BASE_KINDS.has(F.k)&&!BASE_KINDS.has(G.k))&&overlap(solidR(F),solidR(G)));
+    if(hit&&!(C3_WATER_K.has(F.k)&&DZ_WATERK.has(hit.k)))return '和'+((FURN[hit.k]||{}).n||'其他家具')+'重疊';
+  }
+  // 排程C3：船要整件放在水上（水面房間或水池）
+  if(C3_WATER_K.has(F.k)){const pts=[[R.x+2,R.y+2],[R.x+R.w-2,R.y+2],[R.x+2,R.y+R.h-2],[R.x+R.w-2,R.y+R.h-2]];if(pts.some(([x,y])=>!dzOnWater({rooms:L.rooms,furn:fl},F,x,y)))return (D.n||'此家具')+'須整件放在水面上';}
+  if(D.ground&&!(PLANTER_OK.has(F.k)&&rooms.some(r=>r.t==='balcony'&&!r.yard))){const pts=[[F.x+2,F.y+2],[F.x+F.w-2,F.y+2],[F.x+2,F.y+F.h-2],[F.x+F.w-2,F.y+F.h-2]];
+    if(pts.some(([x,y])=>!D.ground.includes(groundAt(L,x,y,fl))))return (D.n||'此家具')+'須放在'+D.ground.map(g=>({grass:'草地',soil:'泥土',hard:'硬地面'})[g]||g).join('或')+'上';}
+  return null;
+}
+function snap(v){return Math.round(v/5)*5;}
+/* 第四十九輪：貼邊吸附。家具座標不一定是 5 的倍數，只吸 5 格會差幾點貼不齊；拖曳時會吸到附近房間或家具的邊 */
+function bEdgeC(F,ax){const L=bL(),o=[],ww=ax==='x'?F.w:F.h,p=ax==='x'?'x':'y',q=ax==='x'?'w':'h';
+  L.rooms.forEach(r=>{o.push(r[p],r[p]+r[q]-ww);});
+  bF().forEach(G=>{if(G===F||G.id===F.id)return;o.push(G[p]+G[q],G[p]-ww,G[p],G[p]+G[q]-ww);});return o;}
+function bMag(F,rx,ry){const M=6,xs=[[snap(rx),0]],ys=[[snap(ry),0]];
+  bEdgeC(F,'x').forEach(c=>{if(Math.abs(c-rx)<=M)xs.push([c,1]);});bEdgeC(F,'y').forEach(c=>{if(Math.abs(c-ry)<=M)ys.push([c,1]);});
+  const sc=(c,r)=>Math.abs(c[0]-r)-(c[1]?1.5:0),X=xs.sort((a,b)=>sc(a,rx)-sc(b,rx)).slice(0,7),Y=ys.sort((a,b)=>sc(a,ry)-sc(b,ry)).slice(0,7),P=[];
+  X.forEach(a=>Y.forEach(b=>P.push([a[0],b[0],sc(a,rx)+sc(b,ry)])));P.sort((a,b)=>a[2]-b[2]);
+  const ox=F.x,oy=F.y;for(const [x,y] of P){F.x=x;F.y=y;if(!checkPlace(F))return [x,y];}F.x=ox;F.y=oy;return [P[0][0],P[0][1]];}
+/* 抱枕拖到座椅、床上放開時，自動貼齊靠背（床頭）那一側；沿著靠背的位置照放開的地方，之後用方向鍵可再微調。沒有靠背的（凳、腳凳）不貼 */
+const PIL_NOBK=/stool|bench|ottoman|pouf|beanbag|cushion/;

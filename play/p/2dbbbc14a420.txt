@@ -1,0 +1,53 @@
+const pubEr=(e,d)=>PUB_ERR[e&&e.code]||d;
+async function pubRing(an){const p=store.pub;if(!p)throw {code:'forbidden'};const text='發布到分享版（編號 '+p.id+'，私人版 '+APP_VER+'，範圍：'+pubPartN(p.part)+'）';let r=null;
+  if(!PUB.cm)throw {code:'forbidden'};
+  if(p.tid){try{r=await PUB.cm.sendToClaude({threadId:p.tid,text});}catch(e){if(!e||e.code!=='not_found'&&e.code!=='reply_limit')throw e;delete p.tid;}}
+  if(!r)r=await PUB.cm.sendToClaude({anchor:an,text});
+  p.tid=r.threadId;p.ok=1;save();}
+/* only＝只補通知（資料已上傳） */
+async function pubGo(only){if(PUB.busy||!PUB.db)return;const part=PUB.part;PUB.err='';PUB.busy=only?'通知中':'上傳中';pubDraw();let an=null;
+  try{const el=$('#pubc');if(PUB.cm&&el)an=await PUB.cm.anchorFor(el);}catch(e){}
+  try{if(!only)await pubUp(part);}catch(e){console.warn(e);PUB.busy='';PUB.err='上傳失敗：'+pubEr(e,'請稍後再試');pubDraw();return;}
+  PUB.busy='通知中';pubDraw();
+  /* 通知須緊接著點按送出；上傳太久、點按已失效時不送，改由「通知 Claude」再按一次 */
+  const ua=navigator.userActivation,act=ua?!!ua.isActive:null;let code='';
+  if(PUB.can==='off')code='manual';/* 此畫面不能通知：只上傳 */
+  else if(!only&&act===false){PUB.err='上傳完成，請按「通知 Claude」';code='stale';}
+  else try{await pubRing(an);}catch(e){code=e&&e.code?e.code+(e.message?'：'+String(e.message).slice(0,300):''):String(e);PUB.err='未通知：'+pubEr(e,'請再按一次「通知 Claude」');}
+  await pubCan();if(code&&code!=='stale'&&code!=='manual'&&PUB.can==='no_session')PUB.err='未通知：'+PUB_ERR.no_session;
+  PUB.busy='';pubDraw();
+  /* 通知結果留在雲端，供查原因 */
+  try{await PUB.db.doc(PUB_COL+'/diag').set({id:store.pub.id,at:Date.now(),ver:APP_VER,only:!!only,act,code,can:PUB.can});}catch(e){}}
+function pubState(){const p=store.pub,s=PUB.st;if(PUB.busy)return PUB.busy;if(PUB.err.startsWith('上傳失敗'))return '未發布';if(!p||!p.id)return '';if(s&&s.id===p.id)return ({run:'比對中',done:'已發布',hold:'待確認',fail:'未發布'}[s.st]||'處理中');return p.ok?'已通知，等待處理':PUB.can==='off'?'已上傳，待發布':'已上傳，未通知';}
+function pubIn(){const p=store.pub,s=PUB.st,mine=s&&p&&s.id===p.id,rest=p&&p.id&&!p.ok&&!mine,row=(a,b)=>b?'<div class="pubr"><span>'+a+'</span><b>'+esc(b)+'</b></div>':'';
+  return '<div class="hqh"><b>發布到分享版'+edo()+'</b>'+hqBtn('pub')+'</div>'+
+    (PUB.on<2?'<div class="hint">連線中</div>':!PUB.db?'<div class="hint">目前無法連線，請改用「下載備份檔」。</div>':
+    row('狀態',pubState())+row('上傳範圍',p&&p.at?pubPartN(p.part):'')+row('上傳時間',p&&p.at?pubT(p.at):'')+row('處理時間',mine&&s.at?pubT(s.at):'')+(mine&&s.msg?'<div class="hint pubm">'+esc(s.msg)+'</div>':'')+
+    (PUB.err?'<div class="hint pube">'+esc(PUB.err)+'</div>':'')+(rest&&!PUB.busy&&(PUB.err.startsWith('未通知')||PUB.can&&PUB.can!=='available')?'<div class="hint">請至專案對話輸入「發布」，Claude 即比對並更新分享版。</div>':'')+
+    '<div class="seg pubseg" role="group" aria-label="發布範圍">'+PUB_PART.map(([k,n])=>'<span data-pubpart="'+k+'"'+(PUB.part===k?' class="on"':'')+'>'+n+'</span>').join('')+'</div>'+
+    '<div class="lexbar"><button type="button" class="btn sm'+(rest&&PUB.can!=='off'?'':' ai')+'" data-pub="go"'+(PUB.busy?' disabled':'')+'>發布</button>'+(rest&&PUB.can!=='off'?'<button type="button" class="btn sm'+(PUB.busy?'':' ai')+'" data-pub="ring"'+(PUB.busy?' disabled':'')+'>通知 Claude</button>':'')+'</div>');}
+function pubDraw(){const el=$('#pubc');if(el)el.innerHTML=pubIn();}
+HQ_TXT.pub=['發布到分享版','將目前存檔發布到分享版。<br><br><b>全部</b>：設定庫內容與介面設定一起更新。<br><b>資料庫</b>：只更新設定庫內容，分享版的介面設定維持原狀。<br><b>介面設定</b>：只更新介面編輯器的修改（元件、版面、用語與上傳的圖片），分享版的內容維持原狀。<br><br>按下「發布」後，資料先上傳至此頁的雲端空間，再通知 Claude。Claude 比對後更新分享版，結果顯示於此。目前的畫面不能傳送通知時（例如手機 App），上傳後請至專案對話輸入「發布」。<br><br>比對時若發現分享版有較新的內容尚未套用至目前存檔，會先暫停並詢問，不直接覆蓋。<br><br>「全部」的範圍與「下載備份檔」相同，不含角色、小盒子與自訂背景。更新後約 5 分鐘生效，玩家重新開啟遊戲後可見。'];
+{const _o=openDbExport;openDbExport=function(){_o.apply(this,arguments);if(!pubOn())return;const q=$('#dbuc')||$('#lexsIn .shead');if(q)q.insertAdjacentHTML('afterend','<div class="card" id="pubc">'+pubIn()+'</div>');if(PUB.on===2)pubCan().then(pubDraw);else pubInit();};}
+document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('[data-pubpart]');if(s){if(!PUB.busy){PUB.part=s.dataset.pubpart;pubDraw();}return;}
+  const t=e.target.closest&&e.target.closest('[data-pub]');if(!t)return;
+  if(t.dataset.pub==='go'&&t.dataset.arm!=='1'&&PUB.part!=='ui'){const R=dbuScan(),n=R.up.length+R.add.length+R.del.length;if(n){t.dataset.arm='1';t.textContent='再按一次：尚有 '+n+' 項更新未套用，仍要發布';setTimeout(()=>{if(t.isConnected){t.dataset.arm='';t.textContent='發布';}},4000);return;}}
+  pubGo(t.dataset.pub==='ring');});
+{const _r=renderHome;renderHome=function(){_r.apply(this,arguments);if(DV_ED)pubNew();};}
+if(DV_ED)setTimeout(pubInit,1500);
+/* ---------- 第七十七輪：使用者的資料庫當內建預設（MY_DB 由 embed_db.py 從 GitHub db.json 換上） ---------- */
+const MY_DB=null;
+// 第330輪：資料庫是正本。從資料庫開局（新存檔、分享版每次載入）時，一次性整理資料庫的程式一律當成已經跑過，不再改資料庫內容。
+// 之後新增會改資料庫的一次性程式，旗標要加進這裡，並同一輪把改動寫進 data/my_db.json（tools/db_drift.py 要無偏移）。
+const LEX_MIG_FLAGS=['lexV78','lexV78b','lexV78c','lexV78d','lexV82','lexV83','lexV84','lexV85','lexV93','lexV98','lexV99','lexV100','lexV139','lexV142','lexV153','lexV296','lexV299','lexV461','lexV462','lexV463','lexV473','lexV478','lexV480','lexV577','skDV','skDV2','lexV530','lexV531','lexV532'];
+function lexMigDone(){LEX_MIG_FLAGS.forEach(k=>{store[k]=1;});}
+function myDbSeed(){if(!MY_DB||!MY_DB.lex)return;const D=JSON.parse(JSON.stringify(MY_DB));store.lex=D.lex;if(D.packs)store.packs=D.packs;if(D.furnv)store.furnv=D.furnv;myDbExtra(D);lexMigDone();} // 兩人互動、成套對話（MY_DB.pev）由 pevInit 接
+// 第一百二十二輪：心情與狀態（moodDef）、語氣說明（toneDef）、語氣規則（toneRule）、副屬性（subAt）也跟著資料庫走；檔案裡沒有的就不動
+function myDbExtra(D){if(!D)return;if(!tplPub()){if(Array.isArray(D.tplHide)&&D.tplHide.length)store.tplHide=D.tplHide.slice();else delete store.tplHide;if(D.tplEd&&typeof D.tplEd==='object')Object.entries(D.tplEd).forEach(([k,u])=>{if(TPL_IDS.includes(k)&&u&&Array.isArray(u.furn))(store.tplEd=store.tplEd||{})[k]=JSON.parse(JSON.stringify(u));});}['moodDef','toneDef','toneRule'].forEach(k=>{if(D[k]&&typeof D[k]==='object')store[k]=JSON.parse(JSON.stringify(D[k]));});
+  if(Array.isArray(D.subAt)&&D.subAt.length){store.subAt=JSON.parse(JSON.stringify(D.subAt));store.subAtV=1;}
+  if(Array.isArray(D.spAt))store.spAt=JSON.parse(JSON.stringify(D.spAt));
+  if(D.atx&&typeof D.atx==='object')store.atx=JSON.parse(JSON.stringify(D.atx));if(D.lbl&&typeof D.lbl==='object')store.lbl=JSON.parse(JSON.stringify(D.lbl));['lbl2','uix','uiw','uimg','uifav'].forEach(k=>{if(D[k]&&typeof D[k]==='object')store[k]=JSON.parse(JSON.stringify(D[k]));else if(tplPub())delete store[k];});/* 第583輪：分享版照內建資料，還原過的不殘留 */if(D.genCfg&&typeof D.genCfg==='object')store.genCfg=JSON.parse(JSON.stringify(D.genCfg));genApply();
+  /* 第645輪：職業的共同設定、模擬數值也跟著資料庫走（分享版的預設＝她的設定） */if(D.jobSet&&typeof D.jobSet==='object')store.jobSet=JSON.parse(JSON.stringify(D.jobSet));else if(tplPub())delete store.jobSet;if(D.simSet&&typeof D.simSet==='object')simLoad(D.simSet);else if(tplPub())delete store.simSet;/* 第654輪：編輯者的世界地圖 */if(D.wmap&&typeof D.wmap==='object')wmLoad(D.wmap);else if(tplPub())delete store.wmap;/* 介面自訂：私人版的值是玩家的初始值，玩家自己調的留在存檔 */if(tplPub())NXU.db=nxuOk(D.nxu);else if(D.nxu)store.nxu=nxuOk(D.nxu);} // 1221-1：特殊屬性；第558輪：主屬性說明文字
+function myDbDef(){if(!MY_DB||!MY_DB.lex)return;LEXC.forEach(c=>{const v=MY_DB.lex[c.k];if(v!==undefined)LEX_DEF[c.k]=JSON.parse(JSON.stringify(v));});}
+/* ---------- 第七十八輪（15-4、15-5）：特質與喜好整理（使用者打 ✕ 的＝不要了）。資料庫和角色都改一次（store.lexV78） ---------- */
+const CL78={

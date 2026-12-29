@@ -1,0 +1,122 @@
+      };
+      [[3.6, 3.4, 2.6], [10, 4.4, 2.3], [6.6, 7.2, 2.4]].sort((a, b) => S.d(a[0], a[1]) - S.d(b[0], b[1])).forEach(([u, v, r]) => S.add(S.d(u, v), lamp(u, v, r)));
+    }, S => { let s = ''; [[3.6, 3.4, 2.6], [10, 4.4, 2.3], [6.6, 7.2, 2.4]].forEach(([u, v, r]) => { const p = S.p(u, v, 0); S.g(p[0] - r * 1.7, p[1] - r * 1.7); S.g(p[0] + r * 1.7, p[1] + r * 1.7); s += flower(p[0], p[1], r * 1.6, S.P('petal'), S.P('light')); }); S.add(0, s); });
+  }
+});
+
+
+return A;})());
+/* 第343輪：植物 22 件（第316～328輪設計圖原樣 r4.js＋trees2.js） */
+A.push(...(()=>{
+const TREES2=(()=>{
+// 第317輪・植物頁「樹木」10 件重畫：樹冠改成一團團有輪廓、三層明暗的葉叢（不再是一顆顆泡泡），樹幹、枝改成由粗到細的實心形狀。
+
+
+const rng = s => () => (s = (s * 9301 + 49297) % 233280) / 233280;
+const hx = c => /^#[0-9a-f]{6}$/i.test(c) ? c : null;
+// 調色：t>0 往白、t<0 往黑
+function mix(c, t) { if (!hx(c)) return c; const v = [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)); return '#' + v.map(x => Math.round(t > 0 ? x + (255 - x) * t : x * (1 + t)).toString(16).padStart(2, '0')).join(''); }
+
+/* ---------- 螢幕上的形狀 ---------- */
+// 波浪邊團塊路徑
+function blobD(x, y, r, sq, seed, n, bump) {
+  const R1 = rng(seed), pts = [];
+  for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + (R1() - .5) * .3, k = 1 + (R1() - .5) * .2; pts.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k * sq]); }
+  let d = 'M' + f(pts[0][0]) + ' ' + f(pts[0][1]);
+  pts.forEach((p, i) => { const q = pts[(i + 1) % n], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = mx - x, dy = (my - y) / sq, Ld = Math.hypot(dx, dy) || 1, b = r * bump; d += 'Q' + f(mx + dx / Ld * b) + ' ' + f(my + dy / Ld * b * sq) + ' ' + f(q[0]) + ' ' + f(q[1]); });
+  return d + 'Z';
+}
+// 葉叢：外框＋暗底、中間主色、左上亮面
+function clumpOuter(x, y, r, sq, seed, n) { return Pth(blobD(x, y, r, sq, seed, n, .26), { fill: L, stroke: L, 'stroke-width': .95, 'stroke-linejoin': 'round' }); }
+function clump(x, y, r, col, sq, seed, n) {
+  return Pth(blobD(x, y, r, sq, seed, n, .26), { fill: mix(col, -.2), stroke: mix(col, -.38), 'stroke-width': .22 })
+    + Pth(blobD(x - r * .1, y - r * .13, r * .8, sq, seed + 7, n, .26), { fill: col, stroke: 'none' })
+    + Pth(blobD(x - r * .27, y - r * .33, r * .45, sq, seed + 13, Math.max(6, n - 3), .3), { fill: mix(col, .28), stroke: 'none' });
+}
+// 由粗到細的枝幹（螢幕點列）
+function taper(pts, w0, w1, col, o) {
+  o = o || {}; const n = pts.length, Lft = [], Rgt = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], Ld = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * i / (n - 1)) / 2;
+    Lft.push([pts[i][0] - dy / Ld * w, pts[i][1] + dx / Ld * w]); Rgt.push([pts[i][0] + dy / Ld * w, pts[i][1] - dx / Ld * w]);
+  }
+  const P2 = a => a.map(q => f(q[0]) + ' ' + f(q[1])).join('L');
+  let s = Pth('M' + P2(Lft) + 'L' + P2(Rgt.slice().reverse()) + 'Z', { fill: col, stroke: o.stroke || L, 'stroke-width': o.sw || .42, 'stroke-linejoin': 'round' });
+  // 右側陰影
+  const mid = pts.map((p, i) => [(p[0] + (Lft[i][0] > Rgt[i][0] ? Lft[i][0] : Rgt[i][0])) / 2 + (o.shift || 0), p[1]]);
+  const edge = pts.map((p, i) => Lft[i][0] > Rgt[i][0] ? Lft[i] : Rgt[i]);
+  if (o.shade !== false) s += Pth('M' + P2(mid) + 'L' + P2(edge.slice().reverse()) + 'Z', { fill: mix(col, -.25), stroke: 'none', 'fill-opacity': .85 });
+  return s;
+}
+// 3D 線 → 螢幕點；細分成平滑曲線
+function curve(S, ctl, seg) { seg = seg || 6; const out = []; for (let i = 0; i < ctl.length - 1; i++) { const a = ctl[Math.max(0, i - 1)], b = ctl[i], c = ctl[i + 1], d = ctl[Math.min(ctl.length - 1, i + 2)]; for (let k = 0; k < seg; k++) { const t = k / seg, t2 = t * t, t3 = t2 * t; out.push([0, 1, 2].map(j => .5 * (2 * b[j] + (-a[j] + c[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (-a[j] + 3 * b[j] - 3 * c[j] + d[j]) * t3))); } } out.push(ctl[ctl.length - 1]); return out; }
+const scr = (S, a) => a.map(q => S.p(q[0], q[1], q[2]));
+const branch = (S, ctl, w0, w1, col, o) => taper(scr(S, curve(S, ctl)), w0, w1, col, o);
+// 地面影子
+const shadow = (S, u, v, rx, ry) => { const p = S.p(u, v, 0); S.g(p[0] - rx, p[1] - ry); S.g(p[0] + rx, p[1] + ry); return E(p[0] + rx * .1, p[1] + ry * .15, rx, ry, '#D9D9D5', { stroke: 'none' }); };
+
+/* ---------- 樹冠 ---------- */
+// 在橢球殼上取葉叢位置；cut＝底部開口（z 方向 < cut 的不放）
+function crownPts(cu, cv, cz, rx, rz, n, seed, rmin, rmax, cut) {
+  const R1 = rng(seed), out = [];
+  let guard = 0;
+  while (out.length < n && guard++ < 5000) {
+    let x = R1() * 2 - 1, y = R1() * 2 - 1, z = R1() * 2 - 1; const m = Math.hypot(x, y, z); if (m > 1 || m < .2) continue; x /= m; y /= m; z /= m;
+    if (z < (cut == null ? -1 : cut)) continue;
+    const k = .62 + R1() * .3;
+    out.push({ u: cu + x * rx * k, v: cv + y * rx * k, z: cz + z * rz * k, r: rmin + R1() * (rmax - rmin), nz: z, nx: x, ny: y, s: Math.floor(R1() * 9000) });
+  }
+  return out;
+}
+// 畫樹冠：cols＝[暗, 中, 亮]；deco(x, y, r, c, R1)＝每團上的小花樣
+// 第365輪：季節外觀・冬天落葉（pal._bare）：樹冠換成放射的細枝
+function bareCrown(S, o) {
+  const pal = S.cx.pal, T = pal.trunk && pal.trunk !== '#F2F2EE' ? pal.trunk : '#5A5650', base = [o.cu, o.cv, o.cz - (o.rz || 6) * .75];
+  const gr = grow({ seed: (o.seed || 7) + 3, depth: 3, spread: .7, lenK: .72, elT: .8, three: .4, bend: .28, starts: ring(5, .4).map((a, i) => ({ p: base, az: a, el: .75 + (i % 2) * .25, len: (o.rx || 8) * .55, w: .8 })) });
+  let s = ''; gr.segs.forEach(sg => { s += sg.w0 < .45 ? S.line(curve(S, sg.ctl, 4), { stroke: T, 'stroke-width': Math.max(.16, sg.w0 * .8), fill: 'none', 'stroke-linecap': 'round' }) : branch(S, sg.ctl, sg.w0, Math.max(.18, sg.w1), T, { shade: false, sw: .22, stroke: mix(T, -.5) }); scr(S, curve(S, sg.ctl, 4)).forEach(q => S.g(q[0], q[1])); });
+  return s;
+}
+function crownSvg(S, pts, cols, o) {
+  if (S.cx && S.cx.pal && S.cx.pal._bare) return bareCrown(S, o || {});
+  o = o || {}; const sq = o.sq || .88, n = o.n || 11;
+  const c0 = S.d(o.cu, o.cv);
+  const it = pts.map(c => { const p = S.p(c.u, c.v, c.z); const front = S.flat ? 0 : (S.d(c.u, c.v) - c0) / (o.rx || 8); const sx = S.flat ? 0 : (p[0] - S.p(o.cu, o.cv, 0)[0]) / (o.rx || 8); return Object.assign({ p, key: S.flat ? c.z : S.d(c.u, c.v) + c.z * .05, front, sx }, c); });
+  it.sort((a, b) => a.key - b.key);
+  it.forEach(c => { S.g(c.p[0] - c.r * 1.3, c.p[1] - c.r * 1.3); S.g(c.p[0] + c.r * 1.3, c.p[1] + c.r * 1.3); });
+  let s = it.map(c => clumpOuter(c.p[0], c.p[1], c.r, sq, c.s, n)).join('');
+  if (o.core !== false) { const q = S.p(o.cu, o.cv, o.cz); const rr = Math.min(o.rx, o.rz || o.rx) * .78; s += Pth(blobD(q[0], q[1], rr, S.flat ? 1 : (o.rz || o.rx) / o.rx * .95, 5, 12, .2), { fill: mix(cols[0], -.05), stroke: 'none' }); }
+  const R1 = rng(o.seed || 3);
+  it.forEach((c, i) => {
+    const t = c.nz * .55 + c.front * .25 - c.sx * .35 + (o.bias || 0);
+    const col = typeof o.pick === 'function' ? o.pick(c, t) : t > .3 ? cols[2] : t < -.25 ? cols[0] : cols[1];
+    s += clump(c.p[0], c.p[1], c.r, col, sq, c.s, n);
+    if (o.deco) s += o.deco(c.p[0], c.p[1], c.r, c, R1, t);
+  });
+  return s;
+}
+// 小花樣
+const star5 = (x, y, r, col, rot) => { let d = ''; for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + f(x + Math.cos(a) * rr) + ' ' + f(y + Math.sin(a) * rr); } return Pth(d + 'Z', { fill: col, stroke: mix(col, -.4), 'stroke-width': .12, 'stroke-linejoin': 'round' }); };
+const fan = (x, y, r, col, rot) => Pth('M' + f(x) + ' ' + f(y) + 'L' + f(x + Math.cos(rot - .7) * r) + ' ' + f(y + Math.sin(rot - .7) * r) + 'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(x + Math.cos(rot + .7) * r) + ' ' + f(y + Math.sin(rot + .7) * r) + 'Z', { fill: col, stroke: mix(col, -.4), 'stroke-width': .12 });
+const blossom = (x, y, r, col, core) => { let g = ''; for (let i = 0; i < 5; i++) { const an = -Math.PI / 2 + i * 1.2566; g += Cc(x + Math.cos(an) * r * .52, y + Math.sin(an) * r * .52, r * .48, col, { stroke: mix(col, -.3), 'stroke-width': .12 }); } return g + Cc(x, y, r * .26, core, { stroke: 'none' }); };
+const leafE = (x, y, rx, ry, col, rot) => E(x, y, rx, ry, col, { stroke: 'none', transform: 'rotate(' + f(rot) + ' ' + f(x) + ' ' + f(y) + ')' });
+// 地上散落
+function litter(S, cu, cv, rx, ry, n, seed, fn) { const R1 = rng(seed); let s = ''; for (let i = 0; i < n; i++) { const a = R1() * 6.283, d = Math.sqrt(R1()); const p = S.p(cu + Math.cos(a) * rx * d, cv + Math.sin(a) * ry * d, 0); s += fn(p[0], p[1], i, R1); } return s; }
+
+/* ---------- 各樹 ---------- */
+const D = {};
+
+D.sakura = c => scene(c, 0, 0, 22, 22, 0, 40, S => {
+  const P = S.P, alt = P('st') === 'alt', cols = [P('f2'), P('f1'), P('f3')];
+  S.add(-99, shadow(S, 11, 11, 10.5, 6.8) + (alt || S.cx.pal._nofall ? '' : litter(S, 11, 11, 10, 8, 46, 5, (x, y, i, R1) => leafE(x, y, .5, .28, i % 3 ? P('f1') : P('f3'), R1() * 180))));
+  const T = P('trunk');
+  let tr = branch(S, [[11, 11, 0], [10.7, 11, 5], [11.2, 11, 11], [11, 11, 14]], 3.2, 2.2, T);
+  [[[11, 11, 12], [8, 10.4, 17], [5, 9.8, 21], [3.4, 9.6, 23]], [[11, 11, 12], [14, 11.6, 17], [17.4, 12, 21], [18.8, 12.2, 23]], [[11, 11, 13], [11, 8.4, 18], [10.6, 6, 22]], [[11, 11, 13], [12, 13.6, 18], [12.6, 16, 22]], [[11, 11, 14], [11.4, 10.6, 20], [11, 10.6, 24]]]
+    .forEach(b => tr += branch(S, b, 1.5, .5, T));
+  S.add(0, tr);
+  const pts = crownPts(11, 11, 25, 9.6, 6, 22, 7, 3.2, 4.4, -.45);
+  S.add(1, crownSvg(S, pts, cols, { cu: 11, cv: 11, cz: 25, rz: 6, rx: 9.6, n: 12, sq: .82, seed: 9, deco: alt ? null : (x, y, r, cc, R1, t) => { let g = ''; const k = t > .1 ? 2 : t > -.2 ? 1 : 0; for (let i = 0; i < k; i++) { const a = R1() * 6.283, d = R1() * r * .6; g += blossom(x - r * .15 + Math.cos(a) * d, y - r * .15 + Math.sin(a) * d * .8, .55, '#FFFFFF', P('f2')); } return g; } }));
+});
+
+D.maple = c => scene(c, 0, 0, 20, 20, 0, 38, S => {
+  const P = S.P, alt = P('st') === 'alt', cols = [P('l1'), P('l2'), P('l3')];
+  S.add(-99, shadow(S, 10, 10, 9.6, 6.2) + (alt || S.cx.pal._nofall ? '' : litter(S, 10, 10, 9, 7, 26, 9, (x, y, i, R1) => star5(x, y, .6, cols[i % 3], R1() * 3))));

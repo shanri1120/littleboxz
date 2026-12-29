@@ -1,0 +1,74 @@
+      '<label class="dvfl"><span>內容</span><input type="text" data-dvin="x" maxlength="60" value="'+esc(r.x||'')+'" placeholder="'+(k==='once'?'提醒事項':'名稱')+'"></label></div>'+
+      '<div class="dvbr">'+(E.id!=='new'?dvBtn('del','刪除','dl'):'')+'<span class="sp"></span>'+dvBtn('back','取消')+dvBtn('save','儲存','ai')+'</div>');}
+  if(!nb)return dvFrame(c,d,title,k==='once'?n6Rmd(L):n6Alm(L));
+  const now=k==='once'?'現在：'+rmdWhen({k:'once',at:sim.t},nb):'現在：'+hhmm(sim.t);
+  return dvFrame(c,d,title,'<div class="dvbr top"><span class="dvsum">'+now+'</span><span class="sp"></span>'+dvBtn('new','新增','ai')+'</div>'+
+    (L.length?'<div class="dvls">'+L.map(r=>'<div class="dvr rm'+(r.on?'':' off')+'" data-dvid="'+r.id+'"><span class="w"><b>'+(r.k==='day'?dvHm(r.hm||0):rmdWhen(r,nb).replace(/・現實時間$/,''))+'</b><small>'+(esc(r.x||'')+(r.clk==='r'?(r.x?'・':'')+'現實時間':'')||'-')+'</small></span><span class="tg'+(r.on?' on':'')+'" role="button" data-dvtg="'+r.id+'" aria-label="啟用"></span></div>').join('')+'</div>':uiEmpty('無'+title,'sm')));}
+/* 書信（本本） */
+function ltrAll(){cfg.ltr=cfg.ltr||[];return cfg.ltr;}
+function ltrUnread(c){return ltrAll().filter(l=>l.to===c.id&&!l.rd).length;}
+function ltrDraft(c){cfg.ltrd=cfg.ltrd||{};return cfg.ltrd[c.id]||null;}
+function dvLetter(c,d){const nb=1,tab=DV.lt||'in',E=DV.ed;
+  if(E&&E.rd){const l=ltrAll().find(x=>x.id===E.rd);if(!l){DV.ed=null;return dvLetter(c,d);}if(l.to===c.id&&!l.rd){l.rd=1;save();}const f=charById(l.f),o=charById(l.to);
+    return dvFrame(c,d,'書信','<div class="dvlt"><div class="hd">'+(l.f===c.id?'致 '+esc(o?o.name:'-'):esc(f?f.name:'-')+' 來信')+'</div><div class="bd">'+esc(l.x).replace(/\n/g,'<br>')+'</div><div class="ft">'+dvDate(l.t,nb)+'</div></div>');}
+  const others=hhKnown(c.id);
+  if(tab==='w'){const D=ltrDraft(c)||{to:others[0]?others[0].id:'',x:''};
+    return dvFrame(c,d,'書信','<div class="dvfr">'+(DV_ED?'<label class="dvfl"><span>寄信人'+edo()+'</span><select data-dvin="fr">'+cfg.chars.map(o=>'<option value="'+o.id+'"'+(o.id===c.id?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>':'')+'<label class="dvfl"><span>收信人</span><select data-dvin="to">'+(others.length?(DV_ED?others.concat(c):others).map(o=>'<option value="'+o.id+'"'+(o.id===D.to?' selected':'')+'>'+esc(o.name)+'</option>').join(''):'<option value="">無</option>')+'</select></label>'+
+      '<textarea class="dvta lt" data-dvin="x" rows="10" maxlength="2000" placeholder="內容">'+esc(D.x||'')+'</textarea></div><div class="dvbr">'+dvBtn('ldel','清除','dl')+'<span class="sp"></span>'+dvBtn('lsave','存為草稿')+dvBtn('lsend','寄出','ai')+'</div>',dvLtTabs(c));}
+  const L=ltrAll().filter(l=>tab==='in'?l.to===c.id:l.f===c.id).sort((a,b)=>b.t-a.t);
+  return dvFrame(c,d,'書信',L.length?'<div class="dvls">'+L.map(l=>{const o=charById(tab==='in'?l.f:l.to);return '<div class="dvr lt'+(tab==='in'&&!l.rd?' nw':'')+'" data-dvrd="'+l.id+'"><em>'+dvDate(l.t,nb)+'</em><span><b>'+(tab==='in'?'':'致 ')+esc(o?o.name:'-')+'</b>'+esc(String(l.x).replace(/\s+/g,' ').slice(0,40))+'</span></div>';}).join('')+'</div>':uiEmpty(tab==='in'?'無來信':'無寄出的信','sm'),dvLtTabs(c));}
+function dvLtTabs(c){const t=DV.lt||'in',n=ltrUnread(c);return [['in','收信'+(n?'（'+n+'）':''),t==='in'],['out','寄出',t==='out'],['w','寫信'+(ltrDraft(c)?'・草稿':''),t==='w']];}
+/* 題名、印章字 */
+function dvSealHTML(s){const a=[...String(s||'')].slice(0,4),n=a.length;if(!n)return '';
+  if(n===1)return '<span class="seal">'+esc(a[0])+'</span>';
+  if(n===2)return '<span class="seal s2"><i>'+esc(a[0])+'</i><i>'+esc(a[1])+'</i></span>';
+  if(n===3)return '<span class="seal s3"><i class="t">'+esc(a[0])+'</i><i>'+esc(a[1])+'</i><i>'+esc(a[2])+'</i></span>';
+  return '<span class="seal s4"><i>'+esc(a[0])+'</i><i>'+esc(a[1])+'</i><i>'+esc(a[2])+'</i><i>'+esc(a[3])+'</i></span>';}
+function dvTtl(c,d){const P=window.PH,N=P.NB[cyNbSt(d)],eu=cyNbSt(d)==='eu',t0=c.nbt||(eu?c.name+'的'+N.t:c.name+N.t),s0=c.seal||c.name.slice(-1);
+  return dvFrame(c,d,'題名','<div class="dvfr"><label class="dvfl"><span>題名</span><input type="text" data-dvin="nbt" maxlength="16" value="'+esc(t0)+'"></label>'+
+    (eu?'':'<label class="dvfl"><span>印章字</span><input type="text" data-dvin="seal" maxlength="4" value="'+esc(s0)+'"></label><div class="dvfl"><span>預覽</span><span class="dvsp">'+dvSealHTML(s0)+'</span></div>')+
+    '<p class="dvnt">'+(eu?'題名預設為名字＋「的'+N.t+'」。':'印章字 1～4 字：一字方印、二字直排、三四字田字印。題名預設為名字＋「'+N.t+'」。')+'</p></div><div class="dvbr">'+dvBtn('tdef','還原預設')+'<span class="sp"></span>'+dvBtn('home','取消')+dvBtn('tsave','儲存','ai')+'</div>');}
+/* 目錄的狀態字 */
+function dvFnSt(c,k){const day=Math.floor(sim.t/1440);
+  if(k==='note'){const n=cynOf(c).length;return n?n+' 則':'無';}
+  if(k==='ledger'){const o=ledOf(c).filter(e=>Math.floor(e.t/1440)===day&&e.d<0).reduce((a,e)=>a-e.d,0);return o?'本日支出 '+moneyTxt(o):'無';}
+  if(k==='remind'){const n=rmdOf(c).filter(r=>r.k==='once'&&r.on).length;return n?n+' 項':'無';}
+  if(k==='hour'){const L=rmdOf(c).filter(r=>r.k==='day'&&r.on);return L.length?L.map(r=>dvHm(r.hm)).slice(0,2).join('、'):'無';}
+  if(k==='letter'){const n=ltrUnread(c);return n?'未讀 '+n+' 封':ltrDraft(c)?'草稿一封':'無';}
+  return null;}
+/* 功能頁派送 */
+function dvFnHTML(c,d){const a=DV.app;if(a==='pt')return ptPage(c,d);
+  if(a==='note')return dvNote(c,d);if(a==='ledger')return dvLedger(c,d);if(a==='remind')return dvRmd(c,d,'once');if(a==='alarm'||a==='hour')return dvRmd(c,d,'day');
+  if(a==='letter'&&d.cy.t==='nb')return dvLetter(c,d);if(a==='ttl'&&d.cy.t==='nb')return dvTtl(c,d);return null;}
+const DV_FNK=new Set(['note','ledger','remind','alarm','hour','letter','pt']);
+function dvVal(k){const e=$('#dvov [data-dvin="'+k+'"]');return e?e.value:'';}
+function dvFnClick(e,c,d){const t=e.target;let x;const a=DV.app,rd=()=>{DV.keep=1;dvDraw();};
+  if(a==='pt')return ptClick(t,c);
+  if(a==='note'&&d.cy.t!=='nb'&&n5Click(t,c,d))return true;
+  if(x=t.closest('[data-dvtb]')){DV.lt=x.dataset.dvtb;DV.ed=null;dvDraw();return true;}
+  if(x=t.closest('[data-dvclk]')){DV.ed.clk=x.dataset.dvclk;const v=dvVal('x');rd();const i=$('#dvov [data-dvin="x"]');if(i)i.value=v;return true;}
+  if(x=t.closest('[data-dvtg]')){const r=rmdOf(c).find(y=>y.id===x.dataset.dvtg);if(r){r.on=r.on?0:1;if(r.on&&r.k==='once'&&!rmdFuture(r)){r.on=0;toast('時間已過，請修改時間');}else{r.last=null;save();}}rd();return true;}
+  if(x=t.closest('[data-dvid]')){DV.ed={id:x.dataset.dvid};dvDraw();return true;}
+  if(x=t.closest('[data-dvrd]')){DV.ed={rd:x.dataset.dvrd};dvDraw();return true;}
+  if(!(x=t.closest('[data-dvb]')))return false;const k=x.dataset.dvb;
+  if(k==='back'){DV.ed=null;dvDraw();return true;}
+  if(k==='home'){DV.app='home';DV.ed=null;dvDraw();return true;}
+  if(k==='new'){DV.ed={id:'new'};dvDraw();return true;}
+  if(a==='note'){const L=cynOf(c),E=DV.ed;
+    if(k==='save'){const v=dvVal('x').trim();if(!v){toast('內容為空');return true;}if(E.id==='new')L.unshift({id:'n'+uid(),t:sim.t,x:v});else{const n=L.find(y=>y.id===E.id);if(n)n.x=v;}save();DV.ed=null;dvDraw();return true;}
+    if(k==='del'){const i=L.findIndex(y=>y.id===E.id);if(i>=0)dvAsk('刪除記事','刪除後無法復原。',()=>{L.splice(i,1);save();DV.ed=null;});return true;}}
+  if(a==='remind'||a==='alarm'||a==='hour'){const L=rmdOf(c),E=DV.ed,kk=a==='remind'?'once':'day';
+    if(k==='save'){const old=E.id==='new'?null:L.find(y=>y.id===E.id),clk=E.clk||(old?old.clk:'g'),r=old||{id:'r'+uid(),k:kk};r.clk=clk;r.x=dvVal('x').trim();
+      const hm=(v=>{const m=/^(\d{1,2}):(\d{2})/.exec(v||'');return m?(+m[1])*60+(+m[2]):null;})(dvVal('hm'));
+      if(kk==='day'){if(hm==null){toast('請設定時間');return true;}r.hm=hm;delete r.at;}
+      else if(clk==='r'){const v=Date.parse(dvVal('dt'));if(!v){toast('請設定日期時間');return true;}r.at=v;delete r.hm;}
+      else{const dy=Math.max(1,parseInt(dvVal('dy'),10)||1);if(hm==null){toast('請設定時間');return true;}r.at=(dy-1)*1440+hm;delete r.hm;}
+      r.on=1;r.last=null;if(kk==='once'&&!rmdFuture(r)){toast('時間已過，請修改時間');return true;}if(!old)L.push(r);rmdSort(L);save();DV.ed=null;dvDraw();return true;}
+    if(k==='del'){const i=L.findIndex(y=>y.id===E.id);if(i>=0)dvAsk('刪除設定','刪除後無法復原。',()=>{L.splice(i,1);save();DV.ed=null;});return true;}}
+  if(a==='letter'){cfg.ltrd=cfg.ltrd||{};
+    if(k==='lsave'){const x0=dvVal('x');if(!x0.trim()){delete cfg.ltrd[c.id];}else cfg.ltrd[c.id]={to:dvVal('to'),x:x0};save();toast(x0.trim()?'已存為草稿':'已清除草稿');rd();return true;}
+    if(k==='ldel'){delete cfg.ltrd[c.id];save();rd();return true;}
+    if(k==='lsend'){const o=charById(dvVal('to')),x0=dvVal('x').trim();if(!o){toast('請選擇收信人');return true;}if(!x0){toast('內容為空');return true;}
+      const f=DV_ED&&charById(dvVal('fr'))||c;if(f.id===o.id){toast('寄信人與收信人相同');return true;}ltrAll().push({id:'l'+uid(),f:f.id,to:o.id,t:sim.t,x:x0,rd:0});delete cfg.ltrd[c.id];try{log(f.name+'寫了一封信給'+o.name,[f.id,o.id],'sp');}catch(e2){}save();toast('已寄出');DV.lt=f.id===c.id?'out':'in';dvDraw();return true;}}
+  if(a==='ttl'){if(k==='tsave'){const v=dvVal('nbt').trim(),s=[...dvVal('seal').trim()].slice(0,4).join('');if(v)c.nbt=v;else delete c.nbt;if(s)c.seal=s;else delete c.seal;save();DV.app='home';dvDraw();return true;}
+    if(k==='tdef'){delete c.nbt;delete c.seal;save();dvDraw();return true;}}

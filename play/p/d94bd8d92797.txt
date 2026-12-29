@@ -1,0 +1,95 @@
+const DEFS=Object.values(PAT).join('');
+/* 掛進頁面（重複呼叫無妨）；單獨輸出成圖片時把 DEFS 放進該 svg 的 <defs> */
+const install=()=>{if(typeof document==='undefined'||!document.body||document.getElementById('hkq-w1'))return;const e=document.createElement('div');e.innerHTML='<svg id="hkqdefs" width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs>'+DEFS+'</defs></svg>';document.body.appendChild(e.firstChild);};install();
+/* tex 在輪廓 d 內鋪花樣；a＝濃淡（1 為標準） */const tex=(d,id,a=1)=>`<path d="${d}" fill="url(#hkq-${id}) none"${a===1?'':` fill-opacity="${f2(a)}"`}/>`;
+
+/* ── 布 ── weave 織紋：有色布 w1、白與米白布 w2 自動選。d＝布面輪廓 */
+const weave=(d,c,a=1)=>tex(d,lum(c)>175?'w2':'w1',a);
+/* fold 皺褶：兩頭尖的長條，暗在右下、亮在左上，由寬到窄疊幾層。從受力處（角、壓住的邊）出發，長短、間距都不要一樣。b＝彎、w＝寬、s＝強弱 .7～1.5 */
+function fold(x0,y0,x1,y1,b,w,c,s=1){const dx=x1-x0,dy=y1-y0,L0=Math.hypot(dx,dy)||1,nx=-dy/L0,ny=dx/L0,mx=(x0+x1)/2+nx*b,my=(y0+y1)/2+ny*b,ln=(p,q)=>`M${f2(x0)} ${f2(y0)}Q${f2(mx+nx*p)} ${f2(my+ny*p)} ${f2(x1)} ${f2(y1)}Q${f2(mx+nx*q)} ${f2(my+ny*q)} ${f2(x0)} ${f2(y0)}Z`,D=dkk(c,.55),H=ltt(c,.38);let u='';
+  for(const k of [1,.72,.46,.22])u+=FL(ln(0,w*1.25*k),D,.1*s);for(const k of [1,.6,.3])u+=FL(ln(0,-w*.8*k),H,.1*s);return s<1.4?u:u+pth(`M${f2(x0+dx*.06)} ${f2(y0+dy*.06)}Q${f2(mx)} ${f2(my)} ${f2(x1-dx*.12)} ${f2(y1-dy*.12)}`,D,.5,.35*s);}
+
+/* ── 絲 ── silk 花緞：織紋加暗紋團花，big＝大團花（被面）、否則小團花（枕、靠墊） */
+const silk=(d,c,big,a=1)=>weave(d,c)+tex(d,big?'d':'ds',a);
+/* rose 單朵團花暗紋：窄邊條上一朵一朵排（緣布、被領） */
+const rose=(X,Y,r,c,a=.4)=>{let d='';for(let k=0;k<6;k++){const t=k*Math.PI/3,p=(q,o)=>f2(X+Math.cos(t+o)*r*q)+' '+f2(Y+Math.sin(t+o)*r*q*.84);d+=`M${p(.3,0)}Q${p(.78,.42)} ${p(1,0)}Q${p(.78,-.42)} ${p(.3,0)}Z`;}return `<path d="${d}" fill="${ltt(c,.42)}" fill-opacity="${f2(a)}" stroke="${dkk(c,.45)}" stroke-width=".3" stroke-opacity="${f2(a)}"/>`;};
+/* emb 繡線：先一道深色墊底，再走本色，像凸起的線 */const emb=(d,c,w,a=.95)=>pth(d,dkk(c,.6),w+.35,.55)+pth(d,c,w,a);
+
+/* ── 木 ── bar 直料（v=1）或橫料（v=0）：左或上受光、右或下暗面，順向木紋，同色深線收邊。不反光、不畫節疤 */
+const grain=(d,v,a=1)=>tex(d,v?'v':'h',a);
+const bar=(x,y,w,h,c,v,r=.6)=>{const d=R(x,y,w,h,r);return FL(d,c)+(v?FL(R(x+w*.62,y,w*.38,h,r),dkk(c,.5),.55)+FL(R(x,y,w*.2,h,r),ltt(c,.3),.35):FL(R(x,y+h*.6,w,h*.4,r),dkk(c,.5),.5)+FL(R(x,y,w,h*.22,r),ltt(c,.3),.35))+grain(d,v)+ol(d,c,.85,.9);};
+/* plank 朝上的板面：平塗、順向木紋、左上亮邊 */
+const plank=(x,y,w,h,c,v=0,r=.8)=>{const d=R(x,y,w,h,r);return FL(d,c)+grain(d,v)+pth(`M${f2(x+.9)} ${f2(y+h-1)}V${f2(y+1)}H${f2(x+w-1)}`,ltt(c,.4),.5,.6)+ol(d,c,.85);};
+
+/* ── 銅 ── brass 圓珠、釘、鈕：右下一片深色月牙，左上不點白光。鉤、環用 wire */
+const brass=(x,y,rx,ry,c)=>FL(E(x+.6,y+.7,rx+.2,ry+.2),'#23243A',.3)+FL(E(x,y,rx,ry),c)+FL(`M${f2(x-rx*.48)} ${f2(y+ry*.84)}A${f2(rx)} ${f2(ry)} 0 0 0 ${f2(x+rx*.95)} ${f2(y-ry*.26)}Q${f2(x+rx*.48)} ${f2(y+ry*.63)} ${f2(x-rx*.48)} ${f2(y+ry*.84)}Z`,dkk(c,.6),.6)+ol(E(x,y,rx,ry),c,.6);
+const wire=(d,c,w=.75)=>pth(d,dkk(c,.6),w+.55,1)+pth(d,c,w,1);
+
+/* ── 紗 ── gauze 直筒紗燈身：分段色紗、骨架淡影、極細經緯、中間透火光。
+   o＝{x,y0,y1,r,q 橢圓扁度,segs:[[z0,z1,色]…] 由上而下,warm 光色,off 熄燈,ribs 直骨,hoop 中圈位置} ；最濃的一段（面積最大）當紗孔的底色。光暈一律寫成有結尾標籤的 ellipse，遊戲才關得掉 */
+function gauze(o){const {x,y0,y1,r,q=.21,segs,off}=o,ra=z=>r-.5*Math.pow(Math.abs(2*z-1),6),pt=(t,z)=>[x+ra(z)*t,y0+(y1-y0)*z+ra(z)*q*Math.sqrt(Math.max(0,1-t*t))],ts=(a,b,n)=>ser(n,k=>Math.max(-1,Math.min(1,a+(b-a)*(1-Math.cos(k*Math.PI))/2))),
+    reg=(a,b,z0,z1)=>ps([...ts(a,b,14).map(t=>pt(t,z0)),...ser(6,k=>pt(b,z0+(z1-z0)*k)),...ts(b,a,14).map(t=>pt(t,z1)),...ser(6,k=>pt(a,z1+(z0-z1)*k))])+'Z',ring=z=>ps(ts(-1,1,16).map(t=>pt(t,z)));
+  const M=segs.reduce((a,b)=>b[1]-b[0]>a[1]-a[0]?b:a)[2],S2=segs[0][2],warm=o.warm||(lum(M)>150?'#FFE9B8':'#F2BE8C'),RB=o.ribs||[-.985,-.7,-.26,.26,.7,.985],cy=(y0+y1)/2+4.25,k0=r/13.4,h0=(y1-y0)/35.5,X=x-.3;let s='';
+  for(const [a,b,k] of segs)s+=FL(reg(-1,1,a,b),k);
+  for(let i=0;i<12;i++)s+='<ellipse cx="'+f2(X)+'" cy="'+f2(cy)+'" rx="'+f2(12.3*k0*(1-i*.075))+'" ry="'+f2(15.5*h0*(1-i*.075))+'" fill="'+warm+'" fill-opacity="'+(off?.012:.055)+'"></ellipse>';
+  if(!off)s+=`<g transform="translate(${f2(X)} ${f2(cy)}) scale(${f2(k0)} ${f2(h0)})">`+FL('M0 -5.5C1.3 -2.5 1.8 -1 1.2 .5C.6 1.7 -.7 1.7 -1.2 .5C-1.7 -1 -1 -2.5 0 -5.5Z','#FFF3D2',.55)+FL(R(-1.3,1.5,2.6,9.5,.5),'#FFE6C0',.28)+'</g>';
+  for(const [a,b,k] of segs){RB.slice(1).forEach((t,i)=>{const p=RB[i],w=t-p;s+=FL(reg(p+w*.62,t,a,b),dkk(k,.6),.1)+FL(reg(p+w*.82,t,a,b),dkk(k,.6),.1)+FL(reg(p+w*.04,p+w*.3,a,b),ltt(k,.6),.09);});for(const t of [.5,.68,.82,.92])s+=FL(reg(t,1,a,b),dkk(k,.7),.13);for(const t of [-.8,-.92])s+=FL(reg(-1,t,a,b),dkk(k,.7),.12);}
+  let d='',e='';for(let i=0;i<44;i++){const t=Math.sin((-1+2*(i+.5)/44)*1.5);d+=ps([pt(t,.005),pt(t,.995)]);}for(let z=.02;z<.99;z+=.03)e+=ring(z);s+=pth(d,ltt(M,.6),.2,.2)+pth(e,dkk(M,.7),.2,.2);
+  s+=pth(RB.slice(1,-1).map(t=>ps(ser(5,k=>pt(t,k)))).join(''),dkk(M,.72),.5,.36)+pth(ring(o.hoop==null?.51:o.hoop),dkk(M,.72),.4,.28);
+  /* 接色處：布邊回針 */for(let i=1;i<segs.length;i++){const z=segs[i][0],up=i<=segs.length/2?1:-1,k=segs[up>0?i-1:i][2];s+=pth(ps(ts(-1,1,16).map(t=>{const p=pt(t,z);return [p[0],p[1]+up*.6];})),'#1E1A22',.8,.22)+pth(ring(z),dkk(k,.62),.5,.9)+stitch(ps(ts(-.96,.96,16).map(t=>{const p=pt(t,z);return [p[0],p[1]-up*1.1];})),ltt(k,.5),.35,.7,'1.100 .9');}
+  return s+ol(reg(-1,1,0,1),mix(M,S2,.5),.7,.85);}
+
+/* ── 輸出 ── pack：路徑改成一位小數的相對座標，檔案約減半，畫面看不出差別。每件最後套一次 */
+const NA={M:2,L:2,H:1,V:1,C:6,Q:4,A:7,Z:0};
+function pd(d){let x=0,y=0,sx=0,sy=0,X=0,Y=0,SX=0,SY=0,o='',last='';/* 小寫＝已寫出的位置，大寫＝原路徑的位置 */const re=/([MLHVCQAZmlhvcqaz])([^MLHVCQAZmlhvcqaz]*)/g,n=v=>{const r=Math.round(v*10);return r===0?'0':String(r/10).replace(/^(-?)0\./,'$1.');};let m;
+  const out=(c,a)=>{let s=a.join(' ').replace(/ -/g,'-');o+=(c===last&&c!=='m'&&c!=='z'?(s[0]==='-'?'':' '):c)+s;last=c;},q=v=>Math.round(v*10)/10;
+  while((m=re.exec(d))){const C=m[1],U=C.toUpperCase(),rel=C!==U,a=(m[2].match(/-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g)||[]).map(Number),k=NA[U];if(U==='Z'){out('z',[]);last='z';x=sx;y=sy;X=SX;Y=SY;continue;}
+    for(let i=0;i+k<=a.length;i+=k){const p=a.slice(i,i+k),bx=rel?X:0,by=rel?Y:0;let c=U.toLowerCase();if(U==='M'&&i)c='l';
+      if(U==='H'){const e=q(p[0]+bx);out('h',[n(e-x)]);x=e;X=p[0]+bx;}else if(U==='V'){const e=q(p[0]+by);out('v',[n(e-y)]);y=e;Y=p[0]+by;}
+      else if(U==='A'){const e=q(p[5]+bx),g=q(p[6]+by);out('a',[p[0],p[1],p[2],p[3],p[4]].map((v,j)=>j<2?String(Math.round(v*100)/100):String(v)).concat(n(e-x),n(g-y)).map(v=>/^1[01]/.test(v)?'+'+v:v));/* 遊戲算影子的 d2Flat 會把弧線裡「 10.6」拆成 1、0、.6，影子拖成長條；加正號避開 */x=e;y=g;X=p[5]+bx;Y=p[6]+by;}
+      else{const r=[];for(let j=0;j<k;j+=2)r.push(n(q(p[j]+bx)-x),n(q(p[j+1]+by)-y));out(c,r);X=p[k-2]+bx;Y=p[k-1]+by;x=q(X);y=q(Y);if(U==='M'&&!i){sx=x;sy=y;SX=X;SY=Y;}}}}
+  return o;}
+/* ── 轉面向 ── tf 把畫好的圖形換座標（[a,b,c,d,e,f]，只收對齊座標軸的：轉 90 度、鏡射、縮放），線寬不跟著變形；落影的 translate 不受影響 */
+const tfd=(d,M)=>{const [a,b,c,e,g,h]=M,P=(x,y)=>f2(a*x+c*y+g)+' '+f2(b*x+e*y+h),flip=a*e-b*c<0;let x=0,y=0,sx=0,sy=0,o='',m;const re=/([MLHVCQAZmlhvcqaz])([^MLHVCQAZmlhvcqaz]*)/g;
+  while((m=re.exec(d))){const C=m[1],U=C.toUpperCase(),rel=C!==U,v=(m[2].match(/-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g)||[]).map(Number),k=NA[U];if(U==='Z'){o+='Z';x=sx;y=sy;continue;}
+    for(let i=0;i+k<=v.length;i+=k){const p=v.slice(i,i+k),bx=rel?x:0,by=rel?y:0;if(U==='H'){x=p[0]+bx;o+='L'+P(x,y);}else if(U==='V'){y=p[0]+by;o+='L'+P(x,y);}
+      else if(U==='A'){x=p[5]+bx;y=p[6]+by;const r1=Math.abs(a)>1e-6?[p[0]*Math.abs(a),p[1]*Math.abs(e)]:[p[1]*Math.abs(c),p[0]*Math.abs(b)];o+=`A${f2(r1[0])} ${f2(r1[1])} 0 ${p[3]} ${flip?1-p[4]:p[4]} ${P(x,y)}`;}
+      else{let q='';for(let j=0;j<k;j+=2)q+=(j?' ':'')+P(p[j]+bx,p[j+1]+by);o+=(U==='M'&&i?'L':U)+q;x=p[k-2]+bx;y=p[k-1]+by;if(U==='M'&&!i){sx=x;sy=y;}}}}return o;};
+const tf=(s,M)=>s.replace(/ d="([^"]*)"/g,(m,d)=>' d="'+tfd(d,M)+'"');
+const pack=s=>s.replace(/ d="([^"]*)"/g,(m,d)=>' d="'+pd(d)+'"').replace(/ fill-opacity="1"/g,'').replace(/<path d=""[^>]*\/>/g,'');
+return {seed,rnd,rr,f,f2,rgb,hex,lum,mix,R,E,ps,ser,dkk,ltt,ink,pth,FL,ol,stitch,gnd,cast,weave,fold,rose,silk,emb,grain,bar,plank,tex,DEFS,install,tf,tfd,brass,wire,gauze,pack};
+})();
+
+return HKQ;})();
+Object.keys(D3D).forEach(k=>{const o=D3D[k];D3D[k]=C=>{const r=o(C);return Array.isArray(r)?r.map(q=>Array.isArray(q)&&typeof q[1]==='string'&&!/class="hk[a-z]|^<g class="d2x/.test(q[1])?[q[0],'<g class="hjq" data-k="'+k+'">'+q[1]+'</g>'].concat(q.slice(2)):q):r;};});
+LN={on:1,m:2,st:'modern',
+  T:{big:.19,small:.12,op:.85,sil:.10,bar:.38},          /* 古風、朝鮮、歐風：同色加深的細線 */
+  M:{big:.27,small:.20,op:.82,opD:.60,sil:.10,bar:.40},          /* 現代：線色照舊，變淡 */
+  /* 布：鋪織紋的種類；皮面、軟椅：不鋪木紋；陶瓷、金屬、石、植物、燈：不鋪任何紋理；玻璃：保留反光 */
+  cloth:/^(boryo|bangseok|cushion|floorcushion|zaisu|kotatsu|rug|luohan|taishi|longyi|yuan|zhengzuo|yhshow\w*|hwaetdae|yiheng|babu|jiazi|fourposter|bunkbed|bed|bolster|xiudun|tapestry|guildbanner|valet|dressform|magerobe|guildgear|blanketbasket)$/,
+  soft:/^(sofa|sectional|sofabed|armchair|wingchair|chesterfield|loveseat|ottoman|recliner|massage|beanbag|gamingchair|lounger|rocker)$/,
+  noTex:/^(teaset|zhenglong|ricecooker|cakedome|bookends|safe|microwave|bodyscale|dishdryer|vat|celadon|toilet|basin|tub|clawtub|censer|ding|hedeng|bianzhong|brazier|hwaro|hearth|mirror|aquarium|vase\w*|budvase|teagongfu|chado|well|jangdok|jiutan|danlu|lianqilu|stove|sink|washer|fridge|tv|shimo|fireplace|armorstand|globe|lantern|chorong|gongdeng|zoumadeng|tlamp\w*|flamp|plamp|lamppost|lotuslamp|paperlantern|x_(?!woodpile|deck|beds|planter|supply)\w+|pv_\w+|grass|path|pond|stonetable|rock|birdbath|fountain|tree|plumtree|plumgrove|willow|bamboo\w*|fruittree|blackpine|pottree|sakura|palmtree|plant|bigplant|potflower|bonsai|flower\w*|veggie|azalea|reeds|rosebush|hydrangea|tulipbed|wildflowers|bush|lotuspond|hotspring|horse|fruitbasket|lacquerfruit|tiers|yarn|quill|scrollset|pipa)$/,
+  noSh:/^(zao|trolley|safe|reeds|x_\w+|pond|lotuspond|fountain|hotspring|birdbath|piano|grandpiano|organ|vat|well)$/,/* 衣物、坐墊：棕色也是布，不當成木頭 */gar:/^(floorcushion|clothesrack|walkin|clothesline|dryrack|valet|dressform|magerobe|guildgear|yhshow\w*|tapestry|guildbanner|blanketbasket|hammock)$/,
+  /* 花叢：花瓣小而密，改同色深線會變鮮，線色照舊 */keepLine:/^(azalea)$/,
+  /* 玻璃、水面（漣漪）、白條是圖案的：白線保留 */glass:/^(puzzletable|trash|fountain|hotspring|pond|lotuspond|birdbath|reeds|x_pool|x_pond|hammock|popcorn|wkmirrorwall|wkglasscase|wallmirror|fmirror|shower|greenhouse|curio|aquarium|mirror|washer|tv|tub|clawtub|vitrine|lantern|gongdeng|chorong|tlamp\w*|lamp\w*|woodtub)$/,pat:new Map()};
+const c7=c=>/^rgb\(/.test(c)?'#'+c.match(/[\d.]+/g).slice(0,3).map(x=>(+x).toString(16).padStart(2,'0')).join(''):/^#[0-9a-f]{3}$/i.test(c)?'#'+[...c.slice(1)].map(x=>x+x).join(''):c,ok=c=>c&&/^#[0-9a-f]{6}$/i.test(c=c7(c))?c:null;
+const hsv=c=>{const [r,g,b]=HK.rgb(c),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m;let h=0;if(d)h=M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;return [h*60,M?d/M:0,M/255];};
+const wood=c=>{const [h,s,v]=hsv(c);return h>=10&&h<=38&&s>.26&&s<.78&&v>.2&&v<.86&&!(h<14&&s>.62);};
+LN.dom=(svg,at,end)=>{const t=svg.slice(at,Math.min(svg.length,at+60000)),re=/ fill="(#[0-9a-fA-F]{6})"/g;let m;while((m=re.exec(t))){if(m[1]!=='#171923'&&HK.lum(m[1])>34)return m[1];}return '#8a7a6a';};
+const pat=(id,s1)=>{const k=id+'-'+Math.round(s1*20);LN.pat.set(k,[id,s1]);return k;};
+LN.defs=()=>{let d='';for(const [k,[id,s]] of LN.pat){const m=new RegExp('<pattern id="hkq-'+id+'"[\\s\\S]*?</pattern>').exec(HK.DEFS);if(m)d+=m[0].replace('id="hkq-'+id+'"','id="hju-'+k+'" patternTransform="scale('+((id==='h'||id==='v'?.17:.125)/s).toFixed(4)+')"');}return d;};
+LN.fix=(tag,a,o,s1,Q,LB,col,last,svg,at,leaf)=>{if(!LN.on||!LN.m)return '';const k=Q.k,trad=LN.st!=='modern'&&!LN.keepLine.test(k),P=trad?LN.T:LN.M; let add='';const F=ok(a.fill),S=ok(a.stroke);
+  if(F==='#171923'&&S==='#171923'){o['stroke-width']=+(P.sil/s1).toFixed(3);if(trad)o.fill=o.stroke=HK.dkk(col(Q.dom),.76);else o['stroke-opacity']=.6;return '';}
+  /* 桿件：深色粗筆畫墊底、同形淺色疊上，墊底露出來的邊就是線 */
+  if(a.fill==='none'&&S&&HK.lum(S)<60&&parseFloat(a['stroke-width']||1)*s1>.6){const q=/^(?:<\/\w+>)?<\w+((?:\s+[\w:-]+="[^"]*")*)/.exec(svg.slice(at,at+4000)),g=t=>(t.match(/ (?:d|cx|cy|r|rx|ry|x1|y1|x2|y2|points)="[^"]*"/g)||[]).join(),G=q&&q[1],w2=G&&g(G)===g(' '+Object.entries(a).map(([x,y])=>x+'="'+y+'"').join(' '))?parseFloat((/ stroke-width="([\d.]+)"/.exec(G)||[])[1])*s1:0,c2=G&&ok((/ stroke="(#[0-9a-fA-F]{3,6})"/.exec(G)||[])[1]);
+    if(w2>0&&c2&&w2<parseFloat(a['stroke-width']||1)*s1){o['stroke-width']=+((w2+P.bar)/s1).toFixed(3);o.stroke=trad?HK.dkk(col(c2),.72):o.stroke;return '';}}
+  if(LB&&!leaf){const w=(o['stroke-width']||0)*s1,b=ok(LB)||'#8a7a6a';let nw=w>.62?Math.max(w-.5+P.bar,.2):w>=.262?P.big:Math.min(P.small,w);if(w<=.62&&w>=.262)nw=Math.min(P.big,w);
+    o['stroke-width']=+(nw/s1).toFixed(3);if(trad){o.stroke=HK.dkk(b,.72);o['stroke-opacity']=+((a['stroke-opacity']||1)*P.op).toFixed(3);}else o['stroke-opacity']=+((a['stroke-opacity']||1)*(HK.lum(b)>140?P.op:P.opD)).toFixed(3);}
+  if(LN.m<2||leaf)return '';
+  const op=+(a['stroke-opacity']||1),fo=+(a['fill-opacity']||1);
+  if(!LN.glass.test(k)){if(a.fill==='none'&&S&&HK.lum(S)>238&&op>=.3&&op<=.8&&!a['stroke-dasharray']&&parseFloat(a['stroke-width']||1)*s1<=1)o['stroke-opacity']=+(op*.25).toFixed(3);
+    if(F&&HK.lum(F)>245&&fo<.6&&!/^x_|^(tree|rock)/.test(k))o['fill-opacity']=+(fo*.3).toFixed(3);}
+  if(trad&&F&&/^#(474f70|5f6880|7580ab|6d7791|12131f)$/i.test(F)&&fo<.6&&!LN.noSh.test(k)&&ok(last)&&HK.lum(last)<205&&HK.lum(last)>42){o.fill=HK.dkk(last,.72);o['fill-opacity']=+Math.min(.5,fo*1.3).toFixed(3);}
+  if(trad&&S&&/^#(474f70|5f6880|7580ab|6d7791|12131f)$/i.test(S)&&op<.6&&!LN.noSh.test(k)&&ok(last)&&HK.lum(last)<205&&HK.lum(last)>42){o.stroke=HK.dkk(last,.72);o['stroke-opacity']=+Math.min(.5,op*1.3).toFixed(3);}
+  if(trad&&F&&fo>.9&&o.fill&&ok(o.fill)&&!LN.noTex.test(k)&&!LN.soft.test(k)){const b=d2Box(tag,a);if(b){const w=(b[2]-b[0])*s1,h=(b[3]-b[1])*s1,cl=LN.cloth.test(k);if(w*h>7&&Math.min(w,h)>.8){const wd=wood(o.fill)&&!LN.gar.test(k),id=wd?(h>w*1.15?'v':'h'):cl||LN.gar.test(k)?(HK.lum(o.fill)>175?'w2':'w1'):'';
+      if(id){const q={...a,fill:'url(#hju-'+pat(id,s1)+')'};['stroke','stroke-width','stroke-opacity','fill-opacity','class','data-p','style'].forEach(z=>delete q[z]);q['fill-opacity']=wd?'.85':'.8';add=hjTag(tag,q);}}}}

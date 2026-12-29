@@ -1,0 +1,110 @@
+      c.B(0, D0 - .8, len, .8, ven ? 28 : 29.2, ven ? 3 : 1.8, 'fascia', { z: Z(len / 2, D0 - .4, 4), front: ven ? F => dentils(F, F.along[0], F.along[1]) : null, back: ven ? F => dentils(F, F.along[0], F.along[1]) : null });
+      c.B(0, D0, len, 1.6, 29.4, 1.4, 'gutter', { rx: .7, z: Z(len / 2, D0 + .8, 5), front: F => fl(F, F.along[0], 1.1, F.along[1], 1.1, { stroke: '#E2B88E', 'stroke-width': .4 }) });
+    }
+  };
+}
+function eaveCorner() {
+  const D0 = EV.d;
+  return {
+    key: 'eave_corner', lw: D0 + 1.6, lh: D0 + 1.6, h: 37, noShadow: true, slots: EAVE_SLOTS,
+    draw(c) {
+      const P = c.col, eu = !!c.pal.eu, D = (u, v) => c.p3(u, v, 0)[1], Z = (u, v, k) => D(u, v) + k * .001;
+      const pipe = () => c.B(D0 - .4, D0 + .2, 1.4, 1.2, 0, 29.4, 'gutter', { rx: .5, sw: .5, z: Z(D0 + .3, D0 + .8, 6), front: F => [8, 18, 26].map(z => fl(F, F.along[0], z, F.along[1], z, { 'stroke-width': .5 })).join('') + fr(F, F.along[0] - .4, F.along[1] + .4, 0, 1.4, P('gutter')), side: F => fr(F, F.along[0] - .3, F.along[1] + .3, 0, 1.4, P('gutter')) });
+      if (EAVEX[c.pal.st]) { if (EAVEX[c.pal.st](c, P, D0, D0, Z, true) !== 'nopipe') pipe(); return; }
+      if (c.pal.slab) { slabEave(c, P, D0, D0, Z); pipe(); return; }
+      if (!eu) {
+        c.B(0, 0, D0 - 2, D0 - 2, 32, 1.2, 'roof', { face: dk(P('roof'), .8), z: Z(4, 4, 1) });
+        c.B(0, D0 - 2, D0, 2, 29.6, 7.4, 'trim', { face: 'fascia', z: Z(D0 / 2, D0 - 1, 3), front: F => fl(F, F.along[0], 1, F.along[1], 1, { 'stroke-opacity': .25 }), back: F => fr(F, F.along[0], F.along[1], 2.6, 7.4, lt(P('fascia')), { 'stroke-width': .5 }) });
+        c.B(D0 - 2, 0, 2, D0 - 2, 29.6, 7.4, 'trim', { face: 'fascia', z: Z(D0 - 1, (D0 - 2) / 2, 2), side: F => fl(F, F.along[0], 1, F.along[1], 1, { 'stroke-opacity': .25 }) });
+        pipe(); return;
+      }
+      const zf = v => EV.z0 + (D0 - v) * .55, col = P('roof');
+      const frontTri = [[0, D0, EV.z0], [D0, D0, EV.z0], [0, 0, EV.z1]], sideTri = [[D0, D0, EV.z0], [D0, 0, EV.z0], [0, 0, EV.z1]];
+      c.X(0, 0, D0, D0, 31, 6, (cx) => {
+        const p = cx.p3, tri = (pts, fill) => Poly(pts.map(q => p(...q)), fill, { 'stroke-width': .7 });
+        const dF = D(3, 8), dS = D(8, 3);
+        const drawF = () => { let s = tri(frontTri, col); for (let u = 2.2; u < D0; u += 2.2) s += Ln(...p(u, D0, EV.z0), ...p(u, u, zf(u)), { stroke: dk(col, .78), 'stroke-width': .45 }); for (let v = D0 - 2; v > .5; v -= 2) s += Ln(...p(0, v, zf(v)), ...p(v, v, zf(v)), { stroke: dk(col, .84), 'stroke-width': .3 }); return s; };
+        const drawS = () => { let s = tri(sideTri, dk(col, .9)); for (let v = 2.2; v < D0; v += 2.2) s += Ln(...p(D0, v, EV.z0), ...p(v, v, zf(v)), { stroke: dk(col, .72), 'stroke-width': .45 }); for (let u = D0 - 2; u > .5; u -= 2) s += Ln(...p(u, 0, zf(u)), ...p(u, u, zf(u)), { stroke: dk(col, .78), 'stroke-width': .3 }); return s; };
+        let g = dF < dS ? drawF() + drawS() : drawS() + drawF();
+        g += Ln(...p(D0, D0, EV.z0 + .3), ...p(0, 0, EV.z1 + .4), { stroke: dk(col, .62), 'stroke-width': 1.8 }) + Ln(...p(D0, D0, EV.z0 + .3), ...p(0, 0, EV.z1 + .4), { stroke: lt(col), 'stroke-width': .6 });
+        return { svg: g };
+      }, { z: Z(D0 / 2, D0 / 2, 2) });
+      c.B(0, D0 - .8, D0, .8, 29.2, 1.8, 'fascia', { z: Z(D0 / 2, D0 - .4, 4) });
+      c.B(D0 - .8, 0, .8, D0 - .8, 29.2, 1.8, 'fascia', { z: Z(D0 - .4, D0 / 2, 4) });
+      c.B(0, D0, D0 + 1.6, 1.6, 29.4, 1.4, 'gutter', { rx: .7, z: Z(D0 / 2, D0 + .8, 5) });
+      c.B(D0, 0, 1.6, D0, 29.4, 1.4, 'gutter', { rx: .7, z: Z(D0 + .8, D0 / 2, 5) });
+      pipe();
+    }
+  };
+}
+// 前簷・切矮：貼在牆頂外半邊、往外伸 5；地上一條碎石滴水帶（gr＝畫滴水帶）
+function eaveCut(o) {
+  const len = o.len;
+  return {
+    key: 'eave_cut', lw: len, lh: 13, h: 7, noShadow: true, slots: EAVE_SLOTS,
+    draw(c) {
+      const P = c.col, eu = !!c.pal.eu, D = (u, v) => c.p3(u, v, 0)[1], Z = (u, v, k) => D(u, v) + k * .001;
+      const ck = ECUT[c.pal.st]; if (ck && IT[ck]) { c.cutLen = len; c.cutGr = !!o.gr; IT[ck].draw(c); return; }
+      if (o.gr) c.B(0, 7, len, 6, 0, .5, 'gravel', { z: Z(len / 2, 10, 0), topDeco: () => { let g = ''; for (let x = .8; x < len; x += 1.3) for (let y = 7.6; y < 12.8; y += 1.3) g += Cc(x + hash(x, y) * .8, y + hash(y, x) * .6, .32, hash(x * 3, y) > .5 ? dk(P('gravel'), .88) : lt(lt(P('gravel'))), { 'stroke-width': .15 }); return g; } });
+      if (!eu) { c.B(-.6, 3, len + 1.2, 8, 5, .9, 'roof', { face: dk(P('roof'), .8), z: Z(len / 2, 7, 1) }); c.B(-.6, 9.4, len + 1.2, 1.6, 4.6, 2.6, c.pal.slab ? 'fascia' : '#3A3C3F', { face: c.pal.slab ? 'fascia' : 'fascia', z: Z(len / 2, 10.2, 2) }); return; }
+      const a = 5, b = 7;
+      c.Q([[0, 11, a], [len, 11, a], [len, 3, b], [0, 3, b]], 'roof', { z: Z(len / 2, 7, 1), deco: (cx, bil) => tiles(bil, len, 8, P('roof')) });
+      [[0], [len]].forEach(([u]) => c.Q([[u, 11, a], [u, 3, b], [u, 3, b - 1.2], [u, 11, a - 1.2]], 'roof', { shade: 'dk', z: Z(u, 7, 3) }));
+      c.B(0, 10.4, len, .6, a - 1.5, 1.5, 'fascia', { z: Z(len / 2, 10.7, 4) });
+      c.B(0, 11, len, 1.4, a - 1.3, 1.2, 'gutter', { rx: .6, z: Z(len / 2, 11.7, 5) });
+    }
+  };
+}
+
+/* ============ 門口、圍籬、院門 ============ */
+const ITEMS = {};
+ITEMS.steps = {
+  key: 'steps', lw: 24, lh: 12, h: 4,
+  slots: [{ k: 'step', mod: '#C8C8C4', eu: '#D8D0C2' }, { k: 'edge', mod: '#3A3C3F', eu: '#B9AE9C' }, { k: 'plant', mod: '#7E9E6F', eu: '#5F8456' }],
+  draw(c) {
+    const P = c.col, eu = !!c.pal.eu;
+    c.B(0, 6, 24, 6, 0, 2, 'step', { front: F => fl(F, F.along[0] + .4, 1.6, F.along[1] - .4, 1.6, { stroke: eu ? W : P('edge'), 'stroke-width': .6 }) + (eu ? '' : [5, 19].map(a => fr(F, a - 1, a + 1, .5, 1, '#FFF4C8', { stroke: 'none' })).join('')) });
+    c.B(0, 0, 24, 6, 0, 4, 'step', { front: F => fl(F, F.along[0] + .4, 3.6, F.along[1] - .4, 3.6, { stroke: eu ? W : P('edge'), 'stroke-width': .6 }) });
+    if (eu) {
+      [[-3, 0], [24, 0]].forEach(([u]) => {
+        c.B(u, 0, 3, 12, 0, 5.4, 'edge', { front: F => fl(F, F.along[0], 4.6, F.along[1], 4.6, { 'stroke-opacity': .4 }) });
+        c.C(u + 1.5, 9.5, 1.3, 5.4, 2.4, '#C26A44', { sw: .5 });
+        c.S(u + 1.5, 9.5, 1.9, 7.6, 'plant', { on: true, after: (cx, M, p) => { const x = p.cx, y = p.cy * K - 7.6 - 1.9; return Pth('M' + f(x - 1) + ' ' + f(y - .4) + 'q1 -.8 2 0', { stroke: lt('#9FC08F'), 'stroke-width': .5 }); } });
+      });
+    }
+  }
+};
+const LEN = 40;
+ITEMS.yardwall = {
+  key: 'yardwall', lw: 40, lh: 4, h: 14,
+  slots: [{ k: 'wall', mod: '#C9C8C4', eu: '#CFC6B8' }, { k: 'top', mod: '#B88A63', eu: '#2F3134' }, { k: 'cap', mod: '#8E9297', eu: '#E4DED3' }],
+  draw(c) {
+    const P = c.col, eu = !!c.pal.eu;
+    if (!eu) {
+      c.B(0, 0, 40, 4, 0, 6, 'wall', { front: F => { let g = ''; for (let a = 8; a < 40; a += 8) g += fl(F, a, 0, a, 6, { 'stroke-opacity': .25 }); [[4, 3], [12, 3], [20, 3], [28, 3], [36, 3]].forEach(([a, z]) => g += fc(F, a, z, .25, '#9A9A96', { stroke: 'none' })); return g + fl(F, F.along[0], 3, F.along[1], 3, { 'stroke-opacity': .15 }); }, back: F => fl(F, F.along[0], 3, F.along[1], 3, { 'stroke-opacity': .15 }) });
+      c.B(-.3, -.3, 40.6, 4.6, 6, .8, 'cap');
+      [0, 19.4, 39].forEach(u => c.B(u, 1.4, 1, 1.2, 6.8, 7.2, '#3A3C3F', { sw: .5 }));
+      for (let i = 0; i < 4; i++) c.B(0, 1.6, 40, .8, 7.6 + i * 1.6, 1, 'top', { sw: .45, front: F => '' });
+      return;
+    }
+    c.B(0, 0, 40, 4, 0, 6, 'wall', { front: F => { let g = ''; for (let r = 0; r < 3; r++) { const z = r * 2, off = r % 2 ? 2.5 : 0; for (let a = off + 5; a < 40; a += 5) g += fl(F, a, z, a, z + 2, { 'stroke-opacity': .4 }); g += fl(F, F.along[0], z + 2, F.along[1], z + 2, { 'stroke-opacity': .4 }); } return g; }, back: F => { let g = ''; for (let r = 1; r < 3; r++) g += fl(F, F.along[0], r * 2, F.along[1], r * 2, { 'stroke-opacity': .35 }); return g; } });
+    c.B(-.4, -.4, 40.8, 4.8, 6, 1, 'cap');
+    c.B(0, 1.6, 40, .8, 7, .6, 'top', { sw: .45 });
+    c.B(0, 1.6, 40, .8, 12.4, .5, 'top', { sw: .45 });
+    c.X(0, 1.6, 40, .8, 7, 8, (cx, M) => { let g = ''; const vis = cx.dir === 's' || cx.dir === 'n'; const a0 = cx.p3(0, 2, 7), a1 = cx.p3(40, 2, 7); if (vis) { for (let u = 1.6; u < 40; u += 2) { const p = cx.p3(u, 2, 7.6), q = cx.p3(u, 2, 13.6); g += Ln(...p, ...q, { stroke: P('top'), 'stroke-width': .6 }) + Pth('M' + f(q[0] - .6) + ' ' + f(q[1] + .3) + 'L' + f(q[0]) + ' ' + f(q[1] - 1.2) + 'L' + f(q[0] + .6) + ' ' + f(q[1] + .3) + 'Z', { fill: P('top'), stroke: 'none' }); } for (let u = 4.6; u < 40; u += 8) { const p = cx.p3(u, 2, 9.6); g += Pth('M' + f(p[0] - 1) + ' ' + f(p[1]) + 'c0 -1.4 2 -1.4 2 0c0 1.4 -2 1.4 -2 0', { stroke: P('top'), 'stroke-width': .45 }); } } else { const p = cx.p3(0, 2, 7.6), q = cx.p3(40, 2, 13.6); g += R(Math.min(p[0], q[0]) - .3, q[1], .6 + Math.abs(q[0] - p[0]), p[1] - q[1], P('top'), { stroke: 'none', 'fill-opacity': .55 }); } return { svg: g, box: [Math.min(a0[0], a1[0]), cx.p3(0, 2, 15)[1], Math.max(a0[0], a1[0]), a0[1]] }; });
+  }
+};
+function meshF(F, P) { const a = F.along[0], b = F.along[1], H = 11; let g = fr(F, a, b, 0, H, 'none', { stroke: P('board'), 'stroke-width': 1 }); for (let x = a - H; x < b; x += 1.4) { const s1 = x < a ? [a, a - x] : [x, 0], e1 = x + H > b ? [b, b - x] : [x + H, H]; g += Ln(F.fx(s1[0]), F.fz(s1[1]), F.fx(e1[0]), F.fz(e1[1]), { stroke: P('board'), 'stroke-width': .25, 'stroke-opacity': .75 }); const s2 = x < a ? [a, H - (a - x)] : [x, H], e2 = x + H > b ? [b, H - (b - x)] : [x + H, 0]; g += Ln(F.fx(s2[0]), F.fz(s2[1]), F.fx(e2[0]), F.fz(e2[1]), { stroke: P('board'), 'stroke-width': .25, 'stroke-opacity': .75 }); } return g; }
+function vase(cx, u, v, z, col) { const q = cx.p3(u, v, z), x = q[0], y = q[1]; return Pth('M' + f(x - .6) + ' ' + f(y) + 'L' + f(x + .6) + ' ' + f(y) + 'Q' + f(x + 1.5) + ' ' + f(y - 2.6) + ' ' + f(x + .9) + ' ' + f(y - 3.8) + 'Q' + f(x + .3) + ' ' + f(y - 5.2) + ' ' + f(x + .4) + ' ' + f(y - 6.2) + 'L' + f(x + .8) + ' ' + f(y - 7.6) + 'L' + f(x - .8) + ' ' + f(y - 7.6) + 'L' + f(x - .4) + ' ' + f(y - 6.2) + 'Q' + f(x - .3) + ' ' + f(y - 5.2) + ' ' + f(x - .9) + ' ' + f(y - 3.8) + 'Q' + f(x - 1.5) + ' ' + f(y - 2.6) + ' ' + f(x - .6) + ' ' + f(y) + 'Z', { fill: col, 'stroke-width': .4 }); }
+const FENCEX = {
+  m1(c, P) { [0, 19.4, 38.8].forEach(u => c.B(u, .4, 1.2, 1.6, 0, 13.2, 'post', { sw: .5 })); for (let i = 0; i < 6; i++) c.B(0, .9, 40, .6, .8 + i * 2.1, 1.1, 'board', { sw: .4 }); },
+  m2(c, P) { c.B(0, 0, 40, 2.4, 0, 3.6, 'post', { front: F => fl(F, F.along[0], 3.1, F.along[1], 3.1, { stroke: W, 'stroke-width': .5 }) }); c.B(0, .9, 40, .6, 3.6, .5, 'board', { sw: .4 }); c.B(0, .9, 40, .6, 12.6, .6, 'board', { sw: .4 });
+    c.X(0, .9, 40, .6, 4.1, 8.5, (cx) => { const vis = cx.dir === 's' || cx.dir === 'n'; let g = ''; if (vis) { for (let u = 1; u < 40; u += 1.6) g += Ln(...cx.p3(u, 1.2, 4.1), ...cx.p3(u, 1.2, 12.6), { stroke: P('board'), 'stroke-width': .55 }); } else { const a = cx.p3(0, 1.2, 4.1), b = cx.p3(40, 1.2, 12.6); g += R(Math.min(a[0], b[0]) - .3, b[1], .6 + Math.abs(b[0] - a[0]), a[1] - b[1], P('board'), { stroke: 'none', 'fill-opacity': .55 }); } return { svg: g }; }); },
+  m3(c, P) { const br = F => bricks(F, F.along[0], F.along[1], 0, 13, P('post'), '#7E7F7B'); [0, 18, 36].forEach(u => { c.B(u, 0, 4, 3, 0, 13, 'post', { front: br, side: br, back: br }); c.B(u - .3, -.3, 4.6, 3.6, 13, .8, '#1F2022', { sw: .5 }); }); [[4, 18], [22, 36]].forEach(([u0, u1]) => c.B(u0, 1.2, u1 - u0, .6, 1, 11, 'board', { hide: true, front: F => meshF(F, P), back: F => meshF(F, P), side: F => fr(F, F.along[0], F.along[1], 0, 11, P('board'), { 'stroke-width': .4 }) })); },
+  ven(c, P) { c.B(0, 0, 40, 3, 0, 1.4, 'post'); [0, 19, 38].forEach(u => c.B(u, 0, 2, 3, 1.4, 8, 'post'));
+    c.X(2, .8, 36, 1.4, 1.4, 8, (cx) => { let g = ''; const vis = cx.dir === 's' || cx.dir === 'n'; if (vis) { for (let u = 3; u < 38; u += 2) { if (u > 18 && u < 21.5) continue; g += vase(cx, u, 1.5, 1.4, P('board')); } } else { const a = cx.p3(2, 1.5, 1.4), b = cx.p3(38, 1.5, 9); g += R(Math.min(a[0], b[0]) - .6, b[1], 1.2 + Math.abs(b[0] - a[0]), a[1] - b[1], P('board'), { 'stroke-width': .4 }); } return { svg: g }; });
+    c.B(-.3, -.3, 40.6, 3.6, 9, 1.3, 'post'); }
+};
+ITEMS.fence = {
+  key: 'fence', lw: 40, lh: 2.4, h: 12,
+  slots: [{ k: 'board', mod: '#B88A63', eu: '#F6F4EF' }, { k: 'post', mod: '#3A3C3F', eu: '#F6F4EF' }, { k: 'tip', mod: '#6E7276', eu: '#C9A24A' }],

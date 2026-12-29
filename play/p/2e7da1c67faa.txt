@@ -1,0 +1,50 @@
+    if(g){const k=ps?(ps==='::before'?'gb':'ga'):'g';mark(e,k);e.style.setProperty('--nxf'+k,g);if(!M.get(e).includes('p')){mark(e,'p');mk(e,'',[{'--nxfp':'0%'},{'--nxfp':'100%'}]);}}});
+  /* 樣式寫了 !important 的，動畫蓋不過（開始那一刻仍是新顏色）：改由 css/34 的變數帶 */
+  const V=[[0,'c','--nxfc'],[4,'b','--nxfb'],[-1,'l','--nxfl']],X=[];L.forEach(([e,ps,c,a,b,f])=>{if(!ps)V.forEach(([k,t,v])=>{
+    if(k<0){const h=f.filter(q=>q>4&&q<9);k=h[0];if(!h.length||h.some(q=>a[q]!==a[k]||b[q]!==b[k]))return;}/* 框線：會變的各邊同色才帶 */
+    if(f.includes(k)&&c[NXF_P[k]]===b[k])X.push([e,k,t,v,a,b]);});});
+  X.forEach(([e,k,t,v,a,b])=>{mark(e,t);mk(e,'',k<NXF_T-1?[{[v]:a[k],offset:0},{[v]:a[k],offset:.42},{[v]:b[k],offset:.58},{[v]:b[k],offset:1}]:[{[v]:a[k]},{[v]:b[k]}]);});
+  M.forEach((t,e)=>{e.setAttribute('data-nxf',t.join(' '));NXF.tg.push(e);});
+  if(!NXF.an.length)return;const id=++NXF.id;NXF.an[NXF.an.length-1].finished.catch(()=>{}).then(()=>{if(id===NXF.id)nxfEnd();});
+  let n=0,t0=0;const q=t=>{if(id!==NXF.id)return;t0=t0||t;n++;if(t-t0>NXF.wait){if(n<NXF.min)nxfEnd();return;}requestAnimationFrame(q);};requestAnimationFrame(q);}
+/* ---------- 新外觀（介面大改第一批：共用外觀；樣式在 css/13） ---------- */
+/* NX_ON：總開關。改為 false 即完全恢復舊外觀（舊樣式仍保留，全部批次完成並經淺淺確認後才移除） */
+const NX_ON=true;
+/* 畫面種類：m 置中小視窗、f 全畫面；沒列的是底部面板（分類見 Arts 頁面分類.md） */
+const NX_KIND={clist:'m',ev:'m',colp:'m',lays:'m',hedit:'m',newh:'f',data:'m',chared:'f',peted:'f',jobp:'f',pair:'f',relv:'f',flog:'f',memo:'f',pdet:'f',mpr:'f',clog:'f',tutl:'f',rep:'f'};
+const NX_SET={rules:'f',skill:'f',save:'f'};/* 設定視窗依分頁：規則、技能、小盒子內容長，用全畫面；其餘為小視窗 */
+function nxKind(e){if(!NX_ON||!e||!e.id)return;const k=e.id==='set'?NX_SET[tab]||'m':e.id==='info'?'f':NX_KIND[e.id]||'';if((e.dataset.nk||'')!==k){if(k)e.dataset.nk=k;else delete e.dataset.nk;}}
+/* 夜間：小盒子內 19 時至 5 時（由小盒子進入的佈置相同；首頁維持日間）；選中色取該時段 KGW_SLOT 的兩色，略加深後以透明度疊上 */
+/* 手機、電腦、物品、書架、地圖為淺色畫面，開著時疊在上面的視窗維持日間；後面的主畫面仍依時刻（淺淺 12-26：不可跟著變白） */
+const NX_OV=['dvov','pcov','igov','bsov','wmap'],nxOvOn=()=>NX_OV.some(i=>{const e=document.getElementById(i);return e&&!e.classList.contains('nxi')&&/* 物品、書架有自己的夜間款 */e.firstChild&&getComputedStyle(e).display!=='none';});
+let nxIn=0,nxNb=false;/* 上次判斷時的小盒子與日夜：同一個小盒子裡時刻走到日夜交界才漸變（15u0）；進出小盒子、開關手機、編輯器預覽都直接切換 */
+let nxKey='',nxFix='';/* nxFix：介面編輯器預覽用，'d' 日間、'n' 夜間，空白＝依時刻 */
+function nxTick(){if(!NX_ON)return;const R=document.documentElement,on=(view==='game'||view==='bld'&&B.from==='game')&&typeof sim!=='undefined'&&sim,nt=nxFix,h=!on?14:nt?(nt==='n'?22:12):((sim.t%1440)+1440)%1440/60,nb=!!on&&(h>=19||h<5),ov=nb&&nxOvOn(),ng=nb&&!ov,key=ng+'|'+ov+'|'+Math.floor(h*4);
+  if(R.classList.contains('bson'))bsTick();if(key===nxKey)return;const fd=nxIn&&nxIn===(on&&!nt?sim:0)&&nxNb!==nb;nxKey=key;nxIn=on&&!nt?sim:0;nxNb=nb;
+  const go=()=>{R.classList.toggle('ng',ng);R.classList.toggle('ngb',ov);/* ngb：上面開著淺色畫面，後面的主畫面仍是夜間 */
+  const q=x=>[1,3,5].map(i=>Math.max(0,Math.round(255-(255-parseInt(x.slice(i,i+2),16))*1.35))),E=kgwAt(h),a=q(E[0][4]),c=q(E[1][4]),b=a.map((v,i)=>Math.round((v+c[i])/2)),f=(x,p)=>'rgba('+x+','+p+')',on2=o=>'radial-gradient(90% 130% at 4% 12%,'+f(a,o[0])+',transparent 78%),radial-gradient(85% 130% at 98% 88%,'+f(c,o[0])+',transparent 78%),linear-gradient('+f(b,o[1])+','+f(b,o[1])+')';
+  R.style.setProperty('--nx-on',on2(ng?[.43,.22]:[.42,.16]));const GM=$('#game');if(GM){if(ov)GM.style.setProperty('--nx-on',on2([.43,.22]));else GM.style.removeProperty('--nx-on');}};
+  if(fd)nxFade(go);else{if(R.classList.contains('ng')!==ng||R.classList.contains('ngb')!==ov)nxfEnd();go();}}
+if(NX_ON){document.documentElement.classList.add('nx');nxTick();
+  const mo=new MutationObserver(L=>L.forEach(r=>nxKind(r.target))),ov=new MutationObserver(nxTick),W=e=>{if(NX_OV.includes(e.id)){ov.observe(e,{attributes:true,attributeFilter:['style','class'],childList:true});nxTick();}if(e.matches&&e.matches('.sheet')){mo.observe(e,{attributes:true,attributeFilter:['style']});nxKind(e);}};
+  document.querySelectorAll('.sheet').forEach(W);new MutationObserver(L=>L.forEach(r=>{r.addedNodes.forEach(W);if([...r.removedNodes].some(e=>NX_OV.includes(e.id)))nxTick();})).observe(document.body,{childList:true});/* 之後才建立的面板 */}
+/* ---------- 第630輪：地塊介面（資料與模擬在 07d） ---------- */
+KGI.lot='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C8 15.8 6 12.9 6 10A6 6 0 0 1 18 10C18 12.9 16 15.8 12 20.5Z"/><circle cx="12" cy="10" r="2.2"/></svg>';
+KGI.cup='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9H16V14A4 4 0 0 1 12 18H9A4 4 0 0 1 5 14ZM16 10.5H17.5A2 2 0 0 1 17.5 14.8H16M4 20.5H17M8.5 6.5C8.5 5.5 9.5 5.2 9.5 4M12 6.5C12 5.5 13 5.2 13 4"/></svg>';
+HQ_TXT.plots=['地塊','一個小盒子可包含多個地塊，一次觀看一個，由世界地圖切換；未觀看的地塊照常運作，事件記入日誌。<br><br>地圖上的公共、工作建築點選後即可觀看或指定前往，不必先新增。<br><br>角色前往公共地塊時，經「途中」一小段時間後抵達，停留一至兩小時後返回住宅。角色卡顯示所在地塊，點選即可前往觀看；畫面不會自動切換。<br><br>住宅內的院子與公共地不變。'];
+HQ_TXT.plgo=['外出頻率','每位角色每日自行前往公共地塊的機率，假日（週六、週日、節日）較高；依性格調整。<br>前往的地點包含店面、超商與練習室；教室、辦公室僅於上課、上班時前往，或由玩家指定。<br>觀看住宅時，家中會保留成員；觀看其他地塊時不限。獨居與上班不受限。<br>工作、用餐、睡眠時間，以及身體不適、天氣不佳時不外出。<br>「關閉」：僅在指定前往時外出。'];
+const plLogAll=true;/* 記錄一律列出全部地塊 */
+function plCount(pid){return HH_ALL.filter(c=>plWhere(c.id).pid===pid).length;}
+function plIcon(p){return (PL_USE[p.use]||PL_USE.home).i;}
+/* 換到另一個地塊觀看 */
+function plView(pid){if(!cfg||!plOf(pid)||pid===PL_VIEW)return;if(pid!==PL_HOME&&plOf(pid).use==='home'){const h=hhPlot(pid);if(h)hhSwitch(h.id);return;}/* 別戶的住宅＝切換家戶（15w） */if(pid===PL_HOME&&selId&&hhOut(selId))unselectChar();if(filter&&hhOut(filter))filter='';try{rgClose();}catch(e){}kgMenuClose();plUse(pid);PL_VIEW=pid;NXG.auto=true;VF=flG(lay());for(const k in TRN)delete TRN[k];
+  plSync();drawHouse();drawFilters();rebuildLog();kgFit();kgTools();render();if(selId){fillCard();}}
+/* 住宅在前、公共地塊在後 */
+function plSorted(){const L=plList();return L.filter(p=>p.use==='home').concat(L.filter(p=>p.use!=='home'));}
+$('#gPl').innerHTML=KGI.lot;// 選單在 15z
+function plTools(){const b=$('#gPl');if(!b||!cfg)return;const m=plList().length>1;b.style.display='';b.classList.toggle('on',!plHome());const tx='地塊選單，目前觀看：'+plN(PL_VIEW);if(b.getAttribute('aria-label')!==tx)b.setAttribute('aria-label',tx);
+  const t=$('#plTag');if(t){const on=m&&!plHome(),n=on?plCount(PL_VIEW):0,s=on?plN(PL_VIEW)+'・'+(n?n+' 人':'無人'):'';if(t.textContent!==s)t.textContent=s;t.style.display=on?'':'none';}}
+/* 角色卡：收合時，人在別的地塊就把狀態列標成可點（點了過去）；展開時多一列「所在地塊」（別的地塊＝點了過去；同一個地塊＝指定前往） */
+function plRow(id){return (HH_C?'<div class="plcx"><span>門戶</span><button type="button" class="plchip" data-cc="hh" aria-label="所屬門戶">'+KGI.home+'<b>'+esc(hhN(hhOf(hhIdOf(id))))+'</b></button></div>':'')+(plList().length<2?'':'<div class="plcx"><span>所在地塊</span>'+plChip(id)+'</div>');}
+function plChip(id){const w=plWhere(id);return '<button type="button" class="plchip'+(w.pid===PL_VIEW?'':' far')+'" data-cc="plot" aria-label="所在地塊">'+KGI.lot+'<span>'+esc(w.pid?plN(w.pid):'途中')+'</span></button>';}
+function plChipSync(){if(!selId)return;const w=plWhere(selId),nw=$('#ccNow'),far=!!w.pid&&w.pid!==PL_VIEW;if(nw&&nw.classList.contains('far')!==far){nw.classList.toggle('far',far);if(far){nw.dataset.cc='plot';nw.setAttribute('role','button');}else{delete nw.dataset.cc;nw.removeAttribute('role');}}

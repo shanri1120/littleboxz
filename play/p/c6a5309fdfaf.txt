@@ -1,0 +1,120 @@
+  for (let i = 0; i < bd.length - 1; i++) { if (i > 0) full.push(bd[i]); const gap = bd[i + 1] - bd[i] - 2.4; if (gap > 19) { const n = Math.ceil(gap / 15); for (let k = 1; k < n; k++) full.push(bd[i] + 2.4 + gap * k / n - 1.2); } }
+  return full;
+}
+// 牆面洗染：上緣冷色、下緣雨痕、淡淡的灰泥斑
+function wash() { return ''; } // 平塗：抹灰紋由 engine 的 mat 負責
+// 木紋
+const grain = (F, p, q, z0, z1, C) => { let d = ''; for (let i = 0; i < 3; i++) { const x = p + (q - p) * (.3 + i * .22), z = z0 + hash(x, i) * (z1 - z0) * .5; d += 'M' + f(F.fx(x)) + ' ' + f(F.fz(z)) + 'V' + f(F.fz(z + (z1 - z0) * (.2 + hash(i, x) * .3))); } return Pth(d, { stroke: mix(C.col, '#1A0F0C', .55), 'stroke-width': .22, 'stroke-opacity': .8 }); };
+// 額枋：雲頭彩畫一條＋上面一排如意斗拱
+function beam(F, a, b, z0, C) {
+  const c = C.beam, ln = lnc(c, 1.1); let g = fr(F, a, b, z0, z0 + 3.2, c) + fl(F, a, z0 + .45, b, z0 + .45, { stroke: C.gold, 'stroke-width': .35 }) + fl(F, a, z0 + 2.75, b, z0 + 2.75, { stroke: C.gold, 'stroke-width': .35 });
+  for (let x = a + 3; x < b - 1.5; x += 6) { const q = [F.fx(x), F.fz(z0 + .75)]; g += ruyi(q[0], q[1], 1.5, up(c, lum(c) < .3 ? .16 : .6), { stroke: ln, 'stroke-width': .25 }) + (x + 3 < b - 1 ? fc(F, x + 3, z0 + 1.6, .5, C.gold, { 'stroke-width': .18 }) + Pth('M' + f(F.fx(x + 3) - 1.3) + ' ' + f(F.fz(z0 + 1.6)) + 'h.5M' + f(F.fx(x + 3) + .8) + ' ' + f(F.fz(z0 + 1.6)) + 'h.5', { stroke: C.gold, 'stroke-width': .35 }) : ''); }
+  return g;
+}
+function dougong(F, a, b, z0, z1, C) {
+  let g = fr(F, a, b, z0, z1, mix(C.wall, C.beam, .35), { 'stroke-width': .3 }); const h = z1 - z0;
+  for (let x = a + 2; x < b - 1.4; x += 4) g += Pth('M' + f(F.fx(x) - 1.7) + ' ' + f(F.fz(z1)) + 'q.1 ' + f(h * .55) + ' 1.1 ' + f(h * .6) + 'v' + f(h * .4) + 'h1.2v' + f(-h * .4) + 'q1 ' + f(-h * .05) + ' 1.1 ' + f(-h * .6) + 'Z', { fill: C.col, 'stroke-width': .28 }) + Cc(F.fx(x), F.fz(z1 - h * .3), .34, C.gold, NS);
+  return g;
+}
+function face(F, a, b, H, C, s, e, open, o) {
+  o = o || {}; let g = fr(F, a, b, 0, H, C.wall, { 'stroke-width': .5 });
+  const zb = Math.min(3, H);
+  // 蓮瓣石座
+  g += fr(F, a, b, 0, zb, C.base); if (H > 4) { let d = ''; for (let x = a + .2; x < b - 1.4; x += 1.7) d += 'M' + f(F.fx(x)) + ' ' + f(F.fz(2.5)) + 'q0 -1.5 .75 -1.5q.75 0 .75 1.5'.replace(/-1.5/g, '1.5').replace('0 1.5q', '0 1.5q'); g += fl(F, a, .8, b, .8, { stroke: lnc(C.base), 'stroke-width': .3 }) + fl(F, a, 2.6, b, 2.6, { stroke: up(C.base, lum(C.base) < .3 ? .25 : .8), 'stroke-width': .4 }) + Pth(d.replace(/q0 1\.5 \.75 1\.5q\.75 0 \.75 1\.5/g, 'q.05 1.5 .8 1.5q.75 0 .8 -1.5'), { stroke: lnc(C.base), 'stroke-width': .28 }); }
+  if (H <= 5) return g + fl(F, a, zb, b, zb, { 'stroke-width': .3 });
+  g += wash(F, a, b, 9, Math.min(H, 24), C, 7);
+  for (let x = a + .4; x < b - 2; x += 3.4) { const h = hash(x, 5); g += fr(F, x, Math.min(b - .3, x + 3.2), .3, .9 + h * .5, h > .5 ? C.moss : C.stain, { stroke: 'none', 'fill-opacity': .16 + h * .2 }); if (h > .62) g += fc(F, x + 1, 1 + h, .5 + h * .5, C.moss, { stroke: 'none', 'fill-opacity': .4 }) + fc(F, x + 1.8, .7, .5, C.moss, { stroke: 'none', 'fill-opacity': .5 }); }
+  // 檻牆：淺浮雕嵌板
+  const cs = colPos(a, b, s, e, open);
+  g += fr(F, a, b, 3, 8, mix(C.wall, C.base, .35), { 'stroke-width': .3 });
+  const bays = [a].concat(cs.map(p => p + 2.4)), ends = cs.concat([b]);
+  bays.forEach((p, i) => { const q = ends[i]; if (q - p > 4) { g += fr(F, p + .8, q - .8, 3.8, 7.2, 'none', { stroke: lnc(C.wall), 'stroke-width': .28 }); const m = (p + q) / 2; g += ruyi(F.fx(m), F.fz(4.3), Math.min(1.9, (q - p) * .16), 'none', { stroke: lnc(C.wall, 1.2), 'stroke-width': .3 }) + ((q - p) > 9 ? fl(F, p + 1.8, 5.5, m - 3, 5.5, { stroke: lnc(C.wall), 'stroke-width': .28 }) + fl(F, m + 3, 5.5, q - 1.8, 5.5, { stroke: lnc(C.wall), 'stroke-width': .28 }) : ''); } });
+  g += fr(F, a, b, 8, 8.9, C.col, { 'stroke-width': .3 });
+  if (H > 27) {
+    g += fr(F, a, b, 24, 25.6, C.col, { 'stroke-width': .3 }); // 中檻
+    g += beam(F, a, b, 25.6, C) + dougong(F, a, b, 28.8, H, C);
+  }
+  const zt = Math.min(H, 28.8);
+  cs.forEach(p => { g += fr(F, p, p + 2.4, 2.6, zt, C.col, { 'stroke-width': .45 }) + fl(F, p + .7, 4.8, p + .7, zt - 3.8, { stroke: mix(C.col, C.orb, .45), 'stroke-width': .4 }) + grain(F, p, p + 2.4, 5, zt - 2, C) + fr(F, p - .5, p + 2.9, 2.2, 3.4, C.stone, { 'stroke-width': .35 }) + fr(F, p - .2, p + 2.6, 3.4, 4.2, C.jade, { 'stroke-width': .3 }) + (H > 27 ? fr(F, p, p + 2.4, 25.6, 28.8, C.beam, { 'stroke-width': .35 }) + fc(F, p + 1.2, 27.2, .8, C.gold, { 'stroke-width': .25 }) + fc(F, p + 1.2, 27.2, .35, C.orb, NS) : ''); });
+  // 柱子落在牆上的影子（只畫簷影以下，不重疊）
+  if (H > 27) cs.forEach(p => { if (p + 4 < b) { const [c, op] = SH.wall(); g += fr(F, p + 2.4, p + 3.7, 4.2, 15.6, c, { stroke: 'none', 'fill-opacity': op }); } });
+  // 柱間雀替
+  if (H > 27) bays.forEach((p, i) => { const q = ends[i]; if (q - p > 6) [[p, 1], [q, -1]].forEach(([x, d]) => { if (x <= a + .01 && !s || x >= b - .01 && !e) return; g += Pth('M' + f(F.fx(x)) + ' ' + f(F.fz(24)) + 'h' + f(d * 2.6 * (F.fx(1) > F.fx(0) ? 1 : -1)) + 'q' + f(-d * 1.4 * (F.fx(1) > F.fx(0) ? 1 : -1)) + ' .3 ' + f(-d * 1.5 * (F.fx(1) > F.fx(0) ? 1 : -1)) + ' 1.4q' + f(-d * .9 * (F.fx(1) > F.fx(0) ? 1 : -1)) + ' .1 ' + f(-d * 1.1 * (F.fx(1) > F.fx(0) ? 1 : -1)) + ' 1.6Z', { fill: C.gold, 'stroke-width': .25 }); }); });
+  return g;
+}
+// 圓窗內緣影：左上一道月牙；方窗：上緣＋左緣的 L 形
+const moon = (x, y, r, t) => { const h = Math.sqrt(r * r - t * t / 2), c = t / 2, p1 = [x + c + h * .7071, y + c - h * .7071], p2 = [x + c - h * .7071, y + c + h * .7071]; return shp('M' + f(p1[0]) + ' ' + f(p1[1]) + 'A' + f(r) + ' ' + f(r) + ' 0 0 0 ' + f(p2[0]) + ' ' + f(p2[1]) + 'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(p1[0]) + ' ' + f(p1[1]) + 'Z', 'win'); };
+const ell = (x, y, w, h, t) => shp('M' + f(x) + ' ' + f(y) + 'h' + f(w) + 'v' + f(t) + 'h' + f(-w + t) + 'V' + f(y + h) + 'H' + f(x) + 'Z', 'win');
+// 牆面日照：受光淡暖色＋倒 L 形藍影（簷影與右轉角同一形狀）＋左緣亮線。zs＝簷影下緣高度
+function sun(x, y, len, H, zs) { let g = isDark() ? '' : R(x, y - H, len, H, '#FFEFD2', { stroke: 'none', 'fill-opacity': .1 }); g += shp('M' + f(x) + ' ' + f(y - H) + 'h' + f(len) + 'v' + f(H) + 'h-4.6V' + f(y - zs) + 'H' + f(x + 2.4) + 'L' + f(x) + ' ' + f(y - zs - 2) + 'Z', 'wall') + shp('M' + f(x) + ' ' + f(y - H) + 'h' + f(len) + 'V' + f(y - zs - (H - zs) * .42) + 'H' + f(x) + 'Z', 'wall2'); return g + R(x + .5, y - zs + .4, .7, zs - 1, '#FFFFFF', { stroke: 'none', 'fill-opacity': isDark() ? .16 : .7 }); }
+// 月洞窗：木框、圓月、冰裂紋；窗裡透出靈光
+function win(F, a, b, C) {
+  const z0 = 9.4, z1 = 23.6, m = (a + b) / 2, w = b - a, zc = (z0 + z1) / 2, r = Math.min(w / 2 - 1, 5.6), x = F.fx(m), y = F.fz(zc);
+  let g = fr(F, a, b, z0, z1, C.lat, { 'stroke-width': .5 }) + fr(F, a + .7, b - .7, z0 + .7, z1 - .7, mix(C.paper, C.wall, .25), { 'stroke-width': .25 });
+  // 四角細櫺
+  let d = ''; const l = Math.min(F.fx(a), F.fx(b)) + .7, rr = Math.max(F.fx(a), F.fx(b)) - .7, t = F.fz(z1 - .7), bt = F.fz(z0 + .7); for (let k = 1; k < 4; k++) { const o = k * .95; d += 'M' + f(l + o) + ' ' + f(t) + 'V' + f(bt) + 'M' + f(rr - o) + ' ' + f(t) + 'V' + f(bt); } [1, 2.1].forEach(o => d += 'M' + f(l) + ' ' + f(t + o) + 'H' + f(rr) + 'M' + f(l) + ' ' + f(bt - o) + 'H' + f(rr));
+  g += Pth(d, { stroke: C.lat, 'stroke-width': .28 }) + ell(l, t, rr - l, bt - t, 1.1);
+  g += Cc(x, y, r + .7, C.lat, { 'stroke-width': .35 }) + Cc(x, y, r, mix(C.paper, C.orb, .35), { 'stroke-width': .25, _g: 'gw' }) + Cc(x + r * .2, y + r * .25, r * .55, C.blush, { stroke: 'none', 'fill-opacity': .28 }) + moon(x, y, r, 1.7) + ice(x, y, r, C.lat, .34) + Pth('M' + f(x - r * .72) + ' ' + f(y - r * .3) + 'A' + f(r * .8) + ' ' + f(r * .8) + ' 0 0 1 ' + f(x - r * .1) + ' ' + f(y - r * .78), { stroke: '#FFFFFF', 'stroke-width': .5, 'stroke-opacity': .75 });
+  return g + fr(F, a - .9, b + .9, z0 - 1, z0, C.stone, { 'stroke-width': .35 });
+}
+// 正門：四扇隔扇，中間一輪月門，門上一塊雲紋匾
+function door(F, a, b, C) {
+  const top = 23.4, m = (a + b) / 2, w = b - a, n = w > 13 ? 4 : 2, pw = w / n, x = F.fx(m); let g = fr(F, a - .5, b + .5, 0, top + .6, C.lat, { 'stroke-width': .5 });
+  for (let i = 0; i < n; i++) { const p = a + i * pw + .25, q = a + (i + 1) * pw - .25; g += fr(F, p, q, .3, top, mix(C.col, C.lat, .4), { 'stroke-width': .35 }) + fr(F, p + .5, q - .5, 1, 6.2, C.panel, { 'stroke-width': .28 }) + ruyi(F.fx((p + q) / 2), F.fz(2.6), Math.min(1.2, pw * .27), C.jade, { 'stroke-width': .22 }) + fr(F, p + .5, q - .5, 6.8, 7.9, C.gold, { 'stroke-width': .22 }) + fr(F, p + .5, q - .5, 8.5, top - .7, C.paper, { 'stroke-width': .28 }); let d = ''; for (let u = p + 1.2; u < q - .7; u += .8) d += 'M' + f(F.fx(u)) + ' ' + f(F.fz(8.5)) + 'V' + f(F.fz(top - .7)); [10, 11, 16, 21, 21.9].forEach(z => d += 'M' + f(F.fx(p + .5)) + ' ' + f(F.fz(z)) + 'H' + f(F.fx(q - .5))); g += Pth(d, { stroke: C.lat, 'stroke-width': .24 }); }
+  const r = Math.min(w * .32, 5), y = F.fz(15.4);
+  g += Cc(x, y, r + .9, C.lat, { 'stroke-width': .35 }) + Cc(x, y, r + .4, C.jade, { 'stroke-width': .25 }) + Cc(x, y, r - .3, mix(C.paper, C.orb, .35), { 'stroke-width': .25, _g: 'gw' }) + Cc(x + r * .2, y + r * .2, r * .5, C.blush, { stroke: 'none', 'fill-opacity': .28 }) + moon(x, y, r - .3, 1.5) + ice(x, y, r - .3, C.lat, .32) + Ln(x, y - r - .9, x, y + r + .9, { stroke: C.lat, 'stroke-width': .7 });
+  [-1, 1].forEach(s => g += Cc(x + s * 1.05, F.fz(7.4), .62, C.gold, { 'stroke-width': .22 }) + Cc(x + s * 1.05, F.fz(6.6), .55, 'none', { stroke: C.gold, 'stroke-width': .3 }));
+  return g;
+}
+// 匾額（雲紋、不寫字）
+function plaque(x, y, w, C) { return R(x - w / 2, y, w, 4.6, C.gold, { 'stroke-width': .45, rx: .5 }) + R(x - w / 2 + .7, y + .7, w - 1.4, 3.2, C.beam, { 'stroke-width': .3 }) + ruyi(x, y + 3.5, 1.7, C.ridge, { 'stroke-width': .28 }) + [-1, 1].map(s => Pth('M' + f(x + s * 3) + ' ' + f(y + 2.6) + 'q' + f(s * .8) + ' -1.2 ' + f(s * 1.6) + ' 0t' + f(s * 1.6) + ' 0', { stroke: C.gold, 'stroke-width': .4 })).join(''); }
+// 雲板欄杆一段（平座、月台）：x0～x1、底 y、高 h
+function rail(x0, x1, y, h, C) { let g = ''; const w = x1 - x0, n = Math.max(1, Math.round(w / 8)), s = w / n; for (let i = 0; i < n; i++) { const a = x0 + i * s, m = a + s / 2; g += R(a, y - h * .82, s, h * .78, C.stone, { 'stroke-width': .35 }) + R(a + 1.3, y - h * .7, s - 2.6, h * .5, mix(C.stone, C.wall, .5), { stroke: lnc(C.stone), 'stroke-width': .22 }) + ruyi(m, y - h * .26, Math.min(1.7, h * .34), C.jade, { 'stroke-width': .22 }); } g += R(x0, y - h * .92, w, h * .16, up(C.stone, .3), { 'stroke-width': .35 }); for (let i = 0; i <= n; i++) { const a = x0 + i * s; g += R(a - .75, y - h * 1.02, 1.5, h * 1.02, C.stone, { 'stroke-width': .35 }) + Pth('M' + f(a - .9) + ' ' + f(y - h * 1.02) + 'q-.1 -1.5 .9 -2.2q1 .7 .9 2.2Z', { fill: C.jade, 'stroke-width': .28 }); } return g; }
+module.exports = { sun, moon, ell, wash, grain, fr, fl, fc, ice, colPos, beam, dougong, face, win, door, plaque, rail };
+});
+/* ===== items12 ===== */
+def('items12',(module,require)=>{
+// 修真外觀零件＋修真家具補缺。draw(P,flat,C,dir)：P(u,v,z)→畫面；座標 u＝沿長邊、v＝深度（v 大＝正面／屋外）、z＝高；1 格＝10
+const { R, Cc, E, Pth, Ln, Poly, dk, f, getK, SH, shp, setTheme, isDark } = require('./engine');
+const K = require('./kit12'), W = require('./walls12');
+const { hash, mix, lum, up, lnc, shade, area, d2, lerp, NS, Scene, box, lathe, halo, orb, ruyi, ruyiIn, mist, rline, roof, bell, lantern, finial } = K;
+const EXT = [], FUR = [];
+const q3 = (P, pts, col, o) => { const q = pts.map(p => P(...p)); return area(q) > .05 || (o && o.both) ? Poly(q, col, Object.assign({ 'stroke-width': .45 }, o && o.a || {})) + (o && o.in ? o.in((s, k) => lerp(lerp(q[1], q[0], s), lerp(q[2], q[3], s), k)) : '') : ''; };
+const vface = (P, v, z0) => { const b = P(0, v, z0 || 0); return { fx: a => P(a, v, 0)[0], fz: z => b[1] - z }; };
+const uface = (P, u, z0) => { const b = P(u, 0, 0), c = P(u, 1, 0); return { fx: a => b[0] + (c[0] - b[0]) * a, fz: z => b[1] - z }; };
+// 影子（與現有家具同色）
+const shd = (P, flat, u0, v0, u1, v1, h) => { if (flat) return ''; const a = P(u0, v0, 0), b = P(u1, v1, 0), dx = Math.min(8, 1.6 + h * .2), dy = dx * .5, x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]); return shp('M' + f(x0) + ' ' + f(y0) + 'H' + f(x1) + 'l' + f(dx) + ' ' + f(dy) + 'V' + f(y1 + dy) + 'H' + f(x0 + dx) + 'L' + f(x0) + ' ' + f(y1) + 'Z', 'item'); };
+const shc = (P, flat, u, v, r, h) => { if (flat) return ''; const q = P(u, v, 0), dx = Math.min(8, 1.6 + h * .2), dy = dx * .5, p = []; for (let i = 0; i < 36; i++) { const a = i / 36 * 6.2832, x = Math.cos(a) * r, y = Math.sin(a) * r * getK(), s = x * dx / (r * r) + y * dy / (r * r * .64) > 0 ? 1 : 0; p.push([q[0] + x + dx * s, q[1] + y + dy * s]); } return shp(d2(p, 1), 'item'); };
+
+/* ---------- 外牆 ---------- */
+const WO = [{ a: 4, b: 15, t: 'win' }, { a: 21, b: 36, t: 'door' }];
+EXT.push({ key: 'wall_xm', name: '外牆', lw: 40, lh: 6, h: 32, place: '房間外緣的牆', slots: ['wall', 'base', 'col', 'beam', 'lat', 'paper', 'gold'], note: '柱自動立在牆端與門窗兩側，間距過大時補柱。由下而上：蓮瓣石座、浮雕檻牆、白牆、雲頭額枋、如意斗拱。窗為月洞冰裂紋；門寬 13 以上為四扇隔扇，中央一輪月門。後面為室內側。',
+  draw(P, flat, C, dir) {
+    if (flat) { let g = box(P, 0, 0, 40, 6, 0, 32, C.wall, { tc: C.wall }); const y = P(0, 4.4, 0)[1], y1 = P(0, 6, 0)[1]; g += R(0, y, 40, y1 - y, C.beam, { 'stroke-width': .3 }); W.colPos(0, 40, 1, 1, WO).forEach(p => g += Cc(p + 1.2, P(0, 4.6, 0)[1], 1.2, C.col, { 'stroke-width': .35 })); WO.forEach(o => g += R(o.a, P(0, 1.6, 0)[1], o.b - o.a, (y1 - P(0, 0, 0)[1]) * .4, o.t === 'win' ? C.paper : C.lat, { 'stroke-width': .35 })); return g; }
+    if (dir === 's') { const F = vface(P, 6); return W.face(F, 0, 40, 32, C, 1, 1, WO) + WO.map(o => W[o.t](F, o.a, o.b, C)).join('') + W.sun(F.fx(0), F.fz(0), 40, 32, 15.6) + q3(P, [[40, 6, 32], [0, 6, 32], [0, 0, 32], [40, 0, 32]], up(C.wall, .2)); }
+    if (dir === 'n') { const F = vface(P, 0), I = lum(C.wall) < .4 ? up(C.wall, .12) : '#FBFCFC'; let g = W.fr(F, 0, 40, 0, 32, I, { 'stroke-width': .5 }) + W.fr(F, 0, 40, 0, 2.4, C.lat, { 'stroke-width': .35 }) + W.fr(F, 0, 40, 26.5, 28, C.lat, { 'stroke-width': .35 }); g += W.win(F, 4, 15, C); const m = 28.5; g += W.fr(F, 20.6, 36.4, 0, 24, C.lat) + [0, 1, 2, 3].map(i => W.fr(F, 21.2 + i * 3.65, 24.6 + i * 3.65, .3, 23.2, mix(C.col, C.lat, .4), { 'stroke-width': .35 }) + W.fr(F, 21.8 + i * 3.65, 24 + i * 3.65, 8, 22.4, C.paper, { 'stroke-width': .25 }) + W.fr(F, 21.8 + i * 3.65, 24 + i * 3.65, 1.2, 6.8, 'none', { stroke: C.gold, 'stroke-width': .28 })).join(''); return g + q3(P, [[40, 6, 32], [0, 6, 32], [0, 0, 32], [40, 0, 32]], up(C.wall, .2)); }
+    const u = dir === 'e' ? 0 : 40, F = uface(P, u); return W.fr(F, 0, 6, 0, 32, C.wall, { 'stroke-width': .5 }) + W.fr(F, 0, 6, 0, 3, C.base) + W.fr(F, 3.6, 6, 3, 25.6, C.col) + W.fr(F, 3.1, 6.4, 2.4, 3.6, C.stone, { 'stroke-width': .3 }) + W.fr(F, 3.4, 6.2, 3.6, 4.4, C.jade, { 'stroke-width': .3 }) + W.fr(F, 0, 6, 25.6, 28.8, C.beam) + W.fc(F, 3, 27.2, .8, C.gold, { 'stroke-width': .25 }) + W.fr(F, 0, 6, 28.8, 32, mix(C.wall, C.beam, .35)) + q3(P, [[40, 6, 32], [0, 6, 32], [0, 0, 32], [40, 0, 32]], up(C.wall, .2)); } });
+
+/* ---------- 瓦簷：直段、轉角、切矮 ---------- */
+// 一塊坡面：pos(w,d)→立體點；w 範圍 lim(d)
+function slope(P, flat, C, pos, lim, D, sh, k) {
+  const ds = [0, 1, 3.4, 6, 8.6, D].filter((x, i, a) => !i || x > a[i - 1]); if (ds[ds.length - 1] > D) ds[ds.length - 1] = D; let g = '';
+  const pt = (w, d) => P(...pos(w, d));
+  for (let i = 0; i < ds.length - 1; i++) { const da = ds[i], db = Math.min(D, ds[i + 1]), n = 10, A = [], B = []; for (let j = 0; j <= n; j++) { const a = lim(da), b = lim(db); A.push(pt(a[0] + (a[1] - a[0]) * j / n, da)); B.push(pt(b[0] + (b[1] - b[0]) * j / n, db)); }
+    const pg = A.concat(B.reverse()); if (Math.abs(area(pg)) < .5 || (area(pg) > 0) !== !!k) continue; const col = shade(i ? mix(C.eave, C.roof, i < 2 ? .22 : .62) : C.edge, sh); g += Poly(pg, col, { stroke: col, 'stroke-width': .2 });
+    let x1 = '', x2 = ''; const L0 = lim(da), L1 = lim(db);
+    if (i) for (let j = Math.ceil(L0[0] / 1.7); j * 1.7 + 2.1 < L0[1]; j++) { const h = hash(j * 1.7, i * 3.1), w = j * 1.7 + .4; if (h > .34 || w < L1[0] || w + 1.7 > L1[1]) continue; const t = C.tint[Math.floor(h / .34 * 4)]; g += Pth(d2([pt(w, da), pt(w + 1.7, da), pt(w + 1.7, db), pt(w, db)], 1), { fill: t[0], stroke: 'none', 'fill-opacity': t[1] }); } for (let w = Math.ceil(L0[0] / 1.7) * 1.7 + .4; w < L0[1]; w += 1.7) [0, .6].forEach((o, h) => { const ww = w + o; if (ww >= L0[1] || ww <= L0[0]) return; let dd = db; if (ww > L1[1] || ww < L1[0]) dd = da + (db - da) * (ww > L1[1] ? (L0[1] - ww) / (L0[1] - L1[1]) : (ww - L0[0]) / (L1[0] - L0[0])); const a = pt(ww, da), b = pt(ww, dd), s = 'M' + f(a[0]) + ' ' + f(a[1]) + 'L' + f(b[0]) + ' ' + f(b[1]); h ? x2 += s : x1 += s; });
+    g += Pth(x1, { stroke: lum(col) < .3 ? '#0E0B0C' : mix(col, '#2A3F66', .5), 'stroke-width': .5 }) + Pth(x2, { stroke: up(col, lum(col) < .3 ? .25 : .55), 'stroke-width': .28 }) + (i ? Pth(d2(A), { stroke: lum(col) < .3 ? '#0E0B0C' : mix(col, '#2A3F66', .35), 'stroke-width': .22 }) : ''); }
+  return g;
+}
+const caps = (P, C, pos, a, b, flat) => { if (flat) return ''; const A = P(...pos(a, 0)), B = P(...pos(b, 0)); if (Math.abs(A[0] - B[0]) < 2) return ''; let pts = [], g = ''; for (let i = 0; i <= 12; i++) pts.push(P(...pos(a + (b - a) * i / 12, 0))); g += Poly(pts.concat(pts.slice().reverse().map(q => [q[0], q[1] + 2.3])), shade(C.raf, .72), { 'stroke-width': .4 }); const n = Math.round(Math.abs(b - a) / 1.5); for (let i = 0; i <= n; i++) { const q = P(...pos(a + (b - a) * i / n, 0)); if (i && i < n) g += Cc(q[0], q[1] + 1.5, .42, up(C.raf, .35), { 'stroke-width': .15 }); g += i % 2 ? Pth('M' + f(q[0] - .55) + ' ' + f(q[1]) + 'l.55 .95l.55 -.95Z', { fill: up(C.edge, .25), 'stroke-width': .2 }) : Cc(q[0], q[1] + .1, .62, C.edge, { 'stroke-width': .25 }); } return g; };
+const near = (P, a, b) => P(...a, 0)[1] > P(...b, 0)[1] + .5;
+EXT.push({ key: 'eave_xm', name: '屋簷・直段', lw: 40, lh: 11, h: 37, place: '牆頂外圈', slots: ['roof', 'eave', 'edge', 'raf'], note: '外緣低、往屋內升高，內緣切齊牆面，不蓋房間。瓦色由脊側往簷側漸淡（鬼境轉暗紅），簷口一道剪邊、瓦當與滴水相間，下方椽頭一排。',
+  draw(P, flat, C, dir) { const n = this.len || 40, pos = (w, d) => [w, 11 - d, 31 + d * .4 + d * d * .014]; let g = '';
+    if (dir === 'n' && !flat) { const a = P(0, 0, 37), b = P(n, 0, 37), l = Math.min(a[0], b[0]); g += slope(P, flat, C, pos, () => [0, n], 11, .84, 0); g += R(l, a[1], n, 2.6, shade(C.raf, .72), { 'stroke-width': .45 }); for (let x = 1.5; x < n; x += 2.6) g += R(l + x, a[1] + .7, 1.3, 1.3, up(C.raf, .3), { 'stroke-width': .2 }); return g; }
+    g += slope(P, flat, C, pos, () => [0, n], 11, dir === 's' || flat ? 1 : dir === 'e' ? .93 : .86, 0);
+    if (!flat && dir !== 's') { const u = dir === 'e' ? 0 : n, A = [], B = []; for (let i = 0; i <= 6; i++) { const p = pos(u, i * 11 / 6); A.push(P(...p)); B.push(P(p[0], p[1], p[2] - 1.7)); } g += Poly(A.concat(B.reverse()), shade(C.raf, .8), { 'stroke-width': .45 }) + [1.6, 4.5, 7.4].map(d => { const p = P(...pos(u, d)); return Cc(p[0], p[1] + .95, .5, C.edge, { 'stroke-width': .2 }); }).join(''); }
+    if (flat) g += R(0, P(0, 0, 0)[1], n, 11 * getK(), 'none', { 'stroke-width': .5 }); if (dir === 's') g += caps(P, C, pos, 0, n, flat); return g; } });
+const cPos = side => (w, d) => { const t = Math.max(0, w) / 11, q = Math.pow(t, 4), z = 31 + d * .4 + d * d * .014 + 3.6 * q * Math.pow(1 - d / 11, 2), o = 2.2 * q * Math.pow(1 - d / 11, 3), e = 11 - d + o; const x = w * (1 + 0) + (t > .5 ? o * (t - .5) * 2 : 0); return side ? [e, x, z] : [x, e, z]; };
+EXT.push({ key: 'eave_corner_xm', name: '屋簷・翼角', lw: 13, lh: 13, h: 38, place: '牆頂外角', slots: ['roof', 'eave', 'edge', 'ridge', 'orb', 'gold'], note: '接兩段直簷的外角。斜脊上三顆寶珠，尖端捲成雲頭，下掛一只簷鈴。旋轉＝換到另外三個角。',
+  draw(P, flat, C, dir) { const a = cPos(0), b = cPos(1), lim = d => [0, 11 - d], it = [];

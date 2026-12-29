@@ -1,0 +1,88 @@
+  draw(c) {
+    wall(c, -1, 9);
+    scene(c, 1, 0, 6, 8, 12, 22, S => {
+      const P = S.P, cu = 4, cv = 4.6, zb = 17, d0 = S.d(cu, cv);
+      S.add(S.d(cu, .2), wallBracket(S, cu, 13, 21, P('mount'), false));
+      S.add(S.d(cu, 2.4), S.rod([[cu, .4, 15], [cu, 2.6, 15.2], [cu, cv, 16]], P('mount'), .7) + S.rod([[cu, .4, 19], [cu, 2.4, 17.6], [cu, cv - 1.5, 17]], P('mount'), .45));
+      S.add(d0 + .00, slab(S, 4, cu, cv, 2.8, zb - .8, zb, P('roof')) + slab(S, 4, cu, cv, 2.4, zb, zb + .05, '#E9E5DF') + S.cyl(cu, cv, .45, zb - 2.4, zb - .8, P('roof')) + S.cyl(cu, cv, .7, zb - 3.1, zb - 2.4, P('roof')));
+      cage(S, { n: 4, cu, cv, a: 2.5, z0: zb, z1: zb + 8.4, mun: 'arch', frame: 'frame', glass: 'glass', glow: 'glow', bulb: 'bulb', bar: .32 }, d0 + .01);
+      S.add(d0 + .5, slab(S, 4, cu, cv, 3, zb + 8.4, zb + 8.9, P('roof')) + pyr(S, 4, cu, cv, 2.8, zb + 8.9, zb + 10.5, .5, P('roof')) + spike(S, cu, cv, zb + 10.5, 3.4, P('roof')));
+    });
+  }
+});
+
+/* ---------- 手提風燈・歐風（六角、圓頂籠） ---------- */
+add({
+  key: 'lanterneu', name: '手提風燈・歐風', cat: CE, place: '桌面・地面・窗台', lw: 8, lh: 8, h: 14, kind: '小擺設', main: 'eu',
+  slots: [{ k: 'frame', n: '燈框', eu: '#F4F1EA', med: '#3A6EA5' }, { k: 'accent', n: '圓飾', eu: '#E9DCC2', med: '#F4F1EA' }, { k: 'candle', n: '蠟燭', eu: '#F4F1EA', med: '#F4F1EA' }, { k: 'glass', n: '玻璃', eu: '#F2E6C8', med: '#D6E7EF' }, { k: 'glow', n: '燭光', eu: '#FFE3A0', med: '#FFE9A8' }],
+  styles: ['eu', 'med'], note: '六角鐵藝燭台燈：每面玻璃有 X 形鐵花＋中間一枚圓飾、上下花邊，圓頂是一根根弧形鐵條收到頂上的小帽和尖飾，頂上提環。放桌上、書堆上、窗台，三個大小一組擺最好看。點位＝無；燭光照燈規則。純白為象牙白，地中海為藍框白飾。',
+  draw(c) {
+    c.C(4, 4, 3.5, 0, .01, 'none', { shadow: true, top: false, sw: .001 });
+    scene(c, .3, .3, 7.4, 7.4, 0, 14, S => {
+      const P = S.P, FR = P('frame'), U = 4;
+      if (!S.flat) [0, 2, 4].forEach(i => { const an = Math.PI / 2 - Math.PI / 6 + i * Math.PI / 3, R0 = 3.6; S.add(-1 + (Math.sin(an) > 0 ? .5 : 0), S.cyl(U + Math.cos(an) * R0, U + Math.sin(an) * R0, .32, 0, .5, FR)); });
+      S.add(0, slab(S, 6, U, U, 3.4, .5, 1.3, FR));
+      const { vtx } = cage(S, { n: 6, cu: U, cv: U, a: 3, z0: 1.3, z1: 7.8, mun: 'x', frame: 'frame', accent: 'accent', glass: 'glass', glow: 'glow', candle: 'candle', bar: .32, candleH: 2.8 }, 1);
+      S.add(2, slab(S, 6, U, U, 3.3, 7.8, 8.3, FR));
+      const top = vtx(3.1, 8.3); let ribs = '';
+      top.forEach(q => { const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10, th = t * Math.PI / 2; pts.push([U + (q[0] - U) * (Math.cos(th) * .92 + .08), U + (q[1] - U) * (Math.cos(th) * .92 + .08), 8.3 + Math.sin(th) * 2.8]); } ribs += S.rod(pts, FR, .32); });
+      S.add(3, ribs + S.cyl(U, U, .9, 10.9, 11.6, FR) + S.cyl(U, U, .5, 11.6, 12.2, FR) + spike(S, U, U, 12.2, 1.4, FR) + ringH(S, U, U, 11.6, 1.15, FR));
+    });
+  }
+});
+
+/* ---------- 戶外壁燈・歐風 ---------- */
+add({
+  key: 'walllampeu', name: '戶外壁燈・歐風', cat: CE, place: '牆上・門口外牆（離地 14）', lw: 8, lh: 8, h: 33, kind: '壁面', main: 'eu', noShadow: true,
+  slots: [{ k: 'frame', n: '燈框', eu: '#F4F1EA', med: '#3A6EA5' }, { k: 'roof', n: '燈頂', eu: '#F4F1EA', med: '#3A6EA5' }, { k: 'mount', n: '壁座', eu: '#F4F1EA', med: '#F4F1EA' }, { k: 'glass', n: '玻璃', eu: '#F2E6C8', med: '#D6E7EF' }, { k: 'glow', n: '燈光', eu: '#FFE3A0', med: '#FFE9A8' }],
+  styles: ['eu', 'med'], note: '歐式壁燈：方形燈箱四面拱窗格、裡面一顆復古燈泡，圓弧燈頂加小尖飾，下面彎托臂接盾形雕花壁座、底部垂珠。擺放＝壁掛（門兩側、陽台、院門柱、威尼斯水岸牆）。點位＝無；接戶外燈規則。純白為全白，地中海為藍燈箱配白壁座。',
+  draw(c) {
+    wall(c, -1, 9);
+    scene(c, 1, 0, 6, 8, 11, 22, S => {
+      const P = S.P, cu = 4, cv = 4.6, zb = 17, d0 = S.d(cu, cv);
+      S.add(S.d(cu, .2), wallBracket(S, cu, 12.6, 21.4, P('mount'), true));
+      const arm = []; for (let i = 0; i <= 10; i++) { const t = i / 10; arm.push([cu, .4 + (cv - .4) * t, 14.4 + Math.sin(t * Math.PI) * -1 + t * 1.6]); }
+      S.add(S.d(cu, 2.4), S.rod(arm, P('mount'), .7) + S.rod([[cu, .4, 19.2], [cu, 1.6, 17.4], [cu, 2.6, 16.6]], P('mount'), .4));
+      S.add(d0, slab(S, 4, cu, cv, 2.8, zb - .7, zb, P('roof')) + S.cyl(cu, cv, .9, zb - 1.6, zb - .7, P('roof')) + S.cyl(cu, cv, .4, zb - 2.6, zb - 1.6, P('roof')) + (() => { const r = S.p(cu, cv, zb - 3.1); return Cc(r[0], r[1], .5, P('roof'), { 'stroke-width': .3 }); })());
+      cage(S, { n: 4, cu, cv, a: 2.5, z0: zb, z1: zb + 8.2, mun: 'arch', frame: 'frame', glass: 'glass', glow: 'glow', bulb: 'bulb', bar: .3 }, d0 + .01);
+      S.add(d0 + .5, slab(S, 4, cu, cv, 3.2, zb + 8.2, zb + 8.8, P('roof')) + domeTop(S, cu, cv, zb + 8.8, 2.9, 2.6, P('roof')) + S.cyl(cu, cv, .5, zb + 11.2, zb + 11.8, P('roof')) + spike(S, cu, cv, zb + 11.8, 2.4, P('roof')));
+    });
+  }
+});
+
+/* ---------- 土耳其燈 ---------- */
+function turned(S, u, v, prof, col) { let s = ''; for (let i = 0; i < prof.length - 1; i++) { const [z0, r0] = prof[i], [z1, r1] = prof[i + 1]; s += S.cyl(u, v, (r0 + r1) / 2, z0, z1, col, { 'stroke-width': .3 }); } return s; }
+function globe(S, u, v, zc, r) {
+  const P = S.P, [x, y] = S.p(u, v, zc), g1 = P('glass1'), g2 = P('glass2'), g3 = P('glass3');
+  S.g(x - r * 1.7, y - r * 1.7); S.g(x + r * 1.7, y + r * 1.7);
+  let s = '';
+  if (!S.flat) s += Cc(x, y, r * 1.65, P('glow'), { stroke: 'none', 'fill-opacity': .28 });
+  s += Cc(x, y, r, g1, { 'stroke-width': .4 });
+  // 一圈一圈的小方塊
+  [-.62, -.34, .34, .62].forEach((lat, k) => { const yy = y + lat * r, w = Math.sqrt(1 - lat * lat) * r, n = Math.max(4, Math.round(w * 2.4)); for (let i = 0; i < n; i++) { const xx = x - w + (i + .5) * 2 * w / n, sz = .32 * (1 - Math.abs(xx - x) / (w + .01) * .5); s += Pth('M' + f(xx) + ' ' + f(yy - sz) + 'l' + f(sz) + ' ' + f(sz) + 'l' + f(-sz) + ' ' + f(sz) + 'l' + f(-sz) + ' ' + f(-sz) + 'Z', { fill: (i + k) % 2 ? g2 : g3, stroke: 'none' }); } });
+  // 中間八角星
+  let st = ''; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, rr = i % 2 ? r * .22 : r * .48; st += (i ? 'L' : 'M') + f(x + Math.cos(a) * rr) + ' ' + f(y + Math.sin(a) * rr); }
+  s += Pth(st + 'Z', { fill: g3, 'stroke-width': .25 });
+  let st2 = ''; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 + Math.PI / 16, rr = i % 2 ? r * .1 : r * .24; st2 += (i ? 'L' : 'M') + f(x + Math.cos(a) * rr) + ' ' + f(y + Math.sin(a) * rr); }
+  s += Pth(st2 + 'Z', { fill: g2, 'stroke-width': .18 }) + Cc(x, y, r * .06, g1, { stroke: 'none' });
+  [-1, 1].forEach(sg => s += Pth('M' + f(x + sg * r * .62) + ' ' + f(y - r * .14) + 'l' + f(sg * r * .14) + ' ' + f(r * .14) + 'l' + f(-sg * r * .14) + ' ' + f(r * .14) + 'l' + f(-sg * r * .14) + ' ' + f(-r * .14) + 'Z', { fill: g2, 'stroke-width': .15 }));
+  s += Pth('M' + f(x - r * .55) + ' ' + f(y - r * .55) + 'Q' + f(x - r * .2) + ' ' + f(y - r * .9) + ' ' + f(x + r * .25) + ' ' + f(y - r * .82), { stroke: '#FFFFFF', 'stroke-width': .4, 'stroke-opacity': .6 });
+  return s;
+}
+function caps(S, u, v, zc, r, B) {
+  // 上下黃銅蓋（鏤空花邊）
+  const top = S.cyl(u, v, r * .5, zc + r * .82, zc + r * 1.05, B) + S.cyl(u, v, r * .3, zc + r * 1.05, zc + r * 1.3, B);
+  const bot = S.cyl(u, v, r * .45, zc - r * 1.05, zc - r * .82, B) + S.cyl(u, v, r * .22, zc - r * 1.35, zc - r * 1.05, B);
+  const holes = (z, w) => { if (S.flat) return ''; const [x, y] = S.p(u, v, z); let s = ''; for (let i = -1; i <= 1; i++) s += Cc(x + i * w, y, .14, '#FFF1C4', { stroke: 'none' }); return s; };
+  return { top: top + holes(zc + r * .94, r * .22), bot: bot + holes(zc - r * .94, r * .2) };
+}
+const TSL = [{ k: 'glass1', n: '主色玻璃', eu: '#2F6DB5', warm: '#C8462E' }, { k: 'glass2', n: '副色玻璃', eu: '#8FD3E0', warm: '#E8A23A' }, { k: 'glass3', n: '點綴玻璃', eu: '#F4F1EA', warm: '#3F8A5A' }, { k: 'brass', n: '黃銅', eu: '#B8893E', warm: '#9A6A2E' }, { k: 'glow', n: '燈光', eu: '#FFF1C4', warm: '#FFD27A' }];
+
+add({
+  key: 'moonlamp', name: '土耳其燈・新月', cat: CE, place: '桌面・櫃面・床頭', lw: 12, lh: 6, h: 18, kind: '桌面擺設', main: 'eu',
+  slots: TSL, styles: ['eu', 'warm'],
+  note: '黃銅新月架：底座圓盤托起一彎鏤空捲草紋的月牙，月牙頂上用鏈子吊一顆馬賽克玻璃燈球（中間八角星、上下小方塊），上下黃銅鏤空蓋、底下垂飾。放桌上、櫃上、床頭。點位＝無；燈照燈規則，亮著時玻璃透出彩光。藍白為土耳其藍＋白，暖色為紅橙綠。',
+  draw(c) {
+    c.C(6, 3, 3.2, 0, .01, 'none', { shadow: true, top: false, sw: .001 });
+    scene(c, 0, .6, 12, 4.8, 0, 18, S => {
+      const P = S.P, B = P('brass'), v = 3;

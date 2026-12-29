@@ -1,0 +1,50 @@
+  if(p!==document.body&&p.parentElement){[...p.parentElement.children].slice(0,30).forEach(add);[...p.parentElement.children].slice(0,30).forEach(u=>[...u.children].slice(0,30).forEach(e=>{if(e.tagName===el.tagName)add(e);}));}
+  if(UX.cur.sa)try{[...document.querySelectorAll(UX.cur.sa)].slice(0,60).forEach(e=>{L.add(e);far.delete(e);});}catch(e){}
+  L.forEach(e=>{if(e===document.body||e.closest(UX_OWN)||T.some(t=>t===e||t.contains(e)||e!==p&&e.contains(t))||!uxVis(e))return;const r=e===p?e.getBoundingClientRect():uxVR(e);if(r.right<0||r.bottom<0||r.left>innerWidth||r.top>innerHeight)return;const f=far.has(e)?2.5:0;X.push([r.left,r,0,f],[r.right,r,0,f],[r.left+r.width/2,r,1,f]);Y.push([r.top,r,0,f],[r.bottom,r,0,f],[r.top+r.height/2,r,1,f]);});
+  X.push([innerWidth/2,null,1,0]);return {X,Y};}
+function uxSnap(L,C){let b=null;for(const [v,m] of C)for(const [t,r,k,f] of L){if(m!==k)continue;const d=t-v,s=Math.abs(d)+(m?.5:0)+f;if(Math.abs(d)<=5&&(!b||s<b.s))b={d,s,t,r};}return b;}
+/* 對齊線：x、y 為座標，或 {t 座標,r 對方範圍}（畫到對方為止） */
+function uxGuide(x,y){const a=$('#uxGx'),b=$('#uxGy'),el=UX.cur&&(x||y)?uxEl():null,v=el&&uxVR(el);if(!a)return;const g=(e,o,h)=>{if(o==null){e.style.display='none';return;}const t=typeof o==='number'?o:o.t,r=o.r,P=h?['left','top','bottom','height']:['top','left','right','width'],s=[P[0]+':'+t+'px','display:block'];if(r&&v){const m=Math.min(v[P[1]],r[P[1]]),n=Math.max(v[P[2]],r[P[2]]);s.push(P[1]+':'+m+'px',P[2]+':auto',P[3]+':'+(n-m)+'px');}e.style.cssText=s.join(';');};g(a,x,1);g(b,y,0);}
+const uxMore=e=>!!(UX.multi||e.shiftKey||e.ctrlKey||e.metaKey);
+let uxD=null;
+function uxBegin(e,m,cap){const el=uxEl();if(!el)return;uxCommit();const T=uxTs(),E=T.map(c=>uxWith(c,uxEl)),G=T.filter((c,i)=>E[i]&&!E.some((o,j)=>o&&j!==i&&o.contains(E[i]))).map(c=>uxWith(c,()=>({c,g:uxGrab()}))),g=uxGrab(),L=uxLines(),S=[...(el.parentElement?el.parentElement.children:[])].filter(q=>q!==el&&uxVis(q)).slice(0,40).map(q=>q.getBoundingClientRect());
+  uxD={m,G,g,L,S,id:e.pointerId,x:e.clientX,y:e.clientY,mv:0,t:e.pointerType,cap};UX.k='';try{cap.setPointerCapture(e.pointerId);}catch(_){}}
+function uxDragMove(e){const d=uxD;if(!d||e.pointerId!==d.id)return;let dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.mv&&Math.hypot(dx,dy)<(d.t==='mouse'?3:5))return;const b=$('#uxBox');if(!d.mv){d.mv=1;const q=$('#utPop');if(q)q.classList.add('dim');}
+  const em=b.querySelector('em'),g=d.g,r=g.v,free=e.altKey,ln=e.shiftKey;b.classList.add('sz');let gx=null,gy=null;
+  if(d.m==='s'){const q=Math.max(.1,(r.width+r.height+dx+dy)/(r.width+r.height));if(g.pl&&!UX.cur.all){const v=Math.max(6,Math.min(80,r1(g.fs*q)));em.textContent='字級 '+v;uxLive({fs:v});}else{const v=Math.max(20,Math.min(400,Math.round((g.p.sc||100)*q)));em.textContent=v+'％';if(!UX.cur.all&&!UX.cur.g)UX.cur.g=uxGrab();uxLive({sc:v});}return;}
+  if(d.m==='w'||d.m==='h'){const w=d.m==='w',R=g.r,at=w?R.right+dx:R.bottom+dy;if(!free){const s=uxSnap(w?d.L.X:d.L.Y,[[at,0]]),z=(w?R.width+dx:R.height+dy),q=d.S.map(o=>(w?o.width:o.height)).find(o=>Math.abs(o-z)<3.5);if(s){if(w){dx+=s.d;gx=s;}else{dy+=s.d;gy=s;}}else if(q){if(w)dx=q-R.width;else dy=q-R.height;}}
+    const v=Math.max(4,r1((w?g.W:g.H)+(w?dx:dy)/g.t)),V=Number.isInteger(v)||gx||gy?v:Math.round(v);em.textContent=w?Math.round(V)+' × '+Math.round(g.H):Math.round(g.W)+' × '+Math.round(V);uxLive({[d.m]:V});uxGuide(gx,gy);return;}
+  if(ln){if(Math.abs(dx)>Math.abs(dy))dy=0;else dx=0;}
+  if(!free){if(dx||!ln)gx=uxSnap(d.L.X,[[r.left+dx,0],[r.right+dx,0],[r.left+r.width/2+dx,1]]);if(dy||!ln)gy=uxSnap(d.L.Y,[[r.top+dy,0],[r.bottom+dy,0],[r.top+r.height/2+dy,1]]);}
+  if(gx)dx+=gx.d;if(gy)dy+=gy.d;const cl=(v,a,z)=>Math.max(a,Math.min(z,v)),cx=cl(dx,20-r.right,innerWidth-20-r.left),cy=cl(dy,20-r.bottom,innerHeight-20-r.top);if(cx!==dx)gx=null;if(cy!==dy)gy=null;dx=cx;dy=cy;
+  const M=new Map(d.G.map(({c,g})=>[c,{x:gx?r1(g.x+dx/g.ks):Math.round(g.x+dx/g.ks),y:gy?r1(g.y+dy/g.ks):Math.round(g.y+dy/g.ks)}])),o=M.get(UX.cur);if(o)em.textContent=o.x+'，'+o.y;uxLive(c=>M.get(c));uxGuide(gx,gy);}
+function uxDragEnd(e){const d=uxD;if(!d||e.pointerId!==d.id)return;uxD=null;{const q=$('#utPop');if(q)q.classList.remove('dim');}UX.k='';uxGuide(null,null);const b=$('#uxBox');if(b)b.classList.remove('sz');
+  if(d.mv){UX.tp=0;if(e.type==='pointercancel'){uxLiveOff();uxBox();uxPop();return;}uxCommit();uxPop();return;}
+  if(e.type!=='pointerup'||d.m!=='m')return;const n=uxUnder(e.clientX,e.clientY);if(uxTap(e)){UX.gh=Date.now();uxRetype(e.clientX,e.clientY);return;}if(!n||n.closest(UX_OWN))return;
+  if(uxMore(e)){UX.gh=Date.now();uxPickTo(n);return;}if(n!==uxEl()||UX.ms.length){UX.gh=Date.now();uxPick(n,e.clientX,e.clientY);}}
+/* 指標下的元件（不含選取框） */
+function uxUnder(x,y){const O=[...document.querySelectorAll('#uxBox,#uxMs')];O.forEach(b=>b.style.visibility='hidden');const n=document.elementFromPoint(x,y);O.forEach(b=>b.style.visibility='');return n;}
+/* 選取框旁的「＋」（第677輪）：按下選取外面一層，作用同「外層」鍵。依序找不超出畫面、不被工具列與編輯視窗蓋住、不與拉桿重疊的位置 */
+function uxOutGo(){UX.stL=uxSteps();uxStepTo(UX.stL.indexOf(uxEl())+1);}
+function uxOutBtn(b,r){const o=b.querySelector('.uxo');if(!o)return;const L=UX.ms.length||uxD&&uxD.mv?[]:uxSteps(),n=L[L.indexOf(uxEl())+1];if(!n){if(o.style.display!=='none')o.style.display='none';return;}
+  const hit=(x,y,q,g)=>x<q.right+g&&x+26>q.left-g&&y<q.bottom+g&&y+26>q.top-g,W=['#utPop','#utBar'].map(s=>$(s)).filter(q=>q&&q.offsetWidth).map(q=>q.getBoundingClientRect()),H=[...b.querySelectorAll('i:not(.uxo)')].filter(q=>q.offsetWidth).map(q=>q.getBoundingClientRect()),R=r.left+r.width,B=r.top+r.height,m=r.top+r.height/2-13;
+  const C=[[R-13,r.top-26],[R+8,r.top-26],[r.left-34,m],[r.left-13,B-2],[r.left-34,B+4],[R+8,m],[r.left+r.width/2-13,r.top-32],[r.left+r.width/2-13,B+14],[R-32,r.top+6],[r.left+6,B-32],[r.left+6,r.top+36],[R+16,r.top-34],[R+24,m],[r.left-46,m],[r.left-46,B+10],[r.left+r.width/2-13,r.top-56],[r.left+r.width/2-13,B+34]],ok=C.filter(([x,y])=>x>=2&&y>=2&&x+26<=innerWidth-2&&y+26<=innerHeight-2&&!W.some(q=>hit(x,y,q,1))),c=ok.find(([x,y])=>!H.some(q=>hit(x,y,q,1)))||ok.find(([x,y])=>!H.some(q=>hit(x,y,q,-6)));
+  if(!c){o.style.display='none';return;}const s='display:flex;left:'+Math.round(c[0]-r.left)+'px;top:'+Math.round(c[1]-r.top)+'px';if(o.dataset.k!==s||o.style.display==='none'){o.dataset.k=s;o.style.cssText=s;}}
+function uxBoxEv(b){b.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();uxMenuOff();UX.pt=e.pointerType;if(e.target.closest('[data-uxo]'))return;const h=e.target.closest('[data-uxh]');uxBegin(e,h?h.dataset.uxh:'m',b);});
+  b.addEventListener('pointermove',uxDragMove);b.addEventListener('pointerup',uxDragEnd);b.addEventListener('pointercancel',uxDragEnd);b.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();if(e.target.closest('[data-uxo]'))uxOutGo();});b.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();if(e.pointerType==='mouse'||UX.pt==='mouse')uxCtx(e);});}
+/* 連點兩下（滑鼠、觸控皆可）：直接改寫文字 */
+function uxTap(e){const t=Date.now(),o=UX.tp;if(UX.mode!=='u'||uxMore(e)||UX.place||UW.pick)return false;UX.tp=[t,e.clientX,e.clientY];if(o&&t-o[0]<380&&Math.hypot(e.clientX-o[1],e.clientY-o[2])<12){UX.tp=0;return !!uxRetypeAt(e.clientX,e.clientY);}return false;}
+function uxRetypeAt(x,y){const n=uxUnder(x,y),w=n&&uwOf(n);if(w)return /^(text|btn)$/.test(w.t)&&w.lk!=='img'&&w.lk!=='round'?w:null;const O=[...document.querySelectorAll('#uxBox,#uxMs')];O.forEach(b=>b.style.visibility='hidden');const t=utTextAt(x,y);O.forEach(b=>b.style.visibility='');return t;}
+function uxRetype(x,y){const n=uxRetypeAt(x,y);if(!n)return;UX.bmin=false;uxFold(false);const f=()=>{const i=$('#utPop #utIn,#utPop [data-usi],#utPop [data-uwf="tx"]');if(i){i.focus();if(i.select)i.select();}};
+  if(!n.nodeType){const e=UW.el[n.id];uxTake(e);UX.fold='cnt';uxPop();f();return;}
+  uxCommit();const el=UX.cur&&uxEl()||uxNorm(n.parentElement);UX.ms=[];UX.mode='t';UX.cur={el:n.parentElement,node:n};UX.s0=uxState();UX.rt=el;uxPop();uxBar();uxBox();f();}
+/* 滑鼠：按住元件即選取並拖動；從空白處拖出範圍為框選；「多選」開啟時任何位置皆可框選 */
+function uxPress(e,t){UX.md=null;if(UX.mode!=='u'||UX.place||UW.pick||UX.adding||e.pointerType!=='mouse'&&!UX.multi)return;UX.md={x:e.clientX,y:e.clientY,t,id:e.pointerId,more:uxMore(e)};}
+const uxBlank=t=>{const el=uxNorm(t);return !uxCan(el)||t.closest('#house')||t.id==='hwrap'||!uxHas(el)&&!uxPlain(el)&&el.getBoundingClientRect().height>170;};
+document.addEventListener('pointermove',e=>{const m=UX.md;if(uxBn){uxBandMove(e);return;}if(!m||e.pointerId!==m.id||uxD||!uxHold())return;if(Math.hypot(e.clientX-m.x,e.clientY-m.y)<3)return;UX.md=null;UX.down=null;
+  if(UX.multi||m.more||uxBlank(m.t)){uxBandOn(m);uxBandMove(e);return;}
+  const M=uxTs().find(c=>{const q=uxWith(c,uxEl);return q&&(q===m.t||q.contains(m.t));});if(!M)uxPick(m.t,m.x,m.y);if(!UX.cur||!UX.cur.sel)return;uxBox();const b=$('#uxBox');uxBegin({clientX:m.x,clientY:m.y,pointerId:m.id,pointerType:'mouse'},'m',b);uxDragMove(e);},true);
+document.addEventListener('dragstart',e=>{if(uxHold()&&UX.mode==='u'&&!e.target.closest?.(UX_OWN))e.preventDefault();},true);
+
+/* ---- 三、多選 ---- */
+function uxMulti(v){UX.multi=!!v;document.documentElement.classList.toggle('utmu',UX.multi);if(!v&&UX.ms.length){UX.ms=[];}if(UX.cur&&UX.cur.sel)uxPop();uxBox();if(v)toast('點選其他元件加入，或拖出範圍框選');}

@@ -1,0 +1,214 @@
+        x3(c, u, .9, 1, 6, 4, 4, (cx, Pp) => { const a = Pp(u + .5, 1.3, 6.8), b = Pp(u + .5, 5.4, 6.8), m = Pp(u + .5, 6.4, 6.2); return rod([a, b], FR, .55) + Pth('M' + f(b[0]) + ' ' + f(b[1]) + 'Q' + f(m[0]) + ' ' + f(m[1] - 1) + ' ' + f(m[0]) + ' ' + f(m[1] + .2) + 'a.7 .7 0 1 1 -.7 -.7', { stroke: FR, 'stroke-width': .5 }) + rod([Pp(u + .5, 5.9, 0), Pp(u + .5, 5.9, 6.6)], FR, .45); });
+      });
+      c.B(15, 2, 1, 4, 0, 3.6, 'frame', { sw: .3 });
+      for (let i = 0; i < 5; i++) c.B(.4, 1.9 + i * 1, 31.2, .8, 4.1, .5, 'main', { sw: .3, shadow: i === 0 });
+      c.B(.4, 1.1, 31.2, .5, 9.2, .7, 'main', { sw: .35 });
+      c.B(.4, 1.1, 31.2, .5, 5.2, .5, 'main', { sw: .3 });
+      x3(c, 0, 1, 32, 1, 5.7, 3.5, (cx, Pp) => { if (depth(Pp, 16, 1.3) > depth(Pp, 16, 6) + .01 && cx.side === 'back') return ''; let g = ''; for (let u = 2.4; u < 30; u += 1.6) { const a = Pp(u, 1.35, 5.7), b = Pp(u, 1.35, 9.2), m = Pp(u + .7, 1.35, 7.4); const dd = 'M' + f(a[0]) + ' ' + f(a[1]) + 'Q' + f(m[0]) + ' ' + f(m[1]) + ' ' + f(b[0]) + ' ' + f(b[1]) + 'M' + f(b[0]) + ' ' + f(b[1]) + 'q-.6 .5 -.2 1'; g += Pth(dd, { 'stroke-width': .75 }) + Pth(dd, { stroke: FR, 'stroke-width': .4 }); } return g; });
+    }
+  }
+});
+
+/* ---------- 庭院桌組（取代石桌） ---------- */
+const SEATS = [[11, 2.6], [19.4, 11], [11, 19.4], [2.6, 11]];
+pair({
+  key: 'stonetable2', oldKey: 'stonetable', old: '石桌（stonetable，古風）', name: '庭院桌組', cat: CAT3, lw: 22, lh: 22, h: 9, place: '地面・院子、公共地、陽台', kind: '家具（坐 ×人數，表面 1 格）',
+  slots: [
+    { k: 'main', n: '桌面', mod: '#C9C7C1', nord: WM },
+    { k: 'chair', n: '椅子', mod: '#B7B4AC', nord: OAK },
+  ],
+  slotsE: [
+    { k: 'main', n: '桌', eu: WE, med: WE },
+    { k: 'chair', n: '椅子', eu: WE, med: BL },
+  ],
+  noteM: '石桌的現代／歐風版（古風照舊畫石桌）。清水模圓桌：一根粗圓柱腳、薄圓桌面上灑水磨石碎點，四張圓墩凳（清水模凳身＋原木坐面）圍一圈；桌上一盆多肉。北歐配色＝白桌面、原木凳。舊版色塊 main（桌面）、chair（椅子）沿用。人數 2～8 照圓桌的排法（從正上方開始等距一圈），凳子照點位一張一張畫。點位＝坐（面朝桌子）。',
+  noteE: '白色鍛鐵小圓桌組：鏤空蕾絲紋桌面、三支捲花腳；四張鍛鐵小椅（圓坐墊、圈形椅背朝外、捲花扶手）；桌上一壺檸檬水與兩個杯子。地中海配色＝藍色椅子。點位同現代。',
+  spots: SEATS.map(([u, v], i) => [u, v, 4.4, ['坐・後', '坐・右', '坐・前', '坐・左'][i]]),
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main'), CHR = P('chair');
+    if (!eu) {
+      c.C(11, 11, 2, 0, 7, 'main', { sw: .4, front: F => fl(F, F.along[0] + .6, .4, F.along[0] + .6, 6.6, { stroke: '#FFFFFF', 'stroke-width': .35, 'stroke-opacity': .5 }) });
+      c.C(11, 11, 6.2, 7, .8, 'main', { sw: .45, shadow: true, topDeco: () => { const r = rng(31); let g = ''; for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 5.8; g += Cc(11 + Math.cos(a) * d, 11 + Math.sin(a) * d, .18 + r() * .14, ['#8A8A86', '#E9E5DF', '#B98A5E', '#6B6B66'][i % 4], { stroke: 'none' }); } return g; } });
+      c.C(12.4, 10.4, 1, 7.8, 1.2, '#E9E5DF', { sw: .3 }); [[12, 10.2], [12.8, 10.6], [12.4, 9.8]].forEach(([u, v], i) => c.S(u, v, .55, 8.9, i ? '#9DB89A' : '#7EA86E', { sw: .2 }));
+      SEATS.forEach(([u, v]) => { c.C(u, v, 1.9, 0, 3.8, 'chair', { sw: .4 }); c.C(u, v, 2, 3.8, .6, c.pal.nord ? OAK : TEAK, { sw: .35, topDeco: () => Cc(u, v, 1.4, 'none', { stroke: dk(c.pal.nord ? OAK : TEAK, .8), 'stroke-width': .15 }) }); });
+    } else {
+      const lace = () => { let g = Cc(11, 11, 5.2, 'none', { stroke: dk(MN, .82), 'stroke-width': .2 }) + Cc(11, 11, 1.4, 'none', { stroke: dk(MN, .82), 'stroke-width': .2 }); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; g += E(11 + Math.cos(a) * 3.3, 11 + Math.sin(a) * 3.3, .7, .35, 'none', { stroke: dk(MN, .78), 'stroke-width': .18, transform: 'rotate(' + f(a * 57.3) + ' ' + f(11 + Math.cos(a) * 3.3) + ' ' + f(11 + Math.sin(a) * 3.3) + ')' }); } return g; };
+      x3(c, 6, 6, 10, 10, 0, 7, (cx, Pp) => { let g = rod([Pp(11, 11, 1.4), Pp(11, 11, 7)], MN, .7); [0, 1, 2].forEach(i => { const a = i * 2.094 + .5, q = Pp(11 + Math.cos(a) * 4, 11 + Math.sin(a) * 4, 0), m = Pp(11 + Math.cos(a) * 2.6, 11 + Math.sin(a) * 2.6, 1.6); g += Pth('M' + f(Pp(11, 11, 3)[0]) + ' ' + f(Pp(11, 11, 3)[1]) + 'Q' + f(m[0]) + ' ' + f(m[1] - 1.4) + ' ' + f(q[0]) + ' ' + f(q[1]), { 'stroke-width': .9 }) + Pth('M' + f(Pp(11, 11, 3)[0]) + ' ' + f(Pp(11, 11, 3)[1]) + 'Q' + f(m[0]) + ' ' + f(m[1] - 1.4) + ' ' + f(q[0]) + ' ' + f(q[1]), { stroke: MN, 'stroke-width': .5 }) + Cc(q[0] + (q[0] > Pp(11, 11, 0)[0] ? -.5 : .5), q[1] - .5, .5, 'none', { stroke: MN, 'stroke-width': .35 }); }); return g; });
+      c.C(11, 11, 5.6, 7, .6, 'main', { sw: .45, shadow: true, topDeco: lace });
+      c.C(9.6, 11.4, .9, 7.6, 2.6, '#F4E9A6', { sw: .3, face: '#EAF2F0' }); c.C(9.6, 11.4, .5, 10.2, .4, '#F4E9A6', { sw: .25 });
+      [[12.6, 10], [12.4, 12.4]].forEach(([u, v]) => c.C(u, v, .5, 7.6, 1.2, '#EAF2F0', { sw: .25, topDeco: () => Cc(u, v, .38, '#F4E9A6', { stroke: 'none' }) }));
+      SEATS.forEach(([u, v]) => {
+        x3(c, u - 2, v - 2, 4, 4, 0, 4.2, (cx, Pp) => { let g = ''; [0, 1, 2, 3].forEach(i => { const a = i * 1.571 + .785, b = Pp(u + Math.cos(a) * 1.6, v + Math.sin(a) * 1.6, 0), t = Pp(u + Math.cos(a) * 1.2, v + Math.sin(a) * 1.2, 4); g += rod([t, b], CHR, .35); }); return g; });
+        c.C(u, v, 1.9, 4, .6, 'chair', { sw: .4, topDeco: () => Cc(u, v, 1.3, 'none', { stroke: dk(CHR, .8), 'stroke-width': .15 }) });
+        const ou = (u - 11) / 8.4, ov = (v - 11) / 8.4;
+        x3(c, u - 2.2, v - 2.2, 4.4, 4.4, 4.6, 5, (cx, Pp) => { const pts = []; for (let t = -1; t <= 1.001; t += .2) { const a = Math.atan2(ov, ou) + t * 1.2; pts.push(Pp(u + Math.cos(a) * 1.9, v + Math.sin(a) * 1.9, 7.8 + Math.cos(t * 1.57) * 1.2)); } const a0 = Math.atan2(ov, ou); return rod(pts, CHR, .5) + rod([Pp(u + Math.cos(a0 - 1.2) * 1.9, v + Math.sin(a0 - 1.2) * 1.9, 4.6), pts[0]], CHR, .4) + rod([Pp(u + Math.cos(a0 + 1.2) * 1.9, v + Math.sin(a0 + 1.2) * 1.9, 4.6), pts[pts.length - 1]], CHR, .4) + Cc(...Pp(u + Math.cos(a0) * 1.9, v + Math.sin(a0) * 1.9, 7.3), .7, 'none', { stroke: CHR, 'stroke-width': .4 }); });
+      });
+    }
+  }
+});
+
+/* ---------- 貓跳台 ---------- */
+pair({
+  key: 'cattower2', oldKey: 'cattower', old: '貓跳台（cattower）', name: '貓跳台', cat: CAT3, lw: 13, lh: 13, h: 26, hE: 27, place: '地面・客廳、窗邊、臥室', kind: '家具（寵物）',
+  slots: [
+    { k: 'main', n: '平台', mod: OAK, nord: WM },
+    { k: 'plush', n: '底座與軟墊', mod: '#C9CDD0', nord: LN },
+    { k: 'acc', n: '逗貓球', mod: '#E8743A', nord: '#E9A99B' },
+  ],
+  slotsE: [
+    { k: 'main', n: '木作', eu: WE, med: WE },
+    { k: 'plush', n: '軟墊', eu: '#D9B8B0', med: LB },
+    { k: 'acc', n: '屋頂與飾件', eu: GD, med: BL },
+  ],
+  noteM: '現代貓跳台：灰色絨布方底座、兩根劍麻柱（一高一矮），中段一個原木方形貓屋（正面圓洞、裡面一塊墊子）、左前一片原木平台、最上面一個圓形貓窩（軟墊凹一圈），矮柱上掛一顆毛球逗貓棒。北歐配色＝白板、米白絨布。舊版色塊 main（平台）、plush（底座）沿用。點位＝無（人沒有點位）；寵物：爬到最上層、窩進貓屋、在柱上磨爪（照第四十八輪）。',
+  noteE: '白色貓屋塔：白色木作、劍麻柱；下層一座小木屋（拱形門洞、尖屋頂兩面斜、屋頂金色風向雞），屋頂後方一根柱撐著頂層圓平台（荷葉邊粉色軟墊）；側邊一片小階梯平台垂一顆流蘇球。地中海配色＝藍屋頂、淡藍軟墊。點位同現代。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main'), PL = P('plush'), A = P('acc');
+    c.B(0, 0, 13, 13, 0, 1.2, eu ? 'main' : 'plush', { rx: .6, shadow: true, sw: .4 });
+    const post = (u, v, z, h) => c.C(u, v, .95, z, h, '#D8C09A', { sw: .35, front: sisal, side: sisal, back: sisal, top: false });
+    post(10, 3, 1.2, eu ? 21.4 : 20.6);
+    if (!eu) {
+      post(2.6, 10.2, 1.2, 11.6);
+      c.B(5, 5, 7.4, 7.4, 1.2, 6.8, 'main', { sw: .4, front: F => fc(F, mid(F), 3.4, 2.2, '#5E5A54', { 'stroke-width': .35 }) + fc(F, mid(F), 3.4, 1.7, 'none', { stroke: dk(PL, .9), 'stroke-width': .2 }), side: F => grain(0, 0, 0, 0) + fl(F, F.along[0] + .6, 6.2, F.along[1] - .6, 6.2, { 'stroke-opacity': .2 }), topDeco: () => R(5.6, 5.6, 6.2, 6.2, PL, { 'stroke-width': .3, rx: .5 }) });
+      c.B(.2, 7.6, 6, 5, 12.8, .8, 'main', { sw: .4, rx: .4, topDeco: () => R(.7, 8.1, 5, 4, PL, { 'stroke-width': .25, rx: .5 }) });
+      c.C(10, 3.4, 3.4, 21.8, .7, 'main', { sw: .4 });
+      c.C(10, 3.4, 3.1, 22.5, 1.8, 'plush', { sw: .4, topDeco: () => Cc(10, 3.4, 2.2, dk(PL, .88), { 'stroke-width': .3 }) });
+      x3(c, 0, 8, 6, 5, 7, 7, (cx, Pp) => { const t = Pp(2.6, 10.2, 12.8), b = Pp(1.4, 11.4, 8); return Ln(t[0], t[1], b[0], b[1], { stroke: '#8A8A86', 'stroke-width': .2 }) + Cc(b[0], b[1] + .8, 1, A, { 'stroke-width': .3 }) + Pth('M' + f(b[0] - .6) + ' ' + f(b[1] + .5) + 'l1.2 .7M' + f(b[0] + .5) + ' ' + f(b[1] + .3) + 'l-.9 1.2', { stroke: dk(A, .75), 'stroke-width': .2 }); });
+    } else {
+      // 小木屋
+      c.B(1, 5.4, 8, 7, 1.2, 6.4, 'main', { sw: .4, front: F => { const x = F.fx(mid(F)), y = F.fz(0); return Pth('M' + f(x - 1.8) + ' ' + f(y) + 'V' + f(y - 2.6) + 'A1.8 1.8 0 0 1 ' + f(x + 1.8) + ' ' + f(y - 2.6) + 'V' + f(y) + 'Z', { fill: '#5E5A54', 'stroke-width': .35 }) + hplanks(F, F.along[0], F.along[1], 0, 6.4, 6, { 'stroke-opacity': .25 }); }, side: F => fc(F, mid(F), 3.8, 1, '#5E5A54', { 'stroke-width': .3 }) + hplanks(F, F.along[0], F.along[1], 0, 6.4, 6, { 'stroke-opacity': .25 }) });
+      x3(c, .4, 5, 9.2, 7.8, 7.6, 4.4, (cx, Pp) => { const L = [Pp(.4, 4.9, 7.4), Pp(.4, 12.9, 7.4), Pp(5, 12.9, 11.6), Pp(5, 4.9, 11.6)], Rr = [Pp(9.6, 4.9, 7.4), Pp(9.6, 12.9, 7.4), Pp(5, 12.9, 11.6), Pp(5, 4.9, 11.6)]; const gab = v => poly([Pp(1, v, 7.6), Pp(9, v, 7.6), Pp(5, v, 11.2)], { fill: MN, 'stroke-width': .35 }); const nearV = depth(Pp, 5, 13) > depth(Pp, 5, 5) ? 12.4 : 5.4, farV = nearV === 12.4 ? 5.4 : 12.4; const nearL = depth(Pp, 0, 9) > depth(Pp, 10, 9); const plane = r => { let g = poly(r, { fill: A, 'stroke-width': .4 }); for (let t = .25; t < 1; t += .25) { const a = [r[0][0] + (r[3][0] - r[0][0]) * t, r[0][1] + (r[3][1] - r[0][1]) * t], b = [r[1][0] + (r[2][0] - r[1][0]) * t, r[1][1] + (r[2][1] - r[1][1]) * t]; g += Ln(a[0], a[1], b[0], b[1], { stroke: dk(A, .75), 'stroke-width': .2 }); } return g; }; let g = gab(farV) + (nearL ? plane(Rr) + plane(L) : plane(L) + plane(Rr)) + gab(nearV); const v1 = Pp(5, 8.9, 11.6), v2 = Pp(5, 8.9, 13.6); g += Ln(v1[0], v1[1], v2[0], v2[1], { stroke: GD, 'stroke-width': .3 }) + Pth('M' + f(v2[0] - .7) + ' ' + f(v2[1] + .4) + 'q.7 -1.2 1.4 0Z', { fill: GD, 'stroke-width': .2 }); return g; });
+      c.C(10, 3.4, 3.4, 22.6, .7, 'main', { sw: .4 });
+      c.C(10, 3.4, 3.2, 23.3, 1.4, 'plush', { sw: .4, front: F => { let d = 'M' + f(F.fx(F.along[0])) + ' ' + f(F.fz(0)); for (let a = F.along[0]; a < F.along[1] - .1; a += 1) d += 'q' + f((F.fx(a + 1) - F.fx(a)) / 2) + ' .8 ' + f(F.fx(a + 1) - F.fx(a)) + ' 0'; return Pth(d, { stroke: dk(PL, .75), 'stroke-width': .3 }); }, topDeco: () => Cc(10, 3.4, 2.3, dk(PL, .9), { 'stroke-width': .25 }) });
+      c.B(9.4, 8, 3.4, 3.6, 13.6, .7, 'main', { sw: .35 });
+      post(11, 9.8, 1.2, 12.4);
+      x3(c, 9, 8, 4, 4, 9, 5, (cx, Pp) => { const t = Pp(12.6, 11.4, 13.6), b = Pp(12.8, 11.8, 10.6); return Ln(t[0], t[1], b[0], b[1], { stroke: GD, 'stroke-width': .25 }) + Pth('M' + f(b[0] - .5) + ' ' + f(b[1] + 1.8) + 'L' + f(b[0]) + ' ' + f(b[1]) + 'L' + f(b[0] + .5) + ' ' + f(b[1] + 1.8) + 'Z', { fill: P('plush'), 'stroke-width': .25 }); });
+    }
+  }
+});
+
+/* ---------- 寵物窩 ---------- */
+function paw(x, y, s, col) { return E(x, y + s * .35, s * .55, s * .4, col, { stroke: 'none' }) + [[-.62, -.25], [-.22, -.55], [.22, -.55], [.62, -.25]].map(([dx, dy]) => E(x + dx * s, y + dy * s, s * .19, s * .22, col, { stroke: 'none' })).join(''); }
+pair({
+  key: 'petbed2', oldKey: 'petbed', old: '寵物窩（petbed）', name: '寵物窩', cat: CAT3, lw: 10, lh: 10, h: 4, hE: 4.2, place: '地面・客廳、臥室、窗邊', kind: '家具（寵物）',
+  slots: [
+    { k: 'main', n: '外圈', mod: '#A9B8C6', nord: LN },
+    { k: 'cushion', n: '墊子', mod: '#F1F0EC', nord: WM },
+    { k: 'acc', n: '車線與刺繡', mod: '#F7F7F4', nord: OAK },
+  ],
+  slotsE: [
+    { k: 'main', n: '絲絨外圈', eu: '#D9B8B0', med: LB },
+    { k: 'cushion', n: '墊子', eu: WE, med: WE },
+    { k: 'acc', n: '滾邊與刺繡', eu: GD, med: GD },
+  ],
+  noteM: '照舊版的圓形碗狀窩（同樣大小與輪廓），只把材質升級：外圈是厚帆布，側面一片片縱向縫的軟包（車縫凹線），頂上一圈圓滾滾的捲邊、捲邊中間一道明車線；窩心一塊鬆軟圓墊，邊緣一圈虛線車縫、正中繡一個小腳印。拿掉玩具。北歐配色＝米白麻布、原木色刺繡。舊版色塊 main（外圈）沿用，預設色照舊版灰藍。點位＝無。',
+  noteE: '同一個碗狀輪廓，換成絲絨：側面縱向軟包、捲邊外緣一道金色滾邊，捲邊上一圈拉扣；圓墊壓一圈金線、正中金線繡腳印。地中海配色＝淡藍絲絨。點位同現代。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main'), CU = P('cushion'), A = P('acc');
+    const panels = F => { let g = ''; const n = 9, a0 = F.along[0], a1 = F.along[1]; for (let i = 1; i < n; i++) { const a = a0 + (a1 - a0) * i / n; g += fq(F, [[a, .2], [a + (i < n / 2 ? -.12 : .12), 1.4], [a, 2.7]], false, { stroke: dk(MN, .78), 'stroke-width': .28 }); } g += fl(F, a0 + .5, 2.85, a1 - .5, 2.85, { stroke: lt(MN), 'stroke-width': .35, 'stroke-opacity': .8 }); if (eu) g += fl(F, a0 + .2, 3.05, a1 - .2, 3.05, { stroke: A, 'stroke-width': .35 }); return g; };
+    c.C(5, 5, 4.8, 0, 3, 'main', { sw: .45, shadow: true, top: false, front: panels, side: panels, back: panels });
+    c.C(5, 5, 4.95, 3, .4, 'main', { sw: .45, topDeco: () => {
+      let g = Cc(5, 5, 4.4, lt(MN), { stroke: 'none' }) + Cc(5, 5, 4.05, 'none', { stroke: eu ? A : A, 'stroke-width': .22, 'stroke-dasharray': eu ? 'none' : '.55 .4', 'stroke-opacity': eu ? 1 : .9 });
+      if (eu) for (let i = 0; i < 12; i++) { const an = i / 12 * 6.283; g += Cc(5 + Math.cos(an) * 4.05, 5 + Math.sin(an) * 4.05, .2, dk(MN, .7), { stroke: 'none' }); }
+      g += Cc(5, 5, 3.3, dk(MN, .85), { 'stroke-width': .3 });
+      g += Cc(5, 5, 3.05, CU, { 'stroke-width': .35 }) + Cc(5, 5, 2.55, 'none', { stroke: eu ? A : dk(CU, .82), 'stroke-width': .2, 'stroke-dasharray': eu ? 'none' : '.45 .35' });
+      g += Cc(5, 5, 2.15, dk(CU, .8), { stroke: 'none', 'fill-opacity': .75 }) + Cc(5, 5.32, 1.9, CU, { stroke: 'none' }) + Cc(5, 5.45, 1.5, lt(CU), { stroke: 'none', 'fill-opacity': .35 });
+      g += Pth('M3 4.2q2 -1.1 4 0', { stroke: '#FFFFFF', 'stroke-width': .35, 'stroke-opacity': .8 });
+      return g; } });
+    x3(c, 3, 3, 4, 4, 3.4, .1, (cx, Pp) => { const q = Pp(5, 5.3, 3.4); const pc = eu ? A : dk(CU, .74), s = 1.45; return paw(q[0], q[1] + .14, s, lt(CU)) + paw(q[0], q[1] - .14, s, dk(CU, .6)).replace(/<ellipse /g, '<ellipse opacity=".6" ') + paw(q[0], q[1], s, pc); });
+  }
+});
+
+
+/* ---------- 寵物窩・圓頂窩 ---------- */
+function dome(c, r, H, fill, deco, open, inner) {
+  x3(c, 5 - r, 5 - r, 2 * r, 2 * r, 0, H, (cx, Pp, flat) => {
+    const o = Pp(5, 5, 0), L = Pp(5 - r, 5, 0), Rr = Pp(5 + r, 5, 0), T = Pp(5, 5, H);
+    const rx = r, ry = r * K;
+    const path = 'M' + f(o[0] - rx) + ' ' + f(o[1]) + 'C' + f(o[0] - rx) + ' ' + f(T[1] + 1.4) + ' ' + f(o[0] - rx * .45) + ' ' + f(T[1]) + ' ' + f(o[0]) + ' ' + f(T[1]) + 'C' + f(o[0] + rx * .45) + ' ' + f(T[1]) + ' ' + f(o[0] + rx) + ' ' + f(T[1] + 1.4) + ' ' + f(o[0] + rx) + ' ' + f(o[1]) + 'A' + f(rx) + ' ' + f(ry) + ' 0 0 1 ' + f(o[0] - rx) + ' ' + f(o[1]) + 'Z';
+    if (flat) return E(o[0], o[1], rx, ry, fill, { 'stroke-width': .45 }) + Cc(o[0], o[1], r * .25, dk(fill, .85), { stroke: 'none' });
+    const id = 'dm283_' + (CLIP5++);
+    let g = '<clipPath id="' + id + '"><path d="' + path + '"></path></clipPath>' + Pth(path, { fill, 'stroke-width': .5 }) + '<g clip-path="url(#' + id + ')">' + deco(o, rx, T) + '</g>';
+    g += Pth('M' + f(o[0] - rx * .7) + ' ' + f(T[1] + 2) + 'Q' + f(o[0] - rx * .5) + ' ' + f(T[1] + .6) + ' ' + f(o[0] - rx * .1) + ' ' + f(T[1] + .4), { stroke: '#FFFFFF', 'stroke-width': .5, 'stroke-opacity': .45 });
+    // 開口（朝 +v）
+    const a = Pp(5 - 2, 5 + r * .92, 0), b = Pp(5 + 2, 5 + r * .92, 0), w = Math.abs(b[0] - a[0]) / 2;
+    if (depth(Pp, 5, 10) > depth(Pp, 5, 0) - .01 && w > .4) { const q = Pp(5, 5 + r * .92, 2.4); g += E(q[0], q[1], w, 2.5, dk(fill, .55), { 'stroke-width': .4 }) + Pth('M' + f(q[0] - w) + ' ' + f(q[1]) + 'A' + f(w) + ' 2.5 0 0 0 ' + f(q[0] + w) + ' ' + f(q[1]), { stroke: open, 'stroke-width': .7 }) + E(q[0], q[1] + 1.6, w * .78, .8, inner, { 'stroke-width': .25 }); }
+    return g;
+  }, true);
+}
+let CLIP5 = 0;
+pair({
+  key: 'petcave', oldKey: 'petbed', old: '寵物窩（petbed）的外觀子項', name: '圓頂寵物窩', cat: CAT3, lw: 10, lh: 10, h: 8, place: '地面・客廳、臥室、角落', kind: '家具（寵物窩的外觀子項）',
+  slots: [
+    { k: 'main', n: '外殼', mod: '#9DA3A6', nord: '#D8D3CB' },
+    { k: 'cushion', n: '墊子', mod: WM, nord: WM },
+    { k: 'acc', n: '開口滾邊', mod: '#C9CDD0', nord: OAK },
+  ],
+  slotsE: [
+    { k: 'main', n: '藤編', eu: '#D8C09A', med: '#E4D3B4' },
+    { k: 'cushion', n: '墊子', eu: WE, med: LB },
+    { k: 'acc', n: '蕾絲邊', eu: WE, med: WE },
+  ],
+  noteM: '羊毛氈蛋形窩：一整顆圓頂洞穴、正面一個圓洞（洞口一圈較淺的滾邊），洞裡露出一塊軟墊；表面細細的毛氈纖維點。點位＝無；寵物睡覺會窩進去（頭像在洞口）。',
+  noteE: '藤編圓頂籃窩：斜紋藤編的圓頂、洞口一圈蕾絲荷葉邊，洞裡一塊白色軟墊。地中海配色＝淡藍軟墊。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main');
+    c.C(5, 5, 4.6, 0, .01, 'none', { top: false, shadow: true, sw: .001 });
+    dome(c, 4.7, 8, MN, (o, rx, T) => { let g = ''; if (!eu) { const r = rng(17); for (let i = 0; i < 70; i++) g += Cc(o[0] + (r() - .5) * rx * 2, T[1] + r() * (o[1] - T[1] + 3), .12, r() < .5 ? lt(MN) : dk(MN, .85), { stroke: 'none' }); g += Pth('M' + f(o[0] - rx) + ' ' + f(o[1] - 1.2) + 'Q' + f(o[0]) + ' ' + f(o[1] + 2.4) + ' ' + f(o[0] + rx) + ' ' + f(o[1] - 1.2), { stroke: dk(MN, .8), 'stroke-width': .9, 'stroke-opacity': .35 }); } else { for (let k = -14; k < 14; k += .9) g += Ln(o[0] + k - 6, o[1] + 3, o[0] + k + 4, T[1] - 1, { stroke: dk(MN, .7), 'stroke-width': .2 }) + Ln(o[0] + k + 4, o[1] + 3, o[0] + k - 6, T[1] - 1, { stroke: dk(MN, .78), 'stroke-width': .15 }); } return g; }, eu ? WE : P('acc'), P('cushion'));
+  }
+});
+
+/* ---------- 寵物窩・方形窩 ---------- */
+pair({
+  key: 'petsofa', oldKey: 'petbed', old: '寵物窩（petbed）的外觀子項', name: '方形寵物窩', cat: CAT3, lw: 10, lh: 10, h: 4, hE: 6, place: '地面・客廳、臥室、窗邊', kind: '家具（寵物窩的外觀子項）',
+  slots: [
+    { k: 'main', n: '靠枕', mod: '#C9CDD0', nord: LN },
+    { k: 'cushion', n: '墊子', mod: WM, nord: WM },
+    { k: 'acc', n: '底座', mod: DK, nord: OAK },
+  ],
+  slotsE: [
+    { k: 'main', n: '床架', eu: WE, med: WE },
+    { k: 'cushion', n: '軟墊', eu: '#D9B8B0', med: LB },
+    { k: 'acc', n: '金飾', eu: GD, med: GD },
+  ],
+  noteM: '方形靠枕床：三面圓筒靠枕（後高、兩側漸低）、前面開口一道低邊方便進出，中間一塊厚墊（中線車縫），底下一圈深色防滑底座。點位＝無。',
+  noteE: '寵物小沙發（不放玩具）：白色木框、四支彎腳、三面軟包靠背（後高、兩側捲扶手）、一塊拉扣坐墊，靠背中間一枚金色名牌。地中海配色＝藍坐墊。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main'), CU = P('cushion'), A = P('acc');
+    if (!eu) {
+      c.B(.2, .4, 9.6, 9.2, 0, .6, 'acc', { sw: .35, shadow: true, rx: .6 });
+      c.B(1.8, 2, 6.4, 6.4, .6, 1.4, 'cushion', { rx: .9, sw: .35, topDeco: () => Ln(5, 2.4, 5, 8, { stroke: dk(CU, .82), 'stroke-width': .2, 'stroke-dasharray': '.4 .3' }) });
+      c.B(.4, .6, 9.2, 2, .6, 3.2, 'main', { rx: 1, sw: .4, front: F => fl(F, F.along[0] + .6, 1.6, F.along[1] - .6, 1.6, { stroke: dk(MN, .8), 'stroke-width': .2 }) });
+      [.4, 7.6].forEach(u => c.B(u, 2.4, 2, 7, .6, 2.4, 'main', { rx: 1, sw: .4, side: F => fl(F, F.along[0] + .6, 1.2, F.along[1] - .6, 1.2, { stroke: dk(MN, .8), 'stroke-width': .2 }) }));
+      c.B(2.4, 8.4, 5.2, 1.2, .6, 1, 'main', { rx: .5, sw: .35 });
+    } else {
+      [[.4, .6], [8.6, .6], [.4, 8.4], [8.6, 8.4]].forEach(([u, v]) => c.B(u, v, 1, 1, 0, 1.4, 'main', { sw: .3, front: F => cab(F, u + (u < 5 ? .2 : .8), 1.3, u < 5 ? -.6 : .6, A) }));
+      c.B(0, .2, 10, 9.4, 1.4, .9, 'main', { sw: .4, shadow: true, front: F => fq(F, [[.4, .2], [5, .8], [9.6, .2]], false, { stroke: A, 'stroke-width': .3 }) });
+      c.B(1.2, 2.4, 7.6, 6.8, 2.3, 1.3, 'cushion', { rx: .8, sw: .35, topDeco: () => [[3, 4.4], [5, 4.4], [7, 4.4], [4, 6.6], [6, 6.6]].map(([u, v]) => Cc(u, v, .22, dk(CU, .7), { stroke: 'none' })).join('') });
+      c.B(.2, .4, 9.6, 2, 2.3, 3.4, 'cushion', { rx: 1, sw: .4, front: F => fc(F, mid(F), 2, .55, A, { 'stroke-width': .2 }) + tufts(F, 2, 8, .6, 2.8, 3, 2, dk(CU, .7)) });
+      [0, 8.6].forEach(u => c.B(u, 2.2, 1.4, 7.2, 2.3, 2.2, 'cushion', { rx: .7, sw: .4, side: F => fc(F, F.along[1] - .9, 1.6, .7, lt(CU), { 'stroke-width': .25 }) }));
+    }
+  }
+});
+
+/* ---------- 瑜伽墊 ---------- */
+pair({
+  key: 'yogamat2', oldKey: 'yogamat', old: '瑜伽墊（yogamat）', name: '瑜伽墊', cat: CAT4, lw: 8, lh: 22, h: 3, hE: 3, place: '地面・客廳、臥室、健身房、陽台', kind: '家具（點位在墊上）', noShadow: true,
+  slots: [
+    { k: 'main', n: '顏色', mod: '#A9B7A0', nord: LN },
+    { k: 'acc', n: '瑜伽磚', mod: '#C9CDD0', nord: OAK },
+  ],
+  slotsE: [
+    { k: 'main', n: '墊子', eu: '#E2D3BE', med: LB },
+    { k: 'acc', n: '抱枕', eu: '#C7B2D6', med: WE },
+  ],
+  noteM: '瑜伽墊：一張薄墊平鋪、後端捲起一截（側面看得到捲紋）、墊面兩條對齊線；腳端放一塊瑜伽磚和一瓶水。北歐配色＝米白墊、原木磚。舊版色塊鍵 main（顏色）沿用；捲頭跟著方向（第一百九十三輪規則）。點位＝伸展、瑜伽、冥想（在墊子中間）。',
+  noteE: '天然亞麻瑜伽墊：麻色墊子、四邊車一圈縫線，前端橫放一個薰衣草紫圓筒抱枕（兩頭縫邊），旁邊一個陶瓷小香氛蠟燭。地中海配色＝淡藍墊、白抱枕。點位同現代。',
+  spots: [[4, 12.4, .3, '伸展、瑜伽（墊上）']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, MN = P('main'), A = P('acc');
+    if (!eu) {
+      c.B(.6, 3.6, 6.8, 17.8, 0, .3, 'main', { sw: .35, topDeco: () => Ln(1.2, 7, 6.8, 7, { stroke: lt(lt(MN)), 'stroke-width': .2 }) + Ln(4, 7, 4, 20.6, { stroke: lt(lt(MN)), 'stroke-width': .15, 'stroke-dasharray': '.6 .5' }) });
+      c.B(.6, 1, 6.8, 3, 0, 2.8, 'main', { rx: 1.4, sw: .4, side: F => { const x = F.fx(mid(F)), y = F.fz(1.4); return Pth('M' + f(x) + ' ' + f(y) + 'a.3 .3 0 1 1 .3 .3a.7 .7 0 1 1 -.7 -.6a1.1 1.1 0 1 1 1.1 1', { stroke: dk(MN, .7), 'stroke-width': .25 }); }, front: F => fl(F, .9, 1.4, 7.1, 1.4, { stroke: dk(MN, .8), 'stroke-width': .2 }) });
+      c.B(5, 18.4, 2.2, 3.2, .3, 1.4, 'acc', { sw: .3, rx: .2 });
+      c.C(1.6, 20, .55, .3, 2.6, '#CFE3EC', { sw: .3, face: '#DCEBF1' }); c.C(1.6, 20, .4, 2.9, .5, DK, { sw: .2 });

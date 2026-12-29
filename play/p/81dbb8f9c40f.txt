@@ -1,0 +1,94 @@
+  LO.act='with';LO.hk=null;LO.feed=0;LO.target=H.id;LO.wAct=LU.act;LO.custom=null;LO.hobL=null;LO.hobS=null;LO.effMul=null;LO.room=rm.id;LO.mv=0;LO.st=sim.t;LO.lid=null;
+  const fs=plan().spots.filter(p=>p.f===F.id&&p.room===rm.id&&!taken(p.x,p.y,Y.id));
+  if(fs.length){const p=pickA(fs);LO.x=p.x;LO.y=p.y;LO.sk=p.k||GM_SK[R.g];}
+  else{const sg=Math.random()<.5?-1:1;LO.x=clamp(LU.x+sg*rnd(12,16),rm.x+10,rm.x+rm.w-10);LO.y=clamp(LU.y+rnd(-4,4),rm.y+12,rm.y+rm.h-8);LO.sk=GM_SK[R.g];}
+  LO.label=gmLabel(R.g,H,R);LO.emo=GM_E[R.g];LO.until=Math.max(sim.t+15,LU.until);R.ps.push(Y.id);}
+function gmStart(R,H){if(R.g==='mahjong')house.gmcd=sim.t+300;R.st='play';R.end=sim.t+(R.g==='mahjong'?ri(45,80):ri(20,45));
+  gmLog(R,'start',H,charById(R.ps.find(id=>id!==H.id)),'{全員}開始{G}');
+  R.ps.forEach(id=>{const L=live[id];if(L){L.until=Math.max(L.until,R.end+1);if(L.act!=='with')L.gm=L.st;}});
+  if(R.lh){const L=live[H.id],o=charById(R.ps.find(id=>id!==H.id));if(L&&o)L.label='和'+o.name+'下棋喝茶';}}
+function gmClose(R){R.st='over';R.ps.forEach(id=>{const L=live[id];if(L){L.gm=0;L.until=Math.min(L.until,sim.t+ri(1,4));}});}
+const GM_SORE=['彆扭','毒舌','暴躁'],GM_WHINE=['愛撒嬌','戲精','愛哭'],GM_HOT=['完美主義','中二','熱情','外向','直率'],GM_SOFT=['溫柔','老好人'],GM_LONE=['社恐','冷淡','內向','寡言','獨立'];
+const gmPt=(c,a)=>a.some(t=>hasTrait(c,t));
+function gmEnd(R){const P=R.ps.map(charById).filter(Boolean);if(P.length<2){R.st='over';return;}
+  let W=pickA(P),Y=null;
+  for(const X of P){const soft=gmPt(X,GM_SOFT)||careK(X),o=P.filter(Z=>Z.id!==X.id).sort((a,b)=>aff(X.id,b.id)-aff(X.id,a.id))[0];if(!o)continue;const a=aff(X.id,o.id);
+    if((a>=60||soft&&a>=30)&&Math.random()<(soft?.3:.18)){Y=X;W=o;break;}}
+  const Ls=P.filter(Z=>Z.id!==W.id),L0=Y||pickA(Ls);
+  gmLog(R,'win',W,L0,'{A}贏了這一局');Ls.forEach(Z=>jvMark(Z,'lose'));
+  P.forEach(Z=>{const L=live[Z.id];if(L)L.n.fun=clamp(L.n.fun+(Z.id===W.id?8:4),0,100);});
+  if(Y){gmLog(R,'yield',Y,W,'{A}故意輸給了{B}',[Y.id,W.id]);bump(W.id,Y.id,rnd(.5,1.2),0);bump(Y.id,W.id,rnd(.3,.8),0);gmClose(R);return;}
+  const r=rel(L0.id,W.id);let again=false,bk=false;
+  if(r&&bickery(L0,W,r)&&bkCool(L0,W,r)&&Math.random()<.45*bkMul(L0,W,r)*bkLvF1(L0,W,r)){bk=true;gmLog(R,'bk',L0,W,'{A}和{B}為了剛剛那局吵了起來',[L0.id,W.id]);bubble(W.id,'💢');
+    const rough=likesK(L0,'打打鬧鬧')||likesK(W,'打打鬧鬧'),lv=bkLv(L0,W,r,1),df=bkDf(lv,rough&&!ENEMY.has(r.st));bump(L0.id,W.id,df,0);bump(W.id,L0.id,df,0);afterBicker(L0,W,r,lv);}
+  else if((gmPt(L0,GM_SORE)||TR(L0).tsun>=65)&&Math.random()<.55){gmLog(R,'sore',L0,W,'{A}輸了還嘴硬：「剛剛那局不算」',[L0.id,W.id]);again=Math.random()<.4;}
+  else if((gmPt(L0,GM_WHINE)||isActor(L0.id,W.id,'黏人'))&&Math.random()<.55){gmLog(R,'whine',L0,W,'{A}抱著{B}耍賴：「不算不算，重來」',[L0.id,W.id]);again=Math.random()<.5;}
+  else if(gmPt(L0,GM_HOT)&&Math.random()<.5)again=true;
+  else if(Math.random()<.4)gmLog(R,'lose',L0,W,'{A}輸了，攤手笑了笑',[L0.id,W.id]);
+  if(!bk)Ls.forEach(Z=>{bump(W.id,Z.id,rnd(.1,.6),0);bump(Z.id,W.id,rnd(0,.5),0);});
+  if(again&&!bk&&R.rd<1){R.rd++;gmLog(R,'again',L0,W,'{A}不服氣：「再來一局！」',[L0.id,W.id]);R.end=sim.t+ri(15,35);R.ps.forEach(id=>{const L=live[id];if(L)L.until=Math.max(L.until,R.end+1);});return;}
+  gmClose(R);}
+function gmStep(R,H,L,F){
+  if(R.st==='over'||R.st==='solo2')return;
+  if(R.st==='play'){if(sim.t>=R.end)gmEnd(R);return;}
+  const need=R.g==='mahjong'?4:2,cap=GM_CAP[R.g];
+  if(R.st==='wait'&&sim.t-R.t0>=30){house.gmcd=sim.t+1440;gmLog(R,'fail',H,null,'湊不齊人，{全員}只好散了');R.ps.forEach(id=>{if(id!==H.id&&live[id]&&live[id].act==='with')live[id].until=sim.t;});R.ps=[H.id];R.st='solo2';L.gm=0;return;}
+  if(R.ps.length>=need){gmStart(R,H);return;}
+  if(R.st==='wait'&&!R.lc){R.lc=R.ps.length;gmLog(R,'lack',H,null,'{A}坐在麻將桌前喊：「{缺}，誰來？」');}
+  if(R.ps.length>=cap||R.g==='mahjong'&&R.st!=='wait'||R.inv>=2)return;
+  if(Math.random()>=(R.st==='wait'?.1:.01))return;
+  const C=[];cfg.chars.forEach(Y=>{if(R.ps.includes(Y.id)||(R.no||[]).includes(Y.id))return;const LY=live[Y.id];if(!LY||!awake(Y.id)||!DROP_ACTS.has(LY.act)||!settled(LY)||(LY.act==='custom'&&LY.target)||!canEnter(Y,L.room)||!joinable(Y,H))return;
+    const r=rel(Y.id,H.id);if(!r||ENEMY.has(r.st)||(Y.dislikes||[]).includes(idI(GM_PREF[R.g])))return;
+    const lk=likesK(Y,GM_PREF[R.g])||likesK(Y,'一起玩')||likesK(Y,'熱鬧');
+    C.push({Y,LY,lk,w:Math.max(5,aff(Y.id,H.id)+20)*bffMul(Y.id,H.id)*mannerJoin(Y,H)*(lk?2:1)*(LY.room===L.room?1.5:1)});});
+  if(!C.length)return;
+  let x=Math.random()*C.reduce((s,c)=>s+c.w,0),c=C[C.length-1];for(const q of C){x-=q.w;if(x<=0){c=q;break;}}
+  const {Y,LY,lk}=c;R.inv++;
+  if(lk&&Math.random()<.5){gmJoin(R,H,Y,F);gmLog(R,'join',Y,H,'{A}湊過來說要一起{G}',[Y.id,H.id]);return;}
+  const p=clamp(.25+aff(Y.id,H.id)/120,.1,.9)*mannerJoin(Y,H)*(lk?1.4:1)*(actLiked(Y,LY)?.4:1)*(gmPt(Y,GM_LONE)||likesK(Y,'獨處')?.5:1);
+  if(Math.random()<p||tgOn(Y,'debt',H.id)){gmJoin(R,H,Y,F);gmLog(R,'inv',H,Y,'{A}找{B}{G}',[H.id,Y.id]);mdFire('inviteYes',H,Y,Y.name+'答應了邀約');}
+  else{(R.no=R.no||[]).push(Y.id);if(Math.random()<.4)gmLog(R,'ref',H,Y,'{A}找{B}{G}，{B}說現在沒空',[H.id,Y.id]);bump(H.id,Y.id,-rnd(0,.3),0);mdFire('inviteNo',H,Y,'找'+Y.name+'玩被拒');}}
+function gmMinute(){
+  const G=house.gms||(house.gms={});
+  for(const fid in G){const R=G[fid],L=live[R.h],F=furnById(fid);
+    if(!L||!F||!awake(R.h)||L.act==='with'||L.act!==R.a||!furnUsed(R.h).includes(F)){if(L&&L.gm===L.st)L.gm=0;delete G[fid];continue;}
+    R.ps=R.ps.filter(id=>id===R.h||!!(live[id]&&awake(id)&&(live[id].act==='with'?live[id].target===R.h:furnUsed(id).includes(F))));
+    if(R.st==='play'&&R.ps.length<2)gmClose(R);}
+  cfg.chars.forEach(H=>{const L=live[H.id];if(!L||L.act==='with'||!(GM_SK[L.sk]||lhSit(L))||!awake(H.id))return;
+    const lh=!GM_SK[L.sk],g=lh?'chess':GM_SK[L.sk],F=furnUsed(H.id).find(F=>lh?isLH(F):gmOfF(F)===g);if(!F)return;
+    let R=G[F.id];
+    if(R&&R.h!==H.id){if(!R.ps.includes(H.id)&&(R.st==='solo'||R.st==='wait')&&R.ps.length<GM_CAP[g]){R.ps.push(H.id);gmLog(R,'join',H,charById(R.h),'{A}湊過來說要一起{G}',[H.id,R.h]);}return;}
+    if(!R){R=G[F.id]={h:H.id,f:F.id,g,a:L.act,ps:[H.id],st:'solo',t0:sim.t,inv:0,rd:0,lc:0,lh:lh?1:0};
+      if(g==='mahjong'&&cfg.chars.length>=4&&sim.t>=(house.gmcd||0)&&Math.random()<.2){R.st='wait';L.until=Math.max(L.until,sim.t+35);L.gm=L.st;}}
+    gmStep(R,H,L,F);});
+}
+
+/* ---------- 全員小事件（第四十五輪，資料庫「全員事件」） ----------
+   每筆 {n:名稱, k:什麼時候（meal 飯做好時／chat 待在同一間／tv 有人開電視／bath 有人要洗澡）, sty:風格, min:最少幾人, e, lb:地圖標籤, st:[開場], tx:[大家說的話], ed:[收尾]}
+   整間屋子一天最多兩次、兩次之間至少隔三小時。 */
+const GRP_K={meal:'飯做好時（一起吃飯）',chat:'多人同處一室時（閒聊）',tv:'有人開電視時（搶遙控器）',bath:'有人要洗澡時（搶浴室）'};
+const GRP_MIN={'2':'2 人','3':'3 人','4':'4 人','5':'5 人'};
+const GRP=[{"n": "一起吃飯", "k": "meal", "sty": "modern", "min": "3", "e": "🍚", "lb": "一起吃飯", "st": ["{A}一喊開飯，{全員}就圍到餐桌邊坐好了", "{全員}難得湊齊，熱熱鬧鬧地吃了一頓飯", "{A}把菜端上桌，{全員}邊吃邊聊今天發生的事", "{全員}圍著餐桌，你一筷我一筷，菜很快就見底了"], "tx": ["開動！", "這個好好吃", "誰把最後一塊夾走了？", "幫我盛一碗", "今天的湯不錯欸", "明天換我煮"], "ed": ["飯後，{全員}一起把碗盤收進廚房", "吃飽了，{全員}癱在椅子上不想動"]}, {"n": "圍桌用飯", "k": "meal", "sty": "anc", "min": "3", "e": "🍚", "lb": "圍桌用飯", "st": ["{A}招呼一聲，{全員}便圍著桌子坐下用飯", "{全員}圍坐一桌，邊吃邊說些家常", "{A}把飯菜擺上桌，{全員}和和氣氣地用了一頓飯"], "tx": ["先吃菜，別光吃飯", "這道菜火候正好", "再添一碗"], "ed": ["飯後，{全員}一同收拾了碗筷"]}, {"n": "閒聊", "k": "chat", "sty": "modern", "min": "3", "e": "💬", "lb": "和大家聊天", "st": ["{全員}不知不覺聊成一團，話題從晚餐一路跳到八卦", "{A}隨口起了個話題，{全員}一聊就停不下來", "{全員}擠在一起聊天，笑聲一陣一陣的", "{A}說了件好笑的事，{全員}笑成一團"], "tx": ["真的假的？", "然後呢然後呢？", "笑死", "我跟你說喔", "欸你們聽我說", "不會吧"], "ed": ["聊著聊著，{全員}才發現時間過了好久"]}, {"n": "閒話家常", "k": "chat", "sty": "anc", "min": "3", "e": "🍵", "lb": "閒話家常", "st": ["{全員}圍坐著閒話家常", "{A}說起前些日子的趣事，{全員}聽得津津有味"], "tx": ["竟有此事？", "後來呢？", "哈哈哈"], "ed": []}, {"n": "搶遙控器", "k": "tv", "sty": "modern", "min": "2", "e": "📺", "lb": "", "st": ["{A}才剛拿起遙控器，{B}就撲過來搶", "{A}和{B}為了要看哪一台僵持不下，最後猜拳決定", "{B}趁{A}不注意把遙控器藏了起來", "{A}轉到想看的台，{B}在旁邊一直抗議"], "tx": ["A：我先拿到的！", "這台比較好看啦", "B：給我！", "猜拳決定"], "ed": []}, {"n": "爭著點曲", "k": "tv", "sty": "anc", "min": "2", "e": "🎵", "lb": "", "st": ["{A}剛要點曲，{B}就搶著說要聽另一首", "{A}和{B}為了聽哪支曲子爭了半天"], "tx": ["聽這首！", "你上回也點這首"], "ed": []}, {"n": "搶浴室", "k": "bath", "sty": "", "min": "2", "e": "🚿", "lb": "", "st": ["{A}一溜煙衝進浴室，晚了一步的{B}只能在門外跳腳", "{A}和{B}同時走到浴室門口，誰也不讓誰", "{B}拍著浴室門：「你洗好了沒啊！」", "{A}搶先占了浴室，{B}只好抱著衣服在外面等"], "tx": ["A：我先來的！", "B：快一點啦", "A：等一下！"], "ed": []}];
+let logMute=0;
+GRP.push(...JSON.parse("[{\"n\": \"分菜\", \"k\": \"meal\", \"sty\": \"modern\", \"min\": \"2\", \"e\": \"🍲\", \"lb\": \"一起吃飯\", \"st\": [\"{A}把菜一碗一碗分好，{全員}各自領了自己那份\", \"{A}夾了塊肉放進{B}碗裡：「多吃點」\", \"{全員}圍著桌子，你推我讓地把最後一道菜分完了\"], \"tx\": [\"謝謝～\", \"這個你吃\", \"我自己來啦\", \"好吃\"], \"ed\": [\"吃完飯，{全員}一起把桌子收拾乾淨\"]}, {\"n\": \"搶最後一塊\", \"k\": \"meal\", \"sty\": \"modern\", \"min\": \"2\", \"e\": \"🍗\", \"lb\": \"一起吃飯\", \"st\": [\"桌上只剩最後一塊，{A}和{B}的筷子在半空撞在一起\", \"{A}盯著盤子裡最後一塊肉，{B}也在盯，兩人互相不讓\", \"{全員}邊吃邊聊，最後一塊炸雞被{B}眼明手快夾走了\"], \"tx\": [\"那是我的！\", \"你剛才吃過了\", \"一人一半啦\", \"手速太慢\"], \"ed\": []}, {\"n\": \"猜拳洗碗\", \"k\": \"meal\", \"sty\": \"modern\", \"min\": \"2\", \"e\": \"🍽️\", \"lb\": \"一起吃飯\", \"st\": [\"飯一吃完，{A}就提議猜拳決定誰洗碗\", \"{全員}吃得盤底朝天，誰也不想洗碗，只好猜拳\"], \"tx\": [\"剪刀石頭布！\", \"三戰兩勝\", \"不算不算\", \"可惡\"], \"ed\": [\"輸的人認命地端起了碗盤\"]}, {\"n\": \"宵夜聚餐\", \"k\": \"meal\", \"sty\": \"modern\", \"min\": \"3\", \"e\": \"🍜\", \"lb\": \"一起吃飯\", \"st\": [\"深夜的餐桌邊，{全員}捧著熱騰騰的宵夜吃得正香\", \"{A}把宵夜端上桌，{全員}圍過來邊吃邊小聲聊天\"], \"tx\": [\"好香\", \"吃了就胖\", \"一點點啦\", \"再來一碗\"], \"ed\": [\"{全員}吃完宵夜，各自摸著肚子心滿意足\"]}, {\"n\": \"共桌用膳\", \"k\": \"meal\", \"sty\": \"anc\", \"min\": \"2\", \"e\": \"🍚\", \"lb\": \"圍桌用飯\", \"st\": [\"{A}替{全員}斟上熱茶，大家依序落座用飯\", \"{A}把菜肴一道道擺上桌，{全員}圍坐著慢慢用膳\", \"{全員}一邊用飯一邊閒話家常，桌上熱氣氤氳\"], \"tx\": [\"請用\", \"這道菜不錯\", \"多添些吧\"], \"ed\": [\"用過飯，{全員}又坐著喝了盞茶\"]}, {\"n\": \"晚餐時光\", \"k\": \"meal\", \"sty\": \"eu\", \"min\": \"2\", \"e\": \"🍷\", \"lb\": \"晚餐時光\", \"st\": [\"餐桌上點起了蠟燭，{全員}舉杯碰了碰，開始享用晚餐\", \"{A}切好烤肉，替{全員}一一分好\", \"{全員}邊用餐邊聊起今天的見聞\"], \"tx\": [\"乾杯\", \"這道很棒\", \"再來一點\"], \"ed\": [\"{全員}放下刀叉，滿足地靠在椅背上\"]}, {\"n\": \"分享今天\", \"k\": \"chat\", \"sty\": \"modern\", \"min\": \"2\", \"e\": \"💬\", \"lb\": \"和大家聊天\", \"st\": [\"{A}說起今天遇到的趣事，{全員}聽得津津有味\", \"{全員}輪流說今天發生的事，誰也沒打斷誰\", \"{A}開了個頭，{B}忍不住接話，兩個人聊了起來\"], \"tx\": [\"然後呢\", \"真的假的\", \"我今天也是\", \"哈哈哈\"], \"ed\": [\"聊到一半，{全員}才發現天都變色了\"]}, {\"n\": \"討論週末\", \"k\": \"chat\", \"sty\": \"modern\", \"min\": \"3\", \"e\": \"🗓️\", \"lb\": \"討論週末去哪\", \"st\": [\"{A}問大家週末要不要出去玩，{全員}七嘴八舌討論起來\", \"{全員}為了週末去哪裡爭了半天，誰也說服不了誰\"], \"tx\": [\"去海邊吧\", \"我想在家\", \"都可以啦\", \"那就抽籤\"], \"ed\": [\"最後{全員}決定先睡一覺再說\"]}, {\"n\": \"翻舊照片\", \"k\": \"chat\", \"sty\": \"modern\", \"min\": \"2\", \"e\": \"📷\", \"lb\": \"一起翻舊照片\", \"st\": [\"{A}翻出一疊舊照片，{全員}湊在一起看，笑成一團\", \"{B}指著照片裡的{A}大笑：「這是你嗎？」\", \"{全員}圍著一本舊相簿，一張一張回憶起以前\"], \"tx\": [\"這張好糗\", \"那時候好年輕\", \"不准看\", \"哈哈哈\"], \"ed\": []}, {\"n\": \"抱怨天氣\", \"k\": \"chat\", \"sty\": \"modern\", \"min\": \"2\", \"e\": \"☁️\", \"lb\": \"閒聊天氣\", \"st\": [\"{A}看著窗外嘆氣：「這天氣也太誇張了」，{B}連連點頭\", \"{全員}聊著今天的天氣，從衣服不知道怎麼穿聊到晚餐吃什麼\"], \"tx\": [\"真的很誇張\", \"出門要帶傘\", \"我今天被淋到了\"], \"ed\": []}, {\"n\": \"對月清談\", \"k\": \"chat\", \"sty\": \"anc\", \"min\": \"2\", \"e\": \"🌙\", \"lb\": \"對月清談\", \"st\": [\"{A}起了個話頭，{全員}便你一言我一語地清談起來\", \"{全員}坐在一處談詩論畫，不覺夜已深\"], \"tx\": [\"此言甚是\", \"不敢苟同\", \"再斟一杯\"], \"ed\": [\"{全員}談得盡興，才各自散去\"]}, {\"n\": \"下午茶閒談\", \"k\": \"chat\", \"sty\": \"eu\", \"min\": \"2\", \"e\": \"🫖\", \"lb\": \"下午茶閒談\", \"st\": [\"{全員}圍著茶几喝下午茶，話題從天氣聊到花園\", \"{A}替{全員}續了茶，大家悠閒地閒聊著\"], \"tx\": [\"再來點司康吧\", \"真是個好天氣\", \"你說得對\"], \"ed\": []}, {\"n\": \"爭看哪部\", \"k\": \"tv\", \"sty\": \"modern\", \"min\": \"2\", \"e\": \"📺\", \"lb\": \"\", \"st\": [\"{A}想看電影，{B}想追劇，兩個人誰也不讓\", \"{A}剛按下播放，{B}就說這部看過了，吵著要換\", \"{B}把音量調大，{A}又悄悄調小，兩人像在比賽\"], \"tx\": [\"看我的啦\", \"你上次選的\", \"輪流好嗎\"], \"ed\": []}, {\"n\": \"遙控器不見了\", \"k\": \"tv\", \"sty\": \"modern\", \"min\": \"2\", \"e\": \"🔍\", \"lb\": \"\", \"st\": [\"{A}翻遍了沙發縫也找不到遙控器，{B}坐在一旁憋著笑\", \"{A}和{B}為了找遙控器把客廳翻了個遍，最後在抱枕底下找到了\"], \"tx\": [\"到底放哪了\", \"我明明放這裡\", \"找到了！\"], \"ed\": []}, {\"n\": \"排隊洗澡\", \"k\": \"bath\", \"sty\": \"\", \"min\": \"2\", \"e\": \"🛁\", \"lb\": \"\", \"st\": [\"{A}和{B}在浴室門口你看我我看你，最後{B}說：「你先去啦」\", \"{A}洗得太久，{B}在門外一直問還要多久\", \"{B}抱著換洗衣物在門口晃來晃去，等著{A}出來\"], \"tx\": [\"A：快好了\", \"B：你快一點啦\", \"B：熱水不要用光\"], \"ed\": []}, {\"n\": \"熱水用完了\", \"k\": \"bath\", \"sty\": \"\", \"min\": \"2\", \"e\": \"🚿\", \"lb\": \"\", \"st\": [\"{A}洗到一半熱水沒了，在裡面大叫，門外的{B}忍不住笑出聲\", \"{A}洗得太久，{B}在門外嘟囔：等輪到自己，熱水大概只剩微溫了\"], \"tx\": [\"A：好冷！\", \"B：你洗太久了\", \"B：下次我先\"], \"ed\": []}]"));
+function grpFor(k){const S=curStyle(),SA=STYLE_ACT[S],ren=!!(SA&&SA[0][k==='bath'?'shower':k==='meal'?'eat':k]);
+  return GRP.filter(r=>{if(!r||r.k!==k||!(r.st||[]).length)return false;const y=r.sty||'';return y===''||styEq(y,S)||(y==='modern'&&!isAncSt(S)&&!(k==='tv'&&ren));});}
+function grpOK(){const g=house.grp||(house.grp={d:-1,n:0,t:-9999});if(g.d!==day()){g.d=day();g.n=0;}return g.n<2&&sim.t-g.t>=180;}
+function grpFree(X){const L=live[X.id];return !!(L&&awake(X.id)&&!walking(L)&&!urgNeed(X)&&(DROP_ACTS.has(L.act)&&settled(L)||['eat','snack','follow'].includes(L.act))&&!(L.act==='custom'&&L.target));}
+function nmList(a){const n=a.map(X=>X.name);return n.length<2?n.join(''):n.slice(0,-1).join('、')+'和'+n[n.length-1];}
+// 第六十八輪：句子只點名 {A}{B} 時，記錄只掛在被點名的人身上（之前掛全部人，兩人關係頁會跑出不相干的句子）
+function grpWho(t,ps,A,B){t=String(t||'');if(/\{(全員|人數|缺)\}/.test(t)||!/\{[AB]\}/.test(t))return ps.map(X=>X.id);const w=[];if(/\{A\}/.test(t))w.push(A.id);if(/\{B\}/.test(t)&&B&&!w.includes(B.id))w.push(B.id);return w;}
+function grpFill(s,ps,A,B){const cnt=['','','兩','三','四','五','六'][ps.length]||String(ps.length);
+  const hasA=/\{A\}/.test(String(s||'')),pl=hasA&&ps.length>1?ps.filter(X=>X!==A):ps; // 第二百八十八輪：「{A}說起趣事，{全員}聽得津津有味」的{全員}不含{A}自己
+  return ancT(fnText(String(s||''))).replace(/\{全員\}/g,nmList(pl)).replace(/\{A\}/g,A.name).replace(/\{B\}/g,(B||A).name).replace(/\{人數\}/g,cnt);}
+const GRP_FIX={"搶浴室": {"tx": [["我先來的！", "快一點啦", "等一下！"], ["A：我先來的！", "B：快一點啦", "A：等一下！"]]}, "排隊洗澡": {"st": [["{A}和{B}在浴室門口你看我我看你，最後{A}說：「你先去啦」", "{A}洗得太久，{B}在門外一直問還要多久", "{B}抱著換洗衣物在門口晃來晃去，等著{A}出來"], ["{A}和{B}在浴室門口你看我我看你，最後{B}說：「你先去啦」", "{A}洗得太久，{B}在門外一直問還要多久", "{B}抱著換洗衣物在門口晃來晃去，等著{A}出來"]], "tx": [["快好了", "你快一點啦", "熱水不要用光"], ["A：快好了", "B：你快一點啦", "B：熱水不要用光"]]}, "熱水用完了": {"st": [["{A}洗到一半熱水沒了，隔著門對{B}大叫", "{B}洗得太久，輪到{A}時熱水已經變得微涼"], ["{A}洗到一半熱水沒了，在裡面大叫，門外的{B}忍不住笑出聲", "{A}洗得太久，{B}在門外嘟囔：等輪到自己，熱水大概只剩微溫了"]], "tx": [["好冷！", "你洗太久了", "下次我先"], ["A：好冷！", "B：你洗太久了", "B：下次我先"]]}, "搶遙控器": {"tx": [["我先拿到的！", "這台比較好看啦", "給我！", "猜拳決定"], ["A：我先拿到的！", "這台比較好看啦", "B：給我！", "猜拳決定"]]}};
+// 第六十一輪：浴室、遙控器事件的句子對象寫反、台詞改成指定誰說；存檔裡還是舊句子的就換掉
+function grpFix(){let ch=0;GRP.forEach(r=>{const d=r&&GRP_FIX[r.n];if(!d)return;Object.keys(d).forEach(f=>{if(JSON.stringify(r[f]||[])===JSON.stringify(d[f][0])){r[f]=d[f][1].slice();ch=1;}});});
+  if(ch&&store.lex&&store.lex.grpev)store.lex.grpev=JSON.parse(JSON.stringify(GRP));}
+function grpNeed(r){return Math.max(2,+r.min||3);}
+function grpPick(k,ps,def){const rs=grpFor(k).filter(r=>ps.length>=grpNeed(r)).sort(()=>Math.random()-.5);
+  for(const r of rs){const v=r.p===undefined||r.p===null||String(r.p).trim()===''?NaN:parseFloat(r.p),p=isNaN(v)?def:clamp(v,0,100)/100;if(Math.random()<p)return r;}return null;}
+function grpRun(k,A,B,ps,room,r0){
+  if([A,B].some(X=>X&&(live[X.id]||{}).wkb))return false;ps=ps.filter(X=>!live[X.id].wkb); // 第800輪：剛被吵醒、說完話要回去睡的人不加入
+  const rs=grpFor(k).filter(r=>ps.length>=grpNeed(r));if(!rs.length)return false;
+  if((k==='tv'||k==='bath')&&A&&B&&A!==B&&!bkCool(A,B,rel(A.id,B.id)))return false;

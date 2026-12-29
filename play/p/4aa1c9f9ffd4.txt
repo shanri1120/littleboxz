@@ -1,0 +1,78 @@
+const fam=c=>{const [H,s]=hsl(c),g=s<.06,q=g?.06:Math.min(1,s*1.6+.25),h=g?260:H;const y=!g&&h>32&&h<85,a=y?-13:-9,z=y?1:9;/* 黃系只往橘偏，不偏綠 */return {paper:hx(h-(y?3:0),.55*q,.952),on:pair(h,g).map(([H,S,L])=>hx(H,S,L)).join(','),chip:[hx(h+z,.42*q,.85),hx(h+a,.42*q,.845)],fill:hx(h+a/2,.5*q,.72),slot:hx(h,.3*q,.9),dark:hx(y?26:h,g?.04:.12,.29)};};
+/* 手裁的紙：四邊略有起伏 */
+const cut=(x,y,w,h,j=1)=>{const p=[],n=Math.max(2,Math.round(w/60)),m=Math.max(2,Math.round(h/60));for(let i=0;i<n;i++)p.push([x+w*i/n,y+(i?r(-j,j):0)]);for(let i=0;i<m;i++)p.push([x+w+(i?r(-j,j):0),y+h*i/m]);for(let i=0;i<n;i++)p.push([x+w-w*i/n,y+h+(i?r(-j,j):0)]);for(let i=0;i<m;i++)p.push([x+(i?r(-j,j):0),y+h-h*i/m]);return 'M'+p.map(a=>a.map(v=>v.toFixed(1)).join(' ')).join('L')+'Z';};
+const lay=(d,c,o=1,lw=1)=>P(d,mix(c,'#ffffff',.25))+P(d,c,`filter="url(#wrA)" opacity="${o}"`)+line(d,LN,lw,.95);
+const K={
+ card:(x,y,w,h,e)=>{const d=cut(x,y,w,h,.8);return cast(d,7,8,.34)+lay(d,e.dataset.bg||PAP)+clip(d,shade(`M${x+w*.55} ${y+h+4}Q${x+w-8} ${y+h-10} ${x+w+3} ${y+h*.4}V${y+h+4}Z`,.13))+hi(d,.9);},
+ page:(x,y,w,h,e)=>{const g=e.dataset.bg||PAP;let u=cast(cut(x+6,y+7,w,h,.6),9,9,.36);for(let i=3;i>0;i--)u+=lay(cut(x+i*2,y+i*2.3,w,h,.7),mix(g,'#D9D2CF',.18),1,.8);const d=cut(x,y,w,h,.7);
+  u+=lay(d,g)+clip(d,shade(`M${x-2} ${y-2}H${x+7}Q${x+10} ${y+h/2} ${x+7} ${y+h+3}H${x-2}Z`,.3)+shade(`M${x-2} ${y-2}H${x+20}Q${x+27} ${y+h/2} ${x+20} ${y+h+3}H${x-2}Z`,.13)+shade(`M${x+w*.5} ${y+h+4}Q${x+w-12} ${y+h-14} ${x+w+3} ${y+h*.55}V${y+h+4}Z`,.1))+hi(d,.9);return u;},
+ tag:(x,y,w,h)=>{const d=cut(x,y,w,h,.5);return cast(d,4,4,.34)+lay(d,PAP)+hi(d,.9);},
+ chip:(x,y,w,h,e)=>{const d=cut(x,y,w,h,.7);return P(d,e.dataset.c||'#C9D8EA','filter="url(#wrA)" opacity=".8"')+line(d,e.dataset.c||'#A9BEDA',.8,.55);},
+ btn:(x,y,w,h,e)=>{const d=box(x,y,w,h,8);return cast(d,4,5,.36)+lay(d,e.dataset.bg||PAP)+hi(d,.9);},
+ btnk:(x,y,w,h,e)=>{const d=box(x,y,w,h,8),c=e.dataset.bg||'#4A4349';return cast(d,4,5,.4)+P(d,mix(c,'#ffffff',.06))+P(d,c,'filter="url(#wrA)" opacity=".55"')+line(d,mix(c,'#1E1A24',.35),1.1)+hi(d,.28);},
+ bar:(x,y,w,h,e)=>{const d=box(x,y,w,h,h/2);return P(d,e.dataset.bg||'#EFE7D6')+line(d,LN,.9);},
+ fill:(x,y,w,h,e)=>P(box(x+1,y+1,w,h-2,(h-2)/2),e.dataset.c||'#C9AE84','opacity=".9"'),
+ /* 選取：與紙同色系，只比紙深一階 */
+ /* 選取：水彩暈染，三個相近色由左到右滲開，邊緣化開 */
+ on:(x,y,w,h,e)=>{const c=(e.dataset.c||'#F0DDB4,#F3CFC0').split(','),i='pon'+(++N);return `<linearGradient id="${i}"><stop offset=".2" stop-color="${c[0]}"/><stop offset=".8" stop-color="${c[1]}"/></linearGradient><g filter="url(#wrC)" opacity=".66">${P(cut(x-6,y+4,w+12,h-8,2),`url(#${i})`)}</g><g opacity=".34">${P(cut(x-3,y+7,w+6,h-14,3),`url(#${i})`,'filter="url(#wrA)"')}</g>`;}};
+/* svg(容器, 寬, 高, 底圖)：底圖（可空）加上容器內 data-p 區塊的紙，合成一張；交給 bsRas 轉點陣圖 */
+function svg(el,w,h,bg){S=11;N=0;const o=el.getBoundingClientRect(),z=o.width/el.offsetWidth||1;let u='';el.querySelectorAll('[data-p]').forEach(e=>{const b=e.getBoundingClientRect();u+=K[e.dataset.p]((b.left-o.left)/z,(b.top-o.top)/z,b.width/z,b.height/z,e);});
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="isolation:isolate"><defs>${DEF}${DEF2}</defs>${bg||''}${u}</svg>`;}
+/* 窗光蓋在最上層：書、卡片、書頁、桌面照到同一道光 */
+const sun=(w,h)=>`<svg class="sun" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs><filter id="bsun" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter></defs><g fill="#FFF6E2" filter="url(#bsun)"><path d="M-10 60L200 -10H330L-10 240Z"/><path d="M-10 330L400 20V84L-10 432Z"/></g></svg>`;
+return {svg,sun,fam,cut,lay,K,seed:()=>{S=11;N=0;}};})();
+/* ---------- 封面與目錄：書拿到桌上，俯視 ---------- */
+const BSD=(()=>{const {put,shade,cast,clip,line,hi,box,ell,P,ink,mix,lum}=WR,{lf,flo,wood,grain,R}=BSV;
+/* 俯視桌面：幾塊拼板 */
+function desk(c,ht){let u=`<rect width="390" height="${ht}" fill="#fff"/>`+wood(R(-9,-9,408,ht+18),c,.9)+grain(0,0,390,ht,c,Math.round(ht/16));for(let y=118;y<ht;y+=176)u+=shade(R(-9,y,408,3),.22)+`<path d="M0 ${y}H390" stroke="${ink(c)}" stroke-width="1" opacity=".6"/><path d="M0 ${y+2}H390" stroke="#fff" stroke-width="1" opacity=".45"/>`;return u;}
+const bar=(x,y,l,a,g)=>`<g transform="translate(${x} ${y}) rotate(${a})">${g}</g>`;
+const PR={
+ mod:y=>{const x=352,v=y+4;return cast(ell(x,v,27,27),10,9,.3)+put(`M${x-22} ${v+12}Q${x-46} ${v+20} ${x-44} ${v+34}Q${x-36} ${v+38} ${x-14} ${v+22}Z`,'#F4F5F9',{lw:1})+put(ell(x,v,27,27),'#F4F5F9',{lw:1.2})+put(ell(x,v,22,22),'#8F6148',{lw:.8,o:.95})+clip(ell(x,v,22,22),shade(`M${x-24} ${v-24}H${x+24}V${v-12}Q${x-8} ${v-14} ${x-10} ${v+24}H${x-24}Z`,.3)+P(ell(x+8,v+9,7,3.5),'#fff','opacity=".35" filter="url(#wrA)"'));},
+ eu:y=>{const x=356,v=y+12;return `<path d="M${x+30} ${v+26}Q${x} ${v+14} ${x-22} ${v-10}" stroke="#7C9E86" stroke-width="2.2" fill="none"/>`+lf(x+12,v+18,-60,22,7,'#93B98A')+lf(x-2,v+8,140,20,7,'#7FAE8F')+cast(ell(x-24,v-14,13,13),6,5,.24)+[17,13,9,5].map((s,i)=>put(ell(x-24+(i%2?1:-1),v-14+(i%2?-1:1),s,s*.94),['#EDC6D3','#F0D0DA','#E7B4C1','#DFA0B0'][i],{lw:.8})).join('');},
+ cn:y=>{const x=354,v=y+6;return cast(box(x-26,v-24,70,50,5),7,7,.34)+put(box(x-26,v-24,70,50,5),'#5F6478',{lw:1.2})+hi(box(x-26,v-24,70,50,5),.4)+put(box(x-18,v-17,60,36,9),'#3F4356',{lw:.8})+P(ell(x+2,v-3,13,5),'#fff','opacity=".25" filter="url(#wrA)"');}};
+PR.kr=PR.cn;PR.jade=y=>{const x=354,v=y+8;return cast(ell(x,v,25,25),8,8,.32)+put(ell(x,v,25,25),'#A9D3C4',{lw:1.2})+hi(ell(x,v,25,25),.9)+put(ell(x,v,8,8),'#8A7460',{lw:.9})+`<path d="M${x-3} ${v-25}Q${x-12} ${v-44} ${x+6} ${v-52}" stroke="#B5564A" stroke-width="2.4" fill="none"/>`;};
+function scene(d,H,ht){let u=desk(H.d,ht)+(H.np?'':PR[d](86));
+ const GZ={dusk:['#F6D9D6',.7],night:['#A3A9D6',.86]}[H.t];if(GZ)u+=`<rect width="390" height="${ht}" fill="${GZ[0]}" opacity="${GZ[1]}" style="mix-blend-mode:multiply"/>`;
+ return u;}
+return {scene};})();
+/* ---------- 閱讀頁的底圖：書放在桌上（Arts 設計稿/1226/書本閱讀頁/閱讀頁.js，她 12-26 定案；48 種書型＋書信） ----------
+   BSR(書型, 封面色, 時段, 書櫃, 桌色, 書頁上緣, 書頁高, 全高)＝{svg, AL、AR 翻頁箭頭位置, F 紙色組, ml 沒有章名的頁要補的那條格線}。
+   舞台寬 390；文字與按鈕是 HTML，由 15q2 的 bsRead 疊上。格線對齊內文：左緣 47、字寬 14、行距 27.3，改字級時要一起改。 */
+const BSR=(code,bc0,T,K0,desk,Y,H,ht)=>{
+const {put,shade,cast,clip,line,hi,box,ell,P,mix,DEF,DEF2}=WR,{cut,lay,fam}=BSP,{wood,grain}=BSV;
+const f=n=>Math.round(n*10)/10,my=y=>Y+(y-122)*H/628,LN='#8F8AA0';let S=5;const r=(a,c)=>{S=S*16807%2147483647;return a+(c-a)*S/2147483647;};
+const NT=T==='night';
+// ---------- 書型：[樣子, 樣稿用的封面色（遊戲取書的顏色）] ----------
+const C1='#7E9DB8',C2='#B8857E',C3='#8FA88A',C4='#C9A96A',C5='#9C8BB0',C6='#5B5B5E',C7='#B4564C',C8='#D9C3A0';
+const T0={
+ xianzhuang:['soft',C2],hantao:['case',C1],jingzhe:['fold',C3],juanzhou:['roll',C4],zhujian:['slips',C4],jiaban:['leaf',C6],yujian:['jade',C3],canjuan:['torn',C2],xiuce:['hard',C2],miji:['soft',C1],boshu:['silk',C2],jince:['gold',C4],shuxia:['tray',C2],
+ paperback:['soft',C1],spiral:['coil',C2],planner:['round',C3],hardcover:['hard',C4],compo:['hard',C6],binder:['ring',C5],koukan:['round',C2],dict:['thumb',C2],ency:['hard',C5],manual:['soft',C2],textbook:['soft',C3],bunko:['soft',C1],manga:['soft',C2],goshuin:['fold',C3],yamato:['soft',C4],
+ eink:['dev',C1],datapad:['dev',C5],holocard:['card',C6],cartridge:['cart',C8],projector:['beam',C2],
+ leather:['hard',C5],grimoire:['hard',C6],parchment:['roll2',C8],lockdiary:['hard',C7],travel:['round',C3],guild:['hard',C2],alchemy:['hard',C5],herbal:['hard',C7],craft:['hard',C3],sealed:['hard',C2],eye:['hard',C5],crystal:['hard',C7],astral:['hard',C3],dragon:['hard',C6],
+ book:['hard',C1],letter:['sheet','#E9C982']};
+// 白紙類的書：紙色跟著封面（同目錄頁）；紙底本身有顏色、有材質的，照 12-21 寫書背景 的底色
+const FOL='book paperback hardcover spiral planner compo binder dict ency manual textbook bunko manga goshuin yamato xianzhuang hantao jingzhe letter'.split(' ');
+const [FM]=T0[code]||T0.book,F=fam(bc0),bg=BG.B[code]||{bg:'#E6F2EA'},g=FOL.includes(code)?F.paper:bg.bg;
+const hsl=(c,b,s)=>{const v=[1,3,5].map(i=>parseInt(c.substr(i,2),16)),m=.3*v[0]+.59*v[1]+.11*v[2];return '#'+v.map(q=>Math.max(0,Math.min(255,Math.round((m+(q-m)*s)*b))).toString(16).padStart(2,'0')).join('');};
+const bc=NT?hsl(bc0,.86,.92):bc0;            // 夜間：書殼同封面頁（亮度 .86、彩度 .92），紙面不變
+// ---------- 版面：文字起點 TX、寬 TW（21 字）、內文區上緣 TY、行距 LH；格線都對齊它，線不壓字 ----------
+const X=17,W=352,TX=47,TW=294,TY=Y+41,LH=27.3,ROW=20;
+// ---------- 紙底花紋 ----------
+let ML='';
+const FADE=`<linearGradient id="fd" gradientUnits="userSpaceOnUse" x1="0" y1="${Y}" x2="0" y2="${Y+H}"><stop offset="0" stop-color="#fff"/><stop offset=".045" stop-color="#fff" stop-opacity=".34"/><stop offset=".9" stop-color="#fff" stop-opacity=".34"/><stop offset=".975" stop-color="#fff"/></linearGradient><mask id="fm" maskUnits="userSpaceOnUse" x="-20" y="100" width="430" height="680"><rect x="-20" y="100" width="430" height="680" fill="url(#fd)"/></mask>`;
+const st=(d,c,w,o,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${o}" ${x}/>`;
+const WA='filter="url(#wrA)"';
+const vl=(xs,c,w,o)=>{let u='';xs.forEach(q=>{const a=()=>f(q+r(-.25,.25));u+=`M${a()} ${Y-4}Q${a()} ${f(Y+H*.25)} ${a()} ${f(Y+H*.5)}T${a()} ${Y+H+6}`;});return `<g mask="url(#fm)">${st(u,c,w,o)}${st(u,c,w*.45,o*.7)}</g>`;};
+const hl=(ys,c,w,o)=>{let u='';if(ys.m)ML+=st(`M${X+17} ${f(ys.m)}H${X+W-2}`,c,w,o)+st(`M${X+17} ${f(ys.m)}H${X+W-2}`,c,w*.45,o*.6);ys.forEach(q=>{const a=()=>f(q+r(-.3,.3));u+=`M-20 ${a()}Q60 ${a()} 195 ${a()}T410 ${a()}`;});return st(u,c,w,o)+st(u,c,w*.45,o*.6);};
+const cols=(n,o=0)=>{const L=[];for(let q=TX-28+o;q<X+W+20;q+=14*n)if(q>X+6)L.push(q);return L;};       // 每 n 個字一條，落在字縫
+const rows=(n,a=0)=>{const L=[];for(let i=a;i<=ROW;i+=n)if(i!==1)L.push(TY+LH*i-2.2);else L.m=TY+LH-2.2;return L;};                    // 每 n 行一條，落在字腳下；標題佔兩行，中間那條不畫
+const all=(a,s)=>{const L=[];for(let q=a;q<Y+H+20;q+=s)L.push(q);return L;};
+// 12-21 的小花紋：每塊不裁邊（原本小花、葉子在磚邊會被切半），整片一次上水彩
+const tile=(o=.85,sx=1,t=bg.tile)=>{let u='';const w=bg.tw*sx,h=bg.th*sx;for(let y=Y-h;y<Y+H+h;y+=h)for(let x=X-h;x<X+W+w;x+=w)u+=`<g transform="translate(${f(x)} ${f(y)}) scale(${sx})">${t}</g>`;return `<g ${WA} opacity="${o}">${u}</g>`;};
+// 散落的小花樣：拉開間距、隔列錯開，避免排成一格一格壓在字上
+const scat=(o,gx,gy)=>{let u='',k=0;for(let y=Y-gy;y<Y+H+gy;y+=gy,k++)for(let x=X-gx+(k%2?gx/2:0);x<X+W-6;x+=gx)if(x+bg.tw>X&&y+bg.th>Y&&y<Y+H-6)u+=`<g transform="translate(${f(x)} ${f(y)})">${noL(bg.tile)}</g>`;return `<g ${WA} opacity="${o}">${u}</g>`;};
+const noL=t=>t.replace(/<path d="M[^"]*(?:V400|H400)"[^>]*\/>/g,'');
+const RUNE=['M0 0V-9M0 -9L4 -6M0 -6L4 -3','M0 0V-9L4 -6V0','M0 0V-9M0 -7L4 -4.5L0 -2','M0 0V-9M0 -8L4 -5M0 -5L4 -2','M0 0V-9L4 -7L0 -4.5L4 0','M4 -8L0 -4.500L4 -1','M0 0L5 -9M0 -9L5 0','M0 0V-9M0 -9L4 -6.500L0 -4'];
+const PAT={
+ xiuce:()=>scat(.6,96,92),herbal:()=>scat(.7,118,104),eye:()=>scat(.6,104,98),alchemy:()=>scat(.6,130,122),parchment:()=>scat(.42,150,146),leather:()=>tile(.4),astral:()=>tile(.62),guild:()=>tile(.62),dragon:()=>tile(.6),
+ xianzhuang:()=>vl(cols(2),'#C25A44',.9,.55),boshu:()=>vl(cols(2),'#B9493A',.9,.42),

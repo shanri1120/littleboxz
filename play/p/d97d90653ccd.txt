@@ -1,0 +1,58 @@
+function closeCharEd(){
+  $('#chared').style.display='none';charEdId=null;try{setRewear();}catch(e){}save();
+  if(view==='game'&&cfg){drawHouse();drawFilters();}
+  if(view==='home') renderHome();
+  if($('#set').style.display==='block') renderEd();if(NX_ON)n8ListR();
+  if(!['#set','#relv','#info','#ev','#pair','#newh','#hedit','#data','#clist'].some(x=>$(x)&&$(x).style.display==='block')) mask.style.display='none';
+}
+function libChar(id){return store.lib.find(c=>c.id===id);}
+function housesOf(id){return store.houses.filter(h=>h.residents.some(r=>r.id===id));}
+let ceTab='basic',ceLikeCat='';
+let ceSxOpen=false,ceTnOpen=false,ceCol={};
+const PTRX={社交:[['out','內向','外向']],生活:[['glut','小鳥胃','貪吃']],生活習慣:[['glut','小鳥胃','貪吃']]};// 第九十八輪起兩條都是性格標籤的天秤；只有找不到那兩個標籤時（舊資料）才顯示數值天秤
+const ceLC={};
+function persChips(c,rm,f){const inS=cat=>!f||(ptSec(cat)===HABIT_SEC)===(f===1),allT=new Set();PTAGS.forEach(([,gs])=>gs.flat().forEach(t=>allT.add(t)));const pt=c.ptags||[],ps=c.pstr||{},CL=['#4E6E9E','#7F97BD','','#C98088','#B4535A'],out=[];
+  const trPos=k=>{const v=(c.traits||{})[k];return v==null?2:v<=20?0:v<=40?1:v<60?2:v<80?3:4;};
+  const one=(col,attr,txt,w)=>rm?'<button type="button" class="pch" style="--k:'+col+'" '+attr+'>'+(w?'<small>偏</small>':'')+esc(txt)+'<i>✕</i></button>':'<span class="pch ro" style="--k:'+col+'">'+(w?'<small>偏</small>':'')+esc(txt)+'</span>';
+  const pairs=[],singles=[];PTAGS.filter(([cat])=>inS(cat)).forEach(([cat,gs])=>{gs.filter(g=>g.length>1).forEach(g=>pairs.push(g));gs.filter(g=>g.length===1).forEach(g=>singles.push(g[0]));});
+  pairs.forEach(([L,R])=>{[L,R].forEach((v,si)=>{if(pt.includes(v)){const w=ps[v]===1;out.push(one(CL[si?(w?3:4):(w?1:0)],'data-prm="'+esc(v)+'"',ptNm(v),w));}});});
+  const trS=new Set();Object.entries(PTRX).filter(([cat])=>inS(cat)&&PTAGS.some(([c2])=>c2===cat)).flatMap(([,v])=>v).filter(([k,L])=>!PMONO[idK('pt',L)]&&!trS.has(k)&&trS.add(k)).forEach(([k,L,R])=>{const q=trPos(k);if(q!==2)out.push(one(CL[q],'data-ptr="'+k+'|2"',q<2?L:R,q===1||q===3));});
+  singles.forEach(v=>{if(pt.includes(v))out.push(one('#9C8FC4','data-prm="'+esc(v)+'"',ptNm(v)));});
+  (f===1?[]:pt.filter(v=>!allT.has(v))).forEach(v=>out.push(one('#9C8FC4','data-prm="'+esc(v)+'"',ptNm(v))));
+  return out;}
+function ceInBox(c){return view==='game'&&!!cfg&&!!c&&(HH_C?HH_ALL:cfg.chars||[]).some(x=>x.id===c.id);}
+/* 編輯角色頁依風格過濾：在小盒子內＝看該小盒子開的設定包；在角色庫＝看角色自己的風格（charGens，沒設風格就不過濾）。ids＝項目所屬設定包 */
+function ceStyOk(c,ids){if(!ids||!ids.length||ids.includes('gen'))return true;const inB=ceInBox(c);if(inB&&!ids.some(id=>packOnIn(cfg,id)))return false;const gs=inB?(c.gens||[]).filter(g=>GEN_N[g]):charGens(c);if(!gs.length)return true;
+  const top=id=>{let p=packById(id),n=0;while(p&&p.p&&n++<8)p=packById(p.p);return p?p.id:id;};
+  return ids.some(id=>gs.some(g=>(GEN_KEEP[g]||[]).includes(top(id))));}
+function ceIntOn(c,n){return ceStyOk(c,itemPacks('int:'+n));}
+/* 第531輪：編輯頁的替換——小盒子內依該小盒子背景，角色庫依角色風格；被替換掉的項目不列，喜惡以替換名顯示 */
+function ceSw(c,n){return ceInBox(c)?swNm(n,cfg):swNm(n,null,charGens(c));}
+function ceSwL(c,a){return [...new Set((a||[]).map(n=>ceSw(c,n)))];}
+function cePtOn(c,n){return ceStyOk(c,itemPacks('pt:'+n));}
+function ceSkOn(c,sk){return ceStyOk(c,skPacks(sk));}
+function renderCharEd(){
+  const c=libChar(charEdId); if(!c){closeCharEd();return;}
+  if(!['basic','habit','like','likeX'].includes(ceTab))ceTab='basic';
+  sanitizeChar(c);
+  let h='<div class="shead"><span style="flex:1;display:flex;align-items:center;gap:6px;min-width:0"><b style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">編輯 '+esc(c.name)+'</b>'+hqBtn('ce_'+ceTab)+'</span><span class="shbtn"><button class="btn" data-ce="cancel">取消</button><button class="btn ai" data-ce="close">完成</button><button class="btn" data-ce="gear" aria-label="更多"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.6V5.4M12 18.6V21.4M2.6 12H5.4M18.6 12H21.4M5.4 5.4L7.3 7.3M16.7 16.7L18.6 18.6M18.6 5.4L16.7 7.3M7.3 16.7L5.4 18.6"/></svg></i></button></span></div>';
+  h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><div class="seg scroll cetabs" style="flex:1;min-width:0;margin:0">'+[['basic','基本'],['habit','生活習慣'],['like','興趣技能'],['likeX','喜惡']].map(([v,n])=>'<span data-cet="'+v+'"'+(ceTab===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div></div>';
+  if(ceTab==='basic'){
+    const JP=jobPair(c),J0=JP.j?jobEff(jobLive(JP.j)):null,T0=JP.t?jobEff(jobLive(JP.t)):null,ttl0=c.title||'';
+    h+='<div class="card"><div class="cehead"><button type="button" class="ceav" data-avpop aria-label="換頭像"><span id="cePrev">'+avHTML(c,64)+'</span><i class="ced"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L5.8 15.2L15.5 5.5L18.5 8.5L8.8 18.2ZM13.5 7.5L16.5 10.5"/></svg></i></button>'+
+      '<div class="cehr"><div class="cenmw"><input type="text" class="cenm" data-ck="name" value="'+esc(c.name)+'" placeholder="名字" aria-label="名字">'+ceSetBtn(c)+ceGenBtn(c)+'</div><div class="cehrow"><button class="btn sm colbtn" data-colp><span class="coldot" style="--c:'+esc(c.color)+'"></span>'+'代表色 ›</button><label class="cenick"><span>小名</span><input type="text" data-ck="nick" value="'+esc(c.nick||'')+'" placeholder="'+esc(cnGiven(c))+'" maxlength="8" aria-label="小名"></label></div></div></div>';
+    h+=ceGenHTML(c);h+=ceSetsHTML(c);
+    h+='<div class="cegrid"><i hidden></i>'+/* 佔位：通訊大頭貼原在此處，保留順位，介面編輯器已存的位置才不會錯開 */'<div class="cef"><label>生日</label><input type="text" data-ck="bday" value="'+esc(c.bday||'')+'" placeholder="月-日" maxlength="5"></div>'+
+      '<div class="cef"><label>年齡</label><input type="number" min="0" max="99999" step="1" data-ck="age" value="'+(ageBase(c)!=null?ageBase(c):'')+'" placeholder="不設"><span class="sub">歲</span></div>'+
+      '<div class="cef sxw"><label>性別</label><button type="button" class="btn sm ceb" data-sxpop>'+(c.sex&&SXN[c.sex]?sxIc(c.sex)+' '+SXN[c.sex]:'<span class="sub">不設</span>')+'</button>'+(ceSxOpen?'<div class="sxpop">'+Object.keys(SXI).map(k=>'<button type="button" class="sxo'+(c.sex===k?' on':'')+'" data-sx="'+k+'">'+sxIc(k)+SXN[k]+'</button>').join('')+'<button type="button" class="sxo'+(c.sex?'':' on')+'" data-sx="-">不設</button></div>':'')+'</div>'+
+      '<div class="cef sxw tnw"><label>預設語氣</label><button type="button" class="btn sm ceb" data-tnpop>'+(c.tone&&TONE_L.some(t=>t.k===c.tone)?esc(TONE_L.find(t=>t.k===c.tone).n):'<span class="sub">自動</span>')+'</button>'+(ceTnOpen?'<div class="sxpop">'+'<button type="button" class="sxo'+(c.tone?'':' on')+'" data-tn="-">自動</button>'+TONE_L.map(t=>'<button type="button" class="sxo'+(c.tone===t.k?' on':'')+'" data-tn="'+t.k+'">'+esc(t.n)+'</button>').join('')+'</div>':'')+'</div>'+
+      '<div class="cef"><label>稱號</label><input type="text" data-ck="title" value="'+esc(ttl0)+'" placeholder="不設" maxlength="16" aria-label="稱號"></div>'+
+      '<div class="cef"><label>職業</label><button class="btn sm ceb" data-cjob>'+(J0?icE(J0.e,jbn(J0))+' '+esc(J0.n):'<span class="sub">不設</span>')+'</button></div>'+
+      (trShowLib(c)?'<div class="cef" style="order:100"><label>定位</label><button class="btn sm ceb" data-cjob="t">'+(T0?icE(T0.e,jbn(T0))+' '+esc(T0.n):'<span class="sub">不設</span>')+'</button></div>':'')+'</div>';
+    h+='</div>';
+    {const inB=ceInBox(c),A0=c.at||{},vv=k=>inB?atN(c,k):(A0[k]!=null&&A0[k]!==''?A0[k]:500);
+      /* 第512輪（她 12-21：編輯角色頁的屬性也要改 UI）：同角卡屬性分頁——兩欄列表（色條、名稱、數值、等第），小盒子內再列特殊、副屬性 */
+      const row=(attr,col,n,v,st,lk)=>'<button type="button" class="klr" style="--k:'+col+'" '+attr+'><span class="klb"></span><span class="kln">'+esc(n)+'</span>'+(lk?'<span class="kllk" aria-label="不自行成長">'+BF_LOCK+'</span>':'')+'<span class="klv">'+v+'</span>'+(st!==''?'<span class="klst">'+st+'</span>':'')+'</button>';
+      const cc=inB&&typeof charById==='function'?charById(c.id):null,sb=cc?satRowsHTML(cc,row):'',sp=cc&&typeof spRowsHTML==='function'?spRowsHTML(cc,true,row):'';
+      let g=(sp||sb?'<div class="bfsec klsec">主屬性<i></i></div>':'')+'<div class="kgl">'+AT_K.map(([k,n])=>{const v=+vv(k),q=AT_Q[atQ(v)];return row('data-ceat="'+k+'"',q[2],n,v,q[1],k==='look'||k==='iq');}).join('')+'</div>'+sb+sp;
+      h+='<div class="card"><div class="cardhead" style="margin-bottom:6px"><b style="flex:none">屬性</b>'+hqBtn('ce_at')+'<span style="flex:1"></span>'+(inB?'<span class="hint" style="margin:0">'+esc(cfg.name||'此小盒子')+'</span>':'')+'</div><div class="ceatl">'+g+'</div></div>';}

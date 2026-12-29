@@ -1,0 +1,58 @@
+  styles: ST4, note: '平鋪在地上的地毯，可以拉大小：邊框寬度固定，花紋照長寬重排（中央圖案置中、角花固定在四角）。現代＝米灰短毛、細深邊、一圈幾何細線；歐風＝波斯毯（中央大圓花、四角花、寬邊捲草紋、短邊流蘇）；中國＝北京毯（米黃底、藍邊回紋、中央團花與四角蝙蝠雲紋）；朝鮮＝毛氈毯（紅底、藍邊、中央八瓣團花、邊上一圈菱花）。色塊沿用舊版 color／edge／pat。佈置頁選了「花紋」時整張換成那個花紋，只留最外圈收邊（27 種花紋見〈地毯與桌巾花紋〉）。點位＝無；可疊在別的家具底下。',
+  draw(c) {
+    const W = this.lw, H = this.lh, st = c.pal.st, P = c.col;
+    if ((this.pat || c.pal._pat)) { c.B(0, 0, W, H, 0, .6, 'color', { sw: .45, rx: .5, topDeco: () => patUV((this.pat || c.pal._pat), .9, .9, W - 1.8, H - 1.8, P('color'), P('pat')) + el('rect', { x: .45, y: .45, width: W - .9, height: H - .9, rx: .3, fill: 'none', stroke: P('edge'), 'stroke-width': .9 }) }); return; }
+    c.B(0, 0, W, H, 0, .6, 'color', { sw: .45, rx: st === 'mod' ? 1 : .3, topDeco: () => {
+      const C = P('color'), Ed = P('edge'), Pt = P('pat'); let g = '';
+      if (st === 'mod') {
+        g += el('rect', { x: 1.2, y: 1.2, width: W - 2.4, height: H - 2.4, rx: .6, fill: 'none', stroke: Ed, 'stroke-width': .6 });
+        g += el('rect', { x: 3.2, y: 3.2, width: W - 6.4, height: H - 6.4, rx: .4, fill: 'none', stroke: Pt, 'stroke-width': .3 });
+        for (let u = 6; u < W - 5; u += 4) g += LN(u, 4.6, u + 2, 6.2, Pt, .25) + LN(u + 2, 6.2, u + 4, 4.6, Pt, .25) + LN(u, H - 4.6, u + 2, H - 6.2, Pt, .25) + LN(u + 2, H - 6.2, u + 4, H - 4.6, Pt, .25);
+        const R1 = rng(5); for (let i = 0; i < W * H / 6; i++) { const u = 2 + R1() * (W - 4), v = 2 + R1() * (H - 4); g += LN(u, v, u + .5, v + .2, dk(C, .9), .12, { 'stroke-opacity': .6 }); }
+      } else if (st === 'eu') {
+        const b = 4.2; g += el('rect', { x: 0, y: 0, width: W, height: H, fill: 'none', stroke: Ed, 'stroke-width': 1.4 });
+        g += el('rect', { x: 1.6, y: 1.6, width: W - 3.2, height: H - 3.2, fill: Ed, stroke: 'none' }) + el('rect', { x: b, y: b, width: W - 2 * b, height: H - 2 * b, fill: C, stroke: Pt, 'stroke-width': .35 });
+        for (let u = 2.6; u < W - 2; u += 2.4) g += Pth('M' + f(u) + ' 2.9q.6 -.9 1.2 0t1.2 0', { stroke: Pt, 'stroke-width': .25 }) + Pth('M' + f(u) + ' ' + f(H - 2.9) + 'q.6 -.9 1.2 0t1.2 0', { stroke: Pt, 'stroke-width': .25 });
+        for (let v = 4.4; v < H - 3; v += 2.4) g += Pth('M2.9 ' + f(v) + 'q-.9 .6 0 1.2t0 1.2', { stroke: Pt, 'stroke-width': .25 }) + Pth('M' + f(W - 2.9) + ' ' + f(v) + 'q-.9 .6 0 1.2t0 1.2', { stroke: Pt, 'stroke-width': .25 });
+        const cu = W / 2, cv = H / 2, rx = Math.min(W * .18, 9), ry = Math.min(H * .26, 6.5);
+        const med = (x, y, a, b2) => PL([[x - a, y], [x - a * .55, y - b2 * .55], [x, y - b2], [x + a * .55, y - b2 * .55], [x + a, y], [x + a * .55, y + b2 * .55], [x, y + b2], [x - a * .55, y + b2 * .55]], Ed, { 'stroke-width': .3 });
+        g += med(cu, cv, rx, ry) + med(cu, cv, rx * .62, ry * .62).replace('fill="' + Ed + '"', 'fill="' + Pt + '"') + E(cu, cv, rx * .28, ry * .28, C, { 'stroke-width': .25 });
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g += E(cu + Math.cos(a) * rx * .45, cv + Math.sin(a) * ry * .45, .5, .5, C, { 'stroke-width': .15 }); }
+        [[b, b, 1, 1], [W - b, b, -1, 1], [b, H - b, 1, -1], [W - b, H - b, -1, -1]].forEach(([x, y, sx, sy]) => { g += PL([[x, y], [x + 5 * sx, y], [x, y + 4 * sy]], Pt, { 'stroke-width': .25 }) + PL([[x, y], [x + 3 * sx, y], [x, y + 2.4 * sy]], Ed, { 'stroke-width': .2 }); });
+        let i = 0; for (let v = b + 2.2; v < H - b - 1; v += 3) for (let u = b + 2.4 + ((Math.round((v - b) / 3)) % 2) * 1.8; u < W - b - 1; u += 3.6, i++) { if (Math.abs(u - cu) < rx + 1.2 && Math.abs(v - cv) < ry + 1) continue; if ((u < b + 5.5 || u > W - b - 5.5) && (v < b + 4.5 || v > H - b - 4.5)) continue; g += [0, 1, 2, 3].map(k => { const a = k * Math.PI / 2; return E(u + Math.cos(a) * .45, v + Math.sin(a) * .45, .42, .42, i % 2 ? Pt : mix(Ed, .25), { stroke: 'none' }); }).join('') + Cc(u, v, .25, i % 2 ? Ed : Pt, { stroke: 'none' }); }
+        for (let v = .6; v < H; v += .8) g += LN(0, v, -1.6, v, '#E8DCC0', .25) + LN(W, v, W + 1.6, v, '#E8DCC0', .25);
+      } else if (st === 'anc') {
+        const b = 3.6; g += el('rect', { x: .4, y: .4, width: W - .8, height: H - .8, fill: 'none', stroke: Ed, 'stroke-width': .6 }) + el('rect', { x: 1.4, y: 1.4, width: W - 2.8, height: b - 1.4, fill: Ed, stroke: 'none' }) + el('rect', { x: 1.4, y: H - b, width: W - 2.8, height: b - 1.4, fill: Ed, stroke: 'none' }) + el('rect', { x: 1.4, y: b, width: b - 1.4, height: H - 2 * b, fill: Ed, stroke: 'none' }) + el('rect', { x: W - b, y: b, width: b - 1.4, height: H - 2 * b, fill: Ed, stroke: 'none' });
+        const key = (x, y, s) => Pth('M' + f(x) + ' ' + f(y + s) + 'v' + f(-s) + 'h' + f(s) + 'v' + f(s * .66) + 'h' + f(-s * .5) + 'v' + f(-s * .33), { stroke: C, 'stroke-width': .28 });
+        for (let u = 2; u < W - 2.5; u += 1.8) { g += key(u, 1.7, 1.4); g += key(u, H - b + .3, 1.4); }
+        for (let v = b + .4; v < H - b - 1.4; v += 1.8) { g += key(1.7, v, 1.4); g += key(W - b + .3, v, 1.4); }
+        const cu = W / 2, cv = H / 2, r = Math.min(W, H) * .2;
+        g += Cc(cu, cv, r, 'none', { stroke: Pt, 'stroke-width': .45 }) + Cc(cu, cv, r * .72, Ed, { 'stroke-width': .3 });
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g += E(cu + Math.cos(a) * r * .36, cv + Math.sin(a) * r * .36, r * .2, r * .12, Pt, { 'stroke-width': .2, transform: 'rotate(' + f(i * 45) + ' ' + f(cu + Math.cos(a) * r * .36) + ' ' + f(cv + Math.sin(a) * r * .36) + ')' }); }
+        g += Cc(cu, cv, r * .16, C, { 'stroke-width': .2 });
+        const bat = (x, y, s) => Pth('M' + f(x - 2 * s) + ' ' + f(y) + 'q' + f(s) + ' ' + f(-1.2 * s) + ' ' + f(2 * s) + ' ' + f(-.3 * s) + 'q' + f(s) + ' ' + f(-.9 * s) + ' ' + f(2 * s) + ' ' + f(.3 * s) + 'q' + f(-s) + ' ' + f(.1 * s) + ' ' + f(-2 * s) + ' ' + f(.6 * s) + 'q' + f(-s) + ' ' + f(-.6 * s) + ' ' + f(-2 * s) + ' ' + f(-.6 * s) + 'Z', { fill: Pt, 'stroke-width': .18 });
+        [[b + 3, b + 2.4], [W - b - 3, b + 2.4], [b + 3, H - b - 2.4], [W - b - 3, H - b - 2.4]].forEach(([x, y]) => { g += bat(x, y, .9); });
+        for (let i = 0; i < 4; i++) { const x = cu + (i < 2 ? -1 : 1) * r * 1.9, y = cv + (i % 2 ? -1 : 1) * r * .7; g += Pth('M' + f(x - 1.6) + ' ' + f(y) + 'a.8 .8 0 1 1 1.6 0a.8 .8 0 1 1 1.6 0', { stroke: Ed, 'stroke-width': .3 }); }
+      } else {
+        const b = 3.4; g += el('rect', { x: .9, y: .9, width: W - 1.8, height: H - 1.8, fill: 'none', stroke: Ed, 'stroke-width': 1.8 }) + el('rect', { x: b, y: b, width: W - 2 * b, height: H - 2 * b, fill: 'none', stroke: Pt, 'stroke-width': .3 });
+        const man = (x, y, s) => PL([[x - s * 1.3, y], [x, y - s], [x + s * 1.3, y], [x, y + s]], Pt, { stroke: 'none' }) + Cc(x, y, s * .35, P('color'), { stroke: 'none' });
+        for (let u = b + 2; u < W - b - 1; u += 3.2) { g += man(u, b + 1.6, .7); g += man(u, H - b - 1.6, .7); }
+        for (let v = b + 4.8; v < H - b - 3; v += 3.2) { g += man(b + 1.6, v, .7); g += man(W - b - 1.6, v, .7); }
+        const cu = W / 2, cv = H / 2, r = Math.min(W, H) * .17;
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g += E(cu + Math.cos(a) * r * .55, cv + Math.sin(a) * r * .55, r * .42, r * .24, Pt, { 'stroke-width': .22, transform: 'rotate(' + f(i * 45) + ' ' + f(cu + Math.cos(a) * r * .55) + ' ' + f(cv + Math.sin(a) * r * .55) + ')' }); }
+        g += Cc(cu, cv, r * .38, Ed, { 'stroke-width': .25 }) + Cc(cu, cv, r * .16, Pt, { stroke: 'none' });
+      }
+      return g;
+    } });
+  }
+});
+
+/* 2 草地 */
+add({
+  key: 'grass2', oldKey: 'grass', old: '草地（grass）', name: '草地', cat: CAT, place: '地面・庭院・陽台・公園（自然景觀，各風格通用）', lw: 30, lh: 30, h: 1.6,
+  slots: [{ k: 'main', n: '草色', mod: '#9CBF74', alt: '#C9BE78' }],
+  styles: ['mod', 'alt'], note: '一塊草皮：底色上一撮撮短草、幾叢三葉草與小白花，邊緣草葉稍微探出框外（不算佔地）。可拉大小，草叢照面積撒。自然景觀，各風格共用一張（照第340輪規則）；另一色＝秋天枯黃。色塊沿用舊版 main。地面判定照舊：放在上面的花圃、樹、池塘算「在草地上」。點位＝無。',
+  draw(c) {
+    const W = this.lw, H = this.lh, P = c.col;
+    c.B(0, 0, W, H, 0, .3, 'main', { sw: .4, rx: .8, topDeco: () => { const R1 = rng(31); let g = ''; const C = P('main'); for (let i = 0; i < W * H / 1.6; i++) { const u = .6 + R1() * (W - 1.2), v = .6 + R1() * (H - 1.2), a = (R1() - .5) * 1.2; g += LN(u, v, u + Math.sin(a) * .7, v - .7, R1() < .5 ? dk(C, .82) : mix(C, .2), .16); } return g; } });
+    scene(c, 0, 0, W, H, .3, 1.3, S => {

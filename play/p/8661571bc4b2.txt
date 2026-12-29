@@ -1,0 +1,72 @@
+    // 出鈔口與鈔票
+    c.X(3.4, 10.7, 7.2, .3, 6.6, 3.2, (cx, M, p) => { if (cx.flat || cx.side !== 'front') return { svg: '', box: null }; const x = p.x, w = p.W, y = (p.y + p.H) * K - 9.8; return { svg: LV.wrap(rc(x + 2, y + .2, w - 3.4, 1.9, NV, { op: .3 }) + rc(x + 1.7, y - .4, w - 3.6, 2, '#A9C7A4', { l: .25 }) + el2(x + w / 2, y + .7, 1, .5, '#DDEBD6') + rc(x + 1.7, y - .4, w - 3.6, .5, NV, { op: .3 })), box: [x, y - 1, x + w, y + 2] }; });
+    // 燈箱：前突、圓角，後方機頂較低
+    pb(c, .4, 0, 13.2, 2.6, 23.4, 1.6, 'body', { b: 0, back: 0, top: t => LV.vent(...t.r(3, .4, 8, 1.1), t.C, 2) });
+    pb(c, -.4, 1.9, 14.8, 3.8, 24.4, 5.6, 'panel', { sh: 1, rx: 1.3, b: .8, side: F => rec(F.x + 1.2, F.y + 1.2, F.w - 2.4, F.h - 2.4, F.C, { rx: .5 }), back: LV.bkP({ n: 1, v: 0 }), top: t => { const r = t.r(.5, 2.5, 13, 2.4); return rc(...r, lit(t.C, .1), { rx: .8 }) + ln(`M${f(r[0] + .8)} ${f(r[1] + r[3])}H${f(r[0] + r[2] - .8)}`, '#FFFFFF', .3, .5) + ln(`M${f(r[0] + .8)} ${f(r[1])}H${f(r[0] + r[2] - .8)}`, '#263242', .3, .5); }, front: F => { const x = F.x + 1.7, y = F.y + 1.1, w = F.w - 3.4, h = F.h - 2.1, C = P('panel'), m = y + h / 2; return rec(x, y, w, h, '#FFF7E0', { raw: 1, d: .6, rx: .6, lip: C }) + pan(x + w * .14, m - 1.25, w * .34, 2.6, C, { rx: .5, q: .3 }) + rc(x + w * .14, m - .75, w * .34, .6, '#2B3950') + rc(x + w * .18, m + .5, w * .1, .4, '#EFC765') + ln(`M${f(x + w * .6)} ${f(m)}h${f(w * .22)}m-1.3 -1.2l1.3 1.2l-1.3 1.2`, C, .75); } });
+  }
+});
+
+addS({
+  key: 'bk_vault', name: '金庫門', cat: '銀行', place: '地面・靠牆', lw: 30, lh: 7, h: 31, kind: '家具',
+  slots: [{ k: 'frame', n: '門框', mod: '#AEB6BC' }, { k: 'door', n: '門', mod: '#D3D9DD' }, { k: 'trim', n: '飾圈', mod: '#C6A468' }],
+  styles: ['mod'], note: '圓形鋼門，門閂、轉盤與密碼鎖。靠北牆擺，門後視為金庫內部。點位＝開啟（正面，站）。',
+  draw(c) {
+    const P = c.col, { pb, rc, rec, pan, pa, el2, ln, shd, lit, lnC, NV, screw } = LV;
+    pb(c, 0, 0, 30, 4.4, 0, 29.6, 'frame', { sh: 1, rx: .6, b: .9, side: LV.sdP(), back: LV.bkP({ n: 2, v: 0 }), top: t => rec(...t.r(1, .7, 28, 2.6), t.C, { d: .6 }), front: F => {
+      const X = F.x + F.w / 2, Y = F.y + 14.2, D = P('door'), T = P('trim'), C = F.C, ci = (r, k, o, dx = 0, dy = 0) => el2(X + dx, Y + dy, r, r, k, o), arc = (r, a, b, k, w, op) => ln(`M${f(X + Math.cos(a) * r)} ${f(Y + Math.sin(a) * r)}A${r} ${r} 0 0 1 ${f(X + Math.cos(b) * r)} ${f(Y + Math.sin(b) * r)}`, k, w, op), po = (r, a) => [X + Math.cos(a) * r, Y + Math.sin(a) * r];
+      let g = [[1.2, 1.4], [F.w - 13.2, 1.4], [1.2, 15.2], [F.w - 13.2, 15.2]].map(([a, b]) => rec(F.x + a, F.y + b, 12, 12.4, C, { d: .8, rx: .5 }) + rc(F.x + a + 1.1, F.y + b + 1.2, 9.8, 10.2, shd(C, .1), { rx: .4 })).join('');
+      [[3.4, 3.6], [F.w - 3.4, 3.6], [3.4, 25.4], [F.w - 3.4, 25.4]].forEach(([a, b]) => { g += screw(F.x + a, F.y + b, .95, '#E1E6E9'); });
+      // 門洞、門緣、鉚釘環、銅圈、凹陷的門心
+      g += ci(14.2, NV, { op: .3 }, 1.2, 1.4) + ci(13.7, shd(C, .55), { l: .4 }) + ci(13.1, '#39424D') + ci(12.6, shd(D, .45), {}, .3, .4) + ci(12.4, D, { l: .4 }) + arc(11.9, 3.3, 4.6, '#FFFFFF', .6, .9) + arc(11.9, .1, 1.4, shd(D, .6), .7, .8);
+      for (let i = 0; i < 16; i++) { const [a, b] = po(10.9, i / 16 * 6.2832 + .2); g += el2(a + .25, b + .35, .8, .8, NV, { op: .4 }) + el2(a, b, .75, .75, '#EEF1F3', { l: .25 }) + el2(a - .2, b - .2, .25, .25, '#FFFFFF'); }
+      g += ci(9.7, shd(T, .5), {}, .2, .35) + ci(9.5, T, { l: .35 }) + arc(9.1, 3.2, 4.8, '#FFF3D2', .45, .9) + ci(8.6, shd(D, .6), { l: .3 }) + ci(8.1, shd(D, .16), {}, .35, .45) + arc(8.2, 3.3, 4.7, NV, .9, .3);
+      // 門閂八根：圓桿
+      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + .39, p = po(4.6, a), q = po(7.8, a), L0 = `M${f(p[0])} ${f(p[1])}L${f(q[0])} ${f(q[1])}`, L1 = `M${f(p[0] + .5)} ${f(p[1] + .7)}L${f(q[0] + .5)} ${f(q[1] + .7)}`; g += ln(L1, NV, 1.7, .35) + ln(L0, '#4A535C', 1.9) + ln(L0, '#B5BEC5', 1.35) + ln(`M${f(p[0] - .2)} ${f(p[1] - .25)}L${f(q[0] - .2)} ${f(q[1] - .25)}`, '#FFFFFF', .45, .9); }
+      // 轉盤：落影、銅圈、五輻、握把
+      const S = shd(T, 1.1), five = Array.from({ length: 5 }, (_, i) => po(5.9, i / 5 * 6.2832 - 1.5708)), sp = (dx, dy) => five.map(q => `M${f(X + dx)} ${f(Y + dy)}L${f(q[0] + dx)} ${f(q[1] + dy)}`).join('');
+      const ring = (r, k, w, op, dx = 0, dy = 0) => '<circle cx="' + f(X + dx) + '" cy="' + f(Y + dy) + '" r="' + r + '" fill="none" stroke="' + k + '" stroke-width="' + w + '" stroke-opacity="' + op + '"/>';
+      g += ln(sp(.9, 1.2), NV, 1.3, .32) + ring(4.4, NV, 1.5, .32, .9, 1.2) + ln(sp(0, 0), S, 1.6) + ln(sp(0, 0), T, 1.05) + ring(4.4, S, 1.75, 1) + ring(4.4, T, 1.2, 1) + arc(4.55, 3.2, 4.9, '#FFF3D2', .4, .95) + five.map(q => el2(q[0] + .4, q[1] + .5, .95, .95, NV, { op: .3 }) + el2(q[0], q[1], .95, .95, T, { l: .28 }) + el2(q[0] - .28, q[1] - .3, .32, .32, '#FFF3D2')).join('') + ci(1.9, S, {}, .15, .25) + ci(1.75, T, { l: .3 }) + ci(.85, '#F1F3F4', { l: .25 });
+      return g; } });
+    // 鉸鏈：兩段圓軸
+    [5.2, 19.2].forEach(z => { pb(c, 4.4, 4.4, 5, 1.2, z, 4.4, '#8C97A0', { rx: .6, b: .3, front: F => screw(F.x + F.w - 2.2, F.y + F.h / 2, .8, '#D5DBDF') + rc(F.x + 1.2, F.y, 2.6, F.h, '#A9B3BA', { l: .28 }) + rc(F.x + 1.6, F.y, .7, F.h, '#FFFFFF', { op: .6 }) + rc(F.x + 3, F.y, .8, F.h, NV, { op: .3 }) + rc(F.x + 1.2, F.y + F.h * .48, 2.6, .4, '#46505B') }); });
+    // 密碼鎖
+    pb(c, 24.6, 4.4, 3.6, 1, 11.6, 6.6, '#4B5560', { rx: .7, b: .4, front: F => rec(F.x + .9, F.y + .8, F.w - 1.8, 1.5, '#A8D5E0', { raw: 1, d: .4 }) + [0, 1, 2].map(i => [0, 1, 2].map(j => rc(F.x + 1.1 + i * 1.75, F.y + 3 + j * 1.05, 1.35, .7, j === 2 && i === 2 ? '#8FBF9A' : '#E4E9EC', { rx: .2, l: .14 })).join('')).join('') });
+    // 門檻：警示斜紋
+    pb(c, 0, 4.4, 30, 2.4, 0, 1.2, '#7C8791', { sh: 1, b: .4, top: t => { let g = ''; const [x, y, w, h] = t.r(.4, 4.9, 29.2, 1.4); if (w < h) return ''; g = rc(x, y, w, h, '#3F4853'); for (let i = 0; i < 12; i++) { const a = x + 1 + i * (w - 2) / 12; g += LV.pg([[a + 1.6, y], [a + 4, y], [a + 2.4, y + h], [a, y + h]], '#DDBB62'); } return g; } });
+  }
+});
+/* 超商新家具（2026-12-28 二版：加強層次，全部重畫）：飲料冷藏櫃、開放冷藏櫃、零食貨架、日用貨架、超商收銀櫃檯、熱食咖啡檯、冰品櫃、窗邊長桌。提款機沿用 bk_atm。
+   一版見 git 紀錄。畫法用 ../../辦事處與銀行/內景/層次底稿.js（LV），須先載入。代號、佔地、色塊、檯面高度與一版相同。
+   u＝左右、v＝前後（0＝靠牆側）、e＝離地、hh＝高。橫向 1 單位＝2 畫素，高 1 單位＝1 畫素。 */
+const CV = { red: '#D08072', blue: '#7899BA', yel: '#E5C073', grn: '#8DB08C', cream: '#EFE9DB', pur: '#A591BC', org: '#E2AC8C', teal: '#6A93A2', lime: '#C3CF9F', coco: '#94705A' };
+const { rc: vR, pa: vP, el2: vE, ln: vL, pg: vG, rec: vRec, pan: vPan, shd: vS, lit: vT, lnC: vC, NV: vN } = LV, cvBk = { back: LV.bkP(), side: LV.sdP() };
+// 小標誌：飲料杯、飯糰等直接用商品畫法
+const cvIc = (k, x, y, w, h, c, i = 0) => LV.G[k](x, y, w, 1.6, h, c, i);
+
+addS({
+  key: 'cv_cooler', name: '飲料冷藏櫃', cat: '超商', place: '地面・靠牆', lw: 30, lh: 9, h: 33, kind: '家具',
+  slots: [{ k: 'body', n: '櫃身', mod: '#E9ECEC' }, { k: 'sign', n: '燈箱', mod: '#CF7F72' }, { k: 'frame', n: '門框', mod: '#5D6B77' }],
+  styles: ['mod'], note: '三門玻璃冷藏櫃，可並排。點位＝拿飲料（正面，站）。',
+  draw(c) {
+    const P = c.col, { pb } = LV;
+    pb(c, .2, .4, 29.6, 8, 0, 2.6, 'frame', { b: .4, front: F => Array.from({ length: 6 }, (_, i) => LV.vent(F.x + 1.6 + i * 9.6, F.y + .7, 8, 1.4, F.C, 2)).join('') });
+    pb(c, 0, 0, 30, 8.6, 2.6, 23.6, 'body', { sh: 1, back: LV.bkP({ n: 3 }), side: F => LV.sdP({ v: 1 })(F), front: F => {
+      const L0 = [[['bot', 3.3, 4.6, [CV.lime, CV.grn]], ['bot', 3, 4.3, CV.cream], ['box', 3, 3.9, CV.blue]], [['can', 2.7, 3.3, [CV.red, CV.yel]], ['bot', 3.3, 4.6, [CV.org, CV.pur]], ['can', 2.7, 3.5, CV.teal]], [['milk', 3.4, 4.7, [CV.blue, CV.grn]], ['bot', 3, 4.2, [CV.red, CV.yel]], ['milk', 3.4, 4.4, CV.org]], [['bot', 3.7, 4.8, [CV.blue, CV.teal]], ['can', 2.8, 3.4, CV.grn], ['bot', 3.5, 4.8, CV.pur]]];
+      const fr = P('frame'), y0 = F.y + 1, H = F.h - 1.6, w = (F.w - 1.4) / 3; let g = vR(F.x, F.y, F.w, F.h, vS(fr, .3));
+      for (let d = 0; d < 3; d++) { const x = F.x + .7 + d * w, X = x + 1.5, W = w - 3, Y = y0 + 1.5, h = H - 3;
+        // 櫃內：後壁由上往下漸深、左側壁、燈條
+        g += vR(X, Y, W, h, '#CFE3EA') + vR(X, Y + h * .5, W, h * .5, '#BFD6E0') + vG([[X, Y], [X + 1.3, Y + 1.6], [X + 1.3, Y + h], [X, Y + h]], '#9DB7C5') + vG([[X + W, Y], [X + W - .8, Y + 1.6], [X + W - .8, Y + h], [X + W, Y + h]], '#DCEBF0') + vR(X, Y, W, .9, '#FFFBEA');
+        for (let s = 0; s < 3; s++) { const y = Y + h - .9 - (2 - s) * (h - .4) / 3, hh = (h - .4) / 3, sd = d * 3 + s * 2 + 1, L = L0[(s + d) % 4];
+          g += vR(X + 1, y - hh + .3, W - 1.6, 1.7, vN, { op: .24 }) + vR(X + .4, y - 1.8, W - .8, 1.9, '#A9C2CE') + LV.row(X + 1.6, X + W - .6, y - 1.35, 1, L, sd, .42) + LV.row(X + .8, X + W - .3, y, 1, L, sd, 0, .1)
+            + vR(X, y, W, .85, '#EEF3F5', { l: .18, lc: '#71828F' }) + vR(X, y + .85, W, .5, vN, { op: .3 }) + [.1, .4, .7].map(q => vR(X + W * q, y + .1, 2.1, .62, q === .4 ? '#E9A394' : '#FFF0BE')).join(''); }
+        g += LV.glass(X, Y, W, h, .65);
+        // 門框：外亮內暗，門把凸出
+        const bar = (a, b, ww, hh) => vR(a, b, ww, hh, fr);
+        g += bar(x + .15, y0, w - .3, 1.5) + bar(x + .15, y0 + H - 1.5, w - .3, 1.5) + bar(x + .15, y0, 1.35, H) + bar(x + w - 1.5, y0, 1.35, H) + vL(`M${f(x + .45)} ${f(y0 + H - .5)}V${f(y0 + .3)}H${f(x + w - .5)}`, vT(fr, .6), .3, .9) + vL(`M${f(x + w - .35)} ${f(y0 + .6)}V${f(y0 + H - .3)}H${f(x + .6)}`, vS(fr, .8), .4, .9) + vR(X, Y, W, h, 'none', { l: .35, lc: vS(fr, .8) }) + vP(`M${f(X)} ${f(Y)}H${f(X + W)}V${f(Y + 1)}H${f(X + .7)}V${f(Y + h)}H${f(X)}Z`, vN, { op: .28 }) + vR(x + .15, y0, w - .3, H, 'none', { l: .3, lc: vS(fr, .9) });
+        const hx0 = d === 1 ? x + .5 : x + w - 1.6; g += vR(hx0 + .7, y0 + 7, 1.1, 8, vN, { op: .4, rx: .5 }) + vR(hx0, y0 + 6.2, 1.1, 8, '#E8EDEF', { rx: .5, l: .28, lc: '#46525E' }) + vR(hx0 + .2, y0 + 6.7, .3, 6.8, '#FFFFFF'); }
+      return g + vR(F.x, F.y, F.w, 1.5, vN, { op: .32 }) + vR(F.x, F.y + 1.5, F.w, 1.1, vN, { op: .15 }); } });
+    // 頂板：散熱孔、圓形風扇
+    pb(c, 0, 0, 30, 6, 26.2, 1, 'body', { ...cvBk, top: t => LV.vent(...t.r(2, .7, 7.4, 1.9), t.C, 3) + LV.vent(...t.r(20.6, .7, 7.4, 1.9), t.C, 3) + (c.dir === 's' || c.dir === 'n' ? [13, 17].map(u => { const [x, y] = t.P(u, 1.7); return vE(x, y, 2.6, 1.5, vS(t.C, .5), { l: .3 }) + vE(x, y, 1.9, 1.05, vS(t.C, .85)) + vL(`M${f(x - 1.9)} ${f(y)}H${f(x + 1.9)}M${f(x)} ${f(y - 1)}V${f(y + 1)}`, vT(t.C, .3), .3) + vE(x, y, .6, .4, '#E8EDEF', { l: .2 }); }).join('') : '') });
+    // 燈箱：往前突出，燈片內凹
+    pb(c, -.2, 5.8, 30.4, 3.3, 25.6, 6.2, 'sign', { rx: .8, side: LV.sdP(), back: F => vR(F.x, F.y, F.w, F.h, vS(F.C, .3)), top: t => { const r = t.r(.8, 6.3, 28.4, 1.9); return vR(...r, vS(t.C, .1), { rx: .5 }) + vL(`M${f(r[0])} ${f(r[1] + r[3])}H${f(r[0] + r[2])}`, '#FFFFFF', .3, .5); }, front: F => {
+      const x = F.x + 1.6, y = F.y + 1.1, w = F.w - 3.2, h = F.h - 2.1; let g = vRec(x, y, w, h, '#FFF7E2', { raw: 1, d: .7, rx: .6, lip: F.C }) + vP(`M${f(x + .5)} ${f(y + h - .2)}V${f(y + h * .62)}Q${f(x + w * .16)} ${f(y + h * .3)} ${f(x + w * .34)} ${f(y + h * .66)}T${f(x + w * .66)} ${f(y + h * .62)}T${f(x + w - .3)} ${f(y + h * .56)}V${f(y + h - .2)}Z`, '#CBE0E6') + vP(`M${f(x + .5)} ${f(y + h - .2)}V${f(y + h * .8)}Q${f(x + w * .2)} ${f(y + h * .55)} ${f(x + w * .42)} ${f(y + h * .82)}T${f(x + w - .3)} ${f(y + h * .76)}V${f(y + h - .2)}Z`, '#A9CBD6');

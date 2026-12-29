@@ -1,0 +1,53 @@
+  const D=[...new Set([...String(V.d)].map(x=>PT_WD.indexOf(x)).filter(x=>x>=0))].sort((a,b)=>(a+6)%7-(b+6)%7),m=/^(\d+):(\d+)/.exec(V.h||'');
+  if(!V.k){['k','d','h','by','sg','lo','dn','hs'].forEach(x=>delete S[x]);}else{const C=ptOf(V.k),P=ptPlan(c,C)||{d:[6,0],h:simV('pt.s2')},nw=S.k!==V.k;Object.assign(S,{k:V.k,by:1,lo:0,sg:ptSig(c),d:D.length?D:P.d,h:m?+m[1]+m[2]/60:P.h});if(nw){delete S.hs;delete S.dn;}}
+  ptInc(c);S.w[1]=Math.max(0,Math.round(+V.w||0));kgRef();});}
+function ptFit(p){p.querySelectorAll('.ptw2').forEach(w=>{w.classList.remove('nr');if(w.scrollWidth>w.clientWidth+1||[...w.querySelectorAll('.kjn')].some(n=>n.scrollWidth>n.clientWidth+1))w.classList.add('nr');});}
+function ptGo(id){dvOpen(id);if(!DV)return;DV.app='pt';DV.ptt='pt';dvDraw();}
+/* ---------- 第779輪：任務（淺淺 12-27 同意；現代，手機「兼職」頁的第二個分頁） ----------
+   單次工作，按件計酬。清單在 SIMN.tk 的 tk.L，每一則的內容都在設定庫編輯，程式不另寫種類。
+   一則＝{id, on 上架, n 名稱, e 圖示（編號或 emoji）, w 記帳名稱（空白＝任務・名稱）, a [酬勞下限, 上限], m 需時（時）, d 完成後幾天重新上架, o 1 外出 0 在家, q 條件（''、pc 需電腦、at:屬性、sk:技能）, v 條件的數值, up 成功加成 %, js 適用身分（職業編號，空＝不限）, s 完成的句子（一行一句）, f 未完成的句子, c 色}
+   角色的資料與兼職放在一起，cfg.pt[角色]：t 已承接的任務 {i 任務, a 開始時間, x 最晚開始時間, s 實際開始, e 結束時間, go 1＝已外出}；tn 下次自行承接的時間；td {任務:完成時間}；tw [本週一的日序, 本週任務收入]。「自行安排」開關、意願與兼職共用。
+   任務都在承接當天做完。外出沿用 07f 的 trip.st='job'，帶 trip.pt＝{tk:任務}；沒有目的地，不計路程。在家用 goAct({a:'work',jq:'p'})，做的事＝任務名稱（tkJ）。 */
+const TK0=(id,n,e,a,m,o,s,x)=>Object.assign({id,on:1,n,e,w:'',a,m,d:2,o,q:'',v:0,up:0,js:[],s,f:'{A}這次沒能完成任務，沒有收到酬勞',c:''},x);
+const TK_DEF=[TK0('dog','遛狗','P002',[300,500],1,1,'{A}牽著鄰居的狗走了兩圈，收下酬勞\n{A}把玩累的狗送回主人家，收下酬勞'),
+  TK0('buy','代購','A045',[250,400],1,1,'{A}照著清單買齊東西送到，收下酬勞\n{A}排了半小時的隊，買到了指定的點心'),
+  TK0('cat','餵貓','P004',[400,600],1,1,'{A}替出遠門的鄰居餵了貓，收下酬勞\n{A}換好貓砂和飲水，拍了照片回報'),
+  TK0('data','資料整理','J070',[500,900],2,0,'{A}把一疊資料整理成表格寄出\n{A}校對完最後一頁，把檔案交了出去',{q:'pc'}),
+  TK0('tutor','家教','A002',[1000,1600],2,1,'{A}陪學生訂正完考卷，收下鐘點費\n{A}把同一題換了三種講法，學生總算聽懂了',{q:'at:know',v:600}),
+  TK0('photo','活動攝影','A004',[1500,3000],2,1,'{A}拍完整場活動，交出了照片\n{A}替一家人拍了合照，收下酬勞',{q:'sk:photo',v:300}),
+  TK0('event','活動人員','A034',[900,1300],3,1,'{A}在活動入口發完了手冊，收下酬勞\n{A}幫忙收完場地的椅子，領了工資'),
+  TK0('move','搬家協助','J018',[1000,1600],3,1,'{A}把最後一個紙箱搬上樓，領了工資\n{A}和人合力抬完衣櫃，領了工資',{q:'at:body',v:500})];
+const TK_C=['#8FA6E8','#F08CA4','#EDBE62','#7CC79B','#7CC6CC','#C3A0E4','#E59A78','#6FB6DE'];
+/* 不合規的值換成預設；同一份資料只整理一次 */
+const TK_W=new WeakMap();
+function tkFix(x,i){x=x&&typeof x==='object'?x:{};const N=(v,d,lo,hi)=>v!==''&&v!=null&&isFinite(+v)?clamp(+v,lo,hi):d,T=(v,n)=>String(v==null?'':v).trim().slice(0,n),a=Array.isArray(x.a)?[N(x.a[0],300,0,1e9),N(x.a[1],500,0,1e9)]:[300,500];
+  return {id:T(x.id,24)||'k'+i,on:x.on?1:0,n:T(x.n,20)||'未命名',e:T(x.e,12),w:T(x.w,20),a:a[0]<=a[1]?a:[a[1],a[0]],m:N(x.m,1,.5,8),d:N(x.d,2,0,60),o:x.o?1:0,q:/^(pc|at:.+|sk:.+)$/.test(x.q)?String(x.q):'',v:N(x.v,0,0,1e6),up:N(x.up,0,0,100),js:[...new Set((Array.isArray(x.js)?x.js:[]).map(String))].slice(0,60),s:T(x.s,1500),f:T(x.f,120),c:/^#[0-9a-f]{6}$/i.test(x.c)?x.c:''};}
+function tkOk(v){if(!Array.isArray(v))return undefined;let r=TK_W.get(v);if(!r){const S=new Set();r=v.slice(0,200).map(tkFix).filter(x=>!S.has(x.id)&&S.add(x.id));TK_W.set(v,r);TK_W.set(r,r);}return r;}
+SIMN.tk={n:'任務',s:'清單、酬勞、條件、自行承接',hq:'simtk',g:[
+  ['自行承接',[['tk.iv','間隔','r',[2,4],0,60,'天'],['tk.y','承接門檻','n',30,0,200,'']]],
+  ['結果',[['tk.x0','大成功','n',1.5,0,20,'倍'],['tk.x1','成功','n',1.2,0,20,'倍'],['tk.x2','普通','n',1,0,20,'倍']]],
+  ['任務清單',[['tk.L','任務清單','l',TK_DEF,0,0,tkOk,()=>tkHTML()]]]]};
+HQ_TXT.simtk=['任務','任務為單次工作，於承接當日完成，按件計酬；失敗則無酬勞。時段避開上課、上班與兼職，起訖時間依「兼職」的早班起始、最晚收工與學生收工。<br><br>自行承接：兼職意願達「承接門檻」的角色依「間隔」承接。由玩家指定的任務不受意願與間隔限制。<br><br>結果：機率與職業共用。「成功加成」依比例降低失敗與大失敗的機率，降低的部分計入成功。<br><br>重新上架：該角色完成後，經過指定天數再次出現；設為 0 時不間隔。<br><br>句子一行一句，{A} 為角色名稱，完成的句子句尾自動加上收入金額。'];
+
+/* ---- 資料 ---- */
+function tkOf(i){return simV('tk.L').find(x=>x.id===i)||null;}
+function tkInc(c,v){const S=ptSt(c),w=ptWk();if(!S.tw||S.tw[0]!==w)S.tw=[w,0];if(v!=null)S.tw[1]+=v;return S.tw[1];}
+/* 上架中、不在重新上架期間的任務 */
+function tkList(c){const D=ptSt(c).td||{};return simV('tk.L').filter(G=>G.on&&!(D[G.id]!=null&&sim.t<D[G.id]+G.d*1440));}
+function tkIc(G,cls){return icE(G.e,G.n,cls);}
+/* 條件的名稱：[顯示, 是否達成] */
+function tkCond(c,G){if(!G.q)return ['無',true];if(G.q==='pc')return ['需電腦',plDo(hhHome(c.id),()=>tkPcs(c).length>0)];const [k,i]=[G.q.slice(0,2),G.q.slice(3)];
+  if(k==='at'){const a=AT_K.find(x=>x[0]===i);return a?[a[1]+' '+itNum(G.v),atV(c,i)>=G.v]:['無',true];}const s=skOf(i);return s?[s.n+' '+itNum(G.v),skOn(s)&&skVal(c,s)>=G.v]:['無',true];}
+/* 目前內景裡可以用電腦的位置 */
+function tkPcs(c){return plan().spots.filter(p=>p.f&&pcHas(p.f)&&canEnter(c,p.room));}
+/* 今天能開始的時間（分，每半小時一格）；fr＝不看上課、上班 */
+function tkSlots(c,G,fr){const d=Math.floor(sim.t/1440)*1440,m=G.m*60,end=(ptYoung(c)?Math.min(simV('pt.e'),simV('pt.e2')):simV('pt.e'))*60,B=ptBusy(c),W=[],out=[];if(B&&!fr&&(simV('jw.hol')||!plHoli(sim.t)))W.push([B[0]*60,B[1]*60]);const P=ptToday(c);if(P)W.push([P.a-d,P.b-d]);
+  const lo=Math.max(simV('pt.s1')*60,B&&B[1]>24&&!fr?720:0);for(let t=Math.max(Math.ceil((sim.t-d+30)/30)*30,Math.ceil(lo/30)*30);t+m<=end;t+=30)if(W.every(w=>t+m+30<=w[0]||t>=w[1]+30))out.push(t);return out.map(t=>d+t);}
+/* 不能承接的原因；可以就是空字串 */
+function tkWhy(c,G){if(ptSt(c).t)return '已有任務';const J=jobOf(c);if(G.js.length&&!(J&&G.js.includes(jobK(J)))||G.o&&!jwOn()||!tkCond(c,G)[1])return '條件不足';return tkSlots(c,G).length?'':tkSlots(c,G,1).length?'時段與上班重疊':'今日已滿';}
+function tkHm(t){return dvHm(t%1440);}
+function tkTake(c,i,a){const G=tkOf(i);if(!G||tkWhy(c,G))return false;const L=tkSlots(c,G);a=L.includes(a)?a:L[0];/* 同一段空檔裡最晚的開始時間 */let x=a;while(L.includes(x+30))x+=30;ptSt(c).t={i,a,x};return true;}
+/* 自行承接 */
+function tkAuto(c,S){const nx=r=>gigRnd(c.id+'|tk',()=>gigNext(r));if(S.tn==null){S.tn=nx([.3,simV('tk.iv')[1]]);return;}const h=hourF();if(sim.t<S.tn||h<9||h>=21||!awake(c.id)||!ptAuto(c))return;
+  S.tn=nx([.4,.8]);if(jobK(jobOf(c))==='j066'||ptSick(c)||ptWill(c)<simV('tk.y'))return;/* 選之後還有一小時空檔的時段，臨時走不開時仍來得及 */
+  const L=tkList(c).filter(G=>!tkWhy(c,G)).map(G=>[G,(T=>T.filter(t=>T.includes(t+30)&&T.includes(t+60)))(tkSlots(c,G))]).filter(x=>x[1].length);if(!L.length)return;

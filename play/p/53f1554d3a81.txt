@@ -1,0 +1,51 @@
+/* 流理台：側面看，牆磚只剩一條厚度與朝前的端面；背面看不到牆磚（同舊款） */
+function counterF(fd,W,Dp,c,tops,block){const F=Dp*K,sd=side(fd),U=sd?Dp*1:W,y0=-ZT,e=fd==='e';let u=shell(fd,W,F,c)+slabF(fd,-3,y0,W+6,F+2,11,c.top);
+  if(sd){const t=8,x=e?-1:W-t+1,T=c.tile;if(e)u+=cast(`M${f(x+t)} ${f(y0+2)}H${f(x+t+22)}V${f(F+y0-2)}L${f(x+t)} ${f(F+y0-14)}Z`,isDk(c.top)?.45:.26,isDk(c.top));u+=put(R(x,F+y0-74,t,74,1.5),T,{v:1,lw:.85})+pth([1,2,3].map(i=>`M${f(x+1)} ${f(F+y0-74+i*18.5)}h${f(t-2)}`).join(''),isDk(T)?tone(lt(T,.3)):shade(tone(T),.62),1.1,.5)+put(R(x-1,y0-80,t+2,F+4,2.4),T,{lw:.85,s:2});}
+  return u+things(fd,W,F,U,c,tops,block);}
+
+/* 水槽盆：四面向共用，龍頭在靠牆側、出水口朝前 */
+function basinF(fd,W,F,c){const M=c.basin,Q=c.tap,r=area(fd,W,F,.17,.83,.33,.83),x=r[0],y=r[1]-ZT,w=r[2],h=r[3],m=8;let u=put(R(x,y,w,h,17),up(M),{lw:.95,s:3})+hi(`M${f(x+4)} ${f(y+h-20)}V${f(y+16)}Q${f(x+4)} ${f(y+4)} ${f(x+17)} ${f(y+4)}H${f(x+w-24)}`,2.2,.85);
+  const X=x+m,Y=y+m-1,w0=w-2*m,h0=h-2*m+1,b=Math.min(h0*.36,20),dx=X+w0*.5,dy=Y+b+(h0-b)*.44;
+  u+=put(R(X,Y,w0,h0,11),dk(M,.16),{v:1,lw:.8})+cast(R(X+1,Y+1,w0-2,b*.8,10),.42)+put(R(X+(side(fd)?6:9),Y+b,w0-(side(fd)?12:18),h0-b-4,8),M,{nl:1,s:4})+hi(`M${f(X+16)} ${f(Y+h0-5)}H${f(X+w0-16)}`,1.9,.7)+put(E(dx,dy,9.5,6),up(M),{lw:.65})+put(E(dx,dy,5.4,3.2),'#4A4D52',{nl:1});
+  const sp=at(fd,W,F,.86,.21),sg=at(fd,W,F,.755,.27),un=c.top,it=[],pw=9.4,hl2=tone(lt(Q,.42));
+  let bx,by,ox,oy,tp,dir;/* 底座、出水口、彎管頂、把手方向 */
+  if(fd==='n'){by=F*.82-ZT;bx=W/2-13;ox=W/2+13;oy=y+h-13;tp=by-72;dir=-1;}
+  else{const e=fd==='e';by=at(fd,W,F,.5,.2)[1]-ZT-(e?0:7);bx=e?Math.max(13,W*.15):Math.min(W-13,W*.85);ox=bx+(e?1:-1)*Math.max(36,W*.31);oy=by-3;tp=by-58;dir=0;}
+  const spout=()=>put(cyl(ox,7,3.6,oy-20,oy),Q,{lw:.75,s:4})+pth(`M${f(ox-3.4)} ${f(oy-17)}V${f(oy-1)}`,hl2,2,.7),foot=()=>{const L0=bx<ox;let g=seat(bx,by,12,6,20,isDk(un))+put(cyl(bx,12,6,by-4,by),Q,{lw:.75,s:4})+put(E(bx,by-4,12,6),up(Q),{lw:.65});
+    g+=(L0?pipe(bx,by-22,ox,oy-17,tp,pw,Q):pipe(ox,oy-17,bx,by-22,tp,pw,Q))+put(cyl(bx,7,3.6,by-26,by-5),Q,{lw:.75,s:4})+pth(`M${f(bx-3.4)} ${f(by-23)}V${f(by-6)}`,hl2,2,.7)+spout();
+    /* 把手：背面看在左；側面看是朝鏡頭的一小截圓頭 */
+    return g+(dir?put(`M${f(bx-6)} ${f(by-19)}L${f(bx-21)} ${f(by-28)}Q${f(bx-25)} ${f(by-29)} ${f(bx-25.4)} ${f(by-25.4)}Q${f(bx-25)} ${f(by-23.4)} ${f(bx-22)} ${f(by-21.6)}L${f(bx-6)} ${f(by-12)}Z`,Q,{lw:.7})+pth(`M${f(bx-9)} ${f(by-18)}L${f(bx-21)} ${f(by-25.6)}`,hl2,1.5,.7):put(E(bx,by-14,4.6,4.6),up(Q),{lw:.7,s:2}));};
+  u+=cast(`M${f(ox-5)} ${f(oy+4)}h10l12 ${f(Math.min(20,h0*.3))}h-11Z`,.28);
+  it.push([by,foot]);it.push([sp[1]-ZT,()=>soap(side(fd)?(fd==='e'?Math.max(13,W*.13):Math.min(W-13,W*.87)):sp[0],sp[1]-ZT+(fd==='w'?13:0),un)]);it.push([sg[1]-ZT+.1,()=>sponge(side(fd)?(fd==='e'?W*.2:W*.8):sg[0]+(fd==='n'?4:0),sg[1]-ZT+(fd==='e'?3:fd==='w'?6:0),un)]);
+  return u+it.sort((a,b)=>a[0]-b[0]).map(q=>q[1]()).join('');}
+function sinkF(fd,W,Dp,c){const F=Dp*K;return shell(fd,W,F,c)+slabF(fd,-3,-ZT,W+6,F+2,11,c.top)+basinF(fd,W,F,c);}
+const insetF=(fd,W,Dp,c,own)=>{const F=Dp*K;return (own?slabF(fd,0,-ZT+2,W,F-4,0,c.top):'')+basinF(fd,W,F,c);};
+
+/* 冰箱頂上的木箱與瓶子 */
+function crate(x,y,w,d,h,dkB){const wc='#D8C3A5',by=y+d,V=d>w,A=V?d:w,B=V?w:d,P=(a,b)=>V?f(x+b)+' '+f(y-h-2+a):f(x+a)+' '+f(y-h-2+b);
+  return cast(`M${f(x+4)} ${f(by)}H${f(x+w)}V${f(y+4)}L${f(x+w+24)} ${f(y+16)}V${f(by+9)}Q${f(x+w+24)} ${f(by+12)} ${f(x+w+20)} ${f(by+12)}H${f(x+22)}Z`,.34,dkB)+put(R(x,by-h,w,h,3),wc,{v:1,s:5,lw:.85})+IL(`M${f(x+2)} ${f(by-h*.66)}H${f(x+w-2)}M${f(x+2)} ${f(by-h*.33)}H${f(x+w-2)}`,wc,1.1,.6)+hi(`M${f(x+4)} ${f(by-h*.66+2)}H${f(x+w-8)}M${f(x+4)} ${f(by-h*.33+2)}H${f(x+w-8)}`,1.2,.35)
+   +put(R(x-2,y-h-2,w+4,d+6,3.5),dk(wc,.06),{v:1,lw:.8})+put(R(x-2,y-h-2,w+4,d+1,3.5),wc,{s:3,lw:.8})+pth([.2,.42,.68,.86].map((k,i)=>{const X=A*[.07,.2,.05,.3][i],Y=B*k,l=A*[.62,.7,.5,.6][i];return `M${P(X,Y)}C${P(X+l*.35,Y+2)} ${P(X+l*.65,Y-2)} ${P(X+l,Y+.6)}`;}).join(''),mix(wc,'#3A1F10',.62),1,.36);}
+const flaskT=(bx,b1,B)=>{const bc='#8FB0A0';return flask(bx,b1,13.5,56,bc,B)+put(cyl(bx,7.4,3.4,b1-66,b1-55),dk(bc,.22),{lw:.65,s:3})+put(E(bx,b1-66,7.4,3.4),bc,{lw:.55});};
+/* 冰箱：背面＝整片背板與下方散熱孔；側面＝機身、門片厚度，把手只看到側影 */
+function fridgeF(fd,W,Dp,c){const F=Dp*K,sd=side(fd),U=sd?Dp:W,H=Math.round(U*2.017),B=c.body,dkB=isDk(B),e=fd==='e',q=7,x0=fd==='w'?q:0,w=sd?W-q:W,T0=-H,h=H-12;let u=put(R(x0+8,F-20,w-16,19,3),BLACK,{lw:.8});
+  if(sd){const dd=30,hx=e?x0+w-dd:x0,mid=F-H*.335;
+    /* 把手側影 */const hy=F-H+7+(mid-F+H-7)*.2,hh=(mid-F+H-7)*.56;const gx=e?W-q-1:0;u+=put(R(gx,hy,q+1,hh,3.6),c.acc,{lw:.7,s:2.4})+put(R(gx,mid+16,q+1,9,3.6),c.acc,{lw:.7,s:2});
+    u+=part(put(R(x0,F-H,w,h,9),dk(B,dkB?.2:.12),{v:1,lw:1}));
+    const bx=e?x0+1:x0+dd,bw=w-dd-1;u+=put(R(bx,F-H+4,bw,h-6,7),B,{v:OWN.has(B)?0:1,s:9,lw:.85})+hi(`M${f(bx+10)} ${f(F-H+24)}V${f(F-34)}`,5,dkB?.1:.45);
+    for(const [a,b] of [[F-H+4,mid-1.5],[mid+1.5,F-14]])u+=put(R(hx+1,a,dd-2,b-a,7),B,{v:OWN.has(B)?0:1,s:6,lw:.85})+hi(`M${f(hx+7)} ${f(a+12)}V${f(b-14)}`,3,dkB?.12:.5);}
+  else{u+=part(put(R(0,F-H,W,h,9),dk(B,dkB?.2:.12),{v:1,lw:1}))+put(R(3,F-H+4,W-6,h-7,8),B,{v:OWN.has(B)?0:1,s:10,lw:.9})+hi(`M${f(14)} ${f(F-H+28)}V${f(F-40)}`,5,dkB?.1:.45);
+    const y=F-H+26,hh=H*.62;u+=dim(R(26,y,W-52,hh,6),B,OWN.has(B)||dkB?.12:lum(tone(B))>236?(NEU?.12:.2):.3)+IL(R(26,y,W-52,hh,6),B,.9,.42)+hi(`M32 ${f(y+hh+1.6)}H${f(W-30)}`,1.5,dkB?.14:.6);let d='';for(let i=0;i<5;i++)d+=`M${f(W*.32)} ${f(F-H*.235+i*10)}H${f(W*.68)}`;u+=IL(d,B,2.2,.5);}
+  u+=put(R(x0-1,T0-2,w+2,F+6,9),up(B),{s:8,lw:1})+hi(`M${f(x0+10)} ${f(T0+F+.6)}H${f(x0+w-11)}`,2,dkB?.2:.7);
+  const r=area(fd,w,F,.133,.6,.214,.571),p=at(fd,w,F,.773,.41),it=[[r[1]+r[3],()=>crate(x0+r[0],r[1]+T0-2,r[2],r[3],U*.18,dkB)],[p[1],()=>flaskT(x0+p[0],p[1]+T0,B)]];
+  return u+it.sort((a,b)=>a[0]-b[0]).map(z=>z[1]()).join('');}
+
+/* ── 平面圖：由上往下看，一律以正面朝下畫，接上時整件轉向 ── */
+const disc=(x,y,r,c,s=4)=>put(E(x,y,r,r),c,{lw:.75,s});
+function planTap(W,D,c){const Q=c.tap,x=W/2,y=D*.17,e=D*.46;return put(R(x-4.7,y-2,9.4,e-y,4.6),Q,{lw:.75})+disc(x,y,10,up(Q),3)+pth(`M${f(x-1.6)} ${f(y+13)}V${f(e-8)}`,tone(lt(Q,.42)),1.7,.7)+put(R(x+7,y-3.4,20,6.8,3.4),Q,{lw:.7});}
+function planSink(W,D,c){const M=c.basin,x=W*.17,w=W*.66,y=D*.33,h=D*.5;return put(R(x,y,w,h,17),up(M),{lw:.95,s:3})+put(R(x+8,y+8,w-16,h-16,11),dk(M,.16),{v:1,lw:.8})+put(R(x+15,y+17,w-30,h-31,8),M,{nl:1,s:4})+put(E(W/2,y+h*.62,8,8),up(M),{lw:.65})+put(E(W/2,y+h*.62,4.4,4.4),'#4A4D52',{nl:1})+planTap(W,D,c)
+  +disc(W*.86,D*.19,12,'#8FD0B8')+disc(W*.86,D*.19,5,WHITE,0)+put(R(W*.755-9,D*.19-7,16,14,3.4),'#F3D58E',{lw:.7,s:3});}
+function plan(k,W,D,c,o){if(k==='sink')return (o.inset?(o.own?put(R(1,2,W-2,D-4,3),c.top,{lw:.7}):''):put(R(0,0,W,D,4),c.top,{lw:1,s:6})+(woody(c.top)?'':stone(4,4,W-8,D-8,c.top)))+planSink(W,D,c);
+  if(k==='fridge'){const B=c.body,d=26,fl='#8FB0A0';return put(R(0,0,W,D-8,9),B,{s:8,lw:1})+put(R(1,D-8-d,W/2-2,d,6),up(B),{s:4,lw:.85})+put(R(W/2+1,D-8-d,W/2-2,d,6),up(B),{s:4,lw:.85})+put(R(W/2-25,D-9,10,8,3),c.acc,{lw:.7})+put(R(W/2+15,D-9,10,8,3),c.acc,{lw:.7})
+    +put(R(W*.133,D*.214,W*.467,D*.357,3.5),'#D8C3A5',{s:5,lw:.85})+pth([.22,.45,.7,.86].map((q,i)=>`M${f(W*(.16+[.02,.06,0,.1][i]))} ${f(D*(.214+.357*q))}h${f(W*[.34,.3,.38,.26][i])}`).join(''),mix('#D8C3A5','#3A1F10',.62),1,.36)+disc(W*.773,D*.357,13.5,fl)+disc(W*.773,D*.357,6,dk(fl,.22),2);}
+  /* 流理台 */let u=(woody(c.top)?wood(0,0,W,D,c.top,0,Math.max(3,Math.round(D/34))):put(R(0,0,W,D,4),c.top,{lw:1,s:6})+stone(4,4,W-8,D-8,c.top))+put(R(0,0,W,9,2),c.tile,{lw:.85,s:2});
+  const hid=(a,b)=>o.tops.some(([p,q])=>a<q-2&&b>p+2);const TH=BLACK;[-1,0,1].forEach(i=>{const p=W*.522+i*Math.max(37,W*.05);if(!hid(p-15,p+15))u+=disc(p,D*.19,15,TH)+pth(`M${f(p-8)} ${f(D*.19-1)}Q${f(p-7)} ${f(D*.19-8)} ${f(p)} ${f(D*.19-9)}`,WHITE,1.6,.45);});

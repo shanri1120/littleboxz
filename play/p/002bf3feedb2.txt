@@ -1,0 +1,67 @@
+  if(t==='ph'){if(v==='cart')return dvPhCart(c);if(v==='ord')return dvPhOrd(c);return null;}
+  if(v==='ord')return dvNbList(c);return null;}
+/* 手機的訂單、購物車在 15l2 */
+/* 第573輪：手機、本本內的商店頁照設計稿的標記（橫幅帶字章、店卡 sb2、貨幣列） */
+function dvBn(s,big,n){return '<div class="bn'+(big?' big':'')+'" style="'+shBnBg(s,big?22:16)+'"><span class="zz'+(big?' lg':'')+'" style="--zc:'+esc(s.c||'#2B2B2B')+'">'+esc(String(s.z||(s.n||'店')[0]).slice(0,2))+'</span>'+(big?'<span class="bnn"><b>'+esc(s.n||'（未命名）')+'</b><span class="mt"><span>'+shDdTxt(s.dd)+'</span><span>'+n+' 項商品</span></span></span>':'')+'</div>';}
+function dvShCard(s,attr,meta){return '<div class="shc sb2" role="button" style="--zc:'+esc(s.c||'#2B2B2B')+'" '+attr+'>'+dvBn(s)+'<div class="bd"><span class="nm">'+esc(s.n||'（未命名）')+'</span><div class="mt">'+meta.map(x=>'<span>'+x+'</span>').join('')+'</div></div></div>';}
+/* 本本：手寫採買清單 */
+const DV_CN='〇一二三四五六七八九十';
+function dvCnum(n){return n<=10?DV_CN[n]:n<20?'十'+DV_CN[n-10]:n<100?DV_CN[Math.floor(n/10)]+'十'+(n%10?DV_CN[n%10]:''):String(n);}
+function dvCday(D){return (D.m>10?'十'+DV_CN[D.m-10]:D.m===10?'十':DV_CN[D.m])+'月'+(D.d<=10?'初'+DV_CN[D.d]:D.d<20?'十'+DV_CN[D.d-10]:D.d===20?'二十':D.d<30?'廿'+DV_CN[D.d-20]:'三十'+(D.d>30?DV_CN[D.d-30]:''));}
+function dvNbEu(){const c=DV&&charById(DV.id),d=c&&cyOf(c);return !!(d&&cyNbSt(d)==='eu');}
+function dvNbList(c){const eu=dvNbEu(),L=ordOf(c),h=shHead(c,'採買清單',0);
+  if(!L.length)return h+uiEmpty('採買清單無紀錄','sm');
+  return h+(eu?odEu(L):odCn(L));}/* 第591輪：手寫清單改照 O2、O3（15p2） */
+/* 本本：記下小紙箋（DV.slip＝{sk,id,n,ph}，ph 1＝畫記號中、2＝已記入） */
+function dvSlip(c,sk,id){if(!dvShopOn()||dvT()!=='nb')return false;if(!goodBy(id)||!shopBy(sk))return true;DV.slip={sk,id,n:1,ph:0};DV.keep=1;dvDraw();return true;}
+function dvSlipHTML(c){const S=DV.slip,d=goodBy(S.id),s=shopBy(S.sk);if(!d||!s){DV.slip=null;return '';}const P=window.PH,eu=dvNbEu(),w=walGet(c),tot=shPrice(c,d,S.n),ok=tot<=w,dd=Math.max(0,+s.dd||0),R=ymd(sim.t+dd*1440);
+  const row=(k,v)=>'<div class="sr"><span>'+k+'</span><span>'+v+'</span></div>';
+  const mk=S.ph?'<span class="slmk go'+(eu?' eu':'')+'">'+P.MARK(eu?'tick':'circ',eu?'#2E3D5C':'#B5473D',0)+'</span>':'';
+  return '<div class="phpop dvslp" style="position:absolute;background:rgba(60,50,40,.12)"><div class="slip '+(eu?'eu':'cn')+'">'+'<div class="sh">'+gIc(d,'ice')+'<b>'+esc(d.n)+'</b>'+itQ(gQ(d))+'</div>'+
+    row('數量',S.ph?'<b>'+S.n+'</b>':'<span class="sstep"><i role="button" data-sl="-">−</i><b>'+S.n+'</b><i role="button" data-sl="+">＋</i></span>')+row('合計',moneyHTML(tot))+row(walN(c),S.ph?moneyHTML(w):ok?moneyHTML(w-tot):'<b class="ipno">不足</b>')+
+    row('送到',dd?'送貨上門・'+(eu?R.m+'/'+R.d:itMD(R)):'當日送到')+
+    '<div class="sb">'+(S.ph?'<em class="'+(S.ph>=2?'on':'')+'">已記入採買清單</em>':'<span role="button" data-sl="x">取消</span><span role="button" class="ok'+(ok?'':' off')+'" data-sl="ok">記下</span>')+'</div>'+mk+'</div></div>';}
+function dvSlipClick(c,k){const S=DV.slip;if(!S)return;if(S.ph){if(S.ph>=2){DV.slip=null;DV.keep=1;dvDraw();}return;}
+  if(k==='x'){DV.slip=null;DV.keep=1;dvDraw();return;}
+  if(k==='-'||k==='+'){S.n=Math.max(1,Math.min(99,S.n+(k==='+'?1:-1)));DV.keep=1;dvDraw();return;}
+  if(k==='ok'){const d=goodBy(S.id);if(shPrice(c,d,S.n)>walGet(c))return;const o=ordPlace(c,S.sk,[[S.id,S.n]]);if(!o)return;IT.bought[S.sk+'|'+S.id]=(IT.bought[S.sk+'|'+S.id]||0)+S.n;
+    S.ph=1;DV.keep=1;dvDraw();const id0=S;setTimeout(()=>{if(DV&&DV.slip===id0){id0.ph=2;const e=$('#dvov .dvslp .sb em');if(e)e.classList.add('on');}},650);
+    setTimeout(()=>{if(DV&&DV.slip===id0){DV.slip=null;DV.keep=1;dvDraw();}},1900);}}
+/* ---------- 功能頁的外框：手機＝App 頁；本本＝內頁（目錄返回＋分頁） ---------- */
+function dvFrame(c,d,title,body,tabs){const P=window.PH;
+  if(d.cy.t==='nb'){const tb=tabs&&tabs.length?'<span class="nbtab">'+tabs.map(([k,n,on])=>'<span'+(on?' class="on"':'')+' data-dvtb="'+k+'">'+n+'</span>').join('<i>｜</i>')+'</span>':'<span class="nbtab"><span class="on">'+esc(title)+'</span></span>';
+    return '<div class="nbtop"><button type="button" class="nbbk" data-dv="'+(DV.ed?'back':'home')+'">'+P.IC.left+'<span>'+(DV.ed?esc(title):'目錄')+'</span></button>'+tb+'</div><div class="dvfn nb">'+body+'</div>';}
+  if(N6_APP[DV.app])return n6Frame(c,title,body);/* 手機的提醒、記帳、鬧鐘：15p6 */
+  const tb=tabs&&tabs.length?'<div class="otab">'+tabs.map(([k,n,on])=>'<span'+(on?' class="on"':'')+' data-dvtb="'+k+'">'+n+'</span>').join('')+'</div>':'';
+  return '<div class="phap ap2 dvap" style="top:30px">'+dvWash()+'<div class="phah"><button type="button" class="bk" data-dv="'+(DV.ed?'back':'home')+'" aria-label="返回">'+P.IC.left+'</button><h3>'+esc(title)+'</h3>'+hqBtn('cy_'+DV.app)+'</div><div class="phab dvit dvfn">'+tb+body+'</div></div>';}
+function dvWash(){const P=window.PH;return '<div class="apbg">'+P.wash(['#C6DBF0','#D6CAEF','#F3CDD6'],{blobs:[[12,8,40,26],[96,40,30,30],[30,96,44,22]],op:.55,ds:30,bl:8,bf:.025})+'</div>';}
+function dvDate(t,nb){const D=ymd(t);return nb?(dvNbEu()?D.m+'/'+D.d:dvCday(D)):itMD(D);}
+function dvHm(m){m=((m%1440)+1440)%1440;return pad2(Math.floor(m/60))+':'+pad2(m%60);}
+function dvBtn(k,n,cls){return '<button type="button" class="dvb'+(cls?' '+cls:'')+'" data-dvb="'+k+'">'+n+'</button>';}
+/* 記事 */
+function cynOf(c){cfg.cyn=cfg.cyn||{};return cfg.cyn[c.id]||(cfg.cyn[c.id]=[]);}
+function dvNote(c,d){if(d.cy.t!=='nb')return n5HTML(c);/* 手機的記事在 15p5 */
+  const nb=1,L=cynOf(c),E=DV.ed;
+  if(E){const e=E.id==='new'?{x:''}:L.find(x=>x.id===E.id)||{x:''};
+    return dvFrame(c,d,'記事','<div class="dvfr"><div class="dvdt">'+dvDate(E.id==='new'?sim.t:e.t,nb)+'</div><textarea class="dvta" data-dvin="x" rows="9" maxlength="2000" placeholder="內容">'+esc(e.x)+'</textarea></div>'+
+      '<div class="dvbr">'+(E.id!=='new'?dvBtn('del','刪除','dl'):'')+'<span class="sp"></span>'+dvBtn('back','取消')+dvBtn('save','儲存','ai')+'</div>');}
+  return dvFrame(c,d,'記事','<div class="dvbr top"><span class="dvsum">共 '+L.length+' 則</span><span class="sp"></span>'+dvBtn('new','新增','ai')+'</div>'+
+    (L.length?'<div class="dvls">'+L.map(e=>'<div class="dvr nte" data-dvid="'+e.id+'"><em>'+dvDate(e.t,nb)+'</em><span>'+esc(e.x)+'</span></div>').join('')+'</div>':uiEmpty('無記事','sm')));}
+/* 記帳 */
+function dvLedger(c,d){if(d.cy.t!=='nb')return dvFrame(c,d,'記帳',n6Led(c,d));const nb=true,L=ledOf(c),day=Math.floor(sim.t/1440),T=L.filter(e=>Math.floor(e.t/1440)===day),inc=T.filter(e=>e.d>0&&!e.o0).reduce((a,e)=>a+e.d,0),out=T.filter(e=>e.d<0).reduce((a,e)=>a-e.d,0);
+  const days=[...new Set(L.map(e=>Math.floor(e.t/1440)))];
+  return dvFrame(c,d,'記帳','<div class="dvsm"><div><span>'+walN(c)+'</span>'+moneyHTML(walGet(c))+'</div><div><span>本日收入</span>'+(inc?moneyHTML(inc):'-')+'</div><div><span>本日支出</span>'+(out?moneyHTML(out):'-')+'</div></div>'+(DV_ED?'<div class="dvbr top"><span class="sp"></span>'+dvaBtn('led')+'</div>':'')+
+    (L.length?days.map(dy=>'<div class="dvday">'+dvDate(dy*1440,nb)+'</div><div class="dvls">'+L.filter(e=>Math.floor(e.t/1440)===dy).map(e=>'<div class="dvr ld" data-ledi="'+L.indexOf(e)+'"><em>'+hhmm(e.t)+'</em><span>'+esc(e.w)+'</span><b class="'+(e.d<0?'out':'in')+(Math.abs(e.d)>=1e8?' lg':'')+'">'+(e.d<0?'−':'＋')+moneyHTML(Math.abs(e.d))+'</b></div>').join('')+'</div>').join(''):uiEmpty('無收支紀錄','sm')));}
+/* 提醒（一次）、鬧鐘／報時（每日） */
+function rmdOf(c){cfg.rmd=cfg.rmd||{};return cfg.rmd[c.id]||(cfg.rmd[c.id]=[]);}
+/* 歐風手帳維持阿拉伯數字，與手帳其他頁相同；手機的現實時間列放不下中文日期，也維持 */
+function rmdWhen(r,nb){const eu=nb&&dvNbEu();if(r.k==='day')return dvHm(r.hm||0)+'・每日'+(r.clk==='r'?'・現實時間':'');
+  if(r.clk==='r'){const D=new Date(r.at||0);const Q={m:D.getMonth()+1,d:D.getDate()};return (nb&&!eu?itMD(Q):Q.m+'/'+Q.d)+' '+pad2(D.getHours())+':'+pad2(D.getMinutes())+'・現實時間';}
+  const n=Math.floor((r.at||0)/1440)+1;return (eu?'第 '+n+' 天':itDN(n))+' '+dvHm(r.at||0);}
+function dvRmd(c,d,k){const nb=d.cy.t==='nb',title=k==='once'?'提醒':(nb?'報時':'鬧鐘'),L=rmdOf(c).filter(r=>r.k===k),E=DV.ed;
+  if(E){const r=E.id==='new'?{k,clk:'g',at:sim.t+60,hm:(sim.t+60)%1440,x:''}:rmdOf(c).find(x=>x.id===E.id);if(!r){DV.ed=null;return dvRmd(c,d,k);}
+    const clk=E.clk||r.clk,ch=(v,n)=>'<span class="chip'+(clk===v?' on':'')+'" data-dvclk="'+v+'">'+n+'</span>';let tm;
+    if(k==='day')tm='<label class="dvfl"><span>時間</span><input type="time" data-dvin="hm" value="'+(clk===r.clk||E.id!=='new'?dvHm(r.hm||0):dvHm(sim.t%1440))+'"></label>';
+    else if(clk==='r'){const D=new Date(r.clk==='r'?r.at:Date.now()+3600e3),v=D.getFullYear()+'-'+pad2(D.getMonth()+1)+'-'+pad2(D.getDate())+'T'+pad2(D.getHours())+':'+pad2(D.getMinutes());tm='<label class="dvfl"><span>日期時間</span><input type="datetime-local" data-dvin="dt" value="'+v+'"></label>';}
+    else{const at=r.clk==='g'?r.at:sim.t+60;tm='<label class="dvfl"><span>日期</span><span class="dvdy">第 <input type="number" min="1" max="99999" data-dvin="dy" value="'+(Math.floor(at/1440)+1)+'"> 天</span></label><label class="dvfl"><span>時間</span><input type="time" data-dvin="hm" value="'+dvHm(at)+'"></label>';}
+    return dvFrame(c,d,title,'<div class="dvfr"><div class="dvfl"><span>時間基準</span><span class="dvchs">'+ch('g','遊戲時間')+ch('r','現實時間')+'</span></div>'+tm+

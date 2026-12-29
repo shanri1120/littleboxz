@@ -1,0 +1,56 @@
+  // 性格特質：拿掉的 → 併到哪個性格（碎念、活動句子搬過去）；'' ＝直接拿掉；{like:'喜好'} ＝角色改勾這個喜好
+  pt:{愛整潔:'潔癖',愛囤貨:'',愛畫畫:{like:'畫畫'},愛唱歌:{like:'唱歌'},愛收藏:{like:'收藏小物'},愛看書:{like:'看書'},愛運動:{like:'健身'},愛面子的好人:'愛面子',害羞的熱心人:'害羞',懶骨頭:'懶散'},
+  // 喜好：拿掉的 → 併到哪個喜好；{pt:'性格'} ＝活動改掛在性格底下，角色改勾那個性格；'' ＝直接拿掉
+  int:{畫速寫:'畫畫',跟著影片跳操:'健身',深呼吸:'冥想',宅在家:{pt:'不愛出門'},翻舊相簿:{pt:'念舊'},練表情:'',整理衣櫃:'整理打掃',擦窗戶:'整理打掃',折衣服:'整理打掃',泡腳:'泡澡',敷面膜:'護膚保養',
+    一起做飯:'',互相按摩:'',說悄悄話:'',一起看電影:'',一起收拾:'',一起發呆:'',分享零食:'',玩桌遊:''},
+  ren:{修東西:'修理物件'},
+  delCat:['休憩','運動']};
+function cl78(M,flag){M=M||CL78;flag=flag||'lexV78';if(store[flag])return;const ch=new Set(),uq=a=>[...new Set(a)];
+  const ptFind=n=>{for(const cat in PT_DATA){const i=PT_DATA[cat].findIndex(x=>x&&x.n===n);if(i>=0)return [cat,i];}return null;};
+  const intFind=n=>{for(const [cat,l] of INTERESTS){const i=l.findIndex(x=>x[0]===n);if(i>=0)return [cat,l,i];}return null;};
+  const addLines=(e,l,sf)=>{if(!e||!e.h)return;e.l=uq((e.l||[]).concat(l||[]));e.sf=uq((e.sf||[]).concat(sf||[]));};
+  // 被刪的分類裡的喜好（角色身上要拿掉）
+  const gone=new Set();M.delCat.forEach(n=>{const g=INTERESTS.find(x=>x[0]===n);if(g)g[1].forEach(x=>gone.add(x[0]));});
+  // 性格
+  for(const n in M.pt){const f=ptFind(n);if(!f)continue;const [cat,i]=f,o=PT_DATA[cat][i],to=M.pt[n];
+    if(typeof to==='string'&&to){const g=ptFind(to);if(g){const t=PT_DATA[g[0]][g[1]];t.mono=uq((t.mono||[]).concat(o.mono||[]));if(o.an&&!t.an){t.an=o.an;t.ae=o.ae;t.ar=o.ar;t.al=o.al;t.as=o.as;}else t.al=uq((t.al||[]).concat(o.al||[]));t.ev=uq((t.ev||[]).concat(o.ev||[]));ch.add('pt_'+g[0]);}}
+    else if(to&&to.like){const g=intFind(to.like);if(g)addLines(g[1][g[2]][1],o.al,o.as),ch.add('int_'+g[0]);}
+    PT_DATA[cat].splice(i,1);ch.add('pt_'+cat);}
+  // 喜好
+  for(const n in M.int){const f=intFind(n);if(!f)continue;const [cat,l,i]=f,e=l[i][1],to=M.int[n];
+    if(typeof to==='string'&&to){const g=intFind(to);if(g){addLines(g[1][g[2]][1],e.l,e.sf);ch.add('int_'+g[0]);}}
+    else if(to&&to.pt&&e.h){const g=ptFind(to.pt);if(g){const t=PT_DATA[g[0]][g[1]];if(!t.an){t.an=e.h[0];t.ae=e.h[1];t.ar=(e.h[2]||[]).slice();t.al=(e.l||[]).slice();t.as=(e.sf||[]).slice();}else{t.al=uq((t.al||[]).concat(e.l||[]));t.as=uq((t.as||[]).concat(e.sf||[]));}ch.add('pt_'+g[0]);}}
+    l.splice(i,1);ch.add('int_'+cat);}
+  for(const n in M.ren){const f=intFind(n);if(f){f[1][f[2]][0]=M.ren[n];ch.add('int_'+f[0]);}}
+  // 刪分類
+  store.lex=store.lex||{};const D=(store.lex.__del=store.lex.__del||[]);
+  M.delCat.forEach(n=>{const k='int_'+n;if(!INTERESTS.some(x=>x[0]===n))return;if(!D.some(d=>d.k===k))D.push({k,t:'interest',n});dropCatStruct({type:'interest',k,n});delete store.lex[k];dropOrder(k);});
+  rebuildIntMap();rebuildPtags();LEXC=lexCats();
+  ch.forEach(k=>{const c=LEXC.find(x=>x.k===k);if(c)store.lex[c.k]=JSON.parse(JSON.stringify(lexGet(c)));});
+  // 角色
+  const oppOf=n=>{const f=ptFind(n);return f?PT_DATA[f[0]][f[1]].opp:'';};
+  (store.lib||[]).forEach(c=>{const pt=c.ptags||[],lk=c.likes||[],dl=c.dislikes||[],np=[],nl=lk.slice();
+    pt.forEach(p=>{if(!(p in M.pt))np.push(p);});pt.forEach(p=>{if(!(p in M.pt))return;const to=M.pt[p];if(typeof to==='string'&&to)np.push(to);else if(to&&to.like)nl.push(to.like);}); // 原本就勾的性格優先（跟併進來的對立時留原本的）
+    const L2=[];nl.forEach(n=>{if(gone.has(n))return;if(n in M.ren){L2.push(M.ren[n]);return;}if(!(n in M.int)){L2.push(n);return;}const to=M.int[n];if(typeof to==='string'&&to)L2.push(to);else if(to&&to.pt)np.push(to.pt);});
+    const D2=dl.filter(n=>!gone.has(n)&&!(n in M.int)).map(n=>M.ren[n]||n);
+    const P=[];uq(np).forEach(p=>{const o=oppOf(p);if(o&&P.includes(o))return;P.push(p);});
+    c.ptags=P;c.likes=uq(L2).filter(n=>!D2.includes(n));c.dislikes=uq(D2);sanitizeChar(c);});
+  store[flag]=1;save();}
+// v0.77.1：練表情不要了（v0.77.0 曾把它的句子併進「戲很多」，拿掉）
+// v0.78.0：第二批（使用者：修行、囤貨不要；其他照對照表的建議改）
+const CL78C={pt:{},int:{小憩:'睡午覺',玩手遊:'打電動',寫小說:'寫作',手帳:'寫日記',錄影片:'剪輯影片',刺繡:'繡花',照顧別人:{pt:'愛照顧人'},囤貨:''},ren:{},delCat:['修行']};
+// v0.78.1：散步加回喜好（大家都會散步，喜歡的人更常去；有公共地又沒下雨就出門）
+// 第426輪（她 12-20 08:45～09:14）：稱呼習慣拆成古風・中國、古風・韓國，加歐風；各背景基本稱呼、子設定包（#宮廷…）身份稱呼；{男女:}、{上下:}、{師門}、{長幼}；努娜→努那；新身份 君臣、后妃、委託人。
+// 她自己寫的行不動：只改名舊的「古風」、拿掉舊預設那一行古風、補沒有的行
+const CL426_NEW=["古風・中國｜陌生、認識｜{男女:公子,姑娘}／{男女:這位公子,這位姑娘}", "古風・中國｜舊識、鄰居｜{名}{男女:公子,姑娘}", "古風・中國｜不和、討厭、死對頭、前任、離異｜{全名}", "古風・中國｜朋友、好友、知己、摯友、青梅竹馬、室友、同學｜{名}{長幼}", "古風・中國｜兄弟姐妹｜{上下:{男女:兄長,姐姐},{小名}}", "古風・中國｜單戀、曖昧、情侶｜{小名}", "古風・中國｜訂婚、結婚、恩愛、契約婚姻｜{男女:夫君,娘子}／{小名}", "古風・中國｜父子、父女、母子、母女｜{上下:{男女:爹,娘},{小名}}", "古風・中國｜祖孫｜{上下:{男女:祖父,祖母},{小名}}", "古風・中國｜師生｜{上下:先生,{小名}}", "古風・中國｜#武俠、仙門｜師徒｜{上下:師父,{小名}}", "古風・中國｜#武俠、仙門｜同門、師兄弟、師姐妹｜{師門}", "古風・中國｜#武俠、仙門｜師祖孫｜{上下:師祖,{小名}}", "古風・中國｜#武俠、仙門｜師叔侄｜{上下:{男女:師叔,師姑},{小名}}", "古風・中國｜#官職｜上下級｜{上下:大人,{名}}", "古風・中國｜#官職｜同事｜{名}大人", "古風・中國｜#宅邸｜主僕、雇傭｜{上下:{男女:少爺,小姐},{名}}", "古風・中國｜#宮廷｜君臣｜{上下:陛下,愛卿}", "古風・中國｜#宮廷｜后妃｜{上下:陛下,愛妃}", "古風・中國｜#宮廷｜主僕｜{上下:{男女:殿下,娘娘},{名}}", "古風・韓國｜陌生、認識｜{男女:公子,娘子}", "古風・韓國｜舊識、鄰居｜{名}{男女:公子,娘子}", "古風・韓國｜不和、討厭、死對頭、前任、離異｜{全名}", "古風・韓國｜朋友、好友、知己、摯友、青梅竹馬、室友、同學、同門｜{名}{哥姐}", "古風・韓國｜兄弟姐妹｜{哥姐/小名}", "古風・韓國｜單戀、曖昧、情侶｜{哥姐/小名}", "古風・韓國｜訂婚、結婚、恩愛、契約婚姻｜{男女:夫君,夫人}", "古風・韓國｜父子、父女、母子、母女｜{上下:{男女:父親,母親},{小名}}", "古風・韓國｜師徒｜{上下:師父,{小名}}", "古風・韓國｜師兄弟、師姐妹｜{師門}", "古風・韓國｜師生｜{上下:先生,{小名}}", "古風・韓國｜上下級｜{上下:大監,{名}}", "古風・韓國｜主僕、雇傭｜{上下:{男女:少爺,千金},{名}}", "古風・韓國｜君臣｜{上下:殿下,{名}}", "古風・韓國｜后妃｜{上下:殿下,中殿}", "歐風｜陌生、認識｜{男女:先生,小姐}", "歐風｜舊識、鄰居｜{名}{男女:先生,小姐}", "歐風｜主僕、雇傭｜{上下:{男女:老爺,夫人},{名}}", "歐風｜#王城｜君臣｜{上下:陛下,{名}卿}", "歐風｜#王城｜后妃｜{上下:陛下,王后}", "歐風｜#王城｜主僕｜{上下:殿下,{名}}", "歐風｜#奇幻｜冒險夥伴｜{小名}", "歐風｜#奇幻｜委託人｜{上下:委託人,{名}}", "日系｜陌生、認識、舊識、鄰居｜{名}{男女:先生,小姐}", "日系｜師生｜{上下:老師,{名}}"],CL426_AGE=["韓國｜哥｜歐巴｜努那｜歐尼", "古風・中國｜兄｜哥哥｜姐姐｜姐姐｜弟｜弟弟｜妹妹｜妹妹", "古風・韓國｜哥｜歐巴｜努那｜歐尼", "日系｜前輩｜前輩｜前輩｜前輩", "歐風｜｜｜｜"];
+function cl453(){if(store.lexV453)return;store.lexV453=1;const L=store.lex=store.lex||{};const MP={"程式設計師": "職場", "設計師": "職場", "上班族": "職場", "企業家": "職場", "自由業": "職場", "客服人員": "職場", "會計師": "職場", "律師": "職場", "翻譯": "職場", "遊戲企劃": "職場", "編輯": "職場", "畫師": "創作媒體", "作家": "創作媒體", "音樂人": "創作媒體", "主播": "創作媒體", "剪輯師": "創作媒體", "攝影師": "創作媒體", "醫生": "專業", "護理師": "專業", "運動員": "專業", "廚師": "生活服務", "咖啡師": "生活服務", "烘焙師": "生活服務", "花藝師": "生活服務", "瑜伽老師": "生活服務", "占卜師": "生活服務", "家庭主夫／主婦": "其他", "退休人士": "其他", "待業中": "其他", "休養中": "其他", "職業玩家": "其他", "教授": "校園", "學生": "校園", "考生": "校園"};let ch=0;(JOBS.modern||[]).forEach(a=>{if(a&&!a[8]&&MP[a[0]]){a[8]=MP[a[0]];ch=1;}});(JOBS.wuxia||[]).forEach(a=>{if(a&&!a[8]){a[8]='通用';ch=1;}});L.__subs=L.__subs||{};const cur=(L.__subs.modern||[]).filter(s=>s!=='通常'||(JOBS.modern||[]).some(a=>a&&a[8]==='通常'));const want=["校園", "娛樂圈", "職場", "創作媒體", "專業", "生活服務", "其他"];want.forEach(s=>{if(!cur.includes(s))cur.push(s);});L.__subs.modern=cur;if(ch)['modern','wuxia'].forEach(k=>{const c=LEXC&&LEXC.find(x=>x.k==='job_'+k);if(c)lexSave(c);});save();}
+function cl454(){if(store.lexV454)return;store.lexV454=1;const L=store.lex=store.lex||{};let ch=0;(JOBS.modern||[]).forEach(a=>{if(a&&a[8]==='身分狀態'){a[8]='其他';ch=1;}});if(L.__subs&&Array.isArray(L.__subs.modern)){const o=L.__subs.modern.map(x=>x==='身分狀態'?'其他':x);L.__subs.modern=o.filter((x,k)=>o.indexOf(x)===k);}if(ch){const c=LEXC&&LEXC.find(x=>x.k==='job_modern');if(c)lexSave(c);}save();}
+function cl426(){if(store.lexV426)return;const L=store.lex=store.lex||{};const swap=(k,arr)=>{L[k]=arr;if(DEF[k]&&DEF[k]!==arr){DEF[k].length=0;arr.forEach(x=>DEF[k].push(x));}};
+  if(Array.isArray(L.callage)){let a=L.callage.map(l=>{l=String(l).replace(/努娜/g,'努那');if(/^古風[｜|]/.test(l))l='古風・中國'+l.slice(2);if(l==='古風・中國｜兄｜哥哥｜姐姐｜姐姐')l=CL426_AGE[1];return l;});
+    const rg=l=>String(l).split(/[｜|]/)[0].trim();CL426_AGE.forEach(l=>{if(!a.some(x=>rg(x)===rg(l)))a.push(l);});swap('callage',a);}
+  if(Array.isArray(L.callname)){let a=L.callname.map(l=>/^古風[｜|]/.test(String(l))?'古風・中國'+String(l).slice(2):String(l)).filter(l=>l!=='古風・中國｜兄弟姐妹、朋友、好友、知己、摯友、同門、青梅竹馬｜{名}{哥姐}');
+    CL426_NEW.forEach(l=>{if(!a.includes(l))a.push(l);});swap('callname',a);}
+  if(Array.isArray(L.ident)){let ch=0;['君臣','后妃','委託人'].forEach(n=>{if(!L.ident.some(r=>r&&r.n===n)){L.ident.push({n});ch=1;}});if(ch){try{if(IDENT_DATA!==L.ident){IDENT_DATA.length=0;L.ident.forEach(r=>IDENT_DATA.push(r));}rebuildIdents();}catch(e){}}}
+  (store.houses||[]).forEach(h=>{if(h.callReg==='古風')h.callReg='古風・中國';});
+  store.lexV426=1;save();}
+/* 第460輪（她 12-20 16:20）：古風・中國→古風・華夏、古風・韓國→古風・朝鮮（稱呼習慣區域、小盒子稱呼區域、設定包預設名稱） */

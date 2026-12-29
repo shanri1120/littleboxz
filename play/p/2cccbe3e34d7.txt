@@ -1,0 +1,55 @@
+    if(j>=0&&j<L.length){if(ax==='ty'&&!T0.p){const blk=L.filter(q=>q.id===id||q.p===id),rest=L.filter(q=>!(q.id===id||q.p===id)),tgt=L[j].id,ti=rest.findIndex(q=>q.id===tgt);
+        let at=+d>0?ti+1+rest.slice(ti+1).filter(q=>q.p===tgt).length:ti;rest.splice(at,0,...blk);L.splice(0,L.length,...rest);}
+      else{L.splice(i,1);L.splice(j,0,T0);}FTXE.arm='';ftxSave();}return;}
+  const rn=t.closest('[data-ftxe-rn]');if(rn){const id=rn.dataset.ftxeRn;kgTxtPop({t:'標籤名稱',v:ftxName(ax,id).split('・').pop(),max:12,save:v=>{v=String(v||'').replace(/\s+/g,'').trim();if(!v)return;const L=ftxTagsW(ax),q=L.find(z=>z.id===id);if(q){q.n=v;ftxSave();}}});return;}
+  const ad=t.closest('[data-ftxe-add]');if(ad){const v=ad.dataset.ftxeAdd;kgTxtPop({t:'新標籤名稱',ph:ax==='rm'?'例：茶室':'',max:12,save:n=>{n=String(n||'').replace(/\s+/g,'').trim();if(!n)return;const L=ftxTagsW(ax);
+      const o={id:(ax==='ty'&&v&&!v.startsWith('g:')?v+'/':'')+'u'+uid(),n};if(ax==='ty'&&v&&!v.startsWith('g:')){o.p=v;const last=L.map((q,i)=>[q,i]).filter(([q])=>q.id===v||q.p===v).pop();L.splice(last[1]+1,0,o);}
+      else{if(v.startsWith('g:'))o.g=v.slice(2);const fx=L.findIndex(q=>q.id===FTX_FIX[ax]);if(v.startsWith('g:')){const lastG=L.map((q,i)=>[q,i]).filter(([q])=>(q.g||'')===o.g).pop();L.splice(lastG?lastG[1]+1:L.length,0,o);}else if(fx>=0)L.splice(fx,0,o);else L.push(o);}
+      ftxSave();}});return;}
+  const dl=t.closest('[data-ftxe-del]');if(dl){const id=dl.dataset.ftxeDel;if(FTXE.arm!==id){FTXE.arm=id;ftxRender();return;}
+    const L=ftxTagsW(ax),gone=new Set(L.filter(q=>q.id===id||q.p===id).map(q=>q.id));L.splice(0,L.length,...L.filter(q=>!gone.has(q.id)));
+    const T=ftxStore();for(const k in T.of){const o=T.of[k];if(o[ax]){o[ax]=o[ax].filter(z=>!gone.has(z));}}FTXE.arm='';ftxSave();return;}
+}
+// 設定庫「家具功能與變體」的搜尋框
+$('#lexIn').addEventListener('input',e=>{if(typeof lexCur==='undefined'||lexCur!=='__furn'||!e.target.hasAttribute('data-ftxq'))return;fvF=fvF||ftxNew();fvF.q=e.target.value;ftxKeepFocus.on=true;renderFurnV();});
+/* ---------- 地圖 2.5D（第六十一輪，⑭ 第一階段；設計稿「地圖美術」丁） ----------
+   只換遊玩畫面的畫法：座標、點位、行為都照舊用平面座標。畫面上 y'＝T＋y×K（地板壓扁），東西往上抬高度 h。
+   家具頂面沿用原本平面畫法（包 translate＋scale），正面、影子、牆面由外框自動產生；家具和牆依底邊排序，前面的蓋住後面的。
+   佈置頁、縮圖仍用平面圖（plan().svg）。cfg.flatMap＝true 時遊玩畫面也用平面（之後的「看清楚」鈕用）。 */
+const D3={K:.8,T:40,WH:32,INK:'#59616D',FACE:'#EEEEEE',SHD:'#D9D9D9'};
+const D3_H={curtain:0,painting:0,wclock:0,gclock:34,shoerack:12,coatrack:30,doormat:0,trash:10,lbasket:9,dryrack:8,fourposter:9,tlamp:2,tlamp2:2,tlamp3:2,flamp:0,plamp:0,wlamp:0,fmirror:0,dresser:11,petbed:6,chair:14,computer:9,notebook:1,scrollset:2,quill:3,bed:9,sofa:10,armchair:10,beanbag:6,desk:12,table:11,roundtable:11,stonetable:10,tub:9,shower:22,woodtub:10,piano:14,guqin:6,pond:0,flowers:4,dock:2,stove:11,hearth:12,clawtub:9,zao:12,fridge:22,counter:11,sink:11,ctable:6,tv:14,tvstand:14,nightstand:8,cabinet:14,wardrobe:22,shelf:20,toilet:8,basin:11,washer:11,mirror:18,plant:7,tree:26,bbq:10,pavilion:24,swing:16,lantern:18,clothesline:14,bench:6,well:9,vat:9,screen:18,lamppost:26,bush:7,rock:5,bamboo:22,lounger:5,hammock:8,yogamat:1,dumbbell:9,punchbag:18,archery:16,easel:16,potwheel:8,chesstable:9,pooltable:10,kotatsu:7,heater:10,cattower:20,litter:5,cushion:2,altar:11,danlu:14,dlamp:6,dvase:5,candle:3,photo:4,dbook:2,teaset:3,censer:4,clock:4,fruit:3,grandpiano:14,bigplant:16,pottree:12,hangchair:18,fireplace:18,stairs:0,car:12,sedan:16,motorbike:9,horse:16};
+const D3_NOFACE=new Set(['plant','tree','bush','flowers','rock','bamboo','bigplant','pottree','lamppost','lantern','horse','clothesline','swing','hammock','archery','easel','punchbag','pond','dock','stairs','cushion','yogamat','dlamp','dvase','candle','photo','dbook','teaset','censer','clock','fruit']);
+// 第一百九十三輪：晾衣繩轉成直的（南北向）：兩根柱子一前一後，衣服側面朝外、沿著繩子往下排
+function d3ClothV(C){const {F,a}=C,[x,y1,,y2]=a,m=partGet(F,'main')||'#9A8B7A',cs=mixCols('clothes',partGet(F,'clothes')),H=17,L=D3C.L,yb1=d3y(y1+1),yb2=d3y(y2-1),sag=2.5;
+  let g=d3Post(x,yb1,H+1,2.2,'#B8AC9C');const t1=yb1-H,t2=yb2-H,mid=(t1+t2)/2;
+  g+='<path d="M'+d3f(x)+' '+d3f(t1)+'Q'+d3f(x+sag)+' '+d3f(mid)+' '+d3f(x)+' '+d3f(t2)+'" fill="none" stroke="'+m+'" stroke-width=".8"/>';
+  const n=Math.max(2,Math.min(6,Math.floor((y2-y1-16)/14)));
+  for(let i=0;i<n;i++){const t=n>1?(.12+.76*i/(n-1)):.5,ly=t1+(t2-t1)*t+.4,lx=x+sag*2*t*(1-t),c=cs[i%cs.length];
+    g+=rr(d3f(lx-1.6),d3f(ly),3.2,i%2?9:7.5,.6,c,L,.5)+rr(d3f(lx-1.6),d3f(ly),1.1,i%2?9:7.5,.4,d3Lt(c));
+    g+=d3Ln([d3f(lx),d3f(ly-1.2)],[d3f(lx),d3f(ly+.8)],'#E6C86E',.9);}
+  g+=d3Post(x,yb2,H+1,2.2,'#B8AC9C');
+  return [[y2,g]];}
+const D3_POLE={tree:'#8C7B68',bigplant:'#8C7B68',pottree:'#8C7B68',bamboo:'#7E9A6E',lamppost:'#2B2B2B',lantern:'#2B2B2B',punchbag:'#2B2B2B'};
+function d3On(){return !!(cfg&&!cfg.flatMap);}
+const d3y=y=>D3.T+y*D3.K;
+const RLX=1.5,rlW=n=>n.length*8.4+8;
+/* 第372輪：放在新畫法家具上的東西，抬到設計圖的桌面高度（設計圖 topZ × 畫出來的比例）。舊的 D3_H 比新畫法矮很多（書桌 12 對 24），東西會浮在桌子前緣（她 12-20：書桌正放時東西只能放很前面） */
+/* 第372輪：放在別的家具上的東西底下是哪一件（跟 build3 同一套：中心落在框裡、最高的那件），回傳 {S,sup}；佈置頁選取框、跟著桌子走都用 */
+function topHost(L,G,FL,sv){if(fTier(G,FL)!==2)return null;const k=d3Kind(G);if(DZF[k]&&(DZF[k].wall||DZF[k].ceil))return null;const cx=G.x+G.w/2,cy=G.y+G.h/2;
+  const S=(FL||[]).filter(o=>o!==G&&fTier(o,FL)===1&&cx>=o.x&&cx<=o.x+o.w&&cy>=o.y&&cy<=o.y+o.h).sort((a,b)=>d3H(b)-d3H(a))[0];if(!S)return null;
+  let sup=rdTopH(S,sv,L)||d3H(S);if(FURN[k]&&FURN[k].pil)sup=pilSeatH(S,d3H(S));return {S,sup};}
+const RD_TOPZ={r_desk2:12.3,r_desk2eu:12.4,r_desk3:12};
+function rdTopH(F,sv,L){try{if(typeof rdGeom!=='function')return 0;const st=sv==='kr'?'kr':stBase(sv),vk=viewKind(F,st),bk=(FURN[vk]&&FURN[vk].base)||vk,kk=bk==='tv'?'tvstand':bk;if(!RDW[kk])return 0;
+  const d=rdPick(kk,st,F),it=d&&DZ_IT[d],tz=d&&RD_TOPZ[d];if(!it||!tz)return 0;const g=rdGeom(kk,F,instArgs(vk===F.k?F:Object.assign({},F,{k:vk})),sv,L);if(!g)return 0;
+  const sd=g.fd==='e'||g.fd==='w',s=sd?g.w/it.lh:g.w/it.lw;return isFinite(s)&&s>0?tz*s:0;}catch(e){return 0;}}
+/* 第408輪：新畫法家具畫出來的頂端（佈置頁選取框用）：舊 D3_H 比設計圖矮（魚缸框只框到櫃子，缸身在框外）。實際畫一次量最高點，換成「框往上延伸幾格」；同樣子的快取 */
+/* 基準框放進快取鍵時只取大小：量的時候一律放在原點，位置不影響結果（剛好擺在原點的除外）。帶著位置的話，拖動時每動一格都要重量一次 */
+const bbKey=F=>{const b=F.bb,c=F.cb;return !b?'':c&&Math.abs(c.x)<.05&&Math.abs(c.y)<.05?JSON.stringify(b):[b.w,b.h,b.st].join();};
+const RD_EXT_C=new Map();let RD_EXT_SV=null;
+function rdFullH(F,sv,L){try{if(typeof rdGeom!=='function')return 0;const st=sv==='kr'?'kr':stBase(sv),vk=viewKind(F,sv),bk=(FURN[vk]&&FURN[vk].base)||vk,kk=bk==='tv'?'tvstand':bk;if(!D3D[kk])return 0;
+  if(!(RDW[kk]&&rdPick(kk,st,F))&&!(DZF[kk]&&!DZF[kk].ext&&!DZF[kk].wall&&!DZF[kk].ceil))return 0;/* 第409輪：DZF 設計圖家具也照畫面量（餐具櫃、淋浴間這幾件原本框太矮） */const key=[kk,sv,F.v||'',F.w,F.h,F.o||'',F.fs||'',F.n||'',F.nopil?1:0,bbKey(F)].join('|');if(RD_EXT_C.has(key))return RD_EXT_C.get(key);
+  if(!RD_EXT_SV){RD_EXT_SV=document.createElementNS('http://www.w3.org/2000/svg','svg');RD_EXT_SV.setAttribute('style','position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden');document.body.appendChild(RD_EXT_SV);}
+  const G=Object.assign({},F,{x:0,y:0}),r=d2Raw(()=>D3D[kk]({F:G,a:instArgs(vk===F.k?G:Object.assign({},G,{k:vk})),st,sv,P:PAL[st]||PAL.modern,k:kk,L}));RD_EXT_SV.innerHTML=r.map(x=>x[1]).join('');const b=RD_EXT_SV.getBBox();RD_EXT_SV.innerHTML='';
+  const e=b.height?Math.max(0,-(b.y-D3.T)/D3.K):0;if(RD_EXT_C.size>800)RD_EXT_C.clear();RD_EXT_C.set(key,e*D3.K);return e*D3.K;}catch(er){return 0;}}
+/* 第414輪：設計圖畫法的家具，選取框也要框住實際畫出來的範圍（圓桌、長桌、暖桌連座位一起畫；樹冠、紙張、托盤伸出框外）（回傳以家具左上為原點、選取框座標 [x,y,w,h]） */
+const RD_DRAW_C=new Map();

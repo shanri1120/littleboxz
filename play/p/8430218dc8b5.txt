@@ -1,0 +1,120 @@
+  // 第一百四十九輪（A2）：那一套有寫「動作」時，動作當這件事的那一行，音效、台詞接在同一行（以前先記「開始…」＋音效台詞，動作另起一行跑到後面）
+  let sx=null,sy=null,dd=null;
+  if(P.sx.length){const t=pickA(P.sx); if(ngOK(t,[c.id]))sx=t;}
+  const TN=P.nx&&L.target&&nxHere(c,charById(L.target))?charById(L.target):null; // 對方會接話的事：開頭那句一定說
+  {const tx=freshLn(c,P.tx);if(tx.length&&(TN||Math.random()<.5)){const t=fill(pickA(tx),c); if(t&&ngOK(t,[c.id]))sy=t;}}
+  const TB=L.target&&charById(L.target)&&live[L.target]?charById(L.target):c,ids2=TB===c?[c.id]:[c.id,TB.id]; // 第一百六十九輪：有對象的事，句子裡的 {B} 是對象（以前填成自己＝自己抱自己）
+  if(P.d&&P.d.length){const t=fill2(pickA(P.d),c,TB);if(t&&ngOK(t,ids2))dd=t;}
+  let en=logEntryOf(L);
+  /* 照口味吃的那一餐：開吃那則就寫明吃什麼，音效與反應留到做到一半 */
+  const TK=L.act==='eat'&&L.tasteK&&INT_MAP[L.tasteK]&&INT_MAP[L.tasteK].h;if(TK){L.tkS=1;if(!dd){sx=null;sy=null;dd=c.name+logStart(String(TK[0]));}}
+  if(dd){const gen=en&&en.t===sim.t&&(en.ids||[]).length===1&&en.ids[0]===c.id&&!en.kind&&!(en.say||[]).length&&(en.text.indexOf(c.name+'開始')===0||en.text.indexOf(c.name+'出門')===0||L.act==='eat'&&L.tasteK); // 第二百八十八輪：照口味吃的那一餐，口味那句取代「夾了一大口」，不會同一分鐘兩句開吃
+    if(gen){if(!logRepeat(dd,[c.id]))en.text=dd;} // 第三百零三輪（A5）：動作句取代「開始…」時也照 2 小時不重複（以前這條路沒經過重複檢查）
+    else{const last0=cfg.logs[cfg.logs.length-1];log(dd,ids2);const l1=cfg.logs[cfg.logs.length-1];if(l1&&l1!==last0&&(l1.ids||[]).includes(c.id)){en=l1;L.lid=en.id;}}}
+  if(!en){
+    const last0=cfg.logs[cfg.logs.length-1];
+    {const lb=L.label||actName(L.act,L.custom);log(L.act==='sleep'?c.name+'去睡覺了':L.act==='nap'?c.name+'打起了盹':c.name+(/^(吃飽|剛|在|正在|還在|已經)/.test(lb)?lb:logStart(lb)),[c.id]);} // 第二百九十一輪（D1：「南藝俊開始睡覺」） // 第二百八十八輪：「開始吃飽了坐著休息」→「吃飽了坐著休息」
+    const l1=cfg.logs[cfg.logs.length-1];
+    if(l1&&l1!==last0&&(l1.ids||[]).includes(c.id)){en=l1; L.lid=en.id;}
+  }
+  if(en){if(sx){en.sfx=sx; sfx(c.id,sx);}
+    if(sy){en.say=[sy]; bubble(c.id,sy); if(live[c.id]){const LL=live[c.id];LL.lsay={t:sy,at:sim.t};saidMark(c,sy);}}
+    L.sfxd=1; refreshLogEntry(en);if(TN)nxPlay(c,TN,P.nx,en);}
+  if(L.act==='work'&&P.jE){const J=wkJ(c,L),D=J&&jobDOf(J,L.jd||L.label);L.jE=P.jE;if(P.jfull)jobPlayEv(c,P.jE,jobHasB(P.jE)?P.B:null);else if(P.jE.st)L.label=fill2(P.jE.st,c,c);if(J)jobFx(c,J,D,P.jE,jobHasB(P.jE)?P.B:null,0);}
+}
+// 第一百四十九輪：做到一半、快結束冒的那一套。有寫時機、又有動作的，動作記一行、音效台詞接同一行；其他照以前（台詞或音效二選一）
+// 第三百零三輪（A5：「柳河玫正在拍照〈喀嚓〉「再換個角度」」一小時內記兩次）：做到一半冒的台詞、開始時的台詞，同一個人 2 小時內說過的不再抽（跟 talk 同一份紀錄）
+function freshLn(c,arr){const L=live[c.id],S=(L&&L.saidT)||{},H=house.sayH||{};const old=t0=>t0!=null&&sim.t-t0>=0&&sim.t-t0<120;return arr.filter(t=>{const k=fill(t,c);return !old(S[k])&&!old(H[k]);});} // 全屋 2 小時內有人說過的也不再抽（跟 logRepeat 一樣看全屋）
+function saidMark(c,t){const L=live[c.id];if(!t)return;if(L)(L.saidT||(L.saidT={}))[t]=sim.t;const H=house.sayH=house.sayH||{};H[t]=sim.t;if(Object.keys(H).length>300)for(const q in H)if(sim.t-H[q]>=120)delete H[q];}
+function midFlavor(c,P,pt){if(twOn(live[c.id]))return;const hl=freshLn(c,P.tx||[]),hs=P.sx||[];if(!hl.length&&(P.tx||[]).length&&!hs.length)return;
+  const L0=live[c.id],TB=L0&&L0.target&&charById(L0.target)&&live[L0.target]?charById(L0.target):c,ids2=TB===c?[c.id]:[c.id,TB.id];
+  if(P.when&&P.d&&P.d.length){const t=fill2(pickA(P.d),c,TB);if(t&&ngOK(t,ids2)){const l0=cfg.logs[cfg.logs.length-1];log(t,ids2);const en=cfg.logs[cfg.logs.length-1];
+    if(en&&en!==l0){if(hs.length){const x=pickA(hs);if(ngOK(x,[c.id])){en.sfx=x;sfx(c.id,x);}}if(hl.length&&Math.random()<.6){const y=fill(pickA(hl),c);if(y&&ngOK(y,[c.id])){en.say=[y];bubble(c.id,y);saidMark(c,y);}}refreshLogEntry(en);}return;}}
+  // 第二百九十九輪（D1／C1：一起吃飯時只冒「（咳咳）」，台詞另外冒；就算一起出現，「先喝口水」也看不出在吃辣）：
+  // 正在照口味吃（辣、海鮮…）時，一句「○○正在吃辣的」＋音效＋台詞記在同一則；其他事有音效又有台詞時，一半機會同一則一起記
+  const tk=L0&&L0.act==='eat'&&L0.tasteK&&INT_MAP[L0.tasteK]&&INT_MAP[L0.tasteK].h?INT_MAP[L0.tasteK]:null;
+  if(tk&&L0.tkS){if(hl.length&&(!hs.length||Math.random()<pt))talk(c,fill(pickA(hl),c));else if(hs.length)sfx(c.id,pickA(hs));return;}if(tk)L0.tkS=1; /* 這一餐已寫過吃什麼，不再補一則「正在吃…」 */
+  if(tk||hl.length&&hs.length&&Math.random()<.5){const y=hl.length?fill(pickA(hl),c):'',x=hs.length?pickA(hs):'';
+    const nm=tk?String(tk.h[0]):String(L0&&L0.label||actName(L0.act,L0.custom)),t=c.name+ctxLab(nm); // 第三百零三輪（D1：「都銀虎正在吃飽了坐著休息」）：「正在＋活動」一律走 ctxLab
+    if(ngOK(t,[c.id])){const l0=cfg.logs[cfg.logs.length-1];log(t,[c.id],'',{ctx:tk?'':undefined});const en=cfg.logs[cfg.logs.length-1];
+      if(en&&en!==l0){if(x&&ngOK(x,[c.id])){en.sfx=x;sfx(c.id,x);}if(y&&ngOK(y,[c.id])){en.say=[y];bubble(c.id,y);saidMark(c,y);}if(L0)L0.sfxd=1;refreshLogEntry(en);}return;}}
+  if(hl.length&&(!hs.length||Math.random()<pt))talk(c,fill(pickA(hl),c));else if(hs.length)actSfx(c,pickA(hs));}
+// 進行到一半的音效：畫面照常冒；記錄只在「這件事還沒記過音效」時補一次
+function actSfx(c,text){
+  sfx(c.id,text);
+  const L=live[c.id]; if(!L||!cfg||L.sfxd||!text||!ngOK(text,[c.id])) return;
+  L.sfxd=1;
+  const en=logEntryOf(L);
+  if(en){en.sfx=text;refreshLogEntry(en);return;}
+  const last0=cfg.logs[cfg.logs.length-1];
+  {const tk=L.act==='eat'&&L.tasteK&&INT_MAP[L.tasteK]&&INT_MAP[L.tasteK].h,lb=tk?String(INT_MAP[L.tasteK].h[0]):L.label||actName(L.act,L.custom);log(c.name+ctxLab(lb),[c.id]);} // 第二百九十九輪：照口味吃時寫吃什麼口味
+  const l1=cfg.logs[cfg.logs.length-1]; if(l1&&l1!==last0&&(l1.ids||[]).includes(c.id)){l1.sfx=text;L.lid=l1.id;refreshLogEntry(l1);}
+}
+const logEl=$('#log');
+let curPet=null;
+function log(text,ids,kind,opt){if(text&&String(text).indexOf('《結果:')>=0){const s=String(text);text=raStrip(s);try{const I=(ids||[]).map(charById).filter(Boolean);raRunTok(s,I[0],I[1]);}catch(e){}}
+  let lcat='';if(typeof kind==='string'&&kind.slice(0,3)==='sp '){lcat=kind.slice(3);kind='sp';}/* 第420輪：日誌系統類別（sk 技能、at 屬性、rel 關係、job 職業、fest 節日生日；其他＝ev） */
+  if(text&&String(text).indexOf('⟪t:')>=0){const I=Array.isArray(ids)?ids:[];const A=charById(I[0]),B=charById(I[1]);text=pevTok(text,A,B);if(A)text=text.replace(/\{A\}|\{我\}/g,A.name);if(B)text=text.replace(/\{B\}/g,B.name);}
+  if(logMute)return;const wd=HH_C&&!(ids||[]).length&&(lcat==='wx'||lcat==='fest');if(wd&&hhBg())return; // 第632輪：天氣、節日整個小盒子只記一次
+  let sf0=null,sayx=null;
+  if(typeof text==='string'&&text.indexOf('《音效：')>=0){const q=sfxTake(text);text=q.t;sf0=q.sf;}
+  if(typeof text==='string'&&(text.indexOf('⟪s⟫')>=0||text.indexOf('{X}')>=0)){const I=Array.isArray(ids)?ids:[],N=I.map(charById).filter(Boolean);
+    if(N.length){text=text.replace(/\{X\}/g,()=>N[Math.floor(Math.random()*N.length)].name).replace(/\{A\}/g,N[0].name).replace(/\{B\}/g,(N[1]||N[0]).name);}else text=text.replace(/\{X\}/g,'大家');
+    const pp=text.split('⟪s⟫');text=pp[0].trim();sayx=pp.slice(1).map(x=>x.trim()).filter(Boolean);if(!text&&sayx.length)text=sayx.shift();}
+  // 第一百六十九輪（她 12-17 截圖「被咪姆吵得受不了＞蔡丰玖：…」）：「＞」是分段符號，拆成下一行，不印出來
+  if(typeof text==='string'&&text.indexOf('＞')>=0){const pp=text.split('＞').map(x=>x.trim()).filter(Boolean);text=pp.shift()||'';if(pp.length)sayx=pp.concat(sayx||[]);}/* 先接著的步驟，最後才是反應 */
+  if(ids&&ids.length>=2&&ids[0]===ids[1]&&kind!=='cmd') return; // 自己對自己
+  {const pl=(opt&&opt.pets)||(curPet?[curPet]:[]),pp=pl.length&&cfg?cfg.pets.find(q=>q.id===pl[0]):null;
+   if(pp&&kind!=='cmd'&&!(opt&&opt.big)){const c0=(ids||[]).map(charById).find(Boolean);if(ids&&ids.length&&!ngOK0(text,ids)||!scnPetOK(text+(sayx?sayx.join(''):''),pp,c0)){if(SCN_STAT.rec)SCN_STAT.bad.push(hhmm(sim.t)+' '+text);return;}}
+   else if(ids&&ids.length&&kind!=='cmd'){const s0=SCN_OFF;if(opt&&opt.big)SCN_OFF++;let ok=true;try{ok=ngOK(text+(sayx?sayx.join(''):''),ids);}finally{SCN_OFF=s0;}if(!ok){if(SCN_STAT.rec)SCN_STAT.bad.push(hhmm(sim.t)+' '+text);return;}}} // 大事（記進回憶的）不擋場景；寵物的句子看寵物所在的房間
+  if(kind!=='cmd'&&kind!=='day'&&!(opt&&(opt.big||opt.go))&&logRepeat(text,ids))return;
+  const en={id:'e'+uid(),t:sim.t,text,ids:ids||[],kind:kind||'',...(wd?{wd:1}:PL_CUR==='home'||kind==='day'?{}:{pl:PL_CUR}),...(lcat?{cat:lcat}:{}),pets:[...new Set((curPet?[curPet]:[]).concat((opt&&opt.pets)||[]))]};
+  if(sayx&&sayx.length){en.rx=sayx.slice();sayx.forEach((x,i)=>{const fx=en.pets.length&&x.match(/^（([^（）]+)）$/);if(fx){gLater(()=>{if(cfg)sfx(en.pets[0],fx[1]);},1400+i*1800);return;}const m=x.match(/^(.+?)[：:]\s*「([\s\S]+)」$/);if(!m)return;const W=(ids||[]).map(charById).find(z=>z&&z.name===m[1]);if(W){const t1=gNow(),go=()=>{if(LOGW.has(en.id)&&gNow()-t1<15000)setTimeout(go,120);else gLater(()=>{if(cfg&&live[W.id])bubble(W.id,m[2]);},1400+i*1800);};setTimeout(go,0);goAfter(W,m[2],text+'｜'+sayx.join('｜'),i?sayx[i-1]:text,(ids||[]).map(charById).find(z=>z&&z.id!==W.id));}});}
+  if(text&&kind!=='cmd'&&kind!=='day')jvLog(text,ids);
+  if(!en.pets.length&&cfg&&cfg.pets&&cfg.pets.length&&kind!=='day'){const s0=String(text);en.pets=cfg.pets.filter(p=>p.name&&p.name.length>=2&&s0.includes(p.name)).map(p=>p.id);} // 第八十六輪：句子裡提到寵物就帶寵物頭像
+  if(kind==='bk'&&ids&&ids.length>=2&&cfg&&cfg.rel){const r0=cfg.rel[relKey(ids[0],ids[1])];if(r0)r0.bkT=sim.t;} // 第八十六輪：記下最近拌嘴，指揮才有道歉、和好
+  if(opt&&opt.ctx) en.ctx=opt.ctx;
+  if(sf0&&sf0.t&&!en.sfx){en.sfx=sf0.t;try{const w=sfxWho(en,sf0.w);if(w)sfx(w,sf0.t);}catch(e){}}
+  if(opt&&opt.big&&cfg&&memOn(lcat==='fest'?'fest':'rel')) addMemo(en,true);else if(en.pets.length&&cfg)memPetLog(en);
+  if(cfg){cfg.logs=cfg.logs||[];cfg.logs.push(en);logTrim();}
+  if(kind!=='cmd'&&kind!=='day'&&ids&&ids.length){const tx=text+(sayx?sayx.join(''):'');if(DAYQ_RE.test(tx))dayqMark(tx,ids);}
+  if(kind!=='cmd'&&kind!=='day'){const cid=(ids||[]).filter(id=>charById(id)),tx=text+(sayx?'，'+sayx.join('，'):'');
+    if(en.pets.length&&cid.length<=1)scnPetMove(tx,cid[0]||null,en.pets); // 第二百九十九輪：寵物的句子寫了什麼就怎麼動（寵物自己、寵物對寵物、人對寵物）
+    else if(cid.length>=2)scnMove(tx,cid);
+    if(cid.length===1&&!en.pets.length)scnSoloMove(tx,cid[0]);} // 第二百九十九輪：一個人的動作寫了水槽、冰箱、爐子，就走到那裡
+  logShow(en);
+}
+// 第二百八十八輪（A5 頻率失真：「今天一定要做完」一小時內三個人各說一次、「端著飲料出去看天色」一天五次）：同一句（拿掉人名）全屋 2 小時內只記一次；起床、睡覺、做好飯、開始做某事這種狀態句不算
+const REP_KEEP=/門口等|醒了|做好了|端上桌|開始|去睡|睡著|回房|進了浴室|去洗澡|去了一趟|外面開始|來電|停電|下雨|天空變得|雨停|關係從|結婚|訂婚|在一起/;
+function logRepeat(text,ids){if(typeof text!=='string'||!cfg)return false;let k=text;cfg.chars.forEach(c=>{if(c.name)k=k.split(c.name).join('');});k=k.replace(/[\s：:「」，。！？…]/g,'');if(k.length<5||REP_KEEP.test(text))return false;
+  house.rep=house.rep||{};const t0=house.rep[k];if(t0!=null&&sim.t-t0>=0&&sim.t-t0<120)return true;house.rep[k]=sim.t;
+  if(Object.keys(house.rep).length>400){for(const q in house.rep)if(sim.t-house.rep[q]>=120)delete house.rep[q];}return false;}
+/* 第五十九輪：生活日誌每個小盒子留最近 7 天（今天＋前 6 天）；記錄頁用小標籤分天 */
+const LOG_DAYS=7;let logDay=null;
+function logTrim(){const L=cfg&&cfg.logs;if(!L||!L.length)return;const d0=Math.floor(sim.t/1440)-(LOG_DAYS-1);let k=0;while(k<L.length&&Math.floor(L[k].t/1440)<d0)k++;if(L.length-k>6000)k=L.length-6000;if(k)L.splice(0,k);}
+function logDays(){const s=new Set((cfg&&cfg.logs||[]).map(e=>Math.floor(e.t/1440)));s.add(Math.floor(sim.t/1440));return [...s].sort((a,b)=>b-a);}
+function rebuildLog(){NXG.rb=1;logEl.innerHTML='';const L=(cfg&&cfg.logs)||[];const src=logDay==null?L.filter(plLogOK).slice(-260):L.filter(e=>Math.floor(e.t/1440)===logDay);src.forEach(renderLogEntry);NXG.rb=0;if(NX_ON)nxNwEl();logEl.scrollTop=0;}
+function drawLogDays(){let el=$('#flDays');if(!el){el=document.createElement('div');el.id='flDays';el.className='chips fldays';el.onclick=e=>{const c=e.target.closest('[data-ld]');if(!c)return;const v=c.dataset.ld;logDay=v===''?null:+v;drawLogDays();rebuildLog();};}
+  const cur=Math.floor(sim.t/1440);el.innerHTML=logDays().map(d=>{const on=(logDay==null?cur:logDay)===d;return '<span class="chip'+(on?' on':'')+'" data-ld="'+(d===cur?'':d)+'">'+(d===cur?'今天':itDN(d+1))+'</span>';}).join('');return el;}
+function leAddBtn(){let el=$('#leAdd');if(!el){el=document.createElement('div');el.id='leAdd';el.className='leadd';el.innerHTML='<span class="nxd hint" style="margin:0">點選可修改</span><button class="btn sm" type="button">＋ 新增一則</button>';el.querySelector('button').onclick=()=>openLogEd(null);}return el;}
+function logDayReset(){if(logDay!=null){logDay=null;rebuildLog();}const el=$('#flDays');if(el)el.remove();const a=$('#leAdd');if(a)a.remove();}
+/* 第569輪（她 12-22）：角色、寵物還在走向目的地時，記錄先不出現；畫面上確實走到了才跳出來（時間改成走到的那一刻）。
+   等的條件：這則牽涉的角色或寵物頭像還在路線上（TRN），或頭像位置還沒到模擬位置。最多等 12 秒；不在遊戲畫面時不等。 */
+const LOGW=new Map();let logWT=0;
+function tokBusy(id){if(view!=='game'||!cfg)return false;const tr=TRN[id];if(tr&&gNow()-tr.t0<tr.T*1000)return true;
+  const t=toks[id],P=(live&&live[id])||(plive&&plive[id]);if(!t||!P||!t._p||t.style.opacity==='0')return false;return Math.hypot(t._p.x-P.x,t._p.y-P.y)>2;}
+function logBusy(en){return (en.ids||[]).concat(en.pets||[]).some(tokBusy);}
+/* 第746輪（淺淺 12-25：記錄順序又錯了）：先發生的一定先出現。前面還有一則在等，後面的全部跟著等，不再只看是不是同一個人
+   （以前等走路的那則會被別人的事超前：回擊比捉弄先出現、傍晚的事排到半夜之後）。
+   LOGW＝還沒出現的（依發生順序）：{t0 發生時的動作時間, go 可以出現了, tm 走到的時刻, S 當時各人在做的事, P 當時要去的位置}。 */
+function logShow(en){if(!en||en.kind==='cmd'||!LOGW.size&&(en.kind==='day'||!((en.ids||[]).length||(en.pets||[]).length))){renderLogEntry(en);return;}
+  /* 第739輪：事情做完才記、記完馬上離開的，當時人就在那裡，不用等他走到下一個地方（以前「做好了」會排到別人開動之後） */
+  const I=en.ids||[],e={t0:gNow()};if(I.length&&!logBusy(en)&&!I.some(i=>live[i]&&live[i].go))e.S=I.map(i=>live[i]&&live[i].st);
+  LOGW.set(en.id,e);logWTick();}
+function logLeft(en,S){return !!S&&(en.ids||[]).every((i,n)=>{const L=live[i];return !L||!tokBusy(i)||L.go&&L.goSt===en.t&&L.st!==S[n];});}
+/* 要去的地方中途換了：原本的位置不會走到，最多再等 3 秒 */
+function logMoved(en,e){const W=(en.ids||[]).concat(en.pets||[]),at=i=>{const P=live[i]||plive[i];return P?[P.x,P.y]:null;};if(!e.P){e.P=W.map(at);return false;}
+  return W.some((i,n)=>{const a=e.P[n],b=at(i);return !!a&&!!b&&Math.hypot(a[0]-b[0],a[1]-b[1])>20;});}
+function logReady(en,e){if(e.go)return true;const w=gNow()-e.t0;
+  if(logLeft(en,e.S)||!logBusy(en)){e.go=1;if(e.own)e.tm=sim.t;}
+  else{e.own=1;if(w>(logMoved(en,e)?3000:Math.max(...(en.ids||[]).concat(en.pets||[]).map(tokMax),12000))){e.go=1;e.tm=sim.t;}}

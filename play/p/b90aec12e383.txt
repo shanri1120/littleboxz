@@ -1,0 +1,107 @@
+  LEXC=lexCats();save();renderLex();toast('已新增分類「'+name+'」');
+}
+function deleteCat(c){
+  const cc=customCats();
+  if(c.type==='job'){const k=c.k.slice(4);cc.job=cc.job.filter(x=>x[0]!==k);delete JOBS[k];const i=JOBCATS.findIndex(x=>x[0]===k);if(i>=0)JOBCATS.splice(i,1);}
+  if(c.type==='interest'){const n=c.k.slice(4);cc.int=cc.int.filter(x=>x!==n);const i=INTERESTS.findIndex(x=>x[0]===n);if(i>=0)INTERESTS.splice(i,1);rebuildIntMap();}
+  if(c.type==='ptag'){const n=c.k.slice(3);cc.pt=cc.pt.filter(x=>x!==n);delete PT_DATA[n];rebuildPtags();}
+  if(c.type==='holi'){const n=c.k.slice(5);cc.holi=cc.holi.filter(x=>x!==n);delete HOLI_DATA[n];}
+  delete store.lex[c.k];LEXC=lexCats();lexCur=null;save();renderLex();toast('已刪除分類');
+}
+function isCustomCat(c){const cc=customCats();
+  if(c.type==='job')return cc.job.some(x=>'job_'+x[0]===c.k);
+  if(c.type==='interest')return cc.int.some(x=>'int_'+x===c.k);
+  if(c.type==='ptag')return cc.pt.some(x=>'pt_'+x===c.k);
+  if(c.type==='holi')return cc.holi.some(x=>'holi_'+x===c.k);return false;}
+
+
+/* 第464輪：設定庫的項目長按標題拖動排序（只在同一區內換位置；另有 ↑↓、移到最前、移到最後）。放開即存 */
+lpSort('#lexIn','details.lxd[data-lpid]',e=>{const c=lexC();return !!(c&&STRUCT.includes(c.type))&&!(LEX_FOCUS&&LEX_FOCUS.k===c.k)&&!!(e&&e.target.closest&&e.target.closest('details.lxd[data-lpid]>summary'));},ids=>{
+  const c=lexC();if(!c)return;const v=lexGet(c),ix=ids.map(Number);if(!ix.length||ix.some(n=>!(n>=0&&n<v.length)))return;
+  const slots=ix.slice().sort((a,b)=>a-b),items=ix.map(i=>v[i]);if(ix.every((n,k)=>n===slots[k]))return;
+  slots.forEach((sl,k)=>{v[sl]=items[k];});lexSave(c);afterStruct(c);renderLex();toast('已調整順序');});
+/* ---- 第765輪・設定庫：在同一處改自己做的物品的售價與收購價 ---- */
+function mkTabHTML(){if(!DV_ED)return '';const inp=(k,v,ph)=>'<input type="number" inputmode="numeric" min="0" class="pvn" data-mkp="'+k+'" value="'+(v==null?'':esc(v))+'" placeholder="'+ph+'" style="width:88px">',D=MK_DAN.map(goodBy).filter(Boolean),F=MK_FU.map(goodBy).filter(Boolean);
+  const T=(h,b)=>'<div class="jpyw"><table class="jpyt"><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+b.join('')+'</tbody></table></div>';
+  return '<details class="card lxd" data-mktab'+(MK_OPEN?' open':'')+'><summary>自製物品售價<span class="sub">　丹藥'+(F.length?'、符':'')+'</span></summary><div class="tl hqh">丹藥'+edo()+hqBtn('mktab')+'</div>'+T(['物品','品質','買入價','出售價'],D.map(d=>'<tr><th>'+esc(d.n)+'</th><td>'+ITQ[gQ(d)]+'</td><td>'+inp(d.k+'|p',d.p,'0')+'</td><td>'+inp(d.k+'|sp',d.sp,gSell(Object.assign({},d,{sp:null})))+'</td></tr>'))+
+    (F.length?'<div class="tl" style="margin-top:8px">符・買入價</div>'+T(['物品'].concat(ITQ),F.map(d=>'<tr><th>'+esc(d.n)+'</th>'+MK_P.map((p,q)=>'<td>'+inp(d.k+'|qp|'+q,(d.qp||[])[q],p)+'</td>').join('')+'</tr>'))+'<div class="tl" style="margin-top:8px">符・出售價</div>'+T(['物品'].concat(ITQ),F.map(d=>'<tr><th>'+esc(d.n)+'</th>'+MK_P.map((p,q)=>'<td>'+inp(d.k+'|qsp|'+q,(d.qsp||[])[q],gSell(Object.assign({},goodBy(d.k+'@'+q),{sp:null})))+'</td>').join('')+'</tr>')):'')+'</details>';}
+/* ---- 第765輪・設定庫：委託清單（新增、刪除、每一則的內容） ---- */
+const GT_OPEN={};
+function gtHTML(){const L=simV('gt.L'),JX=(JOBS.xian||[]).filter(r=>r&&r[0]).map(r=>[jobK(jobFrom(r)),r[0]]);
+  return L.map((G,i)=>{const nb=(k,v,lo,hi,j)=>'<input type="number" inputmode="decimal" class="pvn" data-gtx="'+i+'|'+k+(j==null?'':'|'+j)+'" value="'+v+'" min="'+lo+'" max="'+hi+'" step="any">',rg=(k,lo,hi)=>nb(k,G[k][0],lo,hi,0)+'～'+nb(k,G[k][1],lo,hi,1),
+      f=(t,x,w)=>'<label class="gtf'+(w?' w':'')+'"><small>'+t+'</small><span>'+x+'</span></label>',tx=(k,n)=>'<input type="text" data-gtx="'+i+'|'+k+'" value="'+esc(G[k])+'" maxlength="'+n+'">',ck=(k,t)=>'<label class="gtc"><input type="checkbox" data-gtx="'+i+'|'+k+'"'+(G[k]?' checked':'')+'>'+t+'</label>',
+      ns=G.js.map(k=>(JX.find(x=>x[0]===k)||[])[1]).filter(Boolean);
+    return '<details class="gtk'+(G.on?'':' off')+'" data-gtk="'+esc(G.id)+'"'+(GT_OPEN[G.id]?' open':'')+'><summary>'+esc(G.n)+'<span class="sub">　'+[ns.join('、')||'未指定對象',G.o?'外出':'在家',itNum(G.a[0])+'～'+itNum(G.a[1])].concat(G.on?[]:['停用']).join('・')+'</span></summary><div class="gtg">'+
+      f('名稱',tx('n',20))+f('記帳名稱',tx('w',20))+f('金額（第 1 級）',rg('a',0,1e12))+f('間隔（天）',rg('d',1,60))+
+      f('地點','<select data-gtx="'+i+'|o"><option value="0"'+(G.o?'':' selected')+'>在家</option><option value="1"'+(G.o?' selected':'')+'>外出</option></select>')+f('出現比重',nb('wt',G.wt,0,1000))+
+      (G.o?f('出發時段（時）',rg('t',0,24))+f('外出時間（分）',rg('m',10,1440)):'')+
+      '<div class="gtf w gtcs">'+ck('on','啟用')+ck('up','依級數倍增')+(G.o?'':ck('sk','依工作結果'))+'</div>'+
+      '<div class="gtf w"><small>結果比重（空白＝共用機率）</small><div class="gtr">'+SK_G.map((n,j)=>'<label>'+n+'<input type="number" inputmode="decimal" class="pvn" data-gtx="'+i+'|pr|'+j+'" value="'+(G.pr?G.pr[j]:'')+'" placeholder="'+jobSetD().pr[j]+'" min="0" max="1000" step="any"></label>').join('')+'</div></div>'+
+      '<div class="gtf w"><small>適用的定位、職業</small><div class="cmdg gtj">'+JX.map(([k,n])=>'<span class="chip'+(G.js.includes(k)?' on':'')+'" data-gtj="'+i+'|'+esc(k)+'">'+esc(n)+'</span>').join('')+'</div></div>'+
+      f('完成的句子（一行一句）','<textarea rows="3" maxlength="1500" data-gtx="'+i+'|s">'+esc(G.s)+'</textarea>',1)+f('未完成的句子',tx('f',120),1)+(G.o?f('出發的句子',tx('go',120),1)+f('返回的句子',tx('bk',120),1):'')+
+      '</div><button type="button" class="btn sm danger" data-gtd="'+i+'">刪除</button></details>';}).join('')+'<button type="button" class="btn sm" data-gta="1" style="margin-top:8px">＋ 新增委託</button>';}
+function gtPut(fn){const L=JSON.parse(JSON.stringify(simV('gt.L')));fn(L);simSetV('gt.L',L);const y=window.scrollY;simRe('gt');window.scrollTo(0,y);}
+$('#lexIn').addEventListener('change',e=>{const m=e.target.dataset&&e.target.dataset.gtx;if(!m)return;e.stopImmediatePropagation();const [i,k,j]=m.split('|'),t=e.target,v=t.type==='checkbox'?(t.checked?1:0):k==='o'?+t.value:t.value;
+  gtPut(L=>{const G=L[+i];if(!G)return;if(k==='pr'){const P=G.pr||jobSetD().pr.slice();P[+j]=+v||0;G.pr=P;}/* 全部填 0＝回到共用機率 */
+    else if(j!=null){if(v==='')return;G[k][+j]=+v;}else if(k!=='wt'||v!=='')G[k]=v;});},true);
+$('#lexIn').addEventListener('click',e=>{const q=s=>e.target.closest&&e.target.closest(s);let b;if(q('[data-gtj],[data-gta],[data-gtd]'))e.stopImmediatePropagation();
+  if(b=q('[data-gtj]')){const [i,k]=b.dataset.gtj.split('|');gtPut(L=>{const G=L[+i],n=G.js.indexOf(k);if(n<0)G.js.push(k);else G.js.splice(n,1);});return;}
+  if(b=q('[data-gta]')){const id='t'+uid();GT_OPEN[id]=1;gtPut(L=>L.push(gtFix({id,on:1,n:'新委託',o:1,up:1,s:'{A}完成了一件委託',f:'{A}這趟沒談成，空手回來了',go:'{A}出門工作去了',bk:'{A}結束工作，回到家了'})));return;}
+  if(b=q('[data-gtd]')){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次刪除';return;}gtPut(L=>L.splice(+b.dataset.gtd,1));toast('已刪除');}},true);
+document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.gtk)GT_OPEN[t.dataset.gtk]=t.open;},true);
+let MK_OPEN=false;
+HQ_TXT.mktab=['自製物品售價','買入價：商店的價格，並作為出售價的計算基準。<br>出售價：賣出時取得的金額；空白時以買入價乘上「出售價比例」計算，淺色數字為目前金額。'];
+document.addEventListener('toggle',e=>{if(e.target.hasAttribute&&e.target.hasAttribute('data-mktab'))MK_OPEN=e.target.open;},true);
+$('#lexIn').addEventListener('change',e=>{const m=e.target.dataset&&e.target.dataset.mkp;if(!m)return;e.stopImmediatePropagation();const [k,f,q]=m.split('|'),g=GOODS.find(x=>x&&x.k===k),c=lexC(),s=String(e.target.value).trim(),v=s===''||isNaN(+s)?null:Math.max(0,Math.round(+s));if(!g||!c)return;
+  if(q!=null){const a=g[f]=Array.isArray(g[f])?g[f]:[];a[+q]=v;for(let i=0;i<6;i++)if(a[i]===undefined)a[i]=null;if(a.every(x=>x==null))delete g[f];}else if(f==='p')g.p=v||0;else if(v==null)delete g.sp;else g.sp=v;
+  lexSave(c);const y=window.scrollY;renderLex();window.scrollTo(0,y);},true);
+/* ---------- 內容審核（設定庫 › 內容審核） ----------
+   第317輪建立；第646輪照草稿審核頁改版（淺淺 12-23 指定的方式）：
+   - 一項一篇，標題右側「通過」「修改」；修改可寫意見。沒有標記的不算審過，頁尾「其餘通過」一次標完。
+   - 點任何一句直接改字；換行＝同一格多一句；條件、原因、刪除收在編輯區。
+   - 範圍由兩人互動擴大到所有寫句子的資料：職業、性格、習慣、興趣、喜惡、技能、日常活動、節日、全員、單句台詞。
+   - 每一項可就地問 AI（aiNS，用觀看者自己的 Claude 額度），回覆中的建議句可直接套用；「AI 檢查」一次檢查多項。
+   改的是設定庫本身（store.pev、store.lex）；可復原。審核資料在 store.rev：
+     done{項目:時間}、mk{項目:{x:意見,n:名稱,tab}}、ask{項目:[{r:'u'|'c',x,sg:[{k,x0,x1,ok}]}]}、ai{項目:時間}、log[]（每一筆改動）。舊存檔只有 done、log，照用。
+   項目代號：兩人互動＝事的 id；設定庫項目＝s|分類|編號；單句台詞＝l|分類|組名。 */
+const RV={g:'rel',tab:'fr',sub:'',flt:'all',q:'',ed:null,aid:null,op:new Set(),opn:new Set(),ask:null,rs:new Set(),note:'',txt:'',busy:null,abort:null,show:new Set(),undo:[],L:[],snap:null,cb:null,tabs:null,ents:{}};
+const RV_RS=['格式不符','時段不符','次數未限','天氣不符','風格不符','狀態不符','前提無保證','過於具體','語氣不符','關係不符','語感不順','內容重複','邏輯矛盾','前情不足'];
+// 事的限制（存在事本身 T.c，判斷在 pevD1OK）
+const RV_LIM=[['','無'],['d1','每人每日一次'],['p1','每對每日一次'],['o1','僅發生一次']];
+function rvLimK(T){const c=T.c||{};return (RV_LIM.find(x=>x[0]&&c[x[0]])||[''])[0];}
+function rvLimN(k){return (RV_LIM.find(x=>x[0]===k)||RV_LIM[0])[1];}
+// 內容檢查（tools/content_check.py 的 8 項規則，JS 版）：抓到的句子在畫面上標代號
+const RV_CK=[
+ ['T1','時段不符',/早安|晚安|一大早|今晚|今天晚上|半夜|深夜|睡前|宵夜|天黑|夕陽|黃昏|晚霞|夜空|星星|月亮|剛起床|剛睡醒|起這麼早|熬夜|這麼晚/,['tm','cx:night','cx:morning','cx:predin']],
+ ['T2','次數未限',/今天過得|今天(還)?好嗎|今天(累不累|忙不忙|怎麼樣)|今天有發生什麼|早安|晚安|你回來了|我回來了|好久不見|我出門了/,['d1','p1','o1','fm']],
+ ['W1','天氣不符',/下雨|雨聲|雨天|淋雨|雨停|下雪|雪花|好冷|好熱|太陽|陽光|打雷|颱風|起風了/,['wx','cx:rain','cx:snow','cx:hot','cx:cold']],
+ ['S1','風格不符',/手機|電腦|電視|外送|網購|手把|遊戲機|直播|耳機|充電|微波爐|冷氣|暖氣|訊息|網路|影片|追劇|冰箱|洗衣機|吹風機|遙控器/,['sy']],
+ ['B1','狀態不符',/你在忙|在忙嗎|還在忙|還在睡|你在看什麼|你在做什麼|你在(寫|看|畫|彈|練|煮|打|玩|滑)|吃飽了嗎|還沒吃|你吃了沒|你餓不餓|你餓了/,['ac','acb','tog','jt','cx:eat','cx:cook','cx:tv','cx:study','da','db','md','mdb','mlb','st','ja','jb']],
+ ['B2','前提無保證',/(你|他|她|我們|你們)剛(剛|才)(?!好)/,['ac','acb','tog','jt','da','db','md','mdb','mlb','st','ja','jb','d1','p1','o1','fm']],
+ ['D1','格式不符',/[^：:]「[^」]+」/,null,'a'],
+ ['D2','格式不符',/(嗎|對不對|是不是|好不好|要不要|怎麼樣)[～~…]*$/,null,'s']];
+function rvCks(c){const o=new Set();(c||[]).forEach(x=>{if(!x)return;Object.keys(x).forEach(k=>{const v=x[k];if(v==null||v===''||Array.isArray(v)&&!v.length)return;o.add(k);if(k==='cx'&&Array.isArray(v))v.forEach(y=>o.add('cx:'+y));});});return o;}
+function rvFlag(text,kind,conds){const s=String(text||'').replace(/^\s*【[^】]*】/,''),out=[];if(/【[^】]*(現代|日系|科幻|古風|歐風|朝鮮)/.test(text))conds.add('sy');if(/【[^】]*(早|晚|夜|午|白天)/.test(text))conds.add('tm');
+  RV_CK.forEach(([k,n,rx,need,only])=>{if(only&&only!==kind)return;if(!rx.test(s))return;if(k==='D2'&&/[？?]/.test(s))return;if(need&&need.some(x=>conds.has(x)))return;out.push([k,n]);});return out;}
+function rvCL(c,_){const L=[];try{pevCondLines(c||{},L);}catch(e){}return L;}
+function rvD(){const R=store.rev=store.rev||{};R.log=R.log||[];['done','mk','ask','ai'].forEach(k=>R[k]=R[k]||{});return R;}
+function rvCellArr(g,kind,tk){if(kind==='f')return g.f=g.f||[];if(kind==='a')return tk?(g.at||{})[tk]:(g.a=g.a||[]);return tk?(g.stn||{})[tk]:(g.s=g.s||[]);}
+function rvItems(g,kind){const by=kind==='a'?g.at:kind==='s'?g.stn:null,out=[];
+  if(by){Object.keys(by).forEach(tk=>(by[tk]||[]).forEach((x,i)=>{if(String(x||'').trim())out.push({tk,i,x});}));}
+  else ((kind==='f'?g.f:kind==='a'?g.a:g.s)||[]).forEach((x,i)=>{if(String(x||'').trim())out.push({tk:'',i,x});});return out;}
+function rvTnN(tk){if(tk==='plain')return '';const t=TONE_L.find(x=>x.k===tk);return t?t.n:tk;}
+function rvEmpty(E){return !(E.g||[]).some(g=>['a','s','f'].some(k=>rvItems(g,k).length));}
+function rvLists(T){const out=[['sh','',T.sh||[]]];Object.keys(T.st||{}).forEach(s=>out.push(['st:'+s,s,T.st[s]]));return out.filter(x=>x[2].length);}
+function rvKey(E){const g=(E.g||[])[0]||{},nz=c=>c&&Object.keys(c).length?c:null;return JSON.stringify([g.w,g.a,g.s,g.f||[],g.at||null,g.stn||null,nz(g.c),nz(E.c),E.lb||'',E.ra||null]);}
+function rvReg(o){RV.L.push(o);return RV.L.length-1;}
+function rvLineKey(T,lk,vi,gi,kind,tk,i){return T.id+'|'+lk+'|'+vi+'|'+gi+'|'+kind+'|'+(tk||'')+'|'+i;}
+function rvRaOn(o,ct){if(!ct||ct.lv!=='E')return false;const f=pevFind(o.T.id);return !!f&&f.cat!=='s'&&f.cat!=='jl';}
+function rvRaPet(o){const f=pevFind(o.T.id);return !!f&&(f.cat==='pet'||f.cat==='pca');}
+function rvRaStr(objs){return [...new Set(objs.map(x=>raText(x.ra)))].filter(Boolean).join(' ／ ');}
+function rvList(T,lk){if(lk==='sh')return T.sh||[];return (T.st||{})[lk.slice(3)]||[];}
+function rvE(T,r){return rvList(T,r.lk)[r.vi]||null;}
+function rvCondStr(objs){return [...new Set(objs.map(x=>rvCL(x.c||{},[]).map(y=>y.replace(/^- /,'')).join('；')))].join(' ／ ');}
+function rvCtxText(o){const r=o.refs[0],E=rvE(o.T,r);if(!E)return '';return (E.g||[]).map(g=>{const w=rvWho(o.T,g.w),a=rvItems(g,'a').map(x=>x.x),s=rvItems(g,'s').map(x=>'「'+x.x+'」');return w+'：'+a.concat(s).join(' ／ ');}).join('\n');}
+
+/* ---- 項目清單 ---- */
+const RV_GRP=[['rel','兩人互動'],['tlk','對話、關係'],['chr','角色'],['oth','其他']];

@@ -1,0 +1,66 @@
+    if(!b)return;B.x=b[0];B.y=b[1];B.w=b[2];B.h=b[3];if(F.bb){delete F.cb;}});u.fit405=1;});PLAN&&Object.keys(PLAN).forEach(k=>delete PLAN[k]);}
+// 第414輪：圓形花壇（種類或外型是 roundbed）存檔裡不是正方形的，框改成短邊的正方形、置中（一次）。內建資料庫沒有圓形花壇，不用改
+function migSq414(){if(typeof viewKind!=='function')return;(store.layouts||[]).forEach(u=>{if(u.sq414)return;const L=LAYOUTS[u.id];if(!L)return;const sv=lst(L);
+  (u.furn||[]).forEach(F=>{if(!F||typeof F.x!=='number'||!(F.w>0&&F.h>0))return;let vk;try{vk=viewKind(F,sv);}catch(e){return;}if(vk!=='roundbed'||Math.abs(F.w-F.h)<.05)return;const s=Math.min(F.w,F.h),q=v=>Math.round(v*10)/10;F.x=q(F.x+F.w/2-s/2);F.y=q(F.y+F.h/2-s/2);F.w=F.h=s;});u.sq414=1;});PLAN&&Object.keys(PLAN).forEach(k=>delete PLAN[k]);}
+// 第415輪：RD_WIDE／DZ_WIDE 的家具畫出來的範圍放寬到整個畫面（02b3），存檔裡的框跟著放大到同一塊畫面（畫面不動；一次，旗標 u.wide415）
+function wideCbs(e,lw,lh,fd){const [u0,v0,u1,v1]=e;if(fd==='n')return [lw-u1,lh-v1,lw-u0,lh-v0];if(fd==='e')return [v0,lw-u1,v1,lw-u0];if(fd==='w')return [lh-v1,u0,lh-v0,u1];return [u0,v0,u1,v1];}
+function wideRe(B,ob,nb,uni){const ow=ob[2]-ob[0],oh=ob[3]-ob[1];if(!(ow>0&&oh>0))return null;const q=v=>Math.round(v*10)/10;let su,sv,ox=0,oy=0;
+  if(uni){su=sv=Math.min(B.w/ow,B.h/oh);ox=(B.w-ow*su)/2;oy=(B.h-oh*sv)/2;}else{su=B.w/ow;sv=B.h/oh;}
+  const r=[q(B.x+ox+(nb[0]-ob[0])*su),q(B.y+oy+(nb[1]-ob[1])*sv),q((nb[2]-nb[0])*su),q((nb[3]-nb[1])*sv)];return r.every(isFinite)&&r[2]>0&&r[3]>0?r:null;}
+function wideFix(F,L,st){if(!F||typeof F.x!=='number')return null;const B=F.bb||F;st=st||(F.bb?F.bb.st:lst(L));const G=Object.assign({},F,{x:B.x,y:B.y,w:B.w,h:B.h});
+  if(DZ_WIDE.has(F.k)&&DZF[F.k]){try{if(viewKind(F,st)!==F.k)return null;}catch(e){}const it=dzItem(F.k),ne=dzExt(F.k),oe0=WIDE_OLD.get('z:'+F.k);if(!it||!oe0)return null;
+    const was=(oe0[2]-oe0[0])/it.lw<.98||(oe0[3]-oe0[1])/it.lh<.98,oe=was?oe0:[0,0,it.lw,it.lh];let fd='s';try{fd=dzFd(G,L);}catch(e){}
+    return wideRe(B,wideCbs(oe,it.lw,it.lh,fd),wideCbs(ne,it.lw,it.lh,fd),!!DZF[F.k].uni);}
+  let kk,d;try{kk=fbKK(F,st)[1];d=rdPick(kk,st==='kr'?'kr':stBase(st),F);}catch(e){return null;}if(!d||!RD_WIDE.has(d)||!DZ_IT[d])return null;const ne=rdCB(d),oe=WIDE_OLD.get('r:'+d);if(!oe)return null;
+  const it=DZ_IT[d];let fd='s';try{fd=rdAxis(dzFd(G,L),it,B.x,B.y,B.w,B.h,L);}catch(e){}
+  const r=wideRe(B,wideCbs(oe,it.lw,it.lh,fd),wideCbs(ne,it.lw,it.lh,fd),true);if(r&&(FURN[F.k]||{}).geo==='circ'){/* 圓的框保持正方形：邊長＝畫面寬，中心照畫面 */const q=v=>Math.round(v*10)/10,cx=r[0]+r[2]/2,cy=r[1]+r[3]/2,sd=Math.max(r[2],r[3]);return [q(cx-sd/2),q(cy-sd/2),q(sd),q(sd)];}return r;}
+function migWide415(){if(!document.body||typeof dzExt!=='function'||store.wide415)return;store.wide415=1;/* 存檔層級旗標：只改這版以前擺的；之後新建的內景本來就是新框，不能再放大一次 */(store.layouts||[]).forEach(u=>{const L=LAYOUTS[u.id];if(!L)return;
+  (u.furn||[]).forEach(F=>{let r=null;try{r=wideFix(F,L);}catch(e){}if(!r)return;const B=F.bb||F;B.x=r[0];B.y=r[1];B.w=r[2];B.h=r[3];if(F.bb){delete F.cb;}});});PLAN&&Object.keys(PLAN).forEach(k=>delete PLAN[k]);}
+// 第三百三十八輪：掛鏡（朝鮮）、壁鐘（古風、朝鮮）、相框（歐風）、吊床（歐風）、箭靶（朝鮮）的畫出來範圍改照 2.5D 正面（RD_CBW）。
+// 存檔裡以這些風格擺的，框跟著縮到同一塊畫面（畫面不動；一次）
+function migFit338(){if(!document.body||typeof rdCB!=='function')return;(store.layouts||[]).forEach(u=>{if(u.fit338)return;const L=LAYOUTS[u.id];if(!L)return;
+  (u.furn||[]).forEach(F=>{if(!F||typeof F.x!=='number'||!fbOn(F))return;const B=F.bb||F,st=F.bb?F.bb.st:lst(L);try{const kk=fbKK(F,st)[1],d=rdPick(kk,st==='kr'?'kr':stBase(st),F);if(!d||!DZ_IT[d])return;rdCB(d);if(!RD_CBW.has(d)||!RD_CB0.has(d))return;
+    const G=Object.assign({},F,{x:B.x,y:B.y,w:B.w,h:B.h}),fd=rdAxis(dzFd(G,L),DZ_IT[d],B.x,B.y,B.w,B.h,L),nb=rdCBs(d,fd),r1=RD_CBC.get(d);RD_CBC.set(d,RD_CB0.get(d));let ob;try{ob=rdCBs(d,fd);}finally{RD_CBC.set(d,r1);}
+    const ow=ob[2]-ob[0],oh=ob[3]-ob[1],sc=Math.min(B.w/ow,B.h/oh),ox=(B.w-ow*sc)/2,oy=(B.h-oh*sc)/2,q=v=>Math.round(v*10)/10;
+    const x=q(B.x+ox+(nb[0]-ob[0])*sc),y=q(B.y+oy+(nb[1]-ob[1])*sc),w=q((nb[2]-nb[0])*sc),h=q((nb[3]-nb[1])*sc);if(!(w>0&&h>0))return;
+    B.x=x;B.y=y;B.w=w;B.h=h;if(F.bb){delete F.cb;}}catch(e){}});u.fit338=1;});PLAN&&Object.keys(PLAN).forEach(k=>delete PLAN[k]);}
+// 第三百三十九輪：DZF 設計圖家具（吧台椅、銅香鼎、吉他架…）的框原本是整張格子，縮成畫出來的範圍（畫面不動；一次）。內建資料庫沒有內景，不用改
+function migFit339(){if(!document.body||typeof dzFitOf!=='function')return;(store.layouts||[]).forEach(u=>{if(u.fit339)return;const L=LAYOUTS[u.id];if(!L)return;
+  (u.furn||[]).forEach(F=>{if(!F||typeof F.x!=='number'||!DZ_FIT.has(F.k))return;const B=F.bb||F,st=F.bb?F.bb.st:lst(L);let b=null;try{b=dzFitOf(Object.assign({},F,{x:B.x,y:B.y,w:B.w,h:B.h}),L,st);}catch(e){b=null;}
+    if(!b)return;B.x=b[0];B.y=b[1];B.w=b[2];B.h=b[3];if(F.bb){delete F.cb;}});u.fit339=1;});PLAN&&Object.keys(PLAN).forEach(k=>delete PLAN[k]);}
+// 第三百四十輪：瓶花的框縮到原本畫出來的範圍（原本整張設計圖塞進框、花瓶只佔七成；改成畫面對齊框後畫面不變）
+function migFit340(){if(!document.body||typeof rdVaseQ!=='function')return;(store.layouts||[]).forEach(u=>{if(u.fit340)return;const L=LAYOUTS[u.id];if(!L)return;
+  (u.furn||[]).forEach(F=>{if(!F||F.k!=='dvase'||typeof F.x!=='number')return;const B=F.bb||F,st=F.bb?F.bb.st:lst(L),d=rdPick('dvase',st);if(!d||!DZ_IT[d])return;
+    let fd='s';try{fd=dzFd(Object.assign({},F,{x:B.x,y:B.y,w:B.w,h:B.h}),L);}catch(e){}const c=rdCBs(d,fd),s0=Math.min(B.w/c[4],B.h/c[5]),ox=B.x+(B.w-c[4]*s0)/2,oy=B.y+(B.h-c[5]*s0)/2;
+    const cx=ox+(c[0]+c[2])/2*s0,cy=oy+(c[1]+c[3])/2*s0,S=Math.round(Math.max(c[2]-c[0],c[3]-c[1])*s0*10)/10;if(!(S>0))return;
+    B.x=Math.round((cx-S/2)*10)/10;B.y=Math.round((cy-S/2)*10)/10;B.w=B.h=S;if(F.bb)delete F.cb;});u.fit340=1;});PLAN&&Object.keys(PLAN).forEach(k=>delete PLAN[k]);}
+// 第三百四十輪：三角鋼琴、四柱床、吊椅補上風格後，外觀子項在自己的風格會照自己畫；存檔裡沒指定外觀（F.v）的原本畫成同功能的預設款（直立鋼琴、床、鞦韆），換成那一款，畫面不變
+function migAlt340(){(store.layouts||[]).forEach(u=>{if(u.alt340)return;const L=LAYOUTS[u.id];if(!L)return;
+  (u.furn||[]).forEach(F=>{if(!F||F.v||!['grandpiano','fourposter','hangchair'].includes(F.k))return;const st=F.bb?F.bb.st:lst(L),d=fnVariant(fnOf(F.k),st);if(d&&d!==F.k&&FURN[d]){F.k=d;if(F.bb)delete F.cb;}});u.alt340=1;});}
+// 第342輪：浴缸、貓腳浴缸拿掉「雙人」大小（她 12-19：單人的兩個人就能用）。存檔裡雙人大小（60×76）的改回一般大小：長邊方向照舊、靠牆那面（背面）不動、另一軸置中（新框一定在舊框裡，不會撞到別的家具）
+function migTub342(){if(!document.body)return;(store.layouts||[]).forEach(u=>{if(u.tub342)return;const L=LAYOUTS[u.id];if(!L)return;
+  (u.furn||[]).forEach(F=>{if(!F||!['tub','clawtub'].includes(F.k)||typeof F.x!=='number')return;const B=F.bb||F;const big=(Math.abs(B.w-60)<1.5&&Math.abs(B.h-76)<1.5)||(Math.abs(B.w-76)<1.5&&Math.abs(B.h-60)<1.5);if(!big)return;
+    let fd='s';try{fd=dzFd(Object.assign({},F,{x:B.x,y:B.y,w:B.w,h:B.h}),L);}catch(e){}const st=F.bb?F.bb.st:lst(L);let N=null;try{N=newFurn(F.k,0,0,st);}catch(e){}if(!N)return;
+    const a=Math.min(N.w,N.h),b=Math.max(N.w,N.h),w=B.w>=B.h?b:a,h=B.w>=B.h?a:b;const q=v=>Math.round(v*10)/10;
+    const x=fd==='w'?B.x+B.w-w:fd==='e'?B.x:B.x+(B.w-w)/2,y=fd==='n'?B.y+B.h-h:fd==='s'?B.y:B.y+(B.h-h)/2;B.x=q(x);B.y=q(y);B.w=w;B.h=h;if(F.bb)delete F.cb;});u.tub342=1;});PLAN&&Object.keys(PLAN).forEach(k=>delete PLAN[k]);}
+// 第344輪：新喜好「泡溫泉」（庭院類；溫泉家具的泡湯位）。她改過庭院類喜好（store.lex 有存）時補進去；沒改過的照內建資料庫（data/my_db.json 同一筆）
+function migHs344(){if(store.hs344)return;const L=store.lex,A=L&&L['int_庭院'];if(Array.isArray(A)&&!A.some(x=>x&&x[0]==='泡溫泉'))A.push(['泡溫泉',{"h": ["泡溫泉", "♨️", ["balcony"], ["hotspring"], null], "l": ["好暖和", "水溫剛剛好", "全身都鬆開了", "泡一下就不想起來了", "……好舒服", "什麼都不想想", "【晚上】星星好清楚", "【晚上】晚上泡最舒服了", "【早上】一早就泡湯，好奢侈", "【早上】醒過來了"], "sf": ["（水聲）", "嘩啦——", "水氣輕輕往上冒", "【晚上】夜裡的蟲鳴", "【早上】鳥叫聲"], "nd": ["溫泉"], "pv": {"@iact": [{"g": [{"w": "A", "a": [], "s": ["好暖和", "水溫剛剛好"], "f": ["（水聲）"]}]}, {"g": [{"w": "A", "a": ["{A}慢慢坐進溫泉裡，熱水淹到肩膀"], "s": ["全身都鬆開了", "泡一下就不想起來了"], "f": ["嘩啦——"]}], "lb": "慢慢泡進去"}, {"g": [{"w": "A", "a": ["{A}靠著池邊，閉上眼睛不說話"], "s": ["……好舒服", "什麼都不想想"], "f": ["水氣輕輕往上冒"]}], "lb": "靠著池邊閉眼"}, {"g": [{"w": "A", "a": ["{A}泡在溫泉裡，仰頭看著夜空"], "s": ["星星好清楚", "晚上泡最舒服了"], "f": ["夜裡的蟲鳴"]}], "lb": "看星星", "c": {"tm": ["晚上"]}}, {"g": [{"w": "A", "a": ["{A}趁著早上的涼意泡進溫泉"], "s": ["一早就泡湯，好奢侈", "醒過來了"], "f": ["鳥叫聲"]}], "lb": "早上泡一下", "c": {"tm": ["早上"]}}]}, "pvf": 1, "pvh": {"@iact": "{\"a\":[\"（水聲）\",\"嘩啦——\",\"水氣輕輕往上冒\",\"【晚上】夜裡的蟲鳴\",\"【早上】鳥叫聲\"],\"s\":[\"好暖和\",\"水溫剛剛好\",\"全身都鬆開了\",\"泡一下就不想起來了\",\"……好舒服\",\"什麼都不想想\",\"【晚上】星星好清楚\",\"【晚上】晚上泡最舒服了\",\"【早上】一早就泡湯，好奢侈\",\"【早上】醒過來了\"],\"r\":[]}"}, "ps": {"@iact": [{"n": "", "tag": "", "s": ["（水聲）"], "t": ["好暖和", "水溫剛剛好"], "r": [], "d": []}, {"n": "慢慢泡進去", "tag": "", "s": ["嘩啦——"], "t": ["全身都鬆開了", "泡一下就不想起來了"], "r": [], "d": ["{A}慢慢坐進溫泉裡，熱水淹到肩膀"]}, {"n": "靠著池邊閉眼", "tag": "", "s": ["水氣輕輕往上冒"], "t": ["……好舒服", "什麼都不想想"], "r": [], "d": ["{A}靠著池邊，閉上眼睛不說話"]}, {"n": "看星星", "tag": "【晚上】", "s": ["夜裡的蟲鳴"], "t": ["星星好清楚", "晚上泡最舒服了"], "r": [], "d": ["{A}泡在溫泉裡，仰頭看著夜空"], "c": {"tm": ["晚上"]}}, {"n": "早上泡一下", "tag": "【早上】", "s": ["鳥叫聲"], "t": ["一早就泡湯，好奢侈", "醒過來了"], "r": [], "d": ["{A}趁著早上的涼意泡進溫泉"], "c": {"tm": ["早上"]}}]}}]);store.hs344=1;}
+function migAptW(){(store.layouts||[]).forEach(u=>{if(u.base!=='apt'||u.geo||u.aptW)return;(u.furn||[]).forEach(F=>{if(typeof F.x==='number')F.x+=50;});u.aptW=1;});}
+function atMig1000(){if(store.atV1000)return;(store.lib||[]).forEach(c=>{if(c.at)for(const k in c.at){if(c.at[k]!=null&&c.at[k]!=='')c.at[k]=Math.round(+c.at[k]*10);}});
+  (store.houses||[]).forEach(h=>{const A=h.at;if(!A)return;for(const id in A){const b=A[id];if(!b)continue;['look','iq','know','eq','body'].forEach(k=>{if(b[k]!=null)b[k]=Math.round(b[k]*10*1000)/1000;if(b._b&&b._b[k]!=null)b._b[k]=Math.round(b._b[k]*10*1000)/1000;});}});store.atV1000=1;}
+function migrateV4(){atMig1000();migAptW();migPets();jobEFix();(store.houses||[]).forEach(h=>Object.values(h.rel||{}).forEach(r=>{if(r&&Array.isArray(r.tags))r.tags=r.tags.map(t=>t==='斗嘴'?'鬥嘴':t);}));store.layouts=store.layouts||[];if((store.v||3)<7)store.v=7;packs();(store.houses||[]).forEach(migHoli);regLayouts();migFit334();migFit338();migFit339();migFit340();migFit351();migFit405();migSq414();migWide415();migAlt340();migTub342();migHs344();}
+// v7：節日改跟著設定包，舊的 holiCats／holiOff 轉成 itemOff 裡的 holi: 單項，原本開關的狀態不變
+// v6：store.packs（設定包的樹、分類歸屬、單項指定、自訂背景）；小盒子多了 packOff、itemOff。沒有的＝全部開著，行為不變
+// v5：自訂內景可以有自己的房間、牆、門窗（geo）；沒有 geo 的沿用範本，舊存檔不用轉換
+/* 第二百九十五輪（E2 修改未生效：她改了「活動名稱」又變回去）：同一份資料在兩個地方開著（另一個分頁、別的對話裡的小盒子），
+   舊的那邊每 20 分鐘整份存檔，會把新改的蓋回去。每次存檔記一個版本號；發現別的視窗存過更新的版本，這個視窗就停止存檔、暫停，請她重新載入。 */
+const REV_WID=Math.random().toString(36).slice(2);let REV=0,REV_STALE=0,REV_BC=null;
+function revKey(){return KEY+'_rev';}
+function revGet(){try{const s=localStorage.getItem(revKey());return s?JSON.parse(s):null;}catch(e){return null;}}
+function revSet(o){try{localStorage.setItem(revKey(),JSON.stringify(o));}catch(e){}}
+function revInit(){const g=revGet();REV=g?(+g.r||0):0;}
+function revNewer(){const g=revGet();return !!(g&&g.w!==REV_WID&&(+g.r||0)>REV);}
+function revStale(){if(REV_STALE)return;REV_STALE=1;try{setSpeed(0);}catch(e){}
+  try{const d=document.createElement('div');d.id='revBan';d.style.cssText='position:fixed;left:0;right:0;top:0;bottom:0;z-index:99999;background:rgba(80,80,80,.45);display:flex;align-items:center;justify-content:center;padding:24px';
+    d.innerHTML='<div style="background:#fff;border:1.5px solid #222;border-radius:12px;padding:18px 18px 14px;max-width:320px;font-size:14px;line-height:1.7"><div style="font-weight:700;margin-bottom:6px">資料已在其他視窗更新</div><div>此視窗的資料較舊，已停止存檔並暫停，避免覆蓋新的修改。請重新載入。</div><div style="text-align:right;margin-top:12px"><button class="btn ai" id="revGo">重新載入</button></div></div>';
+    document.body.appendChild(d);d.querySelector('#revGo').onclick=()=>location.reload();}catch(e){}}

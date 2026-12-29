@@ -1,0 +1,87 @@
+/* 寵物（淺淺 12-24：睡在窩的下緣）：原因是位置取窩的「地面中心」再隨機偏一點，沒有算窩畫出來的高度，每種體型都一樣偏下，和體型大小無關。
+   1 在窩、貓跳台、鳥籠、魚缸裡：放正中間，並抬到畫面上看得到的位置（PZ_H，和圖的高度對過）。同一個窩有兩隻時左右分開。魚照舊游動，只抬高。
+   2 跳上沙發、椅子、床：坐在沒有人的點位上；都有人時靠在那個人旁邊（椅子不夠大，改到地上）。
+   3 停在桌子、櫃子的範圍裡：照舊停上去，抬到桌面、櫃頂（PZ_TOP；高度和桌上擺飾用同一套，衣櫃、書架這類高的用畫出來的頂端）。
+     沒有平的頂面可以站的（盆栽、燈、浴缸、爐灶）才移到旁邊的空地。去討食的蹲在腳邊（PZ_FT），不上桌。
+   PZ＝這隻現在抬多高（tokPos 帶給 pyLift） */
+const PZ=new Map(),PZ_H={petbed:7,petcave:5,petsofa:5,cattower:15,birdcage:30,aquarium:28,litter:3},PZ_R={tank:1.33,jar:1.6,cage:1.3},PZ_FT=new Map(),
+  /* 桌櫃的頂面：1＝桌面高度（和桌上擺飾同一套），2＝畫出來的頂端，其他數字＝逐件對過圖的高度。沒列到但名稱是桌、櫃、几、案的，用畫出來的頂端 */
+  PZ_TOP=Object.assign({},...'table roundtable stonetable desk tvstand tv tvcab counter island kotatsu chesstable pooltable pingpong foosball grandpiano register wkdisptable wkglasscase wkschooldesk wklectern wkkeyboard puzzletable kidstable workbench alchemy secretary baxian huaan yuan soban fuzhuo guildtable tavernbar ovaltable'.split(' ').map(k=>({[k]:1})),...'cabinet wardrobe shelf fridge washer dryer nightstand shoerack sideboard winecab safe piano tvwall walkin wkfilecab wkcubbies broomcab kidshelf goodsshelf gameshelf bogu ichungjang curio cupboard chest5 dishcab yujian qiangui mungap banadaji gyeongdae seoan xiangji jiantai toybin consoletbl bathcab patioset wkreception'.split(' ').map(k=>({[k]:2})),{ctable:9,sink:20,dresser:18,altar:22,shuan:25,wkteamdesk:22});
+function pzTopK(F){return PZ_TOP[d3Kind(F)]||(/(桌|櫃|几|案)$/.test((FURN[F.k]||{}).n||'')?2:0);}
+function pzTop(F){const m=pzTopK(F);if(!m)return 0;const L=lay(),sv=(plan().p3||{}).sv;return m===2&&rdFullH(F,sv,L)||rdTopH(F,sv,L)||(m>2?m:d3H(F));}
+function posFixPet(p,Q,P,r){const set=(x,y,z)=>{Q.x=x;Q.y=y;if(z)PZ.set(p.id,{x,y,z});},hz=F=>{const k=PZ_H[F.k]?F.k:Object.keys(PZ_H).find(q=>sameFn(F.k,q));if(k!=='aquarium'&&k!=='birdcage')return PZ_H[k]||0;let i=null;try{i=DZ_IT[rdPick(k,P.p3.sv,F)];}catch(e){}return i&&i.h?Math.round((P.p3.sv==='kr'&&i.hK||i.h)*(k==='birdcage'?PZ_R.cage:i.h>=17?PZ_R.tank:PZ_R.jar)):PZ_H[k];},/* 魚缸、鳥籠各風格、各尺寸高矮不同，照設計圖的高度算 */
+    N=(P.furn||[]).find(F=>hz(F)&&Q.x>F.x-1&&Q.x<F.x+F.w+1&&Q.y>F.y-1&&Q.y<F.y+F.h+1);
+  if(N){if(sameFn(N.k,'aquarium')){set(Q.x,Q.y,hz(N));return;}const cx=N.x+N.w/2,cy=N.y+N.h/2,two=cfg.pets.some(q=>{const O=plive[q.id];return q.id!==p.id&&O&&!O.out&&PZ.has(q.id)&&Math.abs(O.x-cx)<1&&Math.abs(O.y-cy)<1;});set(two?cx+7:cx,cy,hz(N));return;}
+  if(petTank(p))return;
+  const F=pfIn(pfSolid(P),Q.x,Q.y,-1);if(!F)return;
+  const S=P.spots.filter(q=>q.f===F.id&&(PF_SIT.has(q.k)||q.k==='sleep')).sort((a,b)=>Math.hypot(a.x-Q.x,a.y-Q.y)-Math.hypot(b.x-Q.x,b.y-Q.y)),busy=q=>taken(q.x,q.y,null)||cfg.pets.some(o=>{const O=plive[o.id];return o.id!==p.id&&O&&!O.out&&Math.abs(O.x-q.x)<6&&Math.abs(O.y-q.y)<6;}),nr=S.filter(q=>S[0].k==='sofa'||S[0].k==='sleep'||Math.hypot(q.x-Q.x,q.y-Q.y)<13||!pzTopK(P.furn.find(g=>g.id===F.id))),f=nr.find(q=>!busy(q));
+  if(f){set(f.x,f.y,f.z||0);return;}
+  if(S.length&&/^(sofa|sleep)$/.test(S[0].k)){const q=S[0],G=P.furn.find(g=>g.id===F.id);set(clamp(q.x+(Q.x<q.x?-9:9),G.x+4,G.x+G.w-4),clamp(q.y+8,G.y+4,G.y+G.h-4),q.z||0);return;}
+  const G=P.furn.find(g=>g.id===F.id),h=PZ_FT.get(p.id)===Q.x+'|'+Q.y?0:pzTop(G);
+  if(h){const mx=Math.min(G.w/2,S.length?G.w*.3:7),my=Math.min(G.h/2,S.length?G.h*.3:5);set(clamp(Q.x,G.x+mx,G.x+G.w-mx),clamp(Q.y,G.y+my,G.y+G.h-my),h);return;}
+  const q=pfFree(pfSolid(P),r,Q.x,Q.y,null);if(q)set(q.x,q.y,0);}
+function posFix1(c,L,P,r){const at=P.spots.filter(p=>Math.abs(p.x-L.x)<1.2&&Math.abs(p.y-L.y)<1.2),go=!!L.go,mv=go||L.mv||L.run||L.act==='clean'||MOT.some(m=>m.id===c.id);
+  if(at.length){if(!go&&TOK_ANC.has(L.sk)&&!at.some(p=>p.k===L.sk))L.sk=at[0].k;return;}
+  if(L.act==='shower'||L.bathW)return; // 兩個人一起洗：站在同一個浴缸、淋浴間裡
+  const near=(f,m)=>{let b=null,bd=m;P.spots.forEach(p=>{if(p.room!==r.id||!f(p))return;const d=Math.hypot(p.x-L.x,p.y-L.y);if(d<bd&&!taken(p.x,p.y,c.id)&&!bedOfOther(p,c)){bd=d;b=p;}});return b;},put=p=>{L.x=p.x;L.y=p.y;if(!go)L.sk=p.k;};
+  if(!go&&TOK_ANC.has(L.sk)){const p=near(q=>q.k===L.sk,60);if(p){put(p);return;}L.sk='floor';}
+  const S=pfSolid(P),F=pfIn(S,L.x,L.y,-1);if(!F)return;
+  if(!mv){const p=near(q=>q.f===F.id&&PF_SIT.has(q.k),60);if(p){put(p);return;}}
+  const q=pfFree(S,r,L.x,L.y,c.id);if(q){L.x=q.x;L.y=q.y;}}
+/* ---------- 動作時鐘（第746輪） ----------
+   淺淺 12-25：暫停時一切動作都要停住，指派的、走到一半的也是。
+   原因：以前暫停只停模擬，走路動畫、排定的對話用的是真實時間，照樣走完。
+   角色與寵物的動作一律用這裡的時鐘：gNow＝動作時間（毫秒，暫停時停住），gLater＝排定的動作（暫停時停住倒數，繼續後照剩下的時間執行）。
+   新增會讓角色、寵物移動或說話的計時，用 gNow、gLater，不要用 performance.now、setTimeout。介面自己的計時不必改。
+   新手教學期間不算暫停（示範要會動）。 */
+const GC={a:1e6,s:performance.now()},GQ=new Set();
+function gHeld(){return speed===0&&!(typeof TUR!=='undefined'&&TUR);}
+function gNow(){return GC.a+(GC.s==null?0:performance.now()-GC.s);}
+function gArm(o){clearTimeout(o.tm);o.tm=window.setTimeout(()=>{if(gHeld()){gSync();return;}GQ.delete(o);if(cfg===o.c)o.f();},Math.max(0,o.at-gNow()));}
+function gLater(f,ms){const o={f:simCtx(f,[]),at:gNow()+(ms||0),c:cfg,tm:0};GQ.add(o);if(!gHeld())gArm(o);}
+/* 速度改變或畫面更新時對一次：進入暫停就停住，離開就接著走 */
+function gSync(){const h=gHeld();if(h!==(GC.s==null)){
+    if(h){GC.a=gNow();GC.s=null;GQ.forEach(o=>clearTimeout(o.tm));}
+    else{GC.s=performance.now();GQ.forEach(gArm);walkLoop();logWTick();}}
+  if(houseEl.classList.contains('gpz')!==h)houseEl.classList.toggle('gpz',h);}
+/* 直接跳到別的時間（夜間快轉）：不補走路，直接出現在位置上 */
+function gJump(){for(const k in TRN)delete TRN[k];Object.keys(toks).forEach(k=>{toks[k]._p=null;});}
+
+/* ---------- 移動速度（第746輪） ----------
+   淺淺 12-25：寵物跑步快到像在飛。原本跑步是走路的 2.5 倍。數值在規則頁「移動速度」改 */
+Object.assign(SIMN,{mv:{n:'移動速度',s:'走路、慢跑、跑步',hq:'simmv',g:[
+  ['角色與寵物',[['mv.walk','走路','n',85,20,400,'／秒'],['mv.jog','慢跑、趕路','n',110,20,400,'／秒'],['mv.run','跑步','n',135,20,400,'／秒']]]]}});
+/* ---------- 第630輪：地塊（程式 1「地塊第一步」） ----------
+   一個小盒子＝一個世界，裡面有多個地塊；一次看一塊，其他地塊照常模擬。
+
+   存檔（cfg.world）：
+     {v:1, go:'off|low|mid|high', maps:[{id,n}], hhs:[{id,n,plot,adr?}], plots:[{id,n,use,map,pos:[x,y],lay?}]}
+     ．住宅地塊（第一戶 id 固定 'home'，其他家戶見 07e）不記 lay——內景的唯一正本仍是 cfg.layout，舊版程式打得開同一份存檔。
+     ．plots 記「在哪張地圖、哪個位置」（map、pos）；之後做地圖、家戶切換沿用同一份，不用再改格式。
+   進行中的狀態（cfg.sim）：live／plive／meal… 照舊＝住宅地塊；多三欄
+     pl:{地塊id:{lay,live,house}}（人在別的地塊）、goPlan（今天的外出安排）、goD（安排是哪一天的）。
+
+   執行時：每個地塊各有一份情境 {live,plive,house,MOT}，plUse(id) 切換時整組換掉全域變數，
+   所以 07、08 的活動、互動、場景條件都照原本的寫法跑在該地塊的內景上。
+   不在這個地塊的角色放「替身」：act 固定是 'walk'（外出中），既有程式本來就會避開；數值（n、心情…）與本尊共用。 */
+const PL_USE={
+  home:{n:'住宅',i:'home'},
+  park:{n:'公園',i:'tree',lay:'pl_park',out:1,sty:'mod',acts:[
+    {n:'散步',e:'🚶',sp:['pub'],mv:1,w:1.5,d:[15,30],lg:['{A}沿著步道慢慢散步','{A}在公園裡繞了一圈']},
+    {n:'坐長椅休息',e:'🌳',k:['bench'],w:1.2,d:[15,30],lg:['{A}在長椅上坐下來休息','{A}找了一張樹蔭下的長椅坐下']},
+    {n:'看噴水池',e:'⛲',at:['fountain'],w:.8,d:[8,15],lg:['{A}停在噴水池旁，看水柱起落']},
+    {n:'看蓮花',e:'🪷',at:['lotuspond'],w:.8,d:[8,15],lg:['{A}站在池邊看水面上的蓮葉','{A}蹲在池邊，看著水面的倒影']},
+    {n:'盪鞦韆',e:'🎠',k:['swing'],w:.7,d:[10,20],lg:['{A}坐上鞦韆，輕輕盪了起來']},
+    {n:'賞花',e:'🌸',at:['roundbed','sakura','flowers'],w:.8,d:[8,18],lg:['{A}在花圃前停下來看花','{A}走近花叢，低頭聞了聞花香']},
+    {n:'吃點心',e:'🍦',at:['wkpromocart'],w:.8,d:[10,18],feed:.9,lg:['{A}在點心攤買了一份點心，站在旁邊吃了起來']},
+    {n:'看書',e:'📖',k:['bench','patioset'],w:.5,d:[25,45],lk:1,lg:['{A}坐在長椅上翻開帶來的書']},
+    {n:'伸展',e:'🤸',sp:['pub'],w:.5,d:[8,15],lg:['{A}在草坪上活動筋骨']}]},
+  cafe:{n:'咖啡廳',i:'cup',lay:'pl_cafe',sty:'mod',wc:1,acts:[
+    {n:'喝咖啡',e:'☕',k:['roundtable','sofa','patioset'],w:1.6,d:[25,40],feed:.3,lg:['{A}點了一杯咖啡，找位子坐下來','{A}端著剛做好的拿鐵坐下，先喝了一口']},
+    {n:'喝茶',e:'🍵',k:['roundtable','sofa','patioset'],w:.9,d:[25,40],feed:.3,lg:['{A}點了一壺花茶，慢慢倒進杯子裡']},
+    {n:'吃蛋糕',e:'🍰',k:['roundtable','patioset'],w:1,d:[15,25],feed:1.6,lg:['{A}點了一塊蛋糕，用叉子切下一角','{A}在櫃檯點了三明治，端回座位慢慢吃']},
+    {n:'看書',e:'📖',k:['roundtable','sofa'],w:.7,d:[25,45],lk:1,lg:['{A}在座位上翻開一本書']},
+    {n:'挑點心',e:'🧁',at:['wkglasscase'],w:.5,d:[5,8],lg:['{A}站在玻璃櫃前挑點心']},
+    {n:'滑手機',e:'📱',k:['roundtable','sofa','patioset'],w:.5,d:[12,25],lg:['{A}坐在位子上滑手機']},
+    {n:'看街景',e:'🪟',k:['bench','patioset'],w:.5,d:[12,25],dry:1,lg:['{A}坐在店外，看著街上的行人']}]},
+  garden:{n:'園林',i:'tree',lay:'pl_garden',out:1,sty:'anc',acts:[

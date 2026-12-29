@@ -1,0 +1,75 @@
+function skStage(v){v=+v||0;let i=0;SK_TH.forEach((t,j)=>{if(v>=t)i=j;});return i;} // 0 未習～5 極致（只是顯示，機率照數值算）
+function skStageN(v){return SK_STN[skStage(v)];}
+function skNext(v){const st=skStage(v);return st<5&&(+v||0)<1000?SK_TH[st+1]:0;}
+const SK_COL=['#a3abb4','#5c9e62','#3d84c2','#8d5bc2','#e0882c','#d4504a']; // 未習灰、入門綠、進階藍、熟練紫、精通橘、極致紅（超過 1000 也是紅）
+function skColor(v){return SK_COL[skStage(v)];}
+function skCell(s,v,attr,adj){const st=skStage(v),col=skColor(v);
+  return '<div class="skc'+(attr?'':' ro')+'" '+(attr||'')+'><div class="skh2"><div class="skn">'+esc(skName(s))+(adj?'<span class="ska"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L5.8 15.2L15.5 5.5L18.5 8.5L8.8 18.2ZM13.5 7.5L16.5 10.5"/></svg></i></span>':'')+'</div><span class="skt" style="color:'+col+';border-color:'+col+'">'+skStageN(v)+'</span></div><div class="skm"><div class="skb"><i style="width:'+Math.min(100,v/10)+'%;background:'+col+'"></i></div><span class="skv">'+v+'</span></div></div>';}
+function skGrid(list){return '<div class="skg">'+list.join('')+'</div>';}
+// 輸入文字的小視窗：{t 標題, sub 小字, v 目前內容, ph 提示, save(v)}
+let txPopO=null;
+function kgTxtPop(o){txPopO=o;let el=$('#txpop');if(!el){el=document.createElement('div');el.id='txpop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const t=e.target;if(t===el){txPopClose();return;}const b=t.closest('[data-txp]');if(!b)return;
+      if(b.dataset.txp==='ok'){const v=$('#txpIn').value.trim();const f=txPopO&&txPopO.save;txPopClose();if(f)f(v);}else txPopClose();});}
+  el.innerHTML='<div class="skpbox"><div class="skpt">'+esc(o.t)+'</div>'+(o.sub?'<div class="hint" style="margin:2px 0 8px">'+esc(o.sub)+'</div>':'')+
+    '<textarea id="txpIn" maxlength="'+(o.max||200)+'" placeholder="'+esc(o.ph||'')+'">'+esc(o.v||'')+'</textarea>'+
+    '<div class="skpbtn"><button class="btn" data-txp="x">取消</button><button class="btn ai" data-txp="ok">確定</button></div></div>';
+  el.style.display='flex';setTimeout(()=>{const i=$('#txpIn');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},30);}
+function txPopClose(){const el=$('#txpop');if(el)el.style.display='none';txPopO=null;}
+// 輸入數字的小視窗：{t,sub,v,min,max,step,save(v)}
+let numPopO=null;
+function kgNumPop(o){numPopO=o;let el=$('#numpop');if(!el){el=document.createElement('div');el.id='numpop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const t=e.target;if(t===el){numPopClose();return;}const b=t.closest('[data-nmp]');if(!b)return;const O=numPopO;
+      if(b.dataset.nmp==='ok'){const v=clamp(+$('#nmpIn').value||0,O.min,O.max);numPopClose();O.save(v);}else numPopClose();});
+    el.addEventListener('input',e=>{const t=e.target,i=$('#nmpIn'),r=$('#nmpRg');if(t===r)i.value=r.value;else if(t===i)r.value=i.value;numPopCol();});}
+  popInfo=o.info||'';
+  el.innerHTML='<div class="skpbox"><div class="skpt">'+esc(o.t)+(o.info?hqBtn('popinfo'):'')+'</div>'+(o.sub?'<div class="hint" style="margin:2px 0 10px">'+esc(o.sub)+'</div>':'')+
+    '<div class="skpv"><input id="nmpIn" type="number" inputmode="numeric" min="'+o.min+'" max="'+o.max+'" step="'+o.step+'" value="'+o.v+'"></div>'+
+    '<input id="nmpRg" type="range" min="'+o.min+'" max="'+(o.rmax||o.max)+'" step="'+o.step+'" value="'+o.v+'" style="width:100%;margin:12px 0 16px">'+
+    '<div class="skpbtn"><button class="btn" data-nmp="x">取消</button><button class="btn ai" data-nmp="ok">確定</button></div></div>';
+  el.style.display='flex';numPopCol();}
+let popInfo='';
+const NEED_COL={hunger:'#E2C48E',energy:'#A5CDB8',social:'#B7AEDA',hygiene:'#9DBAD3',fun:'#DDA7B0'};
+function numPopCol(){const O=numPopO,r=$('#nmpRg');if(!O||!r)return;rgPaint(r,O.tier?skColor(Math.min(1000,+r.value||0)):O.col||'#4a4a4a');}
+function rgPaint(r,c){const a=+r.min||0,b=+r.max||1;r.style.setProperty('--c',c);r.style.setProperty('--p',(clamp(((+r.value||0)-a)/(b-a),0,1)*100)+'%');}
+// 第六十五輪：換內景先跳出預覽圖，確定才換
+let layPrevOk=null;
+function layPrev(id,ok,st,ttl){layPrevOk=ok;let el=$('#laypop');if(!el){el=document.createElement('div');el.id='laypop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const t=e.target;if(t===el){el.style.display='none';return;}const b=t.closest('[data-lpv]');if(!b)return;el.style.display='none';if(b.dataset.lpv==='ok'&&layPrevOk)layPrevOk();});}
+  const L=LAYOUTS[id];let sv='';try{sv=hjSVG(plan3(id,st),L);}catch(e){try{sv=plan(id,st).svg;}catch(e2){sv='';}}
+  el.innerHTML='<div class="skpbox" style="max-width:420px;width:100%"><div class="skpt">'+esc(ttl||L.name)+'</div><div class="hint" style="margin:2px 0 10px">'+(ttl?'遊玩時地圖的樣子'+(flN(L)>1?'（可左右捲動檢視各樓層）':''):esc(L.desc||'')+(ok?'':'・目前用的內景'))+'</div>'+
+    '<div class="lpvw" style="background:#F2F2F2;border:1.5px solid #CFCFCF;border-radius:8px;overflow:auto;max-height:58vh">'+sv.replace('<svg ','<svg style="width:100%;height:auto;display:block;min-width:'+(flN(L)>1?flN(L)*230:0)+'px" ')+'</div>'+
+    '<div class="skpbtn" style="margin-top:12px">'+(ok?'<button class="btn" data-lpv="x">取消</button><button class="btn ai" data-lpv="ok">更換</button>':'<button class="btn ai" data-lpv="x">關閉</button>')+'</div></div>';
+  el.style.display='flex';}
+function numPopClose(){const el=$('#numpop');if(el)el.style.display='none';numPopO=null;}
+// 個人技能那一行右邊：運氣與實際成長倍率
+// 第一百二十四輪：個人運氣改由副屬性「幸運」決定（（幸運−5）×5%）；設定庫刪了幸運才退回舊的個人運氣
+function skLuckP(c){if(satDefs().some(x=>x.k==='luck'))return (satV(c,'luck')-5)*5;const v=cfg&&cfg.skLuck&&cfg.skLuck[c.id];return v==null||v===''?0:Math.round(clamp(+v||0,-50,50));}
+function skLuckOf(c){return clamp(skSet().luck+(c?skLuckP(c):0),-50,50);}
+function sgn(n){return (n>0?'+':'')+n;}
+function skInfo(c){const S=skSet(),m=Math.round(S.mul*skMulOf(c)*100)/100;return '<span class="sub skinf">加成 ×'+m+'</span>';}
+function skLuckInfo(c){return '<span class="sub skinf">合計 '+sgn(skLuckOf(c))+'%</span>';}
+function skPersonRows(c,a){const m=skMulOf(c),l=skLuckP(c);
+  return '<div class="row"><label style="width:auto;white-space:nowrap">個人成長倍率</label><input type="number" min="0" max="10" step="0.1" data-'+a+'m="'+c.id+'" value="'+m+'" style="width:54px;flex:none"> 倍'+(m!==1?' <button class="btn sm" data-'+a+'rm="'+c.id+'">還原</button>':'')+skInfo(c)+'</div>'
+    +(satDefs().some(x=>x.k==='luck')?'<div class="row"><label style="width:auto;white-space:nowrap">運氣</label><span>幸運 '+satV(c,'luck')+'＝'+sgn(l)+'%</span>'+skLuckInfo(c)+'</div>':'<div class="row"><label style="width:auto;white-space:nowrap">個人運氣</label><input type="number" min="-50" max="50" step="1" data-'+a+'lk="'+c.id+'" value="'+l+'" style="width:54px;flex:none"> %'+(l?' <button class="btn sm" data-'+a+'rl="'+c.id+'">還原</button>':'')+skLuckInfo(c)+'</div>');}
+// 點技能格子打開的小視窗：{t 標題, sub 小字, v 目前數值, max 上限, save(v), reset 有就多一顆還原}
+let skPopO=null;
+function skPop(o){skPopO=o;let el=$('#skpop');if(!el){el=document.createElement('div');el.id='skpop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const t=e.target;if(t===el){skPopClose();return;}const b=t.closest('[data-skp]');if(!b)return;const a=b.dataset.skp,inp=$('#skpIn');
+      if(a==='ok'){skPopO.save(Math.max(0,Math.min(skPopO.max,Math.round(+inp.value||0))));skPopClose();}
+      else if(a==='rs'){skPopO.reset();skPopClose();}else if(a==='x')skPopClose();});
+    el.addEventListener('input',e=>{const t=e.target,inp=$('#skpIn'),rg=$('#skpRg');if(t===rg)inp.value=rg.value;else if(t===inp)rg.value=Math.min(1000,+inp.value||0);skPopTag();});}
+  popInfo=o.info||'';
+  el.innerHTML='<div class="skpbox"><div class="skpt">'+esc(o.t)+(o.info?hqBtn('popinfo'):'')+'</div>'+(o.sub?'<div class="hint" style="margin:2px 0 10px">'+esc(o.sub)+'</div>':'')+
+    '<div class="skpv"><input id="skpIn" type="number" inputmode="numeric" min="0" max="'+o.max+'" step="10" value="'+o.v+'"><span id="skpTag" class="skt"></span></div>'+
+    '<input id="skpRg" type="range" min="0" max="1000" step="10" value="'+Math.min(1000,o.v)+'" style="margin:10px 0 6px">'+
+    '<div class="hint" style="margin:4px 0 12px">未習 0・入門 100・進階 300・熟練 500・精通 700・極致 900'+(o.max>1000?'（可以超過 1000）':'（最多 1000）')+'</div>'+
+    '<div class="skpbtn">'+(o.reset?'<button class="btn sm" data-skp="rs">還原為 '+o.orig+'</button>':'')+'<button class="btn" data-skp="x">取消</button><button class="btn ai" data-skp="ok">確定</button></div></div>';
+  el.style.display='flex';skPopTag();}
+function skPopTag(){const v=+($('#skpIn')||{}).value||0,st=skStage(v),t=$('#skpTag');if(t){t.textContent=skStageN(v);t.style.color=skColor(v);t.style.borderColor=skColor(v);}const rg=$('#skpRg');if(rg)rgPaint(rg,skColor(v));}
+function skPopClose(){const el=$('#skpop');if(el)el.style.display='none';skPopO=null;}
+// 起始值：喜歡練到它的活動 +100；職業在做的事會練到它 +400
+function skRelLike(c,s){const hs=s.h||[],k=skKey(s);if(cLikes(c).some(n=>{const e=INT_MAP[n];return e&&e.sk===k&&intOn(n);}))return true;return hobbies(c).some(hb=>hs.includes(hb.name)||hs.includes(acOg(hb.name)))||cLikes(c).some(n=>{const e=INT_MAP[n];return e&&e.a&&intOn(n)&&e.a.some(a=>ACTS[a]&&hs.includes(ACTS[a].n));});}
+function skRelJob(c,s){let P=null;try{P=jobPair(resOf(c));}catch(e){}return !!P&&[P.j,P.t].some(J=>skRelJ(J,s));}
+function skRelJ(J,s){if(!J)return false;const a=String(J.act||'');if((s.w||[]).some(w=>w&&a.includes(w)))return true;const f=findJobLib(jobK(J)),X=f&&jobX(f[1]);return !!X&&X.ds.some(D=>D.sk===skKey(s));}
+function skInit(c,s){return (skRelJob(c,s)?400:0)+(skRelLike(c,s)?100:0);}

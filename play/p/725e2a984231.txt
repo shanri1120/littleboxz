@@ -1,0 +1,95 @@
+        // 잉아（綜）、바디（筘）
+        const hv = 7, hz = 7.2 + (5.4 - 7.2) * (hv - 1.6) / 8.8; R2([[2.6, hv, hz + .6], [17.4, hv, hz + .6]], .4, dk(WD, .8), depth(Pp, 10, hv) + .02);
+        it.push([depth(Pp, 10, hv) + .03, flat ? '' : [2.6, 17.4].map(u => Ln(...Pp(u, hv, hz + .6), ...Pp(u, 9.2, 11.9), { stroke: '#7A6A52', 'stroke-width': .15 })).join('')]);
+        const bv = 8.8, bz = 7.2 + (5.4 - 7.2) * (bv - 1.6) / 8.8; R2([[2.4, bv, bz + 1.2], [17.6, bv, bz + 1.2]], .6, WD, depth(Pp, 10, bv) + .02); R2([[2.4, bv, bz - .9], [17.6, bv, bz - .9]], .6, WD, depth(Pp, 10, bv) + .02);
+        R2([[2, 10.4, 5.4], [18, 10.4, 5.4]], 1.1, dk(WD, .9), depth(Pp, 10, 10.4) + .05); // 말코
+        box(4.4, 11.6, 15.6, 12.9, 3.4, 4, lt(WD), depth(Pp, 10, 12.9) + .1);
+        // 끌신
+        it.push([depth(Pp, 15, 11) + .2, flat ? '' : Ln(...Pp(19, 9.3, 11.8), ...Pp(15.6, 11, .8), { stroke: '#7A6A52', 'stroke-width': .15 }) + E(...Pp(15.6, 11, .4), 1, .5, '#B08A62', { 'stroke-width': .25 })]);
+      }
+      return paint(it);
+    }, true);
+  }
+});
+
+/* ======================= 車馬 ======================= */
+// 馬：頭朝 +v（朝前時面向畫面）；v0＝尾端；o＝{ cu, col, mane, kr, pal, tack:{cloth, trim, seat}, shafts }
+function horse(Pp, flat, v0, o) {
+  const cu = o.cu, C = o.col, MA = o.mane, it = [], add = (d, s) => it.push([d, s]);
+  const body = [[cu, v0 + 3.2, 9.5, 2.1, 1], [cu, v0 + 6, 9.1, 1.95, 1], [cu, v0 + 8.7, 9.5, 2.2, 1.05]];
+  const neck = [[cu, v0 + 9.4, 10.6, 1.4], [cu, v0 + 10.6, 12.8, 1.05], [cu, v0 + 11.1, 14, .95]];
+  const head = [[cu, v0 + 11.2, 14.5, .9], [cu, v0 + 12.4, 13.4, .72], [cu, v0 + 13.2, 12.6, .6]];
+  const dB = depth(Pp, cu, v0 + 6), dN = depth(Pp, cu, v0 + 11), dT = depth(Pp, cu, v0 + 1.4);
+  // 尾巴
+  const t0 = Pp(cu, v0 + 1.4, 10), t1 = Pp(cu, v0 + .2, 7.4), t2 = Pp(cu, v0 + .6, 3.6);
+  add(dT, flat ? Pth('M' + f(Pp(cu, v0 + 1.4, 0)[0]) + ' ' + f(Pp(cu, v0 + 1.4, 0)[1]) + 'L' + f(Pp(cu, v0 - .3, 0)[0]) + ' ' + f(Pp(cu, v0 - .3, 0)[1]), { stroke: MA, 'stroke-width': .9 }) :
+    Pth('M' + f(t0[0]) + ' ' + f(t0[1]) + 'Q' + f(t1[0]) + ' ' + f(t1[1]) + ' ' + f(t2[0]) + ' ' + f(t2[1]), { stroke: L0, 'stroke-width': 1.5 }) + Pth('M' + f(t0[0]) + ' ' + f(t0[1]) + 'Q' + f(t1[0]) + ' ' + f(t1[1]) + ' ' + f(t2[0]) + ' ' + f(t2[1]), { stroke: MA, 'stroke-width': 1.1 }) + [-.3, .3].map(d => Pth('M' + f(t1[0] + d) + ' ' + f(t1[1]) + 'Q' + f(t2[0] + d * 2) + ' ' + f((t1[1] + t2[1]) / 2) + ' ' + f(t2[0] + d * 1.5) + ' ' + f(t2[1] + .3), { stroke: dk(MA, .7), 'stroke-width': .15 })).join(''));
+  // 腿
+  if (!flat) [[v0 + 3.4, 1], [v0 + 8.7, 0]].forEach(([v, back]) => [-1, 1].forEach(s => { const u = cu + s * 1.05; const pts = back ? [[u, v, 8.2], [u, v - .2, 5.6], [u, v - .7, 4], [u, v - .4, .6]] : [[u, v, 8.2], [u, v + .1, 4.4], [u, v, .6]];
+    const P2 = pts.map(p => Pp(p[0], p[1], p[2])), hf = Pp(pts[pts.length - 1][0], pts[pts.length - 1][1], 0);
+    add(depth(Pp, u, v), rod(P2, s * (Pp(1, 0, 0)[0] - Pp(0, 0, 0)[0]) > 0 ? dk(C, .88) : C, 1) + rod([P2[P2.length - 1], [hf[0], hf[1]]], '#3A3230', 1.05) + (o.socks ? rod([Pp(pts[pts.length - 1][0], pts[pts.length - 1][1], 2), P2[P2.length - 1]], '#F1EEE6', .95) : '')); }));
+  // 身體
+  const shade = (nodes, col) => caps(Pp, nodes, col) + (flat ? '' : poly(capsPts(Pp, nodes.map(n => [n[0] - .3, n[1] - .2, n[2] + n[3] * .35, n[3] * .55, n[4]]), null), { fill: '#FFFFFF', stroke: 'none', 'fill-opacity': .14 }));
+  add(dB, shade(body, C));
+  // 鞍
+  if (o.tack) {
+    const T = o.tack, sb = [[cu, v0 + 5, 9.3, 2.05], [cu, v0 + 7.4, 9.3, 2.05]];
+    let g = caps(Pp, sb, T.cloth, { 'stroke-width': .35 }, flat ? null : -.15);
+    if (!flat) g += Pth(pd(capsPts(Pp, sb, -.15).filter((p, i, a) => true).slice(0, 0), false));
+    const sd = [[cu, v0 + 5.6, 9.6, 1.6], [cu, v0 + 6.9, 9.6, 1.6]]; g += caps(Pp, sd, T.seat, { 'stroke-width': .35 }, flat ? null : .55);
+    if (!flat) { const pf = Pp(cu, v0 + 7.2, 11.5), pb = Pp(cu, v0 + 5.3, 11.3); g += Cc(pf[0], pf[1], .55, T.trim, { 'stroke-width': .25 }) + E(pb[0], pb[1], 1.2, .55, T.seat, { 'stroke-width': .25 }); }
+    add(dB + .001, g);
+    // 障泥（韓）／鐙
+    if (!flat) [-1, 1].forEach(s => { const u = cu + s * 2.15, d = depth(Pp, u, v0 + 6.2) + s * 0; let g2 = '';
+      if (o.kr) { const pts = [[v0 + 4.9, 8.6], [v0 + 7.6, 8.6], [v0 + 7.6, 5.8], [v0 + 7.2, 5.4], [v0 + 5.3, 5.4], [v0 + 4.9, 5.8]].map(([v, z]) => Pp(u, v, z)); g2 += poly(pts, { fill: T.flap, 'stroke-width': .35 }) + poly([[v0 + 5.2, 8.2], [v0 + 7.3, 8.2], [v0 + 7.3, 6], [v0 + 5.2, 6]].map(([v, z]) => Pp(u, v, z)), { fill: 'none', stroke: T.trim, 'stroke-width': .25 }); const m = Pp(u, v0 + 6.25, 7.1); g2 += Cc(m[0], m[1], .45, 'none', { stroke: T.trim, 'stroke-width': .2 }); }
+      const a = Pp(u, v0 + 6.3, 9.2), b = Pp(u, v0 + 6.3, 5.2); g2 += Ln(a[0], a[1], b[0], b[1], { stroke: '#3A3230', 'stroke-width': .2 }) + Pth('M' + f(b[0] - .4) + ' ' + f(b[1]) + 'h.8l.2 .6h-1.2Z', { fill: T.trim, 'stroke-width': .15 });
+      add(depth(Pp, u, v0 + 6.2) + (depth(Pp, u, v0 + 6.2) > dB ? .002 : -.002), g2); });
+  }
+  // 脖子、頭、鬃
+  let g = shade(neck, C) + shade(head, C);
+  if (!flat) {
+    const mn = neck.map(n => Pp(n[0], n[1] - .25, n[2] + n[3] * .95)); g += Pth(pd(mn, false), { stroke: L0, 'stroke-width': 1.2 }) + Pth(pd(mn, false), { stroke: MA, 'stroke-width': .85 });
+    const fk = Pp(cu, v0 + 11.6, 15.3); g += Pth('M' + f(fk[0] - .3) + ' ' + f(fk[1]) + 'q.2 .8 .6 1.1', { stroke: MA, 'stroke-width': .5 });
+    [-1, 1].forEach(s => { const e0 = Pp(cu + s * .5, v0 + 11.1, 15.2), e1 = Pp(cu + s * .6, v0 + 10.9, 16.4); g += Pth('M' + f(e0[0] - .25) + ' ' + f(e0[1]) + 'L' + f(e1[0]) + ' ' + f(e1[1]) + 'L' + f(e0[0] + .25) + ' ' + f(e0[1]) + 'Z', { fill: dk(C, .9), 'stroke-width': .2 }); });
+    const side = Pp(1, 0, 0)[0] - Pp(0, 0, 0)[0], eyes = Math.abs(side) > .5 ? [side > 0 ? -1 : 1] : [-1, 1];
+    const ey = Pp(0, 1, 0)[1] - Pp(0, 0, 0)[1]; // 朝向畫面
+    (Math.abs(side) > .5 ? [Math.sign(Pp(1, 0, 0)[1] - Pp(0, 0, 0)[1]) || 1] : [-1, 1]).forEach(s => { const p = Pp(cu + s * .62, v0 + 11.7, 14.5); g += Cc(p[0], p[1], .2, '#1E1A18', { stroke: 'none' }) + Cc(p[0] - .06, p[1] - .07, .06, '#FFFFFF', { stroke: 'none' }); });
+    if (o.tack) { const T = o.tack, n1 = Pp(cu - .7, v0 + 12.6, 13.4), n2 = Pp(cu + .7, v0 + 12.6, 13.4), b1 = Pp(cu - .85, v0 + 11.2, 14.6), b2 = Pp(cu + .85, v0 + 11.2, 14.6); g += Pth('M' + f(n1[0]) + ' ' + f(n1[1]) + 'L' + f(n2[0]) + ' ' + f(n2[1]) + 'M' + f(b1[0]) + ' ' + f(b1[1]) + 'L' + f(n1[0]) + ' ' + f(n1[1]) + 'M' + f(b2[0]) + ' ' + f(b2[1]) + 'L' + f(n2[0]) + ' ' + f(n2[1]), { stroke: T.rein, 'stroke-width': .3 });
+      const r1 = Pp(cu - .7, v0 + 12.7, 13.2), r2 = Pp(cu - .9, v0 + 7.4, 11); g += Pth('M' + f(r1[0]) + ' ' + f(r1[1]) + 'Q' + f((r1[0] + r2[0]) / 2) + ' ' + f(Math.max(r1[1], r2[1]) + 1.2) + ' ' + f(r2[0]) + ' ' + f(r2[1]), { stroke: T.rein, 'stroke-width': .25 });
+      if (T.tassel) { const tq = Pp(cu, v0 + 10.2, 9.6); g += Cc(tq[0], tq[1] + .3, .75, T.tassel, { 'stroke-width': .2 }) + Ln(tq[0], tq[1] + 1, tq[0], tq[1] + 1.8, { stroke: T.tassel, 'stroke-width': .4 }); }
+    }
+  }
+  add(dN, g);
+  return it;
+}
+const HORSE = { cn: ['#8A4E2E', '#2E2420'], cnp: ['#F1EEE6', '#D9D2C4'], kr: ['#6E4A33', '#2A1E1A'], krp: ['#2E2A28', '#1A1816'] };
+const TACK = {
+  cn: { cloth: '#B5413A', seat: '#5E3B2A', trim: GD, rein: '#5E3B2A', tassel: '#C8382E' },
+  cnp: { cloth: '#D9B45A', seat: '#A63A2C', trim: '#E8C46A', rein: '#A63A2C', tassel: '#C8382E' },
+  kr: { cloth: '#3D5A8A', seat: '#4A3C30', trim: GD, rein: '#4A3C30', flap: '#7A5A3A' },
+  krp: { cloth: '#B5413A', seat: '#2E2A28', trim: '#E8C46A', rein: '#B5413A', flap: '#2E2A28' },
+};
+
+/* ---------- 馬 ---------- */
+pairA({
+  key: 'horse2', oldKey: 'horse', old: '馬（horse）', name: '馬', cat: CC, lw: 5, lh: 15, h: 16.6, place: '地面・院子、馬廄、門口', kind: '載具（騎乘・可旋轉）',
+  slots: [{ k: 'horse', n: '毛色', cn: '#8A4E2E', cnp: '#F1EEE6' }, { k: 'mane', n: '鬃尾', cn: '#2E2420', cnp: '#D9D2C4' }, { k: 'saddle', n: '鞍韉', cn: '#B5413A', cnp: '#D9B45A' }],
+  slotsK: [{ k: 'horse', n: '毛色', kr: '#6E4A33', krp: '#2E2A28' }, { k: 'mane', n: '鬃尾', kr: '#2A1E1A', krp: '#1A1816' }, { k: 'saddle', n: '鞍韉', kr: '#3D5A8A', krp: '#B5413A' }],
+  noteC: '棗紅馬：圓潤的身軀、弓起的脖子、黑鬃黑尾；配紅鞍韉（金邊）、高鞍橋、銅馬鐙，頭上絡頭、韁繩繞回鞍前，胸前一團紅纓。宮廷配色＝白馬、明黃鞍韉、朱鞍。舊版色塊 horse（毛色）沿用，多 mane（鬃尾）、saddle（鞍韉）。頭朝前；可旋轉。點位＝上馬／牽馬（左側）。',
+  noteK: '朝鮮馬：體型較小、栗色；青色鞍韉、深色木鞍，鞍下兩側垂一大片障泥（말다래，皮面描金框、中間圓紋），鐙子掛在障泥外。宮廷配色＝黑馬、紅鞍韉、黑漆障泥。點位同中國版。',
+  spots: [[-1.6, 7, 0, '上馬・牽馬（左側）']],
+  draw(c) {
+    const P = c.col, st = c.pal.st, T = Object.assign({}, TACK[st], { cloth: P('saddle') });
+    c.B(.6, 2.6, 3.8, 10.4, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+    x3(c, 0, 0, 5, 15, 0, 16.6, (cx, Pp, flat) => paint(horse(Pp, flat, .8, { cu: 2.5, col: P('horse'), mane: P('mane'), kr: c.pal.kr, tack: T, socks: st === 'cn' })), true);
+  }
+});
+
+/* ---------- 轎子 ---------- */
+pairA({
+  key: 'sedan2', oldKey: 'sedan', old: '轎子（sedan）', name: '轎子', cat: CC, lw: 10, lh: 15, h: 17, hK: 13.4, place: '地面・門口、院子、街上', kind: '載具（乘坐・可旋轉）',
+  slots: [{ k: 'main', n: '轎身', cn: '#2F5E4E', cnp: '#D9B45A' }, { k: 'roof', n: '轎頂', cn: '#3A3634', cnp: '#C9443A' }, { k: 'pole', n: '轎桿', cn: '#6E4A33', cnp: ZHU }],
+  slotsK: [{ k: 'main', n: '轎身', kr: '#8E6A48', krp: '#A63A2C' }, { k: 'roof', n: '轎頂', kr: '#4A3C30', krp: '#2E2A28' }, { k: 'pole', n: '轎桿', kr: '#8E6A48', krp: '#A63A2C' }],
+  noteC: '四人抬官轎：方轎廂、綠呢圍面，兩側各一扇小窗（竹簾）、正面垂一幅轎簾；頂上四角起翹的頂蓋、正中一顆寶頂；兩根長轎桿從兩側穿過、前後各伸出一截，桿頭包銅。宮廷配色＝明黃轎身、朱紅轎頂（喜轎也可用這組）。舊版色塊 main（轎身）沿用，多 roof（轎頂）、pole（轎桿）。點位＝乘坐（轎內）。',
+  noteK: '韓國轎（사인교）：較小的木轎廂，側面是格子窗、正面捲起一半的竹簾（발），木板四坡頂；兩根轎桿穿在廂底兩側。宮廷配色＝朱漆轎（王的輦用更大的另一件）。點位＝乘坐（轎內）。',
+  spots: [[5, 7.5, 2.6, '乘坐（轎內）']],

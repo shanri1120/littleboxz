@@ -1,0 +1,49 @@
+  const sc=p.scrollTop,was=p.style.display==='block';p.innerHTML=h;p.style.display='block';p.scrollTop=sc;uxPlace(p);}
+/* ---- 內容、放置（第631輪）：已有的元件與自訂元件共用 ----
+   樣式＝一組現成的外觀，套用後即為一般的顏色、外框設定，可再逐項調整。要增加樣式：在 UX_STY 加一列 [代號,名稱,屬性]。
+   功能＝點選時執行的動作（UW_ACT），存於 uix 的 p.ac（wa 角色、go gn gp 設定庫項目）。順序 od、對齊 as、捲動時固定 sk、層次 zi。 */
+const UX_SK=['bg','ba','bc','ka','bw','bs','bd','br','sh','so','sb','sl','sa'];
+const UX_STY=[['','預設',{}],['pill','膠囊',{bg:'#ffffff',bc:'#2b2b2b',bw:1.5,bs:'solid',br:99,sh:1,so:2,sb:0}],['card','圓角',{bg:'#ffffff',bc:'#2b2b2b',bw:1.5,bs:'solid',br:8,sh:1,so:2,sb:0}],['sq','方塊',{bg:'#ffffff',bc:'#2b2b2b',bw:1.5,bs:'solid',br:0,sh:0}],['fill','實色',{bg:'#2b2b2b',c:'#ffffff',bw:0,br:8,sh:0}],['soft','色塊',{bg:'#e8e8ea',bw:0,br:8,sh:0}],['dash','虛線',{ba:0,bc:'#2b2b2b',bw:1.3,bs:'dashed',br:8,sh:0}],['bare','無框',{ba:0,bw:0,sh:0}]];
+function uxStyCur(P){const m=UX_STY.find(([,,p])=>UX_SK.every(k=>(p[k]==null?null:p[k])===(P[k]==null||k==='ba'&&P[k]===100?null:P[k]))&&(!p.c||P.c===p.c));return m?m[0]:null;}
+function uxStySet(k){const S=UX_STY.find(x=>x[0]===k),P=uxP();if(!S)return;const o={};UX_SK.forEach(q=>o[q]=null);if(uxStyCur(P)==='fill')o.c=null;uxPut(Object.assign(o,S[2]));uxPop();}
+function uxStyPanel(){const el=uxEl();if(!el||/^(svg|IMG|VIDEO|CANVAS)$/.test(el.tagName))return '';const cur=uxStyCur(uxP());return '<div class="uxsys">'+UX_STY.map(([k,n])=>'<button type="button" data-uxsy="'+k+'" class="sy-'+(k||'def')+(cur===k?' on':'')+'"><i>'+n+'</i></button>').join('')+'</div>';}
+/* 功能，以及在此區塊內新增元件 */
+function uxBlkPanel(uw){const el=uxEl();if(!el)return '';let h='';if(uw?/^(text|icon|img|box)$/.test(uw.t):!uxLock(el)&&!/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName))h+=uwActRows(uw||uxP(),1);
+  if(uw?uw.t==='box':!/^(svg|IMG|VIDEO|CANVAS|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)){h+='<div class="utl">在此區塊新增</div><div class="uxad">'+Object.entries(UW_T).map(([k,n])=>'<button type="button" data-uxad="'+k+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+UW_TI[k]+'</svg>'+n+'</button>').join('')+'</div>';
+    const K=uwL().filter(w=>w.host&&UW.el[w.id]&&UW.el[w.id].parentElement===el);if(K.length)h+='<div class="utl">區塊內的元件</div><div class="uxsc">'+K.map(w=>'<button type="button" data-uxuw="'+w.id+'">'+esc(uwNm(w))+'</button>').join('')+'</div>';}
+  return h;}
+function uxPosPanel(row,sg){const el=uxEl(),P=uxP(),q=el&&el.parentElement;if(!q)return '';const g=getComputedStyle(q),fl=/flex|grid/.test(g.display),col=/flex/.test(g.display)&&/column/.test(g.flexDirection);
+  return uxAlHTML(row)+(UX.cur.all?'':row('外框內',uxGoB('in',[['l','左'],['c','中'],['r','右'],['t','上'],['m','中'],['b','下']])+(fl&&uxFlow(el)?uxGoB('od',[['-1','往前'],['1','往後']]):'')))+(uxTidyL().length>2?row('內層',uxTdB()):'')+(fl?row('順序',sg('od',P.od,[['-1','最前'],['','預設'],['99','最後']]))+row('層次',sg('zi',P.zi,[['-1','下層'],['','預設'],['5','上層']])+uxLzB())+row(col?'左右對齊':'上下對齊',sg('as',P.as,[['','預設'],['flex-start',col?'左':'上'],['center','中'],['flex-end',col?'右':'下'],['stretch','撐滿']])):'')+
+    (fl?'':row('層次',sg('zi',P.zi,[['-1','下層'],['','預設'],['5','上層']])+uxLzB()))+row('捲動時',sg('sk',P.sk,[['','隨內容'],['t','固定上方'],['b','固定下方']]))+'<div class="uxg">'+uxStep('x')+uxStep('y')+'</div>';}
+/* 目前項目捲到看得見的位置 */function uxLaySee(c){const p=$('#utPop'),o=p&&p.querySelector('.uxly .on');if(!o)return;const y=o.offsetTop,a=p.scrollTop+92,b=p.scrollTop+p.clientHeight-40;if(c||y<a||y>b)p.scrollTop=Math.max(0,y-120);}
+function uxFont(v){return '<select data-uxff>'+UW_FONT.map(([k,n])=>'<option value="'+k+'"'+((v||'')===k?' selected':'')+'>'+n+'</option>').join('')+'</select>';}
+/* 層級：沿著目前項目的路徑展開。同一層的其他項目一併列出，點選即改選，清單維持開啟；點分頁回到設定 */
+function uxLayKids(e){const o=[];if(e.tagName!=='svg')[...e.children].forEach(k=>{if(k.classList.contains('uw')||!uxVis(k)||!uxCan(k))return;if(k.classList.contains('mqi'))o.push(...uxLayKids(k));else o.push(k);});return o;}
+function uxLayHTML(){const el=uxEl(),A=[],L=[];for(let a=el.parentElement;a&&a!==document.body&&A.length<8;a=a.parentElement)if(uxCan(a)&&!a.classList.contains('mqi'))A.unshift(a);
+  const path=new Set(A.concat(el)),top=Math.max(0,A.length-3);A.slice(0,top).forEach((e,i)=>L.push([e,i]));
+  const go=(e,n,open)=>{if(L.length>=160)return;L.push([e,n]);const on=path.has(e);if(!on&&open<=0)return;const K=uxLayKids(e),i=K.findIndex(k=>path.has(k)),f=i>30?i-15:0;K.slice(f,f+45).forEach(k=>go(k,n+1,e===el?1:open-1));};
+  const R=A[top]||el;go(R,top,0);UX.layL=L.map(x=>x[0]);
+  return '<div class="uxly">'+L.map(([e,n],i)=>uxLayRow(e,i,'',e===el,8+Math.min(n,9)*10)).join('')+'</div>';}
+/* 圖層清單的外觀；順序與拖拉在 15i8 */
+function uxLzHTML(){const el=uxEl(),od=uxLzOd(),L=uxLzCur(),S=UX.stL=uxSteps(),i=S.indexOf(el),n=S[i+1],bt=(k,i,l,d,on)=>'<span role="button" class="uxlb" data-uxl'+k+'="'+i+'" aria-label="'+l+'" title="'+l+'"'+(on===false?' style="visibility:hidden"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg></span>';UX.layL=L.map(x=>x.e);
+  return '<div class="uxsp"><div class="seg">'+[['','前後'],['od','排列']].map(([k,n])=>'<span data-uxlm="'+k+'" class="'+(!!k===od?'on':'')+(k&&!uxFlow(el)?' dis':'')+'">'+n+'</span>').join('')+'</div><button type="button" class="uxup" data-uxst="'+(i+1)+'"'+(n?' title="'+esc(uxName(n))+'"':' disabled')+'>外層</button>'+(L.length>1?'':'<span>同一層無其他項目</span>')+'</div>'+
+    '<div class="uxly uxlz">'+L.map(({e},i)=>{const h=uxLzHd(e);return uxLayRow(e,i,'<i class="uxgr" aria-hidden="true">'+UXI.grip+'</i>',e===el,0,bt('h',i,h?'顯示':'隱藏',h?'M4 4L20 20M9.9 6.3C10.6 6.1 11.3 6 12 6C17 6 20 12 20 12C19.5 13 18.7 14.1 17.7 15M14 17.7C13.4 17.9 12.7 18 12 18C7 18 4 12 4 12C4.6 10.8 5.6 9.4 7 8.3':'M4 12C4 12 7 6 12 6C17 6 20 12 20 12C20 12 17 18 12 18C7 18 4 12 4 12ZM12 9.5A2.5 2.5 0 1 0 12 14.5A2.5 2.5 0 1 0 12 9.5')+bt('i',i,'檢視內層','M9 6L15 12L9 18',!!uxLzIn(e).length));}).join('')+'</div>';}
+/* 清單的一列（層級、圖層共用） */
+function uxLayRow(e,i,pre,on,pad,end){const w=uwOf(e),r=e.getBoundingClientRect(),q=w?uwNm(w):e.tagName==='IMG'?'圖片':UX_ROOTN[e.id]||(!e.getAttribute('aria-label')&&!e.closest('button')&&e.querySelectorAll('button,b,span').length>3?'區塊・'+uxName(e):uxName(e));return '<button type="button" data-uxl="'+i+'"'+(pad?' style="padding-left:'+pad+'px"':'')+(on?' class="on"':'')+'>'+pre+'<b>'+esc(q)+'</b><small>'+Math.round(r.width)+' × '+Math.round(r.height)+'</small>'+(end||'')+'</button>';}
+/* 位置：編輯視窗貼著工具列。工具列沒被拖過時，整組會移到不蓋住選取項目的那一端；拖過就以使用者的位置為準 */
+function uxDock(top){const b=$('#utBar');if(!b||Array.isArray(store.uixBar))return;b.style.transform='translateX(-50%)';b.style.left='50%';if(top==null){b.style.top='auto';b.style.bottom='';}else{b.style.bottom='auto';b.style.top=top+'px';}}
+/* 編輯視窗與工具列重疊時，移到工具列下方或上方（取較近且放得下的一側），避免標題列被遮住 */
+function uxApart(p){const b=$('#utBar');if(!p||p.style.display!=='block'||!b||b.style.display==='none')return;const r=p.getBoundingClientRect(),q=b.getBoundingClientRect();if(r.right<=q.left||r.left>=q.right||r.bottom<=q.top||r.top>=q.bottom)return;
+  const Y=[q.bottom+4,q.top-r.height-4].filter(y=>y>=4&&y+r.height<=innerHeight-4).sort((a,b)=>Math.abs(a-r.top)-Math.abs(b-r.top));if(!Y.length)return;p.style.transform='none';p.style.left=r.left+'px';p.style.top=Math.round(Y[0])+'px';}
+function uxPlace(p){if(UX.pp){p.style.left=UX.pp[0]+'px';p.style.top=UX.pp[1]+'px';utClamp(p);uxApart(p);return;}const b=$('#utBar'),bh=b?b.offsetHeight:0,H=p.offsetHeight,V=innerHeight,el=UX.cur&&(UX.cur.node?UX.cur.node.parentElement:UX.cur.el),r=el&&el.isConnected&&el!==document.body?el.getBoundingClientRect():null;
+  const ov=(a,z)=>r?Math.max(0,Math.min(r.bottom+26,z)-Math.max(r.top-26,a)):0;let y;
+  if(!Array.isArray(store.uixBar)){const h=H+bh+4,dn=ov(V-h-8,V),up=ov(0,h+8);if(UX.dk==null||!p._on)UX.dk=0;const cur=UX.dk?up:dn,oth=UX.dk?dn:up;if(cur>oth+4)UX.dk=1-UX.dk;if(UX.dk){uxDock(6);y=6+bh+4;}else{uxDock(V-bh-8);y=V-bh-8-H-4;}}
+  else{const q=b.getBoundingClientRect(),A=q.top-H-4,B=q.bottom+4,okA=A>=4,okB=B+H<=V-4;const cA=(okA?0:4-A)*3+ov(A,A+H),cB=(okB?0:B+H-V+4)*3+ov(B,B+H);y=cA<=cB?Math.max(4,A):Math.max(4,Math.min(V-H-4,B));}
+  p._on=1;p.style.transform='none';p.style.left=Math.round((innerWidth-p.offsetWidth)/2)+'px';p.style.top=Math.round(y)+'px';}
+function utClamp(p){const w=p.offsetWidth,h=p.offsetHeight,x=Math.max(4,Math.min(innerWidth-w-4,p.offsetLeft)),y=Math.max(4,Math.min(innerHeight-Math.min(h,60)-4,p.offsetTop));p.style.left=x+'px';p.style.top=y+'px';p.style.transform='none';return [x,y];}
+/* 拖動浮動視窗：在把手上按住拖；放開回傳位置 */
+function utDrag(p,sel,done){let d=null;p.addEventListener('pointerdown',e=>{const g=e.target.closest(sel);if(!g||e.target.closest('button,input')||e.button>0)return;e.preventDefault();const r=p.getBoundingClientRect();d={x:e.clientX-r.left,y:e.clientY-r.top};p.style.transform='none';p.style.bottom='auto';p.style.left=r.left+'px';p.style.top=r.top+'px';try{g.setPointerCapture(e.pointerId);}catch(_){}});
+  p.addEventListener('pointermove',e=>{if(!d)return;p.style.left=(e.clientX-d.x)+'px';p.style.top=(e.clientY-d.y)+'px';utClamp(p);});
+  ['pointerup','pointercancel'].forEach(v=>p.addEventListener(v,()=>{if(!d)return;d=null;if(done)done(utClamp(p));}));}
+function uxColHost(){const sh=v=>UX.col==='sl'&&v?{sh:1}:null;return {apply:(id,v)=>{uxCommit();uxPut(Object.assign({[UX.col]:v||null},sh(v)),'col');},live:(id,v)=>{uxLive(Object.assign({[UX.col]:v},sh(v)));uxLater();},redraw:()=>{uxPop();}};}
+/* 切換範圍（僅此項／同類）、狀態（目前狀態／不分）、對象（內部框／整個區塊）：已改的內容一起搬過去 */

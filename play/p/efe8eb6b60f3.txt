@@ -1,0 +1,95 @@
+  styles: ['pal', 'anc'], note: '物品；放首飾、印章、文書的小箱：上有掀蓋、前面兩扇小門（裡面小抽屜）、兩側提環、正面圓形面葉與吊牌。放在書案、梳妝台上。之後可當「收藏」「送禮」物品。',
+  draw(c) {
+    const P = c.col, M_ = P('metal');
+    c.B(0, 0, 8, 6, 0, .6, 'wood', { sw: .45 });
+    c.B(.2, .2, 7.6, 5.6, .6, 5.4, 'wood', { front: F => fr(F, .7, 3.9, .4, 5, 'none', { 'stroke-width': .35 }) + fr(F, 4.1, 7.3, .4, 5, 'none', { 'stroke-width': .35 }) + fc(F, 4, 2.8, .9, M_, { 'stroke-width': .3 }) + fr(F, 3.75, 4.25, 1.2, 1.9, M_, { 'stroke-width': .25 }) + plate(F, .2, .9, 4.4, 5.4, M_) + plate(F, 7.1, 7.8, 4.4, 5.4, M_) + plate(F, .2, .9, 0, .8, M_) + plate(F, 7.1, 7.8, 0, .8, M_), side: F => fr(F, mid(F) - .5, mid(F) + .5, 3.6, 4.4, M_, { 'stroke-width': .25 }) + Pth('M' + f(F.fx(mid(F)) - .8) + ' ' + f(F.fz(3.6)) + 'q.8 1.4 1.6 0', { stroke: dk(M_, .7), 'stroke-width': .45 }), back: backPanel });
+    c.B(0, 0, 8, 6, 6, 1.4, 'wood', { rx: .4, front: F => fc(F, 4, .5, .35, M_, { 'stroke-width': .25 }) + plate(F, 0, .8, 0, 1.4, M_) + plate(F, 7.2, 8, 0, 1.4, M_), topDeco: () => R(.8, .8, 6.4, 4.4, 'none', { 'stroke-width': .3, 'stroke-opacity': .5 }) + [[.8, .8], [7.2, .8], [.8, 5.2], [7.2, 5.2]].map(([u, v]) => Cc(u, v, .35, M_, { 'stroke-width': .2 })).join('') });
+  }
+});
+
+
+
+
+ITEMS.push(...A);
+})();
+/* ===================== 第二百二十二輪：第三批設計圖（第169輪）現代 7 件、歐風 8 件（上下舖等上舖做好再接） ===================== */
+(()=>{
+const A = [];
+// 第169輪：各批共用的小工具（從第147、150輪的 items 段整理出來）
+const T = .45, INK = L, W = '#FFFFFF';
+let CID = 0;
+function fr(F, a1, a2, z1, z2, fill, o) { const x1 = F.fx(a1), x2 = F.fx(a2); return R(Math.min(x1, x2), F.fz(z2), Math.abs(x2 - x1), z2 - z1, fill, Object.assign({ 'stroke-width': T }, o || {})); }
+function fl(F, a1, z1, a2, z2, o) { return Ln(F.fx(a1), F.fz(z1), F.fx(a2), F.fz(z2), Object.assign({ 'stroke-width': T }, o || {})); }
+function fc(F, a, z, r, fill, o) { return Cc(F.fx(a), F.fz(z), r, fill, Object.assign({ 'stroke-width': T }, o || {})); }
+const mid = F => (F.along[0] + F.along[1]) / 2;
+const seam = (F, k) => fl(F, F.along[0] + .8, F.H * (k || .5), F.along[1] - .8, F.H * (k || .5), { 'stroke-opacity': .35 });
+const backPanel = F => fl(F, mid(F), .8, mid(F), F.H - .8, { 'stroke-opacity': .3 });
+const sideBox = (F, m) => fr(F, F.along[0] + (m || .8), F.along[1] - (m || .8), .8, F.H - .8, 'none', { 'stroke-opacity': .35 });
+function fp(F, pts, close, o) { return Pth(pts.map((q, i) => (i ? 'L' : 'M') + f(F.fx(q[0])) + ' ' + f(F.fz(q[1]))).join('') + (close ? 'Z' : ''), o); }
+function prof(F, a, z0, pts, fill, o) {
+  const xs = d => F.fx(a) + d * Math.sign(F.fx(a + 1) - F.fx(a) || 1);
+  let d = 'M' + f(xs(-pts[0][0])) + ' ' + f(F.fz(z0 + pts[0][1]));
+  for (let i = 1; i < pts.length; i++) d += 'L' + f(xs(-pts[i][0])) + ' ' + f(F.fz(z0 + pts[i][1]));
+  for (let i = pts.length - 1; i >= 0; i--) d += 'L' + f(xs(pts[i][0])) + ' ' + f(F.fz(z0 + pts[i][1]));
+  return Pth(d + 'Z', Object.assign({ fill, 'stroke-width': .4 }, o || {}));
+}
+function sprof(F, a, z0, pts, fill, o) {
+  const s = Math.sign(F.fx(a + 1) - F.fx(a) || 1), X = d => F.fx(a) + d * s, Y = z => F.fz(z0 + z);
+  const side = (sg, arr) => { let d = ''; for (let i = 1; i < arr.length; i++) { const p0 = arr[i - 1], p1 = arr[i], mx = (p0[0] + p1[0]) / 2, mz = (p0[1] + p1[1]) / 2; d += 'Q' + f(X(sg * p0[0])) + ' ' + f(Y(p0[1])) + ' ' + f(X(sg * mx)) + ' ' + f(Y(mz)); } const l = arr[arr.length - 1]; return d + 'L' + f(X(sg * l[0])) + ' ' + f(Y(l[1])); };
+  let d = 'M' + f(X(-pts[0][0])) + ' ' + f(Y(pts[0][1])) + side(-1, pts);
+  const rv = pts.slice().reverse();
+  d += 'L' + f(X(rv[0][0])) + ' ' + f(Y(rv[0][1])) + side(1, rv) + 'Z';
+  return Pth(d, Object.assign({ fill, 'stroke-width': .4 }, o || {}));
+}
+function latt(F, a1, a2, z1, z2, st, col, o) {
+  let g = fr(F, a1, a2, z1, z2, col || 'none', o);
+  const op = Object.assign({ 'stroke-width': .3, 'stroke-opacity': .7 }, o || {});
+  for (let a = a1 + st; a < a2 - st * .3; a += st) g += fl(F, a, z1, a, z2, op);
+  for (let z = z1 + st; z < z2 - st * .3; z += st) g += fl(F, a1, z, a2, z, op);
+  return g;
+}
+function cloud(F, a, z, s, col, o) { const x = F.fx(a), y = F.fz(z); return Pth('M' + f(x - s) + ' ' + f(y) + 'a' + f(s * .5) + ' ' + f(s * .5) + ' 0 1 1 ' + f(s) + ' 0a' + f(s * .5) + ' ' + f(s * .5) + ' 0 1 1 ' + f(s) + ' 0M' + f(x - s * .45) + ' ' + f(y + s * .05) + 'a' + f(s * .28) + ' ' + f(s * .28) + ' 0 1 0 ' + f(s * .5) + ' 0', Object.assign({ stroke: col, 'stroke-width': .35 }, o || {})); }
+function flower(x, y, r, col, core) { let g = ''; for (let i = 0; i < 5; i++) { const an = -Math.PI / 2 + i * 2 * Math.PI / 5; g += Cc(x + Math.cos(an) * r * .55, y + Math.sin(an) * r * .55, r * .45, col, { 'stroke-width': .18 }); } return g + Cc(x, y, r * .28, core || '#E8C56B', { 'stroke-width': .15 }); }
+function clipF(F, a1, a2, z1, z2, inner) { const id = 'cpb3_' + (CID++), x1 = Math.min(F.fx(a1), F.fx(a2)), w = Math.abs(F.fx(a2) - F.fx(a1)); return '<clipPath id="' + id + '">' + el('rect', { x: x1, y: F.fz(z2), width: w, height: z2 - z1 }) + '</clipPath><g clip-path="url(#' + id + ')">' + inner + '</g>'; }
+function plate(F, a1, a2, z1, z2, col) { return fr(F, a1, a2, z1, z2, col, { 'stroke-width': .35 }) + [[a1 + .3, z1 + .3], [a2 - .3, z1 + .3], [a1 + .3, z2 - .3], [a2 - .3, z2 - .3]].map(([a, z]) => fc(F, a, z, .13, INK, { stroke: 'none' })).join(''); }
+function pull(F, a, z, col, r) { r = r || .55; return fc(F, a, z, r * .6, col, { 'stroke-width': .3 }) + Pth('M' + f(F.fx(a) - r) + ' ' + f(F.fz(z)) + 'q' + f(r) + ' ' + f(r * 2) + ' ' + f(r * 2) + ' 0', { stroke: dk(col, .7), 'stroke-width': .45 }); }
+const grain = (u1, v1, u2, v2) => { let g = ''; const n = Math.max(2, Math.round((v2 - v1) / 1.8)); for (let i = 1; i < n; i++) { const v = v1 + (v2 - v1) * i / n; g += Pth('M' + f(u1 + .6) + ' ' + f(v) + 'q' + f((u2 - u1) * .25) + ' ' + f(-.35) + ' ' + f((u2 - u1) * .5) + ' 0t' + f((u2 - u1) * .5 - 1.2) + ' 0', { 'stroke-width': .25, 'stroke-opacity': .28 }); } return g; };
+const ngon = (cu, cv, r, n, rot) => { const a = []; for (let i = 0; i < n; i++) { const an = (rot || 0) + i * 2 * Math.PI / n; a.push([cu + Math.cos(an) * r, cv + Math.sin(an) * r]); } return a; };
+// 牆線（虛線）：局部 v=0 那一側＝牆
+function wall(c, u0, u1) {
+  if (c.game) return;
+  c.X(u0, -1, u1 - u0, 1, 0, 30, (cx, M, p) => { const a = M.P(u0, 0), b = M.P(u1, 0); const x1 = Math.min(a[0], b[0]), x2 = Math.max(a[0], b[0]), y1 = Math.min(a[1], b[1]) * K, y2 = Math.max(a[1], b[1]) * K; return { svg: (x2 - x1 > 1 ? Ln(x1, y1, x2, y1, { 'stroke-dasharray': '1.5 1.5', 'stroke-opacity': .45, 'stroke-width': .5 }) : Ln(x1, y1 - 1, x1, y2 + 1, { 'stroke-dasharray': '1.5 1.5', 'stroke-opacity': .45, 'stroke-width': .5 })), box: [x1, y1, x2, y2] }; });
+}
+// 面上的文字（畫面座標，小字）
+function ftext(F, a, z, t, size, col, o) { return el('text', Object.assign({ x: F.fx(a), y: F.fz(z), 'font-size': size, fill: col || INK, 'text-anchor': 'middle', 'font-family': "'Cactus Classical Serif', serif" }, o || {}), t); }
+// 只在看得到正面時才有（看得到的面＝前或後）
+const isFB = F => F.side === 'front' || F.side === 'back';
+// 木板條紋（直）
+function planks(F, a1, a2, z1, z2, n, o) { let g = ''; for (let i = 1; i < n; i++) { const a = a1 + (a2 - a1) * i / n; g += fl(F, a, z1, a, z2, Object.assign({ 'stroke-opacity': .4, 'stroke-width': .35 }, o || {})); } return g; }
+// 木板條紋（橫）
+function hplanks(F, a1, a2, z1, z2, n, o) { let g = ''; for (let i = 1; i < n; i++) { const z = z1 + (z2 - z1) * i / n; g += fl(F, a1, z, a2, z, Object.assign({ 'stroke-opacity': .4, 'stroke-width': .35 }, o || {})); } return g; }
+// 拉扣（沙發）
+function tufts(F, a1, a2, z1, z2, nx, nz, col) { let g = ''; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = a1 + (a2 - a1) * (i + .5 + (j % 2) * .5) / (nx + .5), z = z1 + (z2 - z1) * (j + .5) / nz; g += fc(F, a, z, .22, col, { stroke: 'none' }); } return g; }
+
+
+
+// 第169輪・現代補齊（8 件）
+
+const addM = o => A.push(Object.assign({ cat: '現代・補齊', main: 'mod' }, o));
+
+addM({
+  key: 'bunkbed', name: '上下舖', place: '地面・靠牆', lw: 24, lh: 13, h: 34, kind: '家具',
+  slots: [{ k: 'frame', n: '床架', mod: '#D8C3A5', eu: '#FFFFFF' }, { k: 'mat', n: '床墊', mod: '#F4F2EE', eu: '#F4F2EE' }, { k: 'q1', n: '下舖被', mod: '#9DB8D6', eu: '#C9B3DD' }, { k: 'q2', n: '上舖被', mod: '#E9A99B', eu: '#A7C9A3' }],
+  styles: ['mod', 'eu'], note: '兩人共用的上下舖，右前方有梯子。點位＝睡覺（上、下各一個，上舖要爬梯子）。宿舍、小孩房、小公寓用。歐風為白漆。',
+  draw(c) {
+    const P = c.col;
+    [[0, 0], [22.8, 0], [0, 10.8], [22.8, 10.8]].forEach(([u, v]) => c.B(u, v, 1.2, 1.2, 0, 34, 'frame', { sw: .55 }));
+    const lvl = (e, q) => {
+      c.B(1.2, 0, 21.6, 1.2, e, 2.4, 'frame', { sw: .5 });
+      c.B(1.2, 1.2, 21.6, 9.6, e + .6, 2.4, 'mat', { rx: .4, sw: .5, shadow: e < 5, front: F => fl(F, 1.6, 1.2, 22.4, 1.2, { 'stroke-opacity': .3 }) });
+      c.B(1.8, 2.2, 4.4, 7.6, e + 3, 1.1, '#FFFFFF', { rx: .9, sw: .45 });
+      c.B(7, 1.4, 15.6, 9.2, e + 3, .9, q, { rx: .5, sw: .5, topDeco: () => Ln(8, 3, 21.8, 3, { stroke: '#FFFFFF', 'stroke-width': .5, 'stroke-opacity': .7 }), front: F => fl(F, 7.4, .45, 22.2, .45, { 'stroke-opacity': .25 }) });
+      c.B(1.2, 10.8, 21.6, 1.2, e, 2.4, 'frame', { sw: .5 });
+      [0, 22.8].forEach(u => c.B(u, 1.2, 1.2, 9.6, e, 7, 'frame', { sw: .5, side: F => hplanks(F, F.along[0] + .4, F.along[1] - .4, 2.4, 7, 2) }));
+    };
+    lvl(2, 'q1');

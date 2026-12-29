@@ -1,0 +1,79 @@
+    c.B(9.6, 1, .9, 4.6, 0, .9, '#C9A27A', { sw: .25, rx: .3 }); c.B(9.2, 4.4, 1.8, 1.2, 0, 1.2, 'tool', { sw: .25 });
+    c.B(11.1, .6, .5, 2.6, 0, .5, '#8A8A86', { sw: .2 }); c.B(10.9, 3.2, .9, 2, 0, .9, '#F2B04A', { sw: .25, rx: .35 });
+  }
+});
+
+add({
+  key: 'doghouse', name: '狗屋', cat: C.gp, place: '地面・庭院・寵物角（戶外）', lw: 14, lh: 16, h: 17, kind: '家具',
+  slots: [{ k: 'wall', n: '牆板', mod: '#C9A27A', eu: '#EEEBE4' }, { k: 'roof', n: '屋頂', mod: '#7A2E3A', eu: '#3F5A6A' }, { k: 'trim', n: '門框', mod: '#F2EEE7', eu: '#8C6A4A' }],
+  styles: ['mod', 'eu'], note: '木造斜頂狗屋：橫木板牆、正面圓拱門洞（門楣上一塊空白名牌，可寫寵物名）、山牆一個圓通風孔，屋前放一個水碗和一根骨頭。點位＝睡 1（狗，在屋裡；門洞朝前）、站 1（門口，人「摸狗」「叫狗出來」）。寵物在戶外時下雨會躲進狗屋。另一色為白牆＋灰藍屋頂。',
+  draw(c) {
+    const P = c.col, TR = P('trim');
+    c.B(0, 0, 14, 13.6, 0, .8, '#8A8A86', { sw: .35, shadow: true });
+    c.B(.8, .8, 12.4, 12, .8, 9, 'wall', {
+      front: F => hplanks(F, .8, 13.2, 0, 9, 5, { stroke: dk(P('wall'), .72) }) + Pth('M' + f(F.fx(4)) + ' ' + f(F.fz(0)) + 'V' + f(F.fz(4.6)) + 'A3 3 0 0 1 ' + f(F.fx(10)) + ' ' + f(F.fz(4.6)) + 'V' + f(F.fz(0)) + 'Z', { fill: '#2B2522', stroke: TR, 'stroke-width': .7 }) + fr(F, 5.6, 8.4, 7.9, 8.8, TR, { 'stroke-width': .2, rx: .2 }),
+      side: F => hplanks(F, F.along[0], F.along[1], 0, 9, 5, { stroke: dk(P('wall'), .72) }), back: F => hplanks(F, .8, 13.2, 0, 9, 5, { stroke: dk(P('wall'), .72) })
+    });
+    scene(c, -.6, 0, 15.2, 13.6, 9.6, 7.2, S => {
+      const fz = 13.4, bz = .2;
+      S.add(0, S.prism([[-.6, fz, 9.4], [14.6, fz, 9.4], [7, fz, 16.6]], [0, bz - fz, 0], S.P('wall'), S.P('wall'), S.P('roof'), () => { const q = S.p(7, fz, 12.2); return Cc(q[0], q[1], .9, '#2B2522', { stroke: TR, 'stroke-width': .4 }) + S.line([[-.6, fz, 9.4], [7, fz, 16.6], [14.6, fz, 9.4]], { stroke: TR, 'stroke-width': .6 }); }, () => S.line([[-.6, bz, 9.4], [7, bz, 16.6], [14.6, bz, 9.4]], { stroke: TR, 'stroke-width': .6 }))[1]);
+    }, S => { const a = S.p(-.6, 0, 0), b = S.p(14.6, 13.6, 0); S.add(0, R(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), S.P('roof'), { 'stroke-width': .4 }) + Ln(S.p(7, 0, 0)[0], S.p(7, 0, 0)[1], S.p(7, 13.6, 0)[0], S.p(7, 13.6, 0)[1], { 'stroke-width': .3 })); });
+    c.C(11.4, 14.8, 1.1, 0, .9, '#4E8FD0', { sw: .3, topDeco: () => Cc(11.4, 14.8, .8, '#BFDDE8', { 'stroke-width': .15 }) });
+    c.B(2, 14.4, 3, .7, 0, .6, '#F2EEE4', { sw: .25, rx: .35 });
+  }
+});
+
+add({
+  key: 'petfeeder', name: '自動餵食器與飲水機', cat: C.gp, place: '地面・寵物角・廚房角落', lw: 14, lh: 7, h: 10, kind: '家具',
+  slots: [{ k: 'body', n: '機身', mod: '#F2F2F0', eu: '#E9DCC2' }, { k: 'acc', n: '飾色', mod: '#8FB3C9', eu: '#C98A4B' }, { k: 'water', n: '水', mod: '#BFDDE8', eu: '#BFDDE8' }],
+  styles: ['mod', 'eu'], note: '一組兩台（食碗的進階變體）：左邊直立飼料桶，透明窗看得到飼料，下方出糧碗；右邊圓形循環飲水機，中間小噴泉冒水。點位＝寵物吃 1、喝 1（正面）。有這組時寵物餓了自己來吃，不必等人「餵寵物」（人只要每隔幾天「補飼料」「換水」一次）。另一色為奶茶色＋橘飾。',
+  draw(c) {
+    const P = c.col, AC = P('acc');
+    c.B(.8, .4, 5.4, 4.6, 0, 9, 'body', { rx: 1, front: F => fr(F, 1.8, 5.2, 3.4, 7.8, '#DCE5E8', { 'stroke-width': .3, rx: .5 }) + fr(F, 1.8, 5.2, 3.4, 5.6, '#B07A4A', { stroke: 'none' }) + fc(F, 3.5, 2.2, .35, AC, { 'stroke-width': .2 }) + fl(F, 1.2, 8.4, 5.8, 8.4, { stroke: AC, 'stroke-width': .4 }) });
+    c.B(1.2, -.2, 4.6, 5, 9, .8, 'acc', { rx: .6, sw: .35 });
+    c.B(1.4, 5, 4.2, 1.8, 0, 1.4, 'body', { rx: .5, topDeco: () => R(1.9, 5.3, 3.2, 1.2, '#E9E5DF', { 'stroke-width': .2, rx: .4 }) + [[2.6, 5.9], [3.4, 5.7], [4.2, 6], [3, 6.2]].map(([u, v]) => Cc(u, v, .25, '#B07A4A', { 'stroke-width': .1 })).join('') });
+    c.C(10.4, 3.6, 2.9, 0, 3.4, 'body', { sw: .4, front: F => fl(F, F.along[0], 1, F.along[1], 1, { stroke: AC, 'stroke-width': .45 }), topDeco: () => Cc(10.4, 3.6, 2.5, P('water'), { 'stroke-width': .25 }) + Cc(10.4, 3.6, 1.6, 'none', { stroke: '#FFFFFF', 'stroke-width': .2, 'stroke-opacity': .7 }) });
+    c.C(10.4, 3.6, 1.2, 3.4, .8, 'acc', { sw: .3, on: true });
+    c.C(10.4, 3.6, .3, 4.2, .6, 'water', { sw: .2, on: true });
+    c.S(10.4, 3.6, .6, 4.6, 'water', { sw: .2, on: true });
+    c.B(13.2, 3.2, 1.2, .3, 0, .3, '#2B2B2B', { sw: .15 });
+  }
+});
+
+add({
+  key: 'pettoybox', name: '寵物玩具箱', cat: C.gp, place: '地面・寵物角', lw: 9, lh: 6, h: 7, kind: '家具',
+  slots: [{ k: 'body', n: '箱身', mod: '#D8C3A5', eu: '#8FA6A0' }, { k: 'print', n: '腳印', mod: '#8C6A4A', eu: '#F2EEE7' }],
+  styles: ['mod', 'eu'], note: '開口布收納箱，正面印一個肉球腳印，裡面露出球、骨頭、繩結玩具、逗貓棒（與兒童房的玩具收納箱分開）。點位＝無（人站在前面「拿玩具」→ 陪寵物玩；寵物無聊時自己來翻，叼一個走＝外觀狀態少一件）。物品槽：寵物玩具 4。另一色為灰綠布＋白腳印。',
+  draw(c) {
+    const P = c.col, PR = P('print');
+    c.B(0, 0, 9, 6, 0, 4.6, 'body', { rx: .6, front: F => fc(F, 4.5, 1.9, .9, PR, { stroke: 'none' }) + [[3.4, 3.1], [4.1, 3.6], [4.9, 3.6], [5.6, 3.1]].map(([a, z]) => fc(F, a, z, .38, PR, { stroke: 'none' })).join('') + fl(F, .3, 4.2, 8.7, 4.2, { stroke: dk(P('body'), .7), 'stroke-width': .25, 'stroke-dasharray': '.4 .3' }), topDeco: () => R(.5, .5, 8, 5, dk(P('body'), .55), { 'stroke-width': .25, rx: .4 }) });
+    c.S(2.4, 2.8, 1.1, 3.2, '#E8C56B', { on: true, sw: .3 });
+    c.B(3.8, 1.6, 3.2, 1.1, 4, .9, '#F2EEE4', { on: true, sw: .25, rx: .45 });
+    c.C(7, 3.6, .55, 3.4, 2.6, '#D8402E', { on: true, sw: .25, front: F => [.6, 1.3, 2].map(z => fl(F, F.along[0], z, F.along[1], z, { stroke: '#F2EEE7', 'stroke-width': .25 })).join('') });
+    c.B(5.2, 3.8, .2, .2, 3.6, 6, '#C9A27A', { on: true, sw: .15, noShadow: true });
+    c.S(5.3, 3.9, .7, 9.4, '#E9A99B', { on: true, sw: .2 });
+  }
+});
+
+/* ---------- 和室・節日 ---------- */
+add({
+  key: 'tokonoma', name: '壁龕與掛軸', cat: C.jp, place: '牆邊・和室（床之間）', lw: 22, lh: 8, h: 30, kind: '家具', main: 'anc',
+  slots: [{ k: 'post', n: '床柱與落掛', mod: '#8C6A4A', anc: '#6B4A32' }, { k: 'wall', n: '壁面', mod: '#E9E1D0', anc: '#DDD3BE' }, { k: 'board', n: '床板', mod: '#C9A27A', anc: '#8C5A36' }, { k: 'mount', n: '裱框', mod: '#5A6B7A', anc: '#3F5A3A' }, { k: 'paper', n: '畫心', mod: '#F2EEE4', anc: '#EFE6D2' }],
+  styles: ['anc', 'mod'], note: '和室的床之間：左右兩根床柱、上方橫木落掛，裡面是一段比榻榻米高一點的木床板；正中掛一幅掛軸（山與月的水墨畫，上下天地杆），床板右邊擺一盆插花、左邊一個小香爐。點位＝坐 1（面向壁龕，「賞畫」「靜坐」）；掛軸＝物品槽 1（可換畫，季節換軸）、床板物品槽 2。現代版為淺木色＋藍灰裱框。',
+  draw(c) {
+    const P = c.col;
+    wall(c, -1, 23);
+    c.B(1, 0, 20, .4, 2.2, 24, 'wall', { front: F => fl(F, 1, 1, 21, 1, { 'stroke-opacity': .2 }) });
+    c.B(0, 0, 1.2, 1.4, 0, 30, 'post', { sw: .4, front: F => fl(F, .5, 1, .5, 29, { stroke: dk(P('post'), .75), 'stroke-width': .2 }) });
+    c.B(20.8, 0, 1.2, 1.4, 0, 30, 'post', { sw: .4 });
+    c.B(1.2, 0, 19.6, 1.2, 26.2, 1.6, 'post', { sw: .4 });
+    c.B(1.2, .4, 19.6, 7.2, 0, 2.2, 'board', { front: F => fl(F, 1.2, 1.8, 20.8, 1.8, { stroke: dk(P('board'), .7), 'stroke-width': .3 }), topDeco: () => grain(1.2, .4, 20.8, 7.6) });
+    c.B(10.6, .4, .2, .2, 24.6, 1.6, INK, { sw: .1, noShadow: true });
+    c.B(7.6, .42, 6.2, .3, 8, 16.6, 'mount', {
+      noShadow: true, front: F => {
+        let g = fr(F, 8.4, 13, 1.6, 14.4, P('paper'), { 'stroke-width': .2 }) + fr(F, 7.6, 13.8, 15.8, 16.6, '#4A3020', { 'stroke-width': .2 }) + fr(F, 7.3, 14.1, -.4, .4, '#4A3020', { 'stroke-width': .2, rx: .3 });
+        g += fp(F, [[8.6, 3.4], [9.6, 7.4], [10.4, 5.4], [11.4, 9.8], [12.8, 4.2]], false, { stroke: '#3E3E3C', 'stroke-width': .35 }) + fp(F, [[8.8, 3.4], [12.6, 3.4]], false, { stroke: '#3E3E3C', 'stroke-width': .2, 'stroke-opacity': .5 }) + fc(F, 11.8, 12.2, .9, 'none', { stroke: '#3E3E3C', 'stroke-width': .25 }) + fr(F, 9, 9.6, 2.2, 2.8, '#B8202A', { stroke: 'none' });
+        return g;
+      }
+    });
+    c.C(17.2, 4.2, 1.1, 2.2, 1.8, '#3E3E3C', { on: true, sw: .3 });

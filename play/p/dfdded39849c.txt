@@ -1,0 +1,49 @@
+  async atlas(sv,W,H,ok){const S=sv._src,R=sv._bkR,NS='http://www.w3.org/2000/svg',vb=S.viewBox.baseVal;if(!R||!R.length||!vb||!vb.width)return null;
+    const k=Math.min(W/vb.width,H/vb.height),ox=(W-k*vb.width)/2-vb.x*k,oy=(H-k*vb.height)/2-vb.y*k,U=[...S.querySelectorAll('[data-bku]')],seg=R.map(()=>({last:-1,cur:[]})),P=[];
+    const q4=v=>Math.floor(v/4)*4,u4=v=>Math.ceil(v/4)*4,flush=(c,un,af)=>{const g=seg[c];if(g.cur.length)P.push({c,k:un,af,L:g.cur});g.cur=[];};
+    S.querySelectorAll('[data-bku],[data-bkc]').forEach(e=>{if(e.hasAttribute('data-bku')){const i=U.indexOf(e);e.getAttribute('data-bku').split(' ').forEach(c=>{if(!seg[c])return;flush(+c,i,false);seg[c].last=i;});return;}
+      if(e.closest('[data-bku],defs'))return;e.getAttribute('data-bkc').split(' ').forEach(c=>{if(seg[c])seg[c].cur.push(e);});});
+    seg.forEach((g,c)=>{if(g.last>=0)flush(c,g.last,true);});if(!P.length)return {P};
+    P.forEach(p=>{const r=R[p.c],x0=Math.max(0,q4(Math.floor(r[0]*k+ox)-2)),y0=Math.max(0,q4(Math.floor(r[1]*k+oy)-2));p.x=x0;p.y=y0;p.w=Math.min(W,q4(Math.ceil((r[0]+r[2])*k+ox)+5))-x0;p.h=Math.min(H,q4(Math.ceil((r[1]+r[3])*k+oy)+5))-y0;});P.splice(0,P.length,...P.filter(p=>p.w>0&&p.h>0));/* 整塊在畫面外的（其他樓層）不用做 */if(!P.length)return {P};
+    // 排進同一張圖（一列一列放，高的先放）
+    const tot=P.reduce((a,p)=>a+u4(p.w)*u4(p.h),0),AW=Math.min(8000,Math.max(...P.map(p=>u4(p.w)),Math.ceil(Math.sqrt(tot)*1.1)));let cx=0,cy=0,rh=0;[...P].sort((a,b)=>b.h-a.h).forEach(p=>{if(cx+p.w>AW){cx=0;cy+=u4(rh);rh=0;}p.ax=cx;p.ay=cy;cx+=u4(p.w);rh=Math.max(rh,p.h);});const AH=cy+rh;if(AH>8000)return null;
+    const A=document.createElementNS(NS,'svg');[...S.attributes].forEach(a=>{if(!/^(class|style|id|viewBox|preserveAspectRatio|width|height|data-)/.test(a.name))A.setAttribute(a.name,a.value);});A.setAttribute('xmlns',NS);A.setAttribute('width',AW);A.setAttribute('height',AH);
+    S.querySelectorAll('defs').forEach(d=>{if(!d.parentElement.closest('defs'))A.appendChild(d.cloneNode(true));});
+    P.forEach(p=>{const v=document.createElementNS(NS,'svg'),M=new Map([[S,v]]);v.setAttribute('x',p.ax);v.setAttribute('y',p.ay);v.setAttribute('width',p.w);v.setAttribute('height',p.h);v.setAttribute('viewBox',[(p.x-ox)/k,(p.y-oy)/k,p.w/k,p.h/k].join(' '));v.setAttribute('preserveAspectRatio','none');
+      // 外層群組照原樣複製一層殼；同一段裡同一個外層只複製一次，前後順序與整組效果不變
+      const par=n=>{let q=M.get(n);if(!q){q=n.cloneNode(false);M.set(n,q);par(n.parentElement).appendChild(q);}return q;};p.L.forEach(e=>par(e.parentElement).appendChild(e.cloneNode(true)));A.appendChild(v);delete p.L;});
+    /* 大房子這幾步各要一百多毫秒，中間讓出主執行緒 */const rest=async()=>{await BK.turn();return ok();};if(!await rest())return null;BK.refs(A,S);if(!await rest())return null;BK.defs(A);if(!await rest())return null;const xs=new XMLSerializer().serializeToString(A);if(!await rest())return null;
+    const u0=URL.createObjectURL(new Blob([xs],{type:'image/svg+xml'})),load=u=>new Promise((y,n)=>{const i=new Image();i.decoding='sync';i.onload=()=>y(i);i.onerror=n;i.src=u;});let u=null;
+    try{const im=await load(u0);if(!ok())return null;const cv=document.createElement('canvas');cv.width=AW;cv.height=AH;const x=cvCpu(cv),sh=Math.max(64,Math.ceil(6e5/AW)),bg=await BK.bg(x,im,AW,AH,1,0,0,AW,AH,ok);if(!ok())return null;
+      if(!bg)for(let y=0;y<AH;y+=sh){x.save();x.beginPath();x.rect(0,y,AW,sh);x.clip();x.drawImage(im,0,0,AW,AH);x.restore();x.getImageData(0,y,1,1);await BK.turn();if(!ok())return null;}
+      const bl=await new Promise(r=>cv.toBlob(r,'image/png'));if(!bl||!ok())return null;u=URL.createObjectURL(bl);const ig=await load(u);await ig.decode().catch(()=>{});
+      // 先把要放進畫面的圖片元件備妥，全部載入後才一次換上
+      const T=P.map(p=>{const v=document.createElementNS(NS,'svg'),i=document.createElementNS(NS,'image');v.setAttribute('x',(p.x-ox)/k);v.setAttribute('y',(p.y-oy)/k);v.setAttribute('width',p.w/k);v.setAttribute('height',p.h/k);v.setAttribute('viewBox',[p.ax,p.ay,p.w,p.h].join(' '));v.setAttribute('preserveAspectRatio','none');
+        i.setAttribute('width',AW);i.setAttribute('height',AH);i.setAttribute('decoding','sync');v.appendChild(i);p.el=v;return new Promise(r=>{i.onload=i.onerror=r;i.setAttribute('href',u);});});
+      await Promise.race([Promise.all(T),new Promise(r=>setTimeout(r,1500))]);if(!ok()){URL.revokeObjectURL(u);return null;}return {u,ig,bl,P};}
+    catch(e){console.warn('bk atlas',e);if(u)URL.revokeObjectURL(u);return null;}finally{URL.revokeObjectURL(u0);}},
+  // 把靜態圖片放到各單位的前後（換過解析度時整批替換）
+  patch(sv,at){const U=[...sv.querySelectorAll('[data-bku]')];sv.querySelectorAll('.bkp').forEach(e=>e.remove());
+    at.P.forEach(p=>{const el=U[p.k];if(!el||!p.el)return;let m=null;for(let n=el.parentElement;n&&n!==sv;n=n.parentElement){const t=n.transform.baseVal.consolidate();if(t)m=m?t.matrix.multiply(m):t.matrix;}
+      const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','bkp');if(m){const q=m.inverse();g.setAttribute('transform','matrix('+[q.a,q.b,q.c,q.d,q.e,q.f].join(' ')+')');}g.appendChild(p.el);
+      if(p.af){let r=el;while(r.nextSibling&&r.nextSibling._bka)r=r.nextSibling;g._bka=1;r.after(g);}else el.before(g);});
+    if(sv._bkA)URL.revokeObjectURL(sv._bkA.u);sv._bkA=at;BK.snap(sv);},
+  // 地板花紋等共用的 defs 放在頁面別的 SVG（例：#f-wood）：烤圖是獨立的圖片，引用到的要一起複製進去（連同它們再引用的）
+  defs(cl){const have=new Set([...cl.querySelectorAll('[id]')].map(e=>e.id)),need=[],add=t=>{const re=/url\(\s*['"]?#([^'")\s]+)|href="#([^"]+)"/g;let m;while((m=re.exec(t))){const id=m[1]||m[2];if(!have.has(id)){have.add(id);need.push(id);}}};
+    add(cl.outerHTML);if(!need.length)return;const d=document.createElementNS('http://www.w3.org/2000/svg','defs');
+    while(need.length){const id=need.shift(),e=document.getElementById(id);if(!e)continue;const c=e.cloneNode(true);d.appendChild(c);add(c.outerHTML);}
+    cl.insertBefore(d,cl.firstChild);},
+  // 疊圖：拿掉靜態元素（藏起來的圖形照樣拖慢重畫），天空搬到底層 svg.bksky，其餘包一層裁切
+  split(pl,sv,at){const NS='http://www.w3.org/2000/svg',sky=sv.querySelector('.d3skyall');
+    if(sky){const k=document.createElementNS(NS,'svg');k.setAttribute('class','bksky');['viewBox','preserveAspectRatio'].forEach(a=>{if(sv.hasAttribute(a))k.setAttribute(a,sv.getAttribute(a));});k.appendChild(sky);pl.insertBefore(k,pl.firstChild);}
+    const LV=at?'[data-bku],[data-bku] .bkx':'.bkx',keep=new Set();sv.querySelectorAll(BK.DYN+','+LV+',defs').forEach(e=>{if(e.tagName!=='defs'&&e.closest('defs'))return;let n=e;while(n&&n!==sv&&!keep.has(n)){keep.add(n);n=n.parentElement;}});
+    const walk=el=>{for(const c of [...el.children]){if(c.tagName==='defs')continue;if(!keep.has(c)){c.remove();continue;}if(c.matches(BK.DYN+','+LV))continue;walk(c);}};walk(sv);BK.refs(sv);
+    const R=sv._bkR||[];const cp=document.createElementNS(NS,'clipPath');cp.id='bkcp';cp.setAttribute('clipPathUnits','userSpaceOnUse');
+    cp.innerHTML='<path d=""/>';/* 所有的塊寫成一條路徑：一塊一個 rect 時，超過 42 塊瀏覽器會改用整張遮罩，慢很多 */
+    const g=document.createElementNS(NS,'g');g.setAttribute('class','bkg');g.setAttribute('clip-path','url(#bkcp)');
+    [...sv.childNodes].forEach(c=>{if(c.nodeType===1&&c.tagName==='defs')return;g.appendChild(c);});
+    const df=document.createElementNS(NS,'defs');df.appendChild(cp);sv.insertBefore(df,sv.firstChild);sv.appendChild(g);BK.snap(sv);},
+  // 留下的圖形引用到的裁切、漸層若跟著靜態元素被拿掉，補回來；少了裁切範圍，圖形會露出一整塊
+  refs(sv,S=sv._src){if(!S)return;const re=/url\(\s*(?:['"]|&quot;)?#([^'")&\s]+)|href="#([^"]+)"/g,seen=new Set();let d=null,t=sv.innerHTML;while(t){let m,n='';while((m=re.exec(t))){const id=m[1]||m[2],q='[id="'+CSS.escape(id)+'"]';if(seen.has(id))continue;seen.add(id);if(sv.querySelector(q))continue;const e=S.querySelector(q);if(!e)continue;
+      if(!d){d=document.createElementNS('http://www.w3.org/2000/svg','defs');sv.insertBefore(d,sv.firstChild);}const c=e.cloneNode(true);d.appendChild(c);n+=c.outerHTML;}t=n;}},
+  // 裁切邊對齊螢幕像素：邊上不會有半格像素兩層各畫一半（反鋸齒對不上會出現細線）。縮放、換大小後重對

@@ -1,0 +1,89 @@
+function clipF(F, a1, a2, z1, z2, inner) { const id = 'cp196_' + (CID++), x1 = Math.min(F.fx(a1), F.fx(a2)), w = Math.abs(F.fx(a2) - F.fx(a1)); return '<clipPath id="' + id + '">' + el('rect', { x: x1, y: F.fz(z2), width: w, height: z2 - z1 }) + '</clipPath><g clip-path="url(#' + id + ')">' + inner + '</g>'; }
+// 歐風鑲板（雙框＋四角圓弧）
+function panel(F, a1, a2, z1, z2, col, o) { const d = Math.min(.9, (a2 - a1) * .12, (z2 - z1) * .12); return fr(F, a1, a2, z1, z2, col || 'none', o) + fr(F, a1 + d, a2 - d, z1 + d, z2 - d, 'none', Object.assign({ 'stroke-width': .3, 'stroke-opacity': .6 }, o || {})); }
+// 拱頂鑲板（歐風門片）
+function archPanel(F, a1, a2, z1, z2, col) { const m = (a1 + a2) / 2, w = (a2 - a1) / 2, top = z2 - w * .7; return fr(F, a1, a2, z1, z2, col || 'none') + fq(F, [[a1 + .6, z1 + .6], [a1 + .6, (z1 + top) / 2], [a1 + .6, top], [a1 + .6, z2 - .6], [m, z2 - .6], [a2 - .6, z2 - .6], [a2 - .6, top], [a2 - .6, (z1 + top) / 2], [a2 - .6, z1 + .6]], true, { 'stroke-width': .3, 'stroke-opacity': .65 }); }
+// 牆線（虛線）：局部 v=0 那一側＝牆
+function wall(c, u0, u1) {
+  c.X(u0, -1, u1 - u0, 1, 0, 30, (cx, M, p) => { if (cx.game) return { svg: '', box: null }; const a = M.P(u0, 0), b = M.P(u1, 0); const x1 = Math.min(a[0], b[0]), x2 = Math.max(a[0], b[0]), y1 = Math.min(a[1], b[1]) * K, y2 = Math.max(a[1], b[1]) * K; return { svg: (x2 - x1 > 1 ? Ln(x1, y1, x2, y1, { 'stroke-dasharray': '1.5 1.5', 'stroke-opacity': .45, 'stroke-width': .5 }) : Ln(x1, y1 - 1, x1, y2 + 1, { 'stroke-dasharray': '1.5 1.5', 'stroke-opacity': .45, 'stroke-width': .5 })), box: [x1, y1, x2, y2] }; });
+}
+const isFB = F => F.side === 'front' || F.side === 'back';
+// 書（一排）：在面上 a1..a2、底 z、高 h
+const BOOKS = ['#7A2E3A', '#2F4C7E', '#6F8A6A', '#C9A86A', '#8A5A66', '#3B2A20', '#B9C4CC', '#E9A99B'];
+function books(F, a1, a2, z, h, seed, pal, dn) { let g = '', a = a1 + .15, i = seed || 0; const cs = pal || BOOKS; while (a < a2 - .5) { const w = (dn ? [.42, .55, .38, .62, .48] : [.6, .8, .5, .9, .7])[i % 5], hh = h * [1, .85, .95, .78, .9][(i * 3) % 5]; if (a + w > a2 - .15) break; if (dn ? i % 13 === 4 : i % 7 === 4) { g += fp(F, [[a, z], [a + h * .5, z + hh * .9], [a + h * .5 + w, z + hh * .9], [a + w, z]], true, { fill: cs[(cs.length % 5 ? i * 5 + 1 : i * 3 + 1) % cs.length], 'stroke-width': .22 }); a += h * .5 + w + .1; i++; continue; } g += fr(F, a, a + w, z, z + hh, cs[(cs.length % 5 ? i * 5 + 3 : i * 3 + 2) % cs.length], { 'stroke-width': .22 }); a += w + .05; i++; } return g; }
+
+// 第198輪：一件家具出兩筆（現代＋北歐配色、歐風＋地中海配色），共用畫法（c.pal.eu 分造型）
+const M = [], EU = [];
+function pair(b) {
+  const sl = (list, a, z) => list.map(s => ({ k: s.k, n: s.n, [a]: s[a], [z]: s[z] }));
+  const mk = (isEu) => {
+    const o = {
+      key: b.key + (isEu ? 'eu' : ''), oldKey: b.oldKey || b.key, old: b.old, name: b.name + (isEu ? '・歐風' : '・現代'),
+      cat: (isEu ? '歐風・' : '現代・') + b.cat, main: isEu ? 'eu' : 'mod', styles: isEu ? ['eu', 'med'] : ['mod', 'nord'],
+      lw: isEu && b.lwE ? b.lwE : b.lw, lh: isEu && b.lhE ? b.lhE : b.lh, h: isEu && b.hE ? b.hE : b.h, place: b.place, kind: b.kind || '家具',
+      slots: (isEu ? (b.slotsE || b.slots).map(s => ({ k: s.k, n: s.n, eu: s.eu, med: s.med })) : (b.slotsM || b.slots).map(s => ({ k: s.k, n: s.n, mod: s.mod, nord: s.nord }))),
+      note: isEu ? b.noteE : b.noteM, spots: isEu ? (b.spotsE || b.spots) : (b.spotsM || b.spots), draw: b.draw, noShadow: b.noShadow, partShadow: b.partShadow, extra: isEu ? b.extraE : b.extraM,
+    };
+    (isEu ? EU : M).push(o);
+  };
+  if (!b.onlyEu) mk(false);
+  if (!b.onlyMod) mk(true);
+}
+
+(()=>{
+// 第198輪・臥室客廳：床、床頭櫃、衣櫃、書桌、沙發、茶几、書架、櫃子
+const CAT = '臥室客廳';
+// 歐風頂飾（只在看得到正面、背面時畫的弧形山牆）
+function crown(c, u1, u2, v, z, hgt, col, deco) {
+  c.X(u1, v - .2, u2 - u1, .4, z, hgt, (cx, M, p) => {
+    if (cx.flat || !(cx.side === 'front' || cx.side === 'back')) return { svg: '', box: null };
+    const a = M.P(u1, v), b = M.P(u2, v), y = a[1] * K - z, x1 = Math.min(a[0], b[0]), x2 = Math.max(a[0], b[0]), m = (x1 + x2) / 2;
+    let s = Pth('M' + f(x1) + ' ' + f(y) + 'C' + f(x1 + (x2 - x1) * .18) + ' ' + f(y) + ' ' + f(m - (x2 - x1) * .22) + ' ' + f(y - hgt) + ' ' + f(m) + ' ' + f(y - hgt) + 'C' + f(m + (x2 - x1) * .22) + ' ' + f(y - hgt) + ' ' + f(x2 - (x2 - x1) * .18) + ' ' + f(y) + ' ' + f(x2) + ' ' + f(y) + 'Z', { fill: col, 'stroke-width': .5 });
+    if (deco) s += Pth('M' + f(m - hgt * .9) + ' ' + f(y - .6) + 'q' + f(hgt * .45) + ' ' + f(-hgt * .7) + ' ' + f(hgt * .9) + ' ' + f(-hgt * .7) + 'q' + f(hgt * .45) + ' 0 ' + f(hgt * .9) + ' ' + f(hgt * .7), { stroke: deco, 'stroke-width': .35 }) + Cc(m, y - hgt * .55, hgt * .16, deco, { 'stroke-width': .25 });
+    return { svg: s, box: [x1, y - hgt, x2, y] };
+  });
+}
+// 彎腳（歐風，面上畫一條外彎的輪廓）
+const cab = (F, a, z, s, col) => Pth('M' + f(F.fx(a)) + ' ' + f(F.fz(z)) + 'q' + f(s * .9) + ' ' + f(z * .45) + ' 0 ' + f(z * .8) + 'q' + f(-s * .3) + ' ' + f(z * .15) + ' ' + f(s * .5) + ' ' + f(z * .2), { stroke: col, 'stroke-width': .5 });
+
+/* ---------- 床（第三百三十七輪：換成第二百八十八輪重畫的樣子——床單、鼓鼓的睡枕、矮床頭 12、沒有抱枕；跟單人床一致） ---------- */
+pair({
+  key: 'bed2', oldKey: 'bed', old: '床（bed）', name: '雙人床', cat: CAT, lw: 32, lh: 42, h: 12, hE: 21, place: '地面・靠牆（床頭貼牆）',
+  slots: [
+    { k: 'frame', n: '床架', mod: '#E6E3DD', nord: '#D9BE96', eu: '#FAF8F3', med: '#FAF8F3' },
+    { k: 'head', n: '床頭', mod: '#B9BDBF', nord: '#E8E2D6', eu: '#EFE8DA', med: '#3A6EA5' },
+    { k: 'sheet', n: '床單', mod: '#E4E8EA', nord: '#EFE7DA', eu: '#F6F1E8', med: '#DCE9F3' },
+    { k: 'pillow', n: '枕頭', mod: '#FFFFFF', nord: '#FBF8F2', eu: '#FFFFFF', med: '#FFFFFF' },
+    { k: 'quilt', n: '被子', mod: '#F4F2EE', nord: '#F4F2EE', eu: '#FAF8F3', med: '#FFFFFF' },
+    { k: 'throw', n: '床尾毯', mod: '#3E3E3C', nord: '#A9B7A0', eu: '#C9A86A', med: '#3A6EA5' },
+  ],
+  noteM: '低台床：矮床頭（高 12；床頭朝畫面時也看得到枕頭），布面直條車縫，床架下內縮一圈踢腳。床墊包床單（色塊「床單」），床單在被頭反摺一道；兩個鼓鼓的睡枕（色塊「枕頭」，四角壓扁、中間隆起、邊上看得到厚度）。被子、床尾毯。沒有抱枕。單人床另畫（22×40）。',
+  noteE: '純白歐式床：床頭軟包拉扣＋雕花山牆頂、兩根車木柱頭；矮床尾板鑲板，被子壓金色滾邊。床單反摺處壓一道金線；睡枕加荷葉邊與金色滾邊（色塊「枕頭」）。沒有抱枕。地中海配色＝藍床頭、淡藍床單。單人床另畫。',
+  spots: [[10, 22, 9.8, '睡覺・左（雙人床）'], [22, 22, 9.8, '睡覺・右（單人床只留這一個、置中）']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, FR = P('frame'), SH = P('sheet'), TH = P('throw');
+    if (!eu) {
+      c.B(2, 3.4, 28, 36.6, 0, 1.6, dk(FR, .55), { sw: .4, shadow: true });
+      c.B(0, 2.2, 32, 39.8, 1.6, 3.2, 'frame', { front: F => fl(F, .6, 2.6, 31.4, 2.6, { 'stroke-opacity': .3 }), side: F => fl(F, F.along[0] + .6, 2.6, F.along[1] - .6, 2.6, { 'stroke-opacity': .3 }) });
+      c.B(0, 0, 32, 2.2, 0, 12, 'head', { rx: 1, front: F => { let g = ''; for (let a = 3.2; a < 31; a += 3.2) g += fl(F, a, 4.4, a, 11.2, { stroke: dk(P('head'), .75), 'stroke-width': .3 }); return g; }, back: F => fl(F, 1, 1, 31, 1, { 'stroke-opacity': .3 }) });
+    } else {
+      [[0, 0], [30.6, 0]].forEach(([u, v]) => { c.C(u + .7, v + 1.1, .7, 0, 19, 'frame', { sw: .45, front: F => [3, 11, 17].map(z => fl(F, u + .1, z, u + 1.3, z, { stroke: TH, 'stroke-width': .3 })).join('') }); c.S(u + .7, v + 1.1, .85, 19, 'frame', { on: true, sw: .4 }); });
+      c.B(1.4, .3, 29.2, 1.6, 0, 18, 'frame', { front: F => fr(F, 2.6, 29.4, 6.4, 16.8, P('head'), { rx: 1.2, 'stroke-width': .4 }) + tufts(F, 3.6, 28.4, 7.2, 16, 9, 3, dk(P('head'), .7)) + fr(F, 2.2, 29.8, 6, 17.2, 'none', { stroke: TH, 'stroke-width': .3, rx: 1.4 }), back: F => fr(F, 2.6, 29.4, 6.4, 16.8, 'none', { 'stroke-opacity': .3 }) });
+      crown(c, 3, 29, 1.1, 18, 2.8, FR, TH);
+      c.B(.4, 2, 31.2, 38, 1.2, 3.6, 'frame', { front: F => fl(F, 1, 2.6, 31, 2.6, { stroke: TH, 'stroke-width': .35 }), side: F => fl(F, F.along[0] + .6, 2.6, F.along[1] - .6, 2.6, { stroke: TH, 'stroke-width': .35 }) });
+      [[.6, 40.2], [30, 40.2]].forEach(([u, v]) => { c.C(u + .7, v + .7, .7, 0, 10, 'frame', { sw: .45 }); c.S(u + .7, v + .7, .8, 10, 'frame', { on: true, sw: .4 }); });
+      c.B(1.4, 40.4, 29.2, 1.4, 0, 9, 'frame', { front: F => panel(F, 3, 15, 2.2, 7.8) + panel(F, 17, 29, 2.2, 7.8) + fl(F, 16, 2.2, 16, 7.8, { 'stroke-opacity': .3 }), back: F => panel(F, 3, 29, 2.2, 7.8) });
+    }
+    // 床墊＋床單（包住床墊、側邊一道鬆緊收邊）
+    const zm = 4.8, zt = zm + 3.2;
+    const tuck = F => fl(F, F.along[0] + .4, .7, F.along[1] - .4, .7, { stroke: dk(SH, .8), 'stroke-width': .3 }) + fl(F, F.along[0] + .4, 2.4, F.along[1] - .4, 2.4, { stroke: '#FFFFFF', 'stroke-width': .3, 'stroke-opacity': .6 });
+    c.B(.8, 2.6, 30.4, eu ? 37.6 : 38.8, zm, 3.2, 'sheet', { rx: .7, front: tuck, side: tuck, topDeco: () => Pth('M4 6q3 1.2 6 .2M20 5.6q3 1 7 -.2M14 10.6q2 .6 4 0', { stroke: dk(SH, .82), 'stroke-width': .25, 'stroke-opacity': .7 }) });
+    // 兩個睡枕（中間留一道縫，靠床頭）
+    const PC = P('pillow');
+    [[2.2, 3.2], [16.8, 3.2]].forEach(([u, v]) => pillowS(c, u, v, 13, 6.6, zt, 3, PC, eu ? { pipe: TH, ruffle: lt(PC) } : null));
+    // 被子
+    c.B(.4, 12.6, 31.2, eu ? 27.4 : 28.6, zt, 1.1, 'quilt', { rx: .6, front: F => fl(F, .8, .5, 31.2, .5, { 'stroke-opacity': .25 }) + (eu ? fl(F, .8, .2, 31.2, .2, { stroke: TH, 'stroke-width': .4 }) : ''), side: F => fl(F, F.along[0] + .8, .5, F.along[1] - .8, .5, { 'stroke-opacity': .25 }), topDeco: () => Pth('M3 22q6 -1 12 .6t14 -.4M4 30q8 1 14 -.6', { 'stroke-width': .25, 'stroke-opacity': .25 }) });
+    // 床單在被頭反摺
+    c.B(.4, 12.6, 31.2, 2.8, zt + 1.1, .5, 'sheet', { rx: .4, front: F => fl(F, F.along[0] + .3, .1, F.along[1] - .3, .1, { stroke: eu ? TH : dk(SH, .75), 'stroke-width': .3 }), topDeco: () => eu ? Ln(1, 14.8, 31, 14.8, { stroke: TH, 'stroke-width': .35 }) : Ln(1, 14.9, 31, 14.9, { stroke: dk(SH, .75), 'stroke-width': .25, 'stroke-dasharray': '.6 .4' }) });
+    // 床尾毯
+    c.B(.1, eu ? 32 : 32.6, 31.8, 6, zt + 1.1, .6, 'throw', { rx: .5, front: F => fl(F, .4, -1.2, .4, 0, { stroke: TH }), topDeco: () => { let g = ''; for (let u = 2; u < 31; u += 2) g += Ln(u, eu ? 32.4 : 33, u, eu ? 37.6 : 38.2, { stroke: dk(TH, .8), 'stroke-width': .2, 'stroke-opacity': .6 }); return g; } });

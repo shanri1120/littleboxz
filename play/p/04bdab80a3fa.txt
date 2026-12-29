@@ -1,0 +1,66 @@
+  let x=Math.random()*tot,pk=C[C.length-1];for(const c of C){x-=wt(c);if(x<=0){pk=c;break;}}rcnPush(rk,FURN_EV.indexOf(pk.e));return pk;}
+// 選下一件事時：家裡有人正在用能「一起做」的家具，就可能過去加入（{A}＝U 正在用家具的人，{B}＝O 自己）
+function joinCands(O){const out=[];if(!FURN_EV.length||cfg.chars.length<2)return out;
+  cfg.chars.forEach(U=>{if(U.id===O.id||!awake(U.id))return;const LU=live[U.id];if(!LU||walking(LU)||LU.act==='with'||groupN(U.id)>=3||!canEnter(O,LU.room)||!joinable(O,U))return;
+    if(dislikedAct(O,LU.act)||LU.act==='custom'&&dislikesHob(O,LU.custom))return;
+    const us=furnUsed(U.id);if(!us.length)return;const r=rel(O.id,U.id);if(!r||ENEMY.has(r.st)||stKind(r.st)==='enemy')return;
+    const avg=(aff(O.id,U.id)+aff(U.id,O.id))/2,lov=!(ng(O,'love')||ng(U,'love'))&&(afWarm(r,O,U)||relVals(r,O.id,U.id).Ln>=45),fr=relLevel(O.id,U.id)>=1||avg>=50;
+    FURN_EV.forEach(e=>{if(!e||e.k!=='tog'||!(e.ev||[]).length)return;if(e.lv==='love'&&!lov||e.lv==='fr'&&!fr)return;if((e.aa||[]).length&&!e.aa.includes(LU.act))return;
+      const ks=namesToKinds(e.f);const F=us.find(x=>ks.some(k=>sameFn(x.k,k)));if(F&&pevCcFilt(e.ev,U,O).length)out.push({e,U,O,F,avg});});});
+  return out;}
+function joinAct(O,U,e,F){const LO=live[O.id],LU=live[U.id],rm=roomById(LU.room);
+  LO.act='with';LO.hk=null;LO.feed=0;LO.target=U.id;LO.wAct=LU.act;LO.custom=null;LO.hobL=null;LO.hobS=null;LO.effMul=null;LO.room=rm.id;
+  const fs=plan().spots.filter(p=>p.f===F.id&&p.room===rm.id&&!taken(p.x,p.y,O.id));
+  if(fs.length){const p=pickA(fs);LO.x=p.x;LO.y=p.y;}
+  else{const sg=Math.random()<.5?-1:1;LO.x=clamp(LU.x+sg*rnd(13,18),rm.x+10,rm.x+rm.w-10);LO.y=clamp(LU.y+rnd(-6,6),rm.y+12,rm.y+rm.h-8);}
+  LO.label=e.an?fnText(e.an):'陪'+U.name+LU.label;LO.emo=e.ae||LU.emo||actEmo(LU.act);
+  LO.show=LU.show||SHOW_RE.test(String(LO.label||''))?1:0;
+  if(LO.show){const d=ri(60,120);LU.until=Math.max(LU.until,sim.t+d);LU.show=1;LO.until=sim.t+d;}
+  else LO.until=Math.max(sim.t+10,Math.min(LU.until,sim.t+ri(30,60)));}
+function runFurnEv(fe,r){const {e,U,O,F}=fe;
+  let txt='',ox=null;for(let k=0;k<6;k++){ox=evFill(pickA(pevCcFilt(e.ev,U,O)),U,O);txt=ox.t;if(ngOK(txt,[U.id,O.id]))break;txt='';}
+  if(!txt)return false;const ids=[U.id,O.id];
+  if(e.k==='bk'){logEv(ox,ids,'bk',U,O);bubble(O.id,'💢');const tags=r.tags||[],rough=likesK(U,'打打鬧鬧')||likesK(O,'打打鬧鬧'),fun=(rough||tags.includes('鬥嘴'))&&!bkHard(U,O,r),flirt=fun&&r.romance,lv=bkLv(U,O,r,1),df=bkDf(lv,fun);
+    bump(U.id,O.id,df,bkDl(lv,flirt));bump(O.id,U.id,df,bkDl(lv,flirt));[U,O].forEach(X=>{const n=live[X.id].n;n.fun=clamp(n.fun+4,0,100);});afterBicker(U,O,r,lv);}
+  else if(e.k==='tog'){joinAct(O,U,e,F);if(!joinLog(O,U,e))logEv(ox,ids,'sp',U,O);pullGroup(U,O);bubble(O.id,e.ae||'✨');const lg=r.romance?rnd(0,1.2):0;bump(U.id,O.id,rnd(.8,1.8),lg);bump(O.id,U.id,rnd(.8,1.8),lg);}
+  else{logEv(ox,ids,'sp',U,O);bubble(U.id,e.lv==='love'?'💗':'✨');const lg=r.romance?rnd(.3,1.8):0;bump(U.id,O.id,rnd(1,2.2),lg);bump(O.id,U.id,rnd(1,2.2),lg*rnd(.4,1.2));}
+  return true;}
+function playConvo(lines,kind){
+  if(!lines||!lines.length)return;
+  if(!ngOK(lines.map(l=>l[1]).join(' '),lines.map(l=>l[0].id))) return;
+  let held=null;{const k=gdCut(lines.map(([c,t])=>[c.id,t]));if(k<lines.length){held=lines.slice(k).map(([c,t])=>[c.id,t]);lines=lines.slice(0,k);}} // 說要幫忙找：對方找完了才說「找到了」
+  lines.forEach(([c,t],i)=>gLater(()=>bubble(c.id,t),i*1800));
+  log(lines.map(([c,t])=>c.name+'：「'+t+'」').join('　'),[...new Set(lines.map(([c])=>c.id))],kind);
+  {const all=lines.map(l=>l[1]).join('｜');lines.forEach(([c,t],i)=>goAfter(c,t,all,i?lines[i-1][1]:'',(lines.find(l=>l[0].id!==c.id)||[])[0],i===lines.length-1?held:null));}
+  {const P=[...new Map(lines.map(l=>[l[0].id,l[0]])).values()];if(P.length>1)P.forEach(c=>jvMark(c,'chat'));} // 第二百九十九輪：說了「我去弄」就真的去
+}
+
+/* ---------- 桌遊一起玩（第四十九輪，資料庫「兩人事件 → 桌遊對局」） ----------
+   有人在棋桌、麻將桌、撞球台、飛鏢靶玩時，邀人或有人自己湊過來；麻將要湊滿四人；一局結束抽輸贏。
+   進行中的局放在 house.gms（不存檔）。沒有人在這些家具上玩時完全不抽亂數。 */
+const GM_G={chess:'下棋',mahjong:'麻將',pool:'撞球',darts:'飛鏢'};
+const GM_GO=Object.assign({'':'不分遊戲'},GM_G);
+const GM_K={inv:'邀約（對方答應）',ref:'邀約（被拒絕）',join:'主動加入',lack:'缺人、尋找玩家（麻將）',fail:'人數不足、散場（麻將）',start:'開局',win:'贏',lose:'輸（一般）',sore:'落敗後嘴硬',whine:'落敗後撒嬌',again:'再來一局',yield:'禮讓對方',bk:'勝負後拌嘴'};
+const GM_STY={'':'不分風格',modern:'現代',anc:'古風',kr:'朝鮮',eu:'歐風'};
+const GM_SK={chess:'chess',mahjong:'mahjong',pool:'pool',darts:'darts'};
+const GM_FK={chess:'chesstable',mahjong:'mahjong',pool:'pooltable',darts:'darts'};
+const GM_PREF={chess:'下棋',mahjong:'打麻將',pool:'打撞球',darts:'射飛鏢'};
+const GM_CAP={chess:2,mahjong:4,pool:2,darts:3};
+const GM_E={chess:'♟️',mahjong:'🀄',pool:'🎱',darts:'🎯'};
+const GMV=[{"g": "", "k": "inv", "sty": "", "e": "🎲", "lg": ["{A}探頭問{B}：「要不要來{G}？」{B}放下手邊的事走了過來", "{A}朝{B}招招手，拉{B}一起{G}", "{A}找{B}{G}，{B}想了想就答應了〔{B}：「一局就好喔」／{B}：「輸了不准哭」〕"]}, {"g": "chess", "k": "inv", "sty": "anc", "e": "♟️", "lg": ["{A}擺好棋盤，請{B}過來對弈一局", "{A}拈著一枚棋子朝{B}一笑：「手談一局？」"]}, {"g": "chess", "k": "inv", "sty": "eu", "e": "♟️", "lg": ["{A}把西洋棋擺好，邀{B}來下一盤"]}, {"g": "mahjong", "k": "inv", "sty": "", "e": "🀄", "lg": ["{A}拉著{B}的袖子：「來來來，湊一桌！」"]}, {"g": "", "k": "ref", "sty": "", "e": "🙅", "lg": ["{A}找{B}{G}，{B}擺擺手說現在沒空", "{A}問{B}要不要{G}，{B}頭也不抬：「下次吧」", "{A}邀{B}{G}，被{B}婉拒了〔{A}：「好吧……」〕"]}, {"g": "chess", "k": "ref", "sty": "anc", "e": "🙅", "lg": ["{A}想邀{B}對弈，{B}推說手上還有事"]}, {"g": "", "k": "join", "sty": "", "e": "🙋", "lg": ["{A}湊過來說要一起{G}", "{A}看{B}一個人{G}，忍不住坐了過來：「算我一個」", "{A}晃到{B}旁邊：「我也要玩」"]}, {"g": "chess", "k": "join", "sty": "", "e": "♟️", "lg": ["{A}在旁邊看了一會兒，乾脆坐到{B}對面：「來，我陪你下」"]}, {"g": "pool", "k": "join", "sty": "", "e": "🎱", "lg": ["{A}拿起另一根球桿：「一起打？」"]}, {"g": "darts", "k": "join", "sty": "", "e": "🎯", "lg": ["{A}拿了幾支飛鏢站到{B}旁邊：「比比看誰準」"]}, {"g": "mahjong", "k": "lack", "sty": "", "e": "🀄", "lg": ["{A}坐在麻將桌前喊：「{缺}啦，誰來？」", "{缺}，{A}到處問人要不要湊一桌", "{缺}！{A}探頭往外看，想抓個人來"]}, {"g": "mahjong", "k": "lack", "sty": "anc", "e": "🀄", "lg": ["{A}在牌桌邊張望：「{缺}，誰來陪著摸幾圈？」"]}, {"g": "mahjong", "k": "fail", "sty": "", "e": "😮‍💨", "lg": ["等了半天湊不齊人，{全員}只好散了", "{A}嘆了口氣：「湊不到四個人，算了」", "人一直湊不齊，{A}把麻將收了回去〔{A}：「下次一定」〕"]}, {"g": "", "k": "start", "sty": "", "e": "🎲", "lg": ["{全員}擺開陣勢，開始{G}"]}, {"g": "chess", "k": "start", "sty": "", "e": "♟️", "lg": ["{全員}擺好棋子，開始下棋", "{A}和{B}對坐下來，盯著棋盤不說話"]}, {"g": "chess", "k": "start", "sty": "anc", "e": "♟️", "lg": ["{A}執黑、{B}執白，兩人在棋盤前坐定", "棋子落在棋盤上叩叩作響，{全員}下起圍棋"]}, {"g": "chess", "k": "start", "sty": "eu", "e": "♟️", "lg": ["{A}執白先行，{B}托著下巴盯著棋盤", "{全員}擺好西洋棋，開始下一盤"]}, {"g": "mahjong", "k": "start", "sty": "", "e": "🀄", "lg": ["人齊了！{全員}嘩啦嘩啦洗起牌來", "四個人終於湊齊，{全員}開始打麻將〔{A}：「今天誰都別想贏我」〕"]}, {"g": "pool", "k": "start", "sty": "", "e": "🎱", "lg": ["{A}擺好球，{B}先開球，撞球開打", "{全員}拿著球桿圍到撞球台邊"]}, {"g": "darts", "k": "start", "sty": "", "e": "🎯", "lg": ["{全員}站在飛鏢靶前，輪流射了起來", "{A}和{B}約好三局兩勝，比誰射得準"]}, {"g": "", "k": "win", "sty": "", "e": "🏆", "lg": ["{A}贏了這一局", "這局是{A}贏了〔{A}：「承讓承讓」／{A}得意地哼了一聲〕"]}, {"g": "chess", "k": "win", "sty": "", "e": "♟️", "lg": ["{A}一步將死，{B}盯著棋盤愣住了"]}, {"g": "chess", "k": "win", "sty": "anc", "e": "♟️", "lg": ["{A}一子落定，滿盤皆活，{B}投子認輸"]}, {"g": "chess", "k": "win", "sty": "eu", "e": "♟️", "lg": ["{A}的皇后一路殺過去：「將軍！」"]}, {"g": "mahjong", "k": "win", "sty": "", "e": "🀄", "lg": ["{A}一推牌：「胡了！」〔{全員}哀嚎了一聲〕", "{A}自摸，笑得合不攏嘴"]}, {"g": "pool", "k": "win", "sty": "", "e": "🎱", "lg": ["{A}一桿把黑八送進袋，贏了"]}, {"g": "darts", "k": "win", "sty": "", "e": "🎯", "lg": ["{A}最後一鏢正中紅心，贏了這局"]}, {"g": "", "k": "lose", "sty": "", "e": "😅", "lg": ["{A}輸了，攤手笑了笑", "{A}看著{B}：「你今天手氣真好」", "{A}輸了也不在意，伸了個懶腰"]}, {"g": "", "k": "sore", "sty": "", "e": "😤", "lg": ["{A}輸了還嘴硬：「我是讓你的」", "{A}哼了一聲：「剛剛那局不算」", "{A}板著臉：「下次絕對不會輸」"]}, {"g": "", "k": "whine", "sty": "", "e": "🥺", "lg": ["{A}抱住{B}的手臂耍賴：「不算不算，重來嘛」", "{A}癱在桌上：「你都不讓我……」"]}, {"g": "chess", "k": "whine", "sty": "", "e": "🥺", "lg": ["{A}偷偷想把棋子擺回去，被{B}抓個正著"]}, {"g": "mahjong", "k": "whine", "sty": "", "e": "🥺", "lg": ["{A}把牌一推：「這把不算，我剛剛沒看清楚」"]}, {"g": "", "k": "again", "sty": "", "e": "🔥", "lg": ["{A}捲起袖子：「再來一局！」", "{A}不服氣地拉住{B}：「再一局，這次我一定贏」"]}, {"g": "", "k": "yield", "sty": "", "e": "😌", "lg": ["{A}放了水，讓{B}贏了這局〔{B}：「你是不是故意的？」〕", "{A}看{B}快輸了，悄悄讓了一手"]}, {"g": "chess", "k": "yield", "sty": "", "e": "😌", "lg": ["{A}故意走錯一步，讓{B}贏了"]}, {"g": "mahjong", "k": "yield", "sty": "", "e": "😌", "lg": ["{A}明明能胡，卻把牌打了出去讓{B}胡"]}, {"g": "pool", "k": "yield", "sty": "", "e": "😌", "lg": ["{A}故意把球打偏，讓{B}贏了"]}, {"g": "", "k": "bk", "sty": "", "e": "💢", "lg": ["{A}和{B}為了剛剛那局吵了起來", "{A}說{B}耍詐，{B}說{A}輸不起，兩人鬥起嘴來"]}, {"g": "mahjong", "k": "bk", "sty": "", "e": "💢", "lg": ["{A}嫌{B}出牌太慢，兩人當場拌起嘴來"]}];
+function gmName(r){return (GM_GO[r.g||'']||r.g)+'・'+(GM_K[r.k]||r.k||'？')+(r.sty?'・'+(GM_STY[r.sty]||r.sty):'');}
+function gmVerb(g){const s=stBase(curStyle());return g==='chess'?(s==='anc'?'下圍棋':s==='eu'?'下西洋棋':'下棋'):g==='mahjong'?'打麻將':g==='pool'?'打撞球':'射飛鏢';}
+function gmLines(g,k){const s=curStyle(),a=[];GMV.forEach(r=>{if(r&&r.k===k&&(!r.g||r.g===g)&&(!r.sty||styEq(r.sty,s)))(r.lg||[]).forEach(t=>a.push([t,r.e||'']));});return a;}
+function gmNames(ids){const n=ids.map(id=>(charById(id)||{}).name).filter(Boolean);return n.length<=1?n.join(''):n.slice(0,-1).join('、')+'和'+n[n.length-1];}
+// 記一句：{A}{B} 依時機，{全員} 在玩的人，{G} 遊戲，{缺} 三缺一這類
+function gmLog(R,k,A,B,fb,ids){const a=gmLines(R.g,k),B2=B||A;let who=ids||R.ps.slice();
+  const f0=t=>String(t).replace(/\{G\}/g,R.lh?'下棋喝茶':gmVerb(R.g)).replace(/\{全員\}/g,gmNames(R.ps)).replace(/\{缺\}/g,['','一缺三','二缺二','三缺一'][R.ps.length]||'');
+  let ox=null,e='';for(let i=0;i<6;i++){const p=a.length?pickA(a):[fb||'',''];if(!p[0])return false;if(!ids&&k!=='win'){const ps=R.ps.map(charById).filter(Boolean);who=grpWho(p[0],ps.length?ps:[A],A,B);}ox=evFill(f0(p[0]),A,B2);e=p[1];if(ngOK(ox.t+' '+(ox.rx||''),who))break;ox=null;}
+  if(!ox)return false;logEv(ox,who,'sp',A,B2);bubble(A.id,e||GM_E[R.g]||'🎲');return true;}
+function gmOfF(F){for(const g in GM_FK)if(sameFn(F.k,GM_FK[g]))return g;if(isLH(F))return 'chess';return null;}
+// 第一百六十三輪：羅漢床＝兩人隔著炕桌下棋喝茶。坐在羅漢床上品茶、聽曲、下棋的人，跟棋桌一樣會邀人、有人湊過來
+const LH_RE=/茶|棋|弈/;
+function isLH(F){return !!F&&viewKind(F,curStyle())==='luohan';}
+function lhSit(L){return L.sk==='sofa'&&(L.act==='game'||L.act==='tv'||L.act==='custom'&&LH_RE.test(String(L.custom||'')));}
+function gmLabel(g,H,R){if(R&&R.lh)return '和'+H.name+'下棋喝茶';const s=stBase(curStyle());return g==='chess'&&s==='anc'?'和'+H.name+'對弈':'和'+H.name+gmVerb(g);}
+function gmJoin(R,H,Y,F){const LO=live[Y.id],LU=live[H.id],rm=roomById(LU.room);if(!LO||!rm)return;

@@ -1,0 +1,30 @@
+    bsBg+'<div class="tpp">'+top+'</div>'+body+(H.t==='night'?'':'@@SUN@@')+'<!--'+JSON.stringify([K.d,H])+'-->',0,'<img class="ppr" alt="" aria-hidden="true">'+(mu?btn('read0','從頭閱讀',cc<0)+(cc>=0?btn('read','續讀　'+esc(bwChN(b,cc)),1):''):btn('read0','閱讀',1)));if(!el)return;
+  const sc=el.querySelector('.sc'),ht=Math.ceil(sc.offsetHeight);BSV.seed();WR.seed();bsPic(sc.querySelector('.bsv'),BSP.svg(sc,390,ht,BSD.scene(K.d,H,ht)),390,ht);
+  const sn=[...sc.childNodes].find(n=>n.nodeType===3&&n.data==='@@SUN@@');if(sn){const t=document.createElement('div');t.innerHTML=BSP.sun(390,ht);sn.replaceWith(t.firstChild);}
+  const bi=el.querySelector('.bi'),w=bi.offsetWidth,h=bi.offsetHeight;WR.seed();bsPic(bi.querySelector('.ppr'),BSP.svg(bi,w,h),w,h);}
+/* ---------- 閱讀：書放在桌上（底圖 15q3 的 BSR，頁數與進度 15q 的 bwLay、bwShow） ----------
+   書頁高度跟著螢幕：上緣 68～122，矮畫面不畫桌上擺件；行距 27.3，一頁排滿整數行。
+   VR 直格的書、HR 橫格的書：線落在字縫、字腳下，內文一律靠左 */
+const BSR_V='jingzhe goshuin xianzhuang boshu bunko canjuan miji zhujian jince'.split(' '),BSR_H='spiral compo binder koukan lockdiary letter dict ency manual textbook craft planner travel jiaban'.split(' ');
+function bsRead(){const b=bwGet(BWR.id),mu=bwMulti(b),lt=bwIsLt(b),k=bwBgK(b),{F,H}=bsRoom(),K=bkCaseOf(F),nt=H.t==='night';H.d=bsDesk(K);
+  const V=bsVH(),Y=Math.max(68,Math.min(122,V-722)),h=V-Y-94,ht=(Math.floor((h-97)/27.3)*27.3).toFixed(1),px=(t,q)=>'top:'+t+'px'+(q?';height:'+q+'px':''),z=(c,m,n,i)=>'<button type="button" class="bwz '+c+'" data-bw="'+m+'" aria-label="'+n+'" style="'+px(Y,h)+'">'+i+'</button>';
+  const el=bsStage('bwr2 '+(nt?'ngt':''),'<button type="button" class="bwbk" data-bw="back">'+KGI.left+'<span>'+esc(b.t||'未命名')+'</span></button><span class="itsp"></span>'+hqBtn('bwread')+(mu?bwBtn('toc','目錄'):'')+bwBtn('x','關閉'),
+    bsBg+(k==='yujian'?'<img class="jd" src="'+BSR_JADE+'" alt="" aria-hidden="true" style="'+px(Y-2,h+8)+'">':'')+'<div class="rd'+(BSR_V.includes(k)?' vr':BSR_H.includes(k)?' hr':'')+'"><svg class="gln" viewBox="0 0 390 '+V+'" width="390" height="'+V+'" aria-hidden="true"></svg><div class="rh" style="'+px(Y+18)+'"><span id="bwrh"></span><span>'+esc(bwAuN(b))+' 著</span></div>'+
+    '<div class="bwpgw" style="'+px(Y+41,ht)+'"><div class="bwpgs bwnt" style="height:'+ht+'px">'+b.ch.map((c,i)=>'<section><i class="mk"></i>'+(mu?'<h4>'+esc(bwChN(b,i))+'</h4>':'')+'<div class="tx">'+(esc(c.x)||'（無內文）')+'</div></section>').join('')+'<i class="mk"></i></div></div>'+
+    '<div class="pn" id="bwpn" style="'+px(Y+h-32)+'"></div>'+z('l','pp','上一頁',KGI.left)+z('r','pn','下一頁',KGI.right)+'<div class="pb" style="'+px(Y+h+35)+'"><b id="bwpb"></b></div><div class="pr2" style="'+px(Y+h+47)+'"><span id="bwpc"></span><span id="bwpp"></span></div></div><!--'+JSON.stringify([K.d,H,k,b.bc])+'-->',V);
+  if(!el){bwLay();return;}
+  const R=BSR(k,lt?'#E9C982':hx3(b.bc)||'#7E9DB8',H.t,K,H.d,Y,h,V),q=c=>el.querySelector(c);q('.gln').innerHTML=R.ml;q('.bwz.l').style.paddingLeft=(R.AL-9)+'px';q('.bwz.r').style.paddingRight=(390-R.AR-9)+'px';q('#bwpb').style.background=R.F.fill;
+  bsPic(q('.bsv'),R.svg,390,V);bwLay();}
+/* 左右滑動翻頁 */
+function bsSwipe(el){let s=null;el.addEventListener('pointerdown',e=>{s=IT.mode==='bwr'&&e.target.closest('.rd')?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;});
+  el.addEventListener('pointerup',e=>{const q=s;s=null;if(!q||q.id!==e.pointerId||IT.mode!=='bwr')return;const d=e.clientX-q.x;if(Math.abs(d)>40&&Math.abs(d)>Math.abs(e.clientY-q.y)){bwNoClk=Date.now()+250;bwTurn(d<0?1:-1);}});
+  el.addEventListener('pointercancel',()=>{s=null;});}
+/* 開著書架、封面、閱讀時時段改變（例如入夜），重畫成該時段的樣子；由 15u 的 nxTick 呼叫 */
+function bsTick(){if(BSO.k&&cfg&&bsOn()&&BSO.t!==pcTm())bsDraw(charById(selId));}
+function bsDraw(c){BSO.t=pcTm();if(IT.mode==='bwr')bsRead();else if(IT.mode==='bwi')bsIntro(c);else bsShelf();}
+function bsClick(e){const t=e.target,x=t.closest('[data-bsf]');if(x){BWS.f=BWS.f===x.dataset.bsf?'':x.dataset.bsf;itDraw();return;}
+  if(t.closest('[data-bsnp]')){if(store.bsNp)delete store.bsNp;else store.bsNp=1;save();itDraw();return;}
+  if(BWS.f&&!t.closest('.fp,button')){BWS.f='';itDraw();return;}
+  bwClick(t,charById(selId));}
+addEventListener('resize',()=>{if(cfg&&bsOn())bsDraw(charById(selId));});
+/* 物品頁的包包大圖（Arts 設計稿/1222/包包大圖，由 tools/bag_data.py 產生，不手改）：p 部位[名稱,預設色]、b 中性灰底圖 780×1360（另有 w、h 者依其大小）、m 部位遮罩（各 390×680 橫排）。換色見 15e3 的 igTint */

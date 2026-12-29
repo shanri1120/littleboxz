@@ -1,0 +1,77 @@
+  P.list=P.list.filter(x=>x!==s);
+  (store.houses||[]).forEach(hh=>{if(hh.packOff)hh.packOff=hh.packOff.filter(x=>x!==id);});
+  P.presets.forEach(pr=>{if(pr.off)pr.off=pr.off.filter(x=>x!==id);});}
+function packsClick(t){
+  const o=t.closest('[data-pko]');if(o){lexCur='__pack:'+o.dataset.pko;pkItemSel=null;renderLex();window.scrollTo(0,0);return true;}
+  const P=packs(),id=lexCur&&lexCur.startsWith('__pack:')?lexCur.slice(7):null;
+  const pd=t.closest('[data-pkpdel]');if(pd){if(!pd.dataset.arm){pd.dataset.arm=1;pd.textContent='再按一次';return true;}P.presets=P.presets.filter(x=>x.id!==pd.dataset.pkpdel);save();renderLex();return true;}
+  const sd=t.closest('[data-pkswdel]');if(sd&&id){const p=packById(id);if(p&&p.sw){p.sw.splice(+sd.dataset.pkswdel,1);if(!p.sw.length)delete p.sw;PKV++;save();renderLex();}return true;}
+  const ks=t.closest('[data-pksk]');if(ks&&id&&id!=='gen'){P.sk=P.sk||{};const k=ks.dataset.pksk,a=(P.sk[k]||[]).slice(),i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);if(a.length)P.sk[k]=a;else delete P.sk[k];save();renderLex();return true;}
+  const fk=t.closest('[data-pkfsk]');if(fk&&id&&id!=='gen'){const p=packById(id),a=pkFs(p).slice(),k=fk.dataset.pkfsk,i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);if(a.length>1)p.fs=a;else if(a.length)p.fs=a[0];else delete p.fs;PKV++;Object.keys(PLAN).forEach(x=>delete PLAN[x]);save();renderLex();return true;}
+  const sb=t.closest('[data-pkst]');if(sb){if(pkStyleClick(t))renderLex();return true;}
+  const it=t.closest('[data-pkit]');if(it){pkItemSel=pkItemSel===it.dataset.pkit?null:it.dataset.pkit;renderLex();return true;}
+  const b=t.closest('[data-pk]');if(!b)return false;const k=b.dataset.pk;
+  if(k==='addtop'){const n={id:'k'+uid(),n:'新背景'};P.list.push(n);save();lexCur='__pack:'+n.id;renderLex();window.scrollTo(0,0);toast('已新增，請修改名稱');return true;}
+  if(!id)return true;
+  if(k==='swadd'){const p=packById(id);if(id==='gen'||!p)return true;(p.sw=p.sw||[]).push(['','']);PKV++;save();renderLex();return true;}
+  if(k==='addkid'){const n={id:'k'+uid(),n:'新設定包',p:id};P.list.push(n);save();lexCur='__pack:'+n.id;renderLex();window.scrollTo(0,0);return true;}
+  if(k==='copy'){const r=copyPack(id,packById(id).p);save();lexCur='__pack:'+r.id;renderLex();window.scrollTo(0,0);toast('已複製'+(r.nj?'，連同 '+r.nj+' 個職業分類':'')+'。喜好與習慣的分類未複製（名稱不可重複）');return true;}
+  if(k==='del'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='再按一次刪除（內容歸至上一層）';return true;}const up=packById(id).p;delPack(id);save();lexCur=up?'__pack:'+up:'__packs';renderLex();toast('已刪除');return true;}
+  return true;}
+function packsChange(t){const P=packs(),id=lexCur&&lexCur.startsWith('__pack:')?lexCur.slice(7):null;
+  if(t.dataset.pkpre!=null){const pr=P.presets.find(x=>x.id===t.dataset.pkpre);if(pr&&t.value.trim()){pr.n=t.value.trim();save();}return true;}
+  if(!id)return false;const p=packById(id);
+  if(t.hasAttribute('data-pkname')){const v=t.value.trim();if(v){p.n=v;save();renderLex();}return true;}
+  if(t.dataset.pksw){const [i,j]=t.dataset.pksw.split('|').map(Number);if(p.sw&&p.sw[i]){p.sw[i][j]=idOf('int',t.value.trim())||t.value.trim();PKV++;save();renderLex();}return true;}
+  if(t.hasAttribute('data-pkpar')){PKV++;if(t.value)p.p=t.value;else delete p.p;save();renderLex();return true;}
+  if(t.dataset.pkcat){P.cat[t.dataset.pkcat]=t.value;CATMAP=null;save();renderLex();return true;}
+  if(t.hasAttribute('data-pkadd')){if(t.value){P.cat[t.value]=id;CATMAP=null;save();renderLex();}return true;}
+  return false;}
+
+// 在做的事寫成 練舞〔音效；台詞〕〔音效；台詞〕：每個〔〕是一組（音效和台詞配成一對，開始做時抽一組）；
+// 一組裡用／寫多個＝那組裡再隨機挑（第二十五輪的單一〔音效／音效；台詞／台詞〕就是只有一組，效果跟以前一樣）。第九十三輪改。
+function jobActList(J){const s=String((J&&J.act)||''),out=[];let d=0,cur='';
+  const push=()=>{const t=cur.trim();cur='';if(!t)return;const i=t.indexOf('〔'),nm=(i<0?t:t.slice(0,i)).trim(),sets=[];
+    if(i>=0){const re=/〔([^〕]*)〕?/g,rest=t.slice(i);let m;while((m=re.exec(rest))){const ps=m[1].split(/[；;]/);sets.push({s:slash(ps[0]),t:slash(ps[1])});}}
+    const fl=k=>[].concat(...sets.map(g=>g[k]));
+    if(!nm){const p=out[out.length-1];if(p&&sets.length){p.sets.push(...sets);p.sfx.push(...fl('s'));p.txt.push(...fl('t'));}return;}
+    out.push({n:nm,sets,sfx:fl('s'),txt:fl('t')});};
+  for(const ch of s){if(ch==='〔')d++;if(d===0&&/[、，,／\/]/.test(ch)){push();continue;}cur+=ch;if(ch==='〕'&&d>0)d--;}
+  push();return out;}
+// 反過來：[{n,sets:[{s:[],t:[]}]}] → act 字串
+function jobActStr(L){const cl=x=>String(x||'').replace(/[〔〕；;]/g,'').trim();
+  return (L||[]).filter(a=>a&&(String(a.n||'').trim()||(a.sets||[]).length)).map(a=>(String(a.n||'').replace(/[、，,／\/〔〕]/g,'').trim()||'新的事')
+    +(a.sets||[]).map(g=>'〔'+(g.s||[]).map(cl).filter(Boolean).join('／')+'；'+(g.t||[]).map(cl).filter(Boolean).join('／')+'〕').join('')).join('、');}
+// 有效的組（音效或台詞至少一個）
+function jobSets(A){return A&&A.sets?A.sets.filter(g=>g.s.length||g.t.length):[];}
+function jobActs(J){return jobActList(J).map(x=>x.n);}
+function jobActOf(J,name){return jobActList(J).find(x=>x.n===name)||null;}
+function jobPick(J){const a=jobActs(J);return a.length?(a.length>1?a[Math.floor(Math.random()*a.length)]:a[0]):'工作（'+J.n+'）';}
+function jobLabel(j){return j?(j.act||'工作')+(j.act?'':'（'+j.n+'）'):'';}
+// ===== D 輪第二段（D-b，第一百三十二輪）：職業的事、事件（結果、兩步條件、對象、等級、升級進度） =====
+// 職業每一筆陣列多 [11]＝{v:1,ds:[事]}。事 D＝{n,cm(共通),tg:{k,v}(對象),seek(會去找),sk(技能),c(第一步條件),fx:{mood,sk,pg,aff}(預設效果),sh:[事件]}
+// 事件 E＝{rs(結果 0 大成功～4 大失敗，沒寫＝2 普通),lv(等級名，空＝共用),lb(名稱),st(行為狀態),c(第二步條件),mood,sk,pg,aff,g:[一組一組]}
+// 舊欄位 [5] 在做的事、[6][7] 共通音效台詞、[10] 等級的事／音效／台詞 由 [11] 轉回（jobCompile），給還沒改的地方讀；[11] 才是正本。沒有 [11] 的舊資料當場從舊欄位搬（jobMig），改了才存。
+const JOB_RN=['大成功','成功','普通','失敗','大失敗'];
+const JOB_TG=[['','沒有'],['job','同職業的人'],['loc','同地點上班的人'],['id','指定身份'],['jn','指定職業']];
+const JOB_FXK=[['mood','心情'],['sk','熟練'],['pg','進度'],['aff','好感']];
+function jobSetD(){const s=store.jobSet||{},n=(a,d)=>Array.isArray(a)&&a.length===5&&a.every(x=>x!==''&&!isNaN(+x))?a.map(x=>Math.max(0,+x)):d.slice();const q=(v,d,lo)=>v!=null&&v!==''&&!isNaN(+v)?Math.max(lo,+v):d;return {pr:n(s.pr,[5,25,60,9,1]),pg:n(s.pg,[10,5,3,1,0]),gpr:q(s.gpr,3,0),gup:q(s.gup,1.5,0),gmx:Math.round(q(s.gmx,10,1)),adv:Math.round(q(s.adv,7,1))};}
+function jobRs(E){const r=E&&E.rs;return r===0||r===1||r===3||r===4?r:2;}
+function jobHasB(E){return (E.g||[]).some(g=>g.w==='B');}
+function jobEvHas(E){return (E.g||[]).some(g=>(g.a||[]).length||(g.f||[]).length||(g.s||[]).length||g.at||g.stn);}
+// 舊欄位 → 事、事件（每個〔音效；台詞〕組＝一個普通事件；沒分組的音效台詞＝「共通」；等級多的事＝只限那一級的事，等級的音效台詞＝共通裡標那一級的事件）
+function jobMig(row){const ds=[],get=n=>ds.find(d=>d.n===n);
+  const mk=(sets,lv)=>(sets||[]).filter(g=>g.s.length||g.t.length).map(g=>{const E={g:[{w:'A',a:[],f:g.s.slice(),s:g.t.slice()}]};if(lv)E.lv=lv;return E;});
+  jobActList({act:row[5]}).forEach(a=>{let D=get(a.n);if(!D){D={n:a.n,sh:[]};ds.push(D);}D.sh.push(...mk(a.sets));});
+  const cm={n:'共通',cm:1,sh:[]};if((row[6]||[]).length||(row[7]||[]).length)cm.sh.push({g:[{w:'A',a:[],f:(row[6]||[]).slice(),s:(row[7]||[]).slice()}]});
+  (row[10]||[]).forEach(L=>{const ln=String((L&&L.n)||'');if(!L)return;
+    jobActList({act:L.act||''}).forEach(a=>{let D=get(a.n);
+      if(D&&!(D.c&&D.c.jl)){D.sh.push(...mk(a.sets,ln));return;}
+      if(!D){D={n:a.n,c:{jl:{m:'only',v:[]}},sh:[]};ds.push(D);}if(!D.c.jl.v.includes(ln))D.c.jl.v.push(ln);D.sh.push(...mk(a.sets,ln));});
+    if((L.sfx||[]).length||(L.txt||[]).length)cm.sh.push({lv:ln,g:[{w:'A',a:[],f:(L.sfx||[]).slice(),s:(L.txt||[]).slice()}]});});
+  ds.push(cm);return {v:1,ds};}
+function jobX(row){if(!Array.isArray(row))return null;const X=row[11];if(!X||typeof X!=='object'||!Array.isArray(X.ds))row[11]=jobMig(row);if(!row[11].ds.some(d=>d.cm))row[11].ds.push({n:'共通',cm:1,sh:[]});return row[11];}
+const JOB_XC=new Map();
+function jobXOf(J){if(!J)return null;if(J.X)return J.X;const k=JSON.stringify([J.act,J.sfx,J.txt]);let X=JOB_XC.get(k);if(!X){X=jobMig([J.n,'','','','',J.act,J.sfx,J.txt]);JOB_XC.set(k,X);}return X;}
+function jobBn(J){return J?(J.bn||J.n):'';}
+function jobLvN(J){return J&&J.lv>0&&J.lvd?String(J.lvd.n||''):'';}

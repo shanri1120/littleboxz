@@ -1,0 +1,71 @@
+        if (k === 'clover') return S.add(S.d(u, v), [0, 1, 2].map(j => { const a = -Math.PI / 2 + j * 2.094; return Cc(x + Math.cos(a) * .35, y - .5 + Math.sin(a) * .3, .32, '#5E8A42', { 'stroke-width': .1 }); }).join(''));
+        const [fx, fy] = [x + (sd % 5 - 2) * .2, y - h];
+        S.add(S.d(u, v), Pth('M' + f(x) + ' ' + f(y) + 'Q' + f(x - .3) + ' ' + f(y - h * .5) + ' ' + f(fx) + ' ' + f(fy), { stroke: '#5E8A42', 'stroke-width': .2 }) + blade(x, y - h * .3, 1, .2, -40, G) + flower(fx, fy, k === 'f3' ? .65 : .8, P(k), k === 'f1' ? '#F2C230' : k === 'f3' ? '#F7F2E8' : '#C9883A'));
+      });
+    });
+  }
+});
+
+/* 6 稻田 */
+add({
+  key: 'ricefield', name: '稻田', cat: CAT, place: '地面・農村・田野・山腳', lw: 24, lh: 16, h: 6,
+  slots: [{ k: 'ridge', n: '田埂', mod: '#8A7A5A', alt: '#9A8460' }, { k: 'water', n: '田水', mod: '#9FBFB2', alt: '#B39A6A' }, { k: 'rice', n: '稻葉', mod: '#6FA84A', alt: '#C9A84A' }, { k: 'ear', n: '稻穗', mod: '#8FBF5A', alt: '#E2B84A' }],
+  styles: ['mod', 'alt'], note: '一方水田：四周土田埂，田裡是映著天光的淺水，稻秧一行行插得整整齊齊。夏天＝青綠秧苗（預設），另一色＝秋收的金黃稻穗（田水乾成泥土）。可拉大小（面），好幾塊拼成梯田或一片田野。佔地＝整塊（不能走進去，田埂可走，之後做）。點位＝田埂邊站 2（「插秧」「收割」「看田」，之後做）。古風、朝鮮、日系、鄉村都適用。',
+  draw(c) {
+    const P = c.col;
+    c.B(0, 0, 24, 16, 0, 1.2, 'ridge', { sw: .4, topDeco: () => R(1.3, 1.3, 21.4, 13.4, P('water'), { 'stroke-width': .3 }) + (P('water') === '#B39A6A' ? '' : Pth('M3 4.5 L9 3.2 M13 10.5 L20 9.4', { stroke: '#FFFFFF', 'stroke-width': .5, 'stroke-opacity': .6 })) });
+    scene(c, 1.3, 1.3, 21.4, 13.4, 1.2, 5, S => {
+      const P2 = S.P, gold = S.cx.pal.st === 'alt', it = [];
+      for (let r = 0; r < 7; r++) for (let k = 0; k < 11; k++) { const u = 2.5 + k * 1.9 + (r % 2) * .25, v = 2.45 + r * 1.86; it.push([S.d(u, v), u, v, (r * 11 + k) * 13]); }
+      it.sort((a, b) => a[0] - b[0]).forEach(([d, u, v, sd]) => {
+        const [x, y] = S.p(u, v, 1.2);
+        if (S.flat) { S.add(d, Cc(x, y, .5, P2('rice'), { 'stroke-width': .12 })); return; }
+        const h = gold ? 3.6 : 2.6; S.g(x - 2, y - h - 1);
+        let g = tuft(x, y, h, P2('rice'), 6, sd, 11);
+        if (gold) { [-1, 1].forEach(j => { const sx = x + j * .3, sy = y - h * .9, d = 'M' + f(sx) + ' ' + f(sy) + 'Q' + f(sx + .8 * j) + ' ' + f(sy - .6) + ' ' + f(sx + 1.1 * j) + ' ' + f(sy + .7); g += Pth(d, { stroke: dk(P2('ear'), .7), 'stroke-width': .6 }) + Pth(d, { stroke: P2('ear'), 'stroke-width': .42 }); }); }
+        else g += E(x, y + .1, .7, .25, 'none', { stroke: '#FFFFFF', 'stroke-width': .15, 'stroke-opacity': .5 });
+        S.add(d, g);
+      });
+    });
+  }
+});
+
+return A;})());
+})();
+A.forEach(it => { it.key = 'b3_' + it.key; });
+// 第二百五十三輪：兩套配色都不是「現代／歐風」那一對的（古風・富戶、仙門・凡間、奇幻・深色、店面・深色），在佈置頁切「配色」（F.cs），預設＝設計圖主視角
+/* 工作地塊新家具（2026-12-22）：店面 7、辦公室 6、教室 6、練習室 6。
+   放在遊戲 src/js/02b-設計圖家具.js 最後一段 ITEMS.push(...A) 之前；用該段的 addS、fr、fl、fc、goods、lt、dk。
+   u＝左右、v＝前後（0＝靠牆側）、e＝離地、hh＝高。明暗、影子、線粗由遊戲共用工具產生。 */
+const WK_BOOK = ['#8FA6BD', '#C9CED6', '#B98F86', '#A3B59A', '#D9C28E', '#6E7F96', '#E4E1DA', '#9C93B4'];
+// 一排書或檔案夾
+function wkBooks(F, a1, a2, z, h, sd, cs) { let g = '', a = a1, i = sd || 0; cs = cs || WK_BOOK; while (a < a2 - .5) { const w = [.7, .95, .6, .85, 1.1][i % 5], hh = h * [1, .86, .94, .78, .9, .97][(i * 5) % 6]; if (a + w > a2) break; g += fr(F, a, a + w, z, z + hh, cs[(i * 3 + 1) % cs.length], { 'stroke-width': .25 }) + fr(F, a + .15, a + w - .15, z + hh * .66, z + hh * .8, '#FFFFFF', { stroke: 'none', 'fill-opacity': .55 }); a += w; i++; } return g; }
+// 摺好的衣物一疊
+function wkFold(c, u, v, w, h, e, cs) { cs.forEach((k, i) => c.B(u + (i % 2) * .15, v, w - (i % 2) * .3, h, e + i * .9, .9, k, { rx: .5, sw: .35, noShadow: true })); }
+// 螢幕：正面朝 v 大的一側
+function wkMon(c, u, v, e, w, h, flip, col) { const cu = u + w / 2; c.B(cu - 1.5, v - .4, 3, 1.8, e, .3, '#4A4F55', { sw: .3, noShadow: true }); c.B(cu - .3, v + .2, .6, .5, e + .3, 1.6, '#4A4F55', { sw: .3, noShadow: true });
+  const scr = F => fr(F, u + .4, u + w - .4, .5, h - .4, '#DCE7EF', { 'stroke-width': .25 }) + fr(F, u + .8, u + w * .42, 1.1, h - 1.1, '#FFFFFF', { stroke: 'none' }) + [0, 1, 2].map(i => fl(F, u + w * .5, 1.6 + i * 1, u + w - (i ? 1.2 : 2), 1.6 + i * 1, { stroke: col || '#7F97B0', 'stroke-width': .4 })).join(''), bk = F => fc(F, cu, h / 2, .35, '#C8CCCF', { 'stroke-width': .2 });
+  c.B(u, v, w, .7, e + 1.4, h, '#3E4246', { sw: .4, rx: .3, front: flip ? bk : scr, back: flip ? scr : bk }); }
+
+// 小盆栽：尖葉一簇，三階硬邊綠；k＝大小
+function wkPlant(c, u, v, e, k, pot, seed) { c.C(u, v, 1.5 * k, e, 2.4 * k, pot || '#F3F2F0', { sw: .35 }); c.X(u - 2 * k, v - 1, 4 * k, 2, e + 2.4 * k, 4 * k, (cx, M, p) => { const a = M.P(u, v), x = a[0], y = a[1] * K - e - 2.2 * k; let g = ''; const n = 11, sd = seed || 0;
+  for (let i = 0; i < n; i++) { const t = ((i * 7) % n) / (n - 1), an = -Math.PI * (.04 + .92 * t), L = k * (3.5 + snH(i + sd, 3) * 1.8), w = k * 1.05, ex = x + Math.cos(an) * L, ey = y + Math.sin(an) * L * 1.05 + Math.abs(Math.cos(an)) * k * .9, nx = -Math.sin(an) * w, ny = Math.cos(an) * w, mx = x + (ex - x) * .5, my = y + (ey - y) * .5 - k * .4;
+    g += Pth('M' + f(x) + ' ' + f(y) + 'Q' + f(mx + nx) + ' ' + f(my + ny) + ' ' + f(ex) + ' ' + f(ey) + 'Q' + f(mx - nx) + ' ' + f(my - ny) + ' ' + f(x) + ' ' + f(y) + 'Z', { fill: ['#55785A', '#6D9168', '#87A97E'][(i + sd) % 3], 'stroke-width': .3 }) + Pth('M' + f(x) + ' ' + f(y) + 'Q' + f(mx) + ' ' + f(my) + ' ' + f(x + (ex - x) * .85) + ' ' + f(y + (ey - y) * .85), { stroke: '#D5E3C4', 'stroke-width': .18, 'stroke-opacity': .8 }); }
+  return { svg: g, box: [x - 5 * k, y - 6 * k, x + 5 * k, y] }; }); }
+
+/* ===== 店面 ===== */
+addS({
+  key: 'wk_disptable', name: '展示中島', cat: '店面', place: '地面・店中央', lw: 32, lh: 17, h: 17, kind: '家具',
+  slots: [{ k: 'wood', n: '檯面', mod: '#CDAE86', eu: '#8A5E3E' }, { k: 'leg', n: '架', mod: '#3E4246', eu: '#6B4630' }, { k: 'c1', n: '商品一', mod: '#A9BAC9', eu: '#B7A58A' }, { k: 'c2', n: '商品二', mod: '#E8E5DE', eu: '#E9DFC9' }, { k: 'c3', n: '商品三', mod: '#A7B79E', eu: '#8FA088' }],
+  styles: ['mod', 'eu'], note: '雙層展示桌，擺摺好的衣物、陶器、書。點位＝挑選（四面）。',
+  draw(c) {
+    [[.6, .6], [30.2, .6], [.6, 15.2], [30.2, 15.2]].forEach(([u, v]) => c.B(u, v, 1.2, 1.2, 0, 7.6, 'leg', { sw: .45 }));
+    c.B(1.4, 2, 29.2, 13, 1.6, .7, 'wood', { sw: .45, topDeco: () => grain(1.4, 2, 30, 15) });
+    [3, 11.4, 20].forEach((u, i) => c.B(u, 4.4, 7, 8.6, 2.3, 3.4, ['#D9CFBF', '#C9D0D6', '#D9CFBF'][i], { sw: .4, front: F => hplanks(F, u, u + 7, .2, 3.2, 3) + fr(F, u + 2.4, u + 4.6, 1.2, 2.3, '#FFFFFF', { 'stroke-width': .25 }) }));
+    c.B(0, 0, 32, 17, 7.6, 1, 'wood', { shadow: true, topDeco: () => grain(0, 0, 32, 17) });
+    // 上層
+    [[8.8, 2.4], [22.4, 2.4], [8.8, 8.6], [22.4, 8.6]].forEach(([u, v]) => c.B(u, v, .8, .8, 8.6, 4.4, 'leg', { sw: .35 }));
+    c.B(8, 1.6, 16, 8.6, 13, .8, 'wood', { sw: .5, topDeco: () => grain(8, 1.6, 24, 10.2) });
+    wkFold(c, 1.6, 2.4, 5, 5, 8.6, ['c1', 'c2', 'c1']); wkFold(c, 1.6, 9.6, 5, 5, 8.6, ['c3', 'c3', 'c2', 'c3']);
+    wkFold(c, 9, 11.4, 5, 4.4, 8.6, ['c2', 'c1']); wkFold(c, 15.2, 11.4, 5, 4.4, 8.6, ['c1', 'c3', 'c2']);
+    c.B(26, 2.6, 4.6, 5.4, 8.6, 1.2, '#8FA6BD', { sw: .35 }); c.B(26.2, 2.8, 4.2, 5, 9.8, 1, '#F3F2F0', { sw: .35 }); c.B(26.5, 3, 3.8, 4.6, 10.8, .8, '#B98F86', { sw: .35, topDeco: () => R(27.3, 4, 2.2, 1.4, '#FFFFFF', { 'stroke-width': .2 }) });

@@ -1,0 +1,83 @@
+  for (let i = 0; i <= N; i++) { const t = i / N, s = S(t); sec.push(Object.assign({ t, v: v0 + (v1 - v0) * t }, s)); }
+  const MN = o.main, IN = o.inner || dk(MN, .55), DECK = o.deck, RIM = o.rim;
+  const rimL = sec.map(s => [cu - s.w, s.v, s.zt]), rimR = sec.map(s => [cu + s.w, s.v, s.zt]);
+  const ring = rimL.concat(rimR.slice().reverse());
+  let body = '', out = '', fill = '';
+  // 船身外形：每一段（相鄰兩個斷面）取輪廓，先粗描邊、再填色＝整艘的外框線
+  for (let i = 0; i < N; i++) {
+    const a = sec[i], b = sec[i + 1], pts = [];
+    [a, b].forEach(s => { pts.push([cu - s.w, s.v, s.zt], [cu + s.w, s.v, s.zt], [cu - s.wb, s.v, s.zb], [cu + s.wb, s.v, s.zb]); });
+    const hp = hullOf(pts.map(q => Pp(...q)));
+    out += poly(hp, { fill: MN, 'stroke-width': .9 });
+    fill += poly(hp, { fill: MN, stroke: MN, 'stroke-width': .12 });
+  }
+  body += out + fill;
+  // 外板線（舷下兩道）＋近側暗面
+  [.55, 1.15].forEach(dz => { [-1, 1].forEach(sg => { body += Pth(pd(sec.map(s => Pp(cu + sg * (s.w - (s.w - s.wb) * dz / Math.max(.01, s.zt - s.zb) * .9), s.v, s.zt - dz)), false), { stroke: dk(MN, .62), 'stroke-width': .2, 'stroke-opacity': .8 }); }); });
+  // 船艙：舷口內面（暗）→ 船底板（夾在舷口裡）
+  const rp = ring.map(q => Pp(...q)), id = 'bt' + (CLIP++);
+  body += poly(rp, { fill: IN, 'stroke-width': .3 });
+  const zd = o.zd, inset = sec.map(s => Math.max(.05, s.w - .55));
+  const flL = sec.map((s, i) => [cu - Math.min(inset[i], s.wb + .5), s.v, zd]), flR = sec.map((s, i) => [cu + Math.min(inset[i], s.wb + .5), s.v, zd]);
+  let floor = p3(Pp, flL.concat(flR.slice().reverse()), { fill: DECK, 'stroke-width': .25 });
+  for (let k = 1; k < 4; k++) { const u = (k / 4) * 2 - 1; floor += Pth(pd(sec.slice(2, -2).map((s, i) => Pp(cu + u * Math.min(inset[i + 2], s.wb + .5), s.v, zd)), false), { stroke: dk(DECK, .72), 'stroke-width': .15 }); }
+  body += '<clipPath id="' + id + '"><path d="' + pd(rp, true) + '"/></clipPath><g clip-path="url(#' + id + ')">' + floor;
+  const close = '</g>';
+  // 船舷（上緣一圈木條）
+  const rim = Pth(pd(rp, true), { stroke: L0, 'stroke-width': .95 }) + Pth(pd(rp, true), { stroke: RIM, 'stroke-width': .55 });
+  return { sec, body, close, rim, at: t => sec[Math.round(t * N)] };
+}
+const L0 = '#2B2B2B';
+
+// 橫在船上的板（坐板、橫梁）：t 位置、z 高、厚 d、寬（沿船長）bw、伸出舷外 ext
+function thwart(Pp, cu, s, z, bw, col, ext) {
+  const w = s.w + (ext || 0) - (ext ? 0 : .15), a = [cu - w, s.v - bw / 2], b = [cu + w, s.v + bw / 2];
+  const top = [[a[0], a[1], z], [b[0], a[1], z], [b[0], b[1], z], [a[0], b[1], z]], bot = top.map(q => [q[0], q[1], z - .45]);
+  return poly(hullOf(top.concat(bot).map(q => Pp(...q))), { fill: dk(col, .8), 'stroke-width': .3 }) + p3(Pp, top, { fill: col, 'stroke-width': .3 });
+}
+// 桿子（櫓、槳、篙）：兩端 3D 點
+function pole(Pp, a, b, col, w) { return rod([Pp(...a), Pp(...b)], col, w); }
+// 槳葉：從 a 往 b 方向的末段畫寬一點
+function blade(Pp, a, b, col, len, w) { const t = 1 - len, m = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; return rod([Pp(...m), Pp(...b)], col, w); }
+// 小簍子（螢幕上畫）：底心 q、半徑 r、高 h
+function basket(q, r, h, col) {
+  const K = getK(), ry = r * K;
+  let g = Pth('M' + f(q[0] - r * .85) + ' ' + f(q[1]) + 'L' + f(q[0] - r) + ' ' + f(q[1] - h) + 'A' + f(r) + ' ' + f(ry) + ' 0 0 0 ' + f(q[0] + r) + ' ' + f(q[1] - h) + 'L' + f(q[0] + r * .85) + ' ' + f(q[1]) + 'A' + f(r * .85) + ' ' + f(ry * .85) + ' 0 0 1 ' + f(q[0] - r * .85) + ' ' + f(q[1]) + 'Z', { fill: col, 'stroke-width': .3 });
+  for (let k = 1; k < 4; k++) { const y = q[1] - h * k / 4, rr = r * (.85 + .15 * k / 4); g += Pth('M' + f(q[0] - rr) + ' ' + f(y) + 'A' + f(rr) + ' ' + f(rr * K) + ' 0 0 0 ' + f(q[0] + rr) + ' ' + f(y), { stroke: dk(col, .7), 'stroke-width': .15 }); }
+  g += E(q[0], q[1] - h, r, ry, dk(col, .6), { 'stroke-width': .3 }) + E(q[0], q[1] - h, r * .78, ry * .78, dk(col, .4), { stroke: 'none' });
+  return g;
+}
+// 一堆漁網：螢幕上 q 中心、半徑 r
+function netPile(q, r, col) {
+  const K = getK(); let g = Pth('M' + f(q[0] - r) + ' ' + f(q[1]) + 'Q' + f(q[0] - r * .9) + ' ' + f(q[1] - r * .9) + ' ' + f(q[0] - r * .2) + ' ' + f(q[1] - r * .75) + 'Q' + f(q[0] + r * .5) + ' ' + f(q[1] - r * 1.05) + ' ' + f(q[0] + r) + ' ' + f(q[1] - r * .3) + 'Q' + f(q[0] + r * 1.05) + ' ' + f(q[1] + r * .2) + ' ' + f(q[0] + r * .4) + ' ' + f(q[1] + r * K * .5) + 'Q' + f(q[0] - r * .5) + ' ' + f(q[1] + r * K * .6) + ' ' + f(q[0] - r) + ' ' + f(q[1]) + 'Z', { fill: col, 'stroke-width': .3 });
+  for (let k = -2; k <= 2; k++) { g += Pth('M' + f(q[0] + k * r * .32 - r * .3) + ' ' + f(q[1] - r * .7) + 'q' + f(r * .4) + ' ' + f(r * .5) + ' ' + f(r * .6) + ' ' + f(r * 1.1), { stroke: dk(col, .7), 'stroke-width': .14 }) + Pth('M' + f(q[0] + k * r * .32 + r * .3) + ' ' + f(q[1] - r * .7) + 'q' + f(-r * .4) + ' ' + f(r * .5) + ' ' + f(-r * .6) + ' ' + f(r * 1.1), { stroke: dk(col, .7), 'stroke-width': .14 }); }
+  for (let k = 0; k < 4; k++) g += Cc(q[0] - r * .6 + k * r * .4, q[1] + r * .35 - (k % 2) * r * .2, .22, '#B9B6B0', { 'stroke-width': .12 });
+  return g;
+}
+
+/* ---------- 船形 ---------- */
+// 中國：船頭尖、往上翹；船尾窄方（方艄）也翹
+const S_CN = (W, Z) => t => { const w = t < .45 ? W * (.5 + .5 * Math.sin(t / .45 * Math.PI / 2)) : W * Math.pow(Math.max(0, 1 - Math.pow((t - .45) / .55, 2)), .55) + .12; const e = Math.abs(t - .5) / .5; return { w, zt: Z + .5 * e * e + (t > .82 ? (t - .82) * 6 : 0) + (t < .1 ? (.1 - t) * 6 : 0), zb: .25 + 1.3 * e * e, wb: w * .55 }; };
+// 韓國（韓船）：平底、兩頭都是方的（船頭一塊平板），舷側較直
+const S_KR = (W, Z) => t => { const e = Math.abs(t - .52) / .52; const w = W * (1 - .42 * Math.pow(e, 2.2)); return { w, zt: Z + .9 * Math.pow(e, 2) + (t > .9 ? (t - .9) * 5 : 0), zb: .3 + .7 * Math.pow(e, 3), wb: w * .82 }; };
+// 船頭（韓）的平板、船尾板：近的那端補一塊端板
+function endPlate(Pp, cu, s, col) { return p3(Pp, [[cu - s.w, s.v, s.zt], [cu + s.w, s.v, s.zt], [cu + s.wb, s.v, s.zb], [cu - s.wb, s.v, s.zb]], { fill: dk(col, .9), 'stroke-width': .35 }); }
+
+/* ---------- 小船 ---------- */
+pairA({
+  key: 'skiff', name: '小船', cat: CAT, lw: 8, lh: 22, h: 5, lwK: 8, lhK: 21, hK: 5, place: '水面・河邊、池塘、碼頭（可旋轉）', kind: '載具', noShadow: true,
+  slots: [
+    { k: 'main', n: '船身', cn: '#7A5236', cnp: ZHU, kr: '#B08A5E', krp: '#9C3B2E' },
+    { k: 'rim', n: '船舷', cn: '#A9825A', cnp: GD, kr: '#8A6A46', krp: CELA },
+  ],
+  noteC: '江南的小划船（舢舨）：船頭尖、往上翹，船尾窄方也微翹；兩條坐板，一支長槳斜放在船裡。宮廷配色＝朱漆船身、金色船舷。點位＝無（乘船另做）。',
+  noteK: '韓國的小渡船（나룻배）：平底、舷側直，船頭船尾都是一塊方板（韓船的特徵）；三根橫梁穿出舷外，船裡斜放一支撐船的長篙。宮廷配色＝朱紅船身、青綠船舷（丹青色）。點位＝無（乘船另做）。',
+  draw(c) {
+    const P = c.col, MN = P('main'), RM = P('rim'), isK = c.pal.kr, lw = c.lw, lh = c.lh, cu = lw / 2;
+    x3(c, 0, 0, lw, lh, 0, 6, (cx, Pp, flat) => {
+      const S = isK ? S_KR(3.4, 3.2) : S_CN(3.3, 3.2), v0 = .7, v1 = lh - .5;
+      const H = hullK(Pp, cu, v0, v1, S, { main: MN, rim: RM, deck: isK ? '#C9A77A' : '#B98A5E', zd: 1.2 });
+      if (flat) return p3(Pp, H.sec.map(s => [cu - s.w, s.v, 0]).concat(H.sec.slice().reverse().map(s => [cu + s.w, s.v, 0])), { fill: MN, 'stroke-width': .35 }) + p3(Pp, H.sec.slice(2, -2).map(s => [cu - s.w + .5, s.v, 0]).concat(H.sec.slice(2, -2).reverse().map(s => [cu + s.w - .5, s.v, 0])), { fill: isK ? '#C9A77A' : '#B98A5E', 'stroke-width': .25 }) + [.33, .66].map(t => { const s = H.at(t); return p3(Pp, [[cu - s.w, s.v - .5, 0], [cu + s.w, s.v - .5, 0], [cu + s.w, s.v + .5, 0], [cu - s.w, s.v + .5, 0]], { fill: RM, 'stroke-width': .25 }); }).join('');
+      const nearBow = depth(Pp, cu, v1) > depth(Pp, cu, v0);
+      let g = H.body;
+      // 船裡：槳／篙

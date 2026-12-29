@@ -1,0 +1,140 @@
+  root.querySelectorAll('.cpk').forEach(k=>{if(k.closest('.bfb'))return;const nm=(k.querySelector('.cpn')||{}).textContent||'顏色',bg=k.dataset.cur||'',def=k.querySelector('.bcol.def.on'),sch=k.querySelector('.chip.sel');
+    const hx=/^#[0-9a-f]{6}$/i.test(bg)?bg.toUpperCase():'';
+    const v=def?'<i class="bfsw none" title="預設"></i>':sch?'<i class="bfsw" title="'+esc(sch.textContent)+'" style="background:'+(bg||'transparent')+'"></i>':hx?'<i class="bfsw" style="background:'+hx+'" title="'+hx+'"></i>':'<i class="bfsw none"></i>';
+    k.querySelectorAll('.cpn,.cph>.cpcur').forEach(e=>e.remove());mk('c:'+k.dataset.cpu,nm,v,[k],1);});
+  root.querySelectorAll('.tl').forEach(t=>{if(t.closest('[data-bfw],.bfb'))return;const nx=t.nextElementSibling;if(!nx||!nx.classList.contains('cmdg'))return;
+    const body=[nx];let h=nx.nextElementSibling;while(h&&(h.classList.contains('hint')||h.classList.contains('cmdg'))&&!h.style.color){body.push(h);h=h.nextElementSibling;}
+    const lab=t.childNodes[0]&&t.childNodes[0].nodeType===3?t.childNodes[0].textContent.trim():t.textContent.trim();const sm=t.querySelector('small');
+    // 第二百三十三輪（她 15:42：一個個選的改標籤式顯示）：名稱＋標籤直接排開
+    {const row=document.createElement('div');row.className='cef bfr bdtagrow';row.innerHTML='<label>'+esc(lab)+'</label>';const box=document.createElement('div');box.className='bdtagbox';nx.before(row);row.appendChild(box);body.forEach(n=>box.appendChild(n));
+      if(sm){const d=document.createElement('div');d.className='hint';d.textContent=lab+'：'+sm.textContent.replace(/[（）]/g,'');box.appendChild(d);}}
+    t.remove();});
+  // 第二百三十三輪（她 15:32 圈 1、2）：左欄顏色、右欄其他設定，不交錯
+  const rows=[...root.querySelectorAll(':scope>.bfr')];if(!rows.length)return;
+  const cs=rows.filter(x=>x.classList.contains('bfcol')),os=rows.filter(x=>!x.classList.contains('bfcol'));
+  const box=document.createElement('div');box.className='bcols'+(cs.length&&os.length?'':' one');rows[0].before(box);
+  const mkc=(arr,cls)=>{if(!arr.length)return;const c=document.createElement('div');c.className=cls;box.appendChild(c);
+    if(cls==='bcl'){const ht=[...root.querySelectorAll(':scope>.tl')].find(x=>x.textContent.trim()==='顏色');if(ht)c.appendChild(ht);}arr.forEach(x=>c.appendChild(x));};
+  mkc(cs,'bcl');mkc(os,'bcr');}
+function renderBuild(){if(NX_ON)n9Pre();
+  const L=bL(),P=plan(B.id),F=bFM()?bSel():null,KP=bpKeep(P);/* 房屋圖能沿用就不重放（11a） */
+  const V=bVR(),sk=B.mode+':'+(bFM()?B.sel:B.mode==='room'?B.rsel:B.osel);if(sk!==B.selKey){B.selKey=sk;B.selState=B.preSel||bState();B.preSel=null;}
+  const VB=bVB();let ov='<svg id="bov" class="m-'+B.mode+(B.drawArm?' draw':'')+'" viewBox="'+VB.x+' '+VB.y+' '+VB.w+' '+VB.h+'" xmlns="http://www.w3.org/2000/svg">'+(B.v3?'<g transform="translate(0 '+D3.T+') scale(1 '+D3.K+')">':'');
+  if(B.mode==='room')ov+=roomOv(L);else if(B.mode==='door')ov+=openOv(L);else{const OV=fbOverlaps(L,bF());bF().filter(G=>B.mode!=='ext'?!roofOn(L,G):isExtK(G.k)).slice().sort((a,b)=>fTier(a,bF())-fTier(b,bF())).forEach(G=>{const s=G.id===B.sel;const q=bfR(G);ov+='<rect class="bf'+(s?' on':'')+((s&&checkPlace(G))||(!s&&OV.has(G.id))?' bad':'')+(AREA_KINDS.has(G.k)?' ar':'')+'" data-bf="'+G.id+'" x="'+q[0]+'" y="'+q[1]+'" width="'+q[2]+'" height="'+q[3]+'" rx="2"/>';});}
+  if(F){const D=FURN[F.k]||{};const hs=[];
+    if(D.size==='rect'&&bSq(F))hs.push(['e',F.x+F.w,F.y+F.h/2]);
+    else if(D.size==='rect'){hs.push(['e',F.x+F.w,F.y+F.h/2],['s',F.x+F.w/2,F.y+F.h]);}
+    else if(D.size==='long'){if(F.w>=F.h)hs.push(['e',F.x+F.w,F.y+F.h/2]);else hs.push(['s',F.x+F.w/2,F.y+F.h]);}
+    else if(D.geo==='round'){hs.push(['e',F.x+F.w,F.y+F.h/2]);}
+    hs.forEach(([d,x,y])=>{ov+='<circle class="bh" data-bh="'+d+'" cx="'+x+'" cy="'+y+'" r="6"/>';});
+    (P.spots||[]).filter(p=>p.f===F.id).forEach(p=>{ov+='<circle class="bsp" cx="'+p.x+'" cy="'+p.y+'" r="3"/>';});}
+  ov+=(B.v3?'</g>':'');
+  // 第二百二十二輪：房間分頁在每間房間中央放名牌（名稱＋種類），選中的反黑；平面圖上的小名牌這時先藏起來
+  if(B.mode==='room'){const fx=flX(L,B.fl||1),fw=flN(L)>1?flW(L):L.W;L.rooms.filter(r=>r.x>=fx-1&&r.x<fx+fw).forEach(r=>{const on=r.id===B.rsel,n=r.n||'',t=rtName(r),w=Math.max(n.length*11,t.length*7.5)+14,cx=r.x+r.w/2,cy=B.v3?D3.T+(r.y+r.h/2)*D3.K:r.y+r.h/2;
+    ov+='<g class="brl'+(on?' on':'')+'" pointer-events="none"><rect x="'+(cx-w/2)+'" y="'+(cy-14)+'" width="'+w+'" height="28" rx="5"/><text x="'+cx+'" y="'+(cy-1.5)+'" text-anchor="middle" font-size="11">'+esc(n)+'</text><text class="t2" x="'+cx+'" y="'+(cy+9.5)+'" text-anchor="middle" font-size="7.5">'+esc(t)+'</text></g>';});}
+  ov+='</svg>';
+  const pw=Math.round(B.zoom*100);
+  let h='<div class="bzoom bmodes">'+[['furn','chair','家具'],['door','door','門窗'],['room','wall','房間'],['ext','home','外型']].map(([m,ic,n])=>'<button class="btn sm'+(B.mode===m?' on':'')+'" data-bmode="'+m+'">'+bic(ic)+' '+n+'</button>').join('')+'</div>';
+  if(flN(L)>1)h+='<div class="fltabs">'+Array.from({length:flN(L)},(_,i)=>i+1).map(f=>'<button class="pubtg'+(f===B.fl?' on':'')+'" data-bfl="'+f+'">'+flNm(L,f)+'</button>').join('')+'</div>';
+  const hasSel=bFM()?!!F:B.mode==='room'?!!bRoom():!!bOpen(B.osel),D0=F?(FURN[F.k]||{}):{},X0=B.mode==='door'?bOpen(B.osel):null;
+  h+='<div class="bmapbox"><div class="bwrap" id="bwrap"><div class="bplan'+(B.mode==='room'?' rmode':'')+'" style="width:'+pw+'%"><div class="bpi">'+(KP?'':bPlanSvg())+'</div>'+ov+'</div></div>';
+  // 第六十九輪：方向鍵可以拖出地圖（例如蓋在「移除」上面）：拖過一次就改成固定在螢幕上的位置（store.dpXY.v＝2）
+  const dXY=store.dpXY&&store.dpXY.v===2?store.dpXY:null;
+  if(hasSel)h+='<div class="dpad'+(dXY?' fx':'')+'"'+(dXY?' style="left:clamp(0px,'+Math.round(dXY.x)+'px,calc(100vw - 124px));top:clamp(0px,'+Math.round(dXY.y)+'px,calc(100vh - 124px));bottom:auto"':'')+'><button class="g" data-dpg aria-label="拖曳搬動方向鍵"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="1.4"/><circle cx="15" cy="7" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="17" r="1.4"/><circle cx="15" cy="17" r="1.4"/></svg></button>'+[['u','▲',0,-1],['l','◀',-1,0],['r','▶',1,0],['d','▼',0,1]].map(([c,a,dx,dy])=>'<button class="'+c+'" data-dp="'+dx+','+dy+'" aria-label="移動">'+a+'</button>').join('')+'</div>';
+  h+='</div>';
+  {const nm=bFM()&&F?esc((FURN[viewKind(F,bStyle())]||D0).n||F.k):B.mode==='room'&&bRoom()?esc(bRoom().n||''):B.mode==='door'&&X0?esc(openName(X0)):B.mode==='ext'?esc(bExtName()):'',wn=bWarn(L),
+    pb=(k,ic,n,on)=>'<button class="btn sm btb'+(B.pop===k?' on':'')+'" data-bpop="'+k+'"'+(on?'':' disabled')+'>'+bic(ic)+'<span>'+n+'</span></button>',
+    acc=(attr,txt)=>'<button class="btn sm btb bacc" '+attr+'>'+txt+'</button>';
+  h+='<div class="btools"><button class="btn sm" id="bzb"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/></svg></i> '+pw+'%</button>'+(nm?'<b class="bsn">'+nm+'</b>':'')+hqBtn('bld')+(wn?'<button class="bwarn" data-bwarn aria-label="提示">'+bic('warn')+'</button>':'')+'<span style="flex:1"></span>'
+    +(B.mode==='furn'?pb('prop','pal','樣式',!!F)+(L.rooms.length?acc('data-badd',bic('plus')+'<span>新增家具</span>'):'')
+     :B.mode==='room'?pb('canvas','grid','畫布',true)+pb('prop','pal','樣式',!!bRoom())+(B.drawArm?'<button class="btn sm btb" data-bdraw>'+bic('x')+'<span>取消新增</span></button>':acc('data-bdraw',bic('plus')+'<span>新增房間</span>'))
+     :B.mode==='ext'?pb(F?'prop':'ext','pal','樣式',true)+acc('data-badd',bic('plus')+'<span>新增外觀零件</span>'):pb('prop','pal','樣式',!!X0)+acc('data-bpop="dnew"',bic('plus')+'<span>新增門窗</span>'))+'</div>';}
+  const TB=[['rot','rot','旋轉',!!(F&&canRot(F))||!!(X0&&X0.t==='p')],['done','ok','完成',hasSel],['cancel','x','取消',hasSel],['undo','undo','還原',B.undo.length>0],['redo','redo','重做',B.redo.length>0],['dup','dup','複製',!!F],['del','del','移除',hasSel]];
+  if(NX_ON&&B.mode==='room'&&B.drawArm)h+='<div class="n9arm">新增房間<small>拖曳畫出範圍</small><button class="btn sm" data-bdraw>取消</button></div>';
+  h+='<div class="etb">'+TB.map(([k,i,n,on])=>'<button data-tb="'+k+'"'+(on?'':' disabled')+(k==='del'?' class="dg"':'')+'>'+bic(i)+'<small>'+n+'</small></button>').join('')+'</div>';
+  // 第一百八十五輪：下方面板拿掉，改成工具列上的「樣式」「畫布」「新增門窗」打開的抽屜（貼在畫面底部，不蓋住地圖）
+  if(B.pop==='prop'&&!hasSel)B.pop=null;if(!B.pop)B.cpk=null;
+  {const pk=B.pop?B.pop+'|'+sk:null;if(pk!==B.popK){B.popK=pk;B.popSnap=pk?bSnapAll():null;}}
+  if(B.pop){let t='',c='';
+    if(B.pop==='prop'){if(bFM()&&F){t=esc((FURN[viewKind(F,bStyle())]||D0).n||F.k);c=furnPanel(F);}else if(B.mode==='room'){t=esc(bRoom().n);c=roomPanel(L);}else{t=esc(openName(X0));c=doorPanel(L);}}
+    else if(B.pop==='canvas'){t='畫布';c=canvasPanel(L);}
+    else if(B.pop==='dnew'){t='新增門窗';c=doorNewPanel(L);}
+    else if(B.pop==='ext'){t='房屋外型';c=extPanel(L);}
+    // 第二百二十二輪：浮窗（她 12-18 15:01：存在感低、收在邊緣，改的當下看得到家具）——不蓋暗底、地圖照常能點選；可以收合成一條；說明收進 ⓘ
+    h+='<div class="bdrm'+(B.popMin?' min':'')+'"><div class="bdrw" id="bdrw"><div class="shead"><b>'+t+'</b><span class="bdrbt"><button type="button" class="hqb" data-bpinfo aria-label="資訊" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M8 9H16M8 12H16M8 15H12.5"/></svg></button><button type="button" class="hqb" data-bphint aria-label="說明" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11V16.5M12 7.6V7.7"/></svg></button>'+(B.pop==='prop'?'<button type="button" class="btn" data-tb="cancel">取消</button>':'<button type="button" class="btn" data-bpcx>取消</button>')+'<button class="btn ai" data-bpop="x">完成</button><button type="button" class="bdrmin" data-bpmin aria-label="'+(B.popMin?'展開':'收合')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(B.popMin?'M6 15L12 9L18 15':'M6 9L12 15L18 9')+'"/></svg></button></span></div><div class="bdrwin">'+c+'</div></div></div>';}
+  const ow=$('#bwrap'),keepX=ow?ow.scrollLeft:0,keepT=ow?ow.scrollTop:0,keepY=window.scrollY,od=$('#bdrw .bdrwin'),keepD=od?od.scrollTop:0,oc=$('#bldIn .bcpin'),keepC=oc?oc.scrollTop:0;
+  if(KP)bpMorph($('#bldIn'),h);else{$('#bldIn').innerHTML=h;bpMark(P);}
+  const nw=$('#bwrap');if(nw){nw.scrollLeft=keepX;nw.scrollTop=keepT;}window.scrollTo(0,keepY);
+  if(B.pop==='prop'||B.pop==='ext')bFoldify($('#bdrw .bdrwin'));
+  {const hs=[...document.querySelectorAll('#bdrw .bdrwin .hint')].filter(x=>!x.style.color);B.pHint=hs.map(x=>x.textContent.trim()).filter(Boolean);hs.forEach(x=>x.remove());const hb=$('#bdrw [data-bphint]');if(hb&&B.pHint.length)hb.style.display='';}
+  {const ib=$('#bdrw [data-bpinfo]');if(ib&&B.pop==='prop'&&bInfo().length)ib.style.display='';}
+  bColMark();
+  bFitDrw();{const nd=$('#bdrw .bdrwin');if(nd)nd.scrollTop=keepD;const nc=$('#bldIn .bcpin');if(nc)nc.scrollTop=keepC;}
+  {const b=$('#b3d');if(b)b.innerHTML=B.v3?bic('flat')+' 平面':bic('cube')+' 立體';}
+  {const b=$('#bpubtg');if(b){b.style.display=bHasPub()||extOn(bL(),bStyle())?'':'none';b.className='pubtg'+(B.pubHide?' off':'');{const nx=bIO();b.innerHTML=bic(nx==='out'?'tree':nx==='full'?'roof':'home')+' '+IO_N[nx];}}}
+}
+// 抽屜：貼在畫面底部，頂端盡量停在工具列下面（地圖、工具列都看得到）；畫面太矮時最少留 240px
+function bColMark(){const w=$('#bdrw .bdrwin');if(!w||!w.offsetWidth)return;
+  w.querySelectorAll('.bcl,.bcr').forEach(c=>{const ls=[...c.querySelectorAll(':scope>.bfr>label')];c.style.removeProperty('--lw');const m=Math.max(0,...ls.map(l=>l.scrollWidth));if(m)c.style.setProperty('--lw',Math.ceil(m)+'px');});const wr=w.getBoundingClientRect(),pl=parseFloat(getComputedStyle(w).paddingLeft)||0;
+  w.querySelectorAll('.bcols .bfr').forEach(r=>{const p=r.querySelector(':scope>.bfpop');if(!p)return;const rr=r.getBoundingClientRect();p.style.left=(wr.left+pl-rr.left)+'px';p.style.right='auto';p.style.width=(w.clientWidth-pl*2)+'px';});}
+function bFitDrw(){if(NX_ON){n9Bld();return;}const m=$('#bldIn'),d=$('#bdrw');if(m)m.style.paddingBottom=d?(d.offsetHeight+12)+'px':'';}
+window.addEventListener('resize',()=>{if(view==='bld')bFitDrw();bColMark();});
+function bRedrawPlan(){bpMemo(bRedrawPlan0);}
+function bRedrawPlan0(){delete PLAN[B.id];{const F=bFM()&&bSel(),d=B.drag||B.dp,S=F&&bpStart(F,d&&d.rd);if(S&&!(d&&(B.dp||d.mode==='move')))S.re=1;if(!S||!bpMove())bpPut();}
+  const r=$('#bov [data-bf="'+B.sel+'"]'),F=bSel();if(r&&F&&bpFrame(r,F))return;if(r&&F){const q=bfR(F);r.setAttribute('x',q[0]);r.setAttribute('y',q[1]);r.setAttribute('width',q[2]);r.setAttribute('height',q[3]);}
+  const D=F&&FURN[F.k];$$('#bov .bh').forEach(c=>{if(!F)return;const d=c.dataset.bh;c.setAttribute('cx',d==='e'?F.x+F.w:F.x+F.w/2);c.setAttribute('cy',d==='e'?F.y+F.h/2:F.y+F.h);});
+  $$('#bov .bsp').forEach(c=>c.remove());}
+function svgPt(e){const sv=$('#bov'),r=sv.getBoundingClientRect(),V=bVB();return {x:V.x+(e.clientX-r.left)*V.w/r.width,y:bUnY(V.y+(e.clientY-r.top)*V.h/r.height)};}
+function bindBuild(){
+  const root=$('#bldIn');
+  root.addEventListener('input',e=>{cpuInput(e.target,BHOST);});
+  root.addEventListener('change',e=>{const t=e.target;if(t.dataset.bexc){const u=bU();if(u){u.extc=Object.assign({},u.extc||{},{[t.dataset.bexc]:t.value});regLayouts();delete PLAN[B.id];save();renderBuild();}return;}if(t.dataset.bcvi){const g=bG();if(g){const n=Math.round(parseFloat(t.value));canvasSet(g,bL(),t.dataset.bcvi,n>0?n*GRID:0);}return;}if(t.dataset.cps||t.dataset.cph){CPU.t=0;renderBuild();return;}if(t.dataset.rname==null)return;const R=bRoom(),v=t.value.trim();if(R&&v){bPush();R.n=v;delete PLAN[B.id];save();renderBuild();}});
+  root.addEventListener('pointerdown',e=>{
+    if(!bFM()){geoDown(e);return;}
+    const h=e.target.closest('[data-bh]'),f=e.target.closest('[data-bf]');
+    if(!h&&!f)return;
+    if(f&&f.dataset.bf!==B.sel&&!h)return;// 沒選中的家具：點一下才選取，按住拖是捲動地圖
+    if(B.drag)return;
+    e.preventDefault();
+    const F=bSel();if(!F)return;
+    bSnap();const p=svgPt(e);
+    B.drag={mode:h?h.dataset.bh:'move',sx:p.x,sy:p.y,F0:JSON.parse(JSON.stringify(F)),moved:false,rd:h?[]:bRiders(F)};bpStart(F,B.drag.rd);/* 先備好拖動用的圖 */
+    try{e.target.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  root.addEventListener('pointermove',e=>{
+    if(!bFM()){if(geoMove(e))e.preventDefault();return;}
+    const d=B.drag;if(!d)return;const F=bSel();if(!F)return;const p=svgPt(e),dx=p.x-d.sx,dy=p.y-d.sy;
+    if(Math.abs(dx)+Math.abs(dy)>2)d.moved=true;const w0=[F.x,F.y,F.w,F.h].join();
+    if(d.mode==='move'){const m=bpMemo(()=>bMag(F,d.F0.x+dx,d.F0.y+dy));F.x=m[0];F.y=m[1];bRide(d.rd,F.x-d.F0.x,F.y-d.F0.y);}
+    else if(d.mode==='e'){if((FURN[F.k]||{}).geo==='round'){const w=Math.max(16,Math.min(100,snap(d.F0.w+dx)));F.w=F.h=w;F.n=Math.min(d.F0.n||4,maxSeats(w));}else if(bSq(F)){F.w=F.h=Math.max((FURN[F.k]||{}).mn||10,snap(d.F0.w+dx));}else F.w=Math.max((FURN[F.k]||{}).mn||10,snap(d.F0.w+dx));}
+    else if(d.mode==='s'){F.h=Math.max((FURN[F.k]||{}).mn||10,snap(d.F0.h+dy));}
+    if([F.x,F.y,F.w,F.h].join()===w0)return;/* 對齊格子後位置沒變，不重畫 */
+    bRedrawPlan();
+    const r=$('#bov [data-bf="'+F.id+'"]');if(r){r.classList.toggle('bad',!!bpMemo(()=>checkPlace(F)));bpFrBad(r);}
+  });
+  const up=()=>{if(!bFM()){geoUp();return;}const d=B.drag;if(!d)return;B.drag=null;const F=bSel();
+    if(!d.moved){bUnpush();renderBuild();return;}
+    if(d.mode==='move')bPilSnap(F);
+    bDirty();bpEnd();renderBuild();save();};
+  root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up);
+  root.addEventListener('click',e=>bClick(e.target));
+  root.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-dpg]');if(!g)return;e.preventDefault();e.stopPropagation();
+    const pad=g.closest('.dpad');if(!pad)return;const pr=pad.getBoundingClientRect(),ox=e.clientX-pr.left,oy=e.clientY-pr.top;
+    pad.classList.add('mv','fx');pad.style.left=pr.left+'px';pad.style.top=pr.top+'px';pad.style.bottom='auto';try{g.setPointerCapture(e.pointerId);}catch(_){}
+    const mv=ev=>{const x=clamp(ev.clientX-ox,0,Math.max(0,innerWidth-pr.width)),y=clamp(ev.clientY-oy,0,Math.max(0,innerHeight-pr.height));
+      pad.style.left=x+'px';pad.style.top=y+'px';store.dpXY={x:Math.round(x),y:Math.round(y),v:2};};
+    const end=()=>{g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',end);g.removeEventListener('pointercancel',end);pad.classList.remove('mv');B.noClick=Date.now();save();};
+    g.addEventListener('pointermove',mv);g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);},true);
+  root.addEventListener('pointerdown',e=>{const dp=e.target.closest('[data-dp]');if(!dp)return;e.preventDefault();const [dx,dy]=dp.dataset.dp.split(',').map(Number);dpStart(dx,dy);});
+  ['pointerup','pointercancel','pointerleave'].forEach(k=>root.addEventListener(k,e=>{if(B.dp&&(k!=='pointerleave'||e.target.closest('[data-dp]')))dpEnd();}));
+  root.addEventListener('contextmenu',e=>{if(e.target.closest('[data-dp]'))e.preventDefault();});
+  attachZoom(root,BZOOM,{onStart:bCancelDrag,onEnd:()=>renderBuild()});
+}
+const BZOOM={wrap:()=>$('#bwrap'),get:()=>B.zoom,set:z=>{if(BP.s)bpNow();B.zoom=z;N9.auto=false;const p=$('#bldIn .bplan');if(p)p.style.width=z*100+'%';const b=$('#bzb');if(b)b.innerHTML='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/></svg></i> '+Math.round(z*100)+'%';},busy:()=>!!B.drag||!!B.dp};
+function bCancelDrag(){const d=B.drag;if(!d)return;B.drag=null;
+  if(bFM()){const F=bSel();if(F&&d.F0)Object.assign(F,d.F0);bRide(d.rd,0,0);bUnpush();bRedrawPlan();bpNow();return;}
+  if(d.mode==='draw'){const r=$('#bdraw');if(r)r.setAttribute('width',0);return;}
+  const s=bUnpush();if(s)bRestore(s);bLiveOv();}
+function fk(attr,val,arm){const e=document.createElement('span');e.setAttribute(attr,val);if(arm)e.dataset.arm='1';return e;}
+function bSelClear(){B.sel=null;B.rsel=null;B.osel=null;}
+// 試放：選中的家具在按「完成」之前可以暫時放在不合規則的地方（紅框），離開選取時才檢查

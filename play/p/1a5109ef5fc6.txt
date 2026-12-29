@@ -1,0 +1,100 @@
+      const ar = sc.reduce((s, q, i) => { const r = sc[(i + 1) % sc.length]; return s + (q[0] * r[1] - r[0] * q[1]); }, 0);
+      const fill = (ar < 0 && p.backC) ? col(p.backC) : (p.shade ? (p.shade === 'lt' ? lt(top) : p.shade === 'dk' ? dk(top, .86) : top) : top);
+      if (Math.abs(ar) > .05) g += Poly(sc, fill, { 'stroke-width': sw });
+      if (p.deco && (Math.abs(ar) > .4)) {
+        const bil = (s, t) => { const a = p.pts3[0], b = p.pts3[1], c2 = p.pts3[2], d = p.pts3[3]; const lerp = (P, Q, k) => P.map((x, i) => x + (Q[i] - x) * k); const A = lerp(a, b, s), B = lerp(d, c2, s), Z = lerp(A, B, t); return p3(Z[0], Z[1], Z[2]); };
+        g += p.deco(ctx, bil, ar < 0);
+      }
+    }
+    if (p.topDeco) {
+      const m = M.m, a = m[0], b = m[1] * K, c = m[2], d = m[3] * K, e = m[4], ff = m[5] * K - p.E - p.HH;
+      g += '<g transform="matrix(' + [a, b, c, d, e, ff].map(f).join(' ') + ')">' + p.topDeco(ctx) + '</g>';
+    }
+    if (p.HH > 0 && p.t !== 'sph' && p.t !== 'quad') {
+      const side = SIDE[dir], fn = p[side] || (side === 'left' || side === 'right' ? p.side : null);
+      if (fn) {
+        const fx = side === 'front' ? (a => M.P(a, p.v + p.h)[0]) : side === 'back' ? (a => M.P(a, p.v)[0]) : side === 'left' ? (a => M.P(p.u, a)[0]) : (a => M.P(p.u + p.w, a)[0]);
+        const base = p.t === 'cyl' ? p.cy * K - p.E + p.r * K * .75 : yb;
+        const fz = z => base - z;
+        const along = side === 'front' || side === 'back' ? [p.u, p.u + p.w] : [p.v, p.v + p.h];
+        g += fn({ fx, fz, x0: p.x, x1: p.x + p.W, yb: base, yt: base - p.HH, along, side, ctx, frontRight: side === 'left', H: p.HH });
+      }
+    }
+    if (p.t === 'free') { const o = p.fn(ctx, M, p); g += o.svg; }
+    if (p.after) g += p.after(ctx, M, p);
+    svg += g;
+  });
+  return sh + svg;
+}
+function sortParts(ps) {
+  const n = ps.length, before = ps.map(() => new Set()), eps = .01;
+  const ov = (a1, a2, b1, b2) => a1 < b2 - eps && b1 < a2 - eps;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    if (i === j) continue; const A = ps[i], B = ps[j];
+    if (A.z != null && B.z != null && A.z !== B.z) { if (A.z < B.z) before[j].add(i); continue; }
+    if (!ov(A.x, A.x + A.W, B.x, B.x + B.W)) continue;
+    const yo = ov(A.y, A.y + A.H, B.y, B.y + B.H);
+    let ab = false;
+    if (yo && B.on && A.e < B.e) ab = true;
+    else if (yo && A.on && B.e < A.e) ab = false;
+    else if (yo && A.e + A.hh <= B.e + eps) ab = true;
+    else if (yo && B.e + B.hh <= A.e + eps) ab = false;
+    else if (A.y + A.H <= B.y + eps) ab = true;
+    else if (B.y + B.H <= A.y + eps) ab = false;
+    else ab = (A.y + A.H) < (B.y + B.H) - eps || (Math.abs((A.y + A.H) - (B.y + B.H)) <= eps && A.e < B.e) || (Math.abs((A.y + A.H) - (B.y + B.H)) <= eps && A.e === B.e && i < j);
+    if (ab) before[j].add(i);
+  }
+  const out = [], done = new Set();
+  while (out.length < n) {
+    let pick = -1;
+    for (let i = 0; i < n; i++) if (!done.has(i) && [...before[i]].every(k => done.has(k))) { pick = i; break; }
+    if (pick < 0) pick = [...Array(n).keys()].filter(i => !done.has(i)).sort((a, b) => (ps[a].y + ps[a].H) - (ps[b].y + ps[b].H))[0];
+    done.add(pick); out.push(ps[pick]);
+  }
+  return out;
+}
+
+/* ============ 零件共用 ============ */
+const T = .45, W = '#FFFFFF', INK = L;
+function fr(F, a1, a2, z1, z2, fill, o) { const x1 = F.fx(a1), x2 = F.fx(a2); return R(Math.min(x1, x2), F.fz(z2), Math.abs(x2 - x1), z2 - z1, fill, Object.assign({ 'stroke-width': T }, o || {})); }
+function fl(F, a1, z1, a2, z2, o) { return Ln(F.fx(a1), F.fz(z1), F.fx(a2), F.fz(z2), Object.assign({ 'stroke-width': T }, o || {})); }
+function fc(F, a, z, r, fill, o) { return Cc(F.fx(a), F.fz(z), r, fill, Object.assign({ 'stroke-width': T }, o || {})); }
+function fp(F, pts, fill, o) { return Poly(pts.map(([a, z]) => [F.fx(a), F.fz(z)]), fill, Object.assign({ 'stroke-width': T }, o || {})); }
+function archD(F, a1, a2, z1, z2) { const x1 = Math.min(F.fx(a1), F.fx(a2)), x2 = Math.max(F.fx(a1), F.fx(a2)), r = (x2 - x1) / 2; return 'M' + f(x1) + ' ' + f(F.fz(z1)) + 'V' + f(F.fz(z2)) + 'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(x2) + ' ' + f(F.fz(z2)) + 'V' + f(F.fz(z1)) + 'Z'; }
+const hash = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
+function bricks(F, a1, a2, z1, z2, brick, mortar) {
+  const lo = Math.min(a1, a2), hi = Math.max(a1, a2), rh = 1.8, bw = 4; let g = '', r = 0;
+  for (let z = z1; z < z2 - .2; z += rh, r++) {
+    const off = (r % 2) * bw / 2, zt = Math.min(z + rh, z2);
+    for (let a = lo - off; a < hi; a += bw) { const s = Math.max(lo, a), e = Math.min(hi, a + bw); if (e - s < .3) continue; const k = hash(Math.round(a * 10), r); if (k > .78) g += fr(F, s + .15, e - .15, z + .15, zt - .15, dk(brick, k > .9 ? .9 : 1.06), { stroke: 'none' }); }
+    if (z > z1) g += fl(F, lo, z, hi, z, { stroke: mortar, 'stroke-width': .4 });
+    for (let a = lo - off + bw; a < hi - .2; a += bw) if (a > lo + .2) g += fl(F, a, z, a, zt, { stroke: mortar, 'stroke-width': .4 });
+  }
+  return g;
+}
+function stones(F, a1, a2, z1, z2, col, bl) { const lo = Math.min(a1, a2), hi = Math.max(a1, a2); let g = fr(F, lo, hi, z1, z2, col); for (let a = lo + (bl || 6); a < hi - .5; a += (bl || 6)) g += fl(F, a, z1, a, z2, { 'stroke-opacity': .5, 'stroke-width': .4 }); return g + fl(F, lo, z2 - .6, hi, z2 - .6, { stroke: W, 'stroke-width': .5, 'stroke-opacity': .7 }); }
+function quoins(F, a, end, z0, z1, col) { let g = '', i = 0; for (let z = z0; z < z1 - .6; z += 3.4, i++) { const w = i % 2 ? 2.6 : 4.4, zt = Math.min(z1, z + 3.2); g += end === 'lo' ? fr(F, a, a + w, z + .1, zt, col) : fr(F, a - w, a, z + .1, zt, col); } return g; }
+const BLK = '#2E3033';
+function glassRef(F, a, b, z1, z2) { const w = b - a, h = z2 - z1; return fl(F, a + w * .15, z1 + h * .85, a + w * .38, z1 + h * .6, { stroke: W, 'stroke-width': .6, 'stroke-opacity': .9 }) + fl(F, a + w * .15, z1 + h * .64, a + w * .26, z1 + h * .52, { stroke: W, 'stroke-width': .5, 'stroke-opacity': .8 }); }
+function lintel(F, a, b, z, P) { let g = ''; for (let x = a - .8; x < b + .7; x += 1.1) g += fr(F, x, Math.min(x + 1.1, b + .8), z, z + 2.4, dk(P('wall'), .82), { 'stroke-width': .25 }); return g; }
+function dentils(F, a, b) { let g = fl(F, a, 1.7, b, 1.7, { 'stroke-opacity': .35 }); for (let x = a + .4; x < b - .5; x += 1.3) g += fr(F, x, x + .7, .3, 1.4, '#E4DED2', { 'stroke-width': .25 }); return g; }
+
+/* 第167輪：第二、三頁的風格掛在 EAVEX（屋簷）、ECUT（前簷切矮＝哪一件零件）、GATEX（院門＝哪一件零件）；零件進 IT */
+const EAVEX = {}, ECUT = {}, GATEX = {}, IT = {};
+function wallGhost() {}
+/* ============ 外牆材質（第152輪） ============ */
+const MATX = {
+  m1: {
+    face(F, a, b, H, P) { const C = P('wall'); let g = fr(F, a, b, 0, H, C, { 'stroke-width': .6 });
+      [10.6, 21.2].forEach(z => { if (z < H - .5) g += fl(F, a, z, b, z, { stroke: dk(C, .84), 'stroke-width': .4 }); });
+      for (let x = Math.floor(a / 24) * 24 + 24; x < b - .5; x += 24) if (x > a + .5) g += fl(F, x, 0, x, H, { stroke: dk(C, .84), 'stroke-width': .4 });
+      [2.6, 7.9, 13.2, 18.5, 23.8, 29.1].forEach(z => { if (z > H - .8) return; for (let x = Math.floor(a / 6) * 6 + 3; x < b - .4; x += 6) if (x > a + .4) g += fc(F, x, z, .3, dk(C, .62), { stroke: 'none' }); });
+      for (let x = a + 1; x < b; x += 3.1) g += fl(F, x, .2, x + 1.2 + hash(x, 3) * 2, .2 + Math.min(H - .4, hash(3, x) * 3), { stroke: dk(C, .93), 'stroke-width': .5, 'stroke-opacity': .5 });
+      return g + fr(F, a, b, 0, .7, dk(C, .76), { stroke: 'none' }); },
+    win(F, a, b) { const m = a + (b - a) * .62; return fr(F, a, b, 5, 27, BLK, { 'stroke-width': .6 }) + fr(F, a + .7, b - .7, 5.7, 26.3, '#D3E3EC', { 'stroke-width': .3 }) + fl(F, m, 5.7, m, 26.3, { stroke: BLK, 'stroke-width': .9 }) + glassRef(F, a + .7, m, 5.7, 26.3) + fr(F, b - 2.4, b - .8, 5.8, 26.2, '#EFEAE2', { stroke: 'none', 'fill-opacity': .8 }); },
+    door(F, a, b) { let g = fr(F, a - .5, b + .5, 0, 27.4, BLK, { 'stroke-width': .6 }) + fr(F, a + .4, b - .4, 0, 26.6, '#9C7656', { 'stroke-width': .4 }); for (let x = a + 1.2; x < b - .8; x += 1.1) g += fl(F, x, .4, x, 26.2, { stroke: '#7E5E43', 'stroke-width': .3, 'stroke-opacity': .7 }); return g + fr(F, b - 2.6, b - 2, 6, 20, BLK, { stroke: 'none' }); }
+  },
+  m2: {
+    face(F, a, b, H, P) { const C = P('wall'); let g = fr(F, a, b, 0, H, C, { 'stroke-width': .6 }) + fr(F, a, b, 0, .9, P('base'), { stroke: 'none' }); if (H > 12) g += fr(F, a, b, H - .5, H, dk(C, .9), { stroke: 'none' }); return g; },
+    win(F, a, b) { const m = (a + b) / 2; return fr(F, a, b, 1, 29.4, BLK, { 'stroke-width': .5 }) + fr(F, a + .5, b - .5, 1.5, 28.9, '#D3E3EC', { 'stroke-width': .25 }) + fl(F, m, 1.5, m, 28.9, { stroke: BLK, 'stroke-width': .6 }) + fl(F, a + .5, 24, b - .5, 24, { stroke: BLK, 'stroke-width': .6 }) + glassRef(F, a + .5, m, 1.5, 24) + glassRef(F, m, b - .5, 1.5, 24); },
+    door(F, a, b) { return fr(F, a, b, 0, 29.4, BLK, { 'stroke-width': .5 }) + fr(F, a + .5, b - .5, 0, 28.9, '#D3E3EC', { 'stroke-width': .25 }) + fl(F, a + .5, 24, b - .5, 24, { stroke: BLK, 'stroke-width': .6 }) + glassRef(F, a + .5, b - .5, 0, 24) + fr(F, b - 2.2, b - 1.6, 8, 18, '#C8CCCF', { stroke: 'none' }); }

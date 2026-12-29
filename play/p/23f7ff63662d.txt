@@ -1,0 +1,99 @@
+        let sc = ''; for (let k = 0; k < 4; k++) { const u0 = 1 + k * 3.5, u1 = u0 + 3.5, v = 1.1;
+          sc += p3(Pp, [[u0, v, 0], [u1, v, 0], [u1, v, 12.6], [u0, v, 12.6]], { fill: WD, 'stroke-width': .35 }) + p3(Pp, [[u0 + .4, v, 1.4], [u1 - .4, v, 1.4], [u1 - .4, v, 12], [u0 + .4, v, 12]], { fill: AC, 'stroke-width': .2 });
+          const m = Pp((u0 + u1) / 2, v, 6 + (k % 2) * 1.5); sc += rod([[m[0] - .6, m[1] + 2.4], [m[0] + .3, m[1] - 1.6]], '#6E5238', .18) + Cc(m[0] + .4, m[1] - 1.7, .45, k % 2 ? '#D86A6A' : '#E8A0A8', { 'stroke-width': .15 }) + Cc(m[0] - .4, m[1] + .2, .35, '#D86A6A', { 'stroke-width': .12 }) + leafS([m[0], m[1] + .8], [m[0] + 1, m[1] + .4], .25, '#7FA080', false, { sw: .12 }); }
+        it.push([depth(Pp, 8, 1.1), sc]);
+        // 보료
+        let g = boxT(Pp, 1.6, 3.4, 14.4, 13, 0, 1.2, CL, { topC: lt(CL), sw: .4 }) + p3(Pp, [[2.3, 4.1, 1.21], [13.7, 4.1, 1.21], [13.7, 12.3, 1.21], [2.3, 12.3, 1.21]], { fill: 'none', stroke: '#E0C27A', 'stroke-width': .25 });
+        it.push([depth(Pp, 8, 8.2), g]);
+        // 안석（靠背）
+        it.push([depth(Pp, 8, 4.4) + .2, boxT(Pp, 4.2, 3.6, 11.8, 5.2, 1.2, 6.4, dk(CL, .85), { topC: CL, sw: .35, face: (i, b0, b1, t0, t1) => i === 2 ? poly([lerp(lerp(b0, b1, .15), lerp(t0, t1, .15), .15), lerp(lerp(b0, b1, .85), lerp(t0, t1, .85), .15), lerp(lerp(b0, b1, .85), lerp(t0, t1, .85), .85), lerp(lerp(b0, b1, .15), lerp(t0, t1, .15), .85)], { fill: 'none', stroke: '#E0C27A', 'stroke-width': .2 }) : '' })]);
+        // 장침（左右長枕）
+        [2.8, 13.2].forEach(u => { const a = Pp(u, 5, 2.1), b = Pp(u, 11.6, 2.1); it.push([depth(Pp, u, 8.3) + .3, rod([a, b], dk(CL, .8), 1.8) + ell(b, .9, '#E0C27A', { 'stroke-width': .25 })]); });
+        return paint(it);
+      }
+      const pal = c.pal.pal;
+      if (flat) return p3(Pp, [[.6, .6, 0], [15.4, .6, 0], [15.4, 13.4, 0], [.6, 13.4, 0]], { fill: dk(WD, .85), 'stroke-width': .4 }) + p3(Pp, [[3.6, 2.6, 0], [12.4, 2.6, 0], [12.4, 9.8, 0], [3.6, 9.8, 0]], { fill: WD, 'stroke-width': .35 }) + p3(Pp, [[4.4, 3.4, 0], [11.6, 3.4, 0], [11.6, 9, 0], [4.4, 9, 0]], { fill: CL, 'stroke-width': .3 });
+      const it = [], zp = 1.2, zs = 6;
+      // 地平
+      it.push([-1e4, boxT(Pp, .6, .6, 15.4, 13.4, 0, zp, dk(WD, .85), { topC: lt(dk(WD, .85)), sw: .4, face: (i, b0, b1, t0, t1) => Ln(...lerp(b0, t0, .5), ...lerp(b1, t1, .5), { stroke: AC, 'stroke-width': .2 }) })]);
+      // 腳踏
+      it.push([depth(Pp, 8, 11.3), boxT(Pp, 4.4, 10.4, 11.6, 12.4, zp, zp + 1, WD, { topC: lt(WD), sw: .35 })]);
+      // 椅腳
+      [[3.9, 2.9], [12.1, 2.9], [3.9, 9.5], [12.1, 9.5]].forEach(([u, v]) => it.push([depth(Pp, u, v) - .5, rod([Pp(u, v, zp), Pp(u, v, zs)], WD, .7)]));
+      // 椅面＋坐墊
+      it.push([depth(Pp, 8, 6.2), boxT(Pp, 3.6, 2.6, 12.4, 9.8, zs - .7, zs, WD, { topC: lt(WD), sw: .35, face: (i, b0, b1, t0, t1) => i === 2 ? curl(lerp(lerp(b0, b1, .5), lerp(t0, t1, .5), .4), .8, AC) : '' }) + boxT(Pp, 4.4, 3.4, 11.6, 9, zs, zs + .7, CL, { topC: lt(CL), sw: .3 })]);
+      // 靠背：兩柱、雕板、搭腦
+      let bk = rod([Pp(4.2, 2.9, zs), Pp(4.2, 2.9, 16.4)], WD, .75) + rod([Pp(11.8, 2.9, zs), Pp(11.8, 2.9, 16.4)], WD, .75);
+      bk += p3(Pp, [[5.2, 3, zs + .6], [10.8, 3, zs + .6], [10.8, 3, 15.6], [5.2, 3, 15.6]], { fill: WD, 'stroke-width': .35 });
+      const md = n => { const o = []; for (let i = 0; i < 32; i++) { const t = i / 32 * 6.2832; o.push(Pp(8 + Math.cos(t) * n, 2.95, 11.8 + Math.sin(t) * n)); } return o; };
+      bk += poly(md(2), { fill: dk(WD, .8), 'stroke-width': .3 }) + poly(md(1.75), { fill: 'none', stroke: AC, 'stroke-width': .28 });
+      const mq = md(1)[0], mw = Math.abs(md(2)[0][0] - md(2)[16][0]); if (mw > 2) bk += curl([Pp(8, 2.95, 11.8)[0] - .3, Pp(8, 2.95, 11.8)[1]], 1.1, AC);
+      const hp = [Pp(3, 2.9, 17.2), Pp(3.6, 2.9, 16.5), Pp(8, 2.9, 16.9), Pp(12.4, 2.9, 16.5), Pp(13, 2.9, 17.2)];
+      bk += rod(hp, WD, 1);
+      if (pal) bk += Cc(hp[0][0], hp[0][1], .35, AC, { 'stroke-width': .15 }) + Cc(hp[4][0], hp[4][1], .35, AC, { 'stroke-width': .15 });
+      it.push([depth(Pp, 8, 2.9), bk]);
+      // 扶手
+      [3.9, 12.1].forEach(u => it.push([depth(Pp, u, 6.2) + .1, rod([Pp(u, 2.9, 10.6), Pp(u, 9.5, 10), Pp(u, 9.5, zs)], WD, .6) + rod([Pp(u, 4.4, zs + .2), Pp(u, 4.4, 10.4)], WD, .35) + rod([Pp(u, 7.4, zs + .2), Pp(u, 7.4, 10.2)], WD, .35)]));
+      return paint(it);
+    }, true);
+  }
+});
+// 正座：仙門、鬼境配色（她 12-21 02:46）
+{ const X = { zhengzuocn: [['cnx', '#5A4A3E', '#EEF2F4', '#8FC8E0'], ['cng', '#1E1A1C', '#8E1E2A', '#C8303A']], zhengzuokr: [['krx', '#5A4A3E', '#C8DCEA', '#F4F6F8'], ['krg', '#1E1A1C', '#7A1E2A', '#3A3234']] };
+  require('./h7').C7.concat(require('./h7').K7).forEach(it => { const x = X[it.key]; if (!x) return; x.forEach(([st, ...cs]) => { it.slots.forEach((s, i) => s[st] = cs[i]); it.styles.push(st); }); }); }
+
+module.exports = {};
+
+};
+const RD2 = [];
+['b4','b5','b6','b7','b8','b9','b10','b11','b11L','b12','b22','b23','b18'].forEach(n => require(n));
+const CM = require('common');
+CM.M.concat(CM.EU).forEach(it => { const alt = /外觀子項/.test(it.old || ''); const eu = it.main === 'eu'; it.csOpt = [['', eu ? '純白' : '一般'], [eu ? 'med' : 'nord', eu ? '地中海' : '北歐']]; it.rd2 = alt ? 'alt' : 1; RD2.push(it); });
+['Ab7','Ab8','Ab9','Ab10','Ab11','Ab12','Ab13','Ab14','b21','b15','b16','b20','b17','b24'].forEach(n => require(n));
+const H7 = require('h7');
+// 1221-3：仙門補齊九件（設計圖 main 'xian'、只有仙門 xian／鬼境 ghost 兩套配色）：遊戲裡放進古風的中國格（RDW[2]），預設配色＝仙門，另一套＝鬼境；oldKey＝遊戲家具種類＝設計圖 key
+const XM_K = new Set(['fuzhuo', 'lianqilu', 'lingshouwo', 'lingcaojia', 'yaotian', 'yuchuang', 'chuansongzhen', 'zhujiantai', 'bishitai']);
+H7.C7.forEach(it => { if (it.main !== 'xian' || !XM_K.has(it.key)) return; it.main = 'cn'; it.oldKey = it.key; it.xm = 1; it.slots.forEach(s => { s.cn = s.xian; s.cnx = s.xian; s.cng = s.ghost; }); it.styles = ['cn', 'cng']; });
+H7.C7.concat(H7.K7).forEach(it => { if (it.xm) { it.csOpt = [['', '仙門'], ['cng', '鬼境']]; it.rd2 = 1; RD2.push(it); return; } const kr = it.main === 'kr', b0 = kr ? 'kr' : 'cn'; csXG(it, b0, b0 + 'x', b0 + 'g'); it.csOpt = [['', '宅邸'], [b0 + 'p', '宮廷'], [b0 + 'x', '仙門'], [b0 + 'g', '鬼境']]; it.rd2 = 1; RD2.push(it); });
+// 排程C3：展衣（衣桁、展衣架）在設計圖寫成衣桁／衣帽架的外觀子項；遊戲裡先做成獨立的擺飾家具（不接更衣），oldKey 改成新種類
+{const C3_OK = { yihengspreadcn: 'yhshowm', yihengspread2kr: 'yhshowm', yihengspread2cn: 'yhshowf', yihengspreadkr: 'yhshowf', yihengspread3cn: 'yhshowx', yihengspread3kr: 'yhshowx',
+  valetmod: 'valet', valeteu: 'valet', dressformmod: 'dressform', dressformeu: 'dressform', poetshirteu: 'poetshirt', guildgeareu: 'guildgear', magerobeeu: 'magerobe' };
+ RD2.forEach(it => { if (C3_OK[it.key]) it.oldKey = C3_OK[it.key]; });}
+// 1221-3：正座兩種外型各自一種家具（不分國別）：坐墊屏風款（設計圖韓國那款）＝zhengzuo2
+RD2.forEach(it => { if (it.key === 'zhengzuokr') it.oldKey = 'zhengzuo2'; });
+RD2.forEach(it => { it.key = 'r_' + it.key; it.rd = 1; ITEMS.push(it); });
+})();
+/* ---------- 第785輪：修真傢俱四件（魂燈架、測靈石、觀塵水鏡、靈舟） ----------
+   畫法在 02g 的 items12（四個面向＋俯視同一份資料），這裡只登記成設計圖家具；這一段在 DZ 裡面，02g 還沒載入，所以畫的時候才取 XN。
+   原稿自帶地面影子，遊戲的 build3 也會加，這裡把自帶的拿掉，避免兩層；靈舟離地，只留自己的光圈與雲氣（02b3 的 rdShadow）。
+   鬼境配色依淺淺指示不裝。測靈石兩款外形相同，做成「配色」兩個選項。 */
+[{ key: 'hundengjia', name: '魂燈架', lw: 20, lh: 7, h: 25, slots: [['col', '架身', '#5B4A42'], ['gold', '金屬', '#D8C48C'], ['jade', '燈座', '#9FD6C5'], ['orb', '靈火', '#86CDE6']] },
+  { key: 'celingshi', name: '測靈石', lw: 12, lh: 12, h: 27, cs: [['', '純晶石'], ['wash', '彩色']], slots: [['orb', '晶石', '#86CDE6'], ['stone', '蓮座', '#E6ECEF'], ['jade', '蓮瓣', '#9FD6C5'], ['gold', '金線', '#D8C48C'], ['base', '底座', '#D5DEE3']] },
+  { key: 'guanchenjing', name: '觀塵水鏡', lw: 14, lh: 8, h: 26, slots: [['lat', '木座', '#5B4A42'], ['gold', '鏡框', '#D8C48C'], ['jade', '鑲玉', '#9FD6C5'], ['water', '鏡面', '#BFE0EA'], ['orb', '靈珠', '#86CDE6']] },
+  { key: 'lingzhou', name: '靈舟', lw: 40, lh: 15, h: 34, slots: [['col', '船身', '#5B4A42'], ['floor', '甲板', '#D8CDC2'], ['cloth', '船帆、坐墊', '#C6DDE8'], ['roof', '艙頂', '#6F94AB'], ['ridge', '艙脊', '#F1F5F7'], ['gold', '金飾', '#D8C48C'], ['orb', '靈光', '#86CDE6']] },
+].forEach(o => ITEMS.push({ key: 'xn_' + o.key, name: o.name, cat: '古風・仙門', lw: o.lw, lh: o.lh, h: o.h, main: 'xian', noShadow: true, xn: 1,
+  styles: ['xian'].concat((o.cs || []).map(x => x[0]).filter(Boolean)), csOpt: o.cs || [['', '仙門']], slots: o.slots.map(([k, n, c]) => ({ k, n, xian: c })),
+  draw(c) { c.X(0, 0, o.lw, o.lh, 0, o.h, (cx, M) => {
+    const EN = XN('engine'), it = XN('items12').FUR.find(x => x.key === o.key + (c.pal.st === 'wash' ? '_wash' : '')), C = Object.assign({}, XN('pal12').C.xian), fl = !!cx.flat, k0 = EN.getK();
+    o.slots.forEach(([k]) => { if (/^#[0-9a-f]{6}$/i.test(c.pal[k] || '')) C[k] = c.pal[k]; });
+    EN.setK(K); EN.setTheme(C);
+    try { /* 俯視只有朝前一份，其他方向整張轉 */let g = fl ? '<g transform="matrix(' + M.m.map(f).join(' ') + ')">' + it.draw((u, v) => [u, v], true, C, 'top') + '</g>' : it.draw((u, v, z) => { const q = M.P(u, v); return [q[0], q[1] * K - (z || 0)]; }, false, C, cx.dir); if (!fl && o.key !== 'lingzhou') g = g.replace(/^<path [^>]*><\/path>/, ''); return { svg: '<g class="d2x">' + EN.DEFS + g + '</g>' }; } finally { EN.setK(k0); } }); } }));
+
+return { render, ITEMS, setK: k => { K = k; }, getK: () => K, lt, dk, rch: () => RD_RCH, cloth: () => RD_CLOTH, rch3: () => RD_RCH3, pats: () => RD_PATS };
+})();
+/* ---------- 設計圖家具接進遊戲（第一百六十輪） ---------- */
+const DZ_IT={};DZ.ITEMS.forEach(it=>{DZ_IT[it.key]=it;});
+const SNT_C={};function dzItem(k){if(k&&k[0]==='@')return DZ_IT[k.slice(1)];const z=DZF[k],it=z&&DZ_IT[z.d];if(it&&z.ext&&SNT.D[z.d])return SNT_C[k]&&SNT_C[k].o===it?SNT_C[k].n:(SNT_C[k]={o:it,n:SNT.F(z.d)(it)}).n;return it;}
+Object.keys(DZF).forEach(k=>{const it=dzItem(k),z=DZF[k];if(z.ext)return;if(!it){console.warn('dz',k);return;}
+  const d=[Math.round(it.lw*z.s),Math.round(it.lh*z.s),FURN[k].ex==='o'?'n':'s'];FURN_DEF[k]=d;FURN_DEF0[k]=JSON.parse(JSON.stringify(d));
+  D3_H[k]=z.top||it.h;CPARTS[k]=it.slots.map(s=>[s.k,s.n]);});
+// 宮殿家具有宮廷（pal，預設）／民間（anc）兩套配色：F.cs＝'anc' 用民間
+function dzPZ(k){const it=dzItem(k);return !!(it&&it.slots.some(s=>s.pal));}
+// 第二百五十三輪：可切換的配色（宮殿：宮廷／民間；第三批：一般／富戶、仙門／凡間、一般／深色）；沒有＝null
+function dzCSO(k){const it=dzItem(k);if(!it)return null;if(it.slots.some(s=>s.pal))return [['','宮廷'],['anc','民間']];return it.csOpt&&it.csOpt.length>1?it.csOpt:null;/* 第361輪：只有一種配色的不列 */}
+function dzPal(it,F,st){if(it.csOpt){const c0=it.main,col=F&&F.cs&&it.styles.includes(F.cs)?F.cs:c0,p={};it.slots.forEach(s=>{p[s.k]=(F&&hx3(partGet(F,s.k)))||s[col]||s[c0]||Object.values(s).find(v=>/^#/.test(v));});p.st=col;
+    // 第二百七十三輪：已實裝重繪（it.rd）的畫法看 pal.eu／nord／med／cl；舊存檔改過的「main／顏色」接到第一格
+    if(it.rd){if(col==='eu'||col==='med')p.eu=1;if(/^(cn|kr)[pxg]?$/.test(col)){if(col[0]==='k')p.kr=1;if(col[2]==='p')p.pal=1;}if(col==='nord')p.nord=1;if(col==='med')p.med=1;if(F&&F.cl){p.cl=/lace|蕾絲/.test(String(F.cl))?'lace':'check';p.clv=String(F.cl);/* 第405輪：花紋原值 */}
+      const s0=it.slots[0];if(F&&!hx3(partGet(F,s0.k))){const o=hx3(partGet(F,'main'))||hx3(F.color);if(o)p[s0.k]=o;}
+      // 第二百八十輪：舊圓桌、桌上物品的其他色塊（椅子→seat、茶壺→pot 以外的第二格、瓶花的花→花）
+      if(F)Object.entries(it.oldCol||{}).forEach(([nk,ok])=>{if(!hx3(partGet(F,nk))){const o=hx3(partGet(F,ok));if(o)p[nk]=o;}});}

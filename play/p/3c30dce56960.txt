@@ -1,0 +1,173 @@
+let CID = 0;
+function fr(F, a1, a2, z1, z2, fill, o) { const x1 = F.fx(a1), x2 = F.fx(a2); return R(Math.min(x1, x2), F.fz(z2), Math.abs(x2 - x1), z2 - z1, fill, Object.assign({ 'stroke-width': T }, o || {})); }
+function fl(F, a1, z1, a2, z2, o) { return Ln(F.fx(a1), F.fz(z1), F.fx(a2), F.fz(z2), Object.assign({ 'stroke-width': T }, o || {})); }
+function fc(F, a, z, r, fill, o) { return Cc(F.fx(a), F.fz(z), r, fill, Object.assign({ 'stroke-width': T }, o || {})); }
+const mid = F => (F.along[0] + F.along[1]) / 2;
+const seam = (F, k) => fl(F, F.along[0] + .8, F.H * (k || .5), F.along[1] - .8, F.H * (k || .5), { 'stroke-opacity': .35 });
+const backPanel = F => fl(F, mid(F), .8, mid(F), F.H - .8, { 'stroke-opacity': .3 });
+// 面上的路徑：pts＝[[a,z],...]，用 F 轉成畫面
+function fp(F, pts, close, o) { return Pth(pts.map((q, i) => (i ? 'L' : 'M') + f(F.fx(q[0])) + ' ' + f(F.fz(q[1]))).join('') + (close ? 'Z' : ''), o); }
+// 面上的曲線：M a z Q ... 用 [命令, ...a,z]
+function fq(F, segs, o) { let d = ''; segs.forEach(s => { const c = s[0], n = s.slice(1); d += c; for (let i = 0; i < n.length; i += 2) d += (i ? ' ' : '') + f(F.fx(n[i])) + ' ' + f(F.fz(n[i + 1])); }); return Pth(d, o); }
+// 器物剖面：pts＝[[半寬, z], ...] 由下往上，左右對稱
+function prof(F, a, z0, pts, fill, o) {
+  const xs = d => F.fx(a) + d * Math.sign(F.fx(a + 1) - F.fx(a) || 1);
+  let d = 'M' + f(xs(-pts[0][0])) + ' ' + f(F.fz(z0 + pts[0][1]));
+  for (let i = 1; i < pts.length; i++) d += 'L' + f(xs(-pts[i][0])) + ' ' + f(F.fz(z0 + pts[i][1]));
+  for (let i = pts.length - 1; i >= 0; i--) d += 'L' + f(xs(pts[i][0])) + ' ' + f(F.fz(z0 + pts[i][1]));
+  return Pth(d + 'Z', Object.assign({ fill, 'stroke-width': .4 }, o || {}));
+}
+// 平滑剖面（用二次曲線連接）
+function sprof(F, a, z0, pts, fill, o) {
+  const s = Math.sign(F.fx(a + 1) - F.fx(a) || 1), X = d => F.fx(a) + d * s, Y = z => F.fz(z0 + z);
+  const side = (sg, arr) => { let d = ''; for (let i = 1; i < arr.length; i++) { const p0 = arr[i - 1], p1 = arr[i], mx = (p0[0] + p1[0]) / 2, mz = (p0[1] + p1[1]) / 2; d += 'Q' + f(X(sg * p0[0])) + ' ' + f(Y(p0[1])) + ' ' + f(X(sg * mx)) + ' ' + f(Y(mz)); } const l = arr[arr.length - 1]; return d + 'L' + f(X(sg * l[0])) + ' ' + f(Y(l[1])); };
+  let d = 'M' + f(X(-pts[0][0])) + ' ' + f(Y(pts[0][1])) + side(-1, pts);
+  const rv = pts.slice().reverse();
+  d += 'L' + f(X(rv[0][0])) + ' ' + f(Y(rv[0][1])) + side(1, rv) + 'Z';
+  return Pth(d, Object.assign({ fill, 'stroke-width': .4 }, o || {}));
+}
+// 欞格：方格
+function latt(F, a1, a2, z1, z2, st, col, o) {
+  let g = fr(F, a1, a2, z1, z2, col || 'none', o);
+  const op = Object.assign({ 'stroke-width': .3, 'stroke-opacity': .7 }, o || {});
+  for (let a = a1 + st; a < a2 - st * .3; a += st) g += fl(F, a, z1, a, z2, op);
+  for (let z = z1 + st; z < z2 - st * .3; z += st) g += fl(F, a1, z, a2, z, op);
+  return g;
+}
+// 回紋欞格（步步錦）：方格加短橫
+function latt2(F, a1, a2, z1, z2, st, col) {
+  let g = latt(F, a1, a2, z1, z2, st, col);
+  for (let a = a1; a < a2 - st * .5; a += st) for (let z = z1; z < z2 - st * .5; z += st) { const k = ((a - a1) / st + (z - z1) / st) % 2 < 1; g += k ? fl(F, a + st * .3, z + st * .5, a + st * .7, z + st * .5, { 'stroke-width': .25, 'stroke-opacity': .6 }) : fl(F, a + st * .5, z + st * .3, a + st * .5, z + st * .7, { 'stroke-width': .25, 'stroke-opacity': .6 }); }
+  return g;
+}
+// 雲紋
+function cloud(F, a, z, s, col, o) { const x = F.fx(a), y = F.fz(z); return Pth('M' + f(x - s) + ' ' + f(y) + 'a' + f(s * .5) + ' ' + f(s * .5) + ' 0 1 1 ' + f(s) + ' 0a' + f(s * .5) + ' ' + f(s * .5) + ' 0 1 1 ' + f(s) + ' 0M' + f(x - s * .45) + ' ' + f(y + s * .05) + 'a' + f(s * .28) + ' ' + f(s * .28) + ' 0 1 0 ' + f(s * .5) + ' 0', Object.assign({ stroke: col, 'stroke-width': .35 }, o || {})); }
+// 團壽（局部座標用，畫面座標 x,y）
+function shou(x, y, r, col, w) { const s = { stroke: col, 'stroke-width': w || .35 }; return Cc(x, y, r, 'none', s) + Pth('M' + f(x - r * .6) + ' ' + f(y - r * .45) + 'H' + f(x + r * .6) + 'M' + f(x - r * .7) + ' ' + f(y) + 'H' + f(x + r * .7) + 'M' + f(x - r * .6) + ' ' + f(y + r * .45) + 'H' + f(x + r * .6) + 'M' + f(x) + ' ' + f(y - r * .8) + 'V' + f(y + r * .8) + 'M' + f(x - r * .35) + ' ' + f(y - r * .45) + 'V' + f(y + r * .45) + 'M' + f(x + r * .35) + ' ' + f(y - r * .45) + 'V' + f(y + r * .45), s); }
+// 小花（螺鈿、繡花）
+function flower(x, y, r, col, core) { let g = ''; for (let i = 0; i < 5; i++) { const an = -Math.PI / 2 + i * 2 * Math.PI / 5; g += Cc(x + Math.cos(an) * r * .55, y + Math.sin(an) * r * .55, r * .45, col, { 'stroke-width': .18 }); } return g + Cc(x, y, r * .28, core || '#E8C56B', { 'stroke-width': .15 }); }
+function clipF(F, a1, a2, z1, z2, inner) { const id = 'cp3_' + (CID++), x1 = Math.min(F.fx(a1), F.fx(a2)), w = Math.abs(F.fx(a2) - F.fx(a1)); return '<clipPath id="' + id + '">' + el('rect', { x: x1, y: F.fz(z2), width: w, height: z2 - z1 }) + '</clipPath><g clip-path="url(#' + id + ')">' + inner + '</g>'; }
+// 金屬飾件：小方片＋鉚釘
+function plate(F, a1, a2, z1, z2, col) { return fr(F, a1, a2, z1, z2, col, { 'stroke-width': .35 }) + [[a1 + .3, z1 + .3], [a2 - .3, z1 + .3], [a1 + .3, z2 - .3], [a2 - .3, z2 - .3]].map(([a, z]) => fc(F, a, z, .13, INK, { stroke: 'none' })).join(''); }
+// 拉環
+function pull(F, a, z, col, r) { r = r || .55; return fc(F, a, z, r * .6, col, { 'stroke-width': .3 }) + Pth('M' + f(F.fx(a) - r) + ' ' + f(F.fz(z)) + 'q' + f(r) + ' ' + f(r * 2) + ' ' + f(r * 2) + ' 0', { stroke: dk(col, .7), 'stroke-width': .45 }); }
+// 頂面木紋
+const grain = (u1, v1, u2, v2) => { let g = ''; const n = Math.max(2, Math.round((v2 - v1) / 1.8)); for (let i = 1; i < n; i++) { const v = v1 + (v2 - v1) * i / n; g += Pth('M' + f(u1 + .6) + ' ' + f(v) + 'q' + f((u2 - u1) * .25) + ' ' + f(-.35) + ' ' + f((u2 - u1) * .5) + ' 0t' + f((u2 - u1) * .5 - 1.2) + ' 0', { 'stroke-width': .25, 'stroke-opacity': .28 }); } return g; };
+const ngon = (cu, cv, r, n, rot) => { const a = []; for (let i = 0; i < n; i++) { const an = (rot || 0) + i * 2 * Math.PI / n; a.push([cu + Math.cos(an) * r, cv + Math.sin(an) * r]); } return a; };
+const isPal = c => c.pal.st === 'pal';
+
+const A = [];
+const add = o => A.push(o);
+
+/* ===================== 朝鮮王宮 ===================== */
+add({
+  key: 'bangseok', name: '方席', cat: '朝鮮王宮', place: '地面', lw: 8, lh: 8, h: 2, kind: '家具', main: 'pal',
+  slots: [{ k: 'cloth', n: '席面', pal: '#A23B30', anc: '#8DA27E' }, { k: 'edge', n: '緣布', pal: '#2F4C7E', anc: '#EFE6D2' }, { k: 'emb', n: '繡紋', pal: '#D9B456', anc: '#B5543F' }],
+  styles: ['pal', 'anc'], note: '방석。坐在地上的單人坐墊；放在小飯桌、書案、矮櫃前，點位＝坐著做。四角流蘇，中央團壽。',
+  draw(c) {
+    const P = c.col, st = F => fl(F, F.along[0] + .8, .7, F.along[1] - .8, .7, { stroke: P('emb'), 'stroke-dasharray': '.6 .45', 'stroke-width': .3 });
+    c.B(0, 0, 8, 8, 0, 1.4, 'edge', {
+      rx: 1, front: st, back: st, side: st,
+      topDeco: () => R(1.1, 1.1, 5.8, 5.8, P('cloth'), { rx: .6, 'stroke-width': .4 }) + R(1.6, 1.6, 4.8, 4.8, 'none', { stroke: P('emb'), 'stroke-width': .28, rx: .4 }) + shou(4, 4, 1.4, P('emb'), .32) + [[2.2, 2.2], [5.8, 2.2], [2.2, 5.8], [5.8, 5.8]].map(([u, v]) => flower(u, v, .7, P('emb'), P('edge'))).join('')
+    });
+    [[.35, .35], [7.65, .35], [.35, 7.65], [7.65, 7.65]].forEach(([u, v]) => c.S(u, v, .42, 0, 'emb', { on: true, sw: .35 }));
+  }
+});
+add({
+  key: 'boryo', name: '寶料坐榻', cat: '朝鮮王宮', place: '地面・靠牆', lw: 20, lh: 13, h: 10, kind: '家具', main: 'pal',
+  slots: [{ k: 'cloth', n: '褥面', pal: '#B23C30', anc: '#C9B48E' }, { k: 'pillow', n: '靠枕', pal: '#2F4C7E', anc: '#7E9670' }, { k: 'edge', n: '滾邊', pal: '#3E7D6A', anc: '#8B5A3C' }, { k: 'emb', n: '繡紋', pal: '#D9B456', anc: '#F2E8D2' }],
+  styles: ['pal', 'anc'], note: '보료＋안석＋장침。王與主人的座位：厚褥、背後方靠枕、兩側長枕。點位＝正坐（接見、讀書、喝茶）。民間為素色麻布。',
+  draw(c) {
+    const P = c.col;
+    c.B(3, .4, 14, 2.4, 0, 9.4, 'pillow', {
+      rx: 1, front: F => fr(F, 4, 16, 1.2, 8.2, 'none', { stroke: P('emb'), 'stroke-width': .35, rx: .5 }) + shou(F.fx(10), F.fz(4.7), 2, P('emb'), .45) + [6.2, 13.8].map(a => flower(F.fx(a), F.fz(4.7), 1.2, P('emb'), P('edge'))).join(''),
+      back: backPanel, side: F => seam(F, .5)
+    });
+    c.B(0, 2.8, 20, 10.2, 0, 2.4, 'cloth', {
+      rx: .8, shadow: true,
+      front: F => fr(F, .5, 19.5, .5, 1.9, P('edge'), { rx: .3, 'stroke-width': .35 }) + (() => { let g = ''; for (let a = 1.5; a < 19; a += 2) g += fc(F, a, 1.2, .22, P('emb'), { stroke: 'none' }); return g; })(),
+      side: F => fr(F, F.along[0] + .5, F.along[1] - .5, .5, 1.9, P('edge'), { rx: .3, 'stroke-width': .35 }),
+      topDeco: () => R(.9, 3.7, 18.2, 8.4, 'none', { stroke: P('edge'), 'stroke-width': .9, rx: .5 }) + R(1.8, 4.5, 16.4, 6.8, 'none', { stroke: P('emb'), 'stroke-width': .25, rx: .4, 'stroke-dasharray': '.6 .4' }) + shou(10, 8, 1.8, P('emb'), .35) + [[5, 8], [15, 8]].map(([u, v]) => flower(u, v, 1, P('emb'), P('edge'))).join('')
+    });
+    [.6, 16.8].forEach(u => c.B(u, 3.4, 2.6, 8.8, 2.4, 2.6, 'pillow', {
+      rx: 1.3,
+      front: F => fc(F, u + 1.3, 1.3, 1.15, P('pillow'), { 'stroke-width': .4 }) + fc(F, u + 1.3, 1.3, .7, 'none', { stroke: P('emb'), 'stroke-width': .35 }) + fc(F, u + 1.3, 1.3, .2, P('emb'), { stroke: 'none' }),
+      back: F => fc(F, u + 1.3, 1.3, 1.15, P('pillow'), { 'stroke-width': .4 }) + fc(F, u + 1.3, 1.3, .7, 'none', { stroke: P('emb'), 'stroke-width': .35 }),
+      side: F => [2.2, 6.6].map(a => fl(F, F.along[0] + a, .2, F.along[0] + a, 2.4, { stroke: P('edge'), 'stroke-width': .7 })).join('')
+    }));
+  }
+});
+add({
+  key: 'soban', name: '小飯桌', cat: '朝鮮王宮', place: '地面', lw: 10, lh: 10, h: 9, kind: '家具', main: 'pal',
+  slots: [{ k: 'wood', n: '桌身', pal: '#9E2F26', anc: '#B07A4C' }, { k: 'ware', n: '器皿', pal: '#D2B05A', anc: '#EDEBE5' }, { k: 'acc', n: '雕飾', pal: '#D9B456', anc: '#6B4226' }],
+  styles: ['pal', 'anc'], note: '소반。一人一桌的矮飯桌，坐在方席上吃。宮廷為十二角朱漆、黃銅器（유기）；民間為圓面松木、白瓷。點位＝坐著吃（正面）。',
+  draw(c) {
+    const P = c.col, pal = isPal(c);
+    [[1, 1, 8, .7], [1, 8.3, 8, .7], [1, 1.7, .7, 6.6], [8.3, 1.7, .7, 6.6]].forEach(([u, v, w, h]) => c.B(u, v, w, h, 0, .6, 'wood', { sw: .45 }));
+    [[1.2, 1.2], [8, 1.2], [1.2, 8], [8, 8]].forEach(([u, v]) => c.B(u, v, .8, .8, .6, 4.9, 'wood', { sw: .45, front: F => Pth('M' + f(F.fx(u + .8)) + ' ' + f(F.fz(.3)) + 'q.5 -.6 0 -1.4', { 'stroke-width': .3 }), side: F => Pth('M' + f(F.fx(F.along[1])) + ' ' + f(F.fz(.3)) + 'q.5 -.6 0 -1.4', { 'stroke-width': .3 }) }));
+    const apron = F => { let g = ''; for (let i = 0; i < 4; i++) { const a = 1.6 + i * 1.9; g += Pth('M' + f(F.fx(a)) + ' ' + f(F.fz(.1)) + 'q' + f(F.fx(a + .95) - F.fx(a)) + ' -.9 ' + f(F.fx(a + 1.6) - F.fx(a)) + ' 0', { fill: dk(P('wood'), .45), 'stroke-width': .3 }); } return g + fl(F, 1, .95, 9, .95, { stroke: P('acc'), 'stroke-width': .3, 'stroke-opacity': .7 }); };
+    c.C(5, 5, 4.3, 5.5, 1, 'wood', { front: apron, back: apron, side: apron, top: false });
+    const topDeco = () => (pal ? el('polygon', { points: ngon(5, 5, 4.2, 12, Math.PI / 12).map(q => f(q[0]) + ',' + f(q[1])).join(' '), fill: 'none', stroke: P('acc'), 'stroke-width': .3 }) : Cc(5, 5, 4.3, 'none', { stroke: dk(P('wood'), .75), 'stroke-width': .3 }) + grain(1.5, 1.5, 8.5, 8.5));
+    if (pal) c.G(ngon(5, 5, 4.9, 12, Math.PI / 12), 6.5, .8, 'wood', { topDeco });
+    else c.C(5, 5, 4.9, 6.5, .8, 'wood', { topDeco });
+    // 器皿
+    const lidBowl = (u, v, r, k) => { c.C(u, v, r, 7.3, r * 1.05, k, { sw: .4, front: F => fl(F, u - r + .2, r * .8, u + r - .2, r * .8, { 'stroke-opacity': .35 }) }); c.C(u, v, r * 1.03, 7.3 + r * 1.05, r * .35, k, { sw: .4 }); c.S(u, v, r * .22, 7.3 + r * 1.4, k, { on: true, sw: .3 }); };
+    lidBowl(3.4, 6.4, 1.15, 'ware'); lidBowl(6.4, 6.6, 1.05, 'ware');
+    [[2.8, 3.4, '#C9604E'], [5, 2.8, '#7E9A6E'], [7.2, 3.6, '#E3C58C']].forEach(([u, v, food]) => c.C(u, v, .85, 7.3, .45, 'ware', { sw: .35, topDeco: () => Cc(u, v, .55, food, { 'stroke-width': .2 }) }));
+    c.B(8.4, 5.4, .35, 3.4, 7.3, .3, 'ware', { sw: .3 }); c.B(8.9, 5.4, .35, 3.4, 7.3, .3, 'ware', { sw: .3 });
+  }
+});
+add({
+  key: 'banadaji', name: '矮衣櫃', cat: '朝鮮王宮', place: '地面・靠牆', lw: 18, lh: 9, h: 14, kind: '家具', main: 'pal',
+  slots: [{ k: 'wood', n: '櫃身', pal: '#7A3626', anc: '#B07A4C' }, { k: 'metal', n: '飾件', pal: '#C9A45A', anc: '#3A3632' }, { k: 'panel', n: '面板', pal: '#8E4632', anc: '#C08A58' }],
+  styles: ['pal', 'anc'], note: '반닫이。前板上半向下翻開的衣櫃，收被褥與衣物。滿面金屬飾件：蝶形鉸鏈、圓鎖片、包角。宮廷為櫸木紅褐配黃銅；民間松木配黑鐵。櫃頂可放物品（青瓷、燈）。',
+  draw(c) {
+    const P = c.col, M_ = P('metal');
+    c.B(0, 0, 18, 9, 0, 1, 'wood', { front: F => Pth('M' + f(F.fx(2)) + ' ' + f(F.fz(0)) + 'q' + f(F.fx(9) - F.fx(2)) + ' -1.4 ' + f(F.fx(16) - F.fx(2)) + ' 0', { 'stroke-width': .35 }) });
+    c.B(.2, .2, 17.6, 8.6, 1, 12.4, 'wood', {
+      front: F => {
+        let g = fr(F, 1.4, 16.6, 7.2, 11.6, P('panel'), { 'stroke-width': .4 }) + fr(F, 1.4, 8.6, .8, 5.9, P('panel'), { 'stroke-width': .4 }) + fr(F, 9.4, 16.6, .8, 5.9, P('panel'), { 'stroke-width': .4 });
+        g += fl(F, .2, 6.6, 17.8, 6.6, { 'stroke-width': .6 });
+        // 包角
+        [[.2, 1.8, 10.8, 12.4], [16.2, 17.8, 10.8, 12.4], [.2, 1.8, 0, 1.6], [16.2, 17.8, 0, 1.6], [.2, 1.4, 5.9, 7.3], [16.6, 17.8, 5.9, 7.3]].forEach(q => g += plate(F, ...q, M_));
+        // 蝶形鉸鏈
+        [4.6, 13.4].forEach(a => { const x = F.fx(a), y = F.fz(11.2); g += fr(F, a - .45, a + .45, 9.6, 12.4, M_, { 'stroke-width': .3 }) + Pth('M' + f(x) + ' ' + f(y - .5) + 'c-.6 -.9 -2 -.8 -2.1 .1c.6 -.1 .9 .3 .8 .7c.5 -.4 1 -.2 1.3 .2ZM' + f(x) + ' ' + f(y - .5) + 'c.6 -.9 2 -.8 2.1 .1c-.6 -.1 -.9 .3 -.8 .7c-.5 -.4 -1 -.2 -1.3 .2Z', { fill: M_, 'stroke-width': .3 }) + fc(F, a, 10, .14, INK, { stroke: 'none' }) + fc(F, a, 11.9, .14, INK, { stroke: 'none' }); });
+        // 圓鎖片＋扣
+        g += fc(F, 9, 8.9, 2, M_, { 'stroke-width': .4 }) + fc(F, 9, 8.9, 1.4, 'none', { stroke: dk(M_, .7), 'stroke-width': .3 }) + fc(F, 9, 8.9, .5, dk(M_, .75), { 'stroke-width': .3 });
+        g += fr(F, 8.65, 9.35, 5.2, 8.4, M_, { 'stroke-width': .3 }) + fr(F, 8.1, 9.9, 4.6, 5.4, dk(M_, .8), { rx: .2, 'stroke-width': .3 });
+        // 下門小把手
+        [6.8, 11.2].forEach(a => g += pull(F, a, 3.6, M_, .45));
+        return g;
+      },
+      back: backPanel,
+      side: F => plate(F, F.along[0], F.along[0] + 1.2, 10.8, 12.4, M_) + plate(F, F.along[1] - 1.2, F.along[1], 10.8, 12.4, M_) + plate(F, F.along[0], F.along[0] + 1.2, 0, 1.6, M_) + plate(F, F.along[1] - 1.2, F.along[1], 0, 1.6, M_) + fr(F, mid(F) - 1, mid(F) + 1, 8.6, 10, M_, { 'stroke-width': .3 }) + Pth('M' + f(F.fx(mid(F)) - 1.2) + ' ' + f(F.fz(8.6)) + 'q1.2 2.2 2.4 0', { stroke: dk(M_, .65), 'stroke-width': .55 })
+    });
+    c.B(-.2, -.2, 18.4, 9.4, 13.4, .8, 'wood', { topDeco: () => grain(0, 0, 18, 9), front: F => plate(F, -.2, 1.2, 0, .8, M_) + plate(F, 16.8, 18.2, 0, .8, M_) });
+  }
+});
+add({
+  key: 'ichungjang', name: '二層欌', cat: '朝鮮王宮', place: '地面・靠牆', lw: 16, lh: 8, h: 30, kind: '家具', main: 'pal',
+  slots: [{ k: 'wood', n: '櫃身', pal: '#2C2624', anc: '#A8744A' }, { k: 'metal', n: '飾件', pal: '#C9A45A', anc: '#3A3632' }, { k: 'inlay', n: '螺鈿', pal: '#DCE8E2', anc: '#C99A68' }],
+  styles: ['pal', 'anc'], note: '이층장。兩層衣櫃：每層上排兩個抽屜、下面兩扇門，中間圓鎖。宮廷為黑漆螺鈿（나전칠기），門板嵌梅枝、花；民間為木紋素面。',
+  draw(c) {
+    const P = c.col, M_ = P('metal'), pal = isPal(c);
+    const door = (F, a1, a2, z1, z2, flip) => {
+      let g = fr(F, a1, a2, z1, z2, 'none', { 'stroke-width': .4 }) + fr(F, a1 + .6, a2 - .6, z1 + .6, z2 - .6, pal ? dk(P('wood'), .8) : lt(P('wood')), { 'stroke-width': .35 });
+      const I = P('inlay'), x = a => F.fx(flip ? a2 - (a - a1) : a);
+      if (pal) {
+        g += Pth('M' + f(x(a1 + 1)) + ' ' + f(F.fz(z1 + 1.2)) + 'Q' + f(x(a1 + 2.6)) + ' ' + f(F.fz(z1 + 3.6)) + ' ' + f(x(a1 + 2)) + ' ' + f(F.fz(z1 + 5.4)) + 'T' + f(x(a2 - 1.2)) + ' ' + f(F.fz(z2 - 1.4)), { stroke: I, 'stroke-width': .32 });
+        [[2.1, 5.2, .9], [3.6, 3.2, .7], [a2 - a1 - 1.5, z2 - z1 - 1.8, .8], [2.8, 7, .6]].forEach(([da, dz, r]) => { if (dz < z2 - z1 - .9) g += flower(x(a1 + da), F.fz(z1 + dz), r, I, '#E8C56B'); });
+        g += Pth('M' + f(x(a2 - 1.6)) + ' ' + f(F.fz(z1 + 1.4)) + 'l.5 -.6l.5 .6', { stroke: I, 'stroke-width': .3 });
+      } else [.35, .55, .75].forEach(k => g += Pth('M' + f(x(a1 + (a2 - a1) * k)) + ' ' + f(F.fz(z1 + 1)) + 'q.5 ' + f(-(z2 - z1 - 2) / 4) + ' 0 ' + f(-(z2 - z1 - 2) / 2) + 't0 ' + f(-(z2 - z1 - 2) / 2), { stroke: dk(P('wood'), .7), 'stroke-width': .25, 'stroke-opacity': .6 }));
+      g += plate(F, flip ? a2 - .9 : a1, flip ? a2 : a1 + .9, z1 + 1, z1 + 2.2, M_) + plate(F, flip ? a2 - .9 : a1, flip ? a2 : a1 + .9, z2 - 2.2, z2 - 1, M_);
+      return g;
+    };
+    const tier = F => {
+      let g = '';
+      [[1, 7.8], [8.2, 15]].forEach(([a1, a2]) => { g += fr(F, a1, a2, 10.2, 12.3, pal ? dk(P('wood'), .85) : lt(P('wood')), { 'stroke-width': .4 }) + pull(F, (a1 + a2) / 2, 11.3, M_, .45); });
+      g += door(F, 1, 7.8, .8, 9.6, false) + door(F, 8.2, 15, .8, 9.6, true);
+      g += fc(F, 8, 5.2, 1.3, M_, { 'stroke-width': .35 }) + fc(F, 8, 5.2, .45, dk(M_, .7), { 'stroke-width': .25 }) + fr(F, 7.7, 8.3, 2.8, 4.4, M_, { 'stroke-width': .3 });
+      [[.2, 1, 11.8, 13], [15, 15.8, 11.8, 13], [.2, 1, 0, 1.2], [15, 15.8, 0, 1.2]].forEach(q => g += plate(F, ...q, M_));
+      return g;
+    };
+    const sd = F => fr(F, F.along[0] + .8, F.along[1] - .8, 1, 12, 'none', { 'stroke-opacity': .4 }) + fr(F, mid(F) - .8, mid(F) + .8, 8.8, 10, M_, { 'stroke-width': .3 }) + Pth('M' + f(F.fx(mid(F)) - 1) + ' ' + f(F.fz(8.8)) + 'q1 1.8 2 0', { stroke: dk(M_, .65), 'stroke-width': .5 });

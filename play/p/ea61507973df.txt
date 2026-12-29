@@ -1,0 +1,183 @@
+      const top = [1.6, 2.6, 14.6]; let g = S.line(q3([3, 3, 6.3], top, .6, 10), { stroke: '#B39A72', 'stroke-width': .2 });
+      const [px, py] = S.p(...top), DR = P('dry'); for (let i = 0; i < 26; i++) { const t = i / 26, a = -1.9 + t * .8 + Math.sin(i * 1.7) * .15, r = 1 + Math.sin(t * Math.PI) * 2.6; g += Pth('M' + f(px + Math.cos(a) * .2) + ' ' + f(py + 3.4 - t * 3.6) + 'q' + f(Math.cos(a) * r * .5) + ' ' + f(-.5) + ' ' + f(Math.cos(a) * r * .55 + (i % 2 ? .6 : -.6)) + ' ' + f(-1.2 - Math.sin(t * Math.PI) * .4), { stroke: i % 3 ? DR : dk(DR, .85), 'stroke-width': .32, 'stroke-opacity': .9 }); }
+      S.add(S.d(3, 3) + .5, g);
+      // 白花
+      const fp = [7.6, 3.4, 7.2]; S.add(S.d(7, 3.6) + .5, S.line(q3([7, 3.6, 2.7], fp, .4), { stroke: '#6F8A5A', 'stroke-width': .22 }) + leaf(...S.p(7.25, 3.5, 4.8), 1.1, .4, -20, '#8FAE7E') + FL.daisy(...S.p(...fp), 1.1, '#FBF8F1'));
+      // 綠葉枝
+      let lg = S.line(q3([9.8, 2.8, 3], [11.2, 2.4, 8.2], .5), { stroke: '#5E7A4A', 'stroke-width': .22 }); q3([9.8, 2.8, 3], [11.2, 2.4, 8.2], .5, 6).slice(1).forEach((q, i) => { const [x, y] = S.p(...q); lg += leaf(x, y, 1, .42, i % 2 ? -40 : 220, i % 2 ? '#8FAE7E' : '#7E9E6E'); }); S.add(S.d(9.8, 2.8) + .5, lg);
+    });
+  }
+});
+
+/* ======================== 抱枕 ======================== */
+const PILLOW_NOTE = '點位＝無；擺在沙發、單人椅、床、懶骨頭上（擺飾，疊在座椅上面），坐的角色可「抱著抱枕」（已有台詞條件「沒有抱枕」可接上）。';
+function pillowItem(o) {
+  add({
+    key: o.key, name: o.name, cat: C4, place: '沙發・床・座椅上', lw: o.lw || 9, lh: o.lh || 5, h: o.h, kind: '擺飾', main: o.main, slots: o.slots, styles: o.styles, note: o.note + PILLOW_NOTE + (o.note2 || ''),
+    draw(c) {
+      [-.3, .3].forEach(k => shadowDisc(c, o.lw / 2 + k * o.w * .8, 2.4, o.w * .3));
+      scene(c, -1, -1, o.lw + 2, o.lh + 2, 0, 1, S => { const r = o.make(S, S.P, S.cx.pal.st); S.add(0, r.svg + (r.extra ? r.extra : '')); }, S => S.add(0, puffPlan(S, Object.assign({ cu: o.lw / 2, cv: 2.6, w: o.w, h: o.h, t: 2.4, lean: 16, col: S.P(o.slots[0].k), pipe: S.P(o.slots[1].k) }))));
+    }
+  });
+}
+pillowItem({
+  key: 'pillowsq', name: '抱枕・方形', lw: 10, lh: 5, w: 8.4, h: 8.4, main: 'mod', styles: ['mod', 'nord'],
+  slots: [{ k: 'cloth', n: '布面', mod: '#CFC6B8', nord: '#F1ECE2' }, { k: 'pipe', n: '滾邊', mod: '#8A8178', nord: '#C9A86A' }, { k: 'pat', n: '花樣', mod: '#F4F1EA', nord: '#D9A441' }],
+  note: '方形抱枕，四角捏尖、中間鼓起，四周一圈滾邊。現代為燕麥色亞麻、兩道細白條紋；北歐為奶油色底、芥末黃幾何三角。',
+  make(S, P, st) {
+    const CL = P('cloth'), PT = P('pat');
+    return puff(S, { cu: 5, cv: 2.6, zb: 0, w: 8.4, h: 8.4, t: 2.6, lean: 16, col: CL, pipe: P('pipe'), pipeW: .45, decoF: map => {
+      if (st === 'nord') { let g = ''; for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) { const s0 = -.75 + k * .5, t0 = -.55 + r * .55; g += S.poly([map(s0, t0 - .18), map(s0 + .22, t0 - .18), map(s0 + .11, t0 + .14)], (r + k) % 2 ? PT : 'none', { stroke: PT, 'stroke-width': .25 }); } return g; }
+      return [-.2, .15].map(t => S.line([map(-.95, t), map(.95, t)], { stroke: PT, 'stroke-width': .45 })).join('') + S.line([map(-.95, -.5), map(.95, -.5)], { stroke: dk(CL, .85), 'stroke-width': .2 }) + S.line([map(-.95, .5), map(.95, .5)], { stroke: dk(CL, .85), 'stroke-width': .2 });
+    } });
+  }
+});
+pillowItem({
+  key: 'pillowrd', name: '抱枕・圓形', lw: 9, lh: 5, w: 7.4, h: 7.4, main: 'mod', styles: ['mod', 'eu'],
+  slots: [{ k: 'cloth', n: '布面', mod: '#A9B8A2', eu: '#C98A8E' }, { k: 'pipe', n: '滾邊', mod: '#8A9A84', eu: '#C9A86A' }, { k: 'btn', n: '鈕扣', mod: '#F4F1EA', eu: '#C9A86A' }],
+  note: '圓形打褶抱枕：布面從邊緣往中心收褶，正中一顆包布鈕扣。現代為鼠尾草綠棉麻，歐風為乾燥玫瑰色絲絨＋金滾邊、金鈕扣。',
+  make(S, P, st) {
+    const CL = P('cloth');
+    return puff(S, { cu: 4.5, cv: 2.6, zb: 0, w: 7.4, h: 7.4, t: 2.8, lean: 14, shape: 'rd', col: CL, pipe: P('pipe'), pipeW: .5, decoF: map => { let g = ''; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; g += S.line([map(Math.cos(a) * .2, Math.sin(a) * .2), map(Math.cos(a + .12) * .62, Math.sin(a + .12) * .62), map(Math.cos(a) * .98, Math.sin(a) * .98)], { stroke: dk(CL, .78), 'stroke-width': .2 }); } const [x, y] = S.p(...map(0, 0)); return g + Cc(x, y, .62, P('btn'), { 'stroke-width': .22 }) + Cc(x - .15, y - .15, .2, W, { stroke: 'none', 'fill-opacity': .6 }); }, decoB: map => { const [x, y] = S.p(...map(0, 0)); return Cc(x, y, .5, P('btn'), { 'stroke-width': .2 }); } });
+  }
+});
+pillowItem({
+  key: 'pillowlumbar', name: '抱枕・腰枕', lw: 12, lh: 5, w: 10.4, h: 5, main: 'mod', styles: ['mod', 'nord'],
+  slots: [{ k: 'cloth', n: '布面', mod: '#C98A6A', nord: '#DADCD8' }, { k: 'pipe', n: '滾邊', mod: '#9A6248', nord: '#B9BCB8' }, { k: 'band', n: '織帶', mod: '#F1E6D2', nord: '#F4F2EE' }],
+  note: '長方形腰枕，放在座椅中間或床頭兩個方枕前面。現代為陶土色，中間一條米白織帶加兩顆木釦；北歐為淺灰粗針織（人字紋）。',
+  make(S, P, st) {
+    const CL = P('cloth'), BD = P('band');
+    return puff(S, { cu: 6, cv: 2.6, zb: 0, w: 10.4, h: 5, t: 2.4, lean: 12, shape: 'lumbar', pinch: .05, col: CL, pipe: P('pipe'), pipeW: .4, decoF: map => {
+      if (st === 'nord') { let g = ''; for (let k = -5; k <= 5; k++) { const s0 = k * .18; g += S.line([map(s0 - .08, -.85), map(s0 + .08, -.45), map(s0 - .08, -.05), map(s0 + .08, .35), map(s0 - .08, .75)], { stroke: dk(CL, .82), 'stroke-width': .22 }); } return g; }
+      let g = S.poly([map(-.12, -1), map(.12, -1), map(.12, 1), map(-.12, 1)], BD, { 'stroke-width': .2 });
+      for (let t = -.85; t < .9; t += .17) g += S.line([map(-.12, t), map(.12, t + .08)], { stroke: dk(BD, .82), 'stroke-width': .12 });
+      [-.4, .4].forEach(t => { const [x, y] = S.p(...map(0, t)); g += Cc(x, y, .35, '#8A6A4E', { 'stroke-width': .18 }) + Cc(x - .1, y, .06, L, { stroke: 'none' }) + Cc(x + .1, y, .06, L, { stroke: 'none' }); });
+      return g;
+    } });
+  }
+});
+pillowItem({
+  key: 'pillowtassel', name: '抱枕・流蘇', lw: 10, lh: 5, w: 8.4, h: 8.4, main: 'eu', styles: ['eu', 'med'],
+  slots: [{ k: 'cloth', n: '布面', eu: '#E9DCC2', med: '#F6F4EF' }, { k: 'pipe', n: '滾邊', eu: '#B99A62', med: '#3A6EA5' }, { k: 'pat', n: '花樣', eu: '#7E93AE', med: '#3A6EA5' }, { k: 'tas', n: '流蘇', eu: '#B99A62', med: '#3A6EA5' }],
+  note: '歐式提花抱枕：中間一枚菱形大圖騰（捲草與花心），四角各垂一個流蘇。適合切斯特菲爾德沙發、扶手椅、四柱床。歐風為奶油底霧藍花，地中海為白底藍花。',
+  make(S, P, st) {
+    const CL = P('cloth'), PT = P('pat'), TS = P('tas');
+    const r = puff(S, { cu: 5, cv: 2.6, zb: 0, w: 8.4, h: 8.4, t: 2.6, lean: 16, col: CL, pipe: P('pipe'), pipeW: .5, decoF: map => {
+      let g = S.poly([map(0, -.72), map(.62, 0), map(0, .72), map(-.62, 0)], 'none', { stroke: PT, 'stroke-width': .3 });
+      g += S.poly([map(0, -.5), map(.4, 0), map(0, .5), map(-.4, 0)], lt(CL), { stroke: PT, 'stroke-width': .2 });
+      [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([a, b]) => { g += S.line([map(a * .15, b * .15), map(a * .32 + b * .12, b * .32 + a * .12), map(a * .42, b * .42)], { stroke: PT, 'stroke-width': .3 }) + S.line([map(a * .15, b * .15), map(a * .32 - b * .12, b * .32 - a * .12), map(a * .42, b * .42)], { stroke: PT, 'stroke-width': .3 }); });
+      const [x, y] = S.p(...map(0, 0)); g += FL.blossom(x, y, .7, PT, lt(CL));
+      [[-.8, -.8], [.8, -.8], [.8, .8], [-.8, .8]].forEach(([a, b]) => { const [px, py] = S.p(...map(a, b)); g += Pth('M' + f(px - .5) + ' ' + f(py) + 'q.5 -.5 1 0q-.5 .5 -1 0Z', { fill: PT, 'stroke-width': .12 }); });
+      return g;
+    } });
+    let ex = ''; const M = r.M; if (!S.flat) [5, 15, 25, 35].forEach(i => { const q = M[i], [x, y] = S.p(...q); S.g(x - 1, y + 2.6); ex += tassel(x, y - .2, 1.2, TS); });
+    return { svg: r.svg, extra: ex };
+  }
+});
+// 古風圓枕：橫放的圓筒，兩端平面繡花、中間垂流蘇
+add({
+  key: 'bolster', name: '靠枕・古風圓枕', cat: C4, place: '羅漢床・坐榻・床頭', lw: 12, lh: 5, h: 5, kind: '擺飾', main: 'anc',
+  slots: [{ k: 'cloth', n: '錦面', anc: '#5F7F9A', rich: '#A8322D' }, { k: 'band', n: '鑲邊', anc: '#D9B25A', rich: '#D9B25A' }, { k: 'end', n: '枕頂', anc: '#E9DFC8', rich: '#E9C46A' }, { k: 'tas', n: '流蘇', anc: '#A8322D', rich: '#2F5C9A' }],
+  styles: ['anc', 'rich'], note: '古風圓枕（引枕）：橫放的長圓筒，錦面織雲紋，兩端鑲金邊、枕頂繡團花，正中垂一串流蘇。羅漢床、坐榻、拔步床床頭兩側用，也能當倚靠。點位＝無；擺在羅漢床、坐榻、床上（擺飾），坐的角色可「倚著靠枕」（接已有「沒有靠枕」條件）。富戶版為朱紅織金。',
+  draw(c) {
+    [3.6, 6, 8.4].forEach(u => shadowDisc(c, u, 2.5, 2));
+    scene(c, -2, -1, 16, 7, 0, 1, S => {
+      const P = S.P, CL = P('cloth'), BD = P('band'), EN = P('end'), cv = 2.5, zc = 2.1, u0 = 1.4, u1 = 10.6, n = 24, cen = [6, cv, zc];
+      const ring = (u, r) => { const a = []; for (let i = 0; i < n; i++) { const t = i * 2 * Math.PI / n; a.push([u, cv + Math.cos(t) * r, zc + Math.sin(t) * r]); } return a; };
+      const us = [u0, u0 + .5, u0 + .9, 3, 6, 9, u1 - .9, u1 - .5, u1], rs = us.map(u => (u - u0 < .55 || u1 - u < .55) ? 1.95 : 2.05 + Math.sin((u - u0) / (u1 - u0) * Math.PI) * .12);
+      const R1 = us.map((u, i) => ring(u, rs[i]));
+      const faces = [];
+      for (let k = 0; k < us.length - 1; k++) { const band = (us[k] - u0 < 1 || u1 - us[k + 1] < 1); for (let i = 0; i < n; i++) { const j = (i + 1) % n; faces.push({ pts: [R1[k][i], R1[k][j], R1[k + 1][j], R1[k + 1][i]], fill: band ? BD : (i % 6 < 3 ? CL : dk(CL, .94)), o: { stroke: band ? BD : CL, 'stroke-width': .15 } }); } }
+      const capDeco = (u, sg) => () => { if (S.flat) return ''; const [x, y] = S.p(u, cv, zc); let g = ''; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; const p = [u, cv + Math.cos(a) * 1.1, zc + Math.sin(a) * 1.1], q = S.p(...p); g += Cc(q[0], q[1], .42, P('tas'), { 'stroke-width': .12, 'fill-opacity': .85 }); } g += Cc(x, y, .55, BD, { 'stroke-width': .15 }); const rr = []; for (let i = 0; i <= n; i++) { const t = i * 2 * Math.PI / n; rr.push([u, cv + Math.cos(t) * 1.7, zc + Math.sin(t) * 1.7]); } return g + S.line(rr, { stroke: BD, 'stroke-width': .3 }); };
+      faces.push({ pts: R1[0].slice().reverse(), fill: EN, deco: capDeco(u0, -1) });
+      faces.push({ pts: R1[us.length - 1], fill: EN, deco: capDeco(u1, 1) });
+      let s = S.solid(faces, cen);
+      // 雲紋
+      if (!S.flat) { const v = S.d(6, cv + 3) > S.d(6, cv) ? 1 : -1; [3.6, 6, 8.4].forEach(u => { const p = [u, cv + v * 1.4, zc + 1.2], [x, y] = S.p(...p); if (S.dir === 's' || S.dir === 'n') s += Pth('M' + f(x - 1) + ' ' + f(y) + 'a.5 .5 0 1 1 1 0a.5 .5 0 1 1 1 0M' + f(x - .45) + ' ' + f(y + .05) + 'a.28 .28 0 1 0 .5 0', { stroke: lt(BD), 'stroke-width': .25 }); }); }
+      // 流蘇（兩端中心往下垂）
+      let ts = ''; [u0, u1].forEach((u, i) => { const vis = S.faces(i ? R1[us.length - 1] : R1[0].slice().reverse(), [i ? 1 : -1, 0, 0]); const [x, y] = S.p(u + (i ? .25 : -.25), cv, zc); S.g(x - 1, y + 3.4); const t2 = tassel(x, y - .1, 1.25, P('tas')); ts += vis || S.dir === 's' || S.dir === 'n' ? t2 : ''; });
+      S.add(0, s + ts);
+    }, S => { const P = S.P; S.add(0, S.poly([[1.4, .5, 0], [10.6, .5, 0], [10.6, 4.5, 0], [1.4, 4.5, 0]], P('cloth'), { 'stroke-width': .35 }) + S.poly([[1.4, .5, 0], [2.4, .5, 0], [2.4, 4.5, 0], [1.4, 4.5, 0]], P('band'), { 'stroke-width': .25 }) + S.poly([[9.6, .5, 0], [10.6, .5, 0], [10.6, 4.5, 0], [9.6, 4.5, 0]], P('band'), { 'stroke-width': .25 })); });
+  }
+});
+
+
+
+SCN.kit2={ taper, loop3, arcPts, slabOval, slabRect, smooth, lathe, rAt, soft, circD, ellD, leaf, FR, fruitAt, FL, puff, puffPlan, tassel, poly, clip, W }; // 第347輪：家飾小物（it2.js）共用
+})();
+(()=>{
+/* 第343輪：房間缺口第二批 50 件（第311輪設計圖原樣：scene.js、r2a.js、r2b.js、r2.js，只拿掉 require／module.exports） */
+
+const ell = (cu, cv, rx, ry, n) => { const a = []; for (let i = 0; i < n; i++) { const t = i * 2 * Math.PI / n; a.push([cu + Math.cos(t) * rx, cv + Math.sin(t) * ry]); } return a; };
+
+/* ---------- 自由組件：3D 點投影、凸多面體、擠出體 ---------- */
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function newell(pts) { const n = [0, 0, 0]; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; n[0] += (p[1] - q[1]) * (p[2] + q[2]); n[1] += (p[2] - q[2]) * (p[0] + q[0]); n[2] += (p[0] - q[0]) * (p[1] + q[1]); } return n; }
+function scene(c, u, v, w, h, e, hh, draw, plan) {
+  c.X(u, v, w, h, e, hh, (cx, M) => {
+    const it = [], bx = [1e9, 1e9, -1e9, -1e9];
+    const g = (x, y) => { bx[0] = Math.min(bx[0], x); bx[1] = Math.min(bx[1], y); bx[2] = Math.max(bx[2], x); bx[3] = Math.max(bx[3], y); };
+    const S = {
+      cx, M, dir: cx.dir, flat: cx.flat, P: cx.col, g,
+      p(u, v, z) { const q = M.P(u, v), r = [q[0], q[1] * K - (cx.flat ? 0 : z)]; g(r[0], r[1]); return r; },
+      d(u, v) { return M.P(u, v)[1]; },
+      add(depth, svg) { it.push([depth, it.length, svg]); },
+      pts(a) { return a.map(q => { const r = S.p(q[0], q[1], q[2]); return f(r[0]) + ',' + f(r[1]); }).join(' '); },
+      poly(a, fill, o) { return el('polygon', Object.assign({ points: S.pts(a), fill: fill || 'none', stroke: L, 'stroke-width': .45, 'stroke-linejoin': 'round' }, o || {})); },
+      line(a, o) { return Pth(a.map((q, i) => { const r = S.p(q[0], q[1], q[2]); return (i ? 'L' : 'M') + f(r[0]) + ' ' + f(r[1]); }).join(''), o); },
+      rod(a, col, wd) { return S.line(a, { stroke: L, 'stroke-width': wd + .35 }) + S.line(a, { stroke: col, 'stroke-width': wd }); },
+      area(a) { const s = a.map(q => S.p(q[0], q[1], q[2])); let A = 0; for (let i = 0; i < s.length; i++) { const p = s[i], q = s[(i + 1) % s.length]; A += p[0] * q[1] - q[0] * p[1]; } return A; },
+      // 朝外法向 out（大約即可）；回傳這面看不看得到
+      faces(a, out) { const n = newell(a); const s = dot(n, out) < 0 ? -1 : 1; return S.area(a) * s > 1e-4; },
+      cyl(u, v, r, z0, z1, fill, o) {
+        const [x, y0] = S.p(u, v, z0), y1 = S.p(u, v, z1)[1], ry = r * K; g(x - r, y1 - ry); g(x + r, y0 + ry);
+        if (cx.flat) return E(x, y0, r, ry, fill, Object.assign({ 'stroke-width': .4 }, o || {}));
+        return Pth('M' + f(x - r) + ' ' + f(y1) + 'V' + f(y0) + 'A' + f(r) + ' ' + f(ry) + ' 0 0 0 ' + f(x + r) + ' ' + f(y0) + 'V' + f(y1) + 'Z', Object.assign({ fill: lt(fill), 'stroke-width': .4 }, o || {})) + E(x, y1, r, ry, fill, Object.assign({ 'stroke-width': .4 }, o || {}));
+      },
+      // 凸多面體：faces＝[{pts, fill, deco(S)}]，center＝中心點；只畫看得到的面
+      solid(fs, center) { let s = ''; fs.forEach(F => { const cen = F.pts.reduce((a, q) => [a[0] + q[0] / F.pts.length, a[1] + q[1] / F.pts.length, a[2] + q[2] / F.pts.length], [0, 0, 0]); if (S.faces(F.pts, sub(cen, center))) s += S.poly(F.pts, F.fill, F.o) + (F.deco ? F.deco() : ''); }); return s; },
+      // 擠出體：front＝正面外框點（3D），off＝往背面的位移；回傳 [是否看到正面, svg]
+      prism(front, off, cF, cB, cR, decoF, decoB) {
+        const back = front.map(q => [q[0] + off[0], q[1] + off[1], q[2] + off[2]]);
+        const fv = S.faces(front, [-off[0], -off[1], -off[2]]);
+        let s = '';
+        for (let i = 0; i < front.length; i++) { const j = (i + 1) % front.length; s += S.poly([front[i], front[j], back[j], back[i]], cR, { stroke: cR, 'stroke-width': .25 }); }
+        s += S.poly(fv ? back : front, 'none', { 'stroke-width': .45 });
+        s += fv ? S.poly(front, cF) + (decoF ? decoF() : '') : S.poly(back, cB) + (decoB ? decoB() : '');
+        return [fv, s];
+      },
+    };
+    (cx.flat && plan ? plan : draw)(S, cx.col);
+    it.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    return { svg: it.map(a => a[2]).join(''), box: bx[0] < 1e9 ? bx : null };
+  });
+}
+
+const A_r2a=(()=>{
+// 第311輪・房間缺口第二批（上）：客廳、餐廳廚房、臥室更衣室、衛浴洗衣間、遊戲室、健身房、琴房畫室
+
+
+
+const A = [];
+const add = o => A.push(Object.assign({ main: 'mod' }, o));
+const C = { liv: '客廳', dk: '餐廳・廚房', bed: '臥室・更衣室', bath: '衛浴・洗衣間', game: '遊戲室', gym: '健身房', mus: '琴房・畫室' };
+// 直立圓盤（盤面在 u 方向）：u 中心、v 中心、z 中心、半徑、厚度
+function diskU(c, u, v, z, r, th, col, decoF) {
+  scene(c, u - th / 2, v - r, th, 2 * r, z - r, 2 * r, S => {
+    const pts = []; for (let i = 0; i < 20; i++) { const t = i * Math.PI / 10; pts.push([u - th / 2, v + Math.cos(t) * r, z + Math.sin(t) * r]); }
+    S.add(0, S.prism(pts, [th, 0, 0], S.P(col), dk(S.P(col), .9), dk(S.P(col), .8), decoF && (() => decoF(S, u - th / 2)), decoF && (() => decoF(S, u + th / 2)))[1]);
+  }, S => { const a = S.p(u - th / 2, v - r, 0), b = S.p(u + th / 2, v + r, 0); S.add(0, R(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), S.P(col), { 'stroke-width': .35 })); });
+}
+// 直立圓盤（盤面在 v 方向）
+function diskV(c, u, v, z, r, th, col, decoF) {
+  scene(c, u - r, v - th / 2, 2 * r, th, z - r, 2 * r, S => {
+    const pts = []; for (let i = 0; i < 24; i++) { const t = i * Math.PI / 12; pts.push([u + Math.cos(t) * r, v + th / 2, z + Math.sin(t) * r]); }
+    S.add(0, S.prism(pts, [0, -th, 0], S.P(col), dk(S.P(col), .9), dk(S.P(col), .8), decoF && (() => decoF(S, v + th / 2)), decoF && (() => decoF(S, v - th / 2)))[1]);
+  }, S => { const a = S.p(u - r, v - th / 2, 0), b = S.p(u + r, v + th / 2, 0); S.add(0, R(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), S.P(col), { 'stroke-width': .35 })); });
+}
+const ring = (S, u, v, z, r, o, plane) => { const a = []; for (let i = 0; i <= 24; i++) { const t = i * Math.PI / 12; a.push(plane === 'u' ? [u, v + Math.cos(t) * r, z + Math.sin(t) * r] : [u + Math.cos(t) * r, v, z + Math.sin(t) * r]); } return S.line(a, o); };
+const legs4 = (c, u, v, w, d, s, h, col, o) => [[u, v], [u + w - s, v], [u, v + d - s], [u + w - s, v + d - s]].forEach(([a, b]) => c.B(a, b, s, s, 0, h, col, Object.assign({ sw: .4 }, o || {})));
+
+/* ---------- 客廳 ---------- */

@@ -1,0 +1,88 @@
+    else if(ra.k==='sleep')who.forEach(X=>forceAct(X,'sleep',null,{why}));
+    else if(ra.k==='room')who.forEach(X=>{const rm=roomsOfType(ra.rm).find(r=>canEnter(X,r.id));if(rm)goAct(X,{a:'idle',room:rm.id,why,quiet:1});});
+    else if(ra.k==='co'){const X=who[0],Y=X.id===A.id?B:A,key=raActKey(ra.a);if(key?forceAct(X,key,null,{why}):forceAct(X,'custom',ra.a,{why}))raCo(X,Y,key||'c:'+ra.a,why);}
+    else if(ra.k==='follow'){const X=who[0],Y=X.id===A.id?B:A;if(ok(Y))goAct(X,{a:'follow',room:live[Y.id].room,target:Y.id,why});}
+  }finally{TOAST_MUTE--;}}
+/* ---------- 說到做到：台詞說了要去做的事，說完真的去做 ----------
+   GD 是「怎麼說 → 做什麼」的對照表，由上往下比對，第一個對上的生效。要增加一種說法，加一列即可。
+   每列：{k 代號, s 這句話的比對, p 前一句的比對（有寫就兩個都要對上）, x 整段對話的比對, …做法}
+   做法三種：
+     n＋r＋t：到 r 類房間（own＝自己的房間、here＝目前的房間）的 t 點位做一小段，日誌寫「○○去＋n」；d＝時間；lg＝日誌改用這句
+     bk：拿東西，n 由句子裡的物品組成，拿到後回到對方身邊
+     f：交給 GDF 裡同名的函式
+   說的人手上有事（吃飯、洗澡、工作…）時先記著，放下手上的事才去做；超過 SIMN「gd.drop」就不做。記在 live[角色].gd，會隨存檔保存。 */
+const GD_NOT=/下次|改天|換我|不是我|又不是|別叫我|自己(拿|弄|來|去|做|洗|煮)|(拿|丟|洗|煮|弄|倒|收|掃|修|找|擦|切|熱|泡)[^，。！？]{0,3}(了|過(?!來))(?!再)|弄好|幫我|幫你加油|去找誰|要不要我|好嗎|好不好/,
+  GD_YES=/^(…*|啊，|喔，)(好|嗯|沒問題|交給我|包在我|可以|行|當然|馬上|遵命)/,GD_NO=/不|別|等等|忙|自己/;
+const GD_IT=/剪刀|鹽巴|醬油|蒜頭|盤子|抹布|遙控器|杯子|衛生紙|手帕|帕子|手電筒|燈來|溫水|冰水|水壺|筆記|冰袋|熱水袋|濾紙|噴霧瓶|衣架|毯子|被子|零食|麵包|菜刀|刀子?|冰西瓜|布來|點冰的/,GD_KT=/鹽|醬油|蒜|盤|抹布|杯|水|冰|濾紙|零食|麵包|布來/;
+const GD=[
+  // 答應明天叫對方起床
+  {k:'wake',s:GD_YES,p:/(明天|明早)[^。！？]*叫我/,f:'wake'},
+  // 對方拜託倒垃圾
+  {k:'trash',s:GD_YES,p:/垃圾[^。]*(幫|嗎)|幫[^。]*垃圾/,n:'倒垃圾',r:['pub','kitchen','living'],t:['floor'],d:[5,10],lg:'把垃圾拿出去倒'},
+  {k:'trash',s:/我[^，。！？]{0,3}(拿去丟|去丟|去倒垃圾)|倒垃圾任務|垃圾[^，。！？]{0,2}交給我/,n:'倒垃圾',r:['pub','kitchen','living'],t:['floor'],d:[5,10],lg:'把垃圾拿出去倒'},
+  // 找東西：找完了，對方才說找到
+  {k:'find',s:/我(來|去)?幫你(找|翻)|我去找|我來翻|(我們)?一起找(?!比較)/,n:'幫忙找東西',r:'here',t:['floor'],d:[8,15],lg:'起身幫忙四處找了找'},
+  // 拿東西
+  {k:'fetch',s:/(我|來)[^，。！？]{0,4}拿|拿(過來|給你)/,it:'s',bk:1},
+  {k:'fetch',s:GD_YES,p:/幫我[^，。！？]{0,4}拿/,it:'p',bk:1},
+  {k:'fetch',s:/我[^，。！？]{0,5}拿(?!去)/,it:'p',bk:1},
+  // 一起做
+  {k:'join',s:/我(也)?(來)?跟你一起(弄|曬|晾|做|洗|煮|整理|收|掃|擦)|我(來)?幫你一起(弄|擦|收|拆|洗|整理|煮)|^(…*|嗯，|那個…*)?我來幫忙(吧|！|。|$)/,f:'join'},
+  // 家事
+  {k:'mop',s:/(我[^，。！？]{0,3}(去|來)|我)拖地|(拖地|拖把)[^，。！？]{0,2}交給我/,n:'拖地',r:['living','kitchen','dining'],t:['floor'],d:[15,25],cl:1},
+  {k:'vac',s:/我(去|來)吸地|吸塵器交給我/,n:'吸地',r:['living','bed','dining'],t:['floor'],d:[15,25],cl:1},
+  {k:'sweep',s:/我(去|來)掃|掃地交給我/,n:'掃地',r:'here',t:['floor'],d:[10,20],cl:1},
+  {k:'cup',s:/我(拿去|來|去)洗(?!菜|把|臉|澡|手|衣)[。！吧，]?/,x:/杯/,n:'洗杯子',r:['kitchen'],t:['dish','cook'],d:[3,6]},
+  {k:'dish',s:/碗[^，。！？]{0,3}我(來)?洗|(這次|那|還是)?我(來|去|現在去)?洗(?!菜|把|臉|澡|手)[。！吧，]?|這次我洗/,x:/碗|盤/,n:'洗碗',r:['kitchen'],t:['dish','cook'],d:[10,18]},
+  {k:'dry',s:/我擦碗/,n:'擦碗',r:['kitchen'],t:['dish','cook'],d:[8,12]},
+  {k:'wash',s:/我(拿去|去|來)洗/,x:/衣服|床單|髒/,f:'laundry'},
+  {k:'hang',s:/我(去|來)(曬|晾)/,f:'laundry'},
+  {k:'veg',s:/我(先)?(去|來)洗菜|菜我洗/,n:'洗菜',r:['kitchen'],t:['dish','cook'],d:[8,12]},
+  {k:'cut',s:/我(去|來)切|西瓜交給我/,n:'切菜',r:['kitchen'],t:['cook'],d:[8,12]},
+  {k:'set',s:/碗筷我來擺|我(先)?去擺(好|碗)/,x:/碗|盤|筷|飯|餐/,n:'擺碗筷',r:['dining','kitchen','living'],t:['eat','floor'],d:[4,8]},
+  {k:'water',s:/我(去|來)澆/,n:'澆花',r:['balcony','living'],t:['flowerbed','balcony','floor'],d:[8,12]},
+  {k:'dryer',s:/我(現在|這就|先)?(就)?去吹/,x:/頭髮/,n:'吹頭髮',r:['bath','own'],t:['floor'],d:[8,12]},
+  {k:'fix',s:/我(去|來)(幫你)?修/,n:'修東西',r:'here',t:['floor'],d:[15,25]},
+  {k:'wipe',s:/我(去|來)(幫你)?擦/,n:'擦乾淨',r:'here',t:['floor'],d:[5,10]},
+  {k:'tidy',s:/(我|這些我)(現在|馬上)?(去|來)(收(?!衣)|整理|清)/,x:/碎|灑|打翻|整理|亂|收拾|桌/,n:'收拾',r:'here',t:['floor'],d:[8,15]},
+  // 煮麵（自己要吃的）
+  {k:'noodle',s:/我?去?煮(一)?碗麵|煮個麵/,n:'煮麵',r:['kitchen'],t:['cook'],d:[10,15]},
+  // 負責那一餐：到了那一餐的時間去煮，其他人這餐不搶著煮
+  {k:'meal',s:/我(現在|先|這就)?(去|來)(煮|準備|弄|做)|(餐|飯)我煮|我煮你喜歡的|這餐交給我/,x:/早餐|午餐|晚餐|早飯|午飯|晚飯|在家吃|煮飯|做飯|開飯|會不會做|餓/,f:'meal'},
+  {k:'face',s:/我(先|現在)?去洗(把|個)?臉/,n:'洗臉',r:['bath'],t:['floor'],d:[4,8]},
+  {k:'off',s:/我(現在|馬上)?去關|我去全部關/,x:/燈/,n:'關燈',r:'here',t:['floor'],d:[2,4]},
+  {k:'off',s:/我(現在|馬上)?去關/,x:/電視/,n:'關電視',r:'here',t:['floor'],d:[2,4]},
+  {k:'off',s:/我(現在|馬上)?去關/,x:/窗/,n:'關窗',r:'here',t:['floor'],d:[2,4]},
+  {k:'nap',s:/我(先)?去躺/,f:'nap'},
+  // 倒水、泡茶、熱飲（「我再去泡一杯」「我去幫你倒杯水」）
+  {k:'serve',s:/我(再)?(去|來|幫你)(再)?盛/,f:'serve'},
+  {k:'pour',s:/我(再)?去(幫你|再)?倒|我倒杯水給你/,n:'倒水',r:['kitchen','dining'],t:['fridge','dish','cook'],d:[4,8]},
+  {k:'boil',s:/我(再)去燒水/,n:'燒熱水',r:['kitchen'],t:['cook'],d:[8,12]},
+  {k:'milk',s:/我(去|幫你)熱(杯)?牛奶/,n:'熱牛奶',r:['kitchen'],t:['cook'],d:[6,10]},
+  {k:'brew',s:/我(再|先)?(去|來)泡(?!腳)/,x:/咖啡/,n:'泡咖啡',r:['kitchen'],t:['cook','dish'],d:[6,10]},
+  {k:'brew',s:/我(再|先)?(去|來)泡(?!腳|個?澡|湯)/,x:/茶|泡一杯/,n:'泡茶',r:['kitchen'],t:['cook','dish'],d:[6,10]},
+  {k:'coat',s:/我去加件/,n:'回房拿外套',r:'own',t:['floor'],d:[5,8]}
+];
+/* 原本就會去做的說法（GO_RE，07b）沒有對上 GD 時，照這張表：看這句話，再看前一句，最後看整段 */
+const GO_ERR=[[/泡腳|盆子|泡個腳/,'泡腳',['bath','living'],['floor','seat']],[/熱水|燒水|燒點/,'燒熱水',['kitchen'],['cook']],[/熱飲|可可|熱的|煮點|去煮|去泡(?!腳)/,'煮熱飲',['kitchen'],['cook']],
+  [/收衣服|衣服收|把衣服|去收/,'收衣服',['balcony','laundry','living'],['balcony','laundry','floor']],[/襪子/,'回房拿襪子','own',['floor']],[/外套|毛衣|穿厚|多穿|加件|穿件|穿暖/,'回房拿外套','own',['floor']],
+  [/毯子|被子/,'拿毯子','own',['floor']],[/倒水|倒杯|杯水|喝水|拿水/,'倒水',['kitchen','dining'],['fridge','dish','cook']],[/泡茶|茶/,'泡茶',['kitchen'],['cook','dish']],[/藥/,'拿藥','own',['floor']],[/零食|點心/,'拿點心',['kitchen'],['fridge']],
+  [/找/,'幫忙找東西','here',['floor'],'起身幫忙四處找了找'],[/看看|看一下/,'去看看','here',['floor'],'起身去看了看']];
+const GD_MEAL=/早餐|早飯|午餐|午飯|晚餐|晚飯/,GD_FOUND=/找到|真的在|在那裡|在這裡|原來在/;
+/* 做完要端去給對方的東西（說了「幫你」「給你」「你要嗎」時） */
+const GD_BR={倒水:'水',泡茶:'茶',泡咖啡:'咖啡',煮熱飲:'熱飲',熱牛奶:'牛奶',拿點心:'點心',拿藥:'藥'},GD_BRS=/給你|幫你|你要|你等|你坐|等你|等我|再去/;
+/* 這句話對到哪一列；沒有就是 null */
+function gdRow(t,ctx,prev){t=String(t||'').replace(/^【[^】]*】/,'');if(GD_NOT.test(t))return null;const p=String(prev||''),x=t+'｜'+p+'｜'+String(ctx||'');
+  for(const R of GD){if(!R.s.test(t)||R.p&&!R.p.test(p)||R.x&&!R.x.test(x))continue;if(R.s===GD_YES&&GD_NO.test(t))continue;
+    if(R.it){const m=(R.it==='p'?p:t).match(GD_IT);if(!m)continue;return {R,it:m[0].replace(/來$/,'').replace(/^點/,'')};}return {R};}
+  return null;}
+/* 說的人 c、這句話 t、整段 ctx、前一句 prev、對方 w；held＝要等做完才說的後續 */
+function goAfter(c,t,ctx,prev,w,held){if(!cfg||!c||!plHome())return;const L=live[c.id];if(!L||L.stub||L.goPend===sim.t||!awake(c.id))return;
+  const F=gdRow(t,ctx,prev),go=GO_RE.test(String(t||''))&&!GD_NOT.test(String(t||''));if(!F&&!go)return;const wid=w&&w.id!==c.id?w.id:null,q={k:F?F.R.k:'go',t:sim.t,at:sim.t};
+  if(F){if(F.it)q.it=F.it;q.i=GD.indexOf(F.R);}else{let i=-1;for(const s of [String(t),String(prev||''),String(ctx||'')]){i=GO_ERR.findIndex(e=>e[0].test(s));if(i>=0)break;}q.i=i;}
+  if(wid){q.w=wid;if(GD_BRS.test(t)&&!/不用|不要|不渴/.test(String(ctx||'')))q.br=1;}if(held&&held.length)q.held=held;
+  if(q.k==='join')q.tp=gdTopic(t,prev,ctx);
+  if(q.k==='wake'){if(!wid)return;q.d=day()+(hourF()<5?0:1);}
+  if(q.k==='meal'){const m=(String(t).match(GD_MEAL)||(String(prev||'')+String(ctx||'')).match(GD_MEAL)||[''])[0],h=hourF();q.w0=/早/.test(m)?'b':/午/.test(m)?'l':/晚/.test(m)?'d':h<10?'b':h<14?'l':'d';q.d=day();q.now=/現在|這就|先去|去準備/.test(t)?1:0;}
+  if(/等一下|等會|晚點|待會/.test(t)){const r=simV('gd.wait');q.at=sim.t+ri(r[0],r[1]);}
+  L.gd=(L.gd||[]).filter(o=>o.k!==q.k);L.gd.push(q);L.goPend=sim.t;}

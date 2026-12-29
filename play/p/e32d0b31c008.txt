@@ -1,0 +1,88 @@
+    aw.forEach(c=>forceAct(c,'eat'));
+    gLater(()=>aw.slice(0,2).forEach((c,i)=>gLater(()=>talk(c,say(c,'eat')),i*1200)),1200);
+  }
+  if(ev==='blackout'){
+    house.blackout=sim.t+90;cfg.chars.forEach(c=>{if(live[c.id]&&awake(c.id))mdFire('blackout',c,null,'停電');});
+    log('🕯️ 啪——整間屋子突然停電了',[], 'sp');
+    aw.forEach(c=>{goAct(c,{a:'custom',room:living.id,name:'摸黑等來電',minD:80});if(!walking(live[c.id]))live[c.id].until=sim.t+80;});
+    const lines2=['好黑！','誰踩到我了','手機手電筒呢？','不要突然抓我啦'];
+    aw.slice(0,3).forEach((c,i)=>gLater(()=>talk(c,pickA(lines2)),600+i*1100));
+  }
+  if(ev==='movie'){
+    log((hourF()>=18||hourF()<4)?'🎬 今晚是電影之夜':'🎬 臨時決定來看場電影',[], 'sp');
+    aw.forEach(c=>{startAct(c,{a:'tv',room:living.id});live[c.id].label='一起看電影';live[c.id].until=sim.t+110;});
+  }
+  if(ev==='sleepall'){
+    log('🌙 熄燈了，大家回房睡覺',[], 'sp');
+    aw.forEach(c=>forceAct(c,'sleep'));
+  }
+  if(ev.startsWith('wx:')){const w=ev.slice(3);curWx();cfg.wx[hourF()<12?0:1]=w;if(hourF()<12)cfg.wx[1]=w;if(w==='snow'&&cfg.temp>8)cfg.temp=4;closeSheets();render();save();return;}
+  if(ev==='wakeall'){
+    const sl=cfg.chars.filter(c=>!awake(c.id));
+    if(!sl.length){toast('所有角色皆醒著');return;}
+    log('⏰ 鬧鐘大作，所有人都被吵醒了',[], 'sp');
+    sl.forEach((c,i)=>{const L=live[c.id];L.act='idle';L.label=actName('idle');L.until=sim.t;L.minUntil=0;gLater(()=>talk(c,say(c,'wake')),i*900);});
+  }
+  closeSheets(); render(); save();
+}
+mask.onclick=()=>{ if($('#crop').style.display==='block'){closeCrop();return;} if($('#colp').style.display==='block'){closeColp();return;} if($('#peted').style.display==='block'){closePetEd();return;} if($('#jobp').style.display==='block'){closeJob();return;} if($('#chared').style.display==='block'){closeCharEd();return;} if($('#pair').style.display==='block'){closePair();return;} if($('#set').style.display==='block') closeSettings(); else closeSheets(); };
+
+/* 桌布新畫法（舊款、新款長桌與圓桌共用）。由美術倉 設計稿/1226/餐桌桌布/組檔.py 產生，請勿直接改本檔。須在 02b6、07r、07g 之後載入。HKZ.on=0 恢復舊款 */
+var HKZ={on:1};
+(()=>{
+let seed=5,K=.8,FLT=0;const OWN=new Set();
+const lum=c=>{const a=rgb(c);return a[0]*.3+a[1]*.59+a[2]*.11;};
+const f=v=>String(Math.round(v*10)/10),f2=v=>String(Math.round(v*1000)/1000),rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*rnd();
+const rgb=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)),hex=v=>'#'+v.map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('');
+const keep=(a,r)=>{if(OWN.has(a))OWN.add(r);return r;};
+const mix=(a,b,t)=>{const p=rgb(a),q=rgb(b);return keep(a,hex(p.map((x,i)=>x+(q[i]-x)*t)));},lt=(c,t)=>mix(c,'#FFFFFF',t),dk=(c,t)=>mix(c,grey(c)?'#2A2A2D':'#2E3540',t);
+/* 本色：飽和 ×1.2、摻白 10%（畫風規格）；玩家選的顏色不動 */
+/* 中性色（黑、白、灰）：乙版照原色畫，暗面與線用灰，不偏藍 */
+let NEU=0;const grey=c=>{if(!NEU)return false;const a=rgb(c);return Math.max(...a)-Math.min(...a)<9;};
+const tone=c=>{if(OWN.has(c)||grey(c))return c;const a=rgb(c),L=a[0]*.3+a[1]*.59+a[2]*.11;return hex(a.map(x=>{const v=L+(x-L)*1.2;return v+(255-v)*.1;}));};
+const line=c=>{const a=rgb(c),b=grey(c)?[46,46,50]:[57,64,79];return hex(a.map((x,i)=>x+(b[i]-x)*.7));};
+const shade=(c,t)=>{const k=grey(c)?[146,147,152]:[142,152,186];return hex(rgb(c).map((v,i)=>v*(1-t*(1-k[i]/255))));};
+/* 路徑外框與最左上的一點 */
+const f3=v=>String(Math.round(v*1e4)/1e4);
+const ext=d=>{const P=[],t=d.match(/[a-zA-Z]|-?\d*\.?\d+/g);let i=0,m='M',x=0,y=0,X=0,Y=0;const n=()=>+t[i++],add=(a,b)=>P.push([a,b]);
+  while(i<t.length){if(/[a-zA-Z]/.test(t[i]))m=t[i++];const M=m.toUpperCase(),o=m!==M,dx=o?x:0,dy=o?y:0;if(M==='Z'){x=X;y=Y;continue;}
+    if(M==='H')x=n()+dx;else if(M==='V')y=n()+dy;else if(M==='M'||M==='L'||M==='T'){x=n()+dx;y=n()+dy;if(M==='M'){X=x;Y=y;m=o?'l':'L';}}
+    else if(M==='Q'||M==='C'||M==='S'){const q=[[x,y]];for(let k=M==='C'?3:2;k--;)q.push([n()+dx,n()+dy]);for(const u of [.25,.5,.75]){const v=1-u,w=q.length===3?[v*v,2*u*v,u*u]:[v*v*v,3*u*v*v,3*u*u*v,u*u*u];add(q.reduce((s,p,j)=>s+p[0]*w[j],0),q.reduce((s,p,j)=>s+p[1]*w[j],0));}[x,y]=q[q.length-1];}
+    else if(M==='A'){const a=n(),b=n();i+=3;const x2=n()+dx,y2=n()+dy,cx=(x+x2)/2,cy=(y+y2)/2;if(Math.abs(Math.abs(x2-x)-2*a)<.3)for(const k of [-1,1]){add(cx,cy+k*b);for(const j of [-1,1])add(cx+j*a*.707,cy+k*b*.707);}x=x2;y=y2;}
+    else break;add(x,y);}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [a,b] of P){if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;}let A=P[0],s=1e9;for(const p of P){const v=(p[0]-x0)/(x1-x0||1)+(p[1]-y0)/(y1-y0||1);if(v<s){s=v;A=p;}}return [x0,y0,x1,y1,A[0],A[1]];};
+/* 色塊：o.v＝直立面、o.s＝右下暗面寬、o.nl＝無線、o.lw＝線寬倍率、o.leaf */
+const put=(d,c,o={})=>{const F=tone(c),b=o.v?shade(F,.235):F,lw=o.lw==null?1:o.lw,ln=o.nl?'':' stroke="'+line(b)+'" stroke-width="'+f2(1.3*lw)+'" stroke-opacity="'+(o.leaf?.62:.9)+'" stroke-linejoin="round"';
+  if(!o.s||FLT)return '<path d="'+d+'" fill="'+b+'"'+ln+'/>';const a=o.s,[x0,y0,x1,y1,ax,ay]=ext(d),w=Math.max(1,x1-ax),h=Math.max(1,y1-ay),
+    /* 亮面往左上角縮，露出右下暗面；不用 clipPath */
+    lay=(k,c)=>{const p=Math.max(.3,1-a*k/w),q=Math.max(.3,1-a*k*(k<1?1.1:1)/h);return '<path d="'+d+'" fill="'+c+'" transform="matrix('+f3(p)+' 0 0 '+f3(q)+' '+f2(ax*(1-p))+' '+f2(ay*(1-q))+')"/>';};
+  let u='<path d="'+d+'" fill="'+shade(F,o.v?.49:.41)+'"/>'+lay(.45,shade(F,o.v?.35:.2))+lay(1,b);
+  if(!o.leaf&&x1-x0>6&&y1-y0>6){const p=1-2.5/(x1-x0),q=1-2.5/(y1-y0);u+='<path d="'+d+'" fill="none" stroke="'+line(b)+'" stroke-width="2.5" stroke-opacity=".09" transform="matrix('+f3(p)+' 0 0 '+f3(q)+' '+f2((x0+x1)/2*(1-p))+' '+f2((y0+y1)/2*(1-q))+')"/>';}
+  return u+(ln?'<path d="'+d+'" fill="none"'+ln+'/>':'');};
+const pth=(d,c,w,a)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+f2(w)+'" stroke-opacity="'+f2(a)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+const LC=(d,c,w=1,a=.8)=>pth(d,tone(c),w*1.3,a),L=(d,c,w=1,a=.6)=>pth(d,line(tone(c)),w*1.1,a*.95);
+const T=(d,c,w,lw=0)=>{const F=tone(c);return pth(d,line(F),w+lw*2.4,.9)+pth(d,F,w,1);};/* 粗筆畫（桿、柄） */
+const sh=(d,dx,dy,k=1)=>{if(FLT)return '';const m=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/3));let u='';for(let i=0;i<=m;i++)u+='<path d="'+d+'" transform="translate('+f(dx*i/m)+' '+f(dy*i/m)+')"/>';return '<g fill="'+(NEU?'#6B6D76':'#6E78A2')+'" opacity="'+f2(k*.42)+'">'+u+'</g>';};
+const R=(x,y,w,h,r=3)=>{r=Math.max(0,Math.min(r,w/2,h/2));return `M${f(x+r)} ${f(y)}H${f(x+w-r)}Q${f(x+w)} ${f(y)} ${f(x+w)} ${f(y+r)}V${f(y+h-r)}Q${f(x+w)} ${f(y+h)} ${f(x+w-r)} ${f(y+h)}H${f(x+r)}Q${f(x)} ${f(y+h)} ${f(x)} ${f(y+h-r)}V${f(y+r)}Q${f(x)} ${f(y)} ${f(x+r)} ${f(y)}Z`;};
+const E=(x,y,a,b=a)=>`M${f(x-a)} ${f(y)}A${f(a)} ${f(b)} 0 1 1 ${f(x+a)} ${f(y)}A${f(a)} ${f(b)} 0 1 1 ${f(x-a)} ${f(y)}Z`;
+/* 軟墊：邊緣略鼓、四角收尖 */
+const C=(x,y,w,h,b=3)=>`M${f(x+5)} ${f(y+2)}Q${f(x+w/2)} ${f(y-b)} ${f(x+w-5)} ${f(y+2)}Q${f(x+w)} ${f(y+1)} ${f(x+w-1)} ${f(y+6)}Q${f(x+w+b)} ${f(y+h/2)} ${f(x+w-1)} ${f(y+h-6)}Q${f(x+w)} ${f(y+h)} ${f(x+w-5)} ${f(y+h-1)}Q${f(x+w/2)} ${f(y+h+b)} ${f(x+5)} ${f(y+h-1)}Q${f(x)} ${f(y+h)} ${f(x+1)} ${f(y+h-6)}Q${f(x-b)} ${f(y+h/2)} ${f(x+1)} ${f(y+6)}Q${f(x)} ${f(y+1)} ${f(x+5)} ${f(y+2)}Z`;
+
+const shOn=(d,dx,dy,k,un)=>lum(un)<105?sh(d,dx,dy,k).replace(/#6E78A2|#6B6D76/,'#0E0F14'):sh(d,dx,dy,k);
+/* ── 桌布 ── 一塊真的布：鋪滿桌寬、兩頭露出桌面（她畫圖確認過的鋪法，不改），前緣垂下一截。
+   座標為畫面上的 8 倍設計單位；(x,y,w,d)＝桌面上布鋪到的範圍，hz＝前緣垂下的長度（0＝桌子直放，前後端平放在桌上）。
+   q＝布色（自選色照原色碼）；un＝桌面顏色；pt＝花紋（遊戲原本那份，已換好位置）；lace＝蕾絲小珠邊 */
+let CN=0;
+/* 小圓珠：用曲線不用弧線。遊戲算落影時會把弧線裡 10、11 開頭的座標讀錯，憑空多出一團影子 */
+const dot=(x,y,r)=>{const k=r*.552,p=(a,b)=>f(x+a)+' '+f(y+b);return `M${p(-r,0)}C${p(-r,-k)} ${p(-k,-r)} ${p(0,-r)}C${p(k,-r)} ${p(r,-k)} ${p(r,0)}C${p(r,k)} ${p(k,r)} ${p(0,r)}C${p(-k,r)} ${p(-r,k)} ${p(-r,0)}Z`;};
+/* 夜裡的收斂：遊戲的夜色是整張圖乘上深藍，越鮮豔的布在夜裡越跳出來。這一層蓋上同明度、帶一點原色的灰，白天透明，入夜才由程式調濃（data-nv＝最濃時的不透明度，越鮮豔越高） */
+const night=(d,q,k=1)=>{if(FLT)return '';const t=tone(q),a=rgb(t),S=(Math.max(...a)-Math.min(...a))/255,v=k*Math.min(.46,Math.max(0,S-.1)*1.4),l=lum(t)*1.12+34;return v<.03?'':'<path class="hjn hkzn" data-nv="'+f2(v)+'" d="'+d+'" fill="'+mix(hex([l,l,l*1.06]),t,.22)+'" style="opacity:0"/>';};
+const thread=q=>lum(q)<105?lt(q,.46):dk(tone(q),.3);/* 縫線：同色系，深布用淺線、淺布用深線 */
+/* 半透明的明暗：疊在花紋上面，花紋才會跟著布一起起伏 */
+const dkv=(d,q,a)=>'<path d="'+d+'" fill="'+mix(shade(tone(q),.9),'#1B2138',lum(q)<105?.72:.35)+'" fill-opacity="'+f2(a)+'"/>',
+  ltv=(d,q,a)=>'<path d="'+d+'" fill="'+lt(tone(q),.55)+'" fill-opacity="'+f2(a)+'"/>';
+/* 布面的深淺：整塊布左上略亮、右下略暗，慢慢轉過去，中間留原色；桌面只有一兩處很寬很淡的起伏（四周都淡開，不留邊，也不成斜條，免得像玻璃反光）。
+   立體感放在桌緣的轉折與垂下的前緣（見 cloth 的 hz 段）。bx＝布面範圍 [x,y,w,d]；F＝起伏 [中心 a, b, 橫半徑, 直半徑, 濃度（負＝凹下去的暗面）]（布面比例） */
+let GN=0;
+const grad=(x1,y1,x2,y2,st)=>{const id='hkzg'+(GN++)+'_'+Math.round(x1)+'_'+Math.round(y1);return ['url(#'+id+')','<linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x1="'+f(x1)+'" y1="'+f(y1)+'" x2="'+f(x2)+'" y2="'+f(y2)+'">'+st.map(([o,c,a])=>'<stop offset="'+o+'" stop-color="'+c+'" stop-opacity="'+f2(a)+'"/>').join('')+'</linearGradient>'];};
+const hiOf=q=>mix(lt(tone(q),lum(q)<105?.4:.6),'#FFF1D6',.2),loOf=q=>mix(shade(tone(q),.9),lum(q)<105?'#0E1430':'#3A3F6B',lum(q)<105?.5:.4);

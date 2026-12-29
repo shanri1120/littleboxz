@@ -1,0 +1,104 @@
+Object.assign(ICON_IMG,NB_ICO);Object.assign(ICON_NO,{"O261":"nb_cn2_b","O262":"nb_cn2_f","O263":"nb_cn3_b","O264":"nb_cn3_f","O265":"nb_cn4_b","O266":"nb_cn4_f","O267":"nb_kr2_b","O268":"nb_kr2_f","O269":"nb_kr4_b","O270":"nb_kr4_f","O271":"nb_eu2_b","O272":"nb_eu2_f","O273":"nb_eu3_b","O274":"nb_eu3_f","O275":"nb_xian2_b","O276":"nb_xian2_f"});
+/* ---------- 本本外觀（第775輪）：書框、紙、花草、頁邊、物品圖示 ----------
+   依 Arts 專案交接/給程式/本本內頁.md、本本圖示.md；素材在 15o0（tools/nb_assets.py 產生），樣式在 css/31。
+   疊法由下往上：封面（.nbdev 的底）→ 書框 .nbfr → 紙 → 花草 → 紙面的線 → 頁邊；後四層是 .nbpg 的多層背景，捲動時不動，翻頁動畫複製整頁時也一起帶著。
+   大圖在 nb/，打開本本才載入；還沒載到或讀不到時用同色的紙與細框線代替，功能不受影響。 */
+const NB_DIR='https://raw.githubusercontent.com/shanri1120/littleboxz/main/nb/'; // 圖檔位置；正式版由 build_public.py 換成 GitHub 網址
+const NB_FD={cn:'bamboo',kr:'plum',eu:'rose',xian:'lotus'};/* 各風格預設花草；物品可另設 d.cy.fl，角色選的存 c.cyp.nb.fl；'none'＝無 */
+const NB_BG={cn:'#F9F4EA',kr:'#F8EFDC',eu:'#F9F3E7',xian:'#EAF4EE'};/* 紙圖載入前的底色 */
+const NB_IM={};/* 檔名代號 → {im 圖, ok 1 已載入, 0 載入中, -1 失敗} */
+function nbUrl(k){return NB_DIR+NB_F[k];}
+function nbOk(k){const q=NB_IM[k];return !!q&&q.ok===1;}
+/* 載入：已有的不重載，失敗的下次打開再試；載到就更新開著的那一頁（不重畫內容，輸入中的字不受影響） */
+function nbLoad(L){L.forEach(k=>{if(!NB_F[k]||NB_IM[k]&&NB_IM[k].ok>=0)return;const q=NB_IM[k]={im:new Image(),ok:0};q.im.onload=()=>{const f=()=>{q.ok=1;nbPaint();};q.im.decode?q.im.decode().then(f,f):f();};q.im.onerror=()=>{q.ok=-1;};q.im.src=nbUrl(k);});}
+/* 目錄頁花草在中段（手帳在頁底）；其他頁一律在頁底、更淡 */
+function nbFl(L){return NB_FL.find(x=>x[0]===L.fl)||null;}
+function nbKeys(L){const home=DV&&DV.app==='home',def=L.pg===window.PH.NBDEF[L.st],F=nbFl(L);
+  return {home,def,fr:'frame_'+L.st,rim:'rim_'+L.st,pp:def?'paper_'+L.st:'',ln:def&&NB_F['line_'+L.st]&&(L.st!=='cn'||home||DV&&DV.app==='shop'&&IT.sv==='ord')?'line_'+L.st:'',fl:F?F[0]+(home?1:2):'',F};}
+/* 平塗的紙（載入前、或選了其他紙面）：裁成與紙圖相同的圓角範圍 */
+function nbFlat(st,k){const d=k?BG.B[k]:{bg:NB_BG[st]},x=st==='eu'?0:5.25,p=d.tile?'<defs><pattern id="p" x="'+x+'" width="'+d.tw+'" height="'+d.th+'" patternUnits="userSpaceOnUse">'+d.tile+'</pattern></defs>':'',r=f=>'<rect x="'+x+'" width="288.75" height="610.75" rx="2.5" fill="'+f+'"/>';
+  return BG.S(294,616,p+r(d.bg)+(d.tile?r('url(#p)'):''));}
+function nbCss(L){const K=nbKeys(L),A=[],u=k=>'url('+nbUrl(k)+')',at=' -.5px -.5px/294px 616px no-repeat';
+  if(nbOk(K.rim))A.push(u(K.rim)+at);if(K.ln&&nbOk(K.ln))A.push(u(K.ln)+at);
+  if(K.fl&&nbOk(K.fl))A.push(u(K.fl)+' -.5px '+(K.F[2]+(K.home&&L.st!=='eu'?0:250)-.5)+'px/294px '+K.F[3]+'px no-repeat');
+  A.push((K.pp&&nbOk(K.pp)?u(K.pp):nbFlat(L.st,K.def?'':L.pg))+at);
+  return 'background:'+A.join(',');}
+/* 把外觀套進 PH.nbWrap2 產生的內容 */
+function nbDress(h,L){const K=nbKeys(L);nbLoad([K.fr,K.rim,K.pp,K.ln,K.fl]);if(K.F)nbLoad([K.F[0]+(K.home?2:1)]);if(DV&&DV.app==='pg')nbLoad(['th']);const ok=nbOk(K.fr);
+  return h.replace(/(<div class="nbdev)(" style=")/,(m,a,b)=>a+(ok?' nbok':'')+b+'--bc:'+L.cc+';').replace(/(<div class="nbpg [^"]*" style=")[^"]*"/,(m,a)=>'<i class="nbfr"'+(ok?' style="background-image:url('+nbUrl(K.fr)+')"':'')+'></i>'+a+nbCss(L)+'"');}
+function nbPaint(){const c=DV&&charById(DV.id),d=c&&cyOf(c),el=$('#dvov');if(!d||d.cy.t!=='nb'||!el)return;const L=cyLook(c,d),dv=el.querySelector('.nbdev'),pg=dv&&dv.querySelector(':scope>.nbpg'),fr=dv&&dv.querySelector(':scope>.nbfr');if(!pg||!fr)return;
+  const K=nbKeys(L);if(nbOk(K.fr)&&!fr.style.backgroundImage){fr.style.backgroundImage='url('+nbUrl(K.fr)+')';dv.classList.add('nbok');}
+  const s=nbCss(L).slice(11);if(pg._bg!==s){pg._bg=s;pg.style.background=s;}
+  if(nbOk('th')&&DV.app==='pg')el.querySelector('.nbpk')?.style.setProperty('--th','url('+nbUrl('th')+')');}
+/* 「內頁」分頁：上面選花草，下面選紙面；本子自己的預設紙面用新的紙當縮圖 */
+function nbPick(L){const N=NB_FL.length,def=window.PH.NBDEF[L.st],o=(on,at,st,n)=>'<div class="o'+(on?' on':'')+'" '+at+'><i style="'+st+'"></i><span>'+esc(n)+'</span></div>',cap=(t,n)=>'<div class="nhm"><div class="cap">'+esc(t)+(n?'・'+n:'')+'</div></div>';
+  return '<div class="nbpk" style="--n0:'+NB_BG[L.st]+(nbOk('th')?';--th:url('+nbUrl('th')+')':'')+'">'+cap('花草')+'<div class="bgp sm fl">'+o(L.fl==='none','data-dvfl="none"','','無')+NB_FL.map(([k,n],i)=>o(k===L.fl,'data-dvfl="'+k+'"','background-image:var(--th);background-position:'+(i/(N-1)*100).toFixed(3)+'% 0',n)).join('')+'</div>'+
+    Object.entries(BGGRP).map(([g,ks])=>cap(g,ks.length)+'<div class="bgp sm">'+ks.filter(k=>BG.B[k]).map(k=>o(k===L.pg,'data-dvpg="'+esc(k)+'"',k===def?'background:'+(NB_F['line_'+L.st]?'url('+nbUrl('line_'+L.st)+') 0 0/98px auto,':'')+'var(--n0)':BG.css(k),BG.B[k].n)).join('')+'</div>').join('')+'</div>';}
+/* ---------- 物品圖示：同一件物品的立體、平面兩種外觀 ----------
+   選擇存 c.cyp.nb.ic（'f'＝平面，沒選＝立體），只影響該角色持有或裝著的本本；其他地方顯示立體。設定庫自行換過圖的物品照那張圖。 */
+const NB_IMG0=Object.fromEntries(CY_GOODS.map(g=>[g.k,g.img]));
+function nbIcOf(c){return c&&c.cyp&&c.cyp.nb&&c.cyp.nb.ic==='f'?'f':'b';}
+function nbIcHas(g){return !!(g&&NB_ICO[g.k+'_b']&&g.img===NB_IMG0[g.k]);}
+function nbImg(g){if(!nbIcHas(g))return g.img;const c=cfg&&typeof selId!=='undefined'&&selId?charById(selId):null;let v='b';if(nbIcOf(c)==='f'&&IT.mode!=='shop'&&(invCnt(c,g.k)>0||eqOf(c).some(e=>e.i===g.k)))v='f';return NB_ICO[g.k+'_'+v];}
+function nbIcPick(c,d){if(!nbIcHas(d))return '';const v=nbIcOf(c);return '<div class="nhm"><div class="cap">圖示</div></div><div class="dvfm">'+[['b','立體'],['f','平面']].map(([k,n])=>'<button type="button" class="o'+(k===v?' on':'')+'" data-dvic="'+k+'"><img class="ice" src="'+NB_ICO[d.k+'_'+k]+'" alt="" draggable="false"><span>'+n+'</span></button>').join('')+'</div>';}
+/* 小物件（線、底線、印章底、紙片）：小圖直接內嵌，放在 #dvov 的變數，css/31 使用 */
+function nbVars(el){for(const k in NB_S)el.style.setProperty('--nb-'+k,'url('+NB_S[k]+')');}
+/* ---------- 第568輪：隨身道具（手機、本本）——她 12-22 00:21～00:44 定案，畫法見 15o-隨身道具畫法.js ----------
+   裝備格「隨身」（ITSL.carry）放一件；物品勾「隨身」→ 設定庫多「隨身道具」欄 d.cy：
+     t 種類（ph 手機／nb 本本）；手機：fr 外框色、wp 桌布花樣、wc 桌布底色；本本：st 樣式（cn 華夏、kr 朝鮮、eu 歐風、xian 修真）、cv 封面花樣、cc 封面底色、pg 內頁；fn 功能（空＝全部）。
+   裝著的那件決定圓環圖示、角色卡按鈕、畫面外觀與功能；玩家改的外觀記在角色 c.cyp（蓋過物品預設）。
+   每人預設有一件：第一次用到時照小盒子風格放入（cfg.cy0 記已放過，卸下後不再自動放）。
+   入口：圓環第一圈第一個、角色卡「手機」（取代指令；指令改由點頭像開）、裝備隨身格小視窗「開啟」。
+   功能：網購・採買接商店框架（shopViewHTML）；其他功能先列出、點了不開（待實裝）。 */
+const CY_T={ph:'手機',nb:'本本'},CY_NBST={cn:'華夏',kr:'朝鮮',eu:'歐風',xian:'修真'};
+const CY_FN=[['shop','網購・採買'],['note','記事'],['ledger','記帳'],['remind','提醒'],['alarm','鬧鐘'],['pt','兼職'],['hour','報時'],['letter','書信'],['feed','社群'],['chat','通訊'],['call','通話'],['sms','簡訊'],['set','設定']];
+const CY_DEF={mod:'ph_white',anc:'nb_cn2',kr:'nb_kr2',eu:'nb_eu2',xian:'nb_xian2'};
+const CY_COL=['#FFFFFF','#3A3740','#B7CCDB','#F0CDD3','#56698F','#B8857E','#8FA88A','#C9A96A','#9C8BB0','#5B5B5E','#F3E6D3','#7E9A7E','#AEC0DA','#8A6A52','#8FB3AE'];
+function cyIs(d){return !!(d&&d.cy&&gSl(d).includes('carry'));}
+function cyEq(c){return eqOf(c).find(x=>x.s==='carry'&&goodBy(x.i));}
+/* 第580輪（她 12-22 03:21）：風格預設可在設定庫物品「隨身道具」自己指定（d.cy.def：mod 現代、anc 華夏、xian 修真、kr 朝鮮、eu 歐風；'-'＝明確不當預設）。沒填的內建五件照原本 CY_DEF。同風格多件都指定時取清單裡第一件。 */
+const CY_DEFST=[['mod','現代'],['anc','華夏'],['xian','修真'],['kr','朝鮮'],['eu','歐風']];
+function cyDefOf(d){const y=d&&d.cy||{};if(y.def!==undefined)return y.def==='-'?'':y.def;return Object.keys(CY_DEF).find(s=>CY_DEF[s]===d.k)||'';}
+function cyDefGood(st){return GOODS.find(g=>g&&g.k&&cyIs(g)&&cyDefOf(g)===st)||null;}
+function cyOf(c){if(!c||!cfg)return null;let e=cyEq(c);
+  if(!e){cfg.cy0=cfg.cy0||{};if(!cfg.cy0[c.id]){cfg.cy0[c.id]=1;stGive(c);const d=stCarry(stOf(c),itSt()),k=d&&d.k;if(d&&eqRules().some(r=>r.ks.includes('carry'))){e={i:k,s:'carry',t:sim.t,src:'get',at:sim.t};if(!(cfg.start0&&cfg.start0[c.id]&&cfg.start0[c.id].cy))e.df=itSt();eqOf(c).push(e);}}}
+  else if(e.df){const w=stCarry(stDef(e.df),e.df);if(w&&w.k!==e.i)e.i=w.k;}/* 第766輪：沒有自行換過的，跟著該風格目前的預設款 */
+  const d=e&&goodBy(e.i);return d&&d.cy?d:null;}
+function cyNbSt(d){return (d.cy&&CY_NBST[d.cy.st])?d.cy.st:'cn';}
+function cyName(d){if(!d)return '手機';if(d.cy.t!=='nb')return '手機';return (window.PH&&PH.NB[cyNbSt(d)]||{}).t||'本本';}
+/* 外觀：物品預設 → 角色改過的蓋上去 */
+function cyLook(c,d){const P=window.PH,y=d.cy||{},o=(c.cyp&&c.cyp[d.cy.t])||{};
+  if(y.t==='nb'){const st=cyNbSt(d),N=P.NB[st];return {st,cv:o.cv||y.cv||N.pk,cc:o.cc||y.cc||N.bc,pg:o.pg||y.pg||P.NBDEF[st],fl:o.fl||y.fl||NB_FD[st]};}
+  phMigC(c);return phLookOf(c,d);}/* 第591輪：手機外觀（時間、圖示、字體、桌布、版面）見 15o2 */
+function cySet(c,d,k,v){c.cyp=c.cyp||{};const o=c.cyp[d.cy.t]=c.cyp[d.cy.t]||{};if(v==null)delete o[k];else o[k]=v;save();}
+/* 第577輪（她 12-22 02:42）：型號 d.cy.md——名條「某某的手機 型號」；物品、裝備也列。「型號」兩字只在現代風格顯示 */
+function cyMd(d){return d&&d.cy&&d.cy.md?String(d.cy.md).trim():'';}
+function cyMdTxt(d){const m=cyMd(d);return m?(itSt()==='mod'?'型號 ':'')+m:'';}
+function cyFn(d,k){if(k==='pt'&&!ptHere())return false;const f=d.cy.fn;return !Array.isArray(f)||!f.length||f.includes(k)||((k==='chat'||k==='sms')&&f.includes('msg'));}/* 第591輪：舊代號 msg 訊息＝通訊＋簡訊 */
+function cyIcHTML(c,cls){const d=c&&cyOf(c);return d?gIc(d,cls||'ice'):(window.PH?PH.IC.phone:'');}
+/* ---------- 畫面 #dvov ---------- */
+let DV=null; // {id 角色, app 'home'|'shop'|'cv'|'pg'|'form'|'wp'}
+function dvEl(){let el=$('#dvov');if(el)return el;el=document.createElement('div');el.id='dvov';el.style.display='none';nbVars(el);document.body.appendChild(el);el.addEventListener('click',dvClick);el.addEventListener('pointerdown',dvDragDown);el.addEventListener('contextmenu',e=>{if(e.target.closest('.ps.hm,.sx .ms,.sx .tr,.sx .sm'))e.preventDefault();});return el;}
+function dvOpen(id){const c=charById(id);if(!c)return;if(selId!==id)selectChar(id);const d=cyOf(c);if(!d){toast('未裝隨身道具');return;}
+  if(DV)chDraft(DV.ch);DV={id,app:'home'};fxHold(700);fxLater(save);dvDraw();dvInFx();}
+function dvClose(){if(DV)chDraft(DV.ch);const pv=DV&&DV.wpv;DV=null;if(pv)phPicGC();const el=$('#dvov');if(el)dvOutFx(el);if(IT.mode==='shop'&&kgCC!=='it')IT.mode='inv';}
+function dvShopIn(){IT.mode='shop';if(!IT.sv)IT.sv='home';IT.bought=IT.bought||{};}
+function dvDraw(){if(!DV)return;if(DV._la!==DV.app){DV.pgk=null;DV._la=DV.app;}const c=charById(DV.id),d=c&&cyOf(c);if(!d){dvClose();return;}const el=dvEl(),P=window.PH,g0=dvPgOld(el);if(el._out)dvOutEnd(el);
+  const sc=el.querySelector('.phab,.nbpg,.sx .by');const top=sc?sc.scrollTop:0;
+  el.innerHTML=d.cy.t==='nb'?dvNb(c,d):dvPh(c,d);el.style.display='flex';dvBody(el,c,d);
+  dvFit();if(DV_SX.has(DV.app))chAfter(el);const s2=el.querySelector('.phab,.nbpg,.sx .by');if(s2&&DV.keep)s2.scrollTop=top;DV.keep=0;n7Fit(el);dvPgFx(el,g0);}
+const DV_SX=new Set(['chat','sms','feed']);/* 通訊、簡訊、社群：樣式 .sx */
+/* 第570輪：固定設計尺寸（寬 318），畫面放不下就整台等比縮小 */
+function dvFit(){const el=$('#dvov');if(!el||el.style.display==='none')return;const dv=el.querySelector('.phdev,.nbdev'),tp=el.querySelector('.phtop');if(!dv)return;
+  const need=(tp?54:0)+(dv.classList.contains('nbdev')?640:600)+8,pt=parseFloat(getComputedStyle(el).paddingTop)||10,ah=innerHeight-pt-28,aw=innerWidth-20;
+  el.style.setProperty('--dvs',String(Math.min(1,ah/need,aw/334)));}
+addEventListener('resize',()=>{if(DV)dvFit();});
+function dvSync(){if(DV&&(DV.app==='shop')){DV.keep=1;dvDraw();}}
+function dvTop(c,t,d){const md=cyMd(d);return '<div class="phtop">'+itWho(c)+'<span style="flex:'+(md?'none':'1')+';font-size:13px;color:#777">的'+esc(t)+'</span>'+(md?'<span class="md" style="flex:1">'+esc(md)+'</span>':'')+'<button class="btn sm" data-dv="x">關閉</button></div>';}
+/* 手機 */
+function dvPh(c,d){const P=window.PH,L=cyLook(c,d);P.setTs(26);
+  const wp=phWpCss(L);let inner;
+  if(DV.app==='shop'&&cyFn(d,'shop')){dvShopIn();let b=shopViewHTML(c),hd='',bar='';b=b.replace(/<div class="phah dvhd">[\s\S]*?<\/div>/,m=>{hd=m;return '';}).replace(/<div class="cbar">[\s\S]*<\/div>$/,m=>{bar=m;return '';});
+    inner='<div class="phap ap2 dvap n2p" style="top:30px">'+dvWash()+hd+'<div class="phab dvit">'+b+'</div>'+bar+'</div>';} // 第570輪：購物 App 版
+  else if(DV_FNK.has(DV.app)&&cyFn(d,DV.app))inner=dvFnHTML(c,d);
+  else if(DV.app==='wp')inner=phSetHTML(c,d,L);

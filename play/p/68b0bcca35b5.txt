@@ -1,0 +1,143 @@
+  if(h>=9&&h<20&&awake(c.id)){const nx=()=>gigRnd(c.id+'|s0',()=>gigNext(simV('mk.iv')));if(S.s==null)S.s=nx();else if(sim.t>=S.s&&mkOn(c)){S.s=nx();mkAuto(c);}}
+  if(!X)return;const G=gigOf(c);if(!G||!G.o||!jwOn()||h<G.t[0]||h>=G.t[1]||!gigDue(c)||!plHome()||!jwReady(c))return;jwGo(c,{W:{wy:'out'},gg:1,G});}
+function gigTrip(T){return T&&T.gi&&simV('gt.L').find(x=>x.id===T.gi)||null;}
+function gigBack(c,T){const G=gigTrip(T)||gigOf(c);if(!G)return;const g=gigPay(c,G),J=trOf(c);if(J&&g!=null)jobProg(c,J,null,g,null,null);}
+
+/* ---- 定位升級速度：依經過的時間計，做得多、做得少的定位一樣快 ---- */
+function gigProg(b,d){const N=simV('gg.lv');if(!(N>0)||!trGen(cfg))return d;const S=jobSetD(),w=S.pr.reduce((x,y)=>x+y,0)||1,av=S.pr.reduce((x,p,i)=>x+p*(S.pg[i]||0),0)/w,dt=b.t!=null?clamp(sim.t-b.t,0,2160):240;b.t=sim.t;return av>0?d/av*100/N*dt/1440:d;}
+/* ---------- 第778輪：兼職（淺淺 12-27 同意；現代） ----------
+   每週固定班次，下班後入帳。只有現代風格的小盒子有；其他風格要先給淺淺看過才加。
+   資料 cfg.pt[角色]＝{k 職業編號, d [星期 0日～6六], h 起始時刻, by 1＝玩家指定, on 自行安排（沒有＝照預設）, nx 下次評估的時間, lo 連續幾週意願過低, sg 排班當時的上班情形, dn 當天已處理的日子, hs 在家班次的開始時間, w [本週一的日序, 本週收入]}。
+   職業是否可兼職、時薪、時段、地點、句子：內建 PT0，改過的寫在職業的 row[12].pt（只記改過的）。共用數值在 SIMN.pt。
+   外出沿用 07f 的 trip.st='job'，去店面沿用 trip.wk；兩者都帶 trip.pt＝{k,a,b 這一班的起訖, s 實際開始, pd 已結算}。做的事用該職業的「事」（L.jq='p'），不影響正職的級數與出勤。
+   去店面的路程與正職相同（07f 的 jwLead、jwPlace）。 */
+const PT_T={dn:'日夜',d:'日間',n:'晚間'},PT_P={shop:'店面',out:'外出',home:'在家'},PT_WD='日一二三四五六';
+/* [時段, 地點, 高中生可應徵, 下班的句子, 圖示, 色] */
+const PT0={j093:['dn','shop',1,'{A}補完最後一排貨架，打卡下班','clerk','#8FA6E8'],j097:['dn','out',1,'{A}收好最後一桌餐具，打卡下班','waiter','#F08CA4'],j073:['d','out',1,'{A}洗淨咖啡機，打卡下班','barista','#EDBE62'],j092:['dn','shop',1,'{A}把展示的商品歸位，打卡下班','sales','#7CC79B'],
+  j096:['dn','out',0,'{A}送完今天的最後一單','delivery','#7CC6CC'],j088:['n','out',0,'{A}擦乾最後一只酒杯，打卡下班','bartender','#C3A0E4'],j084:['dn','home',1,'{A}結束最後一通來電，登出系統','headphones','#E59A78'],j034:['d','out',1,'{A}把歸還的書放回書架，打卡下班','books','#6FB6DE']};
+const PT_YOUNG=new Set(['j031','j032']);// 高中生、班長：20:00 收工
+SIMN.pt={two:1,n:'兼職',s:'班次、時薪、意願',hq:'simpt',g:[
+  ['班次',[['pt.w','每週班數','n',3,1,7,'班'],['pt.h','每班時數','n',3,1,8,'時'],['pt.e','最晚收工','n',22,8,24,'時'],['pt.e2','學生收工','n',20,8,24,'時'],['pt.s1','早班起始','n',10,0,23,'時'],['pt.s2','午班起始','n',13,0,23,'時'],['pt.s3','晚班起始','n',18.5,0,23,'時'],['pt.mn','最短出勤','n',30,1,480,'分']]],
+  ['薪資',[['pt.r','時薪＝月薪÷','n',150,1,9999,''],['pt.m','最低時薪','n',205,0,1e9,''],['pt.lt','遲到扣薪','b',1],['pt.lk','扣除比例','n',100,0,100,'%']]],
+  ['自行安排',[['pt.on','預設開啟','b',1],['pt.y','應徵門檻','n',60,0,200,''],['pt.q','辭去門檻','n',30,0,200,''],['pt.qn','低於門檻','n',2,1,52,'週']]],
+  ['兼職意願',[...EC_N.map((n,i)=>['pt.v'+i,n,'n',[70,45,20,5][i],0,100,'']),['pt.a','偏低月數','n',.5,0,1000,'月'],['pt.b','餘額偏低','n',20,-100,100,''],['pt.c','充裕月數','n',6,0,1000,'月'],['pt.d','餘額充裕','n',-15,-100,100,''],['pt.f','勤快每差 10','n',6,0,100,''],['pt.g','無收入','n',15,-100,100,''],['pt.i','有正職','n',-30,-100,100,'']]]]};
+HQ_TXT.simpt=['兼職','時薪＝該職業的月薪 ÷ 換算值，低於「最低時薪」時採用最低時薪；各職業可另行指定。<br><br>遲到扣薪：依遲到分鐘數扣除，其餘時數照付；關閉時不扣。最短出勤：剩餘時間少於此值時，該班不再前往。<br><br>兼職意願每週計算一次：以經濟狀況的數值為基礎，再依餘額、勤快（與 50 的差距）、收入增減。達「應徵門檻」時自行應徵；連續數週低於「辭去門檻」時辭去。由玩家指定的兼職不因意願辭去。'];
+HQ_TXT.cy_pt=['兼職','兼職為固定班次，下班後入帳；遲到依分鐘數扣薪。<br>任務按件計酬，未完成則無酬勞。<br><br>「自行安排」開啟時，角色會自行應徵與承接；關閉後僅由玩家指定。'];
+
+/* ---- 資料 ---- */
+function ptHere(){try{return !!cfg&&itSt()==='mod'&&!trGen(cfg);}catch(e){return false;}}
+function ptSt(c){const M=cfg.pt=cfg.pt||{};return M[c.id]=M[c.id]||{};}
+function ptAuto(c){const v=((cfg.pt||{})[c.id]||{}).on;return v==null?!!simV('pt.on'):!!v;}
+function ptAutoSet(c,v){const S=ptSt(c);if(!!v===!!simV('pt.on'))delete S.on;else S.on=v?1:0;save();}
+function ptRow(k){return (JOBS.modern||[]).find(a=>a&&a[13]===k)||null;}
+/* 一個職業的兼職設定；沒開放回傳 null */
+function ptCfg(row){if(!row)return null;const D=PT0[row[13]],B=row[12]&&typeof row[12]==='object'&&row[12].pt||{},on=B.on!=null?!!B.on:!!D;const d=D||['dn','out',1,'{A}打卡下班','',''];
+  const P=jobPosCfg(row)[0]||{},r=jobNum(B.r),m=P.tk?null:jobNum(P.pay);
+  return {k:row[13],n:String(row[0]).replace(/（[^）]*）$/,''),e:row[4],on,t:PT_T[B.t]?B.t:d[0],p:PT_P[B.p]?B.p:d[1],y:B.y!=null?+B.y:d[2],s:String(B.s||'').trim()||d[3],ic:d[4],c:d[5]||'#8FA6E8',r0:r,r:r!=null&&r>0?Math.round(r):Math.max(Math.round(simV('pt.m')),m?Math.round(m/simV('pt.r')):0)};}
+function ptOf(k){const C=ptCfg(ptRow(k));return C&&C.on?C:null;}
+function ptList(){return (JOBS.modern||[]).map(ptCfg).filter(C=>C&&C.on).sort((a,b)=>(x=>x<0?99:x)(Object.keys(PT0).indexOf(a.k))-(x=>x<0?99:x)(Object.keys(PT0).indexOf(b.k)));}
+/* 做事時用的職業（04b wkJ：L.jq==='p'） */
+function ptJ(c){const t=tkJ(c);if(t)return t;const S=(cfg.pt||{})[c.id],L=live[c.id],k=L&&L.trip&&L.trip.pt?L.trip.pt.k:S&&S.k,r=k&&ptRow(k);return r?jobEff(jobFrom(r)):null;}
+function ptPlots(){return jwPlots({wk:'wk_shop'});}
+/* 實際地點：地圖上有店面（還沒設立的也算，上班前由 jwOpen 設立）就去店面，沒有這種建築時改為外出 */
+function ptPlace(C){return C.p==='shop'&&!ptPlots().length&&!wmMore().some(x=>x.pn==='店面')?'out':C.p;}
+function ptIc(C,cls){return C.ic&&ICON_IMG[C.ic]?icImg(C.ic,cls):icE(C.e,C.n,cls);}
+const ptWk=()=>{const d=Math.floor(sim.t/1440);return d-(ymd(sim.t).w+6)%7;};
+function ptInc(c,v){const S=ptSt(c),w=ptWk();if(!S.w||S.w[0]!==w)S.w=[w,0];if(v!=null)S.w[1]+=v;return S.w[1];}
+
+/* ---- 排班：避開上課、上班 ---- */
+function ptYoung(c){const J=jobOf(c),a=ageNow(c);return !!(J&&PT_YOUNG.has(jobK(J)))||a!=null&&a<18;}
+/* 正職占用的時間 [起,迄]（小時，可跨日）；作息自由的不占 */
+function ptBusy(c){const J=jobOf(c);return J?({early:[7,15],'95':[9,18],night:[20,27]})[J.sch]||null:null;}
+function ptSig(c){const J=jobOf(c);return [J?jobK(J)+J.sch:'',ptYoung(c)?1:0].join('|');}
+/* 同一個角色、同一個職業每次算出的班表都一樣，應徵前看到的就是之後的班表 */
+function ptPlan(c,C){const h=simV('pt.h'),end=ptYoung(c)?Math.min(simV('pt.e'),simV('pt.e2')):simV('pt.e'),B=ptBusy(c),hol=simV('jw.hol'),T={d:['pt.s1','pt.s2'],n:['pt.s3'],dn:['pt.s3','pt.s2','pt.s1']}[C.t].map(simV).filter(s=>s+h<=end&&!(B&&B[1]>24&&s<12));
+  let best=[],n=0;const w=Math.round(simV('pt.w'));T.forEach(s=>{const D=[1,2,3,4,5,6,0].filter(d=>{if(!B||!hol&&(d===0||d===6))return true;return !(s<B[1]+.5&&s+h+.5>B[0]);}),m=Math.min(w,D.length);if(m>n){n=m;best=[];}if(m&&m===n)best.push([s,D]);});
+  if(!n)return null;const R=skRngFor(skHash(c.id+'|pt|'+C.k)),[s,D]=best[Math.floor(R()*best.length)],o=R();
+  return {h:s,d:Array.from({length:n},(_,i)=>D[Math.floor((i+o)*D.length/n)])};}
+/* 不能應徵的原因；可以就是空字串 */
+function ptWhy(c,C){const S=ptSt(c),J=jobOf(c);if(S.k)return '已有兼職';const a=ageNow(c);if(a!=null&&a<16||!C.y&&ptYoung(c)||J&&jobK(J)===C.k||!jwOn()&&C.p!=='home')return '條件不足';return ptPlan(c,C)?'':'時段與上班重疊';}
+function ptHm(h){return dvHm(Math.round(h*60));}
+function ptWhen(P){return {d:'週'+P.d.map(x=>PT_WD[x]).join('、'),t:ptHm(P.h)+'～'+ptHm(P.h+simV('pt.h'))};}
+
+/* ---- 意願（每週一次） ---- */
+function ptWill(c){const Q=jobPg(c),pay=Q?payShow(c,Q).v||0:0,m=pay||simV('py.low'),w=walGet(c);let v=simV('pt.v'+ecLv(c));
+  if(w<m*simV('pt.a'))v+=simV('pt.b');else if(w>m*simV('pt.c'))v+=simV('pt.d');
+  v+=(TR(c).dil-50)/10*simV('pt.f');if(!pay)v+=simV('pt.g');else if(Q.P.tk!=='stu')v+=simV('pt.i');return clamp(Math.round(v),0,100);}
+function ptTake(c,k,by){const C=ptOf(k);if(!C||ptWhy(c,C))return false;const P=ptPlan(c,C),S=ptSt(c);Object.assign(S,{k,d:P.d,h:P.h,sg:ptSig(c),lo:0});if(by)S.by=1;else delete S.by;delete S.hs;
+  const m=sim.t%1440;S.dn=m>=P.h*60?Math.floor(sim.t/1440):-1;plLog(c.name+'找到了兼職，職務是'+C.n,[c]);return true;}
+function ptQuit(c){const S=ptSt(c),C=ptCfg(ptRow(S.k));if(!S.k)return;['k','d','h','by','sg','lo','dn','hs'].forEach(x=>delete S[x]);if(C)plLog(c.name+'辭去了'+C.n+'的兼職',[c]);}
+function ptWeek(c){const S=ptSt(c);if(S.nx==null){S.nx=sim.t+gigRnd(c.id+'|p0',()=>Math.round((.3+Math.random()*2.7)*1440));return;}
+  const h=hourF();if(sim.t<S.nx||h<9||h>=21||!awake(c.id))return;S.nx=Math.max(S.nx+10080,sim.t+8640);if(!ptAuto(c))return;const v=ptWill(c);
+  if(S.k){if(S.by)return;S.lo=v<simV('pt.q')?(S.lo||0)+1:0;if(S.lo>=simV('pt.qn'))ptQuit(c);return;}
+  if(v<simV('pt.y')||jobK(jobOf(c))==='j066'||ptSick(c))return;const L=ptList().filter(C=>!ptWhy(c,C));if(L.length)ptTake(c,gigRnd(c.id+'|pk',()=>pickA(L)).k);}
+/* 換了工作、職業設定改了：重排班次；排不出來就辭去 */
+function ptCheck(c,S){const C=ptOf(S.k),g=ptSig(c);if(!C){ptQuit(c);return;}if(S.sg===g)return;const k=S.k;delete S.k;const w=ptWhy(c,C);S.k=k;if(w){ptQuit(c);return;}const P=ptPlan(c,C);S.d=P.d;S.h=P.h;S.sg=g;}
+
+/* ---- 上班 ---- */
+/* 今天這一班的起訖（分）；今天沒有、已處理過就是 null */
+function ptToday(c){const S=cfg.pt&&cfg.pt[c.id];if(!S||!S.k||!S.d)return null;const d=Math.floor(sim.t/1440);if(S.dn===d||!S.d.includes(ymd(sim.t).w))return null;const a=d*1440+Math.round(S.h*60);return {a,b:a+Math.round(simV('pt.h')*60)};}
+/* 快要上班：不在家開工、不找人、不出門逛 */
+function ptSoon(c,m){if(!ptHere())return false;const D=ptToday(c);return !!D&&sim.t>=D.a-m&&sim.t<D.b||tkSoon(c,m);}
+function ptReady(c,home,late){const L=live[c.id],n=L.n,el=sim.t-(L.st||0);if(!awake(c.id)||walking(L)||!(DROP_ACTS.has(L.act)||['with','follow'].includes(L.act))||L.target&&el<(late?5:20)||L.show||L.pca||L.chain||L.ca||Array.isArray(L.q)&&L.q.length)return false;
+  if(L.act==='custom'&&EAT_CLS.has(L.hk)||L.act!=='idle'&&el<5||cfg.chars.some(o=>live[o.id]&&live[o.id].target===c.id&&sim.t-(live[o.id].st||0)<15))return false;
+  const u=urgNeed(c,0);return n.hunger>=(late?Math.min(25,simV('jw.eat')):simV('jw.eat'))&&n.energy>=simV('jw.en')&&!(u&&!(late&&u==='hunger'))&&(home||curWx()!=='storm');}
+/* 需要休養才請假；輕微不適照常去（07 目前的在家工作也是這樣） */
+function ptSick(c){return stRest(c);}
+/* 起床時間（07f jwWake）：中午前有班的日子，班次的起始時刻 */
+function ptWake(c,t){const S=ptHere()&&cfg.pt&&cfg.pt[c.id];return S&&S.k&&S.d&&S.h<12&&S.d.includes(ymd(t).w)?S.h-((C,P)=>C&&C.p==='shop'&&P.length?jwLead(c,jwPlace(c,P))/60:0)(ptOf(S.k),ptPlots()):null;}
+function ptOff(c,S){S.dn=Math.floor(sim.t/1440);if(ptSick(c)||live[c.id].n.energy<simV('jw.en'))plLog(c.name+'身體不適，這一班請了假',[c]);}
+/* 每分鐘（07f jwMinute，真身在的那一家）；回傳 true＝正要去或正在上兼職，不再安排正職與委託 */
+function ptMinute(c){if(!ptHere())return false;const L=live[c.id];if(!L||L.stub||L.trip)return false;return ptShift(c,L)||tkMinute(c,L);}
+function ptShift(c,L){const S=ptSt(c);ptWeek(c);if(!S.k)return false;const d=Math.floor(sim.t/1440);if(S.cd!==d){S.cd=d;ptCheck(c,S);if(!S.k)return false;}
+  const D=ptToday(c);if(!D)return false;const C=ptOf(S.k);if(!C||sim.t<D.a-240)return false;let p=ptPlace(C);if(p==='shop'&&!ptPlots().length&&!jwOpen({wk:'wk_shop'}).length)p='out';if(p==='home')return ptHome(c,L,S,D);
+  const lead=p==='shop'?jwLead(c,jwPlace(c,ptPlots())):0;if(sim.t<D.a-lead)return false;if(ptSick(c)||sim.t>D.b-simV('pt.mn')||!jwOn()){ptOff(c,S);return false;}
+  if(!plHome()||!ptReady(c,0,sim.t-D.a>=simV('jw.late')))return true;S.dn=d;const T={k:S.k,a:D.a,b:D.b};
+  if(p==='shop'){const q=jwPlace(c,ptPlots());jwGo(c,{W:{wy:'work'},p:q,pt:T});}else{T.s=sim.t;jwGo(c,{W:{wy:'out'},gg:1,pt:T,G:{m:[D.b-sim.t,D.b-sim.t],go:'{A}出門兼職去了'}});}return true;}
+/* 在家的班次：時段內做該職業的事，中途吃飯、上廁所照常 */
+function ptHome(c,L,S,D){if(sim.t<D.a)return false;const w=L.act==='work'&&L.jq==='p';
+  if(sim.t>=D.b){if(w)L.until=Math.min(L.until,sim.t);const T={k:S.k,a:D.a,b:D.b,s:S.hs};S.dn=Math.floor(sim.t/1440);const s=S.hs;delete S.hs;if(s!=null)ptPay(c,T);return false;}
+  if(w)return true;const st=S.hs!=null;if(!st&&(ptSick(c)||sim.t>D.b-simV('pt.mn'))){ptOff(c,S);return false;}
+  if(!plHome()||D.b-sim.t<10||!ptReady(c,1,sim.t-D.a>=simV('jw.late')))return true;
+  const r=pickRoom(c,workRooms(c,'p'),'work',workTags(c,'p'))||pickRoom(c,ACTS.work.r,'work');if(!r)return true;if(!st)S.hs=sim.t;const q=simV('jw.dur');goAct(c,{a:'work',jq:'p',room:r.id,dur:Math.max(10,Math.min(D.b-sim.t,ri(q[0],q[1]))),why:'兼職時間'});return true;}
+/* 結算：照實際時數；遲到依分鐘數扣，不會整班不計（淺淺 12-27） */
+function ptPay(c,T){if(T&&T.tk)return tkPay(c);if(!T||T.pd)return 0;T.pd=1;const C=ptCfg(ptRow(T.k));if(!C)return 0;const e=Math.min(sim.t,T.b),s=T.s!=null?T.s:sim.t,late=Math.max(0,s-T.a),m=Math.max(0,e-T.a-(simV('pt.lt')?late*simV('pt.lk')/100:0)),v=e<=s?0:Math.round(C.r*m/600)*10;if(v<=0)return 0;
+  walSet(c,walGet(c)+v,'兼職・'+C.n);smsPay(c,'兼職薪資入帳',v);ptInc(c,v);plLog(C.s.replace(/\{A\}/g,c.name)+'，收入 '+moneyTxtL(v),[c]);return v;}
+/* 在店面：下班時間到結算、離開；身體需求與正職相同 */
+function ptLeaveWhy(c,L){const T=L.trip,u=urgNeed(c,-3);if(sim.t>=T.pt.b){ptPay(c,T.pt);return walking(L)||L.feed&&L.until>sim.t&&sim.t-T.pt.b<30?'':'end';}if(u&&u!=='hunger'&&!(u==='hygiene'&&L.n.hygiene>=8))return PL_LV[u]?u:'';return '';}
+const ptLab=T=>T&&T.pt?T.pt.tk?'外出接任務中':'外出兼職中':'外出工作中';
+
+/* ---- 設定庫：各職業的兼職欄位（開發版） ---- */
+function ptHTML(i,row){if(!DV_ED||!ptRow(row[13])||ptRow(row[13])!==row&&!(JOBS.modern||[]).some(a=>a[13]===row[13]))return '';const C=ptCfg(row),D=PT0[row[13]],s=(k,O,v)=>'<select data-ptf="'+i+':'+k+'">'+Object.entries(O).map(([a,n])=>'<option value="'+a+'"'+(a===v?' selected':'')+'>'+n+'</option>').join('')+'</select>',r=simCell;
+  return simBox('兼職'+edo(),r('可兼職','<input type="checkbox" data-ptf="'+i+':on"'+(C.on?' checked':'')+'>')+(C.on?r('高中生可應徵','<input type="checkbox" data-ptf="'+i+':y"'+(C.y?' checked':'')+'>')+r('時薪','<input type="number" inputmode="numeric" min="0" data-ptf="'+i+':r" value="'+(C.r0!=null?C.r0:'')+'" placeholder="'+C.r+'" style="width:72px">')+r('時段',s('t',PT_T,C.t))+r('地點',s('p',PT_P,C.p))+r('下班的記錄','<input type="text" maxlength="60" data-ptf="'+i+':s" value="'+esc(C.s)+'">','ptw'):''),'ptf');}
+function ptSet(row,k,v){const O=row[12]&&typeof row[12]==='object'?row[12]:(row[12]={}),B=O.pt=O.pt||{},D=PT0[row[13]]||['dn','out',1,'{A}打卡下班'],d={on:PT0[row[13]]?1:0,t:D[0],p:D[1],y:D[2],s:D[3]}[k];
+  if(k==='on'||k==='y')v=v?1:0;else if(k==='r'){v=v===''||!(+v>0)?null:Math.round(+v);}else v=String(v).trim();if(v==null||v===''||v===d)delete B[k];else B[k]=v;
+  if(!Object.keys(B).length)delete O.pt;if(!Object.keys(O).length){if(row.length>13)row[12]=null;else delete row[12];}}
+
+/* ---- 手機「兼職」頁 ---- */
+/* 版面（淺淺 12-27 圈選「班表與圖示」）：上方方格卡＝目前的工作、班表、自行安排與本週收入；下方一排四個圓形圖示；最下方切換兼職、任務。
+   M＝{tk 是否任務, cur 目前項目 {ic,n,a,b,bt 按鈕文字,q 按鈕動作}, no 沒有時的文字, g 班表的 HTML, inc 本週收入, h 清單名稱, s 右側說明, R 清單 [{id 屬性, ic, n 名稱, v 酬勞, l 酬勞前的字, p 說明, me 目前項目的說明, w 不能選的原因}]}。兼職、任務共用同一個「自行安排」開關，收入分開計 */
+function ptView(c,M){const on=ptAuto(c),C=M.cur,O=M.R.filter(r=>!r.me),W=O.length&&O.every(r=>r.w&&r.w===O[0].w)?O[0].w:'';/* 其他項目都是同一個原因（例：已有兼職）：只在標題旁寫一次，圖示不變淡 */
+  const row=r=>'<button type="button" class="r'+(r.me?' me':r.w&&!W?' off':'')+'" '+r.id+'><span class="rg">'+r.ic+'</span><b>'+esc(r.n)+'</b><u>'+(r.l?'<s>'+r.l+'</s>':'')+r.v+'</u><small>'+(r.me||(r.w&&!W?r.w:r.p))+'</small></button>';
+  return '<div class="gp"><i class="tp"></i><div class="cu">'+(C?C.ic+'<span class="x"><b>'+esc(C.n)+'</b><small>'+C.a+'</small><u>'+C.b+'</u></span>'+(C.bt?'<button type="button" class="bt" data-ptb="'+C.q+'">'+C.bt+'</button>':''):'<span class="x no">'+M.no+'</span>')+'</div>'+M.g+
+    '<div class="ln"><button type="button" class="au" data-ptb="auto" aria-pressed="'+on+'">自行安排<i class="sw'+(on?' on':'')+'"></i></button><span class="ic">本週收入<b>'+itNum(M.inc)+'</b></span></div></div>'+
+    '<div class="sh"><h4><b>'+M.h+'</b><small>'+(W?W+'　':'')+M.s+'</small></h4><div class="gi">'+M.R.map(row).join('')+'</div></div>';}
+/* 班表色塊的位置（%）：a 起、n 長（時），畫面範圍 lo～hi 時 */
+function ptSpan(a,n,lo,hi){const x=clamp(a,lo,hi-.5),y=clamp(a+n,x+.5,hi),k=100/(hi-lo);return [((x-lo)*k).toFixed(1),((y-x)*k).toFixed(1)];}
+function ptBody(c){const S=ptSt(c),C=S.k&&ptCfg(ptRow(S.k)),w=C&&ptWhen(S),q=C&&ptSpan(S.h,simV('pt.h'),6,24);
+  return ptView(c,{cur:C&&{ic:ptIc(C,'pi'),n:C.n,a:w.d,b:w.t,bt:'辭去',q:'quit'},no:'無兼職',inc:ptInc(c),h:'可應徵',s:'每週 '+simV('pt.w')+' 班・每班 '+simV('pt.h')+' 時',
+    g:'<div class="wk">'+[1,2,3,4,5,6,0].map(x=>{const o=C&&S.d.includes(x);return '<span'+(o?' class="on"':'')+'><s>'+(o?'<i style="top:'+q[0]+'%;height:'+q[1]+'%"></i>':'')+'</s>'+PT_WD[x]+'</span>';}).join('')+'</div>',
+    R:ptList().map(x=>({id:'data-ptj="'+x.k+'"',ic:ptIc(x,'pi'),n:x.n,l:'時薪',v:itNum(x.r),p:PT_P[ptPlace(x)]+'・'+PT_T[x.t],me:S.k===x.k?'目前兼職':'',w:ptWhy(c,x)}))});}
+const PT_SV=['<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V5.500a1.500 1.500 0 0 1 1.500-1.500h3A1.500 1.500 0 0 1 15 5.500v2M3.500 12.500h17"/></svg>','<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.500" width="14" height="16" rx="2"/><path d="M9 4.500V3h6v1.500M8.500 12.500l2.500 2.500 4.500-5"/></svg>'];
+function ptPage(c,d){const P=window.PH,tk=DV.ptt==='tk',t=(k,n,i)=>'<button type="button" data-ptt="'+k+'" aria-pressed="'+((k==='tk')===tk)+'">'+PT_SV[i]+'<span>'+n+'</span></button>',b=(tk?tkBody(c):ptBody(c))+'<div class="nv">'+t('pt','兼職',0)+t('tk','任務',1)+'</div>',k=tk?' tk':'';
+  if(d.cy.t==='nb')return dvFrame(c,d,'兼職','<div class="ptm ptn'+k+'">'+b+'</div>');
+  return '<div class="phap ap2 dvap ptm'+k+'" style="top:30px">'+n6Bg(c)+'<div class="phah"><button type="button" class="bk" data-dv="home" aria-label="返回">'+P.IC.left+'</button><h3>兼職</h3>'+hqBtn('cy_pt')+dvaBtn('pt','edit')+'</div><div class="phab dvit dvfn">'+b+'</div></div>';}
+/* 應徵、承接視窗（淺淺 12-27 圈選）：圖示、名稱、酬勞置中，細項分欄。v＝[說明, 酬勞]，L＝[[名稱, 內容]…]，ok＝確定鍵的字（空白＝不能選） */
+function ptBox(ic,n,v,L,ok,fn){const el=itPopEl();el.innerHTML='<div class="skpbox ipbox ptp">'+ic+'<b class="n">'+esc(n)+'</b><u><small>'+v[0]+'</small>'+v[1]+'</u><div class="ptr">'+L.map(x=>'<div><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('')+'</div><div class="skpbtn"><button type="button" class="btn" data-ip="x">'+(ok?'取消':'關閉')+'</button>'+(ok?'<button type="button" class="btn ai" data-ip="ok">'+ok+'</button>':'')+'</div></div>';
+  ITP={on:k=>{itPopClose();if(k==='ok')fn();}};el.style.display='flex';}
+function ptPop(c,C){const S=ptSt(c),w=ptWhy(c,C),P=S.k===C.k?S:ptPlan(c,C),W=P&&ptWhen(P),h=simV('pt.h');
+  ptBox(ptIc(C,'pi'),C.n,['時薪',itNum(C.r)],[['每班',itNum(Math.round(C.r*h/10)*10)],['地點',PT_P[ptPlace(C)]],['時段',PT_T[C.t]]].concat(W?[['班表',W.d],['時間',W.t]]:[],w&&S.k!==C.k?[['無法應徵',w]]:[]),w?'':'應徵',()=>{ptTake(c,C.k,1);save();DV.keep=1;dvDraw();kgRef();});}
+function ptClick(t,c){let x;if(x=t.closest('[data-ptt]')){DV.ptt=x.dataset.ptt;dvDraw();return true;}if(x=t.closest('[data-tkg]')){const G=tkOf(x.dataset.tkg);if(G)tkPop(c,G);return true;}if(x=t.closest('[data-ptj]')){const C=ptOf(x.dataset.ptj);if(C)ptPop(c,C);return true;}if(!(x=t.closest('[data-ptb]')))return false;
+  if(x.dataset.ptb==='auto'){ptAutoSet(c,!ptAuto(c));DV.keep=1;dvDraw();}else if(x.dataset.ptb==='tkx'){delete ptSt(c).t;save();DV.keep=1;dvDraw();}else if(x.dataset.ptb==='quit'){const C=ptCfg(ptRow(ptSt(c).k));dvAsk('辭去兼職',C?esc(C.n):'',()=>{ptQuit(c);save();kgRef();},'辭去');}return true;}
+/* 開發版：直接改這個角色的兼職、班表、本週收入 */
+function ptEdit(c){if(DV.ptt==='tk'){tkEdit(c);return;}const S=ptSt(c);dvaForm('修改兼職',[{k:'k',l:'職務',ty:'sel',v:S.k||'',o:[['','無']].concat(ptList().map(C=>[C.k,C.n]))},{k:'d',l:'星期',ty:'text',v:(S.d||[]).map(x=>PT_WD[x]).join('')},{k:'h',l:'起始',ty:'time',v:S.h!=null?ptHm(S.h):'18:30'},{k:'w',l:'本週收入',ty:'num',v:ptInc(c)}],V=>{

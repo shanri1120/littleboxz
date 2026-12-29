@@ -1,0 +1,104 @@
+    pt0.forEach(p=>{if(CH[p]||CH_W[p]||DROP.has(p))return;if(!pf(p)){if(!P.includes(p)){P.push(p);if(ps0[p]===1)SS[p]=1;}return;}add(p,ps0[p]===1);}); // 原本就勾的優先
+    const t=c.traits=c.traits||{};[['out','內向','外向'],['glut','小鳥胃','貪吃']].forEach(([k,L,R])=>{const v=t[k];if(v!=null&&v!==50){const q=v<=20?0:v<=40?1:v<60?2:v<80?3:4;if(q<2)add(L,q===1);else if(q>2)add(R,q===3);}t[k]=50;});
+    pt0.forEach(p=>{if(CH[p])add(CH[p],ps0[p]===1);if(CH_W[p])add(CH_W[p],1);if(CH_X[p])add(CH_X[p],ps0[p]===1);});
+    (c.likes||[]).forEach(n=>{const m=LK_PT[n];if(m)add(m[0],m[1]);});(c.dislikes||[]).forEach(n=>{const m=DK_PT[n];if(m)add(m[0],m[1]);});
+    c.ptags=P;if(Object.keys(SS).length)c.pstr=SS;else delete c.pstr;
+    const L2=uq((c.likes||[]).map(n=>LK_REN[n]||n).filter(n=>INT_MAP[n]));c.likes=L2;c.dislikes=uq((c.dislikes||[]).map(n=>DK_REN[n]||n).filter(n=>INT_MAP[n]&&!L2.includes(n)));
+    sanitizeChar(c);});
+  LEXC=lexCats();
+  {const sk=LEXC.find(x=>x.k==='skills');if(sk){let n=0;(lexGet(sk)||[]).forEach(r=>{if(r&&Array.isArray(r.h)&&r.h.includes('拼模型')&&!r.h.includes('組模型')){r.h=r.h.map(x=>x==='拼模型'?'組模型':x);n++;}});if(n&&store.lex.skills)lexSave(sk);}}
+  LEXC.filter(c=>c.type==='ptag'||c.type==='interest').forEach(c=>{store.lex[c.k]=cp(lexGet(c));});
+  store.lexV98=1;save();}
+// 匯入的舊角色：改過名的性格換成新名字；內向↔外向、小鳥胃↔貪吃 從數值換成天秤
+function ptFix98(c){const W=LEX_OK&&PMONO[idK('pt','外向')];if(!W)return;const ps=c.pstr||{};
+  c.ptags=[...new Set((c.ptags||[]).map(p=>{if(PMONO[p])return p;const n=idOf('pt',p)||idOf('pt',PT_REN98[p])||idOf('pt',REN100[PT_REN98[p]||p])||PT_REN98[p]||p;if(n===p)return p;if(ps[p]===1){ps[n]=1;}delete ps[p];return n;}))];
+  const t=c.traits||{};[['out','內向','外向'],['glut','小鳥胃','貪吃']].forEach(([k,L0,R0])=>{const L=idK('pt',L0),R=idK('pt',R0),v=t[k];if(v==null||v===50||!PMONO[L]||!PMONO[R])return;t[k]=50;
+    if(c.ptags.includes(L)||c.ptags.includes(R))return;const q=v<=20?0:v<=40?1:v<60?2:v<80?3:4;if(q===2)return;const n=q<2?L:R;c.ptags.push(n);if(q===1||q===3)ps[n]=1;});
+  if(Object.keys(ps).length)c.pstr=ps;else delete c.pstr;}
+/* ---------- 第一百輪：性格天秤改名（黏人→依賴、暴脾氣→暴躁、直球→直率、沉穩→穩定）、重新分組排序（store.lexV100） ---------- */
+const REN100={黏人:'依賴',暴脾氣:'暴躁',直球:'直率',沉穩:'穩定'};
+const ORD100={社交:[['內向','外向'],['依賴','獨立'],['彆扭','直率'],['害羞','大方'],['敏感','遲鈍'],['隨和','有主見'],['記仇','大度'],['寡言','嘮叨']],
+  情緒:[['暴躁','溫柔'],['樂天','悲觀'],['穩定','善變']],
+  特質:[['善良','狠戾'],['理性','感性'],['成熟','幼稚'],['自信','自卑'],['脆弱','堅強'],['膽小','勇敢'],['謹慎','冒失'],['善忘','念舊'],['認真','隨性']]};
+function cl100(){if(store.lexV100)return;store.lex=store.lex||{};
+  const all=()=>Object.entries(PT_DATA).flatMap(([cat,l])=>l.map(r=>[cat,r]));
+  all().forEach(([,r])=>{if(REN100[r.n])r.n=REN100[r.n];if(REN100[r.opp])r.opp=REN100[r.opp];});
+  const take=n=>{for(const cat in PT_DATA){const i=PT_DATA[cat].findIndex(x=>x&&x.n===n);if(i>=0)return PT_DATA[cat].splice(i,1)[0];}return null;};
+  Object.entries(ORD100).forEach(([cat,prs])=>{const L=PT_DATA[cat]=PT_DATA[cat]||[],rest=L.slice(),head=[];
+    prs.forEach(pr=>pr.forEach(n=>{const k=rest.findIndex(x=>x&&x.n===n);if(k>=0){head.push(rest.splice(k,1)[0]);return;}const r=take(n);if(r)head.push(r);}));
+    // 她定的順序放最前面；其他沒有對立面的（好面子、毒舌…）照原順序留在後面
+    const cur=head.concat(rest.filter(x=>!head.includes(x)));
+    L.length=0;cur.forEach(x=>L.push(x));});
+  // 角色：標籤改名
+  const ch=c=>{const ps=c.pstr||{};c.ptags=[...new Set((c.ptags||[]).map(p=>{const n=REN100[p];if(!n)return p;if(ps[p]===1){ps[n]=1;}delete ps[p];return n;}))];if(Object.keys(ps).length)c.pstr=ps;else delete c.pstr;};
+  (store.lib||[]).forEach(ch);
+  // 事件句子裡的條件【A:直球】等
+  const fixTxt=t=>Object.entries(REN100).reduce((a,[o,n])=>a.replace(new RegExp('([AB][:：])'+o+'(?![一-龥])','g'),'$1'+n),t);
+  try{store.lex=JSON.parse(fixTxt(JSON.stringify(store.lex)));}catch(e){}
+  rebuildPtags();LEXC=lexCats();
+  LEXC.filter(c=>c.type==='ptag').forEach(c=>{store.lex[c.k]=JSON.parse(JSON.stringify(lexGet(c)));});
+  store.lexV100=1;save();}
+/* ---------- 第一百三十九輪：性格天秤加「專一↔多情」、善妒改成「心寬↔善妒」，社交組照她 12-16 的順序重排（store.lexV139） ---------- */
+const ORD139=[['內向','外向'],['彆扭','直率'],['專一','多情'],['依賴','獨立'],['敏感','遲鈍'],['害羞','大方'],['隨和','有主見'],['心寬','善妒'],['記仇','大度'],['寡言','嘮叨']];
+function mdD423(){if(store.mdD423)return;store.mdD423=1;const D=store.moodDef;if(!D)return;/* 第423輪（她 12-20 08:29）：放鬆、壓力的描述改書面版，同 data/my_db.json */
+  if(D.calm)D.calm.d='身心放鬆，精神平和。';if(D.stress)D.stress.d='壓力沉重，工作與學習表現下降。';}
+function cl139(){if(store.lexV139)return;store.lex=store.lex||{};
+  const take=n=>{for(const cat in PT_DATA){const i=PT_DATA[cat].findIndex(x=>x&&x.n===n);if(i>=0)return PT_DATA[cat].splice(i,1)[0];}return null;};
+  const mk=n=>ptDefFill({n,opp:'',fx:'',mono:[],an:'',ae:'',ar:[],al:[],as:[],ev:[],nd:[],tgt:false,rp:[]});
+  const NEW=new Set(['專一','多情','心寬','善妒']),got={};
+  ORD139.flat().forEach(n=>{const r=take(n)||(NEW.has(n)?mk(n):null);if(r)got[n]=r;});
+  [['專一','多情'],['心寬','善妒']].forEach(([a,b])=>{got[a].opp=b;got[b].opp=a;});
+  const L=PT_DATA['社交']=PT_DATA['社交']||[],rest=L.slice();L.length=0;
+  ORD139.flat().forEach(n=>{if(got[n])L.push(got[n]);});rest.forEach(x=>L.push(x));
+  rebuildPtags();LEXC=lexCats();
+  LEXC.filter(c=>c.type==='ptag').forEach(c=>{store.lex[c.k]=JSON.parse(JSON.stringify(lexGet(c)));});
+  store.lexV139=1;save();}
+/* ---------- 第九十九輪：「喜惡」新增溫度、天氣、季節、環境四個小類（目前只是記下來，還沒有影響行為）（store.lexV99） ---------- */
+const LK99=[['溫度',['酷熱','溫暖','涼爽','寒冷']],['天氣',['晴天','陰天','下雨','下雪','起風','打雷','起霧']],['季節',['春天','夏天','秋天','冬天']],['環境',['安靜','明亮','昏暗','整潔','狹小','寬敞','海邊','山林','都市','鄉村']]];
+function cl99(){if(store.lexV99)return;store.lex=store.lex||{};const cc=customCats();
+  LK99.forEach(([cat,names])=>{let g=INTERESTS.find(x=>x[0]===cat);if(!g){g=[cat,[]];INTERESTS.push(g);}
+    names.forEach(n=>{if(!INTERESTS.some(([,l])=>l.some(x=>x[0]===n)))g[1].push([n,{}]);});
+    if(!cc.int.includes(cat))cc.int.push(cat);});
+  store.lex.__isec=Object.assign({},store.lex.__isec||{},{溫度:'喜惡',天氣:'喜惡',季節:'喜惡',環境:'喜惡'});
+  const od=store.lex.__order&&store.lex.__order.interest;if(od){let at=od.indexOf('int_相處');LK99.forEach(([cat])=>{const k='int_'+cat;if(!od.includes(k)){at=at<0?od.length:at+1;od.splice(at,0,k);}});}
+  rebuildIntMap();LEXC=lexCats();
+  LEXC.filter(c=>c.type==='interest'&&LK99.some(x=>'int_'+x[0]===c.k)).forEach(c=>{store.lex[c.k]=JSON.parse(JSON.stringify(lexGet(c)));});
+  store.lexV99=1;save();}
+/* 第一百二十三輪：小盒子「自己的擺設」改成跟「我的內景」同一個（拿掉 box 標記，除了技能測試屋） */
+function layUnbox(){if(store.layUnboxV)return;store.layUnboxV=1;(store.layouts||[]).forEach(u=>{if(!u.box)return;const h=store.houses.find(x=>x.id===u.box);if(h&&h.name==='技能測試屋')return;u.name=h?h.name+'的內景':u.name;u.box=null;});regLayouts();}
+
+/* 第507輪（她 12-21）：她存檔內景裡照舊範本放的家具，框改成畫出來的範圍（同輪範本數字一起改；o＝靠背那一側，那條邊不動）
+   轉角沙發、雙人情侶座、切斯特菲爾德沙發：原本畫成一般沙發時的框 → 自己設計圖的框
+   扶手椅朝東西：框沒跟著轉（寬深對調）
+   古風內景的單人沙發（太師椅）24×24 → 19.6×24（照太師椅長寬比） */
+function cl507(){if(store.sofaV507)return;store.sofaV507=1;let ch=0;
+  const OLD={sectional:[90,31.9],loveseat:[40,14.2],chesterfield:[78,27.6]},NEW={sectional:[90,66],loveseat:[40,23],chesterfield:[78,33]};
+  const set=(F,nw,nh)=>{const o=F.o||F.fs||'n';let x=F.x+(F.w-nw)/2,y=F.y+(F.h-nh)/2;if(o==='n')y=F.y;else if(o==='s')y=F.y+F.h-nh;else if(o==='w')x=F.x;else if(o==='e')x=F.x+F.w-nw;
+    x=Math.round(x*10)/10;y=Math.round(y*10)/10;F.x=x;F.y=y;F.w=nw;F.h=nh;if(F.bb)F.bb={x,y,w:nw,h:nh,st:F.bb.st};delete F.cb;ch=1;};
+  const near=(a,b)=>Math.abs(a-b)<.6;
+  /* 框比畫面大的範本家具（照設計圖畫出來的長寬比）：舊框 [寬,深,新框,靠牆] */
+  const GEN={mailbox:[8,9.5,st=>st==='eu'?[9.5,7.4]:[9.5,7.6]],well:[21,23.5,st=>st==='kr'?[23.5,23.5]:[23.5,20.6]],plamp:[10,8.7,[10,10]],tapestry:[24,4,[24,2.4],'s'],tlamp2:[12,8,[12,5.6],'s'],computer:[18,12,[18,10.4],'s'],archery:[2,.3,[14.4,2]]};
+  (store.layouts||[]).forEach(u=>{let anc=false;try{anc=lst(u)==='anc';}catch(e){}(u.furn||[]).forEach(F=>{if(!F||F.v)return;const sd=F.o==='e'||F.o==='w';
+    if(OLD[F.k]){const o=OLD[F.k],n=NEW[F.k];if(near(F.w,sd?o[1]:o[0])&&near(F.h,sd?o[0]:o[1]))set(F,sd?n[1]:n[0],sd?n[0]:n[1]);}
+    else if(F.k==='wingchair'&&sd&&near(F.w,28.5)&&near(F.h,25)){const cx=F.x+F.w/2,cy=F.y+F.h/2;F.w=25;F.h=28.5;F.x=Math.round((cx-12.5)*10)/10;F.y=Math.round((cy-14.25)*10)/10;if(F.bb)F.bb={x:F.x,y:F.y,w:25,h:28.5,st:F.bb.st};delete F.cb;ch=1;}
+    else if(F.k==='armchair'&&anc&&near(F.w,24)&&near(F.h,24))set(F,sd?19.6:24,sd?24:19.6);
+    else if(GEN[F.k]){const g=GEN[F.k];if(!(near(F.w,g[0])&&near(F.h,g[1])))return;let st='modern';try{st=lst(u);}catch(e){}const n=typeof g[2]==='function'?g[2](st):g[2];
+      if(!F.fs&&!F.o){try{F.fs=furnCurFd(F,u,st);}catch(e){}}const cx=F.x+F.w/2,cy=F.y+F.h/2;let x=cx-n[0]/2,y=cy-n[1]/2;if(g[3]==='s')y=F.y;
+      F.x=Math.round(x*10)/10;F.y=Math.round(y*10)/10;F.w=n[0];F.h=n[1];if(F.bb)F.bb={x:F.x,y:F.y,w:n[0],h:n[1],st:F.bb.st};delete F.cb;ch=1;}});});
+  if(ch){try{for(const k in PLAN)delete PLAN[k];}catch(e){}save();}}
+
+/* 第530輪（她 12-21）：習慣「宅」改名「不愛出門」。舊存檔：設定庫條目、角色的性格標籤與強度、設定包指派一併改名 */
+function cl530(){if(!store||store.lexV530)return;store.lexV530=1;const O='宅',N='不愛出門';
+  Object.keys(store.lex||{}).forEach(k=>{if(!/^pt_/.test(k)||!Array.isArray(store.lex[k]))return;store.lex[k].forEach(it=>{if(it&&it.n===O)it.n=N;if(it&&it.opp===O)it.opp=N;});});
+  const fix=ch=>{if(!ch)return;if(Array.isArray(ch.ptags)){const i=ch.ptags.indexOf(O);if(i>=0)ch.ptags[i]=ch.ptags.includes(N)?'':N;ch.ptags=ch.ptags.filter(Boolean);}if(ch.pstr&&ch.pstr[O]!=null){ch.pstr[N]=ch.pstr[O];delete ch.pstr[O];}};
+  (store.lib||[]).forEach(fix);
+  const P=store.packs;if(P&&P.item&&P.item['pt:'+O]!=null){P.item['pt:'+N]=P.item['pt:'+O];delete P.item['pt:'+O];}
+  try{rebuildPtags();}catch(e){}}
+// 第531輪（她 12-21 12:06）：設定包「替換」——古風・華夏、古風・朝鮮預設替換表；新增古風興趣「彈琵琶」（技能吉他，古風名琵琶）。資料庫（data/my_db.json）同步改
+function cl531(){if(store.lexV531)return;store.lexV531=1;
+  const SW=[['彈鋼琴','撫琴'],['彈吉他','彈琵琶'],['下棋','對弈'],['喝酒','飲酒'],['冥想','打坐'],['織毛線','刺繡'],['縫紉','刺繡'],['咖啡','茶']];
+  const P=store.packs;if(P&&Array.isArray(P.list))P.list.forEach(q=>{if((q.id==='cn'||q.id==='kr')&&!q.sw)q.sw=JSON.parse(JSON.stringify(SW));});
+  if(P&&P.sk&&Array.isArray(P.sk.guitar))['cn','kr'].forEach(x=>{if(!P.sk.guitar.includes(x))P.sk.guitar.push(x);});
+  const cI=(LEXC||[]).find(c=>c.k==='int_古風'),L=cI&&lexGet(cI);if(Array.isArray(L)&&!L.some(x=>x&&x[0]==='彈琵琶')){const i=L.findIndex(x=>x&&x[0]==='撫琴');L.splice(i>=0?i+1:L.length,0,['彈琵琶',{h:['彈琵琶','🎵',['living','study','bed'],['seat','sofa','floor'],null],l:['這弦音正清','再彈一段','輪指還不夠勻','今日彈得順手'],sf:['錚錚琮琮','輪指聲','（琵琶聲）','撥弦的清響'],sk:'guitar',nd:['琵琶']}]);if(store.lex&&store.lex[cI.k])lexSave(cI);}
+  const g=typeof skOf==='function'&&skOf('guitar');if(g&&!g.na){g.na='琵琶';const cS=(LEXC||[]).find(x=>x.k==='skills');if(cS&&store.lex&&store.lex.skills)lexSave(cS);}
+  try{rebuildIntMap();}catch(e){}if(typeof PKV!=="undefined")PKV++;}

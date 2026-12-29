@@ -1,0 +1,158 @@
+  else return false;
+  moodDefApply();save();return true;}
+/* ---------- 第一百一十二輪：設計圖 E 頁做進遊戲（狀態方塊、各階效果、屬性階段 N～SS、角色卡分頁、屬性／技能／狀態小視窗） ----------
+   各階效果：預設在 MD_FX0，設定庫改過的存在 store.moodDef[線].fx（陣列，一階一個物件，例 {sk:-3,bk:1.5}）；說明 store.moodDef[線].d。
+   效果種類 FX_T：sk 技能成功率（skProbs，跟運氣同一套）、skw 上班與寫作類成功率（skDo，跟學識同一套）、gr 屬性成長速度（atAdd）、
+   love 自己的戀愛好感長得快（關係變化）、bk 拌嘴機率（bkMul，兩個人的相乘）、en 精力掉速（需求）。% 類相加，× 類相乘。
+   方塊顏色照她 12-15 的規則（第110、111輪紀錄）：背景色＝哪條線、深淺＝階（10%＋15%×階，環境固定 30%）；左上小章 綠好處、紅壞處、粉戀情。 */
+const FX_T=[['sk','技能成功率','技能','%'],['skw','上班、寫作類','上班','%'],['gr','屬性成長速度','成長','%'],['love','戀愛好感','戀愛','%'],['bk','衝突機率','衝突','x'],['en','精力掉速','精力','x'],
+  // 第一百四十六輪（B 組⑨）：心情影響「想做什麼」（×倍；吃、睡、洗澡、上廁所、煮飯和被指揮的事不受影響）
+  ['soc','主動找人','找人','x'],['crush','找心動的人','找心動','x'],['out','出門','出門','x'],['solo','獨處','獨處','x'],['fun','休閒','休閒','x'],['wrk','做正事','做正事','x']];
+const FX_K={};FX_T.forEach(t=>FX_K[t[0]]={k:t[0],n:t[1],s:t[2],u:t[3]});
+FX_K.skg={k:'skg',n:'技能成長速度',s:'技能成長',u:'x'};FX_K.chm={k:'chm',n:'他人對此角色的好感',s:'好感',u:'x'}; // 只有屬性會給（顯示用）
+const MD_FX0={joy:[{gr:5},{gr:10,sk:2},{gr:15,sk:3}],down:[{sk:-1},{sk:-2,gr:-5},{sk:-3,gr:-10}],hurt:[{bk:1.2},{bk:1.5,sk:-2}],
+  irr:[{bk:1.2},{bk:1.5,sk:-1},{bk:1.5,sk:-3},{bk:2,sk:-5}],nerv:[{sk:-1},{sk:-3},{sk:-5}],stress:[{skw:-1,gr:-5},{skw:-3,gr:-10},{skw:-5,gr:-15,en:1.2}],
+  shy:[{love:5},{love:10},{love:15}],awk:[{},{sk:-1},{sk:-2}],hope:[{gr:5},{gr:10},{gr:10,sk:2}],lone:[{},{gr:-5}],calm:[{en:.9},{en:.8,sk:1}],
+  tired:[{sk:-1},{sk:-3,gr:-5},{sk:-5,gr:-10}],sick:[{sk:-2,gr:-5},{sk:-5,gr:-10,en:1.2},{sk:-10,gr:-20,en:1.5}]};
+// 第一百四十六輪：各階預設的行為倍率（我定的，設定庫可改），併進 MD_FX0
+const MD_BEH0={joy:[{soc:1.1,out:1.1},{soc:1.2,out:1.15},{soc:1.3,out:1.2}],down:[{soc:.85,out:.8,solo:1.2},{soc:.7,out:.6,solo:1.4},{soc:.5,out:.4,solo:1.6}],
+  hurt:[{soc:.8,solo:1.3},{soc:.6,solo:1.6}],irr:[{soc:.9},{soc:.8},{soc:.7},{soc:.6}],nerv:[{out:.8},{out:.6},{out:.4}],stress:[{fun:1.1,wrk:.95},{fun:1.2,wrk:.85},{fun:1.3,wrk:.7}],
+  shy:[{},{},{crush:.6}],awk:[{},{soc:.85},{soc:.7}],hope:[{out:1.1},{out:1.2},{out:1.2}],lone:[{soc:1.2},{soc:1.4}],calm:[{},{}],
+  tired:[{solo:1.1},{fun:.9,wrk:.8,solo:1.2},{fun:.8,wrk:.6,solo:1.4}],sick:[{out:.6,wrk:.7,solo:1.3},{out:.2,wrk:.3,solo:1.8},{out:0,wrk:0,solo:2.5}]};
+Object.keys(MD_BEH0).forEach(k=>{const a=MD_FX0[k]=MD_FX0[k]||[];MD_BEH0[k].forEach((o,i)=>{a[i]=Object.assign({},a[i]||{},o);});});
+const MD_D0={joy:'心情愉快，行動較順利，屬性成長加快。',down:'意志消沉，行動容易分心。',hurt:'情緒受傷，較易與人發生口角。',irr:'情緒煩躁，易因小事反駁他人。',nerv:'情緒不安，行動容易失誤。',stress:'壓力沉重，工作與學習表現下降。',shy:'心跳加速，對心儀對象更易心動。',awk:'感到侷促，行動受拘束。',hope:'心懷期待，行動積極。',lone:'渴望交談與陪伴。',calm:'身心放鬆，精神平和。',tired:'疲倦，行動易失誤，屬性成長減慢。',sick:'身體不適，各項行動表現下降。'};/* 第423輪：書面用語（她 12-20 08:29） */
+const MD_CK={joy:'g',hope:'g',calm:'g',down:'b',hurt:'b',lone:'b',irr:'r',stress:'r',shy:'p',nerv:'y',awk:'y',tired:'k',sick:'c'};
+const MDK_COL={g:'#5FA36C',b:'#5B86C0',r:'#D0605A',p:'#E07FA6',y:'#E0B940',s:'#8496AE',k:'#5E6068',c:'#9A6B4A',w:'#C9CBD0',t:'#7CC7C0'};
+const BF_IC={tired:'<path d="M4 6h6l-6 7h6M14 12h5l-5 6h5"/>',
+  joy:'<path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M18.5 15.5v4M16.5 17.5h4"/>',
+  irr:'<path d="M10 3.5V6a3 3 0 0 1-3 3H4.5M14 3.5V6a3 3 0 0 0 3 3h2.5M10 20.5V18a3 3 0 0 0-3-3H4.5M14 20.5V18a3 3 0 0 1 3-3h2.5"/>',
+  stress:'<path d="M6.5 9h11l2 11h-15z"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0"/>',
+  shy:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5l1.5-1.5M14 14.5l1.5-1.5"/><path d="M9.5 10v.01M14.5 10v.01"/>',
+  down:'<circle cx="12" cy="12" r="8.5"/><path d="M8.7 16.2c1.4-1.6 5.2-1.6 6.6 0M9.5 10v.01M14.5 10v.01"/>',
+  hurt:'<path d="M12 19.5C6 15.5 3.5 12.5 3.5 9.2A4.2 4.2 0 0 1 12 7.2A4.2 4.2 0 0 1 20.5 9.2C20.5 12.5 18 15.5 12 19.5Z"/><path d="M12 7.2l-1.6 4.2 3 1.8-1.4 3.6"/>',
+  nerv:'<path d="M3 12h3l2-5 3 10 3-8 2 3h5"/>',
+  awk:'<circle cx="11" cy="12.5" r="7.5"/><path d="M8.2 15.5h5.6M8.5 10.5v.01M13.5 10.5v.01"/><path d="M19.5 3.5c-1 1.4-1.5 2.3-1.5 3a1.5 1.5 0 0 0 3 0c0-.7-.5-1.6-1.5-3z"/>',
+  hope:'<path d="M12 4L14.3 9.2L20 9.7L15.7 13.4L17 19L12 16L7 19L8.3 13.4L4 9.7L9.7 9.2Z"/>',
+  lone:'<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.8-5 12.2-5 13 0"/>',
+  calm:'<path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14z"/><path d="M5 19l8-8"/>',
+  sick:'<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v7.5"/>',
+  alone:'<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3.5 21h17"/><path d="M14.5 12v.01"/>',
+  late:'<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
+  rain:'<path d="M7 14a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.6A3.2 3.2 0 0 1 17 14z"/><path d="M9 17l-1 3M13 17l-1 3M17 17l-1 3"/>',
+  snow:'<path d="M7 14a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.6A3.2 3.2 0 0 1 17 14z"/><path d="M8 17.5v.01M12 18.5v.01M16 17.5v.01M10 21v.01M14 21v.01"/>',
+  plain:'<path d="M5 9h12v4a6 6 0 0 1-12 0z"/><path d="M17 10h1.5a2 2 0 0 1 0 4H17M8.5 6c0-1 1-1.2 1-2.5M12.5 6c0-1 1-1.2 1-2.5"/>'};
+const BF_LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
+function bfSvg(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(BF_IC[k]||BF_IC.plain)+'</svg>';}
+function mdFx(k,q){if(!q)return {};const o=(store&&store.moodDef&&store.moodDef[k])||{};const a=Array.isArray(o.fx)&&o.fx[q-1]!=null?o.fx[q-1]:(MD_FX0[k]||[])[q-1];return a||{};}
+function mdDesc(k){const o=(store&&store.moodDef&&store.moodDef[k])||{};return o.d!=null&&o.d!==''?o.d:(MD_D0[k]||'');}
+function fxX(t){return (FX_K[t]||{}).u==='x';}
+function fxGood(t,v){return fxX(t)?((t==='bk'||t==='en')?v<1:v>1):v>0;}
+const FX_BEH=new Set(['soc','crush','out','solo','fun','wrk']);
+function fxNeutral(t,v){return fxX(t)?Math.abs(v-1)<.005:Math.abs(v)<.05;}
+function fxFmt(t,v){if(fxX(t))return '×'+(Math.round(v*100)/100);const r=Math.round(v*10)/10;return (r<0?'−':'+')+Math.abs(r)+'%';}
+function fxCls(t,v){return fxNeutral(t,v)?'efn':fxGood(t,v)?'efu':'efd';}
+// 設定庫的文字格式：「技能 -3%、衝突 ×1.5」；舊寫法「拌嘴」照樣認得
+function fxStr(fx){return FX_T.filter(t=>fx&&fx[t[0]]!=null).map(([k,,s,u])=>s+' '+(u==='x'?'×'+fx[k]:(fx[k]>0?'+':'')+fx[k]+'%')).join('、');}
+function fxParse(s){s=String(s||'').replace(/拌嘴(?=\s*[×xX*]?\s*\d)/g,'衝突');const o={},re=new RegExp('('+FX_T.map(t=>t[2]).join('|')+')\\s*[×xX*]?\\s*([+\\-−]?\\d+(?:\\.\\d+)?)','g');let m;
+  while((m=re.exec(String(s||'')))){const t=FX_T.find(x=>x[2]===m[1]);const v=+m[2].replace('−','-');if(t&&!isNaN(v))o[t[0]]=v;}return o;}
+// 角色身上的效果來源（心情、狀態有階的線）
+// 第一百三十九輪（她 12-16）：心情帶來的加成照「穩定↔善變」縮放：很穩定 ×0.5、偏穩定 ×0.75、中間 ×1、偏善變 ×1.25、很善變 ×1.5（狀態不縮放）
+const MD_STAB=[.5,.75,1,1.25,1.5];
+function fxStab(c,fx){const s=MD_STAB[ptPos(c,'穩定','善變')];if(s===1)return fx;const o={};Object.keys(fx).forEach(t=>{const v=+fx[t];o[t]=fxX(t)?1+(v-1)*s:v*s;});return o;}
+function fxSrc(c){if(!c||!live[c.id])return [];const o=[];MOOD.forEach(m=>{const q=moodTier(c,m.k);if(!q)return;let fx=mdFx(m.k,q);if(!Object.keys(fx).length)return;if(m.g==='心情')fx=fxStab(c,fx);o.push({k:m.k,m,q,fx});});
+  // 第一百四十六輪：喜歡／不喜歡現在的天氣、溫度、季節（效果在設定庫「心情與狀態」最下面改）
+  const P=wxPref(c);[['like',P.like],['hate',P.hate]].forEach(([w,a])=>{if(!a.length)return;const fx=mdWxFx(w)||{};if(!Object.keys(fx).length)return;o.push({k:'wx_'+w,ic:'rain',m:{k:'wx_'+w,n:w==='like'?'喜歡的天氣':'不喜歡的天氣',t:[a.join('、')],g:'狀態'},q:1,fx,wx:1});});
+  try{stFxSrc(c,o);}catch(e){}
+  try{itFxSrc(c,o);}catch(e){} // 第544輪：物品的加成類效果（穿戴中、使用中）
+  return o;}
+// 第一百四十六輪（B 組⑨）：心情影響想做什麼。好幾條相乘；有一條是 0 就是 0，不然壓在 ×0.2～×2.5
+const BEH_NEED=new Set(['sleep','eat','snack','shower','toilet','cook']);
+function behMul(c,t){let s=1,z=false;fxSrc(c).forEach(x=>{if(x.fx[t]==null||x.fx[t]==='')return;const v=+x.fx[t];if(isNaN(v))return;if(v<=0)z=true;else s*=v;});return z?0:clamp(s,.2,2.5);}
+function behApply(c,C){if(!C.length)return;const M={};['soc','crush','out','solo','fun','wrk'].forEach(t=>M[t]=behMul(c,t));
+  C.forEach(o=>{if(o.s>0){const pre=stBehPre(c,o);if(pre!=null){o.s=pre;return;}}if(!(o.s>0)||BEH_NEED.has(o.a)||o.ca||o.pm)return;const rr=o.room&&roomById(o.room),tg=o.target||(o.join&&o.join.U&&o.join.U.id);let f=1;
+    if(o.a==='follow'||o.a==='with'||o.a==='custom'&&o.target){f*=M.soc;if(tg){try{if(effD(rel(c.id,tg),c.id).l>=45)f*=M.crush;}catch(e){}}}
+    if(o.a==='stroll'||rr&&(rr.t==='pub'||rr.yard))f*=M.out;
+    if(o.a==='balcony'||o.a==='idle'||o.a==='nap')f*=M.solo;
+    if(['tv','game','phone','read','pet'].includes(o.a)||o.a==='custom'&&!o.target&&!(typeof MEALISH!=='undefined'&&MEALISH.has(hobCls(o.hob)))&&!(typeof EAT_CLS!=='undefined'&&EAT_CLS.has(hobCls(o.hob))))f*=M.fun;
+    if(['work','clean','laundry','petcare'].includes(o.a))f*=M.wrk;
+    f*=stBehMul(c,o,tg);
+    if(f!==1)o.s=f<=0?-1:o.s*f;});}
+function fxSum(c,t){let s=0;fxSrc(c).forEach(x=>{if(x.fx[t]!=null)s+=+x.fx[t]||0;});return s;}
+function fxMul(c,t){let s=1;fxSrc(c).forEach(x=>{if(x.fx[t]!=null&&+x.fx[t]>0)s*=+x.fx[t];});return s;}
+function fxTierName(c,x){const L=live[c.id]||{};return x.m.k==='sick'&&L.sickB?L.sickB:x.m.t[x.q-1];}
+// 第一百四十六輪：一次性把設定庫改過的各階效果補上新的行為倍率（沒寫的那幾種）
+function mdBehMig(){if(!store||store.mdV146)return;store.mdV146=1;const D=store.moodDef;if(!D)return;Object.keys(MD_BEH0).forEach(k=>{const o=D[k];if(!o||!Array.isArray(o.fx))return;
+  o.fx=o.fx.map((f,i)=>{if(f==null)return f;const b=MD_BEH0[k][i]||{},n=Object.assign({},f);Object.keys(b).forEach(t=>{if(n[t]==null)n[t]=b[t];});return n;});});}
+// 加起來（withAt：屬性帶來的也算進去）
+function fxTot(c,withAt){const R={};const put=(t,v,src)=>{if(!FX_K[t])return;const r=R[t]=R[t]||{t,v:fxX(t)?1:0,src:[]};if(fxX(t))r.v*=v;else r.v+=v;r.src.push(src);};
+  fxSrc(c).forEach(x=>{const nm=fxTierName(c,x);Object.keys(x.fx).forEach(t=>put(t,+x.fx[t],nm));});
+  if(withAt){const K=clamp((atP(c,'know')-50)/5,-10,10),e=atEnergy(c),b=atBk(c,c),iq=atIqMul(c),ch=atChM(c);
+    if(!fxNeutral('skw',K))put('skw',K,'學識');if(!fxNeutral('en',e))put('en',e,'體魄');if(!fxNeutral('bk',b))put('bk',b,'情商');
+    if(!fxNeutral('skg',iq))put('skg',iq,'智慧');if(!fxNeutral('chm',ch))put('chm',ch,'魅力');}
+  const ord=FX_T.map(t=>t[0]).concat(['skg','chm']);return ord.map(t=>R[t]).filter(r=>r&&!fxNeutral(r.t,r.v));}
+/* 屬性階段 N～SS（她 12-15；範圍第一百零九輪我定的） */
+const AT_Q=[[0,'N','#9A9AA0'],[200,'C','#5c9e62'],[350,'R','#3d84c2'],[500,'A','#8d5bc2'],[700,'S','#e0882c'],[850,'SS','#d4504a']]; // 第一百二十四輪（她 12-15）
+function atQ(v){let i=0;AT_Q.forEach((x,j)=>{if(v>=x[0])i=j;});return i;}
+function atToday(c,k){const b=atBox(c);return Math.round(b[k]-((b._d0&&b._d0[k]!=null)?b._d0[k]:b[k]));}
+/* 技能：今天長了多少（第一次做事時記下今天開始的值） */
+function skDayRec(c){cfg.skD=cfg.skD||{};const d=Math.floor(sim.t/1440);let r=cfg.skD[c.id];if(!r||r.d!==d){r=cfg.skD[c.id]={d,v:Object.assign({},skBox(c))};}return r;}
+function skToday(c,s){const r=cfg&&cfg.skD&&cfg.skD[c.id],k=skKey(s);if(!r||r.d!==Math.floor(sim.t/1440)||r.v[k]==null)return 0;return Math.round(skPeek(c,s)-r.v[k]);}
+/* 狀態方塊 */
+function bfList(c){const L=live[c.id];if(!L)return [];const o=[];
+  const add=(m,q)=>o.push({k:m.k,ic:m.k,m,q,n:m.t.length,v:moodV(c,m.k),t:(m.k==='sick'&&L.sickB?L.sickB:m.t[q-1]),col:MDK_COL[MD_CK[m.k]]||MDK_COL.s,fx:mdFx(m.k,q),g:m.g});
+  MOOD.filter(m=>m.g==='狀態').forEach(m=>{const q=moodTier(c,m.k);if(q)add(m,q);});
+  const ms=MOOD.filter(m=>m.g==='心情').map(m=>[m,moodTier(c,m.k)]).filter(x=>x[1]);
+  if(ms.length)ms.forEach(([m,q])=>add(m,q));else o.push({k:'plain',ic:'plain',q:0,n:0,t:'平靜',col:MDK_COL.s,fx:{},g:'心情'});
+  const WP=wxPref(c),wxFx=x=>WP.like.includes(x)?(mdWxFx('like')||{}):WP.hate.includes(x)?(mdWxFx('hate')||{}):{};
+  ST_SW.forEach(s=>{if(!stSwOn(c,s.k))return;const v=stSwShow(c,s),wx=s.k==='rain'?v.t:'';let col=MDK_COL.w;
+    if(wx){if((c.likes||[]).includes(idI(wx)))col=MDK_COL.t;else if((c.dislikes||[]).includes(idI(wx)))col=MDK_COL.k;}
+    o.push({k:'sw_'+s.k,sw:s.k,ic:s.k==='rain'&&v.t==='下雪'?'snow':s.k,env:1,q:0,n:0,t:v.t,col,fx:wx?wxFx(wx):{},g:'狀態',wx});});
+  // 第一百四十六輪：下雨以外，喜歡／不喜歡的天氣、溫度、季節也出方塊
+  if(awake(c.id))WP.like.concat(WP.hate).forEach(x=>{if(x==='下雨'||x==='下雪')return;const lk=WP.like.includes(x);o.push({k:'wxp_'+x,ic:/晴|熱|暖|夏|春/.test(x)?'joy':/冷|冬|雪/.test(x)?'snow':'rain',env:1,q:0,n:0,t:x,col:lk?MDK_COL.t:MDK_COL.k,fx:wxFx(x),g:'狀態',wx:x,wxp:1});});
+  try{stBfAdd(c,o);}catch(e){}
+  return o;}
+function bfMarks(fx){const ks=Object.keys(fx||{}).filter(t=>FX_K[t]&&!FX_BEH.has(t)&&!fxNeutral(t,+fx[t])),m=[];
+  if(ks.some(t=>fxGood(t,+fx[t])))m.push('#3F9A52');if(ks.some(t=>!fxGood(t,+fx[t])))m.push('#C4473F');if(+fx.love>0)m.push('#E07FA6');return m;}
+function bfTile(x,big){const mk=bfMarks(x.fx),p=x.env?30:x.q?10+15*x.q:22;
+  return '<span class="bft'+(x.env?' env':'')+(big?' big':'')+'" style="--k:'+x.col+';--p:'+p+'%">'+(mk.length?'<span class="bmk">'+mk.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>':'')+bfSvg(x.ic)+
+    (x.n?'<span class="bds">'+Array.from({length:x.n},(_,j)=>'<i'+(j<x.q?' class="on"':'')+'></i>').join('')+'</span>':'')+'</span>';}
+function bfTilesHTML(c,noTap){const a=bfList(c);let h='',sep=false;
+  a.forEach((x,i)=>{if(x.env&&!sep){sep=true;h+='<span class="bfsep"></span>';}h+='<button type="button" class="bfi"'+(noTap?' tabindex="-1"':' data-bf="'+i+'"')+' aria-label="'+esc(x.t)+'">'+bfTile(x)+'<span class="bfn">'+esc(x.t)+'</span></button>';});return h;}
+function bfDesc(c,x){if(x.sdesc)return x.sdesc;if(x.k==='plain')return '無明顯情緒。';
+  if(x.sw==='alone')return '同一房間內無其他清醒的人。';if(x.sw==='late')return '深夜時段（23:00～5:00）。';
+  if(x.wxp)return '目前為'+esc(x.t)+'。'+esc(c.name)+((c.likes||[]).includes(idI(x.wx))?'喜歡':'不喜歡')+esc(x.t)+'，心情逐漸'+((c.likes||[]).includes(idI(x.wx))?'好轉':'低落')+'。';
+  if(x.sw==='rain')return '戶外'+x.t+'。'+((c.likes||[]).includes(idI(x.wx))?esc(c.name)+'喜歡'+x.t+'。':(c.dislikes||[]).includes(idI(x.wx))?esc(c.name)+'不喜歡'+x.t+'。':'');
+  return mdDesc(x.k);}
+function bfFoot(c,x){if(x.sfoot!=null)return x.sfoot;if(!x.m)return x.env?'符合條件時顯示':'';if(x.m.der)return x.k==='tired'?'隨精力變動，休息或睡眠後恢復':'隨社交變動，與人相處後恢復';
+  const cut=mdCut(x.m),lo=cut[x.q-1],r=x.m.dec||0;if(r<=0)return '';const h=(x.v-lo)/r;
+  return (h<1?'不到 1 小時':'約 '+Math.ceil(h)+' 小時')+'後'+(x.q>1?'降回「'+x.m.t[x.q-2]+'」':'消失');}
+function bfChips(fx){return Object.keys(fx||{}).filter(t=>FX_K[t]&&!fxNeutral(t,+fx[t])).sort((a,b)=>FX_T.findIndex(z=>z[0]===a)-FX_T.findIndex(z=>z[0]===b))
+  .map(t=>'<span class="bfc"><span>'+FX_K[t].n+'</span> <b class="'+fxCls(t,+fx[t])+'">'+fxFmt(t,+fx[t])+'</b></span>').join('');}
+// 點一個方塊：泡泡（不指向、不尖角）
+let bfTipId=null;
+function bfTip(btn,c,i){const x=bfList(c)[i];if(!x)return;let el=$('#bfTip');
+  if(!el){el=document.createElement('div');el.id='bfTip';document.body.appendChild(el);
+    el.addEventListener('click',e=>{if(e.target.closest('[data-bfed]')){el.style.display='none';const cc=charById(bfTipId);if(cc)mdPop(cc);}});
+    document.addEventListener('pointerdown',e=>{const w=$('#bfTip');if(!uxSpare(e)&&w&&w.style.display!=='none'&&!e.target.closest('#bfTip,[data-bf]'))w.style.display='none';},true);}
+  if(el.style.display==='block'&&el._k===c.id+'|'+x.k){el.style.display='none';return;}el._k=c.id+'|'+x.k;bfTipId=c.id;
+  const ft=bfFoot(c,x),ch=bfChips(x.fx);
+  el.innerHTML='<div class="bfth">'+bfTile(x,1)+'<div class="bftn"><b>'+esc(x.t)+'</b>'+(x.m&&!x.env?'<span class="bfnum">'+x.v+'</span>':'')+'</div><span class="bftg">'+esc(x.g+(x.m?'・'+x.m.n:''))+'</span></div>'+
+    '<div class="bftd">'+bfDesc(c,x)+'</div>'+(ch?'<div class="bfcs">'+ch+'</div>':'')+(x.m&&!x.env?mdWhyHTML(c,x.k):'')+
+    '<div class="bftf"><span>'+esc(ft)+'</span>'+(x.m||x.k==='plain'?'<button type="button" class="bflk" data-bfed>修改 ›</button>':'')+'</div>';
+  const card=btn.closest('#ccexp')||btn,cr=card.getBoundingClientRect(),br=btn.getBoundingClientRect(),w=Math.min(cr.width-16,380);
+  el.style.display='block';el.style.width=w+'px';el.style.left=Math.max(8,cr.left+(cr.width-w)/2)+'px';
+  const h=el.offsetHeight;el.style.top=(br.bottom+6+h>innerHeight-8?Math.max(8,br.top-h-6):br.bottom+6)+'px';}
+// 狀態小視窗：正面、負面效果＋合計
+function bfPop(c){let el=$('#bfpop');if(!el){el=document.createElement('div');el.id='bfpop';el.className='eppop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const t=e.target;if(t===el||t.closest('[data-bfpx]')){el.style.display='none';return;}
+      if(t.closest('[data-bfed]')){el.style.display='none';const cc=charById(el._id);if(cc)mdPop(cc);}});}
+  el._id=c.id;const S=fxSrc(c),row=(x,good)=>{const ks=Object.keys(x.fx).filter(t=>FX_K[t]&&!fxNeutral(t,+x.fx[t])&&fxGood(t,+x.fx[t])===good);if(!ks.length)return '';
+    return '<div class="bfpr"><span class="eic">'+bfSvg(x.ic||x.k)+'</span><span class="bfpl"><span>'+esc(fxTierName(c,x))+'</span><small>'+esc(x.m.n)+(x.wx?'':' '+moodV(c,x.k))+'</small></span><span class="bfpv">'+ks.map(t=>'<span>'+FX_K[t].n+'</span> <b class="'+fxCls(t,+x.fx[t])+'">'+fxFmt(t,+x.fx[t])+'</b>').join('<br>')+'</span></div>';};
+  const P=S.map(x=>row(x,true)).join(''),N=S.map(x=>row(x,false)).join(''),T=fxTot(c,false);
+  el.innerHTML='<div class="skpbox epbox"><div class="eph"><b>'+esc(c.name)+'的狀態</b>'+hqBtn('bfpop')+'</div><div class="bfrow" style="margin-top:12px">'+bfTilesHTML(c,1)+'</div>'+
+    '<div class="bfp2"><div><div class="bfph">正面效果</div>'+(P||'<div class="bfpe">無</div>')+'</div><div><div class="bfph">負面效果</div>'+(N||'<div class="bfpe">無</div>')+'</div></div>'+
+    '<div class="eplab" style="border:0">合計</div><div class="bfcs" style="margin-top:6px">'+(T.length?T.map(r=>'<span class="bfc">'+FX_K[r.t].n+' <b class="'+fxCls(r.t,r.v)+'">'+fxFmt(r.t,r.v)+'</b></span>').join(''):'<span class="bfpe">無</span>')+'</div>'+
+    '<div class="epbt"><button type="button" class="bflk" style="margin-left:0" data-bfed>修改 ›</button><button type="button" class="btn ai r" data-bfpx>完成</button></div></div>';
+  el.style.display='flex';}
+/* 角色卡展開：四個分頁 */
+let kgTab='at';

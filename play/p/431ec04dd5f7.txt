@@ -1,0 +1,130 @@
+      const lean = .7, lh = 4.4, th = .45;
+      const out = [[u0, v0, hz], [u1, v0, hz], [u1, v0 - lean, hz + lh], [u0, v0 - lean, hz + lh]];
+      const at = (a, b, d) => [u0 + (u1 - u0) * a, v0 - lean * b + (d || 0), hz + lh * b];
+      const [fv, s] = S.prism(out.map(q => [q[0], q[1] + .02, q[2]]), [0, -th, 0], lt(B), B, dk(B, .9), () => S.poly([at(.08, .1, .03), at(.92, .1, .03), at(.92, .9, .03), at(.08, .9, .03)], T, { 'stroke-width': .2 }) + S.poly([at(.14, .16, .04), at(.86, .16, .04), at(.86, .84, .04), at(.14, .84, .04)], '#CFE0E6', { 'stroke-width': .2 }) + S.poly([at(.2, .5, .05), at(.4, .8, .05), at(.48, .8, .05), at(.28, .5, .05)], W, { stroke: 'none', 'fill-opacity': .6 }), () => S.poly([at(.3, .3, -th - .02), at(.7, .3, -th - .02), at(.7, .7, -th - .02), at(.3, .7, -th - .02)], 'none', { stroke: T, 'stroke-width': .3 }));
+      S.add(S.dir === 'n' ? 2 : 0, s);
+      if (!S.flat) {
+        let j = '';
+        const [rx, ry] = S.p(3, 3.2, hz); j += E(rx, ry - .2, .7, .35, 'none', { stroke: T, 'stroke-width': .3 }) + Cc(rx, ry - .65, .38, '#5A8FD0', { 'stroke-width': .15 });
+        [[6, 3], [6.8, 3.2]].forEach(([u, v]) => { const [x, y] = S.p(u, v, hz); j += Cc(x, y - .2, .22, T, { 'stroke-width': .1 }) + Cc(x, y + .15, .2, '#F4EEE6', { 'stroke-width': .1 }); });
+        const pl = []; for (let i = 0; i <= 16; i++) { const t = i / 16; pl.push([2.4 + t * 4.2, 5 + Math.sin(t * Math.PI) * .6, hz + .05]); }
+        const fr = [[5.6, v1, hz], [5.9, v1 + .05, hz - 1.2], [6.6, v1 + .05, hz - 1.6], [7.2, v1 + .05, hz - .9], [7.4, v1, hz]];
+        [pl, fr].forEach(arr => arr.forEach(q => { const [x, y] = S.p(...q); j += Cc(x, y, .2, '#F6F2EA', { 'stroke-width': .1 }); }));
+        S.add(1.5, j);
+      }
+    });
+  }
+});
+
+/* 8 毯子（摺好的） */
+add({
+  key: 'blanket', name: '毯子', cat: CAT, place: '沙發・床尾・椅子・毛毯籃・地面', lw: 10, lh: 7, h: 3, kind: '軟裝', main: 'mod',
+  slots: [{ k: 'b1', n: '毯一', mod: '#D9CFC2', eu: '#E9D8D2' }, { k: 'b2', n: '毯二', mod: '#7E93A8', eu: '#9FB6CF' }, { k: 'line', n: '格紋', mod: '#F4F2EE', eu: '#C98A7A' }],
+  styles: ['mod', 'eu'], note: '兩條摺成方塊疊起來的毯子：下面一條素色針織、上面一條格紋，一側有流蘇。可放在沙發扶手、床尾、椅子上（照抱枕的「疊在家具上」擺法），也可以收進毛毯籃。點位＝無；可接「蓋毯子」（冷天在沙發上、午睡時，之後做）。歐風為粉色＋藍格紋。',
+  draw(c) {
+    shadowBox(c, .6, .6, 8.8, 5.8);
+    scene(c, 0, 0, 10, 7, 0, 1, S => {
+      const P = S.P;
+      const fold = (u0, v0, u1, v1, z0, z1, col, plaid, fringe) => {
+        let g = slabRect(S, u0, v0, u1, v1, z0, z1, col, () => {
+          let d = '';
+          if (plaid) { for (let k = 1; k < 4; k++) { const u = u0 + (u1 - u0) * k / 4; d += S.line([[u, v0, z1], [u, v1, z1]], { stroke: P('line'), 'stroke-width': .5, 'stroke-opacity': .55 }) + S.line([[u + .45, v0, z1], [u + .45, v1, z1]], { stroke: P('line'), 'stroke-width': .14, 'stroke-opacity': .7 }); } for (let k = 1; k < 3; k++) { const v = v0 + (v1 - v0) * k / 3; d += S.line([[u0, v, z1], [u1, v, z1]], { stroke: P('line'), 'stroke-width': .5, 'stroke-opacity': .55 }) + S.line([[u0, v + .45, z1], [u1, v + .45, z1]], { stroke: P('line'), 'stroke-width': .14, 'stroke-opacity': .7 }); } }
+          else for (let k = 1; k < 9; k++) { const u = u0 + (u1 - u0) * k / 9; d += S.line([[u, v0 + .2, z1], [u, v1 - .2, z1]], { stroke: dk(col, .88), 'stroke-width': .18 }); }
+          return d;
+        });
+        if (!S.flat) { // 摺邊（前面那條邊鼓起來）
+          g += S.line([[u0 + .1, v1, (z0 + z1) / 2], [u1 - .1, v1, (z0 + z1) / 2]], { stroke: dk(col, .78), 'stroke-width': .18 });
+          if (fringe) { for (let k = 0; k <= 10; k++) { const v = v0 + .2 + (v1 - v0 - .4) * k / 10, [x, y] = S.p(u1, v, z1 - .3), [x2, y2] = S.p(u1 + .6, v, z1 - .7); g += Ln(x, y, x2, y2 + .4, { stroke: dk(col, .8), 'stroke-width': .18 }); } }
+        }
+        return g;
+      };
+      S.add(0, fold(.8, .8, 9, 6.2, 0, 1.5, P('b1'), false, false));
+      S.add(1, fold(1.3, 1.3, 8.6, 5.8, 1.5, 2.9, P('b2'), true, true));
+    });
+  }
+});
+
+/* 9 毛毯籃 */
+add({
+  key: 'blanketbasket2', name: '毛毯籃', cat: CAT, place: '地面・沙發旁・床邊・壁爐旁', lw: 10, lh: 10, h: 16, kind: '家具', main: 'mod',
+  slots: [{ k: 'wicker', n: '籃身', mod: '#E2D6C2', eu: '#C9A26E' }, { k: 'b1', n: '毯一', mod: '#8C8A84', eu: '#C98A7A' }, { k: 'b2', n: '毯二', mod: '#E9E5DF', eu: '#F4EEE2' }],
+  styles: ['mod', 'eu'], note: '落地的高筒棉繩編織籃，兩側繩提把；裡面直立插著兩捲毯子，另一條毯子搭在籃口、垂到外面。沙發旁、床邊、壁爐旁擺。可收納「毯子」（物品槽，之後做）。點位＝無；可接「拿毯子」→蓋毯子。歐風為柳編籃＋暖色毯。',
+  draw(c) {
+    shadowDisc(c, 5, 5, 4.4);
+    scene(c, 0, 0, 10, 10, 0, 1, S => {
+      const P = S.P, Wk = P('wicker'), d0 = S.d(5, 5);
+      const roll = (u, v, z1, col) => { const r = lathe(S, u, v, [[4, 1.5], [z1, 1.5]], col, { top: 'closed', lid: lt(col), gloss: false }); let g = r.body; if (!S.flat) { const [x, y] = r.top; let d = 'M' + f(x) + ' ' + f(y); for (let i = 1; i <= 24; i++) { const a = i * .55, rr = i / 24 * 1.4; d += 'L' + f(x + Math.cos(a) * rr) + ' ' + f(y + Math.sin(a) * rr * K); } g += Pth(d, { stroke: dk(col, .7), 'stroke-width': .2 }); } return g; };
+      const b = lathe(S, 5, 5, [[0, 3.6], [.3, 3.9], [10.6, 4.2], [11, 4.2]], Wk, { top: 'open', inside: dk(Wk, .7), rim: lt(Wk), gloss: false, deco: weave(Wk, 10, .4, 10.6) });
+      S.add(d0 - 3, b.body);
+      [[3.9, 4.2, 15.2, 'b1'], [6.1, 5.6, 13.6, 'b2']].forEach(([u, v, z, k]) => S.add(d0 - 2 + (S.d(u, v) - d0) * .05, roll(u, v, z, P(k))));
+      if (!S.flat) {
+        S.add(d0 - 1, b.front);
+        // 搭在籃口的毯子（物件座標朝 +u 那側）
+        const hang = (ang) => { const ca = Math.cos(ang), sa = Math.sin(ang), at = (r, z, side) => S.p(5 + ca * r - sa * side, 5 + sa * r + ca * side, z); const pts = [at(2.4, 11.4, -1.8), at(4.5, 11.3, -2), at(4.6, 7.4, -2.1), at(4.7, 5.4, -1.4), at(4.7, 5.8, 1.4), at(4.6, 7.6, 2.1), at(4.5, 11.3, 2), at(2.4, 11.4, 1.8)]; pts.forEach(p => S.g(p[0], p[1])); let g = Pth('M' + pts.map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'Z', { fill: P('b1'), 'stroke-width': .3, 'stroke-linejoin': 'round' }); const lo = [at(4.7, 5.4, -1.4), at(4.7, 5.8, 1.4)]; for (let k = 0; k <= 6; k++) { const t = k / 6, x = lo[0][0] + (lo[1][0] - lo[0][0]) * t, y = lo[0][1] + (lo[1][1] - lo[0][1]) * t; g += Ln(x, y, x, y + .9, { stroke: dk(P('b1'), .75), 'stroke-width': .18 }); } return g; };
+        const ang = 0.35, side = S.d(5 + Math.cos(ang) * 4.5, 5 + Math.sin(ang) * 4.5);
+        S.add(side > d0 ? d0 + 1 : d0 - 3.5, hang(ang));
+        // 繩提把（左右）
+        [Math.PI * .5 + 1.2, Math.PI * 1.5 + 1.2].forEach(a => { const ca = Math.cos(a), sa = Math.sin(a), pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push([5 + ca * 4.35 - sa * (t - .5) * 2.6, 5 + sa * 4.35 + ca * (t - .5) * 2.6, 9.3 + Math.sin(t * Math.PI) * .9]); } const d = S.d(5 + ca * 4.4, 5 + sa * 4.4); S.add(d > d0 ? d0 + .5 : d0 - 3.2, loop3(S, pts, dk(Wk, .9), .45)); });
+      }
+    });
+  }
+});
+
+// 現代、歐風兩款（形狀看 pal.st）：遊戲的 dzPal 沒給 st 時照 eu 補
+A.forEach(it => { const d0 = it.draw; it.draw = c => { if (!c.pal.st) c.pal.st = c.pal.eu ? 'eu' : 'mod'; return d0(c); }; });
+return A;})());
+A.push(...(()=>{
+const PLH=(()=>{
+
+
+
+const rng = s => () => (s = (s * 9301 + 49297) % 233280) / 233280;
+// 地面影子（橢圓）
+const shadow = (S, u, v, rx, ry) => { const p = S.p(u, v, 0); S.g(p[0] - rx, p[1] - ry); S.g(p[0] + rx, p[1] + ry); return E(p[0] + rx * .12, p[1] + ry * .2, rx, ry, '#DCDCDA', { stroke: 'none' }); };
+// 樹幹、枝（有描邊）
+const rod = (S, pts, col, w) => S.line(pts, { stroke: L, 'stroke-width': w + .4 }) + S.line(pts, { stroke: col, 'stroke-width': w });
+// 樹冠：一團團圓點，照深度排；cols＝[暗, 中, 亮]
+function canopy(S, cu, cv, cz, rx, rz, n, cols, seed, rmin, rmax, extra) {
+  const R1 = rng(seed), items = [];
+  for (let i = 0; i < n; i++) {
+    let x, y, z; do { x = R1() * 2 - 1; y = R1() * 2 - 1; z = R1() * 2 - 1; } while (x * x + y * y + z * z > 1);
+    const u = cu + x * rx, v = cv + y * rx, zz = cz + z * rz, r = rmin + R1() * (rmax - rmin);
+    const sh = z * .6 + y * .4, col = sh > .25 ? cols[2] : sh < -.25 ? cols[0] : cols[1];
+    items.push([S.d(u, v) + zz * .02, u, v, zz, r, col]);
+  }
+  items.sort((a, b) => a[0] - b[0]);
+  let s = '';
+  items.forEach(([, u, v, z, r, col], i) => { const p = S.p(u, v, z); S.g(p[0] - r, p[1] - r); S.g(p[0] + r, p[1] + r); s += Cc(p[0], p[1], r, col, { stroke: dk(col, .55), 'stroke-width': .28 }); if (extra) s += extra(p, r, i, R1); });
+  return s;
+}
+const scatter = (S, cu, cv, cz, rx, rz, n, seed, fn) => { const R1 = rng(seed), it = []; for (let i = 0; i < n; i++) { let x, y, z; do { x = R1() * 2 - 1; y = R1() * 2 - 1; z = R1() * 2 - 1; } while (x * x + y * y + z * z > 1); if (y < -.3 && z < .3) continue; it.push([S.d(cu + x * rx, cv + y * rx) + z, cu + x * rx, cv + y * rx, cz + z * rz]); } it.sort((a, b) => a[0] - b[0]); return it.map(([, u, v, z], i) => fn(S.p(u, v, z), i, R1)).join(''); };
+
+
+const hx = c => /^#[0-9a-f]{6}$/i.test(c) ? c : null;
+// 調色：t>0 往白、t<0 往黑
+function mix(c, t) { if (!hx(c)) return c; const v = [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)); return '#' + v.map(x => Math.round(t > 0 ? x + (255 - x) * t : x * (1 + t)).toString(16).padStart(2, '0')).join(''); }
+
+/* ---------- 螢幕上的形狀 ---------- */
+// 波浪邊團塊路徑
+function blobD(x, y, r, sq, seed, n, bump) {
+  const R1 = rng(seed), pts = [];
+  for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + (R1() - .5) * .3, k = 1 + (R1() - .5) * .2; pts.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k * sq]); }
+  let d = 'M' + f(pts[0][0]) + ' ' + f(pts[0][1]);
+  pts.forEach((p, i) => { const q = pts[(i + 1) % n], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = mx - x, dy = (my - y) / sq, Ld = Math.hypot(dx, dy) || 1, b = r * bump; d += 'Q' + f(mx + dx / Ld * b) + ' ' + f(my + dy / Ld * b * sq) + ' ' + f(q[0]) + ' ' + f(q[1]); });
+  return d + 'Z';
+}
+// 葉叢：外框＋暗底、中間主色、左上亮面
+function clumpOuter(x, y, r, sq, seed, n) { return Pth(blobD(x, y, r, sq, seed, n, .26), { fill: L, stroke: L, 'stroke-width': .95, 'stroke-linejoin': 'round' }); }
+function clump(x, y, r, col, sq, seed, n) {
+  return Pth(blobD(x, y, r, sq, seed, n, .26), { fill: mix(col, -.2), stroke: mix(col, -.38), 'stroke-width': .22 })
+    + Pth(blobD(x - r * .1, y - r * .13, r * .8, sq, seed + 7, n, .26), { fill: col, stroke: 'none' })
+    + Pth(blobD(x - r * .27, y - r * .33, r * .45, sq, seed + 13, Math.max(6, n - 3), .3), { fill: mix(col, .28), stroke: 'none' });
+}
+// 由粗到細的枝幹（螢幕點列）
+
+return {mix,blobD,clump,clumpOuter,rng,shadow,rod,canopy,scatter};})();
+const { mix, blobD, clump, rng, shadow, rod } = PLH;
+const A = [];
+const add = o => A.push(Object.assign({ main: 'mod', noShadow: true, kind: '家具' }, o));
+const CAT = '成片植栽';
+// 細長葉片（畫面座標）：從 (x,y) 往角度 ang 長 len，寬 w，末端下垂 droop

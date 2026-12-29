@@ -1,0 +1,125 @@
+};
+function stKind(st){return ROMANTIC.has(st)||st==='單戀'?'love':ENEMY.has(st)?'enemy':(st==='好友'||st==='知己')?'friend':(st==='前任'||st==='離異')?'ex':'plain';}
+// 標籤顏色分類（關係和身份共用）
+const TCAT={friend:'#4fa85a',love:'#e0699a',ex:'#B08A95',kin:'#96704E',hate:'#7B6B8F',far:'#8C8C8C',etc:'#4E6B6A'};
+const TCAT_N={kin:'親屬・師門',friend:'友情',love:'戀愛',ex:'舊情',hate:'討厭',far:'生疏',etc:'其他'};
+const TCAT_OF={};[['friend','認識 朋友 好友 知己 摯友 青梅竹馬'],['love','單戀 曖昧 情侶 訂婚 結婚 恩愛 靈魂伴侶 契約婚姻'],['ex','前任 離異'],['kin','父子 父女 母子 母女 兄弟姐妹 祖孫 家人 師徒 師兄弟 師姐妹 師祖孫 師叔侄'],['hate','不和 討厭 死對頭'],['far','陌生 鄰居 室友']].forEach(([k,s])=>s.split(' ').forEach(n=>{TCAT_OF[n]=k;}));
+function tcat(t){return TCAT_OF[t]||'etc';}
+function tcol(t){return TCAT[tcat(t)];}
+const KCOL={love:'#e0699a',enemy:'#7B6B8F',friend:'#4fa85a',ex:'#B08A95',plain:'#8C8C8C'};
+function rel(a,b){
+  const k=relKey(a,b);
+  const fresh=!cfg.rel[k];
+  if(!cfg.rel[k]) cfg.rel[k]={st:hhCross(a,b)?'陌生':'認識',ids:[],tags:[],compat:60,romance:true,mode:'',note:'',events:'',d:{},since:0};
+  const r=cfg.rel[k];
+  if(!r.d) r.d={};
+  // 第八十九輪：剛認識時，對方外貌影響第一印象（50 不變，每 10 點 ±1）
+  [a,b].forEach(x=>{if(!r.d[x]){const [f,l]=ST_INIT[r.st]||[20,0],y=x===a?b:a,O=fresh&&charById(y);r.d[x]={f:f+(O?Math.round((atP(O,'look')-50)/10):0),l};}});
+  return r;
+}
+function relBon(r){let f=0,l=0;(r.ids||[]).forEach(t=>{const b=ID_BONUS[t];if(b){f+=b[0];l+=b[1];}});return [f,l];}
+// 看到的好感（含身份加成）
+function effD(r,x){const d=(r.d&&r.d[x])||{f:0,l:0},[bf,bl]=relBon(r);return {f:clamp((d.f||0)+bf,-100,100),l:clamp((d.l||0)+bl,0,100)};}
+function feel(a,b){return effD(rel(a,b),a);}
+function relVals(r,a,b){const A=effD(r,a),B=effD(r,b);return {fa:A.f,fb:B.f,la:A.l,lb:B.l,F:(A.f+B.f)/2,Lx:Math.max(A.l,B.l),Ln:Math.min(A.l,B.l)};}
+function bffMul(a,b){const r=cfg.rel[relKey(a,b)];return r&&(r.ids||[]).includes('摯友')?1.5:1;}
+// 手動換關係：不重設好感；記下當下的好感（r.sv），之後要「跨過門檻」才會自動變
+function setStatus(a,b,st,who){
+  const r=rel(a,b);
+  r.st=st; r.since=sim.t; r.sv=relVals(r,a,b);memKnow(a,b);
+  if(ST_DIR.has(st)) r.who=who!=null?who:(st==='單戀'?(r.sv.la>=r.sv.lb?a:b):''); else delete r.who;
+}
+// 一鍵設定、舊存檔轉換：連好感一起設成起點
+function initStatus(a,b,st){const r=rel(a,b),[f,l]=ST_INIT[st]||[20,0];r.d[a]={f,l};r.d[b]={f,l};setStatus(a,b,st,st==='單戀'?a:'');if(st==='單戀')r.d[b].l=10;r.sv=null;}
+const FR_LAD=['死對頭','討厭','不和','陌生','認識','朋友','好友','知己'];
+function frRank(st){return FR_LAD.indexOf(st)-3;}
+function frNat(F){return F>=80?'知己':F>=60?'好友':F>=30?'朋友':F>=10?'認識':F>-10?'陌生':F>-30?'不和':F>-60?'討厭':'死對頭';}
+// 友情那一排要往哪走：往遠離 0 的方向看門檻，往回走要再過 10
+function frMove(st,F){const k=frRank(st),t=frNat(F),tk=frRank(t);
+  if(tk>k){if(k<0){const t2=frNat(F-10);return frRank(t2)>k?t2:null;}return t;}
+  if(tk<k){if(k>0){const t2=frNat(F+10);return frRank(t2)<k?t2:null;}return t;}
+  return null;}
+function hateWho(x,a,b,st){const th=ST_TH[st][0],A=x.fa<=th,B=x.fb<=th;return A===B?'':A?a:b;}
+function migrateRel(){
+  for(const k in cfg.rel){
+    const r=cfg.rel[k],[a,b]=k.split('|');
+    if(r.st){r.ids=r.ids||[];r.tags=r.tags||[];if(r.compat==null)r.compat=60;if(r.romance==null)r.romance=true;r.d=r.d||{};
+      if(!STATUS.includes(r.st)){if(r.st==='室友'&&!r.ids.includes('室友'))r.ids.push('室友');const v=relVals(rel(a,b),a,b);r.st=frNat(v.F);r.sv=null;}
+      continue;}
+    const v=r.v||20, lab=(r.label||'').trim();
+    const st=STATUS.includes(lab)?lab:v>=70?'知己':v>=45?'好友':v>=20?'朋友':v>=5?'認識':v<-40?'死對頭':v<-20?'討厭':v<-10?'不和':'陌生';
+    cfg.rel[k]={st,ids:IDENTS.includes(lab)?[lab]:[],tags:[],compat:60,romance:true,mode:'',note:STATUS.includes(lab)||IDENTS.includes(lab)?'':lab,events:r.events||'',d:{},since:0};
+    const [f,l]=ST_INIT[st];cfg.rel[k].d[a]={f,l};cfg.rel[k].d[b]={f,l};
+  }
+  if(!cfg.relMode) cfg.relMode='free';
+  if(cfg.multiLove==null) cfg.multiLove=false;
+}
+function aff(a,b){const e=effD(rel(a,b),a);return e.f+e.l*.5;}
+function modeOf(r){return r.mode||cfg.relMode||'free';}
+function committedElse(a,b){return (HH_C?HH_ALL:cfg.chars).some(o=>o.id!==a&&o.id!==b&&cfg.rel[relKey(a,o.id)]&&COMMITTED.has(cfg.rel[relKey(a,o.id)].st));}
+function bump(a,b,df,dl){
+  const r=rel(a,b),m=modeOf(r); if(m==='fixed') return;
+  const d=r.d[a], ok=v=>m==='up'?Math.max(0,v):m==='down'?Math.min(0,v):v;
+  if(!r.romance) dl=Math.min(0,dl);
+  if(dl>0&&committedElse(a,b)) dl*=cfg.multiLove?lovePoly(charById(a)):.15;
+  if(dl>0) dl*=(.4+r.compat/100);
+  df*=df>0?(.5+r.compat/100):(1.5-r.compat/100);
+  {const cb=charById(b);if(cb){const f=atChM(cb);if(df>0)df*=f;if(dl>0)dl*=f;}}
+  {const ca=charById(a);if(ca&&dl>0)dl*=Math.max(0,1+(fxSum(ca,'love')+(typeof stLoveB==='function'?stLoveB(ca,b):0))/100);}
+  d.f=clamp(d.f+ok(df),-100,100); d.l=clamp(d.l+ok(dl),0,100);
+}
+// 自動變化：每一個可能的變化寫成 x=>({to,g,who})｜null（x＝兩人好感）。
+// 手動設過的關係（r.sv）：同樣的變化在設定當下就成立的話不算，要好感跨過門檻才會變。
+function evolve(a,b){
+  const r=rel(a,b),m=modeOf(r); if(m==='fixed') return;
+  if(sim.t-(r.since||0)<240) return;
+  const v=relVals(r,a,b),s0=r.sv||null,held=sim.t-(r.since||0),st=r.st;
+  const blocked=polyBlock(a,b)||polyBlock(b,a),canL=r.romance&&!blocked;
+  const lw=x=>x.la>=x.lb?a:b,C=[];
+  const amb=x=>canL&&x.Ln>=45?{to:'曖昧',g:1}:null;
+  if(FR_LAD.includes(st)){
+    C.push(amb,x=>canL&&x.Lx>=45&&x.Ln<45?{to:'單戀',g:1,who:lw(x)}:null,
+      x=>{const t=frMove(st,x.F);return t?{to:t,g:frRank(t)>frRank(st)?1:0,who:ST_DIR.has(t)?hateWho(x,a,b,t):undefined}:null;});
+  }else if(st==='單戀'){
+    const w=r.who||lw(v);
+    C.push(amb,x=>{const ll=w===a?x.la:x.lb,ol=w===a?x.lb:x.la;if(ll>=35)return null;return ol>=45?{to:'單戀',g:0,who:w===a?b:a}:{to:frNat(x.F),g:0};});
+  }else if(st==='曖昧'){
+    C.push(x=>canL&&x.F>=30&&x.Ln>=60?{to:'情侶',g:1}:null,x=>x.Ln<35?(x.Lx>=45?{to:'單戀',g:0,who:lw(x)}:{to:frNat(x.F),g:0}):null);
+  }else if(st==='情侶'||st==='訂婚'){
+    const nx=st==='情侶'?['訂婚',70,80]:['結婚',75,85];
+    const dayT=hourF()>=8&&hourF()<22&&awake(a)&&awake(b); // 第614輪：求婚、結婚只在白天到晚上、兩人都醒著時發生（以前半夜 00:00 求婚）
+    C.push(x=>dayT&&x.F>=nx[1]&&x.Ln>=nx[2]&&held>=1440?{to:nx[0],g:1}:null,x=>x.Ln<20?{to:'前任',g:0}:null);
+    // 第七十九輪：一方很愛、另一方感情還不夠時，偶爾會有人先求婚、被婉拒（不常發生）
+    if(dayT&&st==='情侶'&&(m==='free'||m==='up')&&held>=1440&&v.Lx>=80&&v.F>=70&&v.Ln<70&&sim.t-(r.pnT||-1e9)>4320&&Math.random()<.1){r.pnT=sim.t;
+      const pa=v.la>=v.lb?a:b,pb=pa===a?b:a,PA=charById(pa),PB=charById(pb);if(PA&&PB){upPlay('propose_no',PA,PB,'情侶');bump(pa,pb,0,-3);return;}}
+  }else if(st==='結婚'){
+    C.push(x=>x.F>=85&&x.Ln>=95?{to:'恩愛',g:1}:null,x=>x.Ln<20?{to:'離異',g:0}:null);
+  }else if(st==='恩愛'){
+    C.push(x=>x.Ln<20?{to:'離異',g:0}:(x.F<75||x.Ln<85)?{to:'結婚',g:0}:null);
+  }else if(st==='前任'||st==='離異'){
+    C.push(amb);
+  }
+  let hit=null;
+  for(const f of C){const n=f(v);if(!n||!(m==='free'||(m==='up'&&n.g)||(m==='down'&&!n.g)))continue;
+    if(s0){const o=f(s0);if(o&&o.to===n.to&&(o.who||'')===(n.who||''))continue;}
+    if(n.to===st&&(n.who||'')===(r.who||''))continue;
+    hit=n;break;}
+  if(!hit) return;
+  // 第一百七十四輪（她 12-17 繼續修）：有升級場景（告白、求婚、結婚、知己…）的，要兩人在同一個房間、醒著才發生；不在一起就等下次碰面（每小時、每次互動後都會再看）
+  if(upKind(st,hit.to,hit.g)&&typeof scnTogether==='function'&&!scnTogether(a,b))return;
+  if((hit.to==='結婚'&&st==='訂婚'||hit.to==='離異')&&svPend(a,b,hit.to))return; // 有市民中心的地圖：到場登記後才成立（15z5）
+  evSet(a,b,hit);
+}
+/* 關係換到新階段：播升級事件、記錄、通知、稱呼跟著變。nq＝不播事件（之前播過了） */
+function evSet(a,b,hit,nq){const r=rel(a,b),st=r.st;
+  const A0=charById(a),B0=charById(b),cn0=A0&&B0?[callName(A0,B0),callName(B0,A0)]:null;
+  const old=st,to=hit.to; r.st=to; r.since=sim.t; r.sv=null;
+  if(ST_DIR.has(to)) r.who=hit.who||''; else delete r.who;
+  const A=charById(a),B=charById(b);
+  let msg;
+  if(to==='單戀'){const lv=r.who===b?B:A,ot=lv===A?B:A;msg='💭 '+lv.name+'好像對'+ot.name+'動心了';}
+  else if(to==='曖昧') msg='💗 '+A.name+'和'+B.name+'之間的氣氛變得不太一樣了（曖昧）';
+  else if(to==='情侶') msg='💞 '+A.name+'和'+B.name+'在一起了！';
+  else if(to==='訂婚') msg='💍 '+A.name+'和'+B.name+'訂婚了';
+  else if(to==='結婚') msg='💒 '+A.name+'和'+B.name+'結婚了';
+  else if(to==='恩愛') msg='🥰 '+A.name+'和'+B.name+'越來越恩愛';

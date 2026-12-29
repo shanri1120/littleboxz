@@ -1,0 +1,70 @@
+  L.forEach(r=>{if(r.clk==='r')return;const m=((sim.t%1440)+1440)%1440,at=r.k==='day'?sim.t-m+r.hm+(r.hm<=m?1440:0):r.at;if(at<=sim.t)return;if(!b||at<t){b=r;t=at;}});
+  if(b){const same=Math.floor(t/1440)===Math.floor(sim.t/1440),D=ymd(t);return {k:b.k,x:b.x,tm:(same?'':(itCnD()?odCd(D):D.m+'/'+D.d)+' ')+dvHm(t),lg:!same};}
+  const N=new Date(),nm=N.getHours()*60+N.getMinutes();
+  L.forEach(r=>{if(r.clk!=='r')return;let at=r.at;if(r.k==='day'){const D=new Date();D.setHours(0,r.hm+(r.hm<=nm?1440:0),0,0);at=+D;}if(at<=+N)return;if(!b||at<t){b=r;t=at;}});
+  if(!b)return null;const D=new Date(t),same=D.toDateString()===N.toDateString();return {k:b.k,x:b.x,r:1,tm:(same?'':(D.getMonth()+1)+'/'+D.getDate()+' ')+pad2(D.getHours())+':'+pad2(D.getMinutes()),lg:!same};}
+/* ---------- 格位 ---------- */
+const PH_G=['shop','feed','chat','note','ledger','remind','alarm','set','pt'],PH_D=['call','sms'];
+function phSpan(L){const g=L.gc===4?4:5,sd=g===5&&!!L.wr&&PS.SIDE.test(L.tm);return {g,rows:g===5?7:6,w:sd?4:g,h:L.tm==='T15'?1:2,sd};}
+function phPos(d,L){const S=phSpan(L),N=S.g*S.rows,blk=v=>Math.floor(v/S.g)<S.h&&v%S.g<S.w,Q={g:{},d:{}},ug=new Set(),A=PH_G.concat(PH_D).filter(k=>cyFn(d,k)),sv=L.pos||{},pc=L.pc||S.g;
+  const free=from=>{for(let v=from;v<N;v++)if(!blk(v)&&!ug.has(v))return v;for(let v=0;v<N;v++)if(!blk(v)&&!ug.has(v))return v;return -1;};const late=[];
+  A.forEach(k=>{const p=sv[k];if(!Array.isArray(p)){late.push([k,0]);return;}if(p[0]==='d'){Q.d[k]=p[1];return;}
+    const r=Math.floor(p[1]/pc),c=p[1]%pc,v=r*S.g+c;if(c>=S.g||r>=S.rows||blk(v)||ug.has(v)){late.push([k,Math.min(N-1,r*S.g+Math.min(c,S.g-1)),1]);return;}Q.g[k]=v;ug.add(v);});
+  const skip=v=>{const r=Math.floor(v/S.g);return L.dn&&r>=S.h&&r<S.h+L.dn;};
+  late.forEach(([k,f,mv])=>{if(!mv&&PH_D.includes(k)&&Object.keys(Q.d).length<4){Q.d[k]=PH_D.indexOf(k)+.5;return;}
+    let v=-1;if(!mv)for(let i=0;i<N;i++)if(!blk(i)&&!ug.has(i)&&!skip(i)){v=i;break;}if(v<0)v=free(f);if(v>=0){Q.g[k]=v;ug.add(v);}});
+  Object.keys(Q.d).sort((a,b)=>Q.d[a]-Q.d[b]).forEach((k,i)=>{if(i<4)Q.d[k]=i;else{delete Q.d[k];const v=free(0);if(v>=0){Q.g[k]=v;ug.add(v);}}});return Q;}
+/* ---------- 主畫面 ---------- */
+function phApp(L,k,bd,st){return '<button type="button" class="ap" data-pha="'+k+'"'+(st?' style="'+st+'"':'')+'>'+PS.icon(L.ai,k,bd?(bd>99?'99+':bd):'')+'<span class="nm">'+PS.AP[k==='remind'?'bell':k][0]+'</span></button>';}
+function phHome(c,d,L){const S=phSpan(L),Q=phPos(d,L),B=k=>k==='chat'?chUnread(c):k==='sms'?smsUnread(c):k==='feed'?fdUnread(c):0;
+  return '<div class="ps '+(phLt(L)?'lt':'dk')+' n-'+L.nf+' hm g'+S.g+(S.sd?' sd':'')+'"><div class="gr"><div class="wg'+(S.sd?'':' wf')+'" style="grid-column:1/'+(S.w+1)+';grid-row:1/'+(S.h+1)+'">'+PS.clock(L.tm,c)+(S.sd?'<span class="nm">時間</span>':'')+'</div>'+
+    Object.keys(Q.g).map(k=>phApp(L,k,B(k),'grid-column:'+(Q.g[k]%S.g+1)+';grid-row:'+(Math.floor(Q.g[k]/S.g)+1))).join('')+'</div><div class="dock">'+Object.keys(Q.d).sort((a,b)=>Q.d[a]-Q.d[b]).map(k=>phApp(L,k,B(k))).join('')+'</div></div>';}
+/* 縮小的整台畫面（套裝、預覽） */
+function phMini(c,d,V,z){return '<span class="phmn" style="width:'+Math.round(302*z)+'px;height:'+Math.round(584*z)+'px"><span class="in" style="zoom:'+z+'"><span class="phwp" style="'+esc(phWpCss(V))+'"></span>'+phHome(c,d,V).replace(/<button type="button"/g,'<span').replace(/<\/button>/g,'</span>').replace(/data-pha="[^"]*"/g,'')+'</span></span>';}
+/* 主畫面開著時，時間跟著走 */
+setInterval(()=>{if(!DV||!cfg)return;const el=$('#dvov');if(!el||el.style.display==='none')return;const sb=el.querySelector('.phsb>span'),t=hhmm(sim.t);if(!sb||sb.textContent===t)return;sb.textContent=t;
+  if(DV.app!=='home'||el.querySelector('.ap.drag'))return;const c=charById(DV.id),d=c&&cyOf(c),w=el.querySelector('.ps.hm .pstm');if(w&&d&&d.cy.t==='ph')w.outerHTML=PS.clock(cyLook(c,d).tm,c);},500);
+/* ---------- 換外觀的草稿與儲存（畫面在 15o4） ---------- */
+function phDraft(L){if(!DV.wpv){const V=DV.wpv={};PH_F.forEach(k=>V[k]=L[k]);V.pos=L.pos;V.pc=L.pc;}return DV.wpv;}
+function phWrite(c,V){c.cyp=c.cyp||{};const o=c.cyp.ph=c.cyp.ph||{};o.cd=1;PH_F.forEach(k=>{if(V[k]!==''&&V[k]!=null)o[k]=V[k];else delete o[k];});if(V.pos){o.pos=V.pos;o.pc=V.pc||V.gc;}else{delete o.pos;delete o.pc;}}
+function phApply(c){const V=DV.wpv;if(!V)return;phWrite(c,V);DV.wpv=null;phPicGC();save();toast('已套用');}
+function phSets(){return Array.isArray(store.phSets)?store.phSets:(store.phSets=[]);}
+/* 其他角色桌布、自訂套裝用過的照片也能直接選 */
+function phWpPics(V){const S=new Set();if(V.pi)S.add(V.pi);phSets().forEach(s=>s.pi&&S.add(s.pi));(store.lib||[]).forEach(c=>{const p=c.cyp&&c.cyp.ph&&c.cyp.ph.pi;if(p)S.add(p);});return [...S].filter(phPic);}
+/* ---------- 第593輪（她 12-22 14:16）：手機、本本機身立體與動畫 ----------
+   機身陰影樣式在 css/08；這裡算邊色、拿出、收起、本本翻頁。 */
+const FX_SH='#454A56';/* 機身影子色：日照硬邊影的藍降彩（她 12-22 14:32 太藍）；css/08 的 rgba 同一色 */
+const FX_RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* 顏色加深（f<1）；讀不懂的顏色回灰色 */
+function fxShade(col,f){let h=String(col||'').trim().replace('#','');if(/^[0-9a-f]{3}$/i.test(h))h=h.replace(/./g,'$&$&');if(!/^[0-9a-f]{6}$/i.test(h))return '#B9B7B4';
+  return '#'+[0,2,4].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');}
+/* 混色（t＝第二色比例） */
+function fxMix(a,b,t){const p=c=>[0,2,4].map(i=>parseInt(fxShade(c,1).slice(1+i,3+i),16)),A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');}
+const dvDevOf=el=>el&&el.querySelector('.phdev,.nbdev');
+function dvBody(el,c,d){const dv=dvDevOf(el);if(!dv)return;const L=cyLook(c,d),k=d.cy.t==='nb'?L.cc:L.fr;dv.style.setProperty('--fe',fxShade(k,.8));dv.style.setProperty('--fe2',fxShade(k,.62));dv.style.setProperty('--fw',fxMix(k,'#FFFFFF',.4));dv.style.setProperty('--fb',fxMix(k,FX_SH,.2));dv.style.setProperty('--fb2',fxMix(k,FX_SH,.38));}
+/* 翻頁判斷：同一本、換了頁才翻；回目錄（或回店舖首頁）＝往回翻 */
+function dvPgKey(){return DV.app+(DV.app==='shop'?'/'+(IT.sv||'home'):'');}
+function dvPgOld(el){const k0=DV._pk;if(FX_RM||!k0||el._out)return null;const p=el.querySelector('.nbpg');if(!p)return null;const g=p.cloneNode(true);g._st=p.scrollTop;g._k=k0;return g;}
+/* 紙頁：由外側下角掀起，沿一條摺線捲向裝訂側。
+   頁面內容只畫一次，之後每格只改 transform（手機才跟得上，第594輪）：K＝一邊貼著摺線的大裁切框，裡面放正面（反向轉回原位）、
+   紙背（對摺線鏡射，內文淡淡透出）、弧面明暗；SD＝掀起的紙落在本頁的影，SH＝落在下一頁的影（硬邊，同機身）。往回翻＝倒著播。先當左裝訂算，右裝訂整組左右鏡射。 */
+const PG_W=295,PG_H=617,PG_MS=520,PG_S=1500;
+function pgClone(p,cls){const g=p.cloneNode(true);g.removeAttribute('id');g.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));g.classList.add('dvgh');if(cls)g.classList.add(cls);return g;}
+function dvPgFx(el,g){const k=dvPgKey();DV._pk=k;if(!g||g._k===k)return;const p=el.querySelector('.nbpg'),dv=p&&p.parentElement;if(!p||!window.DOMMatrix)return;
+  const back=DV.app==='home'||(k==='shop/home'&&g._k.startsWith('shop/')),r=p.classList.contains('br'),src=back?p:g,sc=back?p.scrollTop:g._st||0;
+  const box=document.createElement('div'),D=c=>{const d=document.createElement('div');d.className=c;return d;},K=D('pgk'),SH=D('pgsh'),CU=D('pgcu'+(r?' r':'')),SD=D('pgsd'),F=pgClone(src),B=pgClone(src,'bk');
+  box.className='dvghb';box.setAttribute('aria-hidden','true');let U=null;if(back){U=pgClone(g);box.appendChild(U);}
+  K.append(F,SD,B,CU);box.append(SH,K);dv.appendChild(box);F.scrollTop=B.scrollTop=sc;if(U)U.scrollTop=g._st||0;
+  const X=new DOMMatrix(r?[-1,0,0,1,PG_W,0]:[1,0,0,1,0,0]);
+  const draw=t=>{const th=(.62*Math.pow(1-t,1.5)+.03)*Math.sin(Math.min(1,t*4+.35)*Math.PI/2),nx=Math.cos(th),ny=Math.sin(th),c=(PG_W*nx+PG_H*ny)*(1-t)-6*t;
+    const M=X.multiply(new DOMMatrix([nx,ny,-ny,nx,c*nx,c*ny])),I=M.inverse(),Y=new DOMMatrix([1-2*nx*nx,-2*nx*ny,-2*nx*ny,1-2*ny*ny,2*c*nx,2*c*ny]),T=new DOMMatrix([1,0,0,1,PG_S,PG_S/2]);
+    K.style.transform=M.translate(-PG_S,-PG_S/2);F.style.transform=T.multiply(I);const Z=X.multiply(Y).multiply(X),w=(PG_W*nx+PG_H*ny)-c,h=Math.min(1,w/70);B.style.transform=T.multiply(I).multiply(Z);SD.style.transform=T.multiply(I).translate(7*h,8*h).multiply(Z);
+    /* 光從左上：影子一律往右下 11、9；摺線朝左（右裝訂）時落在紙底下，只留 1.5 的接觸影 */
+    SH.style.transform=M.translate(-PG_S+Math.max(1.5,(r?-nx:nx)*11+ny*9)*h,-PG_S/2);CU.style.opacity=h;};
+  const end=()=>{box.remove();p.classList.remove('dvmv');};p.classList.add('dvmv');/* 翻動中底下那頁暫停手繪邊濾鏡（每格重算很慢） */let t0=0;draw(back?1:0);setTimeout(end,PG_MS+700);
+  const step=()=>{if(!box.isConnected)return;const n=performance.now();if(!t0)t0=n;const q=Math.min(1,(n-t0)/PG_MS);if(q>=1){end();return;}draw(back?Math.pow(1-q,1.45):Math.pow(q,1.45));requestAnimationFrame(step);};
+  requestAnimationFrame(()=>requestAnimationFrame(step));}
+/* 背景明暗：動畫期間把底色移到 ::before，只變透明度，顯示晶片直接處理，不必每格重畫整個畫面（樣子相同） */
+function dvBgEnd(el){el.classList.remove('dvfxb');(el._bg||[]).forEach(a=>a.cancel());el._bg=null;}
+function dvBgFx(el,o,t){dvBgEnd(el);const c=getComputedStyle(el).backgroundColor;if(c==='rgba(0, 0, 0, 0)')return null;el.style.setProperty('--dvb',c);el.classList.add('dvfxb');const a=el.animate([{opacity:o[0]},{opacity:o[1]}],{...t,pseudoElement:'::before'});el._bg=[a];return a;}
+/* 拿出：由下方升起、微幅回彈；手機到位後亮屏，本本到位後掀開封面 */

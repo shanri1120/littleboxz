@@ -1,0 +1,62 @@
+  return u;};
+/* 布的暗面、亮面：與沙發同一組色階，不加黑 */
+const dim=(d,c,t=.2,a=1)=>TX?soft(d,dkk(c,.62),Math.min(.6,t*.8)*a):'<path d="'+d+'" fill="'+shade(tone(c),t)+'" opacity="'+f2(a)+'"/>';
+/* 疊在深色布上的影子改用深色，否則會變成亮邊 */
+const shOn=(d,dx,dy,k,under)=>lum(under)<105?sh(d,dx,dy,k).replace(/#6E78A2|#6B6D76/,'#0E0F14'):sh(d,dx,dy,k);
+/* 自選色照原色碼；預設色才提亮 */
+
+/* 軟褶：一道由寬到尖的暗面，上緣一條同色深線 */
+const crease=(x1,y1,cx,cy,x2,y2,t,c,k=.26)=>TX?foldQ(x1,y1,cx,cy,x2,y2,t*.6,c,k*4.4):dim(`M${f(x1)} ${f(y1)}Q${f(cx)} ${f(cy)} ${f(x2)} ${f(y2)}Q${f(cx+t*.3)} ${f(cy+t)} ${f(x1)} ${f(y1)}Z`,c,k)+L(`M${f(x1)} ${f(y1)}Q${f(cx)} ${f(cy)} ${f(x2)} ${f(y2)}`,dk(c,.2),.7,.34);
+/* 睡枕：比抱枕寬扁，四角收尖，中央鼓起；a＝斜度 */
+function pil(cx,cy,w,h,c,a,m=0,un=c,up9=0){const Z=up9?q=>tf(q,(X,Y)=>[cx+Y-cy,cy+X-cx]):q=>q, x=cx-w/2,y=cy-h/2,X=x+w,Y=y+h,sd=dk(c,.4);
+  const d0=`M${f(x+3)} ${f(y+1)}C${f(x+w*.25)} ${f(y-1)} ${f(cx-w*.2)} ${f(y-6)} ${f(cx)} ${f(y-6)}C${f(cx+w*.2)} ${f(y-6)} ${f(X-w*.25)} ${f(y-1)} ${f(X-3)} ${f(y+1)}Q${f(X+1)} ${f(y+2)} ${f(X-1)} ${f(y+8)}Q${f(X+6)} ${f(cy)} ${f(X-1)} ${f(Y-8)}Q${f(X+1)} ${f(Y-1)} ${f(X-4)} ${f(Y-1)}C${f(X-w*.25)} ${f(Y+3)} ${f(x+w*.25)} ${f(Y+3)} ${f(x+4)} ${f(Y-1)}Q${f(x-1)} ${f(Y-1)} ${f(x+1)} ${f(Y-8)}Q${f(x-6)} ${f(cy)} ${f(x+1)} ${f(y+8)}Q${f(x-1)} ${f(y+2)} ${f(x+3)} ${f(y+1)}Z`,d=Z(d0);
+  return `<g transform="rotate(${a} ${f(cx)} ${f(cy)})">`+shOn(d,8,7,.75,un)+put(d,c,{s:11,lw:.95})+L(Z(`M${f(x+7)} ${f(y+7)}q8 4 11 13M${f(X-9)} ${f(y+7)}q-9 3 -12 11M${f(x+8)} ${f(Y-9)}q8 -3 10 -9`),sd,.85,.45)+L(Z(m?`M${f(x+w*.3)} ${f(Y-h*.3)}q${f(w*.12)} 5 ${f(w*.24)} 2`:`M${f(X-w*.42)} ${f(y+h*.3)}q${f(w*.1)} 1 ${f(w*.17)} -5`),sd,.75,.28)+'</g>';}
+/* 被子：蓋過床墊、從床尾垂下；下襬有波、兩側鼓出 */
+function duvet(W,y0,edge,hem,c,far){const l=-4,r=W+4,sd=dk(c,.4),n=W>200?5:4,X=i=>l+7+(r-l-14)*i/n;let hm='';
+  for(let i=n;i>0;i--){const a=X(i),b=X(i-1),q=(i%2?4:-3);hm+=`C${f(a-(a-b)*.3)} ${f(hem+q)} ${f(b+(a-b)*.32)} ${f(hem+q*.8)} ${f(b)} ${f(hem+(i%2?-2:1.5))}`;}
+  const d=(far?`M${f(l+4)} ${f(y0+3)}Q${f(W*.3)} ${f(y0-4)} ${f(W*.6)} ${f(y0)}T${f(r-15)} ${f(y0+1)}Q${f(r-3)} ${f(y0+2)} ${f(r-2)} ${f(y0+13)}`:`M${f(l+4)} ${f(y0)}H${f(r-4)}`)+`C${f(r+3)} ${f(y0+34)} ${f(r-1)} ${f(y0+62)} ${f(r+1.5)} ${f(y0+96)}C${f(r+3)} ${f(edge-20)} ${f(r+4)} ${f(edge+4)} ${f(r+2)} ${f(hem-9)}Q${f(r+1)} ${f(hem+1)} ${f(X(n))} ${f(hem+1.5)}${hm}Q${f(l-1)} ${f(hem+1)} ${f(l-2)} ${f(hem-9)}C${f(l-4)} ${f(edge+4)} ${f(l-3)} ${f(edge-20)} ${f(l-1.5)} ${f(y0+96)}C${f(l+1)} ${f(y0+62)} ${f(l-3)} ${f(y0+34)} ${f(l+4)} ${f(y0+(far?3:0))}Z`;
+  let u=sh(d,4,5,.6)+put(d,c,{s:13,lw:1});
+  /* 床尾轉下去的面：先一階、再一階，邊界是軟的弧 */
+  const drop=(k,t,g)=>{let q=`M${f(l-.5+g)} ${f(edge+k+15)}C${f(l+6)} ${f(edge+k+2)} ${f(W*.14)} ${f(edge+k-1)} ${f(W*.3)} ${f(edge+k+3)}S${f(W*.6)} ${f(edge+k+5)} ${f(W*.74)} ${f(edge+k)}S${f(r-5)} ${f(edge+k+3)} ${f(r+.5-g)} ${f(edge+k+17)}L${f(r+.5-g)} ${f(hem-8)}Q${f(r-g)} ${f(hem)} ${f(X(n)-g)} ${f(hem+.4)}${hm}Q${f(l+g)} ${f(hem)} ${f(l-.5+g)} ${f(hem-8)}Z`;if(TX)return soft(q,dkk(c,.62),t);return dim(q,c,t);};
+  if(TX)for(const k of [-6,-2,3,8,13])u+=drop(k,.075,.6);else u+=drop(0,.17,.6)+drop((hem-edge)*.5,.28,.6);
+  /* 垂下的褶：由上方尖端往下襬展開，左亮右暗 */
+  if(TX){const m=Math.round(W/27);for(let i=1;i<m;i++){const x=l+(r-l)*(i/m)+rr(-5,5),t=edge+rr(-9,7),b=rr(-3,3);u+=foldQ(x,t,x+b,(t+hem)/2,x+b*.6,hem-1,rr(1.6,2.8)*(i%3?1:-1),c,1.1);}}else for(let i=1;i<n;i++){const x=X(i)+[0,-9,12,-3,9][i],t=edge+[0,9,3,14,6][i],w=[0,7,11,6,9][i];u+=dim(`M${f(x)} ${f(t)}Q${f(x+1)} ${f(hem-14)} ${f(x-2)} ${f(hem-1)}L${f(x+w)} ${f(hem-1)}Q${f(x+w*.5)} ${f(hem-16)} ${f(x)} ${f(t)}Z`,c,.42)+pth(`M${f(x-3.5)} ${f(t+9)}Q${f(x-3)} ${f(hem-12)} ${f(x-6)} ${f(hem-4)}`,tone(lt(c,.35)),2.6,.55)+L(`M${f(x)} ${f(t)}Q${f(x+1)} ${f(hem-14)} ${f(x-2)} ${f(hem-1)}`,sd,.7,.42);}
+  /* 被角：兩側轉角的斜褶 */
+  u+=crease(l+4,edge-16,l+15,edge+2,l+9,hem-6,-7,c,.36)+crease(r-6,edge-18,r-17,edge+2,r-11,hem-6,6,c,.42);
+  return {d,u};}
+/* 被面的鼓起與凹處：幾塊大的軟面，不用細線 */
+function puffs(W,y0,y1,c){if(TX)return puffsX(W,y0,y1,c);const h=y1-y0,P=(a,b)=>f(W*a)+' '+f(y0+h*b),hi=lt(c,lum(c)<150?.08:.4);let u='';
+  u+=`<path d="M${P(.07,.2)}C${P(.16,.08)} ${P(.4,.1)} ${P(.45,.3)}C${P(.42,.52)} ${P(.17,.6)} ${P(.08,.48)}C${P(.04,.38)} ${P(.04,.28)} ${P(.07,.2)}Z" fill="${tone(hi)}" opacity=".2"/><path d="M${P(.56,.36)}C${P(.64,.2)} ${P(.82,.2)} ${P(.88,.38)}C${P(.88,.6)} ${P(.7,.74)} ${P(.58,.62)}C${P(.53,.54)} ${P(.53,.44)} ${P(.56,.36)}Z" fill="${tone(hi)}" opacity=".18"/>`;
+  u+=dim(`M${P(.03,.66)}C${P(.2,.7)} ${P(.4,.62)} ${P(.52,.36)}C${P(.56,.26)} ${P(.53,.14)} ${P(.49,0)}L${P(.53,0)}C${P(.6,.16)} ${P(.62,.32)} ${P(.55,.48)}C${P(.44,.74)} ${P(.2,.84)} ${P(.03,.66)}Z`,c,.13);
+  u+=dim(`M${P(.5,.86)}C${P(.64,.9)} ${P(.86,.82)} ${P(.95,.6)}C${P(.9,.94)} ${P(.66,1.02)} ${P(.5,.86)}Z`,c,.15);
+  const q=(a,b,p,r,s,t,k,m)=>crease(W*a,y0+h*b,W*p,y0+h*r,W*s,y0+h*t,k,c,m);
+  return u+q(.49,0,.58,.22,.52,.46,-6,.24)+q(.05,.68,.24,.74,.42,.6,5,.22)+q(.82,.02,.79,.14,.84,.27,-5,.22)+q(.93,.62,.86,.82,.7,.88,-5,.24);}
+/* 反摺：被頭往下翻的一捲，右側略斜，露出兩層邊 */
+function cuff(W,y0,h,c,un,Z=q=>q,one=0){const l=-7,r=W+7,p=(k,g)=>`M${f(l+7+g)} ${f(y0+g)}Q${f(W*.3)} ${f(y0-4+g)} ${f(W*.55)} ${f(y0+g)}T${f(r-7-g)} ${f(y0+g)}Q${f(r-g)} ${f(y0+2)} ${f(r+1-g)} ${f(y0+h*.45)}Q${f(r+1-g)} ${f(y0+h+k+3)} ${f(r-9)} ${f(y0+h+k+4)}C${f(W*.8)} ${f(y0+h+k+7)} ${f(W*.66)} ${f(y0+h+k-3)} ${f(W*.46)} ${f(y0+h+k-1)}S${f(W*.14)} ${f(y0+h+k+3)} ${f(l+8)} ${f(y0+h+k)}Q${f(l-1+g)} ${f(y0+h+k-1)} ${f(l-1+g)} ${f(y0+h*.45)}Q${f(l+g)} ${f(y0+1)} ${f(l+7+g)} ${f(y0+g)}Z`;
+  const sd=dk(c,.4);return (one?shOn(Z(p(0,0)),3,9,.75,un):shOn(Z(p(4,0)),one===0&&W>0&&Z.side?7:3,Z.side?5:9,.75,un)+put(Z(p(4,0)),dk(c,.06),{v:1,lw:.9}))+put(Z(p(0,0)),c,{s:9,lw:.95})
+    +L(Z(`M${f(l+12)} ${f(y0+h-7)}C${f(W*.2)} ${f(y0+h-3)} ${f(W*.32)} ${f(y0+h-8)} ${f(W*.46)} ${f(y0+h-8)}S${f(W*.82)} ${f(y0+h)} ${f(r-14)} ${f(y0+h-4)}`),sd,.75,.42)
+    +(Z.side?'':crease(W*.17,y0+3,W*.2,y0+h*.4,W*.15,y0+h*.72,-4,c,.2)+crease(W*.6,y0+h*.92,W*.68,y0+h*.66,W*.71,y0+h*.3,5,c,.2)+crease(W*.9,y0+4,W*.88,y0+h*.3,W*.9,y0+h*.52,-4,c,.2));}
+/* 床尾毯：對摺鋪過去，兩端垂到側邊；st＝條紋色（無則素面羅紋） */
+function blanket(W,y0,h,c,st,un,Z=q=>q,frg){const l=-9,r=W+9,sd=lum(c)<105?lt(c,.34):dk(c,.42),top=t=>y0+4-7*t+3*Math.sin(t*7),bot=t=>top(t)+h+2.5*Math.sin(t*9+1);
+  const line2=(fn,a,b,n=14)=>Array.from({length:n+1},(_,i)=>{const t=a+(b-a)*i/n;return f(l+(r-l)*t)+' '+f(fn(t));}).join('L');
+  const shp=k=>`M${line2(top,.025,.975)}Q${f(r+1)} ${f(top(1)+1)} ${f(r+1)} ${f(top(1)+9)}V${f(bot(1)+k)}Q${f(r)} ${f(bot(1)+k+7)} ${f(r-6)} ${f(bot(1)+k+3)}L${line2(t=>bot(t)+k,.965,.035)}Q${f(l)} ${f(bot(0)+k+7)} ${f(l-1)} ${f(bot(0)+k)}V${f(top(0)+9)}Q${f(l-1)} ${f(top(0)+1)} ${f(l+(r-l)*.025)} ${f(top(.025))}Z`;
+  let u=shOn(Z(shp(6)),Z.side?7:4,Z.side?5:8,.8,un)+put(Z(shp(6)),dk(c,.1),{v:1,lw:.9})+put(Z(shp(0)),c,{s:9,lw:.95});
+  if(st){/* 兩端各三道織帶，靠邊一排流蘇 */
+    for(const t of [.09,.125,.19,.81,.875,.91]){const x=l+(r-l)*t,wd=t===.19||t===.81?1:2.2;u+=LC(Z(`M${f(x)} ${f(top(t)+2)}Q${f(x+2)} ${f(top(t)+h*.5)} ${f(x)} ${f(bot(t)-2)}`),st,wd,.85);}
+    let fr='';for(let i=0;i<=8;i++){const y=top(1)+7+(h-4)*i/8;fr+=Z.side?`M${f(r+1)} ${f(y)}q4 1 7 -1`:`M${f(r+1)} ${f(y)}q4 1 5 5M${f(l-1)} ${f(y)}q-4 1 -5 5`;}u=pth(Z(fr),tone(frg||dk(c,.22)),1.7,1)+u;}
+  else{let q='';const m=Math.round(W/15);for(let i=1;i<m;i++){const t=i/m,x=l+(r-l)*t;q+=`M${f(x)} ${f(top(t)+3)}Q${f(x+1.6)} ${f(top(t)+h*.5)} ${f(x)} ${f(bot(t)-3)}`;}u+=pth(Z(q),tone(sd),1.2,.32);}
+  if(TX)return u;return u+pth(Z(`M${line2(t=>top(t)+3.4,.05,.9)}`),tone(lt(c,.5)),2,lum(c)<105?.3:.55);}
+/* ── 質感 ── 她 12-24 按 ✅ 換成這種（標準：朝鮮床寫實草稿）。布、木、落影用共用底稿 HKQ；工具.js、木作.js 的同名筆法在 TX=1 時轉到這裡 */
+const {dkk,ltt}=HKQ,weave=(d,c)=>HKQ.weave(d,c),/* 白漆面的木紋很淡 */grain=(d,c,v,a=1)=>HKQ.grain(d,v,(lum(c)>200?.32:1)*a);
+/* 沿曲線的木紋（拱框、車旋柱） */
+const grainL=(d,c,j,a=1)=>FLT?'':`<path d="${d}" fill="none" stroke="${j%3?dkk(c,.72):ltt(c,.42)}" stroke-width=".5" stroke-opacity="${f2((j%3?.5:.36)*a*(lum(c)>200?.4:1))}" stroke-dasharray="${f(rr(9,20))} ${f(rr(2,5))} ${f(rr(5,12))} ${f(rr(1,4))} ${f(rr(12,26))} ${f(rr(2,7))}" stroke-dashoffset="${f(rr(0,40))}"/>`;
+/* 色塊：明暗改成五階漸進，不留亮條；布加織紋、木加木紋（o.g=0 不加） */
+const CLO=new Set(),WOO=new Set();
+function putX(d,c,o){const F=o.v?dkk(c,o.v===true||o.v===1?.13:o.v*.55):c,lw=o.lw==null?1:o.lw,cl=CLO.has(c),wo=!cl&&WOO.has(c),ln=o.nl?'':pth(d,dkk(c,.7),1.080*lw,o.leaf?.6:.88);const te=()=>{if(o.g===0)return '';const [a,b,p,q]=ext(d);return p-a<5||q-b<4?'':cl?weave(d,F):wo?grain(d,F,o.gv==null?q-b>p-a:o.gv):'';};if(FLT)return fil(d,F)+te()+ln;if(!o.s&&!cl&&!wo)return fil(d,F)+ln;
+  const [x0,y0,x1,y1,ax,ay]=ext(d),w=Math.max(1,x1-ax),h=Math.max(1,y1-ay);let u='';
+  if(o.s){const s=o.s*1.5,N=x1-x0>90?5:3;u+=fil(d,dkk(F,.3));for(let i=1;i<=N;i++){const p=Math.max(.3,1-s*(i/N)/w),q=Math.max(.3,1-s*(i/N)/h);u+='<path d="'+d+'" fill="'+(i===N?F:dkk(F,.3*(1-i/N)))+'" transform="matrix('+f3(p)+' 0 0 '+f3(q)+' '+f2(ax*(1-p))+' '+f2(ay*(1-q))+')"/>';}}else u+=fil(d,F);
+  return u+te()+ln;}
+/* 褶：兩頭尖，由寬到窄疊幾層，暗在一側、亮在另一側，不畫硬線 */
+function foldQ(x0,y0,cx,cy,x1,y1,w,c,s=1){const dx=x1-x0,dy=y1-y0,L0=Math.hypot(dx,dy)||1,g=w<0?-1:1,nx=-dy/L0*g,ny=dx/L0*g,W=Math.abs(w),D=dkk(c,.55),H=ltt(c,.5),ln=q=>`M${f(x0)} ${f(y0)}Q${f(cx)} ${f(cy)} ${f(x1)} ${f(y1)}Q${f(cx+nx*q)} ${f(cy+ny*q)} ${f(x0)} ${f(y0)}Z`;let u='';
+  for(const k of [1,.72,.46,.22])u+=fil(ln(W*2.6*k),D).replace('/>',' fill-opacity="'+f2(.085*s)+'"/>');for(const k of [1,.55])u+=fil(ln(-W*1.500*k),H).replace('/>',' fill-opacity="'+f2(.12*s)+'"/>');return u+pth(`M${f(x0+dx*.05)} ${f(y0+dy*.05)}Q${f(cx)} ${f(cy)} ${f(x1-dx*.08)} ${f(y1-dy*.08)}`,D,.5,.3*s);}
+const soft=(d,c,a)=>fil(d,c).replace('/>',' fill-opacity="'+f2(a)+'"/>');

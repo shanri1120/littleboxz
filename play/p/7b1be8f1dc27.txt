@@ -1,0 +1,104 @@
+/* 編輯中重畫：單句台詞的條件暫存在包裝物件，重取會遺失，所以就地換掉編輯區 */
+function rvPan(){const el=document.querySelector('.rvp'),n=rvFindLine(RV.ed);if(el&&n>=0){const d=document.createElement('div');d.innerHTML=rvPanelHTML(n);el.replaceWith(d.firstChild);return;}
+  const o=RV.L[n],r=o&&document.querySelector('[data-rve="'+n+'"]');if(!r)return;document.querySelectorAll('.rvr.on').forEach(x=>x.classList.remove('on'));const row=r.closest('.rvr');row.classList.add('on');row.insertAdjacentHTML('afterend',rvPanelHTML(n));}
+function rvClr(){RV.ed=null;RV.snap=null;RV.edo=null;RV.op=new Set();}
+function rvCancel(){if(RV.snap)rvRestore(RV.snap.id,RV.snap.s);const a=RV.aid;rvClr();if(a&&lexCur==='__rev')rvRe1(a);}
+function rvLog(o,kind,after,x){const R=rvD(),e=rvEnt(o.ek);R.log.push(Object.assign({t:Date.now(),key:o.key,ek:o.ek,cat:e?e.tab.n+(e.sub?'・'+e.sub:''):'',tid:o.T.id,tn:e?e.n:o.T.n,kind,part:o.kind,x0:o.x,x1:after,n:o.refs.length,ctx:RV.ctx0||rvCtxText(o)},x||{}));return R.log.length-1;}
+// 把一格裡的一句換成 arr（空＝刪除、多句＝加在同一格）；共用的差分一起改
+function rvPut(o,arr){const T=o.T,gone=[];o.refs.forEach(r=>{const list=rvList(T,r.lk),E=list[r.vi];if(!E)return;if(r.kind==='lb'){if(arr.length)E.lb=arr[0];else delete E.lb;return;}
+    const g=E.g[r.gi],a=g&&rvCellArr(g,r.kind,r.tk);if(!a)return;const i=a[r.i]===o.x?r.i:a.indexOf(o.x);if(i>=0)a.splice(i,1,...arr);if(rvEmpty(E))gone.push([list,E]);});
+  gone.forEach(([list,E])=>{const i=list.indexOf(E);if(i>=0)list.splice(i,1);});rvTidy(T);if(T.lk!=='l')Object.keys(T.st||{}).forEach(s=>{if(!T.st[s].length)delete T.st[s];});rvSave(T);}
+function rvUndoAdd(u){RV.undo.push(u);if(RV.undo.length>40)RV.undo.shift();}
+function rvAfter(key,msg){delete RV.ents[rvTab().k];RV.aid=key;rvRe1(key);toast(msg);}
+function rvApply(del){const o=rvEdL();if(!o){rvCancel();return;}const key=RV.aid,x={},nx=del?[]:String(RV.txt||'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  if(!del&&!nx.length){toast('內容空白；刪除請按「刪除」');return;}if(o.kind==='lb'&&nx.length>1)nx.splice(0,nx.length,nx.join(''));
+  const ct=del?null:rvCondTarget(o),ca=ct?rvCondStr(ct.objs):'',ra=RV.rb!=null&&ct?rvRaStr(ct.objs):null,cc=!!ct&&ca!==RV.cb,rc=ra!=null&&ra!==RV.rb,ch=del||nx.length>1||nx[0]!==o.x;
+  if(RV.rs.size)x.rs=[...RV.rs];if(RV.note.trim())x.note=RV.note.trim();if(!ch&&!cc&&!rc&&!x.rs&&!x.note){rvCancel();return;}
+  if(RV.cb||cc){x.c0=RV.cb;x.c1=ct?ca:RV.cb;}if(rc){x.r0=RV.rb;x.r1=ra;}
+  const s=RV.snap.s,id=o.T.id,li=rvLog(o,del?'del':ch?'edit':cc?'cond':rc?'res':'note',ch?nx.join('／'):'',x);rvPut(o,del?[]:nx);rvUndoAdd({key,id,s,li});rvClr();rvAfter(key,del?'已刪除':'已修改');}
+function rvUndo(){const u=RV.undo.pop();if(!u)return;if(RV.ed)rvCancel();const R=rvD();
+  if(u.st)u.st.forEach(([k,d,m])=>{if(d)R.done[k]=d;else delete R.done[k];if(m)R.mk[k]=m;else delete R.mk[k];});else if(u.many){u.many.slice().reverse().forEach(([id,s])=>rvRestore(id,s));R.log.splice(Math.max(0,R.log.length-u.ln),u.ln);}else rvRestore(u.id,u.s);
+  if(u.li!=null&&u.li===R.log.length-1)R.log.pop();save();RV.ents={};rvReAll();toast('已復原');}
+function rvStOf(k){const R=rvD();return [k,R.done[k],R.mk[k]?Object.assign({},R.mk[k]):null];}
+function rvLimSet(e,k){const T=e.parts()[0].T,k0=rvLimK(T);if(k0===k)return;const s=rvSnap(T);T.c=T.c||{};RV_LIM.forEach(x=>{if(x[0])delete T.c[x[0]];});if(k)T.c[k]=1;const R=rvD();R.log.push({t:Date.now(),ek:e.key,cat:e.tab.n,tid:T.id,tn:T.n,kind:'lim',part:'',l0:rvLimN(k0),l1:rvLimN(k)});rvUndoAdd({key:e.key,id:T.id,s,li:R.log.length-1});rvSave(T);rvAfter(e.key,'次數限制：'+rvLimN(k));}
+// 前往原本的編輯頁（加事件、加一組、分語氣、效果）；返回時回到原位
+function rvFull(e){if(RV.ed)rvCancel();lexHomeY=scrollY;lexBackTo='__rev';LEX_FOCUS=null;if(e.pev){lexCur='__pev';PVN.grp=pevGrpOf(e.tab.k);PVN.cat=e.tab.k;PVN.tid=e.key;PVN.arm=null;}else{lexCur=e.c.k;if(e.c.type==='interest')LEX_FOCUS={k:e.c.k,i:e.i};}
+  renderLex();scrollTo(0,0);if(e.c)setTimeout(()=>{const d=e.c.type==='line'?[...document.querySelectorAll('#lexIn details')].find(x=>x.dataset.sg==='g|'+e.c.k+'|'+e.n):document.querySelector('#lexIn [data-lpid="'+e.i+'"]');if(!d)return;for(let p=d;p&&p.id!=='lexIn';p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;d.scrollIntoView({block:'start'});},60);}
+
+/* ---- 新增、取代 ---- */
+// 新增：照日誌的樣子寫，空一行＝另一個事件；「角色乙：動作「台詞」」，〈…〉＝音效；單句台詞一行一句
+function rvAddWho(T){return T.lk==='l'?[]:['A','B'].concat((pevXWho(T.lk)||{}).X?['X']:[]).map(w=>[w,rvWho(T,w)]).filter((x,i,a)=>a.findIndex(y=>y[1]===x[1])===i);}
+function rvAddHTML(e){const ps=e.parts(1),i=Math.min(RV.addp||0,ps.length-1),T=ps[i]&&ps[i].T;if(!T)return '';const W=rvAddWho(T),l=T.lk==='l';
+  return '<div class="rvad">'+(ps.length>1?'<select data-rvadp="1" aria-label="加入的位置">'+ps.map((p,j)=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+esc(p.lab||'內容')+'</option>').join('')+'</select>':'')+
+    '<textarea id="rvAd" placeholder="'+(l?'一行一句':esc(W[0][1])+'：動作「台詞」〈音效〉'+(W[1]?'\n'+esc(W[1][1])+'：「回應」':'')+'\n\n空一行＝另一個事件')+'">'+esc(RV.addx||'')+'</textarea><div class="rvbt"><i></i><button type="button" class="btn sm" data-rvadx="1">取消</button><button type="button" class="btn sm ai" data-rvado="1">新增</button></div></div>';}
+function rvAddParse(T,t){const W=rvAddWho(T),al={甲:'A',角色甲:'A',他:'A',乙:'B',角色乙:'B',A:'A',B:'B'},out=[];W.forEach(([w,n])=>al[n]=w);
+  if(T.lk==='l')return t.split(/\n+/).map(s=>s.trim().replace(/^「([^「」]*)」$/,'$1')).filter(Boolean).map(s=>({c:{},g:[/「/.test(s)?{w:'A',a:[s],s:[]}:{w:'A',a:[],s:[s]}]}));
+  const one=(PEV_STY[String(T.lk||'').slice(2).replace(/:v.*$/,'')]||{}).one&&!/:v:/.test(T.lk||'');
+  t.split(/\n\s*\n/).forEach(b=>{const g=[];b.split('\n').forEach(s=>{s=s.trim();if(!s)return;let w=g.length&&!one?'B':'A';const m=s.match(/^([^：:「」〈〉{}]{1,5})[：:]\s*(.*)$/);if(m&&al[m[1].trim()]){w=al[m[1].trim()];s=m[2];}
+      const f=[],G={w,a:[],s:[]};s=s.replace(/〈([^〈〉]+)〉/g,(x,y)=>{f.push(y.trim());return '';}).trim();const q=s.match(/^([^「]*)「(.*)」$/);
+      if(q){if(q[1].trim())G.a.push(q[1].trim());if(q[2].trim())G.s.push(q[2].trim());}else if(s)G.a.push(s);if(f.length)G.f=f;if(G.a.length||G.s.length||f.length)g.push(G);});
+    if(one)g.forEach(G=>out.push({c:{},g:[G]}));else if(g.length)out.push({c:{},g});});return out;}
+function rvAddGo(){const key=RV.add,e=rvEnt(key),ps=e?e.parts(1):[],p=ps[Math.min(RV.addp||0,ps.length-1)],t=(($('#rvAd')||{}).value||'').trim(),N=p&&t?rvAddParse(p.T,t):[];if(!N.length){toast('尚未輸入內容');return;}
+  const T=p.T,s=rvSnap(T),R=rvD();if(T.lk==='l'){const c=e.c,v=(lexGet(c)||[]).slice();N.forEach(E=>{const x=E.g[0].a[0]||E.g[0].s[0];v.push(x);if(lxgOn(c)&&lxgOf(c,x)!==e.n)lxgMap(c.k,true)[x]=e.n;});lexSet(c,v);lexSave(c);}else{T.sh.push(...N);rvSave(T);}
+  R.log.push({t:Date.now(),ek:key,cat:e.tab.n+(e.sub?'・'+e.sub:''),tid:T.id,tn:e.n+(p.lab?'・'+p.lab:''),kind:'add',part:'',x0:'',x1:t,n:N.length});rvUndoAdd({key,id:T.id,s,li:R.log.length-1});save();RV.add=null;RV.addx='';rvAfter(key,'已新增 '+N.length+(T.lk==='l'?' 句':' 個事件'));}
+// 取代：目前列出的項目裡，句子含搜尋字的一次換掉（條件、名稱不動）；可一次復原
+function rvReplace(b,to){const q=RV.q.trim();if(!q)return;const H=[];rvShown().forEach(e=>{const L=rvDump(e).L.filter(o=>o.x.includes(q));if(L.length)H.push([e,L]);});const n=H.reduce((a,x)=>a+x[1].length,0);if(!n){toast('列出的句子未包含「'+q+'」');return;}
+  if(b.dataset.arm!==to+'|'+n){b.dataset.arm=to+'|'+n;b.textContent='取代 '+n+' 句？';return;}
+  const R=rvD(),many=[],l0=R.log.length,rp=x=>x.split(q).join(to).trim();if(H.some(x=>x[1].some(o=>!rp(o.x)))){toast('取代後將產生空白句子，請改用刪除');return;}
+  H.forEach(([e,L])=>{const by=new Map();L.forEach(o=>{if(!by.has(o.T.id))by.set(o.T.id,[]);by.get(o.T.id).push(o);});
+    by.forEach((A,id)=>{const T=A[0].T;if(T.lk==='l')T._ix=T.sh.map(E=>E._i);many.push([id,rvSnap(T)]);
+      A.forEach(o=>{const x=rp(o.x);RV.ctx0='';o.ek=e.key;rvLog(o,'edit',x);o.refs.forEach(r=>{const E=rvE(T,r);if(!E)return;if(r.kind==='lb'){E.lb=x;return;}const a=rvCellArr(E.g[r.gi],r.kind,r.tk);if(a&&a[r.i]===o.x)a[r.i]=x;});});rvSave(T);});});
+  rvUndoAdd({many,ln:R.log.length-l0});save();RV.ents={};RV.q=to;RV.aid=null;renderRev(1);toast('已取代 '+n+' 句');}
+
+/* ---- AI ---- */
+// 一項的全文，每句編號；回傳對應的行
+function rvDump(e,max){const n0=RV.L.length,ed=RV.ed,sh=new Set();RV.ed=null;rvEntHTML(e,1);RV.ed=ed;const L=RV.L.splice(n0),out=[];let last='';L.forEach((o,i)=>{const r=o.refs[0],E=rvE(o.T,r)||{},k=o.T.id+r.lk+r.vi,ns=o.refs.length;if(k!==last){last=k;if(ns>1)o.refs.forEach(q=>sh.add(o.T.id+q.lk+q.vi));const lab=e.parts().length>1?((e.parts().find(p=>p.T.id===o.T.id)||{}).lab||''):'';out.push('— '+[lab,r.lk==='sh'?'':r.lk.slice(3)+'階段',rvEHead(o.T,E)||'無條件',ns>1?'以下開頭由 '+ns+' 種差分共用':sh.has(k)?'差分，接於上方共用的開頭之後':''].filter(Boolean).join('；')+'：');}
+    const g=(E.g||[])[r.gi],gc=g&&r.gi>0?rvCS(g.c):'';out.push('['+(i+1)+'] '+(r.gi<0?'':rvWho(o.T,(g||{}).w||'A'))+RV_PN[o.kind]+(o.tk&&rvTnN(o.tk)?'（'+rvTnN(o.tk)+'）':'')+(gc?'（條件：'+rvStrip(gc)+'）':'')+'：'+o.x);});
+  let t=out.join('\n');if(max&&t.length>max)t=t.slice(0,max)+'\n（以下略）';return {t,L};}
+const RV_SYS='你在幫作者審一個角色同居觀察遊戲（小盒子）的句子。遊戲在不同時間、地點、情境重複播這些句子，每天會一再看到。作者的規則：\n・句子用到條件沒保證的事（時段、天氣、對方在做什麼、剛發生的事、在場的人或家具、一天第幾次）就是問題，要改成沒有前提也成立，或指出缺哪個條件。\n・開口要有來由，不突兀；單獨出現也要讀得懂在說什麼。\n・台灣日常口語，自然、簡短，不誇張、不重複、不像翻譯；要符合說話的人的性格與語氣。\n・{A} 角色甲、{B} 角色乙等代入字照原樣保留；男女通用，能省略主詞就省略。\n・「差分」是同一個起頭的不同回應，一次抽一種，彼此不接續。\n';
+const RV_FMT='用繁體中文（台灣），簡短直接，不用 Markdown。';
+function rvErr(e){const c=e&&e.code;return c==='not_granted'?'未取得使用 AI 的同意。':c==='rate_limited'?'已達使用上限，請稍後再試。':e&&(e.name==='AbortError'||c==='aborted'||c==='cancelled')?'已停止。':'AI 無回應，請稍後再試。';}
+// 「改 12：新句」→ 建議；顯示時從內文拿掉
+function rvSg(t,L){const sg=[];const x=String(t).split('\n').filter(l=>{const m=l.match(/^\s*[・\-*]?\s*改\s*\[?(\d+)\]?\s*[：:]\s*(.+?)\s*$/);if(!m)return true;const o=L[+m[1]-1];if(!o)return false;const s=o.kind==='s'?m[2].replace(/^「([^「」]*)」$/,'$1'):m[2];if(s!==o.x)sg.push({k:o.key,x0:o.x,x1:s,p:o.kind});return false;}).join('\n').trim();return {x,sg};}
+function rvSgHTML(s,i,j){return '<div class="rvsg'+(s.ok?' ok':'')+'"><p class="o">'+rvName(s.x0)+'</p><p>'+rvName(s.x1)+(s.why?' <small>'+esc(s.why)+'</small>':'')+'</p><span>'+(s.ok?'<small>'+(s.ok===2?'已略過':'已套用')+'</small>':'<button type="button" data-rvsk="'+i+'|'+j+'">略過</button><button type="button" class="d" data-rvsg="'+i+'|'+j+'">套用</button>')+'</span></div>';}
+// 未處理的建議：對話收起時也列在項目底下
+function rvPendHTML(e){return (rvD().ask[e.key]||[]).map((m,i)=>(m.sg||[]).map((s,j)=>s.ok?'':rvSgHTML(s,i,j)).join('')).join('');}
+function rvAskHTML(e){const A=rvD().ask[e.key]||[],b=RV.busy===e.key;let h='<div class="rvai"><div class="rvchat">'+A.map((m,i)=>'<div class="rvm '+m.r+'">'+(m.x?esc(m.x).replace(/\n/g,'<br>'):'')+(m.sg||[]).map((s,j)=>rvSgHTML(s,i,j)).join('')+'</div>').join('')+(b?'<div class="rvm c" id="rvlive">…</div>':'')+'</div>';
+  if(!aiNS)return h+'<p class="sub">此處無法使用 AI；於 Claude 開啟時可用。</p></div>';
+  if(!b)h+='<div class="rvqs">'+['哪些句子不通順？','條件有沒有缺漏？','有沒有重複或相近的？','不自然的換個說法'].map(q=>'<button type="button" data-rvq="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>';
+  return h+'<div class="rvask"><textarea id="rvQ" rows="1" placeholder="'+(RV.foc?esc('詢問此句：'+RV.foc.x.slice(0,18)):'詢問此項')+'"></textarea>'+(b?'<button type="button" class="btn sm" data-rvstop="1">停止</button>':'<button type="button" class="btn sm ai" data-rvask="1">送出</button>')+'</div>'+(A.length&&!b?'<button type="button" class="rvclr" data-rvaclr="1">清除對話</button>':'')+'</div>';}
+async function rvAsk(q){q=String(q||'').trim();const key=RV.ask,e=rvEnt(key);if(!q||RV.busy||!aiNS||!e)return;const R=rvD(),A=R.ask[key]=R.ask[key]||[],D=rvDump(e,14000),fx=RV.foc,fi=fx?D.L.findIndex(o=>o.key===fx.k):-1;
+  A.push({r:'u',x:(fi>=0?'「'+fx.x+'」　':'')+q});const hist=A.slice(-9).map(m=>(m.r==='u'?'作者：':'你：')+m.x+((m.sg||[]).length?'\n（你建議過：'+m.sg.map(s=>s.x0+' → '+s.x1+(s.ok===1?'（已採用）':s.ok?'（不採用）':'')).join('；')+'）':'')).join('\n');
+  RV.busy=key;RV.foc=null;RV.abort=new AbortController();rvRe1(key);
+  const prompt=RV_SYS+'\n項目：'+rvPath(e)+'\n'+D.t+'\n\n對話：\n'+hist+'\n\n'+(fi>=0?'作者問的是 ['+(fi+1)+'] 這一句。':'')+'回覆作者最後一句。'+RV_FMT+'若建議改寫，每句另起一行寫「改 編號：整句」（例：改 3：新的句子），其他地方不要重複列出改寫後的句子。';
+  try{const r=await aiNS(prompt,{modelTier:'default',cache:false,signal:RV.abort.signal,onText:({text})=>{const l=$('#rvlive');if(l)l.textContent=text;}});A.push(Object.assign({r:'c'},rvSg((r&&r.text)||'（沒有回覆）',D.L)));}
+  catch(er){A.push({r:'c',x:rvErr(er)});}
+  if(A.length>14)A.splice(0,A.length-14);RV.busy=null;RV.abort=null;save();if(lexCur==='__rev')rvRe1(key);}
+// 一次檢查多項：目前列出的未審項目，由上往下取到約 9 千字；檢查過的下次跳過
+async function rvAiAll(){if(RV.busy||!aiNS)return;const R=rvD(),todo=rvShown().filter(e=>!R.done[e.key]&&!R.ai[e.key]);if(!todo.length){toast('目前列出的未審項目皆已檢查');return;}
+  const P=[];let len=0;for(const e of todo){const D=rvDump(e,9000);if(P.length&&len+D.t.length>9000)break;P.push([e,D]);len+=D.t.length;if(P.length>=20)break;}
+  RV.busy='*';RV.abort=new AbortController();rvBars();toast('AI 檢查 '+P.length+' 項');
+  const prompt=RV_SYS+'\n以下 '+P.length+' 項，逐句檢查。只列確實有問題的句子，沒有問題的項目不要寫；寧缺勿濫。每一句一行，格式固定為「項目編號｜句子編號｜問題（15 字內）｜改寫後的整句」，不要其他文字；全部沒問題只回「無」。'+RV_FMT+'\n'+P.map(([e,D],i)=>'\n# 項目 '+(i+1)+'：'+rvPath(e)+'\n'+D.t).join('\n');
+  try{const r=await aiNS(prompt,{modelTier:'default',cache:false,signal:RV.abort.signal}),M={};let n=0;
+    String((r&&r.text)||'').split('\n').forEach(l=>{const m=l.split('｜').map(s=>s.trim());if(m.length<4)return;const a=+m[0].replace(/\D/g,'')-1,b=+m[1].replace(/\D/g,'')-1,p=P[a],o=p&&p[1].L[b];if(!o)return;const s=o.kind==='s'?m[3].replace(/^「([^「」]*)」$/,'$1'):m[3];if(!s||s===o.x)return;(M[a]=M[a]||[]).push({k:o.key,x0:o.x,x1:s,p:o.kind,why:m[2].slice(0,40)});n++;});
+    P.forEach(([e],i)=>{R.ai[e.key]=Date.now();if(M[i])(R.ask[e.key]=R.ask[e.key]||[]).push({r:'c',x:'AI 檢查',sg:M[i]});});
+    toast('檢查 '+P.length+' 項，'+(n?'建議 '+n+' 句':'無建議'));if(n&&lexCur==='__rev')RV.flt='ai';RV.sub='';}
+  catch(er){toast(rvErr(er));}
+  RV.busy=null;RV.abort=null;save();if(lexCur==='__rev'){if(RV.ed)rvCancel();renderRev(1);scrollTo(0,0);}}
+function rvSgApply(key,i,j){const e=rvEnt(key),m=(rvD().ask[key]||[])[i],s=m&&m.sg&&m.sg[j];if(!e||!s||s.ok)return;if(RV.ed)rvCancel();const D=rvDump(e),o=D.L.find(x=>x.key===s.k&&x.x===s.x0)||D.L.find(x=>x.x===s.x0&&x.kind===s.p);if(!o){toast('原句已變更，無法套用');return;}
+  if(o.T.lk==='l')o.T._ix=o.T.sh.map(E=>E._i);const snap=rvSnap(o.T);o.ek=key;RV.ctx0='';const li=rvLog(o,'edit',s.x1,{ai:1});rvPut(o,[s.x1]);s.ok=1;save();rvUndoAdd({key,id:o.T.id,s:snap,li});rvAfter(key,'已套用');}
+
+/* ---- 匯出 ---- */
+function rvQt(x){return /「/.test(x)?x:'「'+x+'」';}
+function rvSumText(){const R=rvD(),mk=Object.values(R.mk),KN={add:'新增',edit:'改字',del:'刪除',cond:'改條件',res:'改結果',note:'備註',lim:'次數限制'};let s='小盒子內容審核結果\n';
+  if(mk.length)s+='\n修改：\n'+mk.map(m=>'- '+m.p+(m.x?'：'+String(m.x).replace(/\n+/g,' '):'')).join('\n')+'\n';
+  if(R.log.length)s+='\n已直接改動：\n'+R.log.map(e=>'- '+(PEV_CN[e.cat]||e.cat)+' › '+e.tn+'（'+KN[e.kind]+'）'+(e.kind==='lim'?e.l0+' → '+e.l1:e.kind==='add'?String(e.x1).replace(/\n+/g,' ／ '):rvQt(e.x0)+(e.kind==='edit'?' → '+rvQt(e.x1):'')+(e.kind==='cond'?(e.c0||'不限')+' → '+(e.c1||'不限'):''))+((e.rs||[]).length?'；'+e.rs.join('、'):'')+(e.note?'；'+e.note:'')).join('\n')+'\n';
+  const n=Object.keys(R.done).length;return s+'\n'+(n?'通過 '+n+' 項。':'')+(mk.length||R.log.length||n?'未列出的尚未審。':'尚無審核結果。')+'\n';}
+function rvExportText(){const R=rvD();let s='# 小盒子・內容審核紀錄\n\n- 匯出：'+new Date().toLocaleString('zh-TW')+'\n- 改動：'+R.log.length+' 筆\n';
+  const rc={};R.log.forEach(e=>(e.rs||[]).forEach(r=>rc[r]=(rc[r]||0)+1));const rk=Object.keys(rc).sort((a,b)=>rc[b]-rc[a]);if(rk.length)s+='- 原因統計：'+rk.map(r=>r+' '+rc[r]).join('、')+'\n';
+  const mk=Object.values(R.mk);if(mk.length)s+='\n## 標記修改\n'+mk.map(m=>'- '+m.p+(m.x?'：'+String(m.x).replace(/\n+/g,' '):'')).join('\n')+'\n';
+  const KN={add:'新增',edit:'修改',del:'刪除',cond:'改條件',res:'改結果',note:'備註',lim:'次數限制'};
+  R.log.forEach((e,i)=>{const d=new Date(e.t);s+='\n## '+(i+1)+'. '+(PEV_CN[e.cat]||e.cat)+' › '+e.tn+'（'+KN[e.kind]+(RV_PN[e.part]?'・'+RV_PN[e.part]:'')+(e.ai?'・AI 建議':'')+'）\n- 時間：'+(d.getMonth()+1)+'/'+d.getDate()+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())+'\n'+(e.kind==='lim'?'- 限制：'+e.l0+' → '+e.l1+'\n':e.kind==='add'?'- 新增：'+String(e.x1).replace(/\n+/g,' ／ ')+'\n':'- 原句：'+e.x0+'\n');
+    if(e.kind==='edit')s+='- 改後：'+e.x1+'\n';if(e.n>1)s+='- 共用的差分：'+e.n+' 個\n';
+    if(e.c0!=null||e.c1!=null){if(e.c0!==e.c1)s+='- 條件：'+(e.c0||'不限')+' → '+(e.c1||'不限')+'\n';else if(e.c0)s+='- 條件：'+e.c0+'\n';}
+    if(e.r0!=null||e.r1!=null)s+='- 結果：'+(e.r0||'無')+' → '+(e.r1||'無')+'\n';

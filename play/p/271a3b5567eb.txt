@@ -1,0 +1,64 @@
+/* 多選時一律只改各項目本身 */
+function uxOne(c){if(!c.all)return;uxWith(c,()=>{c.all=0;c.sel=c.s1;c.self=!!uxP().sf;});}
+function uxPickTo(el){el=uxNorm(el);if(!UX.cur||!UX.cur.sel){uxTake(uxOuter(el)&&uxCan(uxOuter(el))?uxOuter(el):el);return;}uxCommit();const T=uxTs(),E=T.map(c=>uxWith(c,uxEl)),hit=E.findIndex(x=>x&&(x===el||x.contains(el)));
+  if(hit>=0){const L=T.filter((c,i)=>i!==hit);if(!L.length){return;}UX.cur=L[0];UX.ms=L.slice(1);}
+  else{const q=uxOuter(el);if(q&&uxCan(q))el=q;if(!uxCan(el)||E.some(x=>x&&el.contains(x)))return;uxOne(UX.cur);const c=uxCurOf(el);uxOne(c);UX.ms.push(c);}
+  UX.lay=0;uxPop();uxBox();}
+function uxMsBox(on){let m=$('#uxMs');if(!on||!UX.ms.length){if(m)m.style.display='none';return;}if(!m){m=document.createElement('div');m.id='uxMs';document.body.appendChild(m);m.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();uxMenuOff();UX.pt=e.pointerType;uxBegin(e,'m',$('#uxBox'));});m.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();if(UX.pt==='mouse'||e.pointerType==='mouse')uxCtx(e);});}
+  const h=UX.ms.map(c=>uxWith(c,uxEl)).filter(Boolean).map(e=>{const r=uxVR(e);return '<i style="left:'+r1(r.left)+'px;top:'+r1(r.top)+'px;width:'+r1(r.width)+'px;height:'+r1(r.height)+'px"></i>';}).join('');if(m._h!==h){m._h=h;m.innerHTML=h;}m.style.display='block';}
+/* 框選：完整落在範圍內、且沒有被其他視窗蓋住的元件；只負責排列的外層改取裡面的元件 */
+let uxBn=null;
+function uxBandOn(m){uxCommit();let b=$('#uxBn');if(!b){b=document.createElement('div');b.id='uxBn';document.body.appendChild(b);}uxBn={x:m.x,y:m.y,id:m.id,b};}
+function uxBandMove(e){const d=uxBn;if(e.pointerId!==d.id)return;const x=Math.min(d.x,e.clientX),y=Math.min(d.y,e.clientY);d.r=[x,y,Math.max(d.x,e.clientX),Math.max(d.y,e.clientY)];d.b.style.cssText='display:block;left:'+x+'px;top:'+y+'px;width:'+(d.r[2]-x)+'px;height:'+(d.r[3]-y)+'px';}
+['pointerup','pointercancel'].forEach(v=>document.addEventListener(v,e=>{const d=uxBn;if(!d||e.pointerId!==d.id)return;uxBn=null;d.b.style.display='none';UX.gh=Date.now();if(v==='pointercancel'||!d.r)return;const [x,y,X,Y]=d.r,L=[];
+  const go=(p,n)=>{for(const k of p.children){if(L.length>=60)return;if(k.matches(UX_OWN+',script,style,#toast,#house')||!uxVis(k))continue;const s=getComputedStyle(k);if(s.visibility==='hidden')continue;const r=uxVR(k),inn=r.left>=x-1&&r.top>=y-1&&r.right<=X+1&&r.bottom<=Y+1;
+    if(inn&&uxCan(k)&&!k.classList.contains('mqi')&&(uxHas(k)||!uxGroup(k))){const t=uxUnder(r.left+r.width/2,r.top+r.height/2);if(t&&(k.contains(t)||t.contains(k)))L.push(k);}else if(k.tagName!=='svg'&&n<14&&r.right>x&&r.left<X&&r.bottom>y&&r.top<Y)go(k,n+1);}};go(document.body,0);
+  if(!L.length)return;const T=UX.multi&&UX.cur&&UX.cur.sel?uxTs().map(c=>uxWith(c,uxEl)):[],N=L.filter(k=>!T.some(t=>t&&(t===k||t.contains(k)||k.contains(t))));if(!T.length){const f=N.shift();if(f)uxTake(f);}if(N.length&&UX.cur){uxOne(UX.cur);N.forEach(k=>{const c=uxCurOf(k);uxOne(c);UX.ms.push(c);});}uxPop();uxBox();},true));
+/* 一次改多個項目，各自的值不同：L＝[[項目,變更]…]，復原算一次 */
+function uxMany(L){uxCommit();uxPush();uxPutL(L);uxPop();}
+function uxShift(L){uxMany(L.map(([c,g,dx,dy])=>[c,{x:r1(g.x+dx/g.ks),y:r1(g.y+dy/g.ks)}]));}
+const UX_AL=[['l','靠左'],['c','置中'],['r','靠右'],['t','靠上'],['m','居中'],['b','靠下']];
+const uxAlD=(f,q,r)=>[f==='l'?q.left-r.left:f==='c'?(q.left+q.right-r.left-r.right)/2:f==='r'?q.right-r.right:0,f==='t'?q.top-r.top:f==='m'?(q.top+q.bottom-r.top-r.bottom)/2:f==='b'?q.bottom-r.bottom:0];
+/* 對齊、分布、同寬同高：以先選取的項目為準 */
+function uxAlign(f){uxCommit();const G=uxTs().map(c=>uxWith(c,()=>[c,uxGrab()])).filter(x=>x[1]),q=G[0][1];
+  if(f==='w'||f==='h'){const M=new Map(G.slice(1).map(([c,g])=>[c,{[f]:r1((f==='w'?q.r.width:q.r.height)/g.t)}]));uxLive(c=>M.get(c));uxCommit();uxPop();return;}
+  if(f[0]==='d'){const [a,z,s]=f==='dx'?['left','right','width']:['top','bottom','height'],O=[...G].sort((m,n)=>m[1].v[a]-n[1].v[a]),A=O[0][1].v,B=O[O.length-1][1].v,sp=(B[z]-A[a]-O.reduce((t,[,g])=>t+g.v[s],0))/(O.length-1);let p=A[a];uxShift(O.map(([c,g])=>{const d=p-g.v[a];p+=g.v[s]+sp;return [c,g,f==='dx'?d:0,f==='dy'?d:0];}));return;}
+  uxShift(G.slice(1).map(([c,g])=>[c,g,...uxAlD(f,q.v,g.v)]));}
+/* ---- 同行等距（第676輪）---- 同一行各項之間、兩側到外框（沒有外框時為畫面邊緣）的空隙全部相等。
+   由排列的外層以 space-evenly 分配（p.ev），空隙隨畫面寬度伸縮，不存固定位置；看得到的範圍與格子不同時，才以各項的 x 補差。
+   ev＝{g:格線欄寬,m:[左,右外距],w:撐寬的項目佔外框的％,h:隱藏的空白撐開元件,al:上下對齊,ct:攤平的內層} */
+const uxEvK=p=>[...p.children].filter(e=>uxVis(e)&&!e.matches('.uw,script,style')&&!/absolute|fixed/.test(getComputedStyle(e).position)),
+  uxEvMate=(a,b)=>{const p=uxVR(a),q=uxVR(b);return a!==b&&Math.min(p.bottom,q.bottom)-Math.max(p.top,q.top)>Math.min(p.height,q.height)*.4&&(p.right<=q.left+1||q.right<=p.left+1);},
+  uxEvBtn=e=>e.matches('button,input,select,.btn')||!!uxHas(e);
+/* 外層裡可攤平的一組：沒有框與底、裡面並排的都是按鈕或框 */
+function uxEvFlat(e){if(e.tagName==='svg'||uxEvBtn(e)||[...e.childNodes].some(k=>k.nodeType===3&&k.data.trim()))return false;const K=uxEvK(e);return K.length>1&&K.every(uxEvBtn)&&K.slice(1).every(k=>uxEvMate(K[0],k));}
+function uxEvFind(){const c=UX.cur,el=uxEl();if(!el||c.all&&!UX.ms.length)return null;const E=uxTs().map(q=>uxWith(q,uxEl)).filter(Boolean);
+  if(E.every(e=>e.classList.contains('uw'))){const p=el.parentElement,p0=uxVR(el),L=E.length>1?E.filter(e=>e.parentElement===p):[el,...[...p.children].filter(e=>e.classList.contains('uw')&&uxVis(e)&&e!==el&&(q=>Math.min(p0.bottom,q.bottom)-Math.max(p0.top,q.top)>Math.min(p0.height,q.height)*.4&&(q.right<p0.left+p0.width/2||q.left>p0.left+p0.width/2))(uxVR(e)))];return L.length>1?{p,uw:1,L}:null;}
+  if(E.length>1){let p=E[0].parentElement;while(p&&!E.every(e=>p.contains(e)))p=p.parentElement;return uxEvUp(p,E.map(e=>{while(e.parentElement!==p&&e.parentElement)e=e.parentElement;return e;}));}
+  if((((store.uix||{})[uxSel(el)]||{}).p||{}).ev)return {p:el,x:(uxEvRows(el)[0]||[])[0],on:true};
+  if(!uxEvBtn(el)&&!uxPlain(el)&&el.tagName!=='svg'&&!el.closest('button')){const K=uxEvK(el);if(K.length>1&&K.slice(1).some(k=>uxEvMate(K[0],k)))return uxEvUp(el,[K[0]]);}
+  for(const s of new Set([el.closest('button,.btn')||el,el]))for(let x=s;x.parentElement&&x.parentElement!==document.body;x=x.parentElement){const p=x.parentElement;if(uxEvK(p).includes(x)&&uxEvK(p).some(k=>uxEvMate(x,k)))return uxEvUp(p,[x]);}return null;}
+function uxEvUp(p,X){if(!p||!uxCan(p)&&!/^(home|game)$/.test(p.id))return null;let x=X[0];while(p.parentElement&&(getComputedStyle(p).display==='contents'||(uxEvFlat(p)||!uxEvBtn(p)&&!uxEvK(p).some(uxEvBtn))&&uxEvK(p.parentElement).some(k=>uxEvMate(p,k)))){x=p;p=p.parentElement;}
+  if(!uxCan(p))return null;return {p,x,on:!!(((store.uix||{})[uxSel(p)]||{}).p||{}).ev};}
+/* 兩側的邊：往外找到有框或底的一層；途中旁邊還有其他項目時，以該層為限 */
+function uxEvEdge(p){for(let q=p;q&&q!==document.body;q=q.parentElement){const r=q.getBoundingClientRect();if(uxHas(q)){const s=getComputedStyle(q),k=r.width/(q.offsetWidth||r.width);return [r.left+(parseFloat(s.borderLeftWidth)||0)*k,r.right-(parseFloat(s.borderRightWidth)||0)*k];}
+    if(q.parentElement&&uxEvK(q.parentElement).some(k=>uxEvMate(q,k)))return [r.left,r.right];}return [0,document.documentElement.clientWidth];}
+/* 一行的項目（攤平後），由左至右 */
+function uxEvRows(p){const L=[],fl=!/grid/.test(getComputedStyle(p).display),go=e=>[...e.children].forEach(k=>{if(getComputedStyle(k).display==='contents'||fl&&uxEvK(e).includes(k)&&uxEvFlat(k))go(k);else if(uxEvK(e).includes(k))L.push(k);});go(p);
+  const R=[];L.forEach(e=>{const o=R.find(r=>uxEvMate(r[0],e));if(o)o.push(e);else R.push([e]);});R.forEach(r=>r.sort((a,b)=>uxVR(a).left-uxVR(b).left));return R;}
+const uxEvGo=(r,[a,z])=>{const V=r.map(uxVR),s=(z-a-V.reduce((t,v)=>t+v.width,0))/(r.length+1);let p=a+s;return {s,d:V.map(v=>{const d=p-v.left;p+=v.width+s;return d;})};};
+function uxEvCss(S,v){const n=q=>(+q||0)+'px!important',G=Array.isArray(v.g)?v.g.map(x=>/^[\d.]+$/.test(x)?x+'%':'max-content').join(' '):'',P=S+':not(#_)',ct=(v.ct||[]).map(uxOcQ);
+  return P+'{display:'+(G?'grid':'flex')+'!important;justify-content:space-evenly!important;column-gap:0!important;padding-left:0!important;padding-right:0!important;margin-left:'+n(v.m[0])+';margin-right:'+n(v.m[1])+';width:auto!important;max-width:none!important;'+(G?'grid-template-columns:'+G+'!important;':v.al?'flex-wrap:nowrap!important;align-items:'+uxOcQ(v.al)+'!important;':'')+(v.fx?'flex:1 1 auto!important;':'')+(v.ss?'align-self:stretch!important;':'')+'}'
+    +(G?'':[P].concat(ct).map(s=>s+'>:not(.uw):not(#_#_)').join(',')+'{margin-left:0!important;margin-right:0!important;flex:0 0 auto!important}')+(v.w||[]).map(([i,w])=>P+'>:nth-child('+(+i)+'):not(#_#_){width:'+(+w)+'%!important}').join('')+(v.h||[]).map(i=>P+'>:nth-child('+(+i)+'):not(#_#_){display:none!important}').join('')+ct.map(s=>s+':not(#_#_){display:contents!important}').join('');}
+function uxEven(){uxCommit();const f=uxEvFind();if(!f){toast('同一行無其他項目');return;}const U=()=>store.uix||{};
+  if(f.on){uxPush();const c=uxCurOf(f.p),L=uxEvRows(f.p).flat().map(e=>uxCurOf(e));L.concat(c).forEach(uxOne);uxPutL([[c,{ev:null}]].concat(L.filter(z=>(((store.uix||{})[z.sel]||{}).p||{}).x!=null).map(z=>[z,{x:null}])));uxPop();uxBox();toast('已取消同行等距');return;}
+  if(f.uw){uxEvUw(f);return;}
+  const {p,x}=f,B=uxEvEdge(p),r=p.getBoundingClientRect(),s=getComputedStyle(p),ks=uxKs(p),W=(B[1]-B[0])/ks,q=p.parentElement,qs=getComputedStyle(q),row0=uxEvRows(p).find(o=>o.some(e=>e===x||x.contains(e)||e.contains(x))),K=uxEvK(p),top0=new Map(uxEvRows(p).flat().map(e=>[e,uxVR(e).top]));
+  if(!row0||row0.length<2){toast('同一行無其他項目');return;}const no=document.createElement('style');no.textContent='*{transition:none!important}';document.head.appendChild(no);
+  const ev={m:[r1((parseFloat(s.marginLeft)||0)-(r.left-B[0])/ks),r1((parseFloat(s.marginRight)||0)-(B[1]-r.right)/ks)]},pc=e=>Math.round(e.getBoundingClientRect().width/ks/W*1e4)/100,grid=/grid/.test(s.display);
+  if(/flex/.test(qs.display)){if(/column/.test(qs.flexDirection))ev.ss=1;else ev.fx=1;}
+  if(grid){const C=s.gridTemplateColumns.split(' ').map(parseFloat);let R0=uxEvRows(p).sort((a,b)=>b.length-a.length)[0];ev.g=C.slice(0,Math.max(R0.length,1)).map((w,i)=>{const e=R0[i];return e&&uxHas(e)&&Math.abs(e.getBoundingClientRect().width/ks-w)<1.5&&w>0?pc(e):'m';});if(C.length>ev.g.length&&uxEvRows(p).length>1)ev.g=C.map((w,i)=>ev.g[i]||'m');}
+  else{const ct=K.filter(uxEvFlat);if(ct.length)ev.ct=ct.map(uxSel);const wf=K.filter(e=>!ct.includes(e)&&/flex/.test(s.display)).map(e=>[[...p.children].indexOf(e)+1,pc(e)]),w=K.filter(e=>!ct.includes(e)&&uxEvBtn(e)&&(/flex/.test(s.display)?+getComputedStyle(e).flexGrow>0:/^(block|flex|grid)$/.test(getComputedStyle(e).display)&&e.style.width==='')).map(e=>[[...p.children].indexOf(e)+1,pc(e)]);ev.wf=wf;if(w.length)ev.w=w;if(!/flex/.test(s.display))ev.al='center';
+    const h=[...p.children].map((e,i)=>!uxVis(e)&&!e.firstChild&&!e.matches('.uw,script,style')&&getComputedStyle(e).display!=='none'&&!/absolute|fixed/.test(getComputedStyle(e).position)?i+1:0).filter(Boolean);if(h.length)ev.h=h;}
+  uxPush();const n0=UX.undo.length,cp=uxCurOf(p);uxOne(cp);const st0=uxState();
+  const back=()=>{uxLoad(st0);UX.undo.length=n0;};

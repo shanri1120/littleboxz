@@ -1,0 +1,114 @@
+  if(win)O.dust=tile((g,t)=>{for(let i=0;i<48;i++){const x=t.rnd(0,n),y=t.rnd(0,n),q=t.rnd(12,34);wrap(g,x,y,q,()=>soft(g,q,'#F3F6FA','B8'));}for(let i=0;i<46;i++){const x=t.rnd(0,n),y=t.rnd(0,n),B=[...Array(9)].map((_,k)=>{const a=k/9*6.283,e=t.rnd(.75,1.2);return [Math.cos(a)*e,Math.sin(a)*e*.42];}),q=t.rnd(4,13);wrap(g,x,y,18,()=>{t.curve(B.map(v=>[v[0]*q+.5,v[1]*q+.7]));t.fill('#C3CFDF',.5);t.curve(B.map(v=>[v[0]*q,v[1]*q]));t.fill('#FBFCFE',.9);});}});
+  return O;}
+/* ───── 房屋、平台外緣 ─────
+   P.E＝露在院子裡的邊 [s|e|w, 起, 迄, 位置, 平台側板的顏色（沒有＝不是平台）]，已換算成圖上座標。平台與房屋的大小、位置不動，側板與落影都畫在房屋圖以外 */
+function edge(g,t,o,P,win,sn,th){const {rnd,blob,fill,line}=t,C=(th.sea||SEA)[sn],SHD='92,104,146',DK=7;
+  const lump=(x,y,q)=>{blob(x+.6,y+1.4,q,q*.5,9,.2);fill('#B9C6DA',.55);blob(x,y,q,q*.5,9,.2);fill('#FBFCFE',.97);},tuft=(x,y,h)=>{for(let k=-2;k<3;k++){g.beginPath();g.moveTo(x+k*.9,y);g.quadraticCurveTo(x+k*1.3,y-h*.6,x+k*2+rnd(-.5,.5),y-h+Math.abs(k));line(C.b[k%2?0:1],.7,.9);}};
+  const grad=(x0,y0,x1,y1,a)=>{const q=g.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,'rgba('+SHD+','+a+')');q.addColorStop(.35,'rgba('+SHD+','+a*.44+')');q.addColorStop(1,'rgba('+SHD+',0)');return q;};
+  for(const [d,a,b,c,dk] of P.E){if(d==='s'){const y=c+(dk?DK:0);g.fillStyle=grad(0,y,0,y+15,.5);g.fillRect(a,y-1,b-a+5,16);}else if(d==='e'){g.fillStyle=grad(c,0,c+17,0,.46);g.fillRect(c-1,a,18,b-a+4);}}
+  for(const [d,a,b,c,dk] of P.E)if(d==='s'&&dk){g.fillStyle=dk;g.fillRect(a,c-1.5,b-a,DK+1.5);g.fillStyle='rgba(255,246,228,.5)';g.fillRect(a,c-1,b-a,1.2);g.fillStyle='rgba(58,48,66,.24)';g.fillRect(a,c+DK-2.4,b-a,2.4);g.beginPath();g.moveTo(a,c+DK);g.lineTo(b,c+DK);for(let x=a+16;x<b;x+=32){g.moveTo(x,c);g.lineTo(x,c+DK);}line(ink(dk),.6,.85);}
+  for(const [d,a,b,c,dk] of P.E)for(let i=a+2;i<b-1;i+=rnd(5,win?12:15)){const x=d==='s'?i:c+(d==='e'?rnd(1,4):-rnd(1,4)),y=d==='s'?c+(dk?DK:1.5)+rnd(.5,3):i;
+    if(win)lump(x,y,rnd(4,9)*(t.rnd(0,1)<.2?1.5:1));else{tuft(x,y+rnd(1,4),rnd(4,8));if(t.rnd(0,1)<.18){blob(x,y+3,rnd(1.6,2.8),rnd(1,1.5),8,.2);fill('#D9D6CC');line('#8E8A84',.3,.6);}}}}
+/* 一棵樹、一叢灌木的圖（房屋圖內換季用）：回傳 {c 畫布, w, h, ox, oy}，原點＝著地處 */
+const plant=(k,sn,th,v)=>{const s=kit(3.2,sn,57+v*13,T[th]||T.mod);return s(k);};
+function fenceDraw(g,t,th,y,X0,X1,win,gap){const inG=x=>gap.some(b=>x>b.x0-6&&x<b.x1+6),{fill,line,poly,rnd,blob}=t,shd=h=>{g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.6;g.fillStyle=SH;g.fillRect(X0,y,X1-X0,h);g.restore();};shd(3.6);
+  if(th.fence==='tile'){const wl='#EFECE4',tl='#8B95A0';for(let x=X0;x<X1;x+=60){if(inG(x+30))continue;g.fillStyle=wl;g.fillRect(x,y-15,60,15);g.fillStyle='#B9B8B4';g.fillRect(x,y-3.4,60,3.4);blob(x+rnd(10,50),y-8,rnd(8,16),4,9,.25);fill('#D5D6D2',.55);}
+    g.beginPath();g.moveTo(X0,y);g.lineTo(X1,y);line('#5A616C',.5,.8);for(let x=X0;x<X1;x+=5){if(inG(x))continue;poly([[x,y-22],[x+5,y-22],[x+5,y-14],[x,y-14]]);fill(tl);g.beginPath();g.moveTo(x,y-22);g.lineTo(x,y-14.4);line('#59626F',.5,.75);g.beginPath();g.arc(x+2.5,y-14,2.3,0,3.15);fill('#A3ACB5');line('#59626F',.4,.8);}g.fillStyle=win?'#FBFCFE':'#747F8B';g.fillRect(X0,y-24,X1-X0,win?4:2.4);g.beginPath();g.moveTo(X0,y-24);g.lineTo(X1,y-24);line('#4E5662',.5,.85);return;}
+  if(th.fence==='bamboof'){for(let x=X0;x<X1;x+=3){if(inG(x))continue;g.fillStyle=t.pick(['#CDBE92','#C2B283','#D8CBA4']);g.fillRect(x,y-18,2.7,18);g.beginPath();g.moveTo(x,y-18);g.lineTo(x,y);line('#7C6E50',.3,.65);}for(const k of [-15,-9,-3]){g.fillStyle='#A9966A';g.fillRect(X0,y+k,X1-X0,1.8);g.beginPath();g.moveTo(X0,y+k+1.8);g.lineTo(X1,y+k+1.8);line('#6B5E45',.35,.7);}if(win){g.fillStyle='#FBFCFE';g.fillRect(X0,y-19.4,X1-X0,2.2);}return;}
+  if(th.fence==='iron'){for(let x=X0+2;x<X1;x+=6){if(inG(x))continue;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-17);line('#59616D',.8,.9);g.beginPath();g.arc(x,y-18,1.1,0,6.3);fill('#59616D');}for(const k of [-14,-3]){g.beginPath();g.moveTo(X0,y+k);g.lineTo(X1,y+k);line('#59616D',.8,.9);}for(let x=X0+30;x<X1;x+=90){g.fillStyle='#E4DFD5';g.fillRect(x-4,y-20,8,20);g.strokeStyle='#6D6A66';g.lineWidth=.5;g.strokeRect(x-4,y-20,8,20);g.fillStyle=win?'#FBFCFE':'#D2CCC0';g.fillRect(x-5,y-22,10,3);g.strokeRect(x-5,y-22,10,3);}return;}
+  if(th.fence==='rail'||th.fence==='stake'){const c=th.fence==='rail'?'#A98F78':'#6B5C61',ln=ink(c);for(const k of [-12,-6]){if(th.fence==='stake'&&k===-12)continue;poly([[X0,y+k],[X1,y+k-.6],[X1,y+k+2],[X0,y+k+2.4]]);fill(c);line(ln,.45,.8);}for(let x=X0+8;x<X1;x+=th.fence==='rail'?34:13){if(inG(x)||th.fence==='stake'&&t.rnd(0,1)<.2)continue;const h=th.fence==='rail'?17:rnd(10,20),a=th.fence==='stake'?rnd(-1.6,1.6):0;poly([[x-1.9,y+1],[x-1.7+a,y-h],[x+a,y-h-(th.fence==='stake'?3:0)],[x+1.7+a,y-h],[x+1.9,y+1]]);fill(mix(c,'#FFFFFF',.14));line(ln,.5,.85);g.beginPath();g.moveTo(x+.6,y);g.lineTo(x+.6+a,y-h+1);line(ln,.6,.25);if(win){blob(x+a,y-h,2.4,1.1,8,.2);fill('#FBFCFE');}}return;}
+  for(const k of [-13,-5]){g.fillStyle='#E9E4DA';g.fillRect(X0,y+k,X1-X0,2.2);g.beginPath();g.moveTo(X0,y+k+2.2);g.lineTo(X1,y+k+2.2);line('#8E8880',.4,.7);}
+  for(let x=X0;x<X1;x+=7.5){if(inG(x))continue;const p=[[x,y+1],[x,y-15],[x+2.6,y-18.4],[x+5.2,y-15],[x+5.2,y+1]];poly(p);fill('#F5F2EB');g.fillStyle='rgba(117,128,171,.26)';g.fillRect(x+3.3,y-15,1.9,16);poly(p);line('#7E7A76',.45,.75);if(win){blob(x+2.6,y-17,2.8,1.3,8,.2);fill('#FBFCFE');}}}
+/* 雲海：崖邊石塊，下方層層雲 */
+function clouds(g,t,N,y0,X0,X1,Y1,win,spr,R0){const {rnd,blob,fill,line,curve}=t,e=x=>y0-N(x/60,3)*26;g.beginPath();g.moveTo(X0,Y1+9);for(let x=X0;x<=X1+6;x+=6)g.lineTo(x,e(x));g.lineTo(X1+9,Y1+9);g.closePath();const d=g.createLinearGradient(0,y0-20,0,y0+170);d.addColorStop(0,'#9DB4CB');d.addColorStop(.35,'#B3C6D9');d.addColorStop(1,'#C6D5E4');g.fillStyle=d;g.fill();
+  for(let x=X0;x<X1;x+=rnd(9,15)){const y=e(x),h=rnd(22,58),w=rnd(8,13);t.poly([[x-w*.6,y-1],[x+w*.6,y-1],[x+w*.45,y+h*.5],[x+rnd(-1,1),y+h],[x-w*.4,y+h*.55]]);const q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,'#8FA6AB');q.addColorStop(1,'rgba(160,182,196,0)');g.fillStyle=q;g.fill();g.beginPath();g.moveTo(x-w*.2,y+2);g.lineTo(x-1,y+h*.7);line('#F2F7F7',.9,.5);g.beginPath();g.moveTo(x+w*.4,y+2);g.lineTo(x+w*.25,y+h*.6);line('#4F6672',.45,.6);}
+  for(let x=X0;x<X1;x+=rnd(6,11)){blob(x,e(x),rnd(5,9),rnd(2,3.4),9,.2);fill(win?'#F6F9FB':'#B9D2C8');line('#6E8F8C',.35,.6);}
+  /* 雲：許多柔邊小團堆成不規則的雲頂，底部化開；無外框。先做五款，縮放、左右翻轉輪用 */
+  const puff=(q,x,y,r,c,a)=>{const e=q.createRadialGradient(x,y,0,x,y,r);e.addColorStop(0,'rgba('+c+','+a+')');e.addColorStop(.5,'rgba('+c+','+a*.72+')');e.addColorStop(1,'rgba('+c+',0)');q.fillStyle=e;q.fillRect(x-r,y-r,r*2,r*2);};
+  const CL=[...Array(5)].map(()=>{const c=cvs(360,170),q=c.getContext('2d'),tops=[...Array(4)].map(()=>[rnd(80,280),rnd(38,92),rnd(26,56)]),ht=x=>Math.max(0,...tops.map(p=>p[1]*Math.exp(-(((x-p[0])/p[2])**2))))*Math.min(1,Math.min(x-30,330-x)/50);
+    for(const [n,dx,dy,col,al,k] of [[150,5,9,'148,168,196',.2,1.15],[190,0,0,'214,225,238',.34,1],[170,-5,-6,'252,254,255',.5,.74]])for(let i=0;i<n;i++){const x=rnd(36,324),h=ht(x),y=128-h*Math.pow(t.rnd(0,1),.7);puff(q,x+dx,y+dy,rnd(9,24)*k*(1-(128-y)/170),col,al);}
+    q.globalCompositeOperation='destination-out';const e=q.createLinearGradient(0,112,0,152);e.addColorStop(0,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(0,0,0,1)');q.fillStyle=e;q.fillRect(0,112,360,60);return c;});let ci=0;
+  const cl=(x,y,r,a)=>{const c=CL[ci++%5],k=r*4.4/360;g.save();g.globalAlpha=a;g.translate(x,y);g.scale((ci%3?1:-1)*k,k*.86);g.drawImage(c,-180,-134);g.restore();};
+  /* 遠處浮島兩三座，雲分層、越近越大，中間留白 */
+  const isl=(x,y,r)=>{t.poly([[x-r,y],[x+r,y],[x+r*.62,y+r*.55],[x+r*.2,y+r*1.25],[x-r*.1,y+r*.9],[x-r*.5,y+r*.6]]);const q=g.createLinearGradient(0,y,0,y+r*1.3);q.addColorStop(0,'#8FA6AB');q.addColorStop(1,'rgba(178,196,210,.2)');g.fillStyle=q;g.fill();line('#5F7883',.4,.5);for(let i=0;i<5;i++){const u=x+rnd(-.7,.7)*r;g.beginPath();g.moveTo(u,y+2);g.lineTo(u*.98+x*.02,y+r*rnd(.4,.9));line(i%2?'#EFF5F5':'#5F7883',.5,.4);}blob(x,y,r*1.06,r*.26,14,.07);fill(win?'#F4F8FA':'#C2D9CF');line('#5F8580',.45,.7);
+    [...Array(3)].map((_,i)=>[x+(i-1)*r*.52+rnd(-3,3),y+rnd(-1,2)*r*.05,rnd(.5,.72)*r/26]).forEach(([a,c,z])=>{const s=spr(R0()<.7?'xpine':'spirit');g.drawImage(s.c,a-s.ox*z,c-s.oy*z,s.w*z,s.h*z);});};
+  const deep=Y1-y0,cw=X1-X0;for(const [u,v,r] of [[.17,.3,30],[.82,.46,38],[.3,.78,34]])if(deep>r*3)isl(X0+cw*u+rnd(-20,20),y0+deep*v,r*Math.max(1,cw/760));
+  const n=Math.round(cw*deep/30000);[...Array(n)].map((_,i)=>[X0+((i*.618+R0()*.12)%1)*cw,y0+34+(i+.5)/n*(deep-20)]).forEach(([x,y])=>{const f=(y-y0)/deep;cl(x,y,rnd(34,62)*(1+f*.7)*Math.max(1,cw/900),.62+f*.33);});
+  for(let i=0;i<9;i++){const x=rnd(X0,X1),y=rnd(y0+20,Y1),r=rnd(90,190),q=g.createRadialGradient(0,0,0,0,0,r);q.addColorStop(0,'rgba(255,255,255,.6)');q.addColorStop(1,'rgba(255,255,255,0)');g.save();g.translate(x,y);g.scale(1,.16);g.fillStyle=q;g.fillRect(-r,-r,r*2,r*2);g.restore();}}
+return {draw,bands,tiles,plant,lawnA,ground:(k,sn)=>((T[k]||T.mod).sea||SEA)[sn].g,TN,TZ,kinds:Object.keys(T)};
+}
+/* ---------- 院子接入主畫面（畫法在 07h，樣式在 css/20） ----------
+   只用在新外觀的住宅畫面；公共地塊、佈置畫面、縮圖與舊外觀維持原樣。
+   裡外同一季：①房屋圖內的公共地與院子，由 ydSkin 在畫好的字串上加季節圖磚、換樹（資料與存檔不動）；②房屋圖以外的整張院子由 ydArt 在背景執行緒畫成一張圖片。
+   兩邊用同一份地板花紋、同一張圖磚、同一個座標，接縫才對得上。房屋圖裡沒有地板的地方與牆頂以上改成透空，底下墊同一張院子（.plan 內的 .ydin）。
+   #hyd 是院子的外框，放在 #hwrap 內、#house 之下，依序為 .yim（圖片）、i（夜色）、b（路燈的光）。光影（07g）啟用時疊上 ltOut 的色調，房屋與院子才會同色。 */
+const YD={geo:null,key:'',jk:'',vh:0,n:0,C:[],busy:0,wk:undefined,wn:0,q:0};
+const WX_FALL=new Set(['rain','storm','snow']);
+const ydOn=()=>NX_ON&&view==='game'&&!!cfg&&plHome();
+const YDA=ydArt();
+/* 房屋外觀款式 → 院子的風格（現代、歐風、奇幻、古風、修真）；沒列的都是現代 */
+const YD_TH={eu:'eu',wh:'eu',ca:'eu',ve:'eu',vw:'eu',fa:'gl',gl:'gl',cn:'cn',kr:'cn',m5:'cn',xm:'xian',xg:'xian'};
+const ydTh=L=>YD_TH[extStyle(L,lst(L))]||'mod',ydSn=()=>seasonOf(ymd(sim.t).m);
+/* 這塊地面鋪哪一種季節圖磚：沒改過顏色的草地用 lawn；其他（含她改過顏色的）只在冬天加雪 */
+const YD_BARE=new Set(['water','snow','tile']);
+function ydTl(r,th,sn){if(['grass','meadow'].includes(r.f)&&!r.fc&&!r.fc2)return YDA.lawnA(th,sn)?'lawn':'';return sn==='winter'&&!YD_BARE.has(r.f)?'dust':'';}
+const ydOut=r=>r.t==='pub'||!!r.yard;
+/* 目前的房屋圖內要怎麼換季；null＝不換（不是住宅畫面、平面圖模式） */
+function ydIn(L){if(!ydOn()||!D3V)return null;const th=ydTh(L),sn=ydSn();return {th,sn,k:th+sn};}
+/* ---- 房屋圖內 ---- */
+function ydDef(id,mk){let h=$('#ydDefs');if(!h){const d=document.createElement('div');d.setAttribute('aria-hidden','true');d.style.cssText='position:absolute;width:0;height:0;overflow:hidden';d.innerHTML='<svg width="0" height="0" style="position:absolute"><defs id="ydDefs"></defs></svg>';document.body.appendChild(d);h=$('#ydDefs');}
+  if(!document.getElementById(id)){h.insertAdjacentHTML('beforeend',mk());}return id;}
+const ydURL=c=>{if(c.toDataURL)return c.toDataURL('image/webp',.92);const v=document.createElement('canvas');v.width=c.width;v.height=c.height;v.getContext('2d').drawImage(c,0,0);return v.toDataURL('image/webp',.92);};
+const ydTile=(k,S)=>ydDef('yd-'+k+'-'+S.th+'-'+S.sn,()=>'<pattern id="yd-'+k+'-'+S.th+'-'+S.sn+'" width="'+YDA.TN+'" height="'+YDA.TN+'" patternUnits="userSpaceOnUse"><image width="'+YDA.TN+'" height="'+YDA.TN+'" href="'+ydURL(YDA.tiles(S.th,S.sn)[k])+'"/></pattern>');
+/* 換成院子畫法的樹：家具 → [樹種, 原本樹冠寬佔家具寬的倍數, 這種樹的冠寬]；不在表內的（盆栽、花圃、果樹、修剪造型、特殊植物）維持原樣，冬天加雪 */
+const YD_TR={tree:{'':'broad',cn:'willow',xian:'spirit'},willow:'willow',sakura:'cherry',maple:'maple',ginkgo:'yellow',cedar:'conifer',birchtree:'birch',plumtree:'plum',blackpine:{'':'pine',xian:'xpine'},bush:{'':'bush',xian:'xbush'},x_pine:{'':'pine',xian:'xpine'},x_birch:'birch',x_maple:'maple',x_oak:'broad',x_crabapple:'cherry',x_cypress:'cypress',azalea:'azalea'};
+const YD_WD={broad:52,willow:56,spirit:54,birch:34,cherry:54,maple:44,yellow:40,conifer:38,plum:46,xpine:60,pine:60,bush:24,xbush:24,cypress:14,azalea:26};
+const YD_PL=new Set([...Object.keys(YD_TR),'bamboo','bambooforest','plumgrove','rosebush','hydrangea','fruittree','x_hedge','x_topiary','x_olive','x_lemon','x_spirittree','x_rosearch','pottree','palmtree']);
+/* build3 用：戶外植物外面包一層記號，ydSkin 才找得到；不影響外觀 */
+const YD_FL=k=>k==='grass'?'lawn':/^(path|x_stonepath|pv_)/.test(k)?'dust':'';/* 鋪在院子裡的草坪、小徑也換季 */
+function ydMark(F,L,g,i){if(!YD_PL.has(F.k)&&!YD_FL(F.k))return g;const r=roomAt(L,F.x+F.w/2,F.y+F.h/2);return r&&ydOut(r)?'<g data-yt="'+[F.k,F.x,F.y,F.w,F.h,i,F.color||F.cs||Object.values(F.cols||{}).some(Boolean)?1:0].join()+'">'+g+'</g><!--/yt-->':g;}
+/* 積雪：把圖形的上緣與受光的枝葉染白，一個濾鏡套在整棵上（不加圖形） */
+const ydSnow=()=>ydDef('yd-snow',()=>'<filter id="yd-snow" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="s"><feFuncA type="linear" slope="4" intercept="-2"/></feComponentTransfer><feTurbulence type="fractalNoise" baseFrequency=".16 .22" numOctaves="2" seed="4" result="n"/><feOffset in="s" dx=".8" dy="3.2" result="o"/><feComposite in="s" in2="o" operator="out" result="r"/><feDisplacementMap in="r" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G" result="r1"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.2 4.4 .8 0 -3.35" result="l"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 9 0 0 0 -4.1" result="m"/><feComposite in="l" in2="m" operator="in" result="l1"/><feMerge result="w0"><feMergeNode in="r1"/><feMergeNode in="l1"/></feMerge><feComposite in="w0" in2="s" operator="in" result="w1"/><feColorMatrix in="w1" type="matrix" values="0 0 0 0 .984 0 0 0 0 .988 0 0 0 0 .996 0 0 0 1.25 0" result="w"/><feOffset in="w" dx=".25" dy=".7" result="d0"/><feColorMatrix in="d0" type="matrix" values="0 0 0 0 .6 0 0 0 0 .67 0 0 0 0 .78 0 0 0 .7 0" result="d1"/><feComposite in="d1" in2="s" operator="in" result="d"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d"/><feMergeNode in="w"/></feMerge></filter>');
+function ydTree(a,S){const [k,x,y,w,h]=a,m=YD_TR[k],t=m&&(typeof m==='string'?m:m[S.th]||m['']);if(!t)return null;const v=Math.abs(Math.round(x*7+y*13))%2,id='yd-t-'+[t,S.th==='xian'?'xian':'',S.sn,v].join('-');
+  let q=YD.pl&&YD.pl[id];if(!q||!document.getElementById(id)){ydDef(id,()=>{const s=YDA.plant(t,S.sn,S.th,v);(YD.pl||(YD.pl={}))[id]=q=[s.w,s.h,s.ox,s.oy];return '<image id="'+id+'" width="'+s.w+'" height="'+s.h+'" href="'+ydURL(s.c)+'"/>';});}
+  const z=(/bush$|azalea/.test(t)?1.6:1.62)*Math.max(w,k==='x_cypress'?9:24*(k!=='bush'&&k!=='azalea'))/YD_WD[t]*(h<w*.6&&!/^x_/.test(k)?.95:1),f=n=>n.toFixed(2);return '<use href="#'+id+'" transform="translate('+f(x+w/2-q[2]*z)+' '+f(D3.T+(y+h*.66)*D3.K-q[3]*z)+') scale('+z.toFixed(3)+')"/>';}
+/* svg＝換好畫風的房屋圖（字串）；main＝目前這一層（樓下那幾層只換地面與樹，不拿掉天空與灰底） */
+const YD_MM=[];/* 同一張圖不重做 */
+function ydMemo(k,svg,f){const i=YD_MM.findIndex(m=>m[0]===k&&m[1]===svg);if(i>=0){const m=YD_MM.splice(i,1)[0];YD_MM.push(m);return m[2];}const o=f();YD_MM.push([k,svg,o]);if(YD_MM.length>6)YD_MM.shift();return o;}
+const ydSkin=(svg,L,S,main)=>!S||!svg?svg:ydMemo('s'+S.k+(main?ioG():'-'),svg,()=>ydSkin0(svg,L,S,main));
+function ydSkin0(svg,L,S,main){const df=$('#ydDefs');if(main&&df&&df.children.length>60){df.replaceChildren();YD.pl={};YD_MM.length=0;}/* 只在開始前清，做到一半清會少掉圖 */const R=new Map(),IN=L.rooms.filter(r=>!ydOut(r)),key=(x,y,w,h)=>[x,y,w,h].map(v=>Math.round(v*2)).join();L.rooms.forEach(r=>R.set(key(r.x,r.y,r.w,r.h),r));
+  const hi=main&&ioG()==='full'&&extStyle(L,lst(L))==='ap'?hjCol('#E4E4E2').toLowerCase():'';let bg=main;
+  svg=svg.replace(/<rect\b[^>]*>(?:<\/rect>)?/g,m=>{if(!bg&&!hi&&!m.includes('"url(#'))return m;const v=k=>+(m.match(new RegExp(' '+k+'="(-?[\\d.]+)"'))||[])[1],f=(m.match(/ fill="([^"]+)"/)||[])[1]||'';
+    if(bg&&f[0]==='#'&&v('x')===0&&v('y')===0&&v('height')===L.H){bg=false;return m.replace(/ fill="[^"]+"/,' fill="none"');}
+    if(hi&&f.toLowerCase()===hi)return m.replace(/ fill="[^"]+"/,' fill="none"');
+    const q=/^url\(#(?:hj-)?f-([a-z]+\d*)(-[0-9a-f]{6})?/.exec(f);if(!q)return m;const x=v('x'),y=v('y'),w=v('width'),h=v('height'),r=R.get(key(x,y,w,h));let t='';
+    if(r)t=ydOut(r)?ydTl(r,S.th,S.sn):'';else if((q[1]==='grass'||q[1]==='meadow')&&!IN.some(r=>x+w/2>r.x&&x+w/2<r.x+r.w&&y+h/2>r.y&&y+h/2<r.y+r.h))t=ydTl({f:q[1],fc:q[2]},S.th,S.sn);/* 院子裡另外鋪的草坪 */
+    return t?m+'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"'+(r?'':' rx="4"')+' fill="url(#'+ydTile(t,S)+')"/>':m;});
+  if(main){const a=svg.indexOf('<g class="d3skyall"'),b=svg.indexOf('<!--/sky-->');if(a>0&&b>a)svg=svg.slice(0,a)+svg.slice(b+11);}
+  return svg.replace(/<g data-yt="([^"]+)">([\s\S]*?)<\/g><!--\/yt-->/g,(m,a)=>{const p=a.split(',').map((v,i)=>i?+v:v),fl=YD_FL(p[0]);if(fl){const t=p[5]?'':ydTl({f:fl==='lawn'?'grass':'stone',fc:p[6]},S.th,S.sn);return t?m+'<g transform="translate(0 '+D3.T+') scale(1 '+D3.K+')"><rect x="'+p[1]+'" y="'+p[2]+'" width="'+p[3]+'" height="'+p[4]+'" fill="url(#'+ydTile(t,S)+')"/></g>':m;}const n=ydTree(p,S);if(n)return p[5]?'':n;return S.sn==='winter'?m.replace('<g ','<g filter="url(#'+ydSnow()+')" '):m;});}
+/* 光影用：傢俱的範圍要照換過的樹，不能照原本的 */
+const ydMask=(svg,S)=>!S||!svg?svg:ydMemo('m'+S.k,svg,()=>ydMask0(svg,S));
+function ydMask0(svg,S){const U=new Set(),s=svg.replace(/<g data-yt="([^"]+)">([\s\S]*?)<\/g><!--\/yt-->/g,(m,a)=>{const p=a.split(',').map((v,i)=>i?+v:v),n=YD_TR[p[0]]?ydTree(p,S):null;if(!n)return m;if(p[5])return '';U.add(/#([^"]+)"/.exec(n)[1]);return n;});
+  return U.size?s.replace('<!--/gshd-->',()=>'<!--/gshd--><defs>'+[...U].map(id=>new XMLSerializer().serializeToString(document.getElementById(id))).join('')+'</defs>'):s;}
+/* 光影用：牆頂以上哪幾段露出院子 [x, 寬, 1＝路面（全亮）｜0＝草地]；null＝不換 */
+function ydSky(L){return ydIn(L)?[[-50,L.W+100,0]].concat(ioG()==='in'?[]:L.rooms.filter(r=>r.t==='pub'&&r.y<=10&&!['grass','meadow'].includes(r.f)).map(r=>[r.x,r.w,1])):null;}
+/* ---- 房屋圖以外：整張院子 ---- */
+/* 地板花紋照房屋圖的畫風，連她改過的顏色 */
+function ydPat(r){const id=floorFill(r).slice(5,-1);let s=HJ.k.on?hjPat(id):'';if(s)return ['hj-'+id,s];const e=document.getElementById(id);return [id,e?e.outerHTML:''];}
+/* 露在院子裡的邊：房間外面 3 單位沒有別的房間 */
+function ydEdge(R,X,Y){const E=[],free=(x,y)=>!R.some(r=>x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h);
+  for(const r of R){if(r.t==='pub')continue;const dk=r.t==='balcony'&&!r.yard?(()=>{const c=hjRGB((/fill="(#[0-9a-fA-F]{6})"/.exec(ydPat(r)[1])||[])[1]||'#C6A881');return hjHex(c.map((v,i)=>v*[.84,.8,.78][i]));})():0;
+    const run=(n,f,put)=>{let s=null;for(let i=0;i<=n;i+=5){const on=i<n&&f(Math.min(i+2.5,n-.5));if(on&&s==null)s=i;if(!on&&s!=null){put(s,Math.min(i,n));s=null;}}};
+    run(r.w,i=>free(r.x+i,r.y+r.h+3),(a,b)=>E.push(['s',X(r.x+a),X(r.x+b),Y(r.y+r.h),dk]));run(r.h,i=>free(r.x+r.w+3,r.y+i),(a,b)=>E.push(['e',Y(r.y+a),Y(r.y+b),X(r.x+r.w),0]));run(r.h,i=>free(r.x-3,r.y+i),(a,b)=>E.push(['w',Y(r.y+a),Y(r.y+b),X(r.x),0]));}
+  return E;}
+function ydPlan(V,W,H,K,T,y0,th,sn){const L=lay(),io=ioG(),multi=flN(L)>1,X0=multi?flX(L,flG(L)):0,off=multi?V.x-flX(L,VF):V.x,Y=y=>y*K+T-y0,up=multi&&VF>1?VF-1:0,full=io==='full'&&extStyle(L,lst(L))==='ap';
+  /* 樓上：公共地照地面層同一位置接在外面 */
+  const X=x=>x-X0-off,pub=io==='in'||full?[]:L.rooms.filter(r=>r.t==='pub'&&r.f!=='tile').map(r=>{const [id,s]=ydPat(r);return {x0:X(r.x),x1:X(r.x+r.w),y0:Y(r.y),y1:Y(r.y+r.h),f:r.f,n:r.n||'',id,s,tl:ydTl(r,th,sn),r:{x:r.x,y:r.y}};}).filter(r=>r.x1>4&&r.x0<W-4&&r.y1>4&&r.y0<H-4),
+    vis=L.rooms.filter(r=>(!multi||flOf(L,r.x+1)===VF)&&(io!=='in'||r.t!=='pub'));
+  return {th,K,vx:X0+off,oy:T-y0,yt:Y(10),dn:up,pub,E:ydEdge(vis,x=>x-V.x,Y)};}
+/* 把要鋪的範圍用同一份花紋畫成圖（向量，任何大小都清楚） */
+function ydFloor(P,B,o){if(!B.length)return Promise.resolve(null);const X0=-o.M.l,Y0=-o.M.t,inv=y=>(y-P.oy)/P.K,c=HJ.k.on?hjCol('#f4f1ea'):'#f4f1ea',D=new Map(B.map(b=>[b.id,b.s]));
+  const s='<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.round(o.TW*o.px)+'" height="'+Math.round(o.TH*o.px)+'" viewBox="'+[X0,Y0,o.TW,o.TH].join(' ')+'"><defs>'+[...D.values()].join('')+'</defs><g transform="translate('+-P.vx+' '+P.oy+') scale(1 '+P.K+')">'+B.map(b=>{const x=b.x0+P.vx,y=inv(b.y0),w=b.x1-b.x0,h=(b.y1-b.y0)/P.K;let q='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="url(#'+b.id+')"/>';
+    if(b.f==='road'){const hz=b.d==='h',m=hz?y+h/2:x+w/2,z=(hz?b.r.x:b.r.y)+6,lo=hz?x:y,st=z-Math.ceil((z-lo)/24)*24;q+='<path d="M'+(hz?st+' '+m+'H'+(x+w):m+' '+st+'V'+(y+h))+'" stroke="'+c+'" stroke-width="2" stroke-dasharray="14 10" opacity=".8"/>';}return q;}).join('')+'</g></svg>';
+  const m=new Image(),u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));return new Promise(r=>{m.onload=()=>r(m);m.onerror=()=>r(null);m.src=u;})/* 不用 decode()：它會先畫一次，轉成點陣時又畫一次 */.finally(()=>setTimeout(()=>URL.revokeObjectURL(u),0));}
+/* 背景執行緒：畫一張約一秒，不可佔住主執行緒。要在進小盒子之前先開好並一直留著：剛開的執行緒要等主執行緒有空才收得到第一則訊息，手機上會晚好幾秒；閒置時不耗電。不支援時在主執行緒分段畫 */

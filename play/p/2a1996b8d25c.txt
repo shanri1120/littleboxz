@@ -1,0 +1,61 @@
+  if(k==='barstool'){[x,y,w,h]=instBox(F,a);const s=Math.min(w,h);x+=(w-s)/2;y+=(h-s)/2;w=h=s;fd=dzFd(F,CX.L);}
+  else{const g=rdGeom(k,F,a,sv,CX.L);if(!g||g.d!==KIND[k])return null;fd=g.fd;x=g.x0;y=g.y0;w=g.w0;h=g.h0;N=Math.max(1,g.N||3);}
+  if(!(w>1&&h>1))return null;const it=DZ_IT[KIND[k]],nord=F.cs==='nord',ps=k==='barstool'?CX.st:sv,P=dzPal(it,F,ps),base=dzPal(it,F.cs?{cs:F.cs}:{},ps),B=ver==='b';
+  let hs=5381;for(const q of k+(w|0)+'_'+(h|0))hs=((hs*33)^q.charCodeAt(0))>>>0;seed=hs%2147483646+1;for(let i=0;i<3;i++)rnd();
+  let z=5381;for(const q of k+String(F.id||k)+(x|0)+(y|0))z=((z*33)^q.charCodeAt(0))>>>0;uid=z.toString(36);K=D3.K;FLT=flat?1:0;OWN.clear();NEU=B;
+  /* 玩家自選、北歐配色兩版都照遊戲；自選色保留原色碼 */
+  const c={cl:P.cl,clv:P.clv};for(const q of it.slots){const v=hx3(P[q.k]),own=v&&(v.toLowerCase()!==String(hx3(base[q.k])).toLowerCase()||hx3(partGet(F,q.k)));if(own){OWN.add(v);c[q.k]=v;}else{const d=B&&!nord&&DB[k][q.k]||hx3(base[q.k]);c[q.k]=/^#(3e3e3c|4a4a48)$/i.test(d)?'#35373A':d;}}
+  /* 乙版新增小物的色塊：餐巾、叉子、杯子、坐墊 */
+  for(const q in ADD){const v=hx3(partGet(F,q));if(v)OWN.add(v);c[q]=v||ADD[q];}
+  const side=fd==='e'||fd==='w';c.bare=onTop(F,CX.L);c.sq=sqOf(F);const o0=old.map(q=>q[1]).join('');
+  return [[old[0][0],'<g class="hkt d2x" transform="translate('+f2(x)+' '+f2(D3.T+y*K)+') scale(.25)">'+inkFix(ver==='c'?(k==='table'?tableC(fd,(side?h:w)*4,(side?w:h)*4,c,N,o0):stoolC(fd,w*4,c)):k==='table'?(flat?planTable:table)(fd,(side?h:w)*4,(side?w:h)*4,c,N,B,o0):(flat?planStool:barstool)(fd,w*4,c,B))+'</g>']];}
+/* 甲、乙的長桌各配兩種餐椅，吧台椅三款，登錄成可選外型（圓角長桌不開放，畫法留在 圓角款.js 的 tableC）（做法同床、盆栽・疏枝橄欖樹）：選了就固定該版；原本的「長桌」「吧台椅」跟著 HKT.def */
+for(const [k,ok,n] of [['tablma','table','長桌・素面餐墊'],['tablmb','table','長桌・餐具'],['bstma','barstool','吧台椅・木座'],['bstmb','barstool','吧台椅・圓坐墊'],['tablmas','table','長桌・素面餐墊・方塊椅'],['tablmbs','table','長桌・餐具・方塊椅'],['bstmc','barstool','吧台椅・方靠背']]){if(!FURN[ok]||FURN[k])continue;
+  FURN[k]=Object.assign({},FURN[ok],{n,style:['modern'],base:ok});FURN_N0[k]=n;FURN_DEF[k]=FURN_DEF[ok];if(FURN_DEF0[ok]!=null)FURN_DEF0[k]=FURN_DEF0[ok];FURN0[k]=JSON.parse(JSON.stringify(FURN[k]));FN_OF_DEF[k]=ok;FN_ALT.add(k);if(typeof FURN_BY_NAME!=='undefined')FURN_BY_NAME[n]=k;
+  /* 大小選項與搜尋分類也要跟著，否則少掉四人桌／六人桌／小方桌 */if(FURN_VAR[ok])FURN_VAR[k]=FURN_VAR[ok];if(typeof FTX_MAP!=='undefined'&&FTX_MAP[ok])FTX_MAP[k]=FTX_MAP[ok];if(typeof TV_HOST!=='undefined'&&TV_HOST.has(ok))TV_HOST.add(k);}
+/* 色塊：遊戲原有的一格不少、代號與名稱不變；乙版另加新增小物的色塊（做法同床與床頭櫃） */
+const XP={r_table2:[['nap','餐巾'],['fork','叉子'],['cup','杯子']],barstool:[['cush','坐墊']]};
+for(const d in XP)for(const p of ['','@'])if(CPARTS[p+d])CPARTS[p+d+'~b']=CPARTS[p+d].concat(XP[d]);
+{const c0=cpKey,z0=dzItem,b0=schBase;cpKey=F=>{const k=c0(F);return HKT.on&&verOf(F)==='b'&&XP[k.replace('@','')]&&bStyle()==='modern'?k+'~b':k;};dzItem=k=>z0(String(k).replace(/~b$/,''));schBase=k=>b0(String(k).replace(/~b$/,''));}
+Object.keys(KIND).forEach(k=>{const old=D3D[k];if(!old)return;D3D[k]=C=>{const r=old(C);if(!HKT.on||C.k!==k||!Array.isArray(r)||!r.length)return r;try{return draw(k,C,r)||r;}catch(e){console.warn('hkt',k,e.stack);return r;}};});
+if(typeof window!=='undefined')window.HKT=HKT;
+})();
+/* 重畫的傢俱零件多：同一件、同樣條件的圖畫過就沿用，不重畫（佈置頁打開、拖動時最明顯）。
+   只管 KEEP 裡的種類，且只留重畫款的結果；樹與路燈跟季節、燈光有關，不留。
+   條件＝種類、風格、2.5D 或平面、該件全部資料（位置除外）、算出來的面向與大小、壓在一起的其他傢俱、各組開關。
+   位置不同時，只有「量範圍」（d2Raw）可沿用並平移；正式畫面一律要位置相同，排序值才正確。須在 02b11～02b14（含 02b13b）之後載入。 */
+(()=>{
+const KEEP=['counter','sink','fridge','desk','wardrobe','cabinet','bench','patioset','table','barstool'],M=new Map(),MAX=160;
+/* 會影響畫面的只有：中心落在這件上面的東西（擺設、水槽、爐灶），以及水槽底下的流理台 */
+const inn=(G,F)=>G.x+G.w/2>=F.x&&G.x+G.w/2<=F.x+F.w&&G.y+G.h/2>=F.y&&G.y+G.h/2<=F.y+F.h;
+const near=(F,L)=>((L&&L._furn)||[]).filter(G=>G!==F&&G.id!==F.id&&(G.floor||1)===(F.floor||1)&&(inn(G,F)||inn(F,G))).map(G=>JSON.stringify({...G,x:G.x-F.x,y:G.y-F.y})).join();
+const SW=[HKU,HKDWC];if(typeof HKV!=="undefined")SW.push(HKV);if(typeof HKT!=="undefined")SW.push(HKT);if(typeof HKP!=="undefined")SW.push(HKP);/* 戶外、長桌分批裝，沒裝的不列 */
+const sw=()=>(typeof HKZ!=='undefined'&&HKZ.on?'z':'')+SW.map(q=>q.on+q.def+(q.sq||'')+Object.keys(q.off).filter(k=>q.off[k])+Object.keys(q.keep||{}).filter(k=>q.keep[k])).join();
+for(const k of KEEP){const draw=D3D[k];if(!draw)continue;D3D[k]=C=>{const F=C.F,sv=C.sv||C.st;if(!F||sv!=='modern')return draw(C);
+  const raw=D2FX.off?1:0,g=rdGeom(k,F,C.a||instArgs(F),sv,C.L);if(!g)return draw(C);
+  const {x,y,...q}=F,key=[k,C.k,C.st,D3.FL?1:0,D3.K,D3.T,g.d,g.fd,g.w,g.h,g.uni?1:0,g.N||0,sw(),JSON.stringify(q),near(F,C.L)].join('|'),h=M.get(key);
+  if(h&&h.x===x&&h.y===y&&(raw||!h.raw))return h.r.map(z=>z.slice());
+  if(h&&raw){const dx=x-h.x,dy=(y-h.y)*D3.K;return [[h.r[0][0],h.r[0][1].replace(/translate\((-?[\d.]+) (-?[\d.]+)\)/,(z,a,b)=>'translate('+(+a+dx)+' '+(+b+dy)+')')]];}
+  const r=draw(C);if(Array.isArray(r)&&r.length===1&&/^<g class="hk/.test(r[0][1])&&(!raw||!h)){M.delete(key);M.set(key,{x,y,raw,r:r.map(z=>z.slice())});if(M.size>MAX)M.delete(M.keys().next().value);}
+  return r;};}
+if(typeof window!=='undefined')window.HKM=M;
+})();
+/* 第790輪：由 Arts 07v 抽出（原檔重複放了三份，內容相同）；與 07j3 內附的也相同 */
+/* 傢俱質感共用底稿（2026-12-24 定案、凍結）
+   依據：她在朝鮮「寫實」草稿按 ✅（cmsg_01HsVH4dvmnKio8j7JeSy6a64XmCuYtbyBVx7qRE6URCqZ）。標準圖：設計稿/1224/朝鮮常用傢俱/圖/寫實-床.png、寫實-燈席.png。
+   用途：古風、朝鮮、歐風、日式等非現代傢俱。只管質感（布、絲、木、銅、紗、線條、落影），造型各自依實物畫。說明見 專案交接/規格/最終畫風規格-細線淡彩日照.md「傢俱質感標準」。
+   用法：組檔時把本檔原文放在最前面，再 const {seed,bar,weave,…}=HKQ;。畫每件前先呼叫 seed(數字)，同一件每次才會一樣。
+   單位：1 設計格＝8；x 往右、y 往下（y＝深度×6.4−高度）。整件外層包 <g class="d2x">，線的粗細以這裡為準。
+   凍結：不改既有函式的數值；需要別種材質時另加新函式並註明她點頭的出處。 */
+const HKQ=(()=>{
+let sd=5;const seed=n=>{sd=Math.abs(Math.floor(n))%2147483646+1;},rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*rnd();
+const f=v=>String(Math.round(v*10)/10),f2=v=>String(Math.round(v*1000)/1000);
+const rgb=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)),hex=v=>'#'+v.map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('');
+const lum=c=>{const a=rgb(c);return a[0]*.3+a[1]*.59+a[2]*.11;},mix=(a,b,t)=>{const p=rgb(a),q=rgb(b);return hex(p.map((x,i)=>x+(q[i]-x)*t));};
+/* 路徑：R 圓角矩形、E 橢圓、ps 折線、ser 取樣 */
+const R=(x,y,w,h,r=3)=>{r=Math.max(0,Math.min(r,w/2,h/2));return `M${f(x+r)} ${f(y)}H${f(x+w-r)}Q${f(x+w)} ${f(y)} ${f(x+w)} ${f(y+r)}V${f(y+h-r)}Q${f(x+w)} ${f(y+h)} ${f(x+w-r)} ${f(y+h)}H${f(x+r)}Q${f(x)} ${f(y+h)} ${f(x)} ${f(y+h-r)}V${f(y+r)}Q${f(x)} ${f(y)} ${f(x+r)} ${f(y)}Z`;};
+const E=(x,y,a,b=a)=>`M${f(x-a)} ${f(y)}A${f(a)} ${f(b)} 0 1 1 ${f(x+a)} ${f(y)}A${f(a)} ${f(b)} 0 1 1 ${f(x-a)} ${f(y)}Z`;
+const ps=a=>a.map((p,i)=>(i?'L':'M')+f2(p[0])+' '+f2(p[1])).join(''),ser=(n,g)=>Array.from({length:n+1},(_,i)=>g(i/n));
+
+/* ── 線條 ── 外框＝同色加深（ink），粗 .85～.95、濃 .85～.9；小零件 .5～.65；內線 .3～.5、濃 .3～.6。不用純黑。
+   dkk／ltt＝壓暗（偏暖的深色）／提亮（米白），全部明暗都用這兩個，不用漸層、不用純白反光 */

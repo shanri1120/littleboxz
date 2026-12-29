@@ -1,0 +1,145 @@
+    x3(c, 0, 0, 10, 8, 0, 16, (cx, Pp, flat) => {
+      if (flat) return p3(Pp, [[5, 1, 0], [9.6, 1, 0], [9.6, 3, 0], [5, 3, 0]], { fill: ST, 'stroke-width': .3 }) + E(...Pp(7.3, 2.6, 0), 1.8, 1, BD, { 'stroke-width': .3 }) + (kr ? p3(Pp, [[1.4, 4.8, 0], [4.6, 4.8, 0], [4.6, 7.6, 0], [1.4, 7.6, 0]], { fill: '#A8323A', 'stroke-width': .3 }) : Cc(...Pp(3, 6.2, 0), 1.5, '#A8323A', { 'stroke-width': .3 }));
+      const it = [];
+      // 琴架：底座＋斜背板
+      it.push([depth(Pp, 7.3, 1), boxT(Pp, 5, 1, 9.6, 3, 0, .6, ST, { sw: .3 }) + rod([Pp(5.6, 1.4, .6), Pp(5.8, 1, 9)], ST, .55) + rod([Pp(9, 1.4, .6), Pp(8.8, 1, 9)], ST, .55) + rod([Pp(5.8, 1, 8.4), Pp(8.8, 1, 8.4)], ST, .45) + rod([Pp(5.7, 1.2, 4), Pp(8.9, 1.2, 4)], ST, .4)]);
+      // 琴：在螢幕上畫成直立的梨形（跟著琴的平面位置投影）
+      it.push([depth(Pp, 7.3, 2.6), (() => { const b = Pp(7.3, 2.6, .8), t = Pp(7.3, 1.6, kr ? 14.6 : 13.6), dx = t[0] - b[0], dy = t[1] - b[1], Lg = Math.hypot(dx, dy), ux = dx / Lg, uy = dy / Lg, nx = -uy, ny = ux, P2 = (a, s) => [b[0] + ux * a + nx * s, b[1] + uy * a + ny * s];
+        const bw = kr ? 2.2 : 2.6, bl = Lg * (kr ? .42 : .52); let s = '';
+        const body = [P2(0, 0), P2(0, bw * .55), P2(bl * .15, bw), P2(bl * .55, bw * .95), P2(bl * .85, bw * .5), P2(bl, bw * .2), P2(bl, -bw * .2), P2(bl * .85, -bw * .5), P2(bl * .55, -bw * .95), P2(bl * .15, -bw), P2(0, -bw * .55)];
+        s += Pth('M' + body.map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'Z', { fill: '#D9BE8A', 'stroke-width': .4, 'stroke-linejoin': 'round' });
+        s += Pth('M' + f(P2(bl, -.4)[0]) + ' ' + f(P2(bl, -.4)[1]) + 'L' + f(P2(Lg * .9, -.35)[0]) + ' ' + f(P2(Lg * .9, -.35)[1]) + 'L' + f(P2(Lg * .9, .35)[0]) + ' ' + f(P2(Lg * .9, .35)[1]) + 'L' + f(P2(bl, .4)[0]) + ' ' + f(P2(bl, .4)[1]) + 'Z', { fill: BD, 'stroke-width': .35 });
+        const hd = kr ? [P2(Lg * .9, -.45), P2(Lg + .6, -.45), P2(Lg + .6, .45), P2(Lg * .9, .45)] : [P2(Lg * .9, -.45), P2(Lg + .2, -1), P2(Lg + .9, -1.4), P2(Lg + .5, -.2), P2(Lg * .9, .45)];
+        s += Pth('M' + hd.map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'Z', { fill: BD, 'stroke-width': .35 });
+        [.2, .45, .7, .92].slice(0, kr ? 4 : 4).forEach((t, i) => { const p = P2(Lg * .9 + (Lg * .1) * t, 0); s += Ln(p[0] - nx * 1, p[1] - ny * 1, p[0] + nx * 1, p[1] + ny * 1, { stroke: dk(BD, .6), 'stroke-width': .35 }); });
+        if (kr) s += Pth('M' + f(P2(bl * .2, -bw * .7)[0]) + ' ' + f(P2(bl * .2, -bw * .7)[1]) + 'L' + f(P2(bl * .55, -bw * .75)[0]) + ' ' + f(P2(bl * .55, -bw * .75)[1]) + 'L' + f(P2(bl * .5, bw * .75)[0]) + ' ' + f(P2(bl * .5, bw * .75)[1]) + 'L' + f(P2(bl * .2, bw * .7)[0]) + ' ' + f(P2(bl * .2, bw * .7)[1]) + 'Z', { fill: '#5E3B2A', 'fill-opacity': .6, stroke: 'none' });
+        const fr = kr ? [] : [.62, .7, .78, .86, .94, 1.02]; fr.forEach(t => { const p = P2(bl * t > Lg * .88 ? Lg * .88 : bl * t, 0); s += Ln(p[0] - nx * .55, p[1] - ny * .55, p[0] + nx * .55, p[1] + ny * .55, { stroke: '#F1EFE6', 'stroke-width': .3 }); });
+        for (let k = -1.5; k <= 1.5; k += kr ? .75 : 1) { const a = P2(bl * .12, k * .28), z = P2(Lg * .9, k * .1); s += Ln(a[0], a[1], z[0], z[1], { stroke: '#7A6A52', 'stroke-width': .08 }); }
+        const fb = P2(bl * .14, 0); s += Ln(fb[0] - nx * 1, fb[1] - ny * 1, fb[0] + nx * 1, fb[1] + ny * 1, { stroke: BD, 'stroke-width': .5 });
+        return s; })()]);
+      // 繡墩／坐墊
+      if (!kr) it.push([depth(Pp, 3, 7.6), cylS(Pp, 3, 6.2, 0, 4.2, 1.6, '#A8323A', { top: '#C94A3E' }) + E(...Pp(3, 6.2, 2.1), 1.6, 1.6 * getK(), 'none', { stroke: GD, 'stroke-width': .25, 'stroke-dasharray': '.4 .3' })]);
+      else it.push([depth(Pp, 3, 7.6), boxT(Pp, 1.4, 4.8, 4.6, 7.6, 0, .8, '#A8323A', { topC: '#C94A3E', sw: .3 }) + Cc(...Pp(3, 6.2, .8), .7, 'none', { stroke: GD, 'stroke-width': .2 })]);
+      return paint(it);
+    }, true);
+  }
+});
+
+/* ---------- 編鐘 ---------- */
+pairA({
+  key: 'bianzhong', name: '編鐘', cat: CB, lw: 30, lh: 8, h: 25, hK: 24, place: '地面・正廳、宮殿、祭祀場所', kind: '家具（樂器）',
+  slots: [{ k: 'main', n: '鐘架', cn: '#3B2A20', cnp: ZHU }, { k: 'bell', n: '鐘', cn: BRZ, cnp: '#C9A04A' }],
+  slotsK: [{ k: 'main', n: '鐘架', kr: '#A63A2C', krp: '#A63A2C' }, { k: 'bell', n: '鐘', kr: '#7A8A62', krp: '#C9A04A' }],
+  noteC: '編鐘：黑漆木架，兩根立柱頂著上下兩道橫梁，兩端翹起雕龍頭；上層掛一排小紐鐘、下層一排大甬鐘（扁圓鐘身、口沿弧形向上、鐘面一排排乳釘），由左而右漸大，青銅帶綠鏽；架前地上一根丁字木槌。宮廷配色＝朱漆架、金銅鐘。點位＝敲鐘（站在前面）。',
+  noteK: '朝鮮編鐘（편종）：朱漆木架，兩根立柱立在臥獅座上，柱頂各一隻木雕鳳頭，鳳嘴垂下五色流蘇；上下兩層各掛八口一樣大的圓筒形小鐘（大小相同，靠厚薄定音）；架前一根牛角木槌（각퇴）。宮廷配色＝金銅鐘。點位＝敲鐘（站在前面）。',
+  spots: [[15, 9.4, 0, '敲鐘（站在前面）']],
+  draw(c) {
+    const P = c.col, WD = P('main'), BL = P('bell'), kr = c.pal.kr;
+    c.B(.6, 2, 28.8, 4, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+    x3(c, 0, 0, 30, 8, 0, kr ? 25 : 24, (cx, Pp, flat) => {
+      const v = 4, z1 = kr ? 21 : 21, z2 = kr ? 12 : 11.5;
+      if (flat) { let g = p3(Pp, [[1, 3.4, 0], [29, 3.4, 0], [29, 4.6, 0], [1, 4.6, 0]], { fill: WD, 'stroke-width': .35 }); [2, 28].forEach(u => g += p3(Pp, [[u - 1.4, 2, 0], [u + 1.4, 2, 0], [u + 1.4, 6, 0], [u - 1.4, 6, 0]], { fill: dk(WD, .8), 'stroke-width': .3 })); return g; }
+      const it = [], dv = depth(Pp, 15, v);
+      // 底座
+      [2, 28].forEach(u => { it.push([depth(Pp, u, 6), kr ? (() => { const q = Pp(u, v, 0); return boxT(Pp, u - 1.6, 2.4, u + 1.6, 5.6, 0, 1.4, '#6E6A62', { topC: '#8A857A', sw: .3 }) + E(q[0], q[1] - 2.2, 1.3, 1, '#7A746A', { 'stroke-width': .3 }) + Cc(q[0] - .5, q[1] - 2.6, .2, L0, { stroke: 'none' }) + Cc(q[0] + .5, q[1] - 2.6, .2, L0, { stroke: 'none' }); })() : boxT(Pp, u - 1.4, 2, u + 1.4, 6, 0, 1.2, dk(WD, .9), { sw: .3 })]);
+        it.push([depth(Pp, u, v) + .01, rod([Pp(u, v, kr ? 2.6 : 1.2), Pp(u, v, z1 + 1)], WD, 1)]); });
+      // 橫梁＋龍頭／鳳頭
+      [z1, z2].forEach(z => it.push([dv + .02, rod([Pp(.6, v, z), Pp(29.4, v, z)], WD, 1.1) + (kr ? '' : [[.6, -1], [29.4, 1]].map(([u, s]) => { const q = Pp(u, v, z); return Pth('M' + f(q[0]) + ' ' + f(q[1]) + 'q' + f(s * 1.2) + ' -.4 ' + f(s * 1.4) + ' -1.6q' + f(-s * .2) + ' .2 ' + f(-s * .6) + ' .2', { fill: WD, 'stroke-width': .35 }) + Cc(q[0] + s * 1, q[1] - 1, .2, GD, { stroke: 'none' }); }).join(''))]));
+      if (kr) [2, 28].forEach((u, i) => { const q = Pp(u, v, z1 + 1.4), s = i ? 1 : -1; it.push([dv + .03, Pth('M' + f(q[0]) + ' ' + f(q[1]) + 'q' + f(s * .4) + ' -1.6 ' + f(s * 1.6) + ' -1.8q' + f(s * .9) + ' 0 ' + f(s * 1.2) + ' .6l' + f(-s * .5) + ' .1', { fill: '#C9A04A', 'stroke-width': .35 }) + ['#C8382E', '#2F4F8A', '#E8C24A', '#3E7A6A', '#F1EFE6'].map((col, k) => Ln(q[0] + s * (1.8 + k * .12), q[1] - 1.1, q[0] + s * (1.9 + k * .12), q[1] + 4.5, { stroke: col, 'stroke-width': .28 })).join('')]); });
+      // 鐘
+      const bell = (u, z, h, w, d) => { const q = Pp(u, v, z); let s = Ln(q[0], q[1], q[0], q[1] + .6, { stroke: L0, 'stroke-width': .3 }); const y = q[1] + .6;
+        if (kr) { s += R(q[0] - w / 2, y + .4, w, h, BL, { 'stroke-width': .3, rx: .35 }) + R(q[0] - w * .35, y, w * .7, .5, dk(BL, .8), { 'stroke-width': .2 }) + Ln(q[0] - w / 2, y + .4 + h * .35, q[0] + w / 2, y + .4 + h * .35, { stroke: dk(BL, .7), 'stroke-width': .15 }); }
+        else { s += Pth('M' + f(q[0] - w * .35) + ' ' + f(y) + 'L' + f(q[0] + w * .35) + ' ' + f(y) + 'L' + f(q[0] + w / 2) + ' ' + f(y + h) + 'Q' + f(q[0]) + ' ' + f(y + h * .78) + ' ' + f(q[0] - w / 2) + ' ' + f(y + h) + 'Z', { fill: BL, 'stroke-width': .3 });
+          for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) s += Cc(q[0] + (i ? 1 : -1) * w * .2, y + h * (.2 + j * .17), Math.max(.12, w * .04), lt(BL), { 'stroke-width': .08 });
+          s += Ln(q[0], y + h * .1, q[0], y + h * .62, { stroke: dk(BL, .7), 'stroke-width': .12 }); if (d) s += Ln(q[0], y - .9, q[0], y, { stroke: dk(BL, .7), 'stroke-width': .5 }); }
+        return s; };
+      const n1 = kr ? 8 : 8, n2 = kr ? 8 : 6;
+      for (let i = 0; i < n1; i++) { const u = 4 + i * (22 / (n1 - 1)), t = i / (n1 - 1), h = kr ? 2.6 : 2 + t * 1.4, w = kr ? 1.5 : 1.2 + t * .7; it.push([dv + .05 + (u % 1) * .001, bell(u, z1 - .3, h, w, false)]); }
+      for (let i = 0; i < n2; i++) { const u = (kr ? 4 : 4.6) + i * ((kr ? 22 : 20.8) / (n2 - 1)), t = i / (n2 - 1), h = kr ? 2.6 : 3.4 + t * 3.2, w = kr ? 1.5 : 2 + t * 1.4; it.push([dv + .06, bell(u, z2 - .3, h, w, true)]); }
+      // 木槌
+      it.push([depth(Pp, 15, 7.2), kr ? rod([Pp(12, 7, .3), Pp(17, 6.8, .3)], '#6E5238', .4) + (() => { const q = Pp(17, 6.8, .3); return Pth('M' + f(q[0]) + ' ' + f(q[1] - .4) + 'q1.2 .1 1.6 -.8l.3 .6q-.6 1 -1.9 .9z', { fill: '#E8DCC0', 'stroke-width': .25 }); })() : rod([Pp(12.5, 7, .3), Pp(17, 7, .3)], '#6E5238', .4) + rod([Pp(17, 6.4, .5), Pp(17, 7.6, .5)], '#6E5238', .9)]);
+      return paint(it);
+    }, true);
+  }
+});
+
+/* ---------- 搗衣石（只有韓國） ---------- */
+onlyK({
+  key: 'dadeum', name: '搗衣石', cat: CA, lw: 12, lh: 9, h: 4, place: '地面・大廳、房內、廊下', kind: '家具（捶衣）',
+  slots: [{ k: 'main', n: '石', cn: '#C9C4B8', cnp: '#C9C4B8' }, { k: 'acc', n: '布', cn: '#F4F1EA', cnp: '#F4F1EA' }],
+  slotsK: [{ k: 'main', n: '石', kr: '#C9C4B8', krp: '#DCD8CE' }, { k: 'acc', n: '布', kr: '#F4F1EA', krp: '#E9DCC0' }],
+  noteK: '搗衣石（다듬잇돌）：一塊打磨得光滑的長方石墩（上面平、下緣往內收），上面疊著摺好的白麻布；石上交叉擱著一對圓木搗衣棒（다듬잇방망이，握把細、棒身粗）；前面一塊方坐墊。晚上兩人對坐「咚咚」捶衣，是韓屋的聲音。宮廷配色＝更白的石、淡絲布。點位＝捶衣（兩人對坐）。',
+  spots: [[6, 9.6, 0, '捶衣（坐在前面）'], [6, -.6, 0, '捶衣（坐在對面）']],
+  draw(c) {
+    const P = c.col, ST = P('main'), CL = P('acc');
+    c.B(2, 2.4, 8, 4.2, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+    x3(c, 0, 0, 12, 9, 0, 5, (cx, Pp, flat) => {
+      if (flat) return p3(Pp, [[2, 2.4, 0], [10, 2.4, 0], [10, 6.6, 0], [2, 6.6, 0]], { fill: ST, 'stroke-width': .35 }) + p3(Pp, [[2.6, 2.9, 0], [9.4, 2.9, 0], [9.4, 6.1, 0], [2.6, 6.1, 0]], { fill: CL, 'stroke-width': .25 });
+      let g = boxT(Pp, 2.4, 2.8, 9.6, 6.2, 0, 1, dk(ST, .85), { top: false, sw: .35 }) + boxT(Pp, 2, 2.4, 10, 6.6, 1, 2.6, ST, { topC: lt(ST), sw: .4 });
+      g += boxT(Pp, 2.6, 2.9, 9.4, 6.1, 2.6, 3.4, CL, { topC: '#FFFFFF', sw: .3, face: (i, b0, b1, t0, t1) => Ln((b0[0] + t0[0]) / 2, (b0[1] + t0[1]) / 2, (b1[0] + t1[0]) / 2, (b1[1] + t1[1]) / 2, { stroke: dk(CL, .85), 'stroke-width': .15 }) });
+      const bat = (a, b) => rod([Pp(...a), Pp(...b)], '#C9A27A', 1) + rod([Pp(...a), Pp(a[0] + (b[0] - a[0]) * .25, a[1] + (b[1] - a[1]) * .25, a[2])], '#B08A62', .55);
+      g += bat([3, 3.4, 3.8], [9.2, 5.4, 3.8]) + bat([3.4, 5.8, 4.4], [9, 3.6, 4.4]);
+      g += boxT(Pp, 4, 7.4, 8, 8.9, 0, .5, '#A8323A', { topC: '#C94A3E', sw: .3 });
+      return g;
+    }, true);
+  }
+});
+
+};
+// 排程C1（12-20）：新家具現代歐風第一批（design-scripts/家具設計圖腳本-新家具現代歐風第一批.js 的 b22.js 原樣；oldKey＝遊戲家具種類＝設計圖 key）
+__F['b22'] = (module, exports) => {
+// 新家具・現代歐風第一批（2026-12-20）：現代＝保險箱、拼圖桌、按摩椅（附北歐配色）；歐風＝豎琴、掛毯、管風琴、盔甲立架（附地中海配色）
+const { R, Cc, E, Pth, Ln, el, lt, dk, f, getK } = require('./engine');
+const { fr, fl, fc, fq, mid, fp, glint, x3, pd, poly } = require('./kit');
+const { pair } = require('./common');
+const { rod, depth, hullOf } = require('./helpers');
+const WM = '#F2F2EF', WE = '#F8F7F4', LN = '#E7E4DD', OAK = '#D9BE96', DK = '#3E3E3C', GD = '#C9A86A', BL = '#3A6EA5', LB = '#A9C6E0', CH = '#C8CCCF', WAL = '#8B5A3C', SAGE = '#A9B7A0', L0 = '#2B2B2B';
+const CM = '書房家居', CE = '廳堂雅藝';
+const paint = items => items.map((x, i) => [x[0], i, x[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).join('');
+const p3 = (Pp, pts, o) => poly(pts.map(q => Pp(q[0], q[1], q[2])), o);
+const shB = (c, u, v, w, h) => c.B(u, v, w, h, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+
+/* ======================= 現代 ======================= */
+
+/* ---------- 保險箱 ---------- */
+pair({
+  key: 'safe', name: '保險箱', cat: CM, lw: 9, lh: 8, h: 10, place: '地面・書房、臥室、衣櫃旁', kind: '家具（收納・理財）', onlyMod: true,
+  slots: [{ k: 'main', n: '箱身', mod: '#4A4C4E', nord: '#E4E1DA' }, { k: 'acc', n: '把手', mod: CH, nord: '#C9A86A' }],
+  noteM: '家用保險箱：厚重的深灰鋼箱、四角圓，正面一扇厚門（門縫一圈、右側兩個門鉸），門上一個圓形密碼轉盤（刻度一圈）、旁邊一個三輻轉把，上方一排數字鍵盤和小綠燈；箱頂放一只資料夾。北歐配色＝米白鋼箱、黃銅把手。點位＝開保險箱（站在前面）。',
+  spots: [[4.5, 9.4, 0, '開保險箱（站在前面）']],
+  draw(c) {
+    const P = c.col, MN = P('main'), AC = P('acc');
+    shB(c, .6, .6, 7.8, 6.8);
+    c.B(.6, .6, 7.8, 6.8, 0, 8.6, 'main', { sw: .5, rx: .6, front: F => { const a0 = F.along[0], a1 = F.along[1], m = mid(F);
+      let g = fr(F, a0 + .5, a1 - .5, .5, 8.1, dk(MN, .92), { rx: .4, 'stroke-width': .35 }) + fr(F, a0 + .9, a1 - .9, .9, 7.7, MN, { rx: .3, 'stroke-width': .3 });
+      [2.2, 6.2].forEach(z => g += fr(F, a1 - .7, a1 - .3, z, z + 1, dk(MN, .7), { 'stroke-width': .2 }));
+      const x = F.fx(m - .9), y = F.fz(3.6); g += Cc(x, y, 1.6, lt(MN), { 'stroke-width': .35 }) + Cc(x, y, 1.15, AC, { 'stroke-width': .3 }) + Cc(x, y, .35, dk(AC, .6), { 'stroke-width': .15 });
+      for (let i = 0; i < 12; i++) { const an = i / 12 * 6.283; g += Ln(x + Math.cos(an) * 1.25, y + Math.sin(an) * 1.25, x + Math.cos(an) * 1.5, y + Math.sin(an) * 1.5, { stroke: dk(MN, .5), 'stroke-width': .12 }); }
+      const hx = F.fx(m + 1.8), hy = F.fz(3.6); for (let i = 0; i < 3; i++) { const an = -1.57 + i * 2.094; g += Ln(hx, hy, hx + Math.cos(an) * 1.1, hy + Math.sin(an) * 1.1, { stroke: L0, 'stroke-width': .55 }) + Ln(hx, hy, hx + Math.cos(an) * 1.1, hy + Math.sin(an) * 1.1, { stroke: AC, 'stroke-width': .3 }) + Cc(hx + Math.cos(an) * 1.1, hy + Math.sin(an) * 1.1, .25, AC, { 'stroke-width': .12 }); }
+      g += Cc(hx, hy, .4, AC, { 'stroke-width': .15 });
+      g += fr(F, m - 2.2, m + 2.2, 5.6, 7, '#2E3032', { 'stroke-width': .25, rx: .2 }); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) g += fr(F, m - 1.9 + i * 1.3, m - 1.2 + i * 1.3, 5.8 + j * .6, 6.2 + j * .6, '#8A8E92', { stroke: 'none' });
+      g += Cc(F.fx(m + 2.8), F.fz(6.4), .22, '#6BCB77', { stroke: 'none' });
+      return g; }, side: F => fr(F, F.along[0] + .6, F.along[1] - .6, .6, 8, 'none', { 'stroke-opacity': .25, rx: .4 }) });
+    c.B(2, 2.2, 4.6, 3.4, 8.6, .5, '#E8D7A8', { sw: .3, front: F => fl(F, F.along[0] + .3, .25, F.along[1] - .3, .25, { 'stroke-opacity': .4 }) });
+  }
+});
+
+/* ---------- 拼圖桌 ---------- */
+pair({
+  key: 'puzzletable', name: '拼圖桌', cat: CM, lw: 22, lh: 14, h: 8, place: '地面・客廳、書房、遊戲室', kind: '家具（解謎・拼拼圖）', onlyMod: true,
+  slots: [{ k: 'main', n: '桌面', mod: OAK, nord: '#EAE2D4' }, { k: 'frame', n: '桌腳', mod: DK, nord: OAK }],
+  noteM: '拼圖桌：一張低一點的木桌，桌面四邊一道淺擋邊（拼圖不會掉），上面一幅拼到一半的千片拼圖——外框拼好了、中間一塊塊色塊（天空、山、湖）還缺著；旁邊一個掀開的拼圖盒蓋（印著完成圖）、散落的小拼圖片按顏色分成幾堆；桌下兩根細黑鐵腳。兩側各一張圓凳。北歐配色＝白橡木、淺木腳。點位＝拼拼圖（兩側各一）。',
+  spots: [[11, 15.4, 0, '拼拼圖（前面）'], [11, -1.4, 0, '拼拼圖（對面）']],
+  draw(c) {
+    const P = c.col, TP = P('main'), FR = P('frame');
+    shB(c, 1, 1.4, 20, 11.2);
+    [[2, 2], [19.4, 2], [2, 11.4], [19.4, 11.4]].forEach(([u, v]) => c.B(u, v, .6, .6, 0, 7, 'frame', { sw: .3 }));
+    c.B(1, 1.4, 20, 11.2, 7, .8, 'main', { sw: .45, rx: .3, front: F => fl(F, F.along[0] + .3, .4, F.along[1] - .3, .4, { 'stroke-opacity': .3 }),
+      topDeco: () => { let g = R(1.4, 1.8, 19.2, 10.4, 'none', { stroke: dk(TP, .7), 'stroke-width': .35 });
+        // 拼圖：外框＋色塊
+        const x0 = 3, y0 = 3, W = 11, H = 8; g += R(x0, y0, W, H, '#F4F1EA', { 'stroke-width': .3 });
+        const sky = '#A9C6E0', mt = '#7A8A9A', lk = '#5E8AB0', gr = '#8AAE7A';
+        g += R(x0 + .6, y0 + .6, W - 1.2, 2.6, sky, { stroke: 'none' }) + Pth('M' + (x0 + .6) + ' ' + (y0 + 4.2) + 'l2.4 -2.2l1.8 1.4l2.6 -2.6l3 3.2v1.4h-9.8z', { fill: mt, stroke: 'none' }) + R(x0 + .6, y0 + 4.6, W - 1.2, 1.4, lk, { stroke: 'none' }) + R(x0 + .6, y0 + 6, W - 1.2, 1.4, gr, { stroke: 'none' });
+        [[x0 + 4, y0 + 1.6, 2.4, 1.6], [x0 + 6.6, y0 + 3.6, 2.2, 2.4], [x0 + 2, y0 + 5, 1.8, 1.4]].forEach(([x, y, w, h]) => g += R(x, y, w, h, '#E6E1D6', { 'stroke-width': .15, 'stroke-dasharray': '.4 .3' }));
+        for (let i = 1; i < 11; i++) g += Ln(x0 + i, y0 + .2, x0 + i, y0 + H - .2, { stroke: '#FFFFFF', 'stroke-width': .06, 'stroke-opacity': .7 }); for (let j = 1; j < 8; j++) g += Ln(x0 + .2, y0 + j, x0 + W - .2, y0 + j, { stroke: '#FFFFFF', 'stroke-width': .06, 'stroke-opacity': .7 });
+        // 盒蓋＋散片

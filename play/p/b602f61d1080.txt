@@ -1,0 +1,59 @@
+    if(t.inp){const e=t.inp,cs=getComputedStyle(e),z=e.currentCSSZoom||1,r=e.getBoundingClientRect();if(!top(r.left+r.width/2,r.top+r.height/2,e))return;put(t.s,r.left+(parseFloat(cs.paddingLeft)+parseFloat(cs.borderLeftWidth))*z,r.top,r.height,cs,z,t.op,[r.left,r.top,r.right,r.bottom],t.ph?'#8A8A8E':null);return;}
+    const p=t.p,cs=getComputedStyle(p),z=p.currentCSSZoom||1,R=document.createRange(),s=t.n.data,c=clip(p),V=/^vertical/.test(cs.writingMode);let L=null;const fl=()=>{if(!L)return;const u=L.s.replace(/\s+$/,'');if(u.trim()&&top((L.x+L.r)/2,(L.y+L.b)/2,p))put(u,L.x,L.y,L.b-L.y,cs,z,t.op,c);L=null;};
+    let i=0;for(const ch of s){R.setStart(t.n,i);R.setEnd(t.n,i+ch.length);i+=ch.length;const r=R.getClientRects()[0];if(!r||(!r.width&&!/\S/.test(ch)))continue;if(L&&!V&&Math.abs(r.top-L.y)<2&&r.left>=L.r-1.5){L.s+=/\s/.test(ch)?' ':ch;L.r=r.right;}else{fl();L={s:ch,x:r.left,y:r.top,r:r.right,b:r.bottom};}}fl();});}
+async function shDraw(g,A,O,sc){const NS='http://www.w3.org/2000/svg',s=document.createElementNS(NS,'svg');s.setAttribute('xmlns',NS);s.setAttribute('width',O.w*sc);s.setAttribute('height',O.h*sc);s.setAttribute('viewBox','0 0 '+O.w+' '+O.h);const f=document.createElementNS(NS,'foreignObject');f.setAttribute('width',O.w);f.setAttribute('height',O.h);const w=document.createElement('div');w.setAttribute('style','position:relative;width:'+O.w+'px;height:'+O.h+'px;overflow:hidden');w.appendChild(A);f.appendChild(w);s.appendChild(f);
+  const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('svg'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,''));});if(im.decode)try{await im.decode();}catch(e){}g.drawImage(im,0,0,O.w*sc,O.h*sc);}
+/* full：0 手機、1 遊戲＋手機、'map' 只有遊戲（通訊、社群的「遊戲畫面」） */
+async function shotMake(full){const ov=$('#dvov'),dev=ov&&ov.querySelector('.phdev');if(!dev&&full!=='map')throw 0;try{await document.fonts.ready;}catch(e){}
+  const pe=document.createElement('style');pe.textContent='*{pointer-events:auto!important}svg.bubx,svg.bubx *,svg.frx,svg.frx *,svg.dvx,svg.dvx *{pointer-events:none!important}';document.head.appendChild(pe);const J=[];
+  const O=full?{x:0,y:0,w:innerWidth,h:innerHeight}:(r=>({x:r.left-22,y:r.top-14,w:r.width+52,h:r.height+62}))(dev.getBoundingClientRect()),sc=full?Math.min(3,Math.max(2,devicePixelRatio||1)):3;
+  const cv=document.createElement('canvas');cv.width=Math.round(O.w*sc);cv.height=Math.round(O.h*sc);const g=cvCpu(cv);
+  const who=ov&&ov.querySelector('.sx .in .who'),dsp=ov?ov.style.display:'';
+  /* 字先描在各自的透明圖上（要在同一刻量位置），最後依層次疊起來 */
+  const lay=(root,skip)=>{const A=shLayer(root,O,skip),c2=document.createElement('canvas');c2.width=cv.width;c2.height=cv.height;const h=c2.getContext('2d');h.scale(sc,sc);h.translate(-O.x,-O.y);shText(h,A.T,root);J.push([A.el,c2]);};
+  try{if(who)who.style.display='none';
+    if(full){const bg=getComputedStyle(document.body).backgroundColor;g.fillStyle=/, 0\)$/.test(bg)?'#fff':bg;g.fillRect(0,0,cv.width,cv.height);if(ov)ov.style.display='none';lay(document.body,e=>e===ov||e.id==='chshot'||e.id==='ntw'||e.classList.contains('ubanA'));if(ov)ov.style.display=dsp;if(full!=='map')lay(ov);}
+    else lay(dev);
+  }finally{if(ov)ov.style.display=dsp;if(who)who.style.display='';pe.remove();}
+  for(const [a,b] of J){if(a)await shDraw(g,a,O,sc);g.drawImage(b,0,0);}
+  return cv;}
+async function shotGo(full){if(shotGo.on)return;shotGo.on=1;toast('正在產生截圖');await new Promise(r=>setTimeout(r,60));let b=null;
+  try{const tt=$('#toast');if(tt)tt.style.visibility='hidden';let cv;try{cv=await shotMake(full);}finally{if(tt)tt.style.visibility='';}b=await new Promise(r=>cv.toBlob(r,'image/png'));if(!b)throw 0;}catch(e){console.warn(e);shotGo.on=0;toast('無法產生截圖');return;}
+  const D=new Date(),nm='小盒子-通訊-'+todayStr()+'-'+pad2(D.getHours())+pad2(D.getMinutes())+'.png';let show=!!window.claude;
+  try{if(window.claude){const dl=window.claude.use?await window.claude.use('downloads'):null;if(dl){show=false;await dlFile(nm,b,'image/png');}}else await dlFile(nm,b,'image/png');}catch(e){show=true;}
+  shotGo.on=0;if(show)shotShow(b);}
+/* 不能下載時：顯示圖片，長按儲存 */
+function shotShow(b){const F=new FileReader();F.onload=()=>{let el=$('#chshot');if(el)el.remove();el=document.createElement('div');el.id='chshot';el.innerHTML='<img alt="截圖"><p>長按圖片儲存</p><button type="button" class="btn">返回</button>';el.querySelector('img').src=F.result;el.onclick=e=>{if(e.target===el||e.target.closest('button'))el.remove();};document.body.appendChild(el);};F.readAsDataURL(b);}
+/* ---------- 第637輪：問題回報 ----------
+   入口：首頁版本號下方、遊戲內「設定 › 問題回報」。填寫後按「傳送」送到收件處，或自行複製、下載、分享；沒有按下按鈕就不會送出任何資料。
+   可編輯的部分：
+     REP_KIND 類別：[代號, 名稱]，直接增刪。
+     REP_PART 附帶資料：{k 代號, n 名稱, f 產生文字（傳入開啟當下的紀錄 S）, on 是否適用}，增加一筆就會出現在畫面、預覽與回報內容。
+     REP_LOGN 日誌則數選項（0＝當日全部）；REP_IMG 圖片張數上限。
+     REP_API  收件處的網址，寫在 00a（tools/收件/問題回報收件.gs 部署後得到，結尾為 /exec）；空＝不顯示「傳送」。
+     REP_TO   其他管道：[{n 名稱, u 網址}]，有內容時畫面下方出現前往按鈕（表單、討論區、mailto: 皆可）；空＝不顯示。
+   錯誤的來源在 00a。 */
+const REP_KIND=[['ui','畫面顯示'],['op','操作無反應'],['act','角色行為'],['txt','文字與台詞'],['save','存檔'],['slow','速度與當機'],['idea','建議'],['etc','其他']];
+const REP_LOGN=[[30,'30 則'],[100,'100 則'],[0,'當日全部']],REP_IMG=3;
+const REP_TO=[];
+const REP_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5H19V16H12L8 19.5V16H5Z"/><path d="M12 8V11.2M12 13.2V13.3"/></svg>';
+if(typeof KGI==='object')KGI.rep=REP_IC;
+repErrAdd.v=APP_VER;
+const repTm=t=>'第 '+(Math.floor(t/1440)+1)+' 天 '+hhmm(t);
+const REP_PART=[
+  {k:'sys',n:'系統資訊',f:S=>S.sys.map(([a,b])=>a+'：'+b).join('\n')},
+  {k:'st',n:'角色狀態',on:S=>S.st.length,f:S=>S.st.join('\n')},
+  {k:'log',n:'生活日誌',on:S=>S.log.length,f:S=>{const L=S.log,d=L.length?Math.floor(L[L.length-1].t/1440):0;return (REP.ln?L.slice(-REP.ln):L.filter(e=>Math.floor(e.t/1440)===d)).map(e=>repLog(e,S.nm)).join('\n');}},
+  {k:'err',n:'錯誤記錄',on:S=>S.err.length,f:S=>S.err.map(e=>'['+e.ty+(e.n>1?' ×'+e.n:'')+'] '+repDt(new Date(e.at))+(e.v?' '+e.v:'')+'\n'+e.m).join('\n')}];
+/* 填寫中的內容：關閉後再開仍保留，送出或清除才重來 */
+let REP=null;
+function repNew(){const D=new Date();return {id:'R'+todayStr().slice(2)+'-'+pad2(D.getHours())+pad2(D.getMinutes())+pad2(D.getSeconds())+'-'+uid().slice(-4).replace(/[^0-9A-Za-z]/g,'0'),k:'',tx:'',im:[],off:{},ln:30,pv:false,S:null,go:''};}
+function repDt(D){return D.getFullYear()+'.'+pad2(D.getMonth()+1)+'.'+pad2(D.getDate())+' '+pad2(D.getHours())+':'+pad2(D.getMinutes());}
+function repLog(e,nm){if(e.kind==='day')return e.text;const w=(e.ids||[]).concat(e.pets||[]).map(i=>nm[i]||'?').join('、');
+  return repTm(e.t)+(e.kind==='cmd'?'［指令］':'')+(w?'〔'+w+'〕':'')+e.text+(e.ctx?'（'+e.ctx+'）':'')+(e.sfx?' 音效'+sfxFmt(e.sfx):'')+(e.say||[]).map(x=>'／「'+x+'」').join('')+(e.rx||[]).map(x=>'／'+x).join('');}
+/* 開啟當下的紀錄：遊戲繼續進行也不會變 */
+function repSnap(){const hh=cfg||store.houses.find(h=>h.id===store.active)||null,nm={},st=[];store.lib.concat(store.petLib||[]).forEach(c=>{nm[c.id]=c.name;});
+  const vw={home:'首頁',game:'小盒子',bld:'佈置',lex:'設定庫'}[view]||view,N=navigator,sc=window.screen||{};
+  const sys=[['版本',APP_VER+(DV_ED?'・私人版':'')+(window.__dbSrc?'・資料庫：'+window.__dbSrc:'')],['時間',repDt(new Date())],['畫面',vw+(view==='home'?'・'+hmTab:'')]];
+  if(hh){sys.push([cfg?'小盒子':'上次的小盒子',hh.name+'・'+genLabel(hh)]);
+    if(cfg)sys.push(['遊戲時間',repTm(sim.t)+'・'+dateLabel(1)+'・'+WX[curWx()].n+'・'+(speed?speed+' 倍速':'暫停')],['內景',(LAYOUTS[cfg.layout]||{}).name||'-'],['觀看地塊',plOf(PL_VIEW)?plN(PL_VIEW):'住宅'],['顯示範圍',IO_N[ioG()]||'-'],['人數',cfg.chars.length+' 位角色、'+cfg.pets.length+' 隻寵物']);}

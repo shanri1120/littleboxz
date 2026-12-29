@@ -1,0 +1,74 @@
+  return '<div class="fr7 s-'+(s||'0')+'" data-n7s="wp"><span class="phwp" style="'+esc(phWpCss(V))+'"></span>'+h+'</div>';}
+/* 版面示意圖 */
+function n7Dia(o){const g=o.gc,R=g===5?7:6,W=42,cw=W/g,rh=52/R,Y=8;let n=7,u='<rect x="1" y="1" width="50" height="86" rx="8" fill="#fff" stroke="#2B2B2B" stroke-width="1.2"/><rect x="5" y="'+Y+'" width="'+((o.sd?W-cw:W)-1.5)+'" height="'+(2*rh-1.5)+'" rx="3" fill="#C9D9EC"/>';
+  const cell=(c,r)=>{u+='<rect x="'+(5+c*cw+.8)+'" y="'+(Y+r*rh+.4)+'" width="'+(cw-2.4)+'" height="'+(cw-2.4)+'" rx="1.8" fill="'+['#C8C0E6','#EDC6D3','#AFCBE3','#EBCFA8'][n%4]+'"/>';n--;};
+  if(o.sd){cell(g-1,0);cell(g-1,1);}for(let r=2+(o.dn||0);r<R&&n>0;r++)for(let c=0;c<g&&n>0;c++)cell(c,r);
+  return '<svg viewBox="0 0 52 88" width="30" height="50" aria-hidden="true">'+u+'<rect x="5" y="72" width="42" height="11" rx="4" fill="#E9E7F2"/>'+[0,1,2].map(i=>'<rect x="'+(11+i*11)+'" y="74" width="7" height="7" rx="1.8" fill="#A9C8E6"/>').join('')+'</svg>';}
+/* ---------- 編輯：下方抽屜（時間、圖示、版面） ---------- */
+function n7Opt(c,V,k){const cl=phLt(V)?'lt':'dk',bg=esc(n7Flat(V)),H=hhmm(sim.t),box=(v,cs,nf,x,n)=>'<div class="o'+(v===V[k]?' on':'')+'" role="button" data-dvv="'+k+':'+v+'"><span class="pv '+cs+'" style="'+bg+'"><span class="ps '+cl+' n-'+nf+'">'+x+'</span></span><b>'+n+'</b></div>';
+  if(k==='tm')return '<div class="og7">'+Object.keys(PS.CT).map(v=>box(v,'',V.nf,PS.clock(v,c).replace(/data-pha="[^"]*"/,''),PS.CT[v][0])).join('')+'</div>';
+  if(k==='ai')return '<div class="og7">'+Object.keys(PS.IC).map(v=>box(v,'ic',V.nf,['shop','note','remind','chat'].map(x=>PS.icon(v,x)).join(''),PS.IC[v])).join('')+'</div>';
+  if(k==='nf')return '<div class="og7">'+Object.keys(PS.NF).map(v=>box(v,'nf',v,'<span class="t">'+H+'</span>',PS.NF[v])).join('')+'</div>';
+  const S=phSpan(V),t=(f,v,n,o)=>'<span role="button" class="o'+(String(V[f])===String(v)?' on':'')+'" data-dvv="'+f+':'+v+'">'+n7Dia(Object.assign({gc:V.gc,dn:V.dn,sd:S.sd},o))+n+'</span>',grp=(n,x)=>'<div class="lg7"><small>'+n+'</small><div>'+x+'</div></div>';
+  return '<div class="ly7">'+grp('格數',t('gc',5,'5 × 7',{gc:5})+t('gc',4,'4 × 6',{gc:4,sd:0}))+grp('App 起始列',t('dn',0,'緊接時間',{dn:0})+t('dn',1,'下移一列',{dn:1}))+
+    (S.g===5&&PS.SIDE.test(V.tm)?grp('時間右側',t('wr',1,'放置 App',{sd:1})+t('wr',0,'留空',{sd:0})):'')+(V.pos?'<div class="lg7 ps7"><small>App 排列</small><div>'+dvBtn('posx','還原預設排列')+'</div></div>':'')+'</div>';}
+const n7Ks=S=>S.s==='tm'?S.u==='nf'?['nf',Object.keys(PS.NF)]:['tm',Object.keys(PS.CT)]:['ai',Object.keys(PS.IC)];
+function n7Tray(c,V,S){const s=S.s,k=s==='tm'?S.u:s,seg=s==='tm'?'<div class="sg7">'+[['tm','樣式'],['nf','數字']].map(([a,n])=>'<span role="button" class="'+(a===S.u?'on':'')+'" data-n7u="'+a+'">'+n+'</span>').join('')+'</div>':'<b>'+N7_K.find(x=>x[0]===s)[1]+'</b>';let cn='',ar='';
+  if(s!=='gc'){const [f,K]=n7Ks(S);cn='<span class="cn7">'+(f==='tm'?PS.CT[V.tm][0]:f==='nf'?PS.NF[V.nf]:PS.IC[V.ai])+'<small>'+(K.indexOf(V[f])+1)+'／'+K.length+'</small></span>';ar='<div class="ar7 t-'+s+'">'+n7Ib(N7_I.l,'data-n7n="-1"','上一款')+n7Ib(N7_I.r,'data-n7n="1"','下一款')+'</div>';}
+  return '<div class="tr7"><div class="hd7">'+seg+cn+'<i></i>'+n7Ib(N7_I.dn,'data-n7s="0"','收合')+'</div><div class="phab" data-n7k="'+k+'">'+n7Opt(c,V,k)+'</div></div>'+ar;}
+/* ---------- 編輯：桌布（全螢幕預覽） ---------- */
+/* 桌布分類、花樣類別、紙面風格：沒點選過就跟著目前的桌布 */
+const n7Src=(V,S)=>S.src||(V.wx?'wx':V.pi?'img':V.bg?'bg':'pat');
+function n7Wps(V,S){const src=n7Src(V,S),P=window.PH,B=window.BKP;let g='',G=[],L=[],cur='';
+  if(src==='wx'){L=N7_WX.map(([k,n])=>[k,n,n7WxCss(k)]);cur=V.wx;}
+  else if(src==='img'){L=phWpPics(V).map((k,i)=>[k,'照片 '+(i+1),'background:url('+phPicSrc(k)+') center/cover']);cur=V.wx?'':V.pi;}
+  else if(src==='bg'){G=Object.keys(BGGRP).filter(k=>(BGGRP[k]||[]).length).map(k=>[k,k]);g=G.some(x=>x[0]===DV.wg)?DV.wg:(G.find(([k])=>BGGRP[k].includes(V.bg))||G[0])[0];L=BGGRP[g].filter(k=>BG.B[k]).map(k=>[k,BG.B[k].n,BG.css(k)]);cur=V.wx||V.pi?'':V.bg;}
+  else{const own=!V.wx&&!V.pi&&!V.bg;G=DV_PGK.filter(([k])=>(B[k]||[]).length);g=G.some(x=>x[0]===DV.pgk)?DV.pgk:(own&&G.find(([k])=>B[k].some(p=>p.k===V.wp))||G[0])[0];cur=own?V.wp:'';
+    P.setTs(13);L=(g==='A'?[['none','無','background:'+V.wc]]:[]).concat(B[g].filter(p=>p&&p.k&&!p.form&&(!WP_OFF.has(p.k)||p.k===cur)).map(p=>[p.k,p.n||p.k,P.wp(p.k,V.wc).replace(/ center top\/100% auto (repeat-y|no-repeat)/,' center/cover no-repeat')]));P.setTs(26);}
+  return {src,g,G,L,cur,i:L.findIndex(x=>x[0]===cur)};}
+function n7Pick(L,Q,k){const V=phDraft(L);if(Q.src==='wx'){V.wx=k;V.bg='';V.pi='';}else dvWpSet(L,{img:'pi',bg:'bg',pat:'wp'}[Q.src],k);}
+function n7Pn(V,S){const Q=n7Wps(V,S),n=Q.L.length,it=Q.L[Q.i],op=S.op,fd=(k,n,v)=>'<span role="button" class="'+(op===k?'on':'')+'" data-n7o="'+k+'">'+n+v+n7I(N7_I[op===k?'up':'dn'],14)+'</span>',img=Q.src==='img';
+  let fx='';if(Q.src==='pat'||Q.src==='bg')fx='<div class="fx7">'+fd('cat',Q.src==='pat'?'類別':'風格','<b>'+(Q.G.find(x=>x[0]===Q.g)||['',''])[1]+'</b>')+(Q.src==='pat'?fd('col','底色','<em style="background:'+V.wc+'"></em>'):'')+'</div>';
+  if(op==='cat'&&Q.G.length)fx+='<div class="fo7 ct7">'+Q.G.map(([k,n])=>'<span role="button" class="'+(k===Q.g?'on':'')+'" data-n7g="'+esc(k)+'">'+n+'</span>').join('')+'</div>';
+  if(op==='col'&&Q.src==='pat')fx+='<div class="fo7"><div class="cq7">'+CY_COL.map(x=>'<i role="button" class="'+(x===V.wc?'on':'')+'" style="background:'+x+'" data-n7c="'+x+'"></i>').join('')+'</div>'+cpuHTML('n7wc','',V.wc,{})+'</div>';
+  return '<div class="pn7">'+(n?n7Ib(N7_I.l,'data-n7n="-1"','上一款','al')+n7Ib(N7_I.r,'data-n7n="1"','下一款','ar'):'')+'<p><b>'+(it?esc(it[1]):N7_SRC.find(x=>x[0]===Q.src)[1])+'</b><small>'+(it?(Q.i+1)+'／'+n:n?n+' 款':'')+'</small></p>'+
+    '<div class="st7"'+(n+(img?1:0)<9?' style="justify-content:center"':'')+'>'+(img?'<label class="add" aria-label="上傳照片">'+n7I(N7_I.add,18)+'<input type="file" accept="image/*" data-dvimg hidden></label>':'')+Q.L.map(([k,n,s])=>'<i role="button" class="'+(k===Q.cur?'on':'')+'" data-n7w="'+esc(k)+'" aria-label="'+esc(n)+'" style="'+esc(s)+'"></i>').join('')+'</div>'+
+    (img&&V.pi&&!V.wx?'<div class="fx7"><button type="button" class="dvb dl" data-dvimgx>移除</button></div>':'')+fx+'<nav>'+N7_SRC.map(([k,n])=>'<span role="button" class="'+(k===Q.src?'on':'')+'" data-n7src="'+k+'">'+n+'</span>').join('')+'</nav></div>';}
+/* ---------- 套裝：左右切換，最後一張為儲存目前搭配 ---------- */
+function n7Gal(c,d,V,L,S){const A=n7Sets(d),n=A.length+1;let i=S.i==null?Math.max(0,A.findIndex(s=>n7Same(s,V))):S.i;S.i=i=(i%n+n)%n;const s=A[i];
+  return n7Top('套裝',n7B('use','套用','ai'+(s?'':' off')))+'<div class="gl77">'+[-2,2,-1,1,0].map(o=>n7Card(c,d,A,i+o,o)).join('')+'</div>'+n7GalB(A,L,i);}
+/* 名稱、頁點、下方按鈕：滑動時只換這一段，卡片不重畫 */
+function n7GalB(A,L,i){const n=A.length+1,s=A[i],own=i>=PH_SETS.length&&!!s;return '<div class="gn7">'+(s?(own?'<input type="text" maxlength="8" data-dvsn="'+s.id+'" value="'+esc(s.n)+'" aria-label="名稱">':'<b>'+esc(s.n)+'</b>')+(n7Same(s,L)?'<small>使用中</small>':''):'<b>儲存目前搭配</b>')+'</div><div class="gd7">'+Array.from({length:n},(_,j)=>'<i class="'+(j===i?'on':'')+'"></i>').join('')+'</div><div class="ga7">'+
+    (own?n7B('ren',n7I(N7_I.pen,15)+'更名')+'<button type="button" class="dvb dl" data-dvsx="'+s.id+'">'+n7I(N7_I.del,15)+'移除</button>':'')+(s?n7B('cus',n7I(N7_I.swap,16)+'自訂'):dvBtn('stsave','儲存','ai'))+'</div>';}
+/* 套裝卡片：a＝位置（不繞回，供滑動計算），o＝離正中幾張。前後各留兩張，滑動時旁邊不會空白 */
+const N7_GW=203,N7_GT=280,n7Md=(a,n)=>(a%n+n)%n;
+const n7Pos=o=>{const k=Math.min(1,Math.abs(o));return 'transform:translateX('+(o*N7_GW).toFixed(1)+'px) scale('+(1-.12*k).toFixed(4)+');opacity:'+(1-.28*k).toFixed(3);};
+const n7Card=(c,d,A,a,o)=>{const j=n7Md(a,A.length+1),x=A[j];return '<div class="gc7" role="button" data-n7i="'+j+'" data-a="'+a+'" style="'+n7Pos(o)+'">'+(x?phMini(c,d,x,.62):'<span class="nw7">'+n7I(N7_I.add,34)+'</span>')+'</div>';};
+/* p＝正中的位置（可為小數）；ms＝過渡時間，0 為跟著手指 */
+function n7GalPut(g,p,ms){g._p=p;g.querySelectorAll('.gc7').forEach(e=>{e.style.cssText=(ms?'transition:transform '+ms+'ms cubic-bezier(.22,.8,.3,1),opacity '+ms+'ms ease-out;':'')+n7Pos(+e.dataset.a-p);});}
+/* 滑動途中畫面上實際停在哪裡 */
+function n7GalAt(g){const e=g.querySelector('.gc7');if(!e||!g._t)return g._p;return +e.dataset.a-new DOMMatrix(getComputedStyle(e).transform).e/N7_GW;}
+/* 補上前後各兩張、移除太遠的 */
+function n7GalFill(g){const c=DV&&charById(DV.id),d=c&&cyOf(c);if(!d||!g.isConnected)return;const A=n7Sets(d),m=g._a,H=new Set();g.querySelectorAll('.gc7').forEach(e=>{const a=+e.dataset.a;if(Math.abs(a-m)>2)e.remove();else H.add(a);});
+  for(let a=m-2;a<=m+2;a++)if(!H.has(a))g.insertAdjacentHTML('afterbegin',n7Card(c,d,A,a,a-g._p));}
+/* 停在位置 a：卡片滑過去，名稱、頁點、按鈕跟著換 */
+function n7GalGo(g,a){const c=DV&&charById(DV.id),d=c&&cyOf(c),S=DV&&DV.n7;if(!d||!S)return;const A=n7Sets(d),i=n7Md(a,A.length+1),ch=i!==S.i,ms=FX_RM?0:N7_GT;g._a=a;S.i=i;clearTimeout(g._t);g._t=0;n7GalPut(g,a,ms);
+  if(ch){const p=g.closest('.n7p'),f=document.activeElement;if(f&&f.dataset&&f.dataset.dvsn)f.blur();/* 改到一半的名稱先存 */p.querySelectorAll('.gn7,.gd7,.ga7').forEach(e=>e.remove());p.insertAdjacentHTML('beforeend',n7GalB(A,cyLook(c,d),i));const u=p.querySelector('[data-n7a="use"]');if(u)u.classList.toggle('off',!A[i]);}
+  g._t=setTimeout(()=>{g._t=0;n7GalFill(g);},ms+30);}
+/* ---------- 整頁 ---------- */
+function phSetHTML(c,d,L){const V=Object.assign({},L,DV.wpv||{}),S=n7St(),s=S.s,wp=S.v==='edit'&&s==='wp',lt=wp&&phLt(V);
+  const x=S.v==='gal'?n7Gal(c,d,V,L,S):n7Top('',n7B('done','完成','ai'))+n7Frame(c,d,V,s)+(wp?n7Pn(V,S):s?n7Tray(c,V,S):'')+'<nav class="bar7">'+[['suite','套裝']].concat(N7_K).map(([k,n])=>'<span role="button"'+(k===s?' class="on"':'')+' data-n7e="'+k+'">'+n7I(N7_I[k],20)+n+'</span>').join('')+'</nav>';
+  return '<div class="phap ap2 dvap n7p '+(S.v==='gal'?'g7':'e7')+(s&&S.v==='edit'?' o-'+s:'')+(lt?' lt':'')+(phLt(V)?' dk':'')+'">'+(wp?'':'<div class="bg7" style="'+esc(phWpCss(V))+'"></div>')+x+'</div>';}
+function n7Open(v,s){DV.app='wp';DV.pgk=DV.wg=null;DV.n7={v,s:s||'',u:'tm',i:null,src:'',op:''};dvDraw();}
+function n7Load(L,s){const V=phDraft(L);PH_F.forEach(f=>V[f]=s[f]==null?'':s[f]);V.pos=s.pos?JSON.parse(JSON.stringify(s.pos)):null;V.pc=s.pc||0;}
+/* ---------- 操作 ---------- */
+const n7Cpu=()=>{const c=DV&&charById(DV.id),d=c&&cyOf(c);if(!d)return {apply(){},redraw(){},live(){}};const L=cyLook(c,d),set=(id,v)=>{if(v)dvWpSet(L,'wc',v);};
+  return {apply:set,redraw:()=>{DV.keep=1;dvDraw();},live:(id,v)=>{set(id,v);const e=$('#dvov .n7p .fr7>.phwp'),m=$('#dvov .n7p .fx7 em');if(e)e.style.cssText=phWpCss(DV.wpv);if(m)m.style.background=v;}};};
+function phSetClick(t,c,d){let x;const L=cyLook(c,d),S=n7St(),rd=()=>{DV.keep=1;dvDraw();},home=()=>{DV.wpv=null;DV.n7=null;DV.app='home';dvDraw();};
+  if(t.closest('[data-cpu]')){cpuClick(t,n7Cpu());return true;}
+  if(t.closest('[data-dvsn],label.add'))return true;
+  if(x=t.closest('[data-n7e]')){const k=x.dataset.n7e;if(k==='suite')n7Open('gal');else if(S.s!==k){S.s=k;S.u='tm';S.src=S.op='';dvDraw();}return true;}
+  if(x=t.closest('[data-n7u]')){S.u=x.dataset.n7u;dvDraw();return true;}
+  if(x=t.closest('[data-n7n]')){const q=+x.dataset.n7n;
+    if(S.s==='wp'){const Q=n7Wps(Object.assign({},L,DV.wpv||{}),S),n=Q.L.length;if(n)n7Pick(L,Q,Q.L[Q.i<0?(q>0?0:n-1):(Q.i+q+n)%n][0]);}
+    else{const [f,K]=n7Ks(S),V=phDraft(L);V[f]=K[(K.indexOf(V[f])+q+K.length)%K.length];}rd();return true;}

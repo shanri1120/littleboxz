@@ -1,0 +1,128 @@
+   - 程度：雨＝小雨／雨／大雨／暴雨，雪＝小雪／雪／大雪／暴雪（set 的第二個參數 1～4）；雷雨＝下雨（四種程度照用）再加閃電
+   - 系統「減少動態效果」時只畫一張靜止畫面，不閃 */
+const WXFX = (() => {
+  const SKY = '#AFCBE3', LAV = '#C8C0E6', CORE = '#A99BD6';
+  const A = -12 * Math.PI / 180, DX = Math.sin(A), DY = Math.cos(A);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  /* 程度：1 小、2 中（預設）、3 大、4 暴。n＝數量、v＝速度、l＝雨絲長度、a＝濃度、wd＝橫風（px/秒） */
+  const LVR = { 1: { n: .45, v: .85, l: .8, a: .85, wd: 0 }, 2: { n: 1, v: 1, l: 1, a: 1, wd: 0 }, 3: { n: 1.75, v: 1.15, l: 1.2, a: 1.08, wd: 0 }, 4: { n: 2.7, v: 1.4, l: 1.45, a: 1.15, wd: 0 } };
+  const LVS = { 1: { n: .45, v: .9, s: .9, a: .9, wd: 0 }, 2: { n: 1, v: 1, s: 1, a: 1, wd: 0 }, 3: { n: 1.8, v: 1.15, s: 1.12, a: 1, wd: 6 }, 4: { n: 2.9, v: 1.9, s: 1.15, a: 1, wd: 55 } };
+  let lv = 2; const M = () => (kind === 'snow' ? LVS : LVR)[lv];   // 雷雨＝下雨同一套程度，再加打雷
+  let host, cv, cx, W = 0, H = 0, DPR = 1, kind = '', P = [], bolts = [], nextBolt = 0, raf = 0, last = 0, sprites = [], ro;
+
+  /* 雪花小圖：定案前的各版本雪花（WX_FLAKES，白色）一起用；先畫成小圖，飄的時候只轉、只移。白色加淡藍灰暈邊，淺色地圖上才看得到 */
+  let flakeImgs = [], flakesReady = false;
+  function loadFlakes() {
+    const src = Object.values(typeof WX_FLAKES === 'object' ? WX_FLAKES : {}); let n = src.length; if (!n) return;
+    flakeImgs = src.map(svg => { const im = new Image(); im.onload = () => { if (--n === 0) { flakesReady = true; buildSprites(); } }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return im; });
+  }
+  function buildSprites() {
+    if (!flakesReady) return;
+    sprites = flakeImgs.map(im => { const S = 56, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+      g.shadowColor = 'rgba(115,142,186,.7)'; g.shadowBlur = 5; g.drawImage(im, 6, 6, S - 12, S - 12); g.shadowBlur = 0; g.drawImage(im, 6, 6, S - 12, S - 12); return { c, s: S }; });
+    if (kind === 'snow') seed();
+  }
+
+  function resize() {
+    if (!host) return;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.max(1, host.clientWidth); H = Math.max(1, host.clientHeight);   // 不受縮放 transform 影響
+    size(true);
+    seed();
+  }
+  /* 沒有雨雪、閃電時畫布收起來，不佔記憶體，也不必跟著房屋放大（放大後的整張空畫布會讓縮放放開時停頓） */
+  function size(redo) {
+    const on = !!kind || bolts.length > 0, w = on ? Math.round(W * DPR) : 1, h = on ? Math.round(H * DPR) : 1;
+    cv.style.display = on ? '' : 'none';
+    if (redo || cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+  }
+
+  /* 依面積決定數量（手機上不會太密） */
+  function seed() {
+    P = []; const area = W * H;
+    if (kind === 'rain' || kind === 'storm') {
+      const n = Math.round(area / 2200 * M().n);
+      for (let i = 0; i < n; i++) P.push(drop(true));
+    } else if (kind === 'snow') {
+      const nf = sprites.length ? Math.round(area / 5600 * M().n) : 0, nd = Math.round(area / 5200 * M().n);
+      for (let i = 0; i < nf; i++) P.push(flake(true));
+      for (let i = 0; i < nd; i++) P.push(dot(true));
+    }
+  }
+  function drop(any) {
+    const z = Math.random();               // 0 遠 → 1 近
+    const lav = kind === 'storm' ? Math.random() < .7 : Math.random() < .22;
+    const m = M();
+    return { t: 'r', z, x: rnd(-40, W + 60 + H * .25), y: any ? rnd(-30, H) : rnd(-60, -10), L: (10 + z * 16) * m.l, w: .55 + z * .65,
+      v: (300 + z * 260) * m.v, a: Math.min(.95, (.46 + z * .4) * m.a), c: lav ? LAV : SKY };
+  }
+  function flake(any) {
+    const m = M(), z = Math.random(), r = (3 + z * 3.6) * m.s;          // 半徑約 2.6～6.4px（直徑 5～13）
+    return { t: 'f', k: Math.floor(Math.random() * sprites.length), r, x: rnd(0, W), y: any ? rnd(-20, H) : rnd(-30, -10), v: (12 + z * 18) * m.v, vx: m.wd * (.6 + z * .6), sw: rnd(5, 13), sp: rnd(.25, .6), ph: rnd(0, 6.3),
+      rot: rnd(0, 1), vr: rnd(-.3, .3) * (m.wd > 20 ? 3 : 1), a: .85 + z * .15 };
+  }
+  function dot(any) {
+    const m = M(); return { t: 'd', x: rnd(-W * .3, W), y: any ? rnd(-10, H) : rnd(-20, -4), r: rnd(.7, 1.3), v: rnd(9, 16) * m.v, vx: m.wd * .5, sw: rnd(3, 8), sp: rnd(.3, .7), ph: rnd(0, 6.3), a: rnd(.35, .6) };
+  }
+
+  /* 閃電：自然分岔（跟天氣圖示同一套 bolt_path 寫法） */
+  function path(x, y, ex, ey, steps, jit) {
+    const p = [[x, y]];
+    for (let k = 1; k < steps; k++) { const t = k / steps; p.push([x + (ex - x) * t + rnd(-jit, jit), y + (ey - y) * t + rnd(-jit * .4, jit * .4)]); }
+    p.push([ex, ey]); return p;
+  }
+  function makeBolt(strong) {
+    const s = Math.min(1.4, Math.max(.7, H / 320)) * (strong ? 1.15 : .85);
+    const x = rnd(W * .15, W * .85), y = -6, ey = H * (strong ? rnd(.55, .75) : rnd(.32, .5)), ex = x + rnd(-W * .14, W * .14);
+    const main = path(x, y, ex, ey, 14, 9 * s);
+    const b1 = main[4], b2 = main[7];
+    const br1 = path(b1[0], b1[1], b1[0] + rnd(-60, -25) * s, b1[1] + rnd(40, 70) * s, 6, 7 * s);
+    const br2 = path(b2[0], b2[1], b2[0] + rnd(20, 50) * s, b2[1] + rnd(30, 55) * s, 5, 6 * s);
+    const br3 = path(br1[3][0], br1[3][1], br1[3][0] + rnd(-30, -10) * s, br1[3][1] + rnd(20, 36) * s, 3, 4 * s);
+    return { segs: [[main, 1.5 * s], [br1, .9 * s], [br2, .8 * s], [br3, .55 * s]], age: 0, strong, x, y: ey * .35 };
+  }
+  const ENV = [[0, 0], [.06, 1], [.14, .3], [.22, .95], [.34, .55], [.75, 0]];
+  function env(t) { for (let i = 1; i < ENV.length; i++) if (t <= ENV[i][0]) { const [t0, v0] = ENV[i - 1], [t1, v1] = ENV[i]; return v0 + (v1 - v0) * (t - t0) / (t1 - t0); } return 0; }
+
+  function drawBolt(b) {
+    const e = env(b.age); if (e <= 0) return;
+    const grow = Math.min(1, b.age / .07);
+    // 整片淡紫暈開（不是白閃）
+    const R = Math.max(W, H) * (b.strong ? 1.1 : .8), g = cx.createRadialGradient(b.x, b.y, 0, b.x, b.y, R);
+    g.addColorStop(0, `rgba(200,192,230,${(b.strong ? .34 : .2) * e})`); g.addColorStop(.5, `rgba(200,192,230,${(b.strong ? .14 : .07) * e})`); g.addColorStop(1, 'rgba(200,192,230,0)');
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    cx.lineCap = 'round'; cx.lineJoin = 'miter';
+    for (const pass of [0, 1]) for (const [pts, w] of b.segs) {
+      const n = Math.max(2, Math.ceil(pts.length * grow)); cx.beginPath(); cx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < n; i++) cx.lineTo(pts[i][0], pts[i][1]);
+      if (pass === 0) { cx.strokeStyle = LAV; cx.globalAlpha = .55 * e; cx.lineWidth = w * 3.4; cx.shadowColor = LAV; cx.shadowBlur = 10; }
+      else { cx.strokeStyle = CORE; cx.globalAlpha = .8 * e; cx.lineWidth = w * .8; cx.shadowBlur = 0; }
+      cx.stroke();
+    }
+    cx.globalAlpha = 1; cx.shadowBlur = 0;
+  }
+
+  function frame(dt, T) {
+    cx.clearRect(0, 0, W, H);
+    for (const p of P) {
+      if (p.t === 'r') {
+        p.x += DX * p.v * dt; p.y += DY * p.v * dt;
+        if (p.y > H + 30 || p.x < -60) Object.assign(p, drop(false));
+        const xe = p.x + DX * p.L, ye = p.y + DY * p.L, mx = (p.x + xe) / 2, my = (p.y + ye) / 2, px = -DY * p.w, py = DX * p.w;
+        cx.globalAlpha = p.a; cx.fillStyle = p.c; cx.beginPath(); cx.moveTo(p.x, p.y);
+        cx.quadraticCurveTo(mx + px, my + py, xe, ye); cx.quadraticCurveTo(mx - px, my - py, p.x, p.y); cx.fill();
+      } else if (p.t === 'f') {
+        p.y += p.v * dt; p.x += p.vx * dt; p.rot += p.vr * dt; if (p.y > H + 16 || p.x > W + 30) { Object.assign(p, flake(false)); if (p.vx) p.x = rnd(-W * .4, W); }
+        const x = p.x + Math.sin(T * p.sp + p.ph) * p.sw, S = sprites[p.k], d = p.r * 2 * S.s / (S.s - 12);
+        cx.globalAlpha = p.a; cx.save(); cx.translate(x, p.y); cx.rotate(p.rot); cx.drawImage(S.c, -d / 2, -d / 2, d, d); cx.restore();
+      } else {
+        p.y += p.v * dt; p.x += p.vx * dt; if (p.y > H + 6 || p.x > W + 20) Object.assign(p, dot(false));
+        const x = p.x + Math.sin(T * p.sp + p.ph) * p.sw;
+        cx.globalAlpha = p.a; cx.fillStyle = '#FFFFFF'; cx.strokeStyle = 'rgba(140,165,205,.5)'; cx.lineWidth = .5; cx.beginPath(); cx.arc(x, p.y, p.r, 0, 6.283); cx.fill(); cx.stroke();
+      }
+    }
+    cx.globalAlpha = 1;
+    if (kind === 'storm' && !RM.matches) {
+      if (T > nextBolt) { bolts.push(makeBolt(false)); nextBolt = T + rnd(6, 13); }
+      bolts.forEach(b => { b.age += dt; drawBolt(b); }); bolts = bolts.filter(b => b.age < .8);

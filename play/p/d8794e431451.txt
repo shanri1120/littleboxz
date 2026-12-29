@@ -1,0 +1,117 @@
+  slotsK: [{ k: 'main', n: '車身', kr: '#3B2A20', krp: '#3B2A20' }, { k: 'hood', n: '車篷', kr: '#2F4F8A', krp: '#A63A2C' }, { k: 'seat', n: '坐墊', kr: '#F1EFE6', krp: '#C9A04A' }],
+  noteC: '黃包車：黑漆木車廂，一張紅絨雙人座、扶手兩側彎曲，後面一頂可折的黑布車篷（三道篷骨、撐開一半）；兩個高大的細輻木輪（黑漆、鐵輪圈），座前一塊擱腳板；兩根長長的車把往前伸，把頭擱在地上（沒人拉時休息的樣子），車把前端一道橫木。宮廷配色＝朱漆車身、金黃篷、黃緞座。點位＝坐車（坐在座位上）。',
+  noteK: '朝鮮末期的人力車（인력거）：深色木車廂、白色布座墊，車篷是深藍布，篷邊一道白滾邊；輪子較小、輻條較粗，車把前端包黃銅。宮廷配色＝紅篷、金色座墊。點位＝坐車。',
+  spots: [[5, 8.6, 5.6, '坐車（坐在座位上）']],
+  draw(c) {
+    const P = c.col, MN = P('main'), HD = P('hood'), ST = P('seat'), kr = c.pal.kr;
+    shB(c, .6, 2, 8.8, 10);
+    x3(c, 0, 0, 10, 26, 0, 16, (cx, Pp, flat) => {
+      const wr = kr ? 5 : 5.8, wv = 7.4, wz = wr;
+      if (flat) { let s = p3(Pp, [[2, 3.4, 0], [8, 3.4, 0], [8, 11, 0], [2, 11, 0]], { fill: MN, 'stroke-width': .35 }) + p3(Pp, [[2.6, 5, 0], [7.4, 5, 0], [7.4, 9, 0], [2.6, 9, 0]], { fill: ST, 'stroke-width': .3 }); [.8, 9.2].forEach(u => s += p3(Pp, [[u - .3, wv - wr, 0], [u + .3, wv - wr, 0], [u + .3, wv + wr, 0], [u - .3, wv + wr, 0]], { fill: '#2B2B2B', 'stroke-width': .2 })); [2.2, 7.8].forEach(u => s += p3(Pp, [[u, 11, 0], [u, 25.4, 0]], { stroke: MN, 'stroke-width': .6 })); return s; }
+      const it = [], dC = depth(Pp, 5, wv);
+      const wheel = u => { const a = wheelPts(Pp, u, wv, wz, wr, 'u', 40); let s = ring(a, MN, kr ? .7 : .55); const n = kr ? 12 : 16; for (let k = 0; k < n; k++) { const an = k / n * 6.283; s += Ln(...Pp(u, wv, wz), ...Pp(u, wv + Math.cos(an) * wr, wz + Math.sin(an) * wr), { stroke: MN, 'stroke-width': kr ? .3 : .18 }); } s += Cc(...Pp(u, wv, wz), .5, kr ? GD : '#8A8E92', { 'stroke-width': .2 }); return s; };
+      it.push([depth(Pp, .8, wv) - (depth(Pp, .8, wv) < dC ? 50 : -50), wheel(.8)]); it.push([depth(Pp, 9.2, wv) - (depth(Pp, 9.2, wv) < dC ? 50 : -50), wheel(9.2)]);
+      // 車把（往 v 大的方向伸，前端著地）
+      [2.2, 7.8].forEach(u => it.push([depth(Pp, u, 18), rod([Pp(u, 10.4, 4.6), Pp(u, 25.4, .4)], MN, .55) + (kr ? (() => { const q = Pp(u, 25.4, .4); return Cc(q[0], q[1], .45, GD, { 'stroke-width': .2 }); })() : '')]));
+      it.push([depth(Pp, 5, 24.6), rod([Pp(2.2, 24.6, .7), Pp(7.8, 24.6, .7)], MN, .5)]);
+      // 車廂：底板、擱腳板、座、扶手、靠背
+      it.push([dC + .1, (() => { let s = ''; const box = (pts, z0, z1, col) => { const b = pts.map(p => Pp(p[0], p[1], z0)), t = pts.map(p => Pp(p[0], p[1], z1)); return poly(hullOf(b.concat(t)), { fill: dk(col, .85), 'stroke-width': .4 }) + poly(t, { fill: col, 'stroke-width': .35 }); };
+        s += box([[2.2, 10, ], [7.8, 10], [7.8, 12.4], [2.2, 12.4]], 2.6, 3, MN);
+        s += box([[2, 4.6], [8, 4.6], [8, 10.4], [2, 10.4]], 3.6, 5.2, MN) + box([[2.4, 5], [7.6, 5], [7.6, 9.8], [2.4, 9.8]], 5.2, 5.9, ST);
+        s += p3(Pp, [[2, 4.4, 5.2], [8, 4.4, 5.2], [8, 3.6, 10.4], [2, 3.6, 10.4]], { fill: ST, 'stroke-width': .4 }) + p3(Pp, [[2, 4.4, 5.2], [8, 4.4, 5.2], [8, 4.4, 4.6], [2, 4.4, 4.6]], { fill: MN, 'stroke-width': .3 });
+        [2, 8].forEach(u => s += Pth(pd([Pp(u, 10, 5.4), Pp(u, 9.4, 7.6), Pp(u, 6, 7.8), Pp(u, 4.4, 9)], false), { stroke: L0, 'stroke-width': 1 }) + Pth(pd([Pp(u, 10, 5.4), Pp(u, 9.4, 7.6), Pp(u, 6, 7.8), Pp(u, 4.4, 9)], false), { stroke: MN, 'stroke-width': .6 }));
+        return s; })()]);
+      // 車篷（半撐開）：篷骨三道拱，從後方往前
+      it.push([dC + .2, (() => { let s = ''; const arcs = [[3.4, 13.6], [5.2, 13.2], [7, 11.6]].map(([v, ztop]) => { const pts = []; for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; pts.push([5 - 3.1 * Math.cos(a), v - (v - 3.4) * .2 * Math.sin(a), 7 + (ztop - 7) * Math.sin(a)]); } return pts; });
+        for (let k = 0; k < 2; k++) { const A = arcs[k], B = arcs[k + 1]; for (let i = 0; i < 12; i++) s += p3(Pp, [A[i], A[i + 1], B[i + 1], B[i]], { fill: k ? lt(HD) : HD, stroke: k ? lt(HD) : HD, 'stroke-width': .1 }); }
+        arcs.forEach(A => s += Pth(pd(A.map(q => Pp(...q)), false), { stroke: kr ? '#F1EFE6' : L0, 'stroke-width': kr ? .45 : .5 }));
+        s += Pth(pd(arcs[0].map(q => Pp(...q)).concat(arcs[2].map(q => Pp(...q)).reverse()), true), { stroke: L0, 'stroke-width': .5 });
+        [2, 8].forEach(u => s += Ln(...Pp(u, 7, 7), ...Pp(u, 5.4, 9.4), { stroke: '#8A8E92', 'stroke-width': .25 })); return s; })()]);
+      return paint(it);
+    }, true);
+  }
+});
+
+};
+// 排程C2（12-20）：古風韓國補缺第一批（design-scripts/家具設計圖腳本-古風韓國補缺第一批.js 的 b15.js 原樣）：中國有專屬造型、韓國原本沿用中國樣子的 13 件，補韓國版；照 oldKey 掛進 RDW 的韓國格（中國照舊）
+__F['b15'] = (module, exports) => {
+// 第419輪（古風韓國補缺第一批）：中國有專屬造型、韓國卻沿用中國樣子的家具，補韓國版（只畫韓國：kr 宅邸、krp 宮廷）。
+// 對應：博古架→탁자장、太師椅→교의、龍椅→어좌與일월오봉병、御案→경상、香几→향탁、銅香鼎→향로、酒罈→술독、古箏→거문고、繡架→수틀、座屏→가리개、魚缸（院子）→석연지、太湖石→괴석、瓶花・梅瓶→달항아리
+const { R, Cc, E, Pth, Ln, el, lt, dk, f } = require('./engine');
+const { x3, pd, poly } = require('./kit');
+const { rod, rng, depth, leafS } = require('./helpers');
+const { shad, K7, ePt, farc, ell, lathe, prism, regPts } = require('./h7');
+const { paint, slab, caps } = require('./h9');
+const GD = '#C9A86A', BR = '#B08A4A', ZHU = '#A63A2C', BK = '#2E2A28', WH = '#F4F1EA', ONG = '#6E4E36';
+const CA = '廳堂與書房', CB = '祭祀與禮器', CC = '院子與擺飾';
+const fR = (F, a0, a1, z0, z1, fill, o) => { const x0 = F.fx(a0), x1 = F.fx(a1); return R(Math.min(x0, x1), F.fz(z1), Math.abs(x1 - x0), z1 - z0, fill || 'none', Object.assign({ 'stroke-width': .3 }, o || {})); };
+const fC = (F, a, z, r, fill, o) => Cc(F.fx(a), F.fz(z), r, fill, Object.assign({ 'stroke-width': .15 }, o || {}));
+const fL = (F, a0, z0, a1, z1, o) => Ln(F.fx(a0), F.fz(z0), F.fx(a1), F.fz(z1), Object.assign({ 'stroke-width': .2 }, o || {}));
+const hide = (c, u, v, w, h) => c.B(u, v, w, h, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+const mat = (c, u, v, s, col, band) => c.B(u, v, s, s, 0, .7, col, { sw: .3, rx: .4, topDeco: () => R(u + .5, v + .5, s - 1, s - 1, 'none', { stroke: band, 'stroke-width': .2, rx: .3 }) + Cc(u + s / 2, v + s / 2, s * .16, 'none', { stroke: band, 'stroke-width': .2 }) });
+// 雲紋牙板（正面下緣）
+const cloudApron = (F, a0, a1, z, d, col) => { const m = (a0 + a1) / 2, w = a1 - a0; return Pth('M' + f(F.fx(a0)) + ' ' + f(F.fz(z)) + 'L' + f(F.fx(a0)) + ' ' + f(F.fz(z - d)) + 'Q' + f(F.fx(a0 + w * .1)) + ' ' + f(F.fz(z - d * .2)) + ' ' + f(F.fx(a0 + w * .25)) + ' ' + f(F.fz(z - d * .45)) + 'Q' + f(F.fx(m - w * .08)) + ' ' + f(F.fz(z - d * .7)) + ' ' + f(F.fx(m)) + ' ' + f(F.fz(z - d * .35)) + 'Q' + f(F.fx(m + w * .08)) + ' ' + f(F.fz(z - d * .7)) + ' ' + f(F.fx(a1 - w * .25)) + ' ' + f(F.fz(z - d * .45)) + 'Q' + f(F.fx(a1 - w * .1)) + ' ' + f(F.fz(z - d * .2)) + ' ' + f(F.fx(a1)) + ' ' + f(F.fz(z - d)) + 'L' + f(F.fx(a1)) + ' ' + f(F.fz(z)) + 'Z', { fill: col, 'stroke-width': .25 }); };
+// 長方形面板上的黃銅前板（장석）
+const hinge = (F, a, z, w, h, col) => fR(F, a - w / 2, a + w / 2, z - h / 2, z + h / 2, col, { 'stroke-width': .15, rx: .2 });
+const pullRing = (F, a, z, col) => fC(F, a, z + .35, .25, col, { 'stroke-width': .12 }) + Pth('M' + f(F.fx(a) - .45) + ' ' + f(F.fz(z)) + 'a.45 .45 0 1 0 .9 0', { stroke: col, 'stroke-width': .2 });
+// 只畫韓國
+function onlyK(b) {
+  K7.push({ key: b.key, oldKey: b.oldKey, old: b.old, name: b.name + '・韓國', cat: '韓國・' + b.cat, main: 'kr', styles: ['kr', 'krp'],
+    lw: b.lw, lh: b.lh, h: b.h, place: b.place, kind: b.kind || '家具', slots: b.slots, note: b.note, spots: b.spots, draw: b.draw, noShadow: b.noShadow });
+}
+const p3 = (Pp, pts, o) => poly(pts.map(q => Pp(q[0], q[1], q[2])), o);
+
+/* ======================= 廳堂與書房 ======================= */
+
+/* ---------- 탁자장（博古架） ---------- */
+onlyK({
+  key: 'bogukr', oldKey: 'bogu', old: '博古架（bogu）', name: '博古架', cat: CA, lw: 22, lh: 8, h: 30, place: '地面・靠牆・廳堂、書房', kind: '家具（收納・擺飾）',
+  slots: [{ k: 'body', n: '架身', kr: '#9C7650', krp: BK }, { k: 'door', n: '櫃門', kr: '#B88E62', krp: '#3A2F2A' }, { k: 'acc', n: '擺件', kr: WH, krp: '#B5413A' }, { k: 'metal', n: '銅件', kr: GD, krp: GD }],
+  note: '卓子欌（탁자장）：上兩層開放架、下面一個兩扇門的小櫃；四根細方柱一通到底，門上黃銅長方鉸鏈與圓拉環；上層擺一只白瓷壺與一函書，中層一只青瓷小瓶與硯台。宮廷配色＝黑漆架、螺鈿門心、紅書衣。',
+  draw(c) {
+    const P = c.col, pal = c.pal.pal, BD = P('body'), DR = P('door'), AC = P('acc'), MT = P('metal');
+    hide(c, 1, 1, 20, 6);
+    c.B(1.2, 1, 19.6, .4, 10.6, 18.6, dk(P('body'), 1.18), { sw: .25 });
+    [[1, 1], [20.4, 1]].forEach(([u, v]) => c.B(u, v, .6, .6, 0, 29.4, 'body', { sw: .3 }));
+    c.B(1, 1, 20, 6, 1.2, 9.4, 'door', { sw: .4, front: F => { const a0 = F.along[0], a1 = F.along[1], m = (a0 + a1) / 2; let g = fR(F, a0 + .5, m - .1, .5, 8.9, 'none', { stroke: dk(DR, .7) }) + fR(F, m + .1, a1 - .5, .5, 8.9, 'none', { stroke: dk(DR, .7) }); if (pal) g += fC(F, (a0 + m) / 2, 4.7, 1.6, 'none', { stroke: '#DDE6EA', 'stroke-width': .25 }) + fC(F, (m + a1) / 2, 4.7, 1.6, 'none', { stroke: '#DDE6EA', 'stroke-width': .25 }); [[a0 + .7, 7.4], [a0 + .7, 2], [a1 - .7, 7.4], [a1 - .7, 2]].forEach(([a, z]) => g += hinge(F, a, z, .8, 1.4, MT)); g += hinge(F, m, 4.7, 1.6, 2.2, MT) + pullRing(F, m - .5, 4.2, MT) + pullRing(F, m + .5, 4.2, MT); return g; } });
+    c.B(1, 1, 20, 6, 0, 1.2, 'body', { sw: .35, front: F => cloudApron(F, F.along[0] + .8, F.along[1] - .8, 1.2, 1, BD) });
+    [10.6, 19.8, 29].forEach(z => c.B(1, 1, 20, 6, z, .5, 'body', { sw: .3 }));
+    // 上層擺件
+    c.B(3, 2.4, 6, 3.6, 20.3, 1, pal ? '#B5413A' : '#3D5A8A', { sw: .25 }); c.B(3.2, 2.6, 5.6, 3.2, 21.3, .7, '#E8DCC2', { sw: .2 });
+    lathe(c, 15, 4, [[1, 20.3], [1.5, 21.6], [1.4, 23.4], [.6, 24.4], [.7, 25]], { face: AC, top: dk(AC, .85), sw: .3 });
+    // 中層：青瓷瓶、硯台
+    lathe(c, 6, 4, [[.7, 11.1], [1.2, 12.6], [.9, 14.6], [.4, 15.6], [.6, 16.2]], { face: '#9FB8A8', top: '#7E9A8A', sw: .3 });
+    c.B(12, 2.6, 5, 3.4, 11.1, .8, '#4A4644', { sw: .25, topDeco: () => R(12.6, 3, 2.6, 2.4, '#2E2C2A', { 'stroke-width': .15, rx: .3 }) });
+    [[1, 6.4], [20.4, 6.4]].forEach(([u, v]) => c.B(u, v, .6, .6, 0, 29.4, 'body', { sw: .3 }));
+  }
+});
+
+/* ---------- 교의（太師椅） ---------- */
+onlyK({
+  key: 'taishikr', oldKey: 'taishi', old: '太師椅（taishi）', name: '太師椅', cat: CA, lw: 11, lh: 12, h: 21, place: '地面・可旋轉・廳堂、祠堂', kind: '家具（坐）',
+  slots: [{ k: 'frame', n: '椅身', kr: '#7A4E36', krp: BK }, { k: 'seat', n: '坐墊', kr: '#5E7E9E', krp: '#B5413A' }, { k: 'step', n: '腳踏', kr: '#7A4E36', krp: '#8E3B2E' }],
+  note: '交椅（교의）：高座的官椅，直背板上段一塊圓形雲紋透雕、兩側扶手前端往下捲；椅腳前後成交叉狀，座面鋪方坐墊；椅前一張小腳踏（발받침），坐的時候腳放在上面。宮廷配色＝黑漆、紅坐墊、朱漆腳踏。',
+  spots: [[5.5, 6.4, 9.2, '坐（腳踩腳踏）']],
+  draw(c) {
+    const P = c.col, FR = P('frame'), ST = P('seat'), SP = P('step');
+    hide(c, 1, 1, 9, 10);
+    c.B(2, 9.4, 7, 2.4, 0, 2.4, 'step', { sw: .3, front: F => fR(F, F.along[0] + .5, F.along[1] - .5, .4, 2, 'none', { stroke: dk(SP, .7) }) });
+    x3(c, 1.4, 1.4, 8.2, 7.6, 0, 8, (cx, Pp, flat) => { if (flat) return ''; const it = []; [[1.8, 1.8, 9.2, 8.4], [9.2, 1.8, 1.8, 8.4]].forEach(([u0, v0, u1, v1]) => { }); [[1.8, 2], [9.2, 2], [1.8, 8.4], [9.2, 8.4]].forEach(([u, v]) => it.push([depth(Pp, u, v), rod([Pp(u, v, 8), Pp(u, v, 0)], FR, .7)])); [[1.8, 9.2]].forEach(() => { it.push([depth(Pp, 5.5, 8.4), rod([Pp(1.8, 8.4, 1.4), Pp(9.2, 8.4, 1.4)], FR, .45)]); it.push([depth(Pp, 5.5, 2), rod([Pp(1.8, 2, 1.4), Pp(9.2, 2, 1.4)], FR, .45)]); }); return paint(it); });
+    c.B(1.4, 1.4, 8.2, 7.6, 8, .8, 'frame', { sw: .35, front: F => cloudApron(F, F.along[0] + .6, F.along[1] - .6, 0, 1, FR) });
+    c.B(1.8, 1.8, 7.4, 6.8, 8.8, .7, 'seat', { sw: .3, rx: .3, topDeco: () => R(2.3, 2.3, 6.4, 5.8, 'none', { stroke: lt(ST), 'stroke-width': .2 }) });
+    // 椅背
+    c.B(2.4, 1.4, 6.2, .7, 8.8, 11.6, 'frame', { sw: .35, front: F => { const m = (F.along[0] + F.along[1]) / 2; return fR(F, F.along[0] + .6, F.along[1] - .6, .6, 10.6, 'none', { stroke: dk(FR, .7) }) + fC(F, m, 8, 1.7, lt(FR), { stroke: dk(FR, .6), 'stroke-width': .25 }) + Pth('M' + f(F.fx(m - 1)) + ' ' + f(F.fz(8)) + 'q.5 -.8 1 0t1 0', { stroke: dk(FR, .6), 'stroke-width': .2 }); } });
+    c.B(1.8, .8, 7.4, 1.2, 20.4, .8, 'frame', { sw: .35, rx: .3 });
+    // 扶手
+    [1.4, 8.8].forEach(u => x3(c, u, 1.4, .8, 7.6, 8.8, 6, (cx, Pp, flat) => flat ? '' : rod([Pp(u + .4, 1.8, 14), Pp(u + .4, 7.4, 13.2), Pp(u + .4, 8.6, 12.2), Pp(u + .4, 8.4, 9.4)], FR, .6)));
+  }
+});
+
+/* ---------- 어좌與일월오봉병（龍椅） ---------- */
+onlyK({
+  key: 'longyikr', oldKey: 'longyi', old: '龍椅（longyi）', name: '龍椅', cat: CA, lw: 32, lh: 22, h: 38, place: '地面・靠牆・正殿', kind: '家具（坐・宮殿）',
+  slots: [{ k: 'dais', n: '御榻', kr: '#A63A2C', krp: '#A63A2C' }, { k: 'chair', n: '御座', kr: '#B5413A', krp: '#B5413A' }, { k: 'screen', n: '屏框', kr: '#8E3B2E', krp: '#2E2A28' }, { k: 'sky', n: '屏底', kr: '#3D5A8A', krp: '#2F4F8A' }, { k: 'metal', n: '金飾', kr: GD, krp: GD }],
+  note: '御座（어좌）：三級朱漆台階上的寬御榻，榻上一張朱漆金飾的御座（背板雲紋、扶手前捲）；座後立一面三扇的日月五峰屏（일월오봉도）：深藍天、左白月右紅日、五座青綠山峰、下方兩道白浪與兩株赤松。宅邸、宮廷都是宮殿用，宮廷配色只換屏框成黑漆。',
+  spots: [[16, 13, 12.6, '坐（御座）']],
+  draw(c) {
+    const P = c.col, DS = P('dais'), CH = P('chair'), SC = P('screen'), SK = P('sky'), MT = P('metal');

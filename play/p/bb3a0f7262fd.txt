@@ -1,0 +1,49 @@
+  if(B.mode==='room'){const R=bRoom();if(!R)return [];return [['尺寸',g(R.w)+' × '+g(R.h)+' 格'],['種類',esc(rtName(R))]];}
+  return [];}
+function bInfoHTML(a){return '<table class="binf">'+a.map(([n,v])=>'<tr><th>'+esc(n)+'</th><td>'+v+'</td></tr>').join('')+'</table>';}
+/* 第677輪：專屬者。一般家具一位，再點別人＝更換；兩個睡位的床最多兩位，點已選的＝取消。名單裡看不到的人（已不住這裡）不佔位 */
+function bOwnSet(F,id,lid){lid=lid||B.id;const two=bedSpots(F.id,plan(lid)).length>1; // lid＝內景（圓環「專屬…」不在佈置裡，由它指定）
+  if(!id||!two){F.owner=id||null;delete F.owner2;return;}
+  const bx=LAYOUTS[lid].box,box=bx?store.houses.find(x=>x.id===bx):null,ok=o=>o&&(box?box.residents.some(r=>r.id===o):!!libChar(o));
+  let a=[F.owner,F.owner2].filter(ok);a=a.includes(id)?a.filter(o=>o!==id):a.concat(id).slice(0,2);
+  F.owner=a[0]||null;if(a[1])F.owner2=a[1];else delete F.owner2;}
+function furnPanel(F){let h='';
+    const D=FURN[F.k]||{},VK=viewKind(F,bStyle()),FM=fnMembers(fnOf(F.k));
+    if(FM.length>1)h+='<div class="tl" style="margin-top:10px">外型</div><div class="cmdg"><span class="chip'+(!F.v?' sel':'')+'" data-bvar="">依背景</span>'+FM.map(k=>'<span class="chip'+(F.v===k?' sel':'')+'" data-bvar="'+k+'">'+esc(FURN[k].n)+'</span>').join('')+'</div>';
+    // 第二百一十八輪：外觀零件有幾種長相的（門燈、雨遮、花箱、遮陽篷、煙囪）選款式
+    {const it=DZF[F.k]&&DZF[F.k].ext&&dzItem(F.k);if(it&&it.looks){const cur=extLook(F,bStyle());h+='<div class="tl" style="margin-top:10px">款式</div><div class="cmdg">'+it.looks.map(([v,n])=>'<span class="chip'+(cur===v?' sel':'')+'" data-bxs="'+v+'">'+esc(n)+'</span>').join('')+'</div>';}}
+    {const ck=cpKey(F),PT=(CPARTS[ck]||[['main','顏色']]).filter(([key,nm])=>!(key==='pat'&&!F.pat)&&!(key==='cloth'&&!F.cl&&nm==='桌巾')/* 第440輪（她 12-20）：只有桌巾才在沒鋪桌巾時藏起來；歐風沙發「布面」也叫 cloth，以前一起被藏 */&&!(F.nopil&&(key==='pillows'||key==='pil'))&&!(key==='artc'&&!(typeof artMixOf==='function'&&artMixOf(F)))&&!((key==='pic'||key==='acc')&&F.pic&&typeof artCK==='function'&&artCK(ck)));const CSO=SSN[F.k]&&SSN[F.k].pal?null:dzCSO(ck);if(SSN[F.k])h+='<div class="tl" style="margin-top:10px">季節外觀</div><div class="cmdg">'+SSN_N.map(([v,n])=>'<span class="chip'+((F.ssn||'')===v?' sel':'')+'" data-bssn="'+v+'">'+n+'</span>').join('')+'</div>';if(CSO)h+='<div class="tl" style="margin-top:10px">配色</div><div class="cmdg">'+CSO.map(([v,n])=>'<span class="chip'+((F.cs||'')===v?' sel':'')+'" data-bcs="'+v+'">'+n+'</span>').join('')+'</div>';h+=(PT.length>1||PT[0][1]!=='顏色'?'<div class="tl" style="margin-top:10px">顏色</div>':'')+PT.map(([key,n])=>cpHTML(key,n,partGet(F,key),ck)).join('');
+      // 第361輪：換設計圖畫法後 cpKey 是 '@代號'，改看家具種類；花紋照建議風格分組。地毯選「無」＝該風格設計圖原本的圖案
+      const bk0=(FURN[VK]&&FURN[VK].base)||VK;
+      /* 第410輪（她 12-20 06:02：花紋一大堆攤在下面、沒點按鈕就全列出來）：花紋收成一顆按鈕（同專屬者 data-bfw），點了才展開分組清單 */
+      if(bk0==='rug')h+='<div data-bfw="花紋"><div class="cmdg"><span class="chip'+(!F.pat?' sel':'')+'" data-bpat="">無</span></div>'+patChips(F.pat,'data-bpat')+'</div>';
+      if(bk0==='table'||bk0==='roundtable')h+='<div data-bfw="桌巾花紋"><div class="cmdg"><span class="chip'+(!F.cl?' sel':'')+'" data-bcl="">無</span><span class="chip'+(F.cl==='plain'?' sel':'')+'" data-bcl="plain">純色</span></div>'+patChips(F.cl,'data-bcl')+'</div>';
+      /* 第407輪（她 12-20 05:41）：沙發、單人沙發可選不放抱枕 */
+      if((bk0==='sofa'||bk0==='armchair')&&ck[0]==='@')h+='<div class="tl" style="margin-top:10px">抱枕</div><div class="cmdg"><span class="chip'+(!F.nopil?' sel':'')+'" data-bnopil="">有</span><span class="chip'+(F.nopil?' sel':'')+'" data-bnopil="1">無</span></div>';
+      if(wallHang(F,bStyle())){const z=+F.wz||0;h+='<div class="tl" style="margin-top:10px">掛高</div><div class="cmdg"><span class="chip'+(z<=WZ_MIN?' dis':'')+'" data-bwz="-">－</span><span class="chip sel">'+(z?(z>0?'+':'')+z:'預設')+'</span><span class="chip'+(z>=WZ_MAX?' dis':'')+'" data-bwz="+">＋</span>'+(z?'<span class="chip" data-bwz="0">還原</span>':'')+'</div>';}
+      if(ck==='@r_tv2'&&typeof tvPicPanel==='function')h+=tvPicPanel(F);
+      if(typeof artCK==='function'&&artCK(ck))h+=artPicPanel(F,bStyle());}
+    if(D.surf){
+      h+='<div class="tl" style="margin-top:10px">桌上物品<small>（最多 '+D.surf+' 件）</small></div><div class="cmdg">'+Object.entries(ITEMS).map(([k,it])=>'<span class="chip'+((F.items||[]).includes(k)?' sel':'')+'" data-bitem="'+k+'">'+esc(it.n)+'</span>').join('')+'</div>';}
+    if((roomAt(bL(),F.x+F.w/2,F.y+F.h/2)||{}).t==='pub')h+='<div class="hint" style="margin:10px 0 0">位於公共地，無專屬者。</div>';
+    else{const box=bL().box?store.houses.find(x=>x.id===bL().box):null,pool=box?box.residents.map(r=>libChar(r.id)).filter(Boolean):store.lib;
+      if(PET_FK.some(k=>sameFn(F.k,k))){const pp=box?(box.petRes||[]).map(r=>(store.petLib||[]).find(q=>q.id===r.id)).filter(Boolean):(store.petLib||[]);
+        /* 第428輪（她 12-20：專屬者收成按鈕，歸屬寵物漏改）：同專屬者，收成一列按鈕，點了才展開名單 */
+        h+='<div data-bfw="歸屬寵物"><div class="cmdg"><span class="chip'+(!F.pown?' sel':'')+'" data-bpown="">共用</span>'+pp.map(q=>'<span class="chip'+(F.pown===q.id?' sel':'')+'" data-bpown="'+q.id+'">'+petAvHTML(q,16)+' '+esc(q.name)+'</span>').join('')+'</div><div class="hint" style="margin:4px 0 0">指定後僅供該寵物使用；寵物有專屬用品時，優先使用專屬用品。</div></div>';}
+      /* 第405輪（她 12-20 05:36：專屬者用按鈕）：收成一列按鈕（目前的專屬者），點了才展開名單 */
+      const two=bedSpots(F.id,plan(B.id)).length>1,os=[F.owner,two&&F.owner2].filter(Boolean),full=two&&os.filter(o=>pool.some(c=>c.id===o)).length>1;
+      h+='<div data-bfw="專屬者"><div class="cmdg"><span class="chip'+(!F.owner?' sel':'')+'" data-bown="">無</span>'+pool.map(c=>'<span class="chip'+(os.includes(c.id)?' sel':full?' dis':'')+'" data-bown="'+c.id+'">'+avHTML(c,16)+' '+esc(c.name)+'</span>').join('')+'</div><div class="hint" style="margin:4px 0 0">無專屬者時依房間歸屬。指定後，他人通常不使用此家具；床優先供專屬者睡眠'+(two?'，可指定兩人，各睡一位':'')+'。</div></div>';}
+    if(D.ex==='tag'||D.geo==='round'){h+='<div class="tl" style="margin-top:10px">用途</div><div class="cmdg">'+[['eat','餐桌'],['desk','書桌'],['seat','一般座位']].map(([k,n])=>'<span class="chip'+(F.tag===k?' sel':'')+'" data-btag="'+k+'">'+n+'</span>').join('')+'</div>';}
+    if(D.geo==='round'){h+='<div class="tl" style="margin-top:10px">座位數 <small style="color:var(--sub)">（此大小最多 '+maxSeats(F.w)+' 個，拉大桌子可以加）</small></div><div class="cmdg">'+Array.from({length:Math.max(maxSeats(F.w),F.n||0)-1},(_,i)=>i+2).map(n=>'<span class="chip'+(F.n===n?' sel':'')+'" data-bseat="'+n+'">'+n+'</span>').join('')+'</div>';}
+    const err=checkPlace(F);if(err)h+='<div class="hint" style="color:#c0392b;margin-top:8px"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L21 19.5H3Z"/><path d="M12 10V14M12 16.8V16.9"/></svg></i> '+esc(err)+'</div>';
+  return h;}
+// 第一百九十輪（她 12-18 10:29 截圖：都做按鈕收起來）：樣式小視窗裡每一段（色票、選項列）收成一行按鈕＝名稱＋目前的值，點了才展開。
+// 用畫好的 DOM 轉：[data-bfw] 整塊、.cpk 色票、.tl 後面接的 .cmdg（連同緊跟的 .hint）。展開狀態記在 B.fo（重畫後維持）。
+function bFoldify(root){if(!root)return;
+  // 第一百九十一輪（她 10:34：參考性別）：一列＝名稱＋小按鈕（目前的值）；點按鈕在下面浮出選單，一次只開一個，點別處關
+  const mk=(key,label,valHTML,body,cc)=>{const open=B.foK===key,row=document.createElement('div');row.className='cef bfr'+(cc?' bfcol':'');
+    row.innerHTML='<label>'+esc(label)+'</label><button type="button" class="btn sm ceb'+(cc?' bcsb':'')+(open?' on':'')+'"'+(cc?' aria-label="'+esc(label)+'"':'')+' data-bfo="'+esc(key)+'">'+valHTML+'</button>';
+    const wrap=document.createElement('div');wrap.className='bfpop';wrap.dataset.bfb=key;if(!open)wrap.style.display='none';else row.classList.add('bfopen');
+    body[0].before(row);row.appendChild(wrap);body.forEach(n=>wrap.appendChild(n));};
+  const selTxt=el=>{const t=[...el.querySelectorAll('.chip.sel')].map(c=>c.textContent.replace(/^✓\s*/,'').trim()).concat([...el.querySelectorAll('.xcard.sel')].map(c=>{const b=c.querySelector('b'),m=c.querySelector('small');return (b?b.textContent:'')+(m&&m.textContent?'（'+m.textContent+'）':'');})).filter(Boolean);return t.length?esc(t.join('、')):'-';};
+  root.querySelectorAll('[data-bfw]').forEach(w=>{mk('w:'+w.dataset.bfw,w.dataset.bfw,selTxt(w),[w]);});

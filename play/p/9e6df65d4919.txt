@@ -1,0 +1,79 @@
+      return paint(it);
+    }, true);
+  }
+});
+
+};
+__F['Ab8'] = (module, exports) => {
+// 古風重繪第二批（第289輪）b8.js 原樣
+// 第289輪・已實裝家具古風重繪第二批：書房雅玩（屏風、古琴、書案、文房四寶、書燈）、起居廚作（香案、灶、織布機）、車馬（馬、轎子、馬車）
+// 每種畫中國、韓國兩種造型；各附宮廷配色
+const { R, Cc, E, Pth, Ln, el, lt, dk, f } = require('./engine');
+const { x3, pd, poly } = require('./kit');
+const { rod, rng, depth, hullOf } = require('./helpers');
+const { shad, pairA, ePt, farc, ell, lathe, prism, regPts, smoke, glow } = require('./h7');
+const GD = '#C9A86A', ZHU = '#A63A2C', FIRE = '#E8743A', EMB = '#F2A541', DKW = '#5E3B2A', IRON = '#3E3C3A', L0 = '#2B2B2B', INK = '#3A3A38', PAPER = '#F4F0E6', CANDLE = '#C8382E';
+const CA = '書房雅玩', CB = '起居廚作', CC = '車馬';
+const ZZ = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+// 依深度排序後輸出：items＝[[深度, svg]]
+const paint = items => items.map((x, i) => [x[0], i, x[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).join('');
+// 薄板（屏風扇、織機框）：p0→p1 平面線段、厚 t、z0～z1；回傳 [深度, svg]；o.face(q, front) 畫在看得到的那一面（q(s,t)＝面上雙線性點，s 沿 p0→p1、t 由下往上）
+function slab(Pp, p0, p1, t, z0, z1, col, o) {
+  o = o || {}; const du = p1[0] - p0[0], dv = p1[1] - p0[1], Lg = Math.hypot(du, dv) || 1, nu = -dv / Lg * t / 2, nv = du / Lg * t / 2;
+  const A = [p0[0] + nu, p0[1] + nv], B = [p1[0] + nu, p1[1] + nv], C = [p0[0] - nu, p0[1] - nv], D = [p1[0] - nu, p1[1] - nv];
+  const dA = depth(Pp, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2), dC = depth(Pp, (C[0] + D[0]) / 2, (C[1] + D[1]) / 2), front = dA >= dC - 1e-6;
+  const [a, b] = front ? [A, B] : [C, D], [a2, b2] = front ? [C, D] : [A, B];
+  const Q = (p, z) => Pp(p[0], p[1], z), sw = o.sw || .35;
+  let g = '';
+  g += poly([Q(a, z0), Q(a2, z0), Q(a2, z1), Q(a, z1)], { fill: dk(col, .8), 'stroke-width': sw * .8 }) + poly([Q(b, z0), Q(b2, z0), Q(b2, z1), Q(b, z1)], { fill: dk(col, .8), 'stroke-width': sw * .8 });
+  if (o.top !== false) g += poly([Q(a, z1), Q(b, z1), Q(b2, z1), Q(a2, z1)], { fill: lt(col), 'stroke-width': sw * .8 });
+  const sx = Math.abs(Q(b, 0)[0] - Q(a, 0)[0]) / Lg; // 面向程度（0＝側看）
+  g += poly([Q(a, z0), Q(b, z0), Q(b, z1), Q(a, z1)], { fill: dk(col, .88 + sx * .08), 'stroke-width': sw });
+  const q = (s, tt) => { const p = ZZ(a, b, s); return Q(p, z0 + (z1 - z0) * tt); };
+  if (o.face) g += o.face(q, front, sx);
+  return [(dA + dC) / 2, g];
+}
+const quad = (q, s0, s1, t0, t1, fill, o) => poly([q(s0, t0), q(s1, t0), q(s1, t1), q(s0, t1)], Object.assign({ fill }, o || {}));
+const qpath = (q, pts, o) => Pth(pd(pts.map(p => q(p[0], p[1])), false), o);
+// 橢球取樣（u、v、z 半徑），minRel＝只取 z 相對高度 ≥ minRel 的點（切掉下半）
+function sph(Pp, u, v, z, ru, rv, rz, minRel, n) { const o = []; n = n || 10; for (let i = 0; i < n; i++) { const a = i / n * 6.2832; for (let j = 0; j <= n / 2; j++) { const b = j / (n / 2) * 3.1416, cz = Math.cos(b); if (minRel != null && cz < minRel) continue; o.push(Pp(u + Math.cos(a) * Math.sin(b) * ru, v + Math.sin(a) * Math.sin(b) * rv, z + cz * rz)); } } return o; }
+// 膠囊：nodes＝[[u, v, z, r, rz倍率]]
+function capsPts(Pp, nodes, minRel, k) { let pts = []; for (let i = 0; i + 1 < nodes.length; i++) { const a = nodes[i], b = nodes[i + 1]; for (let t = 0; t <= 1.001; t += 1 / (k || 4)) { const r = a[3] + (b[3] - a[3]) * t, rz = (a[4] || 1) + ((b[4] || 1) - (a[4] || 1)) * t; pts = pts.concat(sph(Pp, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, r, r, r * rz, minRel, 10)); } } return hullOf(pts); }
+const caps = (Pp, nodes, fill, o, minRel) => poly(capsPts(Pp, nodes, minRel), Object.assign({ fill, 'stroke-width': .4 }, o || {}));
+// 立面上的面（u 固定或 v 固定）：pts＝[[水平, z]]
+const vplaneU = (Pp, u, pts) => pts.map(([v, z]) => Pp(u, v, z));
+const vplaneV = (Pp, v, pts) => pts.map(([u, z]) => Pp(u, v, z));
+
+/* ======================= 書房雅玩 ======================= */
+
+/* ---------- 屏風 ---------- */
+pairA({
+  key: 'screen2', oldKey: 'screen', old: '屏風（screen）', name: '屏風', cat: CA, lw: 40, lh: 5, h: 17, hK: 15, place: '地面・廳堂、臥室、浴房前', kind: '家具（隔間・可拉長）',
+  slots: [{ k: 'frame', n: '框', cn: '#5E3B2A', cnp: ZHU }, { k: 'main', n: '屏面', cn: '#EFE7D4', cnp: '#ECDDB0' }],
+  slotsK: [{ k: 'frame', n: '框', kr: '#4A3C30', krp: '#2E2A28' }, { k: 'main', n: '屏面', kr: '#F2EEE4', krp: '#F0E6CC' }, { k: 'band', n: '錦邊', kr: '#3D5A8A', krp: '#B5413A' }],
+  noteC: '六扇折屏：每扇紫檀框，上段絹本山水（遠山、近松、一葉小舟，六扇連成一幅），下段裙板雕如意雲頭，扇與扇前後錯開成折線。宮廷配色＝朱漆框、泥金絹。舊版色塊 frame（框）、main（屏面）沿用。可拉長：扇數跟長度（每扇約 6.5）。沒有點位；放在床前、浴桶前當遮擋。',
+  noteK: '八曲屏風（팔폭 병풍）：細木框、上下包一道錦緞邊（青色），屏心是民畫花鳥——牡丹、蓮、竹、梅與小鳥輪流；背面素紙。宮廷配色＝黑漆框、紅錦邊、灑金紙。多一格 band（錦邊）。可拉長：扇數跟長度（每扇約 4.8）。沒有點位。',
+  draw(c) {
+    const P = c.col, kr = c.pal.kr, pal = c.pal.pal, FR = P('frame'), MN = P('main'), n = kr ? 8 : 6, H = kr ? 15 : 17, pw = 39 / n;
+    c.B(.5, 1, 39, 3, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+    x3(c, 0, 0, 40, 5, 0, H, (cx, Pp, flat) => {
+      const pts = []; for (let k = 0; k <= n; k++) pts.push([.5 + k * pw, k % 2 ? 4 : 1]);
+      if (flat) { let g = ''; for (let k = 0; k < n; k++) { g += poly([Pp(...pts[k], 0), Pp(...pts[k + 1], 0)], { fill: 'none', stroke: FR, 'stroke-width': 1 }); } return g; }
+      const items = [];
+      for (let k = 0; k < n; k++) {
+        items.push(slab(Pp, pts[k], pts[k + 1], .7, 0, H, FR, { face: (q, front) => {
+          let g = '';
+          if (!kr) {
+            g += quad(q, .08, .92, .07, .27, dk(FR, .9), { 'stroke-width': .2 }) + quad(q, .08, .92, .31, .95, front ? MN : dk(MN, .93), { 'stroke-width': .25 });
+            if (front) { // 裙板如意
+              g += qpath(q, [[.25, .17], [.35, .23], [.45, .17], [.5, .22], [.55, .17], [.65, .23], [.75, .17]], { stroke: lt(FR), 'stroke-width': .25 });
+              // 山水：每扇一段，連成一幅
+              const s0 = k / n, mt = s => .62 + .16 * Math.sin((s0 + s / n) * 9 + 1) + .08 * Math.sin((s0 + s / n) * 23);
+              const ridge = []; for (let i = 0; i <= 8; i++) { const s = .08 + .84 * i / 8; ridge.push([s, mt(i / 8)]); }
+              g += poly([q(.08, .45), ...ridge.map(p => q(p[0], p[1])), q(.92, .45)], { fill: pal ? '#B9C7C4' : '#C9D3CC', stroke: 'none' });
+              g += qpath(q, ridge, { stroke: pal ? '#4E6E7A' : '#5F7A6A', 'stroke-width': .25 });
+              const r2 = []; for (let i = 0; i <= 8; i++) { const s = .08 + .84 * i / 8; r2.push([s, mt(i / 8) - .16 + .05 * Math.sin(i * 1.7 + k)]); }
+              g += poly([q(.08, .4), ...r2.map(p => q(p[0], p[1])), q(.92, .4)], { fill: pal ? '#7E9C9C' : '#9AAE9F', stroke: 'none' });
+              g += qpath(q, [[.12, .38], [.5, .39], [.88, .37]], { stroke: pal ? '#6F96B0' : '#8AA6B2', 'stroke-width': .2 });
+              if (k === 1 || k === 4) { const b = q(.5, .36); g += Pth('M' + f(b[0] - .7) + ' ' + f(b[1]) + 'q.7 .4 1.4 0', { stroke: INK, 'stroke-width': .3 }); }
+              if (k === 0 || k === 3) { const b = q(.3, .4), t = q(.3, .62); g += Ln(b[0], b[1], t[0], t[1], { stroke: '#5A4636', 'stroke-width': .3 }); [.55, .48, .58].forEach((tt, i) => { const p = q(.3 + (i - 1) * .08, tt); g += E(p[0], p[1], .9, .35, '#4F6B4F', { stroke: 'none' }); }); }

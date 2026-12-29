@@ -1,0 +1,152 @@
+  if(!uxHold()||UX.db)return;const t=e.target;if(!t||!t.closest||t.closest(UX_OWN))return;
+  e.stopPropagation();if(/^(click|dblclick|contextmenu|mousedown)$/.test(ev))e.preventDefault();
+  if(ev==='contextmenu'){if(e.pointerType==='mouse'||UX.pt==='mouse')uxCtx(e);return;}
+  if(ev==='pointerdown'&&e.isPrimary!==false){UX.pt=e.pointerType;uxMenuOff();UX.down=e.button>0?null:[e.clientX,e.clientY];if(!e.button)uxPress(e,t);}
+  if(ev==='pointerup'&&e.isPrimary!==false){UX.md=null;if(UX.down&&Math.hypot(e.clientX-UX.down[0],e.clientY-UX.down[1])<9){UX.gh=Date.now();if(uxTap(e))uxRetype(e.clientX,e.clientY);else uxPick(t,e.clientX,e.clientY,uxMore(e));}UX.down=null;}},true));
+
+/* ---- 資料：找出文字對應的設定庫項目 ---- */
+function udIndex(){const L=lxsIndex().slice(),add=(path,nm,go,ss,al)=>{if(nm)L.push({path,nm:String(nm),ss:ss||[],al:al||[],go});};
+  try{fnList().forEach(f=>add('家具與變體',fnName(f),{t:'furn',f},[],fnMembers(f).map(k=>FURN[k].n)));}catch(e){}
+  try{shopAll().forEach((s,i)=>add('商店',s.n,{t:'shop',i}));}catch(e){}
+  try{satDefs().forEach(d=>add('副屬性',d.n,{t:'sat',k:d.k},[],spStg(d).map(s=>s.n)));spDefs().forEach(d=>add('特殊屬性',d.n,{t:'spat',k:d.k},[],spStg(d).map(s=>s.n).concat((d.opts||[]).map(o=>o.n))));}catch(e){}
+  try{AT_K.forEach(([k,n])=>add('主屬性',n,{t:'atk',k}));LBL_DEF.forEach(([k])=>add('主屬性 › 效果項目名稱',LB(k),{t:'lbl',k}));}catch(e){}
+  try{MOOD.forEach(m=>add('心情與狀態',m.n,{t:'mood',k:m.k},[],m.t));TONE_L.forEach(t=>add('語氣',t.n,{t:'tone',k:t.k}));}catch(e){}
+  try{GENRES.forEach(g=>add('風格清單',g.n,{t:'gen',k:g.k}));packs().list.forEach(p=>add('設定包',p.n,{t:'pack',k:p.id}));}catch(e){}
+  return L;}
+function udLit(s,txt){/* 含代入字的句子：把 {A} 之類拿掉，其餘片段要依序出現；回傳對上的字數 */const C=s.replace(/^【[^】]*】/,'').split(/\{[^}]*\}/).map(x=>x.trim()).filter(Boolean);let p=0,n=0;for(const c of C){const i=txt.indexOf(c,p);if(i<0)return 0;p=i+c.length;n+=c.length;}return n;}
+function udHits(el,node){const T=new Set(),add=s=>{s=String(s||'').replace(/\s+/g,' ').trim();if(s&&utWord(s))T.add(s);},tn=n=>{add(n.data);if(n.__uo!=null)add(n.__uo);};
+  let long='';if(node){tn(node);let b=node.parentElement;while(b&&getComputedStyle(b).display==='inline'&&b.parentElement)b=b.parentElement;const s=(b.textContent||'').replace(/\s+/g,' ').trim();if(s.length<=300){add(s);long=s;}}
+  const I=UX.idx||(UX.idx=udIndex()),run=(tx,sent)=>{const N=new Set(),K=new Set();tx.forEach(s=>{N.add(s);s.split(/[・|｜:：、，,()（）\[\]「」『』×›\/／\s]+/).forEach(k=>{k=k.replace(/^[+\-−＋]?[\d.]+%?$/,'');if(k&&utWord(k))K.add(k);});});const lt=[...tx].filter(s=>s.length>=4),R=[],AC=new Set();tx.forEach(s=>{const m=s.match(/(?:開始|正在)([^，。！？\s]{2,12})$/);if(m)AC.add(m[1]);});/* 「○○開始寫歌」：用事件名稱找 */
+    I.forEach(x=>{let r=9;if(N.has(x.nm))r=0;else if((x.al||[]).some(a=>N.has(a)))r=1;else if(K.has(x.nm))r=1.5;else if(AC.has(x.nm))r=1.2;else if(sent&&lt.length)for(const s of x.ss){if(AC.has(s)){r=1.8;break;}if(s.length<4)continue;for(const g of s.split(/[＞〔〕\n]|／|《[^》]*》/)){if(g.length<4)continue;for(const t of lt){const n=udLit(g,t);if(n>=4&&n>=Math.min(8,t.length*.3))r=Math.min(r,3-Math.min(.95,n/t.length));}}}
+      if(r<9)R.push({x,r});});return R.sort((a,b)=>a.r-b.r);};
+  let R=run(T,true);
+  if(!R.length){let b=node?node.parentElement:el;for(let i=0;i<4&&b&&b!==document.body&&!R.length;i++,b=b.parentElement){if((b.textContent||'').length>90)break;const S=new Set(),w=document.createTreeWalker(b,4);let n;while((n=w.nextNode()))[n.data,n.__uo].forEach(s=>{s=String(s||'').trim();if(s&&utWord(s))S.add(s);});const al=b.getAttribute&&b.getAttribute('aria-label');if(al)S.add(al);R=run(S,false);}}
+  if(R.length&&R[0].r===0)R=R.filter(h=>h.r===0);else if(R.length&&R[0].r<2)R=R.filter(h=>h.r<2);
+  const seen=new Set();return R.filter(h=>{const k=JSON.stringify(h.x.go);if(seen.has(k))return false;seen.add(k);return true;}).slice(0,24);}
+
+/* ---- 資料：單一項目的浮動編輯視窗（#lexv 變成視窗，只留那一項）---- */
+const UD_KEYS=['packs','furnv','moodDef','toneDef','toneRule','subAt','spAt','atx','lbl','genCfg','jobSet','simSet'];
+function udCat(k){return (LEXC||[]).find(c=>c.k===k);}
+function udOpen(x){const g=x.go,cp=o=>JSON.stringify(o===undefined?null:o);
+  const D=UX.db={x,g,nm:x.nm,ks:{},cs:[],hid:[],sy:0,st:{lexCur,PVN:Object.assign({},PVN),LEX_FOCUS,lexBackTo,lxSelOn,lxGoodTab,fvSel,mdLexOpen,spLK,infoId,mask:mask.style.display,y:window.scrollY}};
+  if(g.t!=='shop'){UD_KEYS.concat(g.t==='pev'?['pev']:[]).forEach(k=>{D.ks[k]=cp(store[k]);});
+    if(g.t==='lex'){const c0=udCat(g.k);LEXC.filter(c=>c.type===c0.type&&(c.type!=='line'||c===c0)).forEach(c=>D.cs.push([c.k,cp(lexGet(c))]));const v=lexGet(c0);D.c=c0;D.it=Array.isArray(v)?v[g.i]:null;D.i=g.i;D.len=Array.isArray(v)?v.length:0;}}
+  /* 原本開著的視窗先隱藏，返回時恢復；其中若被新內容重用（小視窗共用元件），就讓它顯示 */
+  [...document.body.children].forEach(e=>{if(/^(SCRIPT|STYLE)$/.test(e.tagName)||e.matches(UX_OWN+',#home,#game,#bldv,#lexv,#mask,#toast,.toast,.uw')||getComputedStyle(e).display==='none')return;e.classList.add('utbk');const q=e.classList.contains('sheet')?e.firstElementChild:e;const o={e,d:e.style.display};if(e.id!=='dvov'&&e.id!=='pcov'&&q){o.mo=new MutationObserver(()=>{e.classList.remove('utbk');o.mo.disconnect();o.used=1;});o.mo.observe(q,{childList:true});}D.hid.push(o);});
+  mask.style.display='none';document.documentElement.classList.add('utdb');uxBar();if(!UX.on)D.tm=setInterval(udTick,200);/* 由自訂按鈕開啟時，編輯器的計時沒在跑 */
+  if(g.t==='shop'){shEdPop(g.i);return;}
+  LEX_FOCUS=null;lexBackTo=null;lxSelOn=false;
+  if(g.t==='lex'){lexCur=g.k;if(g.interest)LEX_FOCUS={k:g.k,i:g.i};lxGoodTab='all';}
+  else if(g.t==='pev'){lexCur='__pev';PVN.grp=g.g;PVN.cat=g.k;PVN.tid=g.id;PVN.arm=null;}
+  else{lexCur={furn:'__furn',sat:'__sat',spat:'__spat',atk:'__atk',lbl:'__atk',mood:'__mood',tone:'__tone',gen:'__gen',pack:'__pack:'+g.k}[g.t];if(g.t==='furn')fvSel=g.f;if(g.t==='mood')mdLexOpen=g.k;}
+  D.cur=lexCur;const v=$('#lexv');v.classList.add('utfw');UX.min=false;v.classList.remove('fold');v.style.display='flex';let hd=$('#udHead');
+  if(!hd){hd=document.createElement('div');hd.id='udHead';v.prepend(hd);utDrag(v,'[data-utg]',()=>{});hd.addEventListener('click',e=>{if(e.target.closest('[data-uxmin]')){e.stopPropagation();uxFold(!UX.min);return;}const b=e.target.closest('[data-ud]');if(!b)return;e.stopPropagation();if(b.dataset.ud==='no')udClose(true);else udBack();});
+    new MutationObserver(()=>{if(UX.db&&!UX.db.end)udIso();}).observe($('#lexIn'),{childList:true});$('#lexIn').addEventListener('scroll',()=>{if(UX.db)UX.db.sy=$('#lexIn').scrollTop;},{passive:true});}
+  hd.innerHTML='<div class="utt" data-utg="1"><i class="ui">'+UXI.grip+'</i>'+uxFoldB()+'<span><b>'+esc(x.nm)+'</b><small>'+esc(x.path)+'</small></span><button type="button" class="btn sm" data-ud="no">取消</button><button type="button" class="btn sm ai" data-ud="ok">返回</button></div>';
+  v.style.cssText='display:flex';if(NX_ON)nxCover();lexRCur=undefined;renderLex();udIso();$('#lexIn').scrollTop=0;D.sy=0;}
+function udEl(){const D=UX.db,g=D.g,R=$('#lexIn'),q=s=>R.querySelector(s),cl=(s,c)=>{const e=q(s);return e&&e.closest(c);};
+  if(g.t==='lex'){const v=lexGet(D.c);if(!Array.isArray(v))return R;
+    if(D.it&&typeof D.it==='object'){D.i=v.indexOf(D.it);if(D.i<0)return null;return q('details[data-lpid="'+D.i+'"]')||cl('[data-ddel="'+D.i+'"]','details')||R;}
+    if(v.length<D.len)return null;return cl('[data-li="'+D.i+'"]','.lxrow')||R;}
+  if(g.t==='furn'){const e=[...R.querySelectorAll('[data-fvo]')].find(z=>z.dataset.fvo===g.f);return e?[e,e.nextElementSibling].filter(Boolean):null;}
+  if(g.t==='sat'||g.t==='spat'){const i=(g.t==='sat'?satDefs():spDefs()).findIndex(d=>d.k===g.k);return i<0?null:cl('[data-spn="'+i+'"]','.card');}
+  if(g.t==='mood')return cl('[data-mdlo="'+g.k+'"]','.card');if(g.t==='tone')return cl('[data-tnd="'+g.k+'"]','.card');if(g.t==='gen')return cl('[data-gnn="'+g.k+'"]','.card');
+  if(g.t==='atk')return cl('[data-atkf^="'+g.k+':"]','details');if(g.t==='lbl')return cl('[data-lbf="'+g.k+'"]','.row');return R;}
+function udIso(){const D=UX.db;if(!D||D.end||D.busy)return;const R=$('#lexIn');
+  if(D.g.t==='lex'&&D.it&&typeof D.it==='object'&&lexGet(D.c).indexOf(D.it)<0){/* 搬到別的分類就跟過去；找不到＝已刪除 */const c=LEXC.find(z=>z.type===D.c.type&&Array.isArray(lexGet(z))&&lexGet(z).includes(D.it));if(!c){udClose();return;}const same=lexCur===D.cur;D.c=c;D.cur=c.k;if(same){D.busy=1;lexCur=c.k;renderLex();D.busy=0;}}
+  if(lexCur!==D.cur){return;}
+  if(D.g.t==='pev'){if(!PVN.tid)udClose();return;}
+  let e=udEl();if(!e){udClose();return;}if(e===R)return;const A=Array.isArray(e)?e:[e];
+  R.querySelectorAll('.uth').forEach(z=>z.classList.remove('uth'));if(A[0].tagName==='DETAILS')A[0].open=true;
+  for(let p=A[0];p&&p!==R;p=p.parentElement){if(p!==A[0]&&p.tagName==='DETAILS')p.open=true;[...p.parentElement.children].forEach(z=>{if(z!==p&&!A.includes(z)&&z.tagName!=='DATALIST')z.classList.add('uth');});}
+  R.scrollTop=D.sy;}
+function udBack(){const D=UX.db;if(!D)return;if(lexCur!==D.cur&&D.g.t!=='shop'){lexCur=D.cur;LEX_FOCUS=D.g.interest?{k:D.cur,i:lexGet(D.c).indexOf(D.it)}:null;if(D.g.t==='pev')PVN.tid=D.g.id;D.sy=0;renderLex();return;}udClose();}
+function udTick(){const D=UX.db;if(!D||D.g.t!=='shop')return;const p=$('#itpop');if(!p||p.style.display==='none')udClose();}
+function udRevert(D){const now=D.g.t==='lex'&&D.it&&itemName(D.it);if(now&&now!==D.nm){if(D.c.type==='interest'&&!store.idv)renameInt(now,D.nm);if(D.c.type==='ident')renameIdent(now,D.nm);}
+  D.cs.forEach(([k,s])=>{const c=udCat(k);if(!c||JSON.stringify(lexGet(c))===s)return;lexSet(c,JSON.parse(s));lexSave(c);afterStruct(c);});LEXC=lexCats();
+  let ch=false;Object.keys(D.ks).forEach(k=>{const s=D.ks[k];if(JSON.stringify(store[k]===undefined?null:store[k])===s)return;ch=true;const o=JSON.parse(s);if(o==null)delete store[k];else store[k]=o;});
+  if(ch){try{fvChanged();}catch(e){}try{moodDefApply();}catch(e){}genApply();}
+  if(ch||D.cs.length)try{pevXCompile();}catch(e){}CATMAP=null;save();}
+function udClose(undo){const D=UX.db;if(!D||D.end)return;D.end=1;clearInterval(D.tm);if(undo)udRevert(D);const v=$('#lexv'),S=D.st;
+  if(D.g.t!=='shop'){v.classList.remove('utfw','fold');v.style.cssText='display:'+(view==='lex'?'block':'none');$('#lexIn').querySelectorAll('.uth').forEach(z=>z.classList.remove('uth'));$('#lexIn').scrollTop=0;closeSheets();}
+  lexCur=S.lexCur;PVN=S.PVN;LEX_FOCUS=S.LEX_FOCUS;lexBackTo=S.lexBackTo;lxSelOn=S.lxSelOn;lxGoodTab=S.lxGoodTab;fvSel=S.fvSel;mdLexOpen=S.mdLexOpen;spLK=S.spLK;infoId=S.infoId;
+  D.hid.forEach(o=>{if(o.mo)o.mo.disconnect();if(o.e.classList.contains('utbk')){o.e.classList.remove('utbk');if(!o.used)o.e.style.display=o.d;}});mask.style.display=S.mask;
+  document.documentElement.classList.remove('utdb');UX.db=null;if(NX_ON)nxCover();UX.idx=null;UX.usI=null;LXS_IDX=null;lexRCur=undefined;
+  try{if(view==='lex')renderLex();else if(view==='home')renderHome();else if(view==='game')render();}catch(e){console.warn(e);}
+  window.scrollTo(0,S.y);uxBar();}
+
+/* ---- 設定庫「介面編輯器」頁：已改項目 ---- */
+function uxDesc(p){const o=[],h=(...k)=>k.some(q=>p[q]!=null);if(p.x||p.y)o.push('位置 '+(p.x||0)+'，'+(p.y||0));if(h('w','h','sc'))o.push('尺寸');if(h('pd','pv','ph','mv','mh','gp'))o.push('間距');if(h('c','bg','bc','ca','ba','ka','sl','sa'))o.push('顏色');if(h('bw','br','bs','bd','sh'))o.push('外框');if(h('fs','ta','ff','fw','ls','ud'))o.push('文字');if(p.ic)o.push('更換圖示');if(h('lw'))o.push('圖示粗細');if(p.ac)o.push('功能');if(h('od','as','sk','zi'))o.push('放置');if(p.dl)o.push('已刪除');else if(p.hd)o.push('隱藏');else if(p.op!=null)o.push('不透明度 '+p.op+'％');return o.join('・')||'-';}
+/* ---- 還原初始與刪除（第663輪） ----
+   還原初始：取消此元件與其內部元件的全部設定，不分範圍（僅此項、同項目、同類）與選取狀態。
+   刪除：遊戲原有的元件記 p.dl＝1（不顯示，其餘設定保留）；自訂元件連同區塊內的元件移到 uix 的 '#uw-代號'.dw，代號不會被重用。兩者都列在「已刪除」，可找回。 */
+const UX_DELT='已刪除，可於「叫出」找回';
+function uxOwnKeys(){const c=UX.cur,U=store.uix||{};if(!c||!c.sel)return [];const e=uxEl(),S=[c.s1,c.sb,c.sa].filter(Boolean);return Object.keys(U).filter(s=>{if(U[s].dw||U[s].p&&U[s].p.dl)return false;if(S.some(q=>s===q||c.st&&s===q+c.st))return true;if(!e||/^#uw-/.test(s))return false;try{return e.matches(s)||!uxAllR(U[s])&&!!e.querySelector(s);}catch(x){return false;}});}
+function uxReset0(){const K=uxOwnKeys(),c=UX.cur;if(!K.length)return;uxCommit();const n=K.filter(s=>uxAllR(store.uix[s])).length;uxPush();const M=Object.assign({},store.uix);K.forEach(k=>delete M[k]);if(Object.keys(M).length)store.uix=M;else delete store.uix;c.self=false;c.sx=false;uxSave();uxApply();uxPop();uxBar();uxBox();toast(n?'已還原初始，套用相同設定的其他元件一併還原':'已還原初始');}
+function uxDel(){const c=UX.cur,U=store.uix||{};if(!c||!c.sel)return;let L=[];try{L=c.all?[...document.querySelectorAll(c.sel)]:[uxEl()];}catch(x){}if(L.some(e=>e&&uxLock(e))){toast('此項為設定入口，不可刪除');return;}
+  uxCommit();uxPush();const v=U[c.sel]||{},o=Object.assign({n:c.n},v,{p:Object.assign({},v.p,{dl:1})});if(c.all)o.all=+c.all;store.uix=Object.assign({},U,{[c.sel]:o});uxSave();uxApply();utClose();uxBar();toast(UX_DELT);}
+/* 已刪除清單：[選擇器, 名稱, 位置] */
+function uxTrash(){const U=store.uix||{};return Object.keys(U).filter(s=>U[s].dw||U[s].p&&U[s].p.dl).map(s=>U[s].dw?[s,uwNm(U[s].dw[0]),UW_T[U[s].dw[0].t]+'・'+uwWhereN(U[s].dw[0])]:[s,U[s].n||'區塊',uxWhere(s)+['','・同項目','・同類'][uxAllR(U[s])]]);}
+function uxBack(s){const u=(store.uix||{})[s];if(!u)return;uxPush();const M=Object.assign({},store.uix);
+  if(u.dw){store.uiw=uwL().concat(u.dw);delete M[s];Object.assign(M,u.du||{});}else{const p=Object.assign({},u.p);delete p.dl;if(Object.keys(p).some(q=>!UX_DK.includes(q)&&q!=='sf'))M[s]=Object.assign({},u,{p});else delete M[s];}
+  if(Object.keys(M).length)store.uix=M;else delete store.uix;uwSync();uxApply();save();toast('已找回');}
+function uxPurge(s){uxPush();const M=Object.assign({},store.uix);delete M[s];if(Object.keys(M).length)store.uix=M;else delete store.uix;uwGC();save();}
+function uxTrashHTML(n){const L=uxTrash();return L.length?'<div class="uxl2">'+L.map(([s,a,b])=>'<div class="card uxli"><b>'+esc(a)+'</b><small>'+esc(b)+'</small><button type="button" class="btn sm" data-uxbk="'+esc(s)+'">找回</button>'+(n&&/^#uw-/.test(s)?'<button type="button" class="btn sm danger" data-uxpg="'+esc(s)+'">永久刪除</button>':'')+'</div>').join('')+'</div>':'';}
+function uxCount(){return uwL().length+Object.keys(store.lbl2||{}).length+Object.keys(store.uix||{}).length;}
+HQ_TXT.utsrc=['用語','所選文字出自設定庫的事件或台詞，修改後直接寫入原文，所有角色適用。<br>{A}、{B}、{對方}、{寵物} 等為代入字，顯示時換成名稱，請保留。直接輸入名稱時會自動換回代入字。<br>「共 N 處」表示有 N 處使用相同句子，一併修改。<br><b>對象</b>：可改為僅此處顯示，不修改設定庫。'];
+HQ_TXT.utui=['用語','所選文字為介面用語，僅改變顯示。<br>{A}、{B}、{寵物} 代表句中的角色與寵物，顯示時換成名稱，所有角色適用。直接輸入句中的名稱時會自動換成代入字。<br># 代表原有的數字。'];
+function renderUtLex(){UX.usI=null;const el=$('#lexIn');$('#lexTitle').textContent='介面編輯器';const m=store.lbl2||{},ks=Object.keys(m),U=store.uix||{},us=Object.keys(U);$('#lexSub').textContent=uxCount()?uxCount()+' 項已改':'無';$('#lexHB').innerHTML=hqBtn('utlex');
+  HQ_TXT.utlex=['介面編輯器','按「開始編輯」後出現工具列，工具列與編輯視窗皆可按住左側點狀把手拖動，並以箭號收合。收合工具列時，編輯視窗一併收起，選取的項目不變。<br><b>用語</b>：點選文字後改寫。文字出自設定庫的事件或台詞時，直接寫入原文；其餘為介面用語，僅改變顯示。介面用語原文的數字以 # 代表，自訂文字中的 # 依序帶入原本的數字；角色與寵物的名稱以 {A}、{B}、{寵物} 代表，所有角色適用。<br><b>資料</b>：點選名稱或句子，直接開啟設定庫中該項目的編輯視窗；對應多項時先列出供選擇。<br><b>版面</b>：點選元件後拖動可移動，滑鼠可直接按住拖動。拖右側、下側控制點可調整寬、高，旁邊的項目不移動；拖右下角為等比縮放，文字則改變字級。拖動時靠近其他項目的邊緣或中線會自動貼齊，並標出對齊的項目。連點兩下文字可直接改寫。「顏色」的不透明度只影響該項（文字、底色、框線各自調整）；「顯示」的不透明度影響整個元件與其內容。長按 − ＋ 可連續調整。灰色的項目表示此元件不適用。<br><b>內容</b>：套用樣式（膠囊、圓角、方塊等）、指定點選時的功能，或在此區塊內新增元件。<b>放置</b>：同一排中的順序、對齊、層次與捲動時固定。<b>圖層</b>：列出同一層的項目，按住左側點狀把手拖拉調整順序，滑鼠可按住整列。「前後」為重疊時的上下，最上方為最前；「排列」為同一排的先後，項目不在同一排時不可選。每列右側可隱藏或顯示該項，箭號列出其內層。點選可改選，按「外層」改列外面一層，點分頁回到設定。<br><b>層級</b>：編輯視窗上方的層疊鍵，列出外層、同層與內層，點選即改選，點分頁回到設定。<br><b>外層</b>：改選外面一層。<b>隱藏選取框</b>：只隱藏畫面上的框與控制點，項目維持選取，仍可調整；改選其他項目後恢復顯示。<br><b>對齊</b>：於「放置」選擇。同列以左右並排的其他項目為準，同欄以上下排列的其他項目為準，只移動目前項目；範圍須為「僅此項」。選取框旁的「＋」與「外層」相同，按下後選取外面一層；沒有外層時不顯示。<b>同行等距</b>：同一行各項之間與兩側到外框的空隙全部相等，隨畫面寬度伸縮，不必多選；再按一次取消。先前自行左右移動的距離會清除。<b>外框內</b>：在所屬的框內靠邊或置中。<b>往前、往後</b>：與同一排的前一項、後一項對調。<br><b>更多</b>（⋯，滑鼠可按右鍵）：多選、複製、貼上、複製外觀、存入常用、改寫文字、層次、隱藏與還原預設。<br><b>多選</b>：由「更多」開啟後點選或拖出範圍；滑鼠可按住 Ctrl 或 Shift 點選，或從空白處拖出範圍。選取的項目一起移動、改外觀，「放置」提供對齊、同寬、同高、等距；對齊以先選的項目為準。<b>整齊排列</b>：依目前的排法統一間距。<b>內部一致</b>：各項目的內容排法與第一項相同。<br><b>內距</b>：外框邊緣到內容的實際空白，調整時內容不動、外框伸縮。<b>格距</b>：並列的格子之間看得到的距離。<b>本頁用色</b>：目前畫面使用中的顏色。<br><b>複製的元件</b>：保留複製當時的樣子，內容不會隨遊戲更新。<b>常用</b>：存入後列於「新增元件」。按鈕的「勾選」「開關」為外觀，未設定功能時不可點按。<br><b>鍵盤</b>：方向鍵移動 1，加 Shift 移動 5；Ctrl＋Z 復原、Ctrl＋Y 重做、Ctrl＋C 複製、Ctrl＋V 貼上、Ctrl＋D 複製一個、Delete 隱藏、Esc 取消選取。拖動時按住 Alt 不貼齊，按住 Shift 只沿水平或垂直移動。<br><b>範圍</b>：僅此項；同項目為此區塊內、所屬按鈕或外框也相同的同一種元件；同類為所有畫面的同一種元件。<b>收合</b>：標題列左側箭號，收合後僅留標題列。<b>狀態</b>：分頁、選單的選取中與未選取可分別設定。<b>對象</b>：元件本身沒有外框時，預設修改內部的框，可改為整個區塊。<br><b>＋</b>：新增元件（文字、圖示、圖片、色塊外框、分隔線、暈染、按鈕、數值），選擇後點選畫面放置；「內容」設定文字、圖示、連結的功能或顯示的資料，以及固定於畫面或跟隨區塊。圖片上傳時自動縮小。<br><b>叫出</b>：列出平時會自動消失或只出現一次的提醒與視窗（新手教學橫幅、教學提示卡、畫面提醒、手機橫幅、操作訊息）。點選後照目前的設定顯示並停留在畫面上，位置、大小與透明度和實際出現時相同；調整後，之後出現的同一種提醒即為調整後的樣子。「還原預設」回到原本的樣子。<br><b>還原初始</b>：取消該元件與其內部元件的全部設定。套用於同項目、同類的設定會一併取消；誤按可用復原鍵。<br><b>刪除</b>：該元件不再顯示，並列入「已刪除」，可於「叫出」視窗下方或此頁按「找回」，位置與外觀維持刪除前的設定。進入設定所需的按鈕不可刪除。<br><b>底線</b>：於「文字」調整線型、粗細與間距。<br><b>圖示粗細</b>：含有線條圖示的元件，於「文字」調整線條粗細，並可更換圖示；選到圖示本身時，該分頁名稱為「圖示」。<br><b>不同螢幕</b>：首頁角落的按鈕依靠近的畫面邊緣定位；跨欄移動的項目隨欄寬調整。<br><b>操作</b>：暫時恢復一般操作，用於換頁與開啟視窗。其他視窗以此開啟後，切回「版面」調整。<br>編輯中遊戲時間暫停。只改變顯示，不影響程式判斷；地圖內的物件、輸入框與圖片中的文字不適用。設定會隨資料庫備份保存。'];
+  const OL=usOldList(),OK=new Set(OL.map(z=>z.k));const WL=uwL();Object.keys(U).forEach(s=>{if(/^#uw-/.test(s)||U[s].p&&U[s].p.dl)us.splice(us.indexOf(s),1);});const sec=(t,n)=>'<div class="lysec"><span>'+t+'</span><i></i><span class="hmnum">'+n+'</span></div>';
+  el.innerHTML='<div class="card"><button type="button" class="btn wide" data-utgo="1">開始編輯</button></div>'+uioHTML()+
+    sec('元件',WL.length)+(WL.length?'<div class="uxl2">'+WL.map(w=>'<div class="card uxli"><b>'+esc(w.t==='btn'?w.tx||uwActN(w):w.t==='val'?(uwFind(UW_VAL,w.vk)||[])[1]||'-':w.t==='text'?(w.tx||'-'):UW_T[w.t])+'</b><small>'+esc(UW_T[w.t]+'・'+uwWhereN(w))+'</small><button type="button" class="btn sm" data-uwdel="'+w.id+'">刪除</button></div>').join('')+'</div>':'<div class="hint" style="margin:8px 4px">無</div>')+
+    sec('版面',us.length)+(us.length?'<div class="uxl2">'+us.map((s,i)=>'<div class="card uxli"><b>'+esc(U[s].n||'區塊')+'</b><small>'+esc(uxWhere(s)+['','・同項目','・同類'][uxAllR(U[s])])+'</small><small>'+esc(uxDesc(U[s].p||{}))+'</small><button type="button" class="btn sm" data-uxdel="'+i+'">還原</button></div>').join('')+'</div>':'<div class="hint" style="margin:8px 4px">無</div>')+
+    (uxTrash().length?sec('已刪除',uxTrash().length)+uxTrashHTML(1):'')+
+    sec('用語',ks.length)+utTidyCard()+(OL.length?'<div class="card uxow"><span>'+OL.length+' 項出自設定庫的句子，目前僅改變顯示</span><button type="button" class="btn sm ai" data-usall="1">寫入原文</button></div>':'')+(ks.length?'<div class="uxl2">'+ks.map(k=>'<div class="card uxli"><small>'+esc(k)+'</small><input type="text" maxlength="60" data-utk="'+esc(k)+'" value="'+esc(m[k])+'">'+(OK.has(k)?'<button type="button" class="btn sm" data-usone="'+esc(k)+'">寫入原文</button>':'')+'<button type="button" class="btn sm" data-utdel="'+esc(k)+'">還原</button></div>').join('')+'</div>':'<div class="hint" style="margin:8px 4px">無</div>')+
+    (us.length+ks.length+WL.length+uxTrash().length?'<button type="button" class="btn sm danger" data-uxall="1" style="margin-top:12px">全部還原</button>':'');}
+/* 舊用語整理結果（第660輪），還原或確認後不再顯示 */
+function utTidyCard(){const L=store.utm&&store.utm.L||[];if(!L.length)return '';const d=L.filter(x=>!x[2]).length;return '<div class="card uttd"><b>已整理含名稱的用語</b><small>'+[L.length-d?'改為代入字 '+(L.length-d)+' 項':'',d?'移除 '+d+' 項':''].filter(Boolean).join('・')+'</small><details><summary>明細</summary>'+L.map(([k,,n])=>'<div><small>'+esc(k)+'</small><small>'+(n?esc(n+'　→　'+((store.lbl2||{})[n]||'-')):'移除：原文已變更')+'</small></div>').join('')+'</details><div class="utb"><button type="button" class="btn sm" data-uttd="back">還原</button><button type="button" class="btn sm ai" data-uttd="ok">確認</button></div></div>';}
+function utLexChange(t){const k=t.dataset&&t.dataset.utk;if(k==null)return;const v=utVal(t.value,k,null);if(v==null){toast('原文無此代入字');renderUtLex();return;}utSet(k,v);if(!(store.lbl2||{})[k])renderUtLex();}
+$('#lexIn').addEventListener('click',e=>{if(lexCur!=='__ut')return;const q=s=>e.target.closest(s);let d;if(q('[data-utgo]')){utStart();return;}if(d=q('[data-utdel]')){utSet(d.dataset.utdel,'');renderUtLex();return;}
+  if(d=q('[data-usone]')){const n=usOldGo([d.dataset.usone]);renderUtLex();toast(n?'已寫入設定庫':'無法寫入');return;}
+  if(d=q('[data-uttd]')){if(d.dataset.uttd==='back'){utTidyBack();toast('已還原');}else{store.utm.L=[];save();}renderUtLex();return;}
+  if(q('[data-usall]')){const n=usOldGo(usOldList().map(z=>z.k));renderUtLex();toast('已寫入設定庫（'+n+' 項）');return;}
+  if(d=q('[data-uwdel]')){const w=uwBy(d.dataset.uwdel);if(w)uwDel(w);save();renderUtLex();return;}
+  if(d=q('[data-uxbk]')){uxBack(d.dataset.uxbk);renderUtLex();return;}
+  if(d=q('[data-uxpg]')){if(d.dataset.arm!=='1'){d.dataset.arm='1';d.textContent='再按一次確認';return;}uxPurge(d.dataset.uxpg);renderUtLex();return;}
+  if(d=q('[data-uxdel]')){const s=Object.keys(store.uix||{}).filter(z=>!/^#uw-/.test(z)&&!(store.uix[z].p&&store.uix[z].p.dl))[+d.dataset.uxdel];if(s){delete store.uix[s];if(!Object.keys(store.uix).length)delete store.uix;}save();uxApply();renderUtLex();return;}
+  if(d=q('[data-uxall]')){if(d.dataset.arm!=='1'){d.dataset.arm='1';d.textContent='再按一次確認';return;}delete store.uix;delete store.lbl2;delete store.uiw;uwGC();uwSync();save();uxApply();utRefresh();renderUtLex();}});
+/* ---------- 第584輪：介面編輯器「新增」——自訂元件 ----------
+   store.uiw＝[{id,t,scr,host,x,y,bk,…內容}]；圖片另存 store.uimg＝{代號:dataURL}（不進復原紀錄）。
+     t：text 文字｜icon 圖示｜img 圖片｜box 色塊外框｜line 分隔線｜wash 暈染｜btn 按鈕｜val 數值
+     host：空＝固定於畫面（x、y＝畫面百分比）；選擇器＝跟隨區塊（x＝區塊寬百分比、y＝px）。scr：顯示的畫面（空＝所有畫面）。bk：放在區塊內容下方
+   外觀（位移、大小、字級、顏色、尺寸、外框、顯示）共用版面的 store.uix，選擇器＝#uw-代號。
+   區塊每次重畫都會清掉元件，由 MutationObserver 立即放回；按鈕只連到既有功能（UW_ACT），數值只讀既有資料（UW_VAL）。要增加可選項目：在這兩張表各加一列。 */
+const UW_T={text:'文字',icon:'圖示',img:'圖片',box:'色塊外框',line:'分隔線',wash:'暈染',btn:'按鈕',val:'數值'};
+/* 按鈕樣式（第671輪補到 14 種，另有圖片）：[代號,名稱,寫入的欄位]。勾選、開關只作外觀，未指定功能時點選無作用 */
+const UW_BTN=[['pill','一般',{lk:'pill',ic:null}],['pri','重點',{lk:'pri',ic:null}],['dan','警示',{lk:'dan',ic:null}],['sq','方角',{lk:'sq',ic:null}],['bare','無框',{lk:'bare',ic:null}],['pillic','附圖示',{lk:'pill'}],['exp','展開',{lk:'exp',ic:null}],['tile','圖示在上',{lk:'tile'}],['ico','圖示',{lk:'ico'}],['round','圓形',{lk:'round'}],['opt','選項',{lk:'opt',ic:null}],['opton','選項選中',{lk:'opton',ic:null}],['ck','勾選',{lk:'ck',ic:null}],['sw','開關',{lk:'sw',ic:null}],['img','圖片',{lk:'img'}]];
+const uwBtnCur=w=>w.lk==='pill'?(w.ic?'pillic':'pill'):w.lk;
+const uwDead=w=>w.t==='btn'&&/^(ck|sw)$/.test(w.lk)&&!w.ac;
+const UW_TI={text:'<path d="M6 7V5H18V7M12 5V19M9.5 19H14.5"/>',icon:'<path d="M12 4L14.3 9L19.5 9.6L15.6 13.1L16.7 18.3L12 15.7L7.3 18.3L8.4 13.1L4.5 9.6L9.7 9Z"/>',img:'<path d="M4 5H20V19H4ZM4 16L9 11.5L13 15L16 12.5L20 16"/><circle cx="15.5" cy="9" r="1.4"/>',box:'<rect x="4.5" y="6" width="15" height="12" rx="2.5"/>',line:'<path d="M4 12H7M9.5 12H14.5M17 12H20"/>',wash:'<path d="M12 4C15.5 8.5 17.5 11.3 17.5 14A5.5 5.5 0 0 1 6.5 14C6.5 11.3 8.5 8.5 12 4Z"/>',btn:'<rect x="3.5" y="7" width="17" height="10" rx="5"/><path d="M9 12H15"/>',val:'<path d="M5 19V13M10 19V8M15 19V11M20 19V5"/>'};
+const UW_IC=[['ln','線條'],['J','職業'],['M','心情・狀態'],['I','互動'],['A','活動'],['F','飲食'],['H','居家'],['P','寵物'],['N','自然'],['S','奇幻'],['O','物品']];
+const UW_FONT=[['','預設'],['song','宋體','\'Noto Serif TC\',serif'],['kai','文楷','\'LXGW WenKai TC\',serif'],['type','打字機','\'Special Elite\',\'Cactus Classical Serif\',monospace'],['hand','手寫英文','Caveat,\'LXGW WenKai TC\',cursive']];
+const UW_WASH=[['mix','三色',['#bcd6f2','#cdbdf0','#f3c3d6']],['blue','藍',['#bcd6f2','#cfe4f5','#c7dbef']],['pur','紫',['#cdbdf0','#d9cdf3','#c3cdf0']],['pink','粉',['#f3c3d6','#f7d8e0','#f3d3cd']],['grn','綠',['#c6e2cf','#d9ecd6','#cfe6e2']],['yel','黃',['#f5e6bd','#f6dcbd','#f3ecd2']]];
+
+/* 按鈕可連結的功能：[代號,名稱,執行,需要]；需要：g＝在小盒子內、w＝指定角色 */
+const uwHome=k=>()=>{if(cfg)leaveHouse();else if(view!=='home')showView('home');hmGo(k);};
+const uwEl=()=>UW.src;
+const UW_ACT=[['首頁',[['h_menu','首頁',uwHome('menu')],['h_box','小盒子',uwHome('box')],['h_char','角色',uwHome('char')],['h_pet','寵物',uwHome('pet')],['h_lay','內景',uwHome('lay')],['h_lex','設定庫',uwHome('lex')],['h_data','資料',()=>openData()],['fdx','家具總表',()=>{if(cfg)leaveHouse();openFdx();}],['gdx','物品圖鑑',()=>{if(cfg)leaveHouse();openGdx();}]]],
+ ['時間',[['pause','暫停／繼續',()=>$('#gPause').click(),'g'],['s1','一倍速',()=>setSpeed(1),'g'],['s2','兩倍速',()=>setSpeed(2),'g'],['s3','三倍速',()=>setSpeed(3),'g'],['skip','跳到有人醒來',()=>kgSkip(),'g']]],
+ ['小盒子',[['bld','自由佈置',()=>kgBoxBuild(),'g'],['lay2','更換內景',()=>kgSet('lay2','更換內景'),'g'],['rooms','房間與床位',()=>n9Rooms(),'g'],['clist','角色清單',()=>kgCList(),'g'],['pets','寵物清單',()=>NX_ON?n8List('pet'):kgSet('pets','寵物'),'g'],['rel','關係',()=>kgRel(),'g'],['skill','技能',()=>kgSet('skill','技能'),'g'],['log','記錄',()=>kgFull('log'),'g'],['memo','回憶錄',()=>kgFull('memo'),'g'],['ev','全屋事件',()=>openSheet('#ev'),'g'],['zoom','縮放',()=>openZoomPop(uwEl(),GZOOM),'g'],['fl','樓層',()=>$('#gFl').click(),'g'],['pub','屋內屋外',()=>$('#gPub').click(),'g'],['out','離開小盒子',()=>leaveHouse(),'g']]],
+ ['設定',[['save','小盒子設定',()=>kgSet('save','小盒子'),'g'],['rules','規則',()=>kgSet('rules','規則'),'g'],['bgm','音樂與音效',()=>kgSet('bgm','音樂與音效'),'g'],['slots','存讀檔',()=>kgSet('slots','存讀檔'),'g'],['tut','指南',()=>tutList(),'g'],['rep','問題回報',()=>repOpen()]]],
+ ['指定角色',[['card','角色卡',c=>{kgRow='char';selectChar(c.id);kgCC='exp';kgPanels();},'w'],['info','角色資訊',c=>{profTab='basic';openInfo(c.id);},'w'],['dv','隨身道具',c=>dvOpen(c.id),'w'],['inv','物品',c=>itOpen(c.id,'inv'),'w'],['sel','選取角色',c=>{kgRow='char';selectChar(c.id);},'w']]],
+ ['設定庫',[['lex','指定項目',()=>{},'l']]]];
+/* 數值：[代號,名稱,取值,需要]；需要：g＝在小盒子內、w＝一位角色、p＝兩位角色。取值回傳文字，或 {h:HTML}、{v:0～100}（可用進度條） */
+const uwRnd=v=>String(Math.round(v));
+const UW_VAL=[['時間與天氣',[['tm','時刻',()=>hhmm(sim.t),'g'],['dt','日期',()=>dateLabel(),'g'],['dn','天數',()=>String(day()),'g'],['ss','季節',()=>SEASON_N[seasonOf(ymd(sim.t).m)],'g'],['wx','天氣',()=>WX[curWx()].n,'g'],['tp','氣溫',()=>cfg.temp+'°','g'],['ho','節日',()=>holidaysOf(sim.t).map(h=>h.n).join('、')||'-','g']]],
+ ['小盒子',[['bx','名稱',()=>cfg.name,'g'],['cn','角色人數',()=>String(cfg.chars.length),'g'],['pn','寵物數',()=>String(cfg.pets.length),'g']]],
+ ['角色',[['nm','名稱',c=>c.name,'w'],['av','頭像',c=>({h:avHTML(c,40)}),'w'],['st','目前狀態',c=>live[c.id]?kgStat(c,live[c.id]):'-','w'],['jb','職業',c=>{const j=jobOf(c);return j?jbn(j):'-';},'w'],['tr','定位',c=>{const j=trOf(c);return j?jbn(j):'-';},'w'],['mn','金錢',c=>({h:moneyHTML(walGet(c))}),'w'],['md','心情',c=>moodList(c).map(x=>x.m.t[x.q-1]).join('、')||'-','w']].concat(NEEDS.map(([k,n])=>['n_'+k,n,c=>live[c.id]?{v:live[c.id].n[k],c:NEED_COL[k]}:'-','w']),AT_K.map(([k,n])=>['a_'+k,n,c=>uwRnd(atV(c,k)/10),'w']))],
+ ['兩人',[['rs','關係階段',(a,b)=>rel(a.id,b.id).st,'p'],['rf','友情（對方）',(a,b)=>uwRnd(effD(rel(a.id,b.id),a.id).f),'p'],['rl','戀愛（對方）',(a,b)=>uwRnd(effD(rel(a.id,b.id),a.id).l),'p']]]];
+const uwFind=(T,k)=>{for(const [,L] of T){const x=L.find(y=>y[0]===k);if(x)return x;}return null;};
+const UW={el:{},key:{},src:null,ico:'ln',q:'',pick:null,busy:false};
+function uwL(){return (store&&Array.isArray(store.uiw))?store.uiw:[];}

@@ -1,0 +1,60 @@
+const quoin=(v,u,z0,z1,s)=>{let g='',i=0;for(let z=z0;z<z1-1;z+=3,i++){const w=i%2?4.2:2.8;g+=fr(v,s>0?u:u-w,s>0?u+w:u,z,Math.min(z1,z+2.8),grad([[0,'#FFFFFF'],[1,'#D9DFE5']]),.22,'#8C97A2')}return g};
+const dent=(v,a,b,z)=>{let g='';for(let u=a+.5;u<b-.6;u+=1.7)g+=fr(v,u,u+.95,z,z+1.2,C.w,.16,'#8C97A2');return g};
+// 牆：細石縫
+const wall=(v,a,b,z0,z1)=>{let g=fr(v,a,b,z0,z1,grad([[0,'#DDE3E9'],[.2,'#F5F7F9'],[1,'#FCFDFD']]),.5);for(let z=z0+4;z<z1;z+=4)for(let i=0;i<(b-a)/16;i++){const u=a+rnd()*(b-a-4);g+=line([P(u,v,z),P(Math.min(b,u+2+rnd()*4),v,z)],.16,'#D3DAE0')}return g};
+const cornice=(v,a,b,z)=>fr(v,a,b,z,z+1.4,C.st,.25)+dent(v,a,b,z+1.4)+fr(v,a-.8,b+.8,z+2.6,z+4.4,grad([[0,'#FFFFFF'],[1,'#D5DCE2']]),.35)+line([P(a-.6,v,z+3.9),P(b+.6,v,z+3.9)],.18,'#FFFFFF')+shr(X(a),Y(v,z),b-a,1.6,.14);
+const urn=(u,v,z,k,fl)=>{const x=X(u),y=Y(v,z),p=(a,b)=>f(x+a*k)+' '+f(y-b*k);return rc(x-1.7*k,y-1.2*k,3.4*k,1.2*k,C.st,.3)+path(`M${p(-.8,1.2)}Q${p(-.5,2.2)} ${p(-1.4,2.8)}Q${p(-2.8,3.8)} ${p(-2.4,6)}L${p(2.4,6)}Q${p(2.8,3.8)} ${p(1.4,2.8)}Q${p(.5,2.2)} ${p(.8,1.2)}Z`,gradK([[0,'#FFFFFF'],[1,'#C3CCD4']],'h'),.32)+[-1.2,0,1.2].map(a=>path(`M${p(a,5.4)}Q${p(a*1.1,4)} ${p(a*.5,3)}`,'none',.16,C.ln)).join('')+rc(x-2.8*k,y-6.8*k,5.6*k,.9*k,C.w,.3)+(fl||(()=>''))(x,y-7*k,k)};
+const chim=(u,v,z)=>box(u,v,u+8,v+7,z,z+15,grad([[0,'#FFFFFF'],[1,'#DDE3E8']]),C.w,.45)+[3,6,9,12].map(q=>line([P(u,v+7,z+q),P(u+8,v+7,z+q)],.16,C.ln)).join('')+fr(v+7,u+1.6,u+6.4,z+3.4,z+10.4,'none',.2,C.ln)+shell(X(u+4),Y(v+7,z+5.4),1.3)+box(u-1,v-1,u+9,v+8,z+13.6,z+16,C.st,C.w,.4)+[2.2,5.8].map(d=>path(`M${f(X(u+d)-1.2)} ${f(Y(v+4,z+16))}l.3 -3.4h1.8l.3 3.4Z`,'#B7A9A0',.28)+el(X(u+d),Y(v+4,z+19.4),1.15,.75,'#8A7C75',.25)).join('');
+// 圓錐落在屋面的影：整個輪廓往右下移
+const coneSun=(u,v)=>poly([[X(u)+9,Y(v,114)+5],[X(u)+14,Y(v,92)+5],[X(u)+29,Y(v,64.5)+5],[X(u)+22,Y(v,64.5)+20],[X(u)-10,Y(v,64.5)+20]],SH,0,null,{'fill-opacity':.24});
+const H={};H.coneSun=coneSun;
+// 整棟用的零件（原本在整棟函式裡）
+ const dormer=(u,v=76)=>{const z=60.5,x=X(u),y=Y(v,z),w=9.6,h=12;let q=sh([[x+w/2,y-h*.6],[x+w/2+5,y-h*.6-1],[x+w/2+3,y+1],[x+w/2,y]],.22);
+  q+=path(`M${f(x-w/2-1.2)} ${f(y-h+2)}Q${f(x-w/2)} ${f(y-h-5)} ${f(x)} ${f(y-h-9)}Q${f(x+w/2)} ${f(y-h-5)} ${f(x+w/2+1.2)} ${f(y-h+2)}Z`,grad([[0,'#8797A6'],[1,'#C3CDD6']]),.4);
+  q+=path(`M${f(x-w/2)} ${f(y)}V${f(y-h+2.6)}Q${f(x-w/2)} ${f(y-h-2.6)} ${f(x)} ${f(y-h-3.4)}Q${f(x+w/2)} ${f(y-h-2.6)} ${f(x+w/2)} ${f(y-h+2.6)}V${f(y)}Z`,grad([[0,'#FFFFFF'],[1,'#E1E6EB']]),.42);
+  [-1,1].forEach(s=>q+=path(`M${f(x+s*w/2)} ${f(y)}h${f(s*2.6)}q${f(-s*.2)} -1.7 ${f(-s*1.5)} -1.7q${f(-s*1.1)} -1.4 ${f(-s*1.1)} -4.6Z`,C.w,.3)+el(x+s*(w/2+1.2),y-.9,.45,.45,'none',.18,C.ln));
+  q+=roll([[x-w/2-1.4,y-h+2.4],[x-w/2+.2,y-h-1.3],[x-2.2,y-h-3.6],[x,y-h-4],[x+2.2,y-h-3.6],[x+w/2-.2,y-h-1.3],[x+w/2+1.4,y-h+2.4]],.85);
+  return q+win(x,y-1,5.2,10,{arch:1,sw:.7,sill:0})+rc(x-w/2-.6,y-1,w+1.2,1.4,C.w,.35)+finial(x,y-h-4.4,.55)};
+
+  const col=(cu,cv=83)=>{const cx=X(cu),b=Y(cv,.6),t2=Y(cv,26.6);let c=el(cx+1.4,b+.6,2.6,1.2,'#474F70',0,null,{'fill-opacity':.21})+rc(cx-2,b-1.4,4,1.8,C.st,.3)+rc(cx-1.6,b-2.4,3.2,1.1,C.w,.28)+rc(cx-1.2,t2+2.4,2.4,b-t2-4.8,gradK([[0,'#D5DCE2'],[.35,'#FFFFFF'],[1,'#BFC9D2']],'h'),.36);[-.5,.1,.65].forEach(k=>c+=line([[cx+k,t2+3],[cx+k,b-3]],.13,C.ln));return c+rc(cx-1.9,t2,3.8,1.2,C.w,.28)+path(`M${f(cx-1.8)} ${f(t2+1.2)}q-.7 .9 .3 1.3H${f(cx+1.5)}q1 -.4 .3 -1.3Z`,C.gold,.24,C.gd)};
+
+ const tower=(cu,cv,nd)=>{let g='';let SUNT;const r=15,x=X(cu),zt2=66,b=Y(cv,0),t=Y(cv,zt2),ry=r*.8,cyl=(z0,z1,rr,fill,w=.45)=>path(`M${f(x-rr)} ${f(Y(cv,z1))}V${f(Y(cv,z0))}A${f(rr)} ${f(rr*.8)} 0 0 0 ${f(x+rr)} ${f(Y(cv,z0))}V${f(Y(cv,z1))}A${f(rr)} ${f(rr*.8)} 0 0 1 ${f(x-rr)} ${f(Y(cv,z1))}Z`,fill,w);
+  const G=()=>gradK([[0,'#DCE3E9'],[.25,'#FFFFFF'],[.6,'#F1F4F6'],[1,'#B9C5CF']],'h');
+  g+=path(`M${f(x+r)} ${f(b)}l7 1V${f(t+22)}l-7 -4Z`,'#474F70',0,null,{'fill-opacity':.21})+el(x+2,b+2,r+1,ry,'#474F70',0,null,{'fill-opacity':.21});
+  g+=cyl(0,zt2,r,G(),.5);SUNT=()=>cyl(54,62.4,r,SH,0).replace('/>',' fill-opacity=".24"/>')+cyl(57.4,62.4,r,SH,0).replace('/>',' fill-opacity=".12"/>');
+  for(let z=5;z<62;z+=4)for(let i=0;i<4;i++){const a=-1.2+rnd()*2.2,c=a+.14+rnd()*.2,p=[];for(let k=0;k<=4;k++){const q=a+(c-a)*k/4;p.push([x+Math.sin(q)*r,Y(cv,z)+Math.cos(q)*ry])}g+=line(p,.16,'#CBD4DB')}
+  g+=cyl(0,4,r+.8,G(),.4)+cyl(29,31.4,r+.7,G(),.35)+cyl(57,58.6,r+.5,G(),.3)+cyl(62.4,65.6,r+1.4,G(),.4);
+  for(let i=-10;i<=10;i++){const a=i*.142,xx=x+Math.sin(a)*(r+.9),yy=Y(cv,62.4)+Math.cos(a)*(r+.9)*.8;g+=path(`M${f(xx-.6*Math.cos(a))} ${f(yy)}h${f(1.2*Math.cos(a))}v1.5q0 1 ${f(-.6*Math.cos(a))} 1.2q${f(-.6*Math.cos(a))} -.2 ${f(-.6*Math.cos(a))} -1.2Z`,C.w,.2,'#7F8B97')}
+  // 窗：正面＋兩側（依弧面收窄）
+  const yy=(z,a)=>Y(cv,z)+Math.cos(a)*ry;
+  [-.92,.92].forEach(a=>{const w=5.6*Math.cos(a),X1=x+Math.sin(a)*r;g+=win(X1,yy(36,a),w,14.5,{arch:1,sw:.55,key:0,sill:0})+win(X1,yy(8,a),w,15,{arch:1,sw:.55,key:0,sill:0})});
+  g+=win(x,yy(35.5,0),6.6,17,{arch:1,sw:1})+iron(x-5,yy(40.4,0),10,4.6,5)+win(x,yy(8,0),7,17,{arch:1,sw:1})+flowerbox(x-5.2,yy(7.6,0),10.4);
+  g+=SUNT();
+  // 圓錐頂：由簷往尖一圈圈疊
+  const RR=t=>(r+3.6)*Math.pow(1-t,1.18)+.35,ZZ=t=>64.5+50*t,M=30;let o='',i2='';
+  for(let i=0;i<=M;i++){const q=i/M,rr=RR(q);o+=el(x,Y(cv,ZZ(q)),rr,rr*.8,'#2E3238',1)}
+  for(let i=0;i<M;i++){const q=i/M,rr=RR(q),cy=Y(cv,ZZ(q)),c=mix(C.r2,C.r1,q*.9);i2+=el(x,cy,rr,rr*.8,gradK([[0,mix(c,'#FFFFFF',.1)],[.3,mix(c,'#FFFFFF',.34)],[.65,c],[1,mix(c,'#2E3A48',.38)]],'h'),0);
+   const n=Math.max(8,Math.round(34*Math.pow(1-q,.55)));let d='';for(let k=0;k<n;k++){const a0=-.12+(k+(i%2)*.5)/n*3.38,a1=a0+3.38/n,am=(a0+a1)/2,pt=(a,e=0)=>[x+Math.cos(a)*rr,cy+Math.sin(a)*rr*.8+e];if(a1>3.3)continue;const p0=pt(a0,-.9),p1=pt(am,.45),p2=pt(a1,-.9);d+=`M${f(p0[0])} ${f(p0[1])}Q${f(pt(a0,.4)[0])} ${f(pt(a0,.4)[1])} ${f(p1[0])} ${f(p1[1])}Q${f(pt(a1,.4)[0])} ${f(pt(a1,.4)[1])} ${f(p2[0])} ${f(p2[1])}`;if(rnd()<.14)i2+=path(`M${f(p0[0])} ${f(p0[1]-.8)}L${f(p0[0])} ${f(p0[1])}L${f(p1[0])} ${f(p1[1])}L${f(p2[0])} ${f(p2[1])}V${f(p2[1]-.8)}Z`,rnd()>.5?'#FFFFFF':'#38475A',0,null,{'fill-opacity':.2})}i2+=path(d,'none',.2,'#3F4D5C')}
+  g+=o+i2;
+  g+=path(`M${f(x-RR(0))} ${f(Y(cv,64.5))}A${f(RR(0))} ${f(RR(0)*.8)} 0 0 0 ${f(x+RR(0))} ${f(Y(cv,64.5))}`,'none',2,INK)+path(`M${f(x-RR(0))} ${f(Y(cv,64.5))}A${f(RR(0))} ${f(RR(0)*.8)} 0 0 0 ${f(x+RR(0))} ${f(Y(cv,64.5))}`,'none',1.25,'#DDE4EA');
+  // 小老虎窗
+  if(!nd){const dy=Y(cv,72)+11.4;g+=path(`M${f(x-3.6)} ${f(dy-5)}L${f(x)} ${f(dy-13)}L${f(x+3.6)} ${f(dy-5)}Z`,C.lead2,.38)+path(`M${f(x-2.7)} ${f(dy)}V${f(dy-5.6)}L${f(x)} ${f(dy-9.4)}L${f(x+2.7)} ${f(dy-5.6)}V${f(dy)}Z`,C.w,.36)+win(x,dy-.6,2.6,5.6,{arch:1,sw:.3,sill:0,key:0})+roll([[x-3.8,dy-4.8],[x,dy-9.9],[x+3.8,dy-4.8]],.6)}
+  g+=finial(x,Y(cv,ZZ(1))+.8,1.3);
+  // 小旗
+  const fy=Y(cv,ZZ(1))-11;g+=line([[x,fy],[x,fy-5]],.35,C.gd)+path(`M${f(x)} ${f(fy-5)}q3 -1.2 5 .2q2 1 4 -.2q-1 1.6 0 3q-2 1 -4 .2q-2 -1.2 -5 0Z`,C.rose[0],.25);
+ return g};
+ const lav=(u,v,n)=>{let q='';for(let i=0;i<n;i++){const xx=X(u)+(i/(n-1)-.5)*5,hh=5+rnd()*2.4,x1=xx+(rnd()-.5)*1.6,y0=Y(v,0);q+=line([[xx,y0],[x1,y0-hh]],.2,'#7F9A80');for(let k=0;k<4;k++)q+=el(x1-(x1-xx)*k*.12,y0-hh+k*.62,.42,.4,C.lav[Math.floor(rnd()*3)],0)}return q};
+
+ const topi=(u,v)=>{const x=X(u),y=Y(v,0);let q=el(x+1.4,y+.4,3.6,1.7,'#474F70',0,null,{'fill-opacity':.21})+urn(u,v,0,1.05);const yb=y-7.4;q+=line([[x,yb],[x,yb-4]],.9,'#7B6A5B')+foliage([[x,yb-5.4,3.7,3.4]],150,C.leaf,.6)+line([[x,yb-8],[x,yb-10]],.8,'#7B6A5B')+foliage([[x,yb-11.4,2.8,2.6]],100,C.leaf,.55)+foliage([[x,yb-15.4,1.8,1.7]],50,C.leaf,.5);return q+foliage([[x-1.4,yb+.2,1.5,.9],[x+1.4,yb+.2,1.5,.9]],30,C.leaf,.4,{n:9,s:.6,c:C.rose})};
+
+// 山牆翼（設計圖座標 70～104 × 54～84，用的時候整組平移）
+const wing=()=>{let g='';
+ {const a=70,b=104,um=87,v=80,ov=1.8,ze=56,zg=84,A=a-ov-1,B=b+ov+1,half=um-A;
+  
+  const val=[A+half*.62,66,78];
+  const sl=(s)=>{const e=s<0?A:B,k=s<0?1:-1;const pts=[P(e,84,ze),P(e,78,ze),P(e+k*half*.78,65,78),P(um,56,zg),P(um,84,zg)];return pts};
+  g+=poly(sl(-1),C.r2,.5)+poly(sl(1),C.r1,.5);
+  // 坡面石板：沿屋脊方向一列列
+  [-1,1].forEach(s=>{let q='';const n=13,k=s<0?1:-1,e=s<0?A:B;for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,u0=e+k*half*t0,u1=e+k*half*t1,z0=ze+28*t0,z1=ze+28*t1,c=mix(s<0?C.r2:mix(C.r2,'#46566A',.4),C.r1,t0*.8);for(let vv=54+(i%2)*1.5;vv<84;vv+=3){const m=rnd();q+=poly([P(u0,vv,z0),P(u1,vv,z1),P(u1,vv+3,z1),P(u0,vv+3,z0)],m<.18?mix(c,'#3E4D5E',.3):m>.78?mix(c,'#FFFFFF',.22):c,.18,'#4C5A69')}}g+=clip(poly(sl(s),'#000'),q)+poly(sl(s),'none',.5)});
+  g+=wall(v,a,b,0,ze);
+  g+=poly([P(a,v,ze),P(b,v,ze),P(um,v,zg-1.4)],grad([[0,'#FFFFFF'],[1,'#EFF2F4']]),.45);

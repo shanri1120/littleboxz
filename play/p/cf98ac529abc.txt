@@ -1,0 +1,84 @@
+        // 前後兩扇小窗
+        [[2.4, 3.8], [7.4, 8.8]].forEach(([a, b]) => g += pl([[a, 7.3], [b, 7.3], [b, 9.4], [a, 9.4]], { fill: GL, 'stroke-width': .22 }) + pl([[a, 7.3], [b, 7.3], [b, 8], [a, 8]], { fill: CU, 'stroke-width': .12, 'fill-opacity': .85 }));
+        return g; };
+      const frontDeco = () => { const s = (u, z) => Pp(u, 9.6, z); let g = poly([[3, 7.2], [7, 7.2], [7, 9.6], [3, 9.6]].map(p => s(...p)), { fill: GL, 'stroke-width': .25 }) + poly([[3, 7.2], [7, 7.2], [7, 8], [3, 8]].map(p => s(...p)), { fill: CU, 'stroke-width': .12, 'fill-opacity': .85 });
+        g += poly([[2.3, 4.6], [7.7, 4.6], [7.7, 6.6], [2.3, 6.6]].map(p => s(...p)), { fill: 'none', stroke: TR, 'stroke-width': .22 }); return g; };
+      const backDeco = () => { const s = (u, z) => Pp(u, 1.5, z); return poly([[3.6, 7.6], [6.4, 7.6], [6.4, 9.4], [3.6, 9.4]].map(p => s(...p)), { fill: GL, 'stroke-width': .25 }) + poly([[2.3, 4.8], [7.7, 4.8], [7.7, 6.6], [2.3, 6.6]].map(p => s(...p)), { fill: 'none', stroke: TR, 'stroke-width': .22 }); };
+      faces.forEach(fc => { if (fc.side === 1) fc.deco = () => sideDeco(u1); else if (fc.side === 0) fc.deco = () => sideDeco(u0); else if (fc.tag === 'front') fc.deco = frontDeco; else if (fc.tag === 'back') fc.deco = backDeco; });
+      it.push([dd(5, 5.6), convex(Pp, faces, { sw: .45 })]);
+      // 車頂：略寬的頂蓋＋行李欄＋四角金球
+      it.push([dd(5, 5.6) + .01, convex(Pp, boxF(1.7, 1.2, 8.3, 9.9, 10.2, 10.8, RF)) + (() => { let g = ''; const cs = [[2.1, 1.6], [7.9, 1.6], [7.9, 9.5], [2.1, 9.5]];
+        g += Pth(pd(cs.map(([u, v]) => Pp(u, v, 11.5)), true), { fill: 'none', stroke: L0, 'stroke-width': .55 }) + Pth(pd(cs.map(([u, v]) => Pp(u, v, 11.5)), true), { fill: 'none', stroke: TR, 'stroke-width': .3 });
+        cs.forEach(([u, v]) => { const a = Pp(u, v, 10.8), b = Pp(u, v, 11.5); g += Ln(a[0], a[1], b[0], b[1], { stroke: TR, 'stroke-width': .3 }) + Cc(b[0], b[1] - .35, .38, TR, { 'stroke-width': .15 }); }); return g; })()]);
+      // 車燈（車廂前兩角）
+      [1.7, 8.3].forEach(u => { const b = Pp(u, 9.6, 8.2), t = Pp(u, 9.6, 9.6); it.push([dd(u, 9.7) + .02, R(b[0] - .45, t[1], .9, b[1] - t[1], '#F4E7B8', { 'stroke-width': .25 }) + Pth('M' + f(b[0] - .6) + ' ' + f(t[1]) + 'L' + f(b[0]) + ' ' + f(t[1] - .7) + 'L' + f(b[0] + .6) + ' ' + f(t[1]) + 'Z', { fill: TR, 'stroke-width': .2 }) + R(b[0] - .55, b[1], 1.1, .35, TR, { 'stroke-width': .15 }) + Ln(b[0], b[1] + .35, b[0], b[1] + 1.2, { stroke: TR, 'stroke-width': .3 })]); });
+      // 駕座：底座箱＋坐墊＋座帷＋靠欄＋斜踏板
+      const seat = boxF(2.8, 9.6, 7.2, 11.8, 6, 8.2, dk(MN, .96));
+      it.push([dd(5, 10.7), convex(Pp, seat) + (() => { const q = Pp(2.8, 11.8, 8.2), q2 = Pp(7.2, 11.8, 8.2); let g = ''; // 座帷
+          const hang = (a, b) => { const pts = [Pp(a[0], a[1], 8.25), Pp(b[0], b[1], 8.25), Pp(b[0], b[1], 6.6), Pp(a[0], a[1], 6.6)]; let s = poly(pts, { fill: med ? '#8E2F3A' : MN, 'stroke-width': .3 }) + Pth(pd([Pp(a[0], a[1], 7), Pp(b[0], b[1], 7)], false), { stroke: TR, 'stroke-width': .25 }); for (let t = 0; t <= 1.001; t += .1) { const p = Pp(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 6.6); s += Ln(p[0], p[1], p[0], p[1] + .45, { stroke: TR, 'stroke-width': .2 }); } return s; };
+          const vd = viewDir(Pp), pn = [[[2.7, 11.9], [7.3, 11.9], [0, 1]], [[2.7, 9.6], [2.7, 11.9], [-1, 0]], [[7.3, 11.9], [7.3, 9.6], [1, 0]]];
+          pn.filter(([a, b, n]) => n[0] * vd[0] + n[1] * vd[1] > .02).forEach(([a, b]) => g += hang(a, b));
+          return g; })()]);
+      it.push([dd(5, 10.7) + .01, convex(Pp, boxF(3, 9.8, 7, 11.6, 8.2, 8.75, CU)) + rod([Pp(3, 9.8, 8.75), Pp(3, 9.8, 9.9), Pp(7, 9.8, 9.9), Pp(7, 9.8, 8.75)], TR, .3)]);
+      it.push([dd(5, 12.8), convex(Pp, [{ pts: [[3.2, 11.8, 6.2], [6.8, 11.8, 6.2], [6.8, 13.4, 4.6], [3.2, 13.4, 4.6]], fill: lt(RF) }, { pts: [[3.2, 13.4, 4.6], [6.8, 13.4, 4.6], [6.8, 13.4, 4.3], [3.2, 13.4, 4.3]], fill: dk(RF, .85) }])]);
+      // 馬＋車轅＋挽具
+      horse(Pp, false, 15.8, { cu: 5, col: HC, mane: med ? '#2E2420' : '#CFCAC0', bridle: { rein: '#2B2B2B', trim: TR }, blaze: med ? '#F1EEE6' : null }).forEach(x => it.push(x));
+      [2.4, 7.6].forEach(u => { const a = Pp(u, 11.6, 3), m = Pp(u, 19, 7.6), b = Pp(u, 26.4, 9.2); it.push([dd(u, 19) + (dd(u, 19) > dd(5, 19) ? .01 : -.01), rod([a, m, b], RF, .55) + Cc(b[0], b[1], .3, TR, { 'stroke-width': .1 })]); });
+      // 頸圈（馬軛）與背帶
+      const yk = [Pp(3.6, 25.4, 9.4), Pp(3.9, 25.1, 11.6), Pp(5, 24.9, 12.3), Pp(6.1, 25.1, 11.6), Pp(6.4, 25.4, 9.4)];
+      it.push([dd(5, 26) + .5, Pth(pd(yk, false), { stroke: L0, 'stroke-width': 1.3 }) + Pth(pd(yk, false), { stroke: '#2B2B2B', 'stroke-width': .95 }) + Pth(pd(yk, false), { stroke: TR, 'stroke-width': .2 })]);
+      const bt = [[5, 21.4, 9.25, 2.1], [5, 22.1, 9.25, 2.1]], bp = [[5, 21.4, 9.7, .95], [5, 22.1, 9.7, .95]]; it.push([dd(5, 21.8) + .001, caps(Pp, bt, '#3A3230', { 'stroke-width': .3 }, -.2) + caps(Pp, bp, '#2B2B2B', { 'stroke-width': .3 }, .6) + (() => { const q = Pp(5, 21.8, 11.5); return Cc(q[0], q[1] - .2, .32, TR, { 'stroke-width': .1 }); })()]);
+      [-1, 1].forEach(s => { const a = Pp(5 + s * 1.6, 25.2, 9.6), b = Pp(5 + s * 2.1, 19.5, 8.6), cc = Pp(5 + s * 2.3, 12, 6.6); it.push([dd(5 + s * 2, 19) + (s * (Pp(1, 0, 0)[0] - Pp(0, 0, 0)[0]) > 0 ? .02 : -.02), Pth(pd([a, b, cc], false), { stroke: '#2B2B2B', 'stroke-width': .3 })]); });
+      return paint(it);
+    });
+  }
+});
+
+
+};
+__F['h7'] = (module, exports) => {
+
+// 第287輪 古風重繪共用：旋轉體（lathe）、前半圈弧、古風 pair（中國／韓國，各附宮廷配色）
+const { R, Cc, E, Pth, Ln, el, lt, dk, f, getK } = require('./engine');
+const { x3, pd, poly } = require('./kit');
+const C7 = [], K7 = [];
+// 一種家具 → 中國版（cn 宅邸、cnp 宮廷）＋韓國版（kr 宅邸、krp 宮廷）
+function pairA(b) {
+  const mk = isK => (isK ? K7 : C7).push({
+    key: b.key + (isK ? 'kr' : 'cn'), oldKey: b.oldKey || b.key, old: b.old, name: b.name + (isK ? '・韓國' : '・中國'),
+    cat: (isK ? '韓國・' : '中國・') + b.cat, main: isK ? 'kr' : 'cn', styles: isK ? ['kr', 'krp'] : ['cn', 'cnp'],
+    lw: isK && b.lwK ? b.lwK : b.lw, lh: isK && b.lhK ? b.lhK : b.lh, h: isK && b.hK ? b.hK : b.h, place: b.place, kind: b.kind || '家具',
+    slots: ((isK && b.slotsK) || b.slots).map(s => isK ? { k: s.k, n: s.n, kr: s.kr, krp: s.krp } : { k: s.k, n: s.n, cn: s.cn, cnp: s.cnp }),
+    note: isK ? b.noteK : b.noteC, spots: isK ? (b.spotsK || b.spots) : (b.spotsC || b.spots), vary: b.vary, spotsAt: b.spotsAt, draw: b.draw, noShadow: b.noShadow });
+  if (!b.onlyK) mk(false); if (!b.onlyC) mk(true);
+}
+const K_ = () => getK();
+// 螢幕上的橢圓（水平圓）點：中心 q（已投影、含 z）、半徑 r；a 弧度，sin>0＝前方
+const ePt = (q, r, a) => [q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r * K_()];
+const ellP = (q, r, n) => { const o = []; n = n || 32; for (let i = 0; i < n; i++) o.push(ePt(q, r, i / n * 6.2832)); return o; };
+// 前半圈（左→下→右）
+const farc = (q, r, o) => Pth('M' + f(q[0] - r) + ' ' + f(q[1]) + 'A' + f(r) + ' ' + f(r * K_()) + ' 0 0 0 ' + f(q[0] + r) + ' ' + f(q[1]), o);
+const barc = (q, r, o) => Pth('M' + f(q[0] - r) + ' ' + f(q[1]) + 'A' + f(r) + ' ' + f(r * K_()) + ' 0 0 1 ' + f(q[0] + r) + ' ' + f(q[1]), o);
+const ell = (q, r, fill, o) => E(q[0], q[1], r, r * K_(), fill, o);
+// 旋轉體：prof＝[[r, z], ...] 由下往上；o.face 側面色、o.top（色／'open'／false）、o.rim 口緣寬、o.inner 內壁色、o.fill(Pp, q, rIn) 口內畫、o.bands [[z, 色, 粗]]、o.deco(Pp, cx)、o.plan(Pp)
+function lathe(c, cu, cv, prof, o) {
+  o = o || {}; const rmax = Math.max(...prof.map(p => p[0])), zt = prof[prof.length - 1][1], zb = prof[0][1];
+  x3(c, cu - rmax, cv - rmax, 2 * rmax, 2 * rmax, zb, zt - zb, (cx, Pp, flat) => {
+    const face = o.face, sw = o.sw || .45;
+    if (flat) { const q = Pp(cu, cv, 0); let g = ell(q, rmax, face, { 'stroke-width': sw }); const rt = prof[prof.length - 1][0]; if (o.top === 'open') { g += ell(q, rt, o.rimC || lt(face), { 'stroke-width': .3 }) + ell(q, rt - (o.rim || .4), o.inner || dk(face, .55), { 'stroke-width': .25 }); if (o.fill) g += o.fill(Pp, Pp(cu, cv, 0), rt - (o.rim || .4), true); } else if (o.top !== false) g += ell(q, rt, o.top || lt(face), { 'stroke-width': .3 }); if (o.plan) g += o.plan(Pp); return g; }
+    prof.forEach(([r, z]) => { Pp(cu - r, cv, z); Pp(cu + r, cv, z); Pp(cu, cv - r, z); Pp(cu, cv + r, z); }); if (o.ext) Pp(cu, cv, zt + o.ext);
+    let g = o.before ? o.before(Pp, cx) : '';
+    const Q = prof.map(([r, z]) => [Pp(cu, cv, z), r]);
+    // 各段填色（不描邊，接縫看不出）
+    for (let i = 0; i + 1 < Q.length; i++) {
+      const [qa, ra] = Q[i], [qb, rb] = Q[i + 1], col = o.seg ? o.seg(i, prof[i][1]) || face : face;
+      const pts = []; for (let k = 0; k <= 16; k++) pts.push(ePt(qa, ra, k / 16 * 3.1416)); for (let k = 16; k >= 0; k--) pts.push(ePt(qb, rb, k / 16 * 3.1416));
+      g += poly(pts, { fill: col, stroke: col, 'stroke-width': .15 });
+      if (i === Q.length - 2 || o.top === false) g += ell(qb, rb, col, { stroke: col, 'stroke-width': .15 });
+    }
+    // 明暗：右前暗、左前亮
+    const strip = (a1, a2, fill, op) => { const L = Q.map(([q, r]) => ePt(q, r, a1)), Rr = Q.map(([q, r]) => ePt(q, r, a2)).reverse(); return poly(L.concat(Rr), { fill, stroke: 'none', 'fill-opacity': op }); };
+    if (o.shade !== false) { g += strip(.05, .7, '#000000', .1) + strip(2.2, 2.6, '#FFFFFF', .22); }
+    (o.bands || []).forEach(([z, col, w]) => { const k = prof.findIndex(p => p[1] >= z); const p0 = prof[Math.max(0, k - 1)], p1 = prof[Math.max(0, k)]; const t = p1[1] === p0[1] ? 0 : (z - p0[1]) / (p1[1] - p0[1]); const r = p0[0] + (p1[0] - p0[0]) * t; g += farc(Pp(cu, cv, z), r, { stroke: col, 'stroke-width': w || .3 }); });
+    if (o.deco) g += o.deco(Pp, cx, Q);
+    // 外輪廓

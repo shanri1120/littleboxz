@@ -1,0 +1,53 @@
+$('#heditIn').addEventListener('input',e=>{{const hh=store.houses.find(x=>x.id===heId);if(hh&&genPickInput(e.target,hh,'he',save))return;}if(e.target.hasAttribute('data-hename')){const hh=store.houses.find(x=>x.id===heId);hh.name=e.target.value;save();}});
+$('#heditIn').addEventListener('click',e=>{
+  {const hh=store.houses.find(x=>x.id===heId);if(hh&&(bgClick(e.target,hh,renderHEdit)||edFoldClick(e.target,renderHEdit)))return;}
+  {const g=e.target.closest('[data-hegen],[data-hegsub],[data-hefic],[data-hecol],[data-cpf],[data-cpv],[data-cpx]');if(g){const hh=store.houses.find(x=>x.id===heId);const o={gen:genOf(hh),gsub:hh.gen?hh.gsub||'':'',fic:!!hh.fic,col:hh.col||'',packOff:(hh.packOff||[]).slice()};
+    if(genPickClick(g,o,'he')){hh.packOff=o.packOff;hh.gen=o.gen;hh.gsub=o.gsub;hh.fic=o.fic;hh.col=o.col;['gsub','fic','col'].forEach(k=>{if(!hh[k])delete hh[k];});save();renderHEdit();}return;}}
+  const t=e.target.closest('[data-he]'); if(!t) return;
+  const a=t.dataset.he;
+  if(a==='name'){const hh=store.houses.find(x=>x.id===heId);kgTxtPop({t:'小盒子名稱',v:hh.name,save:v=>{if(v){hh.name=v;save();renderHEdit();}}});return;}
+  if(a==='cur'){const hh=store.houses.find(x=>x.id===heId);kgNumPop({t:'貨幣進位',info:'每一階貨幣兌換下一階所需的數量，各階相同，預設 10,000。僅影響顯示與進位；錢包與價格以最小單位記錄，數值不變。',v:itStep(hh),min:10,max:1000000,rmax:100000,step:10,save:v=>{v=Math.round(v);if(v===10000)delete hh.curStep;else hh.curStep=v;save();renderHEdit();}});return;}
+  if(a==='close'){closeSheets();renderHome();return;}
+  if(a==='dup'){const src=store.houses.find(x=>x.id===heId);const cp=JSON.parse(JSON.stringify(src,SER));Object.assign(cp,{id:'h'+uid(),name:src.name+'（複製）',sim:{t:570},logs:[],created:Date.now()});delete cp.slots;((cp.world||{}).hhs||[]).forEach(x=>{if(x.s)delete x.s.sim;});store.houses.push(cp);save();closeSheets();renderHome();toast('已複製');return;}
+  if(a==='del'){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='再按一次確認刪除';setTimeout(()=>{t.dataset.arm='';t.textContent='刪除小盒子';},3000);return;}
+    store.houses=store.houses.filter(x=>x.id!==heId);save();closeSheets();renderHome();toast('已刪除');}
+});
+/* 資料 */
+const LS_CAP=5*1024*1024;
+function saveCap(){return idbOk?Math.min(idbQuota||Infinity,500*1024*1024):LS_CAP;}
+function usageHTML(){let tot=0;if(idbOk)tot=saveLen;else try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);tot+=k.length+(localStorage.getItem(k)||'').length;}}catch(e){}
+  const cap=saveCap(),mb=n=>(n/1024/1024).toFixed(2)+' MB',pc=Math.min(100,tot/cap*100),rows=store.houses.map(h=>[h.name||'小盒子',JSON.stringify(h,SER).length]);
+  const ch=JSON.stringify(store.lib||[]).length+JSON.stringify(store.petLib||[]).length;rows.push(['角色與寵物檔案',ch]);rows.push(['資料庫與其他',Math.max(0,tot-rows.reduce((a,r)=>a+r[1],0))]);
+  return '<div class="card"><b>存檔空間</b><div class="usebar'+(pc>=80?' warn':'')+'"><i style="width:'+pc.toFixed(1)+'%"></i></div><div class="usetot"><span>'+mb(tot)+' / '+Math.round(cap/1024/1024)+' MB</span><span>'+Math.round(pc)+'%</span></div>'+
+    '<div class="userows">'+rows.map(r=>'<div><span>'+esc(r[0])+'</span><span>'+mb(r[1])+'</span></div>').join('')+'</div>'+
+    '<div class="'+(pc>=80?'':'nxd ')+'hint">'+(pc>=80?'儲存空間即將用盡，請匯出備份，或刪除不使用的小盒子。':'超過 80% 時提醒。各小盒子的生活日誌保留最近 7 天。')+'</div></div>';}
+// 第六十八輪：資料備份與轉移——全部下載成檔案、單一小盒子（連同住在裡面的角色、寵物、自訂內景）轉移、從檔案導入
+let dtBox=null;
+function boxPack(hh){let lu=(store.layouts||[]).find(u=>u.id===hh.layout)||null;if(!lu&&tplEdOf(hh.layout)&&!tplPub())lu=Object.assign(JSON.parse(JSON.stringify(tplEdOf(hh.layout))),{id:'L'+uid(),desc:LAYOUTS[hh.layout].desc}); // 用的是改過的範本：帶一份複本出去
+  const B={type:'box',v:1,at:new Date().toISOString(),house:(()=>{const x=JSON.parse(JSON.stringify(hh,SER));delete x.slots;return x;})(),
+    pls:[...new Set(((hh.world||{}).plots||[]).map(p=>p.lay).concat(hhLays(hh)))].map(id=>id&&(store.layouts||[]).find(u=>u.id===id)).filter(Boolean),chars:(hh.residents||[]).map(r=>libChar(r.id)).filter(Boolean),pets:(hh.petRes||[]).map(r=>(store.petLib||[]).find(p=>p.id===r.id)).filter(Boolean),layout:lu};B.idn=idnOf(B);return B;}
+function boxUnpack(d){const h=d.house;if(!h||!Array.isArray(h.residents))throw 0;
+  let nc=0,np=0;(d.chars||[]).forEach(c=>{if(!c||!c.id||libChar(c.id))return;sanitizeChar(c);store.lib.push(c);nc++;});
+  store.petLib=store.petLib||[];(d.pets||[]).forEach(p=>{if(!p||!p.id||store.petLib.some(x=>x.id===p.id))return;sanitizePet(p);store.petLib.push(p);np++;});
+  h.id='h'+uid();
+  if(d.layout){const u=JSON.parse(JSON.stringify(d.layout));store.layouts=store.layouts||[];if(store.layouts.some(x=>x.id===u.id))u.id='u'+uid();if(u.box)u.box=h.id;store.layouts.push(u);h.layout=u.id;regLayouts();}
+  else if(!LAYOUTS[h.layout])h.layout='apt';
+  (Array.isArray(d.pls)?d.pls:[]).forEach(x=>{if(!x||!x.id)return;const u=JSON.parse(JSON.stringify(x)),old=u.id;store.layouts=store.layouts||[];if(store.layouts.some(y=>y.id===u.id))u.id='u'+uid();u.box=null;store.layouts.push(u);((h.world||{}).plots||[]).forEach(p=>{if(p.lay===old)p.lay=u.id;});((h.world||{}).hhs||[]).forEach(x=>{if(!x.s)return;if(x.s.layout===old)x.s.layout=u.id;if(x.s.sim&&x.s.sim.lay===old)x.s.sim.lay=u.id;});if(h.sim&&h.sim.pl)for(const k in h.sim.pl)if(h.sim.pl[k].lay===old)h.sim.pl[k].lay=u.id;regLayouts();}); // 第630輪：公共地塊自己改過的內景
+  if(store.houses.some(x=>x.name===h.name))h.name=h.name+'（匯入）';store.houses.push(h);return [nc,np];}
+function doImport(txt,t){
+  try{const d=JSON.parse(txt);if(d&&['box','char'].includes(d.type)||d&&d.chars&&!d.lib)idMig(nmTsun(d));
+    if(d&&d.type==='khlex'){if(t&&t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='資料庫備份：再按一次，取代目前的資料庫';return;}applyDbBackup(d);return;}
+    if(d&&d.type==='box'){const [nc,np]=boxUnpack(d);migPets();save();renderHome();closeSheets();toast('已加入小盒子「'+d.house.name+'」'+(nc||np?'（新角色 '+nc+'、新寵物 '+np+'）':''));return;}
+    if(d&&d.type==='char'&&d.char){const c=Object.assign({},d.char,{id:'c'+uid(),pair:{}});sanitizeChar(c);store.lib.push(c);save();renderHome();toast('已加入角色「'+c.name+'」');}
+    else if(d&&d.type==='pet'&&d.pet){const p=Object.assign({},d.pet,{id:'p'+uid()});delete p.cling;sanitizePet(p);store.petLib=store.petLib||[];store.petLib.push(p);save();renderHome();toast('已加入寵物「'+p.name+'」');}
+    else if(d&&Array.isArray(d.lib)&&Array.isArray(d.houses)){if(t&&t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='全部資料：再按一次，取代目前所有內容';return;}toast('匯入成功，重新載入中…');(async()=>{const S=JSON.stringify(d);if(idbOk)await idbPut(KEY,S);else localStorage.setItem(KEY,S);store=null;cfg=null;location.reload();})();}
+    else if(d&&d.chars){/* 舊版單一小盒子 */const res=d.chars.map(ch=>({id:ch.id,job:'',bed:ch.bed||''}));d.chars.forEach(ch=>{delete ch.bed;if(!libChar(ch.id)){sanitizeChar(ch);store.lib.push(ch);}});store.houses.push(newHouse({name:'匯入的小盒子',layout:d.layout||'apt',residents:res,pets:d.pets||[],rel:d.rel||{}}));migPets();save();renderHome();closeSheets();toast('匯入成功');}
+    else throw 0;
+  }catch(err){toast('格式不對，匯入失敗');}}
+function openData(){if(RO){openDataRO();return;}if(!dtBox||!store.houses.some(h=>h.id===dtBox))dtBox=(store.houses[0]||{}).id||null;
+  const dlI='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V15M8 11L12 15L16 11M5 19H19"/></svg></i>',cpI='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6A1 1 0 0 1 6 5H15"/></svg></i>',upI='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8L12 4L16 8M5 19H19"/></svg></i>';
+  $('#dataIn').innerHTML='<div class="shead"><b>資料備份與轉移</b><button class="btn" data-dt="close">完成</button></div>'+usageHTML()+
+  '<div class="card"><b>自動存檔</b><div class="hint" style="margin-bottom:0">存檔僅存於此瀏覽器，清除瀏覽資料後無法復原。</div></div>'+
+  '<div class="card"><b>備份全部</b><div class="nxd hint">將所有角色、寵物、小盒子、自訂內景與資料庫存為一個檔案。更換裝置時，於新裝置選擇「從檔案導入」即可轉移。</div><div class="dtg"><button class="btn" data-dt="dl">'+dlI+' 下載備份檔</button><button class="btn" data-dt="exp">'+cpI+' 複製文字</button></div></div>'+
+  (store.houses.length?'<div class="card"><b>轉移一個小盒子</b>'+hqNote('boxmv')+'<div class="cmdg dtbx">'+store.houses.map(h=>'<span class="chip'+(h.id===dtBox?' sel':'')+'" data-dtbox="'+h.id+'">'+esc(h.name)+'</span>').join('')+'</div><div class="dtg" style="margin-top:8px"><button class="btn" data-dt="boxdl">'+dlI+' 下載</button><button class="btn" data-dt="boxcp">'+cpI+' 複製文字</button></div></div>':'')+
+  '<div class="card"><b>導入</b>'+hqNote('imp')+'<div class="dtg"><label class="btn">'+upI+' 從檔案導入<input type="file" accept=".json,.txt,application/json,text/plain" data-dtfile hidden></label><button class="btn" data-dt="paste">'+cpI+' 貼上文字</button></div>'+

@@ -1,0 +1,52 @@
+  if(a==='aud')return sxSheet('觀看對象','<div class="cp">'+FD_SC.map(([x,n])=>'<span class="'+(R.sc===x?'on':'')+'" role="button" data-fdsc="'+x+'">'+n+'</span>').join('')+'</div>','data-fd');
+  if(a==='font')return sxSheet('字體',FD_FT.map(([x,n,f])=>'<div class="rw" role="button" data-fdft="'+x+'"><span'+(f?' style="font-family:'+esc(f)+'"':'')+'>'+n+'</span>'+((S.wd.ft||'')===x?SI.chk:'')+'</div>').join(''),'data-fd');
+  if(a==='stk')return sxSheet('貼圖',(S.sst?'<button type="button" class="btx" data-fd="stkx">移除貼圖</button>':'')+chPan(S),'data-fd');
+  if(a==='fans'||a==='fols'){const L=(a==='fans'?fdFans(v):fdFol(v)).filter(i=>charById(i));return sxSheet(a==='fans'?'粉絲':'追蹤中','<div class="scl">'+(L.length?L.map(i=>i===c.id?'<div class="nt1">'+fdAv(c,42)+'<p><b>'+esc(fdAc(c))+'</b></p></div>':fdUser(c,chC(i))).join(''):'<p class="non">無</p>')+'</div>','data-fd');}
+  if(a==='pm')return sxSheet('貼文',men([['ped:'+v,'pen','編輯'],DV_ED&&['pnum:'+v,'heart','喜歡數、轉發數'+edo()],['pdel:'+v,'trash','刪除','rd']]),'data-fd');
+  if(a==='sv'){const s=fdL('fds').find(x=>x.id===v),L=(s&&s.sn||[]).filter(i=>charById(i));return sxSheet('動態','<div class="scl">'+(L.length?L.map(i=>'<div class="nt1">'+fdAv(chC(i),42)+'<p><b>'+esc(fdAc(chC(i)))+'</b></p>'+((s.lk||[]).includes(i)?SI.heart:'')+'</div>').join(''):'<p class="non">無人觀看</p>')+'</div>','data-fd');}
+  if(a==='hs'){const s=fdL('fds').find(x=>x.id===v),H=s&&cfg.fdh&&cfg.fdh[s.w]||[];return sxSheet('精選','<div class="cp wrp">'+H.map(h=>'<span class="'+(h.s.includes(v)?'on':'')+'" role="button" data-fdht="'+h.id+'">'+esc(h.n)+'</span>').join('')+'<span role="button" data-fd="hl:add">＋ 新增</span></div>','data-fd');}
+  if(a==='sm'){const s=fdL('fds').find(x=>x.id===v),H=s&&cfg.fdh&&cfg.fdh[s.w]||[];return sxSheet('限時動態','<h4>精選</h4><div class="cp wrp">'+H.map(h=>'<span class="'+(h.s.includes(v)?'on':'')+'" role="button" data-fdht="'+h.id+'">'+esc(h.n)+'</span>').join('')+'<span role="button" data-fd="hl:add">＋ 新增</span></div>'+men([s&&['sed:'+v,'pen','編輯'],['who','swap','切換身分'],['sdel:'+v,'trash','刪除','rd']]),'data-fd');}
+  return '';}
+function fdHTML(c){const S=DV.fd||(DV.fd={v:'home'});const h=({srch:fdSrch,noti:fdNoti,prof:fdProf,edp:fdEdp,post:fdView,new:fdNew,card:fdCard,story:fdStory}[S.v]||fdHome)(c,S);return S.sh?h.slice(0,-6)+fdSheet(c,S)+'</div>':h;}
+function fdDark(c){const S=DV.fd||{},p=S.v==='prof'?chC(S.pid||c.id):null;return S.v==='card'?fdInk(S.wd.bg)==='#FFFFFF':S.v==='story'?(s=>!!s&&fdInk((s.wd||{}).bg)==='#FFFFFF')(fdL('fds').find(x=>x.id===(S.st||[])[S.si||0])):p?sxLt(p.fdc&&p.fdc.cv):false;}
+/* ---- 操作 ---- */
+function fdLike(p,me){if(fdTg(p,'lk',me))fdEv({to:p.w,k:'like',w:me,p:p.id});else cfg.fde=fdL('fde').filter(e=>!(e.k==='like'&&e.w===me&&e.p===p.id));save();}
+function fdDel(p){cfg.fdp=fdL('fdp').filter(x=>x!==p);cfg.fdk=fdL('fdk').filter(k=>k.p!==p.id);cfg.fde=fdL('fde').filter(e=>e.p!==p.id);phPicGC();save();}
+const fdBlank=(c,p)=>({id:p?p.id:'',w:p?p.w:c.id,x:p?p.x||'':'',pi:p?(p.pi||[]).slice():[],wd:p&&p.wd?Object.assign({},p.wd):null,lc:p?p.lc||'':'',tg:p?(p.tg||[]).slice():[],sc:p?p.sc||'all':'all',d:chDs(p?p.t:sim.t),tm:hhmm(p?p.t:sim.t),t0:p?p.t:sim.t});
+function fdSubmit(c,st){const S=DV.fd,v=st?'':String(S&&S.val||'').trim();if(!v&&!st)return;const me=S.as||c.id;
+  if(S.v==='story'){const s=fdL('fds').find(x=>x.id===S.st[S.si]);if(!s)return;chSend(chOne(me,s.w),me,{x:v,sq:(s.wd&&s.wd.x)||'',si:s.id});S.val='';toast('已傳送');DV.keep=1;dvDraw();return;}
+  const p=fdBy(S.id);if(!p)return;const R=S.rc&&fdL('fdk').find(k=>k.id===S.rc),k={id:'k'+uid()+uid(),p:p.id,w:me,x:v,t:sim.t};if(st)k.st=st;if(R)k.r=R.r&&fdL('fdk').some(q=>q.id===R.r)?R.r:R.id;fdL('fdk').push(k);fdEv({to:p.w,k:'cmt',w:me,p:p.id,x:v||'貼圖'});if(R&&R.w!==p.w)fdEv({to:R.w,k:'cmt',w:me,p:p.id,x:v||'貼圖'});if(!st)S.val='';S.rc=null;save();DV.keep=1;dvDraw();}
+function fdClick(e,c){const t=e.target,S=DV.fd||(DV.fd={v:'home'});let x;const rd=()=>{DV.keep=1;dvDraw();},me=S.as||c.id;
+  const push=(v,o)=>{const B=(S.bk||[]).concat([Object.assign({v:S.v,id:S.id,pid:S.pid,pt:S.pt},S.v==='story'?{st:S.st,si:S.si,as:S.as}:{})]).slice(-20);DV.fd=Object.assign({v,bk:B,as:S.as,nf:S.nf},o);dvDraw();},back=()=>{const B=(S.bk||[]).slice(),b=B.pop();if(!b){if(DV.fb&&DV.fb.a==='chat'){DV.app='chat';DV.ch=DV.fb.ch;DV.fb=null;DV.fd=null;dvDraw();return;}DV.fd={v:'home',nf:S.nf};dvDraw();return;}DV.fd=Object.assign({bk:B,nf:S.nf},b);dvDraw();};
+  if(t.closest('[data-hq]'))return true;
+  if(x=t.closest('[data-fdw]')){if(S.v==='new'||S.v==='card'){S.dr.w=x.dataset.fdw;S.dr.tg=(S.dr.tg||[]).filter(i=>i!==S.dr.w);}else S.as=x.dataset.fdw;S.sh='';rd();return true;}
+  if(x=t.closest('[data-fdtc]')){const i=x.dataset.fdtc,a=S.dr.tg,j=a.indexOf(i);if(j>=0)a.splice(j,1);else a.push(i);rd();return true;}
+  if(x=t.closest('[data-fdsc]')){S.dr.sc=x.dataset.fdsc;S.sh='';rd();return true;}
+  if(x=t.closest('[data-fdft]')){S.wd.ft=x.dataset.fdft;S.sh='';rd();return true;}
+  if(x=t.closest('[data-chsg]')){S.sg=x.dataset.chsg;rd();return true;}
+  if(x=t.closest('[data-chst]')){S.sst=x.dataset.chst;chStkUse(S.sst);S.sh='';rd();return true;}
+  if(x=t.closest('[data-fdht]')){const v=S.sh.slice(3),s=fdL('fds').find(y=>y.id===v),h=s&&cfg.fdh[s.w].find(y=>y.id===x.dataset.fdht);if(h){fdTg(h,'s',v);save();}rd();return true;}
+  if(x=t.closest('[data-fdnf]')){S.nf=x.dataset.fdnf;rd();return true;}
+  if(x=t.closest('[data-fdpt]')){S.pt=x.dataset.fdpt;rd();return true;}
+  if(x=t.closest('[data-fdf]')){const i=x.dataset.fdf,F=fdFol(c.id);const on=!F.includes(i);if(cfg.fdf&&cfg.fdf[c.id])cfg.fdf[c.id]=on?F.concat(i):F.filter(y=>y!==i);else{cfg.fdo=cfg.fdo||{};(cfg.fdo[c.id]=cfg.fdo[c.id]||{})[i]=on?1:0;}if(!F.includes(i))fdEv({to:i,k:'fol',w:c.id});save();rd();return true;}
+  if(x=t.closest('[data-fdl]')){const p=fdBy(x.dataset.fdl);if(p)fdLike(p,S.v==='post'?me:c.id);rd();return true;}
+  if(x=t.closest('[data-fdr]')){const p=fdBy(x.dataset.fdr),w=S.v==='post'?me:c.id;if(p){if(p.w===w){toast('無法轉發自己的貼文');return true;}if(fdTg(p,'rp',w))fdEv({to:p.w,k:'rep',w,p:p.id});save();rd();}return true;}
+  if(x=t.closest('[data-fds]')){const p=fdBy(x.dataset.fds);if(p){fdTg(p,'sv',S.v==='post'?me:c.id);save();rd();}return true;}
+  if(x=t.closest('[data-fdm]')){S.sh='pm:'+x.dataset.fdm;rd();return true;}
+  if(x=t.closest('[data-fdkl]')){const k=fdL('fdk').find(y=>y.id===x.dataset.fdkl);if(k){fdTg(k,'lk',me);save();rd();}return true;}
+  if(x=t.closest('[data-fdrc]')){S.rc=x.dataset.fdrc;rd();const i=$('#dvov .in [data-fdv]');if(i)i.focus({preventScroll:true});return true;}
+  if(x=t.closest('[data-fdke]')){fdCmEd(fdL('fdk').find(y=>y.id===x.dataset.fdke));return true;}
+  if(x=t.closest('[data-fdqk]')){fdSubmit(c,x.dataset.fdqk);return true;}
+  if(x=t.closest('[data-fdhl]')){const h=(cfg.fdh[S.pid||c.id]||[]).find(y=>y.id===x.dataset.fdhl),L=h?h.s.filter(i=>fdL('fds').some(s=>s.id===i)):[];if(!L.length){if(h&&(S.pid||c.id)===c.id)fdHlEd(c.id,h);return true;}push('story',{st:L,si:0,hl:h.id});return true;}
+  if(x=t.closest('[data-fdst]')){const L=fdSto(x.dataset.fdst);push('story',{st:L.map(s=>s.id),si:Math.max(0,L.findIndex(s=>!(s.sn||[]).includes(c.id)))});return true;}
+  if(x=t.closest('[data-fdsi]')){const n=(S.si||0)+(+x.dataset.fdsi);if(n<0)return true;if(n>=S.st.length){back();return true;}S.si=n;S.val='';rd();return true;}
+  if(x=t.closest('[data-fdu]')){const i=x.dataset.fdu;S.sh='';if(S.v==='prof'&&(S.pid||c.id)===i){rd();return true;}push('prof',{pid:i});return true;}
+  if(x=t.closest('[data-fdpx]')){S.dr.pi=S.dr.pi.filter(k=>k!==x.dataset.fdpx);rd();return true;}
+  if(x=t.closest('[data-fdbg]')){if(S.v==='edp')S.dr.cv=x.dataset.fdbg;else S.wd.bg=x.dataset.fdbg;rd();return true;}
+  if(x=t.closest('[data-fdtg]')){S.tg=x.dataset.fdtg;rd();return true;}
+  if((x=t.closest('[data-fdp]'))){if(S.v==='post'&&S.id===x.dataset.fdp)return true;push('post',{id:x.dataset.fdp});return true;}
+  if(!(x=t.closest('[data-fd]')))return true;const [k,v]=x.dataset.fd.split(':');
+  if(k==='n'){DV.fb=null;if(v==='new'){push('new',{dr:fdBlank(c)});return true;}DV.fd={v,nf:S.nf,pid:v==='prof'?c.id:null};dvDraw();return true;}
+  if(k==='back'){back();return true;}
+  if(k==='shx'){S.sh='';rd();return true;}
+  if(k==='more'){S.lim=(S.lim||20)+20;rd();return true;}

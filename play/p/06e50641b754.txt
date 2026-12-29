@@ -1,0 +1,79 @@
+  const ck=$('#pbd [data-pblib]');if(ck)ck.addEventListener('change',()=>{F.lib=ck.checked;});}
+function pbLibAdd(n,d,cat,q,au){const D={k:'g'+uid(),n,e:'',img:d,cs:[cat,'gift','deco'],q,p:0,st:[],off:true,l:['畫畫']};if(au)D.au=au;GOODS.push(D);
+  try{const C=LEXC.find(x=>x.k==='goods');if(C)lexSave(C);}catch(e){console.error(e);}return D.k;}
+/* 作品完成後的技能結果：活動進行中＝照用或寫入，還在走過去＝先排好，已結束＝當下記（畫板、寫書共用） */
+function pbSkEnd(c,s,F,lab){
+  const L=live[c.id],G=L&&L.go;if(F.pre&&L&&L.skP&&L.skP.k===skKey(s)){/* 活動開始時已排好的結果：照用 */}
+      else if(G&&G.a==='custom'&&G.name===lab){let E=null;try{E=skPick(c,s,F.g,skIntOf(s,c,lab));}catch(e){}L.skPre={k:skKey(s),g:F.g,E,lb:lab};}
+      else if(L&&L.act==='custom'&&L.custom===lab){let E=null;try{E=skPick(c,s,F.g,skIntOf(s,c,lab));}catch(e){}L.skP={k:skKey(s),g:F.g,E};}else skDo(c,s,false,lab||'畫畫');}
+function pbCommit(){const F=PB.fin;if(!F)return;const ni=$('#pbd [data-pbn]'),n=((ni?ni.value:F.n)||'').trim()||'未命名';const c=PB.mode==='work'&&charById(PB.cid);
+  if(c){const q=F.g!=null?(F.q!=null?F.q:PB_Q[F.g]):0,a={k:'ua'+uid(),n,d:F.d,t:sim.t,by:c.id,q};pbArts().push(a);
+    if(F.lib)a.lib=pbLibAdd(n,F.d,'book',q,c.name);
+    invAdd(c,a.lib||a.k,1,'make');
+    if(F.s)pbSkEnd(c,F.s,F,PB.lab);
+    pbArtSync();pbQuit();try{render();}catch(e){}toast('「'+n+'」收進'+c.name+'的物品');return;}
+  // 掛牆畫作
+  let a=PB.art&&pbArt(PB.art);if(a){a.d=F.d;a.n=n;a.t=sim.t;}else{a={k:'ua'+uid(),n,d:F.d,t:sim.t,by:'',q:0};pbArts().push(a);}
+  if(F.lib&&!a.lib)a.lib=pbLibAdd(n,F.d,'book',0,'');
+  else if(a.lib){const g=GOODS.find(x=>x.k===a.lib);if(g){g.img=F.d;g.n=n;try{const C=LEXC.find(x=>x.k==='goods');if(C)lexSave(C);}catch(e){}}}
+  pbArtSync();const fid=PB.fid;pbQuit();
+  if(typeof B!=='undefined'&&B&&fid){B.sel=fid;const Fu=bSel();if(Fu){bPush();Fu.pic=a.k;bDirty();save();}try{renderBuild();}catch(e){}}}
+/* 已選取的自繪畫再點一次：重新繪製或刪除 */
+function pbArtMenu(k,fid){const a=pbArt(k);if(!a)return;const el=itPopEl();
+  el.innerHTML='<div class="skpbox ipbox"><div class="iph"><img class="iphi pbmi" src="'+a.d+'" alt=""><b>'+esc(a.n||'未命名')+'</b></div><div class="skpbtn"><button type="button" class="btn'+(NX_ON?' danger':'')+'" data-ip="del">刪除</button><button type="button" class="btn" data-ip="x">取消</button><button type="button" class="btn ai" data-ip="re">重新繪製</button></div></div>';
+  ITP={on:m=>{itPopClose();
+    if(m==='re')pbOpen({mode:'wall',fid,art:k});
+    else if(m==='del'){const L=pbArts(),i=L.indexOf(a);if(i>=0)L.splice(i,1);pbArtSync();if(typeof B!=='undefined'&&B){B.sel=fid;const F=bSel();if(F&&F.pic===k){bPush();delete F.pic;bDirty();}}save();try{renderBuild();}catch(e){}}}};
+  el.style.display='flex';}
+/* ---------- 第731輪：畫板換成畫桌（Arts 設計稿/1223/畫板介面 乙；淺淺 12-24 同意） ----------
+   只在新外觀（NX_ON）套用：#pbd 加類別 pbx，夜間（19 時至 5 時）另加 ngt。筆、復原、完成、存檔等功能都在 15h，這裡只有擺設與顏料盒。
+   顏料盒＝21 色系＋自訂色，順序同共用色票 CPAL；點格與點設定裡的色塊相同（CPU.fam、CPU.cus）。
+   類別 tin＝盒子放得下（畫面太矮時收起）；zm＝畫紙蓋住盒子。盒子看不到時，色塊改列在工具設定內。
+   畫筆、試色紙、水杯為擺設。底圖用 15q2 的 bsPic 轉成圖片。 */
+const PBX={x:26,y:18,px:26.6,py:29,w:390,h:92};
+const pbNight=()=>{if(typeof sim==='undefined'||!sim)return false;const h=hourF();return h>=19||h<5;};
+function pbxTable(W,H,ng){const {shade,DEF,DEF2}=WR,{wood,grain,R}=BSV,D='#D9BE9C',k=W/390;BSV.seed();
+  let u='<rect width="'+W+'" height="'+H+'" fill="#fff"/>'+wood(R(-9,-9,W+18,H+18),D,.8)+grain(0,0,W,H,D,Math.round(H/18*k));
+  for(let y=196;y<H;y+=196)u+=shade(R(-9,y,W+18,3),.2)+'<path d="M0 '+y+'H'+W+'" stroke="#8A6A55" stroke-width="1" opacity=".5"/>';
+  u+=ng?'<rect width="'+W+'" height="'+H+'" fill="#7C84B8" opacity=".82" style="mix-blend-mode:multiply"/><g filter="url(#wrC)" opacity=".2"><ellipse cx="'+W/2+'" cy="250" rx="'+250*k+'" ry="250" fill="#FFE2B0"/></g>'
+    :'<g transform="scale('+k+' 1)" fill="#FFF3D6" opacity=".5" filter="url(#wrC)"><path d="M-10 210L230 -10H330L-10 330Z"/><path d="M-10 470L400 90V170L-10 560Z"/></g>';
+  return '<svg viewBox="0 0 '+W+' '+H+'"><defs>'+DEF+DEF2+'</defs>'+u+'</svg>';}
+function pbxTin(){const {put,shade,cast,clip,hi,box,ell,P,DEF}=WR,B=box(14,8,316,72,8);
+  let u=cast(B,7,8,.34)+put(B,'#F2F3F7',{lw:1.2})+hi(B,.9)+put(box(21,14,302,60,5),'#E3E7EF',{lw:.8});
+  CPAL.map(c=>c[1][2]).concat('').forEach((c,i)=>{const x=PBX.x+(i%11)*PBX.px,y=PBX.y+(i/11|0)*PBX.py,d=box(x,y,23,25,4),q=box(x+2.2,y+2.2,18.6,20.6,3);
+    u+=put(d,'#FBFBFD',{lw:.8})+(c?P(q,c,'filter="url(#wrA)" opacity=".95"'):clip(q,'<g filter="url(#wrC)">'+[['#E06666',0,0],['#F1C232',10,0],['#6AA84F',10,11],['#45A5D4',5,14],['#B56DC9',0,11]].map(([k,a,b])=>'<circle cx="'+(x+6+a)+'" cy="'+(y+6+b)+'" r="7.5" fill="'+k+'"/>').join('')+'</g>'))
+      +clip(d,shade('M'+x+' '+y+'H'+(x+23)+'V'+(y+4)+'H'+(x+4)+'V'+(y+25)+'H'+x+'Z',.4)+'<ellipse cx="'+(x+15)+'" cy="'+(y+16)+'" rx="4.6" ry="2.6" fill="#fff" opacity=".38" transform="rotate(-24 '+(x+15)+' '+(y+16)+')"/>');});
+  const x=357,y=46;u+=cast(ell(x,y,22,22),8,9,.32)+put(ell(x,y,22,22),'#EEF2F7',{lw:1.1})+put(ell(x,y,17.5,17.5),'#BFD3E4',{lw:.8,o:.9})
+    +clip(ell(x,y,17.5,17.5),'<g filter="url(#wrC)" opacity=".75"><ellipse cx="'+(x+5)+'" cy="'+(y+5)+'" rx="9" ry="6" fill="#D9A9BC"/><ellipse cx="'+(x-6)+'" cy="'+(y+2)+'" rx="7" ry="8" fill="#8FB3D6"/></g>'+shade('M'+(x-19)+' '+(y-19)+'H'+(x+19)+'V'+(y-10)+'Q'+(x-9)+' '+(y-12)+' '+(x-10)+' '+(y+19)+'H'+(x-19)+'Z',.3)
+    +'<path d="M'+(x-3)+' '+(y+10)+'Q'+(x+7)+' '+(y+11)+' '+(x+11)+' '+(y+2)+'" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/>');
+  return '<svg viewBox="0 0 390 92"><defs>'+DEF+'</defs>'+u+'</svg>';}
+function pbxBrush(){const {put,cast,clip,hi,ell,P,DEF}=WR,bar=(x,y,a,g)=>'<g transform="translate('+x+' '+y+') rotate('+a+')">'+g+'</g>';
+  const brush=(c,t,tip)=>{const h='M0 -1.6Q60 -5 118 -3.8L122 -3.6V3.6L118 3.8Q60 5 0 1.6Z',f='M122 -3.9H148V3.9H122Z',k=tip?'M148 -4Q160 -7.4 168 -3.6Q174 -1 180 .4Q170 3.4 163 5Q155 6 148 4Z':'M148 -4.2L166 -6.4V6.4L148 4.2Z';
+    return cast(h+f+k,4,6,.34)+put(h,c,{lw:1})+hi(h,.55)+put(f,'#D3D8E2',{lw:.9})+'<path d="M128 -3.6V3.6M131 -3.6V3.6M143 -3.6V3.6" stroke="#7C8398" stroke-width=".7"/>'+put(k,'#B98F6E',{lw:.9})+clip(k,P(tip?'M160 -8H184V8H158Z':'M158 -8H170V8H157Z',t,'filter="url(#wrA)" opacity=".85"'));};
+  const b='M0 -4H112V4H0Z',w='M112 -4L126 -1.2V1.2L112 4Z',e='M-9 -4H0V4H-9Z',pc=cast(b+w,4,5,.34)+put(e,'#E7B9BC',{lw:.8})+put(b,'#8FA6BE',{lw:1})+'<path d="M0 -1.3H112M0 1.5H112" stroke="#5F7590" stroke-width=".6" opacity=".6"/>'+put(w,'#EAD3B4',{lw:.8})+P('M122 -2L130 0L122 2Z','#4A4A52');
+  const pp='M6 10L94 4L99 56L10 63Z';let u=cast(pp,5,6,.3)+put(pp,'#F8F5EC',{lw:.9});
+  [['#A9C4DC',24,24],['#EFC3C4',46,23],['#F3D3B4',68,21],['#A9BF97',28,45],['#D9C3E2',51,43],['#F0D57E',74,41]].forEach(([c,x,y])=>{u+=P(ell(x,y,9.5,7.5),c,'filter="url(#wrA)" opacity=".85"');});
+  u+=bar(136,14,3,brush('#6F87A3','#8FB3D6',1))+bar(142,46,-1.5,brush('#B5705F','#E2A7AE',0))+bar(158,72,1,pc);
+  return '<svg viewBox="0 0 390 92"><defs>'+DEF+'</defs>'+u+'</svg>';}
+/* 桌面：寬度改變或畫面變高時才重畫（輸入名稱時鍵盤會讓畫面變矮，不重畫） */
+function pbxScene(){const el=$('#pbd'),im=el&&el.querySelector('.pbscene');if(!im||!PB)return;const w=innerWidth,h=innerHeight,s=PB.sc;if(s&&s[0]===w&&s[1]>=h)return;PB.sc=[w,h];
+  const k=Math.max(1,w/560);bsPic(im,pbxTable(Math.round(w/k),Math.round(h/k),el.classList.contains('ngt')),w,h);}
+function pbxBuild(el){el.classList.add('pbx','tin');el.classList.toggle('ngt',pbNight());
+  const im=document.createElement('img');im.className='pbscene';im.alt='';im.draggable=false;el.prepend(im);
+  const st=el.querySelector('.pbstage'),a=document.createElement('div'),b=document.createElement('div');a.className='pbpans';b.className='pbpans pbbr';
+  a.innerHTML='<img alt="" draggable="false">'+CPAL.map(c=>c[0]).concat('自訂色').map((n,i)=>'<button type="button" data-pbc="'+(i<CPAL.length?i:'x')+'" aria-label="'+n+'" title="'+n+'" style="left:'+(PBX.x+(i%11)*PBX.px)+'px;top:'+(PBX.y+(i/11|0)*PBX.py)+'px"></button>').join('');b.innerHTML='<img alt="" draggable="false">';
+  st.prepend(a,b);bsPic(a.firstChild,pbxTin(),PBX.w,PBX.h);bsPic(b.firstChild,pbxBrush(),PBX.w,PBX.h);
+  a.addEventListener('pointerdown',e=>{if(e.target.closest('[data-pbc]'))e.stopPropagation();});pbxScene();}
+/* 點顏料盒 */
+function pbxPick(v){const k=PB.tool,S=PB.st[k],id='pb_'+k,vis=PB.pop||PB.pin;if(!S.c)return;
+  if(v==='x'){if(vis)CPU.cus[id]=!CPU.cus[id];else{CPU.cus[id]=true;PB.pop=true;}}
+  else{const i=+v;if(vis&&CPU.fam[id]===i)CPU.fam[id]=null;else{CPU.fam[id]=i;S.c=CPAL[i][1][2];}}
+  pbTools();pbSet();}
+function pbxMark(){const k=PB.tool,c=PB.st[k].c,id='pb_'+k,f=CPU.fam[id],i=c?(f!=null?f:CPAL.findIndex((q,j)=>cpShades(j).includes(hx3(c)))):-1;
+  document.querySelectorAll('#pbd [data-pbc]').forEach(b=>b.classList.toggle('on',b.dataset.pbc==='x'?!!(c&&CPU.cus[id]):+b.dataset.pbc===i));}
+/* 量畫紙大小：一律以「盒子看得到」的狀態量，放大時不會因設定變高而移位。回傳 true＝盒子放得下 */
+function pbxFit(fit){const el=$('#pbd'),z=el.classList.contains('zm');el.classList.add('tin');el.classList.remove('zm');fit();
+  const st=el.querySelector('.pbstage'),SW=st.clientWidth,H=st.clientHeight,k=Math.min(1,SW/PBX.w),th=PBX.h*k,ok=H-PB.ph>=100;
+  if(!ok){el.classList.remove('tin');fit();PB.tin=null;}
+  else{const free=H-th*2-PB.ph,g=free>60?[.22,.18,.25].map(p=>p*free):(q=>[q,q,12])(clamp((H-th-PB.ph)/3,4,18)),x=(SW-PBX.w*k)/2,T=(e,y)=>{e.style.transform='translate('+x.toFixed(1)+'px,'+Math.round(y)+'px) scale('+k+')';};
+    PB.by=Math.round(g[0]+th+g[1]);T(el.querySelector('.pbpans'),g[0]);T(el.querySelector('.pbbr'),PB.by+PB.ph+g[2]);PB.tin=[x+14*k,g[0]+8*k,x+330*k,g[0]+80*k];}

@@ -1,0 +1,48 @@
+  c.B(.4, .4, 39.2, 2.6, 4, 6, 'board', { rx: 1.2, front: F => { let g = ''; for (let x = F.along[0] + 1; x < F.along[1]; x += 1.8) g += Pth('M' + f(F.fx(x)) + ' ' + f(F.fz(2 + hash(x, 2) * 3)) + 'q.6 -.8 1.2 0', { stroke: dk(P('board'), .75), 'stroke-width': .35 }); return g; } }); };
+FENCEX.m8 = (c, P) => { [0, 19.4, 38.8].forEach(u => c.B(u, .4, 1.2, 1.6, 0, 11, 'post', { sw: .5 })); [3, 6.4, 9.8].forEach(z => c.B(0, .9, 40, .6, z, 1, 'board', { sw: .4 })); };
+
+/* ============ 零件 ============ */
+const sprite = (o, fn) => add(Object.assign({ kind: '外觀', h: o.h || 10, draw(c) { const P = c.col, cu = o.lw / 2, cv = o.lh / 2; c.X(0, 0, o.lw, o.lh, 0, o.h || 10, (cx) => { const q = cx.p3(cu, cv, 0); return { svg: fn(q[0], q[1], P, cx.dir), box: [q[0] - o.lw, q[1] - (o.h || 10) - 4, q[0] + o.lw, q[1] + o.lh * K / 2] }; }); } }, o));
+sprite({ key: 'olive', name: '橄欖樹', cat: '地中海白屋・院子', place: '院子（砂石）', lw: 12, lh: 10, h: 30, styles: ['md'], slots: [{ k: 'leaf', n: '葉', md: '#A3AE8A' }, { k: 'bark', n: '幹', md: '#7A6A58' }], note: '老橄欖樹：扭轉的粗幹、銀綠色細碎的樹冠。' }, (x, y, P) => {
+  let g = E(x + 3, y + 1, 9, 2.4, '#00000012', { stroke: 'none' }) + Pth('M' + f(x - 2) + ' ' + f(y) + 'Q' + f(x - 3) + ' ' + f(y - 6) + ' ' + f(x - .6) + ' ' + f(y - 10) + 'Q' + f(x + 1.6) + ' ' + f(y - 13) + ' ' + f(x - .4) + ' ' + f(y - 16) + 'L' + f(x + 1.6) + ' ' + f(y - 16) + 'Q' + f(x + 3.6) + ' ' + f(y - 12) + ' ' + f(x + 1.2) + ' ' + f(y - 8) + 'Q' + f(x + 1.4) + ' ' + f(y - 4) + ' ' + f(x + 2) + ' ' + f(y) + 'Z', { fill: P('bark'), 'stroke-width': .45 });
+  [[-6, -19, 6], [6, -20, 6.4], [0, -25, 6.6], [-1, -17, 4.4]].forEach(([dx, dy, r]) => g += Cc(x + dx, y + dy, r, P('leaf'), { 'stroke-width': .45 }));
+  for (let i = 0; i < 30; i++) g += Pth('M' + f(x - 10 + hash(i, 3) * 20) + ' ' + f(y - 30 + hash(3, i) * 14) + 'l.8 -.3', { stroke: lt(P('leaf')), 'stroke-width': .5 });
+  return g; });
+sprite({ key: 'lemon_pot', name: '檸檬盆栽', cat: '地中海白屋・院子', place: '院子、門口', lw: 8, lh: 8, h: 16, styles: ['md'], slots: [{ k: 'pot', n: '陶盆', md: '#C9774E' }, { k: 'leaf', n: '葉', md: '#6E9460' }, { k: 'fruit', n: '檸檬', md: '#E8D27A' }], note: '大陶盆裡一株圓圓的檸檬樹，掛著幾顆黃檸檬。' }, (x, y, P) => {
+  let g = Pth('M' + f(x - 3.4) + ' ' + f(y - 6) + 'L' + f(x + 3.4) + ' ' + f(y - 6) + 'L' + f(x + 2.6) + ' ' + f(y) + 'L' + f(x - 2.6) + ' ' + f(y) + 'Z', { fill: P('pot'), 'stroke-width': .45 }) + R(x - 3.8, y - 6.8, 7.6, 1, lt(P('pot')), { 'stroke-width': .35 }) + Ln(x, y - 6.8, x, y - 9, { stroke: '#7A6A58', 'stroke-width': .7 }) + Cc(x, y - 12, 4.4, P('leaf'), { 'stroke-width': .45 });
+  [[-2, -12], [1.8, -13.6], [.4, -10], [2.6, -10.6]].forEach(([dx, dy]) => g += E(x + dx, y + dy, .7, .55, P('fruit'), { 'stroke-width': .2 }));
+  return g; });
+add({
+  key: 'pergola_md', name: '屋頂葡萄架', cat: '地中海白屋・屋頂', place: '平屋頂上', lw: 30, lh: 20, h: 22, kind: '外觀', styles: ['md'],
+  slots: [{ k: 'post', n: '柱', md: '#FFFFFF' }, { k: 'beam', n: '樑', md: '#B9946A' }, { k: 'vine', n: '葡萄藤', md: '#8FAE7E' }, { k: 'cloth', n: '桌布', md: '#4F7FAE' }],
+  note: '屋頂露台上一座白柱木樑的棚架，上面爬著葡萄藤；底下一張藍白桌布的小桌、兩張椅子。',
+  draw(c) { const P = c.col, Z = Zc(c);
+    [[1, 1], [27, 1], [1, 17], [27, 17]].forEach(([u, v], i) => c.B(u, v, 2, 2, 0, 16, 'post', { rx: .6, z: Z(u, v, 1) }));
+    c.B(10, 7, 10, 6, 0, 5, 'cloth', { z: Z(15, 10, 2), front: F => { let g = ''; for (let x = F.along[0] + 1; x < F.along[1]; x += 2) g += fr(F, x, x + 1, 1, 5, W, { stroke: 'none' }); return g; } });
+    [[7, 10], [23, 10]].forEach(([u, v]) => c.B(u - 1.4, v - 1.4, 2.8, 2.8, 0, 3.4, P('post'), { z: Z(u, v, 2.5) }));
+    c.X(0, 0, 30, 20, 16, 4, (cx) => { const p = (u, v) => cx.p3(u, v, 16); let g = ''; [1.6, 18.4].forEach(v => g += Ln(...p(0, v), ...p(30, v), { stroke: L, 'stroke-width': 1.6 }) + Ln(...p(0, v), ...p(30, v), { stroke: P('beam'), 'stroke-width': 1 })); for (let u = 2; u < 30; u += 3) g += Ln(...p(u, 0), ...p(u, 20), { stroke: P('beam'), 'stroke-width': .8 });
+      for (let i = 0; i < 40; i++) g += Cc(...p(hash(i, 2) * 30, hash(2, i) * 20), 1 + hash(i, 5), P('vine'), { 'stroke-width': .3, 'fill-opacity': .9 });
+      return { svg: g, box: [p(0, 0)[0], p(0, 0)[1] - 2, p(30, 20)[0], p(30, 20)[1]] }; }, { z: Z(15, 20, 5) }); }
+});
+add({
+  key: 'balcony_ap', name: '公寓陽台', cat: '現代公寓・陽台', place: '陽台門外（樓板外）', lw: 60, lh: 14, h: 12, kind: '外觀', styles: ['ap'],
+  slots: [{ k: 'slab', n: '樓板', ap: '#2A2B2D' }, { k: 'deck', n: '地板', ap: '#CFCFCB' }, { k: 'glass', n: '玻璃欄杆', ap: '#CFE0E8' }, { k: 'rail', n: '扶手', ap: BLK }],
+  note: '伸出樓板外的陽台：木地板、一整排透明玻璃欄杆＋黑色細扶手；擺一張小圓桌兩張椅子、一盆琴葉榕、一盆香草。之後可接「在陽台吹風、看夜景」。',
+  draw(c) { const P = c.col, Z = Zc(c);
+    c.B(0, 0, 60, 14, -2, 2, 'slab', { z: Z(30, 7, 0), topDeco: () => { let g = R(.6, .6, 58.8, 12.8, P('deck'), { 'stroke-width': .35 }); for (let x = 2.6; x < 59; x += 2) g += Ln(x, .6, x, 13.4, { stroke: dk(P('deck'), .86), 'stroke-width': .3 }); return g; } });
+    c.C(36, 7, 2.6, 0, 6, '#FFFFFF', { z: Z(36, 7, 2) }); [[31.6, 7], [40.4, 7]].forEach(([u, v], i) => c.B(u - 1.4, v - 1.4, 2.8, 2.8, 0, 4, '#2F3134', { z: Z(u, v, 2.2 + i * .1) }));
+    c.C(6, 6, 2.4, 0, 3.4, '#E9E4DA', { z: Z(6, 6, 3) }); c.S(6, 6, 3.6, 7, '#6E9460', { on: true, z: Z(6, 6, 3.1) });
+    c.B(48, 3, 8, 3, 0, 3, '#E9E4DA', { z: Z(52, 4, 3) });
+    c.B(0, 13, 60, 1, 0, 10, 'glass', { hide: false, z: Z(30, 13.5, 6), face: 'glass', front: F => { let g = ''; for (let x = F.along[0] + 12; x < F.along[1]; x += 12) g += fl(F, x, 0, x, 10, { stroke: dk(P('glass'), .8), 'stroke-width': .35 }); return g + fl(F, F.along[0] + 2, 8, F.along[0] + 5, 5, { stroke: W, 'stroke-width': .6 }); }, side: F => '' });
+    [[0, 0, .6, 14], [59.4, 0, .6, 14]].forEach(([u, v, w, d]) => c.B(u, v, w, d, 0, 10, 'glass', { z: Z(u, 7, 5) }));
+    c.B(-.2, 12.8, 60.4, 1.4, 10, .8, 'rail', { z: Z(30, 13.5, 7) }); }
+});
+sprite({ key: 'ac_ap', name: '冷氣室外機', cat: '現代公寓・陽台', place: '陽台角落、牆上', lw: 10, lh: 5, h: 8, styles: ['ap'], slots: [{ k: 'body', n: '機身', ap: '#ECECEA' }, { k: 'fan', n: '風扇', ap: '#8E9297' }], note: '白色冷氣室外機，正面一個圓形風扇格柵；開冷氣時風扇轉、旁邊冒一點熱氣。' }, (x, y, P) => R(x - 5, y - 7, 10, 7, P('body'), { 'stroke-width': .45, rx: .5 }) + R(x - 5, y - 7 - 4 * K, 10, 4 * K, lt(P('body')), { 'stroke-width': .4 }) + Cc(x - 1.4, y - 3.5, 2.6, 'none', { stroke: P('fan'), 'stroke-width': .5 }) + Ln(x - 4, y - 3.5, x + 1.2, y - 3.5, { stroke: P('fan'), 'stroke-width': .3 }) + Ln(x - 1.4, y - 6, x - 1.4, y - 1, { stroke: P('fan'), 'stroke-width': .3 }) + R(x + 2.4, y - 5.6, 1.8, 3.8, 'none', { stroke: P('fan'), 'stroke-width': .35 }));
+add({
+  key: 'pool_m7', name: '倒影水池', cat: '玻璃屋・院子', place: '院子（挖在地面）', lw: 44, lh: 14, h: 1, kind: '外觀', styles: ['m7'],
+  slots: [{ k: 'water', n: '水', m7: '#9CC3CD' }, { k: 'edge', n: '池緣', m7: '#E9E2D2' }],
+  note: '玻璃屋前一片很淺的長方形倒影水池，水面和地面幾乎齊平，倒映著白色屋簷；石灰華池緣，中間三塊踏石可以走過去。',
+  draw(c) { const P = c.col, Z = Zc(c);
+    c.B(0, 0, 44, 14, 0, .5, 'edge', { z: Z(22, 7, 0), topDeco: () => { let g = R(1.4, 1.4, 41.2, 11.2, P('water'), { 'stroke-width': .35 }); g += R(4, 3.4, 30, 1.2, '#FFFFFF', { stroke: 'none', 'fill-opacity': .55 }) + R(8, 6.6, 22, .9, '#FFFFFF', { stroke: 'none', 'fill-opacity': .4 }); [4, 7, 10].forEach(v => g += R(20, v - 1, 4, 2.2, P('edge'), { 'stroke-width': .35 })); return g; } }); }
+});
+sprite({ key: 'tree_m7', name: '多幹樹', cat: '玻璃屋・院子', place: '院子（草地、砂石）', lw: 10, lh: 8, h: 36, styles: ['m7'], slots: [{ k: 'leaf', n: '葉', m7: '#9FB88A' }, { k: 'bark', n: '幹', m7: '#B9B2A6' }], note: '雕塑感的多幹樹（像日本四照花），三四支細幹往上散開，樹冠輕薄。' }, (x, y, P) => {

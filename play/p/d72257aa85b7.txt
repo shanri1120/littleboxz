@@ -1,0 +1,143 @@
+    { k: 'back', n: '背板', mod: '#E6E6E3', nord: '#F4F2EE', eu: '#EFE8DA', med: '#A9C6E0' },
+    { k: 'acc', n: '擺件', mod: '#3E3E3C', nord: '#A9B7A0', eu: '#C9A86A', med: '#3A6EA5' },
+  ],
+  noteM: '格子書櫃：4 欄 × 5 層，格子大小錯開（有直放、斜靠、橫疊的書，一格盆栽、一格收納盒、一格相框），最下層兩個門。短書架（25 寬）＝3 欄、長書架（50 寬）＝6 欄，拉長時欄數跟著長度。點位＝拿書、看書（正面站）。',
+  noteE: '白色古典書櫃：上方三個拱頂開格、頂上線板，中段開放層板放書與瓷瓶，下段兩門鑲板櫃。地中海配色＝藍色背板。點位同現代。',
+  spots: [[20, 10.4, 0, '拿書、看書（正面站）']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, A = P('acc');
+    if (!eu) {
+      c.B(0, 0, 40, 7, 0, 29, 'body', {
+        shadow: true,
+        front: F => {
+          let g = fr(F, .6, 39.4, .6, 28.4, P('back'));
+          const cols = [.6, 10.3, 20, 29.7, 39.4], rows = [.6, 5.6, 11.2, 16.8, 22.6, 28.4];
+          rows.slice(1, -1).forEach(z => g += fr(F, .6, 39.4, z - .3, z + .3, P('body'), { 'stroke-width': .35 }));
+          cols.slice(1, -1).forEach(a => g += fr(F, a - .3, a + .3, .6, 28.4, P('body'), { 'stroke-width': .35 }));
+          const cell = (ci, ri) => [cols[ci] + .3, cols[ci + 1] - .3, rows[ri] + .3, rows[ri + 1] - .3];
+          // 最下層：兩個門＋兩格書
+          [[0], [3]].forEach(([ci]) => { const [a1, a2, z1, z2] = cell(ci, 0); g += fr(F, a1, a2, z1, z2, P('body'), { 'stroke-width': .35 }) + bar(F, (a1 + a2) / 2 - 1.4, (a1 + a2) / 2 + 1.4, z2 - 1, A); });
+          /* 第二百八十二輪：書多一點：門、擺件以外的格子全放滿（窄書），兩格留一小段斜靠 */ [[1, 0], [2, 0], [0, 1], [2, 1], [3, 1], [0, 2], [1, 2], [3, 2], [0, 3], [1, 3], [2, 3], [2, 4], [0, 4]].forEach(([ci, ri], k) => { const [a1, a2, z1, z2] = cell(ci, ri); g += books(F, a1, k % 6 === 2 ? a1 + (a2 - a1) * .82 : a2, z1, (z2 - z1) * .84, k * 3, c.pal._bks, 1); });
+          { const [a1, a2, z1] = cell(3, 3); g += books(F, a1, a1 + 1.9, z1, 3.6, 5, c.pal._bks, 1); } { const [a1, a2, z1] = cell(3, 4); g += books(F, a1 + 4.6, a2 - 3.6, z1, 3.4, 8, c.pal._bks, 1); }
+          { const [a1, a2, z1, z2] = cell(1, 1); g += fr(F, a1 + .6, a2 - .6, z1, z1 + 2.8, '#D8C3A5', { 'stroke-width': .3 }) + hplanks(F, a1 + .6, a2 - .6, z1, z1 + 2.8, 3); }
+          { const [a1, a2, z1, z2] = cell(2, 2); g += fr(F, (a1 + a2) / 2 - 1.4, (a1 + a2) / 2 + 1.4, z1, z1 + 2.4, '#E9E5DF', { 'stroke-width': .3 }) + fc(F, (a1 + a2) / 2 - .8, z1 + 3.4, 1.2, '#7EA86E', { 'stroke-width': .3 }) + fc(F, (a1 + a2) / 2 + .8, z1 + 3.6, 1.3, '#8FB98A', { 'stroke-width': .3 }) + fc(F, (a1 + a2) / 2, z1 + 4.4, 1.2, '#7EA86E', { 'stroke-width': .3 }); }
+          { const [a1, a2, z1, z2] = cell(3, 3); g += fr(F, a1 + 2, a2 - 2.4, z1, z1 + 3.8, A, { 'stroke-width': .3 }) + fr(F, a1 + 2.5, a2 - 2.9, z1 + .5, z1 + 3.3, '#F2EEE7', { 'stroke-width': .2 }) + fc(F, a2 - 1.4, z1 + .9, .9, '#E9A99B', { 'stroke-width': .25 }); }
+          { const [a1, a2, z1, z2] = cell(3, 4); g += fr(F, a1 + .8, a1 + 4.4, z1, z1 + 1, '#9FB6C9', { 'stroke-width': .25 }) + fr(F, a1 + 1, a1 + 4.2, z1 + 1, z1 + 1.9, '#E9A99B', { 'stroke-width': .25 }) + fc(F, a2 - 2, z1 + 1.4, 1.4, '#E9E5DF', { 'stroke-width': .3 }); }
+          { const [a1, a2, z1, z2] = cell(1, 4); g += fr(F, a1 + 1, a2 - 1, z1, z1 + 3, '#F4F2EE', { 'stroke-width': .3 }) + fl(F, a1 + 1.4, z1 + 1.5, a2 - 1.4, z1 + 1.5, { 'stroke-opacity': .3 }); }
+          return g;
+        }, back: F => backPanel(F), side: F => sideBox(F, .5)
+      });
+      c.B(-.2, -.2, 40.4, 7.4, 29, .5, 'body', {});
+    } else {
+      c.B(.4, .4, 39.2, 6.2, 0, 1.4, dk(P('body'), .85), { sw: .4, shadow: true });
+      c.B(0, 0, 40, 7, 1.4, 28.4, 'body', {
+        front: F => {
+          let g = fr(F, 0, 40, 0, 9.4, 'none');
+          [[.8, 19.8], [20.2, 39.2]].forEach(([a1, a2]) => g += panel(F, a1, a2, .8, 8.6) + panel(F, a1 + 2, a2 - 2, 2, 7.4));
+          g += fc(F, 19.2, 4.6, .32, A, { 'stroke-width': .25 }) + fc(F, 20.8, 4.6, .32, A, { 'stroke-width': .25 });
+          g += fr(F, .8, 39.2, 9.4, 27.4, P('back'));
+          [14.4, 19.6].forEach(z => g += fr(F, .8, 39.2, z - .3, z + .3, P('body'), { 'stroke-width': .35 }));
+          g += books(F, 1.2, 25.6, 9.4, 4.4, 2, c.pal._bks, 1) + fc(F, 28, 10.6, 1.2, '#FFFFFF', { 'stroke-width': .3 }) + fp(F, [[27, 11.6], [27.4, 13.6], [28.6, 13.6], [29, 11.6]], true, { fill: '#FFFFFF', 'stroke-width': .3 }) + fl(F, 27.4, 12.4, 28.6, 12.4, { stroke: A, 'stroke-width': .3 }) + books(F, 30.2, 39, 9.4, 4.2, 5, c.pal._bks, 1);
+          g += books(F, 1.2, 13.6, 14.7, 4.4, 7, c.pal._bks, 1) + fr(F, 14, 18, 14.7, 15.7, '#D9B8B0', { 'stroke-width': .25 }) + fr(F, 14.2, 17.8, 15.7, 16.6, '#EFE8DA', { 'stroke-width': .25 }) + books(F, 18.4, 39, 14.7, 4.4, 9, c.pal._bks, 1);
+          [[.8, 13.4], [13.6, 26.4], [26.6, 39.2]].forEach(([a1, a2], i) => { g += fr(F, a1, a2, 19.9, 27.4, P('body'), { 'stroke-width': .35 }) + archPanel(F, a1 + .8, a2 - .8, 19.9, 26.6, P('back')); });
+          g += books(F, 1.8, 12.6, 19.9, 3.8, 11, c.pal._bks, 1) + fc(F, 20, 21.4, 1.3, '#FFFFFF', { 'stroke-width': .3 }) + fp(F, [[19.4, 22.6], [19.6, 24.6], [20.4, 24.6], [20.6, 22.6]], true, { fill: '#FFFFFF', 'stroke-width': .3 }) + fc(F, 20, 25.2, .9, '#E9A99B', { 'stroke-width': .25 }) + books(F, 27.4, 38.4, 19.9, 3.8, 13, c.pal._bks, 1);
+          return g;
+        }, back: F => backPanel(F), side: F => panel(F, F.along[0] + .6, F.along[1] - .6, 1, 8.6) + panel(F, F.along[0] + .6, F.along[1] - .6, 10, 27)
+      });
+      c.B(-.5, -.3, 41, 7.6, 29.8, .8, 'body', { front: F => fl(F, -.5, .3, 40.5, .3, { stroke: A, 'stroke-width': .3 }) });
+      c.B(-.9, -.6, 41.8, 8.2, 30.6, .7, 'body', {});
+      crown(c, 12, 28, 7.4, 31.3, 2.8, P('body'), A);
+    }
+  }
+});
+
+/* ---------- 櫃子 ---------- */
+pair({
+  key: 'cabinet2', oldKey: 'cabinet', old: '櫃子（cabinet）', name: '矮櫃', cat: CAT, lw: 16, lh: 8, h: 14, place: '地面・靠牆', kind: '家具（表面 1 格）',
+  slots: [
+    { k: 'body', n: '櫃身', mod: '#F4F2EE', nord: '#F4F2EE', eu: '#FAF8F3', med: '#FAF8F3' },
+    { k: 'door', n: '門與抽屜', mod: '#B9BDBF', nord: '#D9BE96', eu: '#FAF8F3', med: '#3A6EA5' },
+    { k: 'acc', n: '把手腳', mod: '#3E3E3C', nord: '#3E3E3C', eu: '#C9A86A', med: '#C9A86A' },
+  ],
+  noteM: '玄關、客廳都能用的矮櫃：左邊兩扇門、右邊上下兩個抽屜，門片有細直溝紋（像格柵），四支細腳。表面 1 格放花瓶、相框、檯燈。北歐配色＝原木門片。點位＝無。',
+  noteE: '歐式三斗櫃：三層抽屜（中間有鎖孔）、金色吊環把手，裙板弧線、彎腳。表面 1 格。地中海配色＝藍抽屜面白框。點位＝無。',
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, A = P('acc');
+    if (!eu) {
+      [[.8, .8], [14.4, .8], [.8, 6.4], [14.4, 6.4]].forEach(([u, v]) => c.B(u, v, .8, .8, 0, 2.6, 'acc', { sw: .35 }));
+      c.B(0, 0, 16, 8, 2.6, 10.8, 'body', { shadow: true, front: F => { let g = ''; [[.5, 5.2], [5.4, 10.1]].forEach(([a1, a2]) => { g += fr(F, a1, a2, .5, 10.3, P('door')); for (let a = a1 + .7; a < a2 - .3; a += .7) g += fl(F, a, .9, a, 9.9, { stroke: dk(P('door'), .75), 'stroke-width': .2 }); }); g += vbar(F, 4.7, 4.4, 6.4, A) + vbar(F, 5.9, 4.4, 6.4, A); g += fr(F, 10.3, 15.5, 5.5, 10.3, P('door')) + fr(F, 10.3, 15.5, .5, 5.3, P('door')) + bar(F, 12, 13.8, 9.2, A) + bar(F, 12, 13.8, 4.2, A); return g; }, back: backPanel, side: F => sideBox(F, .5) });
+      c.B(-.1, -.1, 16.2, 8.2, 13.4, .6, 'body', {});
+    } else {
+      [[.4, .4], [14.4, .4], [.4, 6.4], [14.4, 6.4]].forEach(([u, v]) => c.B(u, v, 1.2, 1.2, 0, 2.6, 'body', { sw: .4, front: F => cab(F, u + (u < 5 ? .2 : 1), 2.4, u < 5 ? -1 : 1, A) }));
+      c.B(0, 0, 16, 8, 2.6, 10.6, 'body', { shadow: true, rx: .3, front: F => { let g = fq(F, [[.4, 0], [4, .9], [8, .5], [12, .9], [15.6, 0]], false, { stroke: A, 'stroke-width': .3 }); [[1, 3.8], [4.1, 6.9], [7.2, 10]].forEach(([z1, z2], i) => { g += panel(F, .7, 15.3, z1, z2, P('door')); const z = (z1 + z2) / 2; [4, 12].forEach(a => g += Pth('M' + f(F.fx(a) - .7) + ' ' + f(F.fz(z + .2)) + 'a.7 .7 0 0 0 1.4 0', { stroke: A, 'stroke-width': .4 }) + fc(F, a, z + .25, .18, A, { stroke: 'none' })); if (i === 1) g += fc(F, 8, z, .25, '#2B2B2B', { stroke: 'none' }); }); return g; }, back: backPanel, side: F => panel(F, F.along[0] + .6, F.along[1] - .6, 1, 10) });
+      c.B(-.4, -.3, 16.8, 8.6, 13.2, .8, 'body', { rx: .4, front: F => fl(F, -.4, .3, 16.4, .3, { stroke: A, 'stroke-width': .25 }) });
+    }
+  }
+});
+
+})();
+(()=>{
+// 第198輪・餐廚衛浴：長桌、流理台、水槽、爐灶、冰箱、浴缸、淋浴間、馬桶、洗手台、洗衣機
+const CAT = '餐廚衛浴';
+const cab = (F, a, z, s, col) => Pth('M' + f(F.fx(a)) + ' ' + f(F.fz(z)) + 'q' + f(s * .9) + ' ' + f(z * .45) + ' 0 ' + f(z * .8) + 'q' + f(-s * .3) + ' ' + f(z * .15) + ' ' + f(s * .5) + ' ' + f(z * .2), { stroke: col, 'stroke-width': .5 });
+const knob = (F, a, z, col) => fc(F, a, z, .55, col, { 'stroke-width': .3 }) + fl(F, a, z, a, z + .45, { 'stroke-width': .3 });
+
+/* ---------- 長桌、圓桌（含椅子、桌巾） ---------- */
+// 椅子：back＝椅背在哪一側（'s' v 小、'n' v 大、'w' u 小、'e' u 大）；寬 6、深 4.6
+function chair(c, u, v, back, eu, P) {
+  const side = back === 'w' || back === 'e', w = side ? 4.6 : 6, d = side ? 6 : 4.6;
+  [[u + .3, v + .3], [u + w - .9, v + .3], [u + .3, v + d - .9], [u + w - .9, v + d - .9]].forEach(([a, b]) => c.B(a, b, .6, .6, 0, 4.6, 'leg', { sw: .3 }));
+  c.B(u, v, w, d, 4.6, 1.1, 'chair', { rx: .7, front: F => eu ? fl(F, F.along[0] + .4, .35, F.along[1] - .4, .35, { stroke: P('acc'), 'stroke-width': .25 }) : '', side: F => eu ? fl(F, F.along[0] + .4, .35, F.along[1] - .4, .35, { stroke: P('acc'), 'stroke-width': .25 }) : '' });
+  const bu = back === 'w' ? u : back === 'e' ? u + w - .8 : u + .3, bv = back === 's' ? v : back === 'n' ? v + d - .8 : v + .3, bw = side ? .8 : w - .6, bd = side ? d - .6 : .8;
+  if (!eu) c.B(bu, bv, bw, bd, 5.7, 5.4, 'chair', { rx: 1.2, front: F => side ? '' : fl(F, F.along[0] + .6, 4.4, F.along[1] - .6, 4.4, { stroke: dk(P('chair'), .75), 'stroke-width': .25 }), side: F => side ? fl(F, F.along[0] + .6, 4.4, F.along[1] - .6, 4.4, { stroke: dk(P('chair'), .75), 'stroke-width': .25 }) : '' });
+  else {
+    const med = (F, inner) => { const x = (F.fx(F.along[0]) + F.fx(F.along[1])) / 2, y = F.fz(3.2); return E(x, y, 2.6, 3, P('leg'), { 'stroke-width': .4 }) + E(x, y, 1.9, 2.3, inner, { 'stroke-width': .3 }) + Cc(x, y - 2.9, .35, P('acc'), { 'stroke-width': .2 }); };
+    const flat = F => fr(F, F.along[0] + .1, F.along[1] - .1, 0, 6.2, P('leg'), { rx: .4 });
+    c.B(bu, bv, bw, bd, 5.7, 6.2, 'leg', side ? { top: false, side: F => med(F, P('chair')), front: flat, back: flat } : { top: false, front: F => med(F, P('chair')), back: F => med(F, dk(P('chair'), .9)), side: flat });
+  }
+}
+// 桌巾花紋（遊戲的「桌巾花紋」：沒有／純色／各花紋；設計圖示範格紋與蕾絲）
+function clothPat(cl, u, v, w, h, col) {
+  const L2 = dk(col, .78); let g = '';
+  if (cl === 'check') { for (let a = u + 1.6; a < u + w - .3; a += 1.6) g += R(a - .4, v, .8, h, L2, { stroke: 'none', 'fill-opacity': .35 }); for (let b = v + 1.6; b < v + h - .3; b += 1.6) g += R(u, b - .4, w, .8, L2, { stroke: 'none', 'fill-opacity': .35 }); }
+  if (cl === 'lace') { g += R(u + .9, v + .9, w - 1.8, h - 1.8, 'none', { stroke: L2, 'stroke-width': .25, 'stroke-dasharray': '.5 .4' }); for (let a = u + 1.4; a < u + w - 1; a += 1.4) { g += Cc(a, v + .5, .3, 'none', { stroke: L2, 'stroke-width': .2 }) + Cc(a, v + h - .5, .3, 'none', { stroke: L2, 'stroke-width': .2 }); } }
+  return g;
+}
+// 第405輪：桌巾花紋照她選的那一種畫（原本除了蕾絲一律畫成格紋）；clv＝遊戲 F.cl 原值，circ＝圓桌（剪成圓）
+let CLID = 0;
+function clothDeco(clv, cl, u, v, w, h, col, circ) {
+  if (!clv || clv === 'plain') return '';
+  const PT = RD_PATS && RD_PATS.PATS.some(x => x[0] === clv) ? RD_PATS : null;
+  if (!PT) return circ ? '' : clothPat(cl, u, v, w, h, col);
+  const id = 'rcl' + (CLID++), pc = typeof patCol === 'function' ? patCol(col) : dk(col, .72);
+  const clip = circ === 2 ? '<polygon points="' + [[u + w / 2, v], [u + w, v + h / 2], [u + w / 2, v + h], [u, v + h / 2]].map(q => f(q[0]) + ',' + f(q[1])).join(' ') + '"/>' : circ ? '<circle cx="' + f(u + w / 2) + '" cy="' + f(v + h / 2) + '" r="' + f(w / 2) + '"/>' : '<rect x="' + f(u) + '" y="' + f(v) + '" width="' + f(w) + '" height="' + f(h) + '"/>';
+  return '<clipPath id="' + id + '">' + clip + '</clipPath><g clip-path="url(#' + id + ')" opacity=".9">' + PT.patUV(clv, u, v, w, h, col, pc) + '</g>';
+}
+RD_CLOTH = clothDeco;
+const drape = (cl, col) => F => { let g = fr(F, F.along[0], F.along[1], -2.6, .3, col, { 'stroke-width': .4 }); if (cl === 'lace') { for (let a = F.along[0] + .5; a < F.along[1] - .2; a += 1) g += fc(F, a, -2.6, .5, col, { 'stroke-width': .25 }); } if (cl === 'check') g += fl(F, F.along[0] + .2, -1.4, F.along[1] - .2, -1.4, { stroke: dk(col, .78), 'stroke-width': .6, 'stroke-opacity': .5 }); return g; };
+pair({
+  key: 'table2', oldKey: 'table', old: '長桌（table）', name: '六人餐桌', cat: CAT, lw: 38, lh: 21, h: 12, place: '地面・餐廳', kind: '家具（可拉長，表面 2 格）', extraM: ['modc'], extraE: ['euc'],
+  slots: [
+    { k: 'main', n: '桌面', mod: '#F4F2EE', nord: '#D9BE96', eu: '#FAF8F3', med: '#FAF8F3' },
+    { k: 'leg', n: '腳與框', mod: '#3E3E3C', nord: '#D9BE96', eu: '#FAF8F3', med: '#FAF8F3' },
+    { k: 'chair', n: '椅子', mod: '#C9CDD0', nord: '#F4F2EE', eu: '#EFE8DA', med: '#3A6EA5' },
+    { k: 'cloth', n: '桌巾', mod: '#E9EEF0', nord: '#F2EBDD', eu: '#FFFFFF', med: '#A9C6E0' },
+    { k: 'acc', n: '飾件', mod: '#9FB6C9', nord: '#A9B7A0', eu: '#C9A86A', med: '#C9A86A' },
+  ],
+  noteM: '圓角長桌＋黑細腳，兩側各三張布面靠背椅（椅子跟桌子一起畫，和舊版一樣）。尺寸照舊：六人桌 76×42（設計圖 38×21）、預設長桌 72×42、四人桌 50×42＝兩側各兩張、小方桌 32×32＝兩側各一張，拉長時每 12 多一對椅子。桌巾照舊版的「桌巾花紋」（沒有／純色／各花紋）：鋪滿桌寬、兩頭露一小段桌面、前後垂下一截；右邊變體示範格紋。色塊鍵照舊版（桌面 main、椅子 chair、桌巾 cloth），舊存檔改過的顏色接得上。北歐配色＝原木桌、白椅。',
+  noteE: '白色車木腳長桌、桌緣一圈雕線，椅子是勳章背軟墊椅，桌上一對金色燭台與果盤。桌巾同現代（右邊變體示範蕾絲邊）。地中海配色＝藍椅墊、淡藍桌巾。尺寸與椅數同現代。',
+  spots: [[9, 2.3, 5.7, '坐・後左'], [19, 2.3, 5.7, '坐・後中'], [29, 2.3, 5.7, '坐・後右'], [9, 18.7, 5.7, '坐・前左'], [19, 18.7, 5.7, '坐・前中'], [29, 18.7, 5.7, '坐・前右']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, A = P('acc'), cl = c.pal.cl, zt = eu ? 11.3 : 11.7; const TCH = [...Array(c.N || 3)].map((_, i, q) => 1 + 30 * (i + .5) / q.length);
+    TCH.forEach(u => chair(c, u, 0, 's', eu, P));
+    if (!eu) {
+      [[5.2, 6], [32.2, 6], [5.2, 14.2], [32.2, 14.2]].forEach(([u, v]) => c.B(u, v, .8, .8, 0, 10.8, 'leg', { sw: .35 }));
+      c.G(rrect(4, 5, 30, 11, 1.6), 10.8, .9, 'main', { shadow: true, topDeco: () => (c.pal.nord ? grain(4, 5, 34, 16) : '') + (cl ? '' : [8.4, 29.6].map(u => R(u - 2.4, 8.7, 4.8, 3.6, A, { 'stroke-width': .25, rx: .4 }) + Cc(u, 10.5, 1.2, '#FFFFFF', { 'stroke-width': .25 })).join('')) });
+    } else {
+      [[5, 5.8], [32, 5.8], [5, 14.4], [32, 14.4]].forEach(([u, v]) => c.B(u, v, 1, 1, 0, 9.4, 'leg', { sw: .4, front: F => [2, 5, 8].map(z => fl(F, u + .05, z, u + .95, z, { stroke: A, 'stroke-width': .25 })).join('') }));
+      c.B(4.4, 5.4, 29.2, 10.2, 9.4, 1, 'leg', { front: F => fq(F, [[5, 0], [12, .7], [19, .35], [26, .7], [33, 0]], false, { stroke: A, 'stroke-width': .3 }) });
+      c.B(4, 5, 30, 11, 10.4, .9, 'main', { shadow: true, front: F => fl(F, 4.4, .3, 33.6, .3, { stroke: A, 'stroke-width': .3 }) });
+    }
+    if (cl) {
+      const m = 2.2, col = P('cloth');
+      c.B(4 + m, 4.6, 30 - 2 * m, 11.8, zt, .3, 'cloth', { on: true, /* 第二百八十二輪：桌巾底面＝桌面頂（原本低 .1，轉直向時排到桌面底下，只露兩條邊） */ front: drape(cl, col), back: drape(cl, col), side: F => '', topDeco: () => clothDeco(c.pal.clv, cl, 4 + m, 4.6, 30 - 2 * m, 11.8, col) + R(4 + m + .8, 5.4, 30 - 2 * m - 1.6, 10.2, 'none', { stroke: dk(col, .7), 'stroke-width': .25, 'stroke-dasharray': '1 1', 'stroke-opacity': .7 }) });

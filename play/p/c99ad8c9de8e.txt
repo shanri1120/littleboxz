@@ -1,0 +1,80 @@
+  return [out+svg.slice(at),[...use]];}
+function hjTag(t,a,sf){let s='<'+t;for(const k in a)if(a[k]!=null)s+=' '+k+'="'+a[k]+'"';return s+(sf===''?'>':'/>');}
+/* L＝這張圖的格局：房間鋪暈染（放在投影層之前，與地板同一個座標系）；房間、外觀、門窗上選過的顏色照選的 */
+function hjSVG(svg,L){if(!HJ.k.on||!svg)return svg;let r=HJ.C.get(svg);if(r!==undefined)return r;const t0=performance.now(),rooms=L&&L.rooms&&L.rooms.filter(r=>r.t!=='pub');
+  try{if(L){const o={};for(const k in L)if(k[0]!=='_'&&!/^(items|furn|name|desc)$/.test(k))o[k]=L[k];let t='';try{t=JSON.stringify(o);}catch(e){}HJ.keep=new Set((t.match(/#[0-9a-f]{6}\b/gi)||[]).map(q=>q.toLowerCase()).filter(q=>q!=='#ffffff'));}
+    const [s,use]=hjRun(svg);r=s;let d=use.map(hjPat).join('');
+    if(rooms&&rooms.length){const i=r.indexOf('<g class="gshd"');if(i>0){d+='<pattern id="hj-wash" width="150" height="150" patternUnits="userSpaceOnUse"><image href="'+hjWash()+'" width="150" height="150" preserveAspectRatio="none"/></pattern>';
+        r=r.slice(0,i)+'<g transform="translate(0 '+D3.T+') scale(1 '+D3.K+')" fill="url(#hj-wash)">'+rooms.map(q=>'<rect x="'+q.x+'" y="'+q.y+'" width="'+q.w+'" height="'+q.h+'"/>').join('')+'</g>'+r.slice(i);}}
+    if(d)r=/^\s*<svg/.test(r)?r.replace(/(<svg[^>]*>)/,'$1<defs>'+d+'</defs>'):'<defs>'+d+'</defs>'+r;}
+  catch(e){console.warn('hj',e);r=svg;}
+  /* 傢俱圖裡的 clipPath 包進 defs：烤圖拆層（BK.split）只留 defs，直接放在群組裡的會被刪，反光就變成一整塊淺色方形（例：紗燈） */
+  r=r.replace(/<clipPath\b[\s\S]*?<\/clipPath>/g,'<defs>$&</defs>');
+  if(HJ.C.size>10)HJ.C.clear();HJ.C.set(svg,r);HJ.ms=Math.round(performance.now()-t0);return r;}
+/* ---------- 定案畫風接入：07j（線條、上色、暈染）與遊戲的接點 ----------
+   07j 由美術倉產生，整檔替換，不在該檔改遊戲邏輯；接點都在本檔。不含任何傢俱新造型（07k 未經淺淺同意，不裝）。
+   hjSync 在畫平面圖之前呼叫：數值有變才清快取。hj.on 關閉時所有接點原樣傳回，畫面與未安裝時相同。 */
+Object.assign(SIMN,{hj:{n:'畫風',s:'線條、上色、地面暈染',hq:'simhj',g:[
+  ['啟用',[['hj.on','細線淡彩','b',1]]],
+  ['線條',[['hj.line','線的顏色','c','#39404F'],['hj.lineMix','混入線色','n',70,0,100,'%'],['hj.lineOp','不透明度','n',90,0,100,'%'],['hj.leafOp','植物的線','n',62,0,100,'%']]],
+  ['上色',[['hj.sat','飽和度','n',120,50,200,'%'],['hj.white','摻白','n',10,0,60,'%'],['hj.edge','邊緣沉色','n',0,0,60,'%'],['hj.dark','深色提亮','n',15,0,100,'%']]],
+  ['牆',[['hj.wall','牆頂的顏色','c','#59616D']]],
+  ['地面暈染',[['hj.wash1','留白','n',42,0,100,'%'],['hj.wash2','淡灰綠','n',12,0,100,'%']]],
+  ['天色暈染',[['hj.sk1','清晨','n',26,0,200,'%'],['hj.sk2','白天','n',14,0,200,'%'],['hj.sk3','傍晚','n',26,0,200,'%'],['hj.sk4','夜晚','n',0,0,200,'%'],['hj.sk5','雨雪、停電時','n',50,0,100,'%'],['hj.sc1','光束，清晨','n',38,0,200,'%'],['hj.sc2','光束，上午','n',38,0,200,'%'],['hj.sc3','光束，中午','n',38,0,200,'%'],['hj.sc4','光束，下午','n',38,0,200,'%'],['hj.sc5','光束，傍晚','n',38,0,200,'%'],['hj.sc6','光束，夜晚','n',0,0,200,'%'],['hj.skb','光束旁暈開的濃度','n',100,0,200,'%'],['hj.skw','光束旁暈開的寬度','n',52,20,200,''],['hj.skl','暈開的範圍','n',80,30,300,'']]]]}});
+SIMK=null;
+let HJ_KEY=null;
+function hjSync(){const v=q=>simV('hj.'+q),p=q=>v(q)/100,on=v('on')?1:0,N={on,furn:0,dark:p('dark'),line:v('line'),lineMix:p('lineMix'),lineOp:p('lineOp'),leafOp:p('leafOp'),sat:p('sat'),white:p('white'),edge:p('edge'),wash1:p('wash1'),wash2:p('wash2'),wall:v('wall')},k=on?JSON.stringify(N):'';
+  if(k===HJ_KEY)return;HJ_KEY=k;Object.assign(HJ.k,N);HJ.map['#59616D']=N.wall||'#59616D';/* 美術版把牆頂改成淺色，淺淺沒有選（12-24），維持遊戲原本的深灰，待她選 */HJ.C.clear();HJ.P.clear();HJ.wash='';D2_C.clear();D2_CN=0;for(const id in PLAN)for(const st in PLAN[id]){const P=PLAN[id][st];if(P&&typeof P==='object')['svg3','svg3x','svg3f'].forEach(q=>delete P[q]);}
+  if(typeof FDX!=='undefined'&&FDX.pic)FDX.pic.clear();}
+/* 上色（淺淺 12-24 選定「二　貼近定案頁」，另要求深色不要亮太多）：
+   hjDk＝這個顏色有多深（0 一般～1 近黑）。越深越少摻白，深色幾乎維持原本的深度；自選色與預設色同一套。
+   美術版的植物調灰綠、陽台木板換底色，定案頁沒有，不採用 */
+const hjDk=l=>{const t=clamp((.36-l)/.18,0,1);return t*t*(3-2*t);};
+{const c0=hjCol,S=hjSVG;
+  hjTone=c=>{const a=hjRGB(c);if(!a)return c;const L=hjL(a)*255,d=hjDk(L/255);return hjHex(hjMix(a.map(x=>L+(x-L)*HJ.k.sat),[255,255,255],HJ.k.white*(1-d*(1-HJ.k.dark))));};
+  hjCol=c=>{if(HJ.map[c.toUpperCase()])return c0(c);const a=hjRGB(c);if(!a)return c;const l=hjL(a),s=hjS(a);if(s<.12&&l>=.5)return c0(c);if(l<.2&&s<.13)return hjHex(hjMix(a,[96,108,126],HJ.k.dark));
+    return hjTone(c);};
+  delete HJ.floor['f-deck'];
+  /* 深色地板、深色地毯的房間，暈染減淡，避免浮出白霧。轉換結果的快取以字數為限（大房屋一份約 9 MB，手機記憶體有限） */
+  hjSVG=(svg,L)=>{let n=0;for(const [a,b] of HJ.C)n+=a.length+b.length;if(n>2.4e7&&!HJ.C.has(svg))HJ.C.clear();const had=HJ.C.has(svg);let r=S(svg,L);if(had||!HJ.k.on||!svg||!L||!L.rooms)return r;
+    const dk=c=>{const a=c&&hjRGB(c);return !!a&&hjL(a)<.42;},F=(L._furn||[]).filter(q=>q.k==='rug'&&dk(q.color));let m=r;
+    L.rooms.forEach(q=>{if(q.t!=='pub'&&(dk(q.fc)||F.some(f=>f.x+f.w/2>=q.x&&f.x+f.w/2<=q.x+q.w&&f.y+f.h/2>=q.y&&f.y+f.h/2<=q.y+q.h))){const t='<rect x="'+q.x+'" y="'+q.y+'" width="'+q.w+'" height="'+q.h+'"/>',i=m.indexOf('fill="url(#hj-wash)">'),j=i<0?-1:m.indexOf(t,i);if(j>0)m=m.slice(0,j)+t.replace('/>',' opacity=".3"/>')+m.slice(j+t.length);}});
+    if(m!==r)HJ.C.set(svg,m);return m;};}
+/* 玩家改過顏色的傢俱加上 hjo：07j 看到就照選的顏色，不把深色調淺 */
+Object.keys(D3D).forEach(k=>{const o=D3D[k];D3D[k]=C=>{const r=o(C),F=C&&C.F;return HJ.k.on&&F&&Array.isArray(r)&&(F.color||F.cs||Object.values(F.cols||{}).some(Boolean))?r.map(q=>[q[0],'<g class="hjo">'+q[1]+'</g>'].concat(q.slice(2))):r;};});
+/* 天色暈染（夜晚預設 0：夜裡的光由 07g 的淡月光負責，不疊兩層）（淺淺 12-24：不要整間鋪、光不要單色；中間集中一抹紅，旁邊暈開成別的顏色，決定整體氣氛）：
+   中間＝窗邊一道窄而集中的光，順著 07g 的光線方向（ltNow，與日照、影子同一個光）；旁邊＝由窗往室內不規則暈開，顏色依序為天空的暖色、天空的主色、相鄰時段的天色（傍晚接入夜的淡紫）。
+   顏色全取自地圖天空（07c 的 kgwAt、kgwWx）與 07g 的日照色，隨時刻與天氣變，不另定顏色。
+   兩層：旁邊的暈染用正片疊底（.hjw，只染色）；中間的光用加亮顏色（.hjv，正中一條最亮，往兩側與尾端漸淡；按原色等比例提亮，黑色仍是黑色，不起白霧）。淺淺 12-24：光要比較亮、暈染不要太多。
+   放在房屋圖之上、光影（.ltbox）之下，不影響房名、角色、紙紋。沒有牆隔開的房間會連過去。 */
+const HJW={X:null,N:null};
+/* 進光的地方：x、y 窗中心，u 沿牆的半寬，n 往室內的方向，b 可染到的範圍（這間與沒有牆隔開的鄰房），m 半寬 */
+function hjSkySrc(L){const K=D3.K,R=ltRooms({L,full:false}),W=L.walls||[],wall=(h,c,m)=>W.some(([a,b,x,y])=>h?b===y&&Math.abs(b-c)<1&&Math.min(a,x)<=m&&Math.max(a,x)>=m:a===x&&Math.abs(a-c)<1&&Math.min(b,y)<=m&&Math.max(b,y)>=m);
+  const join=(p,q)=>{const o=(a,b,c,d)=>[Math.max(a,c),Math.min(b,d)],X=o(p.x,p.x+p.w,q.x,q.x+q.w),Y=o(p.y,p.y+p.h,q.y,q.y+q.h);for(const [u,v] of [[p,q],[q,p]]){if(X[1]-X[0]>4&&Math.abs(u.y+u.h-v.y)<1&&!wall(1,v.y,(X[0]+X[1])/2))return true;if(Y[1]-Y[0]>4&&Math.abs(u.x+u.w-v.x)<1&&!wall(0,v.x,(Y[0]+Y[1])/2))return true;}return false;};
+  const area=new Map(),reach=o=>{if(area.has(o))return area.get(o);const S=new Set([o]);for(const a of S)for(const b of R)if(!S.has(b)&&join(a.r,b.r))S.add(b);const l=[...S].map(q=>q.b);area.set(o,l);return l;},out=[];
+  (L.windows||[]).concat((L.doors||[]).filter(d=>d.slide)).forEach(w=>{const h=w.d==='h',m=w.len/2;for(const n of [1,-1]){const at=k=>h?roomAt(L,w.x+m,w.y+4*k):roomAt(L,w.x+4*k,w.y+m),r=at(n);if(!ltIn(r)||ltIn(at(-n)))continue;const o=R.find(q=>q.r===r);if(o)out.push({x:h?w.x+m:w.x,y:h?w.y:w.y+m,u:h?[m,0]:[0,m],n:h?[0,n]:[n,0],b:reach(o),m});}});
+  return out;}
+function hjSkyMount(pl,V,TM){HJW.X=null;if(!HJ.k.on||!ltOn()||ioG()==='full')return;const src=hjSkySrc(lay());if(!src.length)return;const K=D3.K,h=V.h*K+D3.T+TM,k=Math.min(.6,360/Math.max(V.w,h)),c=ltCv(V.w*k,h*k);c.className='hjw';
+  HJW.X={c,src,k,x0:V.x,y0:V.y*K-TM,key:'',wx:'',at:0};pl.classList.add('hjwp');const v=ltCv(V.w*k,h*k);v.className='hjw hjv';HJW.X.v=v;pl.insertBefore(c,pl.querySelector('.ltbox'));pl.insertBefore(v,pl.querySelector('.ltbox'));hjSky();}
+/* 各時段的值，交界前後半小時漸變（同天空換色的時間）。v＝[清晨,白天,傍晚,夜晚]，或六個時段 [清晨,上午,中午,下午,傍晚,夜晚] */
+function hjSlot(h,v){const T=v.length>4?[[5,0],[7,1],[11,2],[14,3],[16,4],[19,5]]:[[5,0],[7,1],[16,2],[19,3]],at=q=>{let k=v.length-1;for(const [a,b] of T)if(q>=a)k=b;return v[k];};for(const [a] of T)if(Math.abs(h-a)<.5){const f=h-a+.5;return at(a-.1)*(1-f)+at(a)*f;}return at(h);}
+/* 暈染的不規則邊：四邊相接的雜訊，標準化到大約 -1～1 */
+function hjSkyNoise(){if(HJW.N)return HJW.N;return HJW.N=[[5,3],[19,3]].map(([seed,oc])=>{const a=ltNoise(256,64,seed,oc);let v=0;for(const q of a)v+=q*q;v=Math.sqrt(v/a.length)||1;return a.map(q=>clamp(q/v*.6,-1,1));});}
+function hjSky(){const X=HJW.X;if(!X||!sim||!X.c.isConnected&&X.key)return;const wx=curWx(),sun=(wx==='sun'||wx==='cloud')&&!(house.blackout&&sim.t<house.blackout),h=skyHour(),S=ltNow(),z=wx+sun,key=h+'|'+S.k+'|'+z,t0=performance.now();if(key===X.key||z===X.wx&&t0-X.at<LT_GAP)return;X.key=key;X.wx=z;X.at=t0;
+  let E,F;try{E=kgwWx(kgwAt(h),wx);F=kgwWx(kgwAt((h+(h<12?21:3))%24),wx);}catch(e){return;}
+  const nm3=v=>{const m=Math.max(...v);return v.map(t=>t/m);},nm=c=>{const v=hjRGB(c),m=Math.max(...v);return v.map(t=>t/m);},st=hjSlot(h,[1,2,3,4].map(i=>simV('hj.sk'+i)/100))*(sun?1:simV('hj.sk5')/100),K=D3.K,W=X.c.width,H=X.c.height,x=X.c.getContext('2d'),d=x.createImageData(W,H),D=d.data;
+  const vx2=X.v.getContext('2d'),dv=vx2.createImageData(W,H),Q=dv.data;if(!st){D.fill(255);for(let e=3;e<Q.length;e+=4)Q[e]=255;x.putImageData(d,0,0);vx2.putImageData(dv,0,0);X.w1=X.v0=1;hjVis(X);return;}
+  const A=nm(E[0][4]),B=nm(E[1][4]);B[0]=Math.max(B[0],B[1]);/* 上午天空的次色偏綠，染在地板上會髒，改成米黃 */
+  /* 清晨的天空次色是淡粉，照進屋裡不像日出（淺淺 12-24：清晨怎麼會粉）；改用中午的淡金混日照色 */
+  const dw=hjSlot(h,[1,0,0,0]);if(dw){const g=nm(kgwWx(kgwAt(12.5),wx)[1][4]),l=nm(hjHex(S.lit));B.forEach((v,i)=>{B[i]=v+(g[i]*.7+l[i]*.3-v)*dw;});}
+  const wm=clamp((A[0]-A[2])/.08+.3,0,1),lit=nm(hjHex(S.lit)),edge=hjSlot(h,[0,0,1,0]),f0=nm(F[0][4]),far=A.map((v,i)=>v+(f0[i]-v)*edge);
+  /* 光束旁的三個顏色，都由當時的天空加深而來（天空本身太淡，直接疊看不出時段）：
+     中＝天空的次色（清晨、上午與中午淡金、下午琥珀），傍晚併入主色成珊瑚紅，夜晚改取月光的藍；外＝天空的主色或相鄰時段的天色（清晨與白天天藍、傍晚淡紫、夜晚藍紫）；兩色之間先變淡再接，黃與藍才不會混成綠 */
+  const pw=(c,n)=>nm3(c.map(v=>Math.pow(v,n))),mx=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),nt=hjSlot(h,[0,0,0,1]),grn=clamp((B[1]-B[0]+.02)/.04,0,1),
+    core=mx(mx(pw(mx(B,lit,grn*.9),3),pw(A.map((v,i)=>v*v*B[i]),1.15),wm*(1-nt)*hjSlot(h,[0,0,1,0])),pw(lit,1.7),nt),out=pw(far,hjSlot(h,[1.6,1.5,1.9,2.2])),warm=clamp((core[0]-core[2])/.12,0,1);
+  /* 顏色由窗往外的次序：[距離, 顏色, 濃度]；內插後算成要減掉的光 */
+  const G=[[0,B,.95],[.3,A.map((v,i)=>(v+B[i])/2),.95],[.55,A,.8],[.8,far,.75],[1.05,far,.35],[1.3,far,0]],R=[];for(let i=0;i<=130;i++){const t=i/100;let j=0;while(G[j+1][0]<t)j++;const a=G[j],b=G[j+1],f=(t-a[0])/(b[0]-a[0]);R.push([0,1,2].map(q=>((1-a[1][q])*a[2]*(1-f)+(1-b[1][q])*b[2]*f)*st));}
+  /* 光束旁的暈染：由光束往外 紅→桃→粉→淡紫，邊緣依雜訊不規則散開（淺淺 12-24：光束要暈染開，不可是一條直邊） */
+  const kb=simV('hj.skb')/100,bw=simV('hj.skw'),BG=[[0,core,.2],[.22,core,.55],[.45,mx(core,out,.25),.42],[.62,mx(core,out,.6),.26],[.82,out,.45],[1.02,out,.32],[1.3,out,0]],BR=[];for(let i=0;i<=130;i++){const t=i/100;let j=0;while(BG[j+1][0]<t&&j<BG.length-2)j++;const a=BG[j],b=BG[j+1],f=(t-a[0])/(b[0]-a[0]);BR.push([0,1,2].map(q=>((1-a[1][q])*a[2]*(1-f)+(1-b[1][q])*b[2]*f)*kb));}
+  const N=hjSkyNoise(),nz=(n,u,v)=>N[n][((v|0)&255)*256+((u|0)&255)],len=simV('hj.skl'),kc=hjSlot(h,[1,2,3,4,5,6].map(i=>simV('hj.sc'+i)/100))*(sun?1:simV('hj.sk5')/100),gl=core.map((v,i)=>(.24+.18*v*v)*(1+([.12,-.16,-.14][i])*warm))/* 三色都提亮、暖色多一點；單提紅色會讓輪廓線變成紅邊 */,vx=1.19*S.dir[0],vy=1.26*S.dir[1],P=new Float32Array(W*H*3).fill(1),B2=new Float32Array(W*H);
+  /* 每個相通的空間只有一道集中的光：照得到太陽的窗優先，其次是陽台的玻璃門 */

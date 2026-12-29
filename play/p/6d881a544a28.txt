@@ -1,0 +1,59 @@
+    +'<div class="cmdg" style="margin-top:8px"><span class="chip" data-lva="'+i+':'+k+':up">↑ 上移</span><span class="chip" data-lva="'+i+':'+k+':dn">↓ 下移</span><span class="chip" data-lva="'+i+':'+k+':del">刪除此職位</span></div></details>';});
+  return h+'<button class="btn sm" data-lva="'+i+':0:add" style="margin-top:6px">＋ 新增職位</button>';}
+/* 第541輪：薪水（職位 × 級數）。上表＝各職位的起薪、每級加成、升職倍率、級數上限（空白＝沿用上一職位或共同設定）；下表＝實際月薪，可直接改（改過的格子為粗體，清空＝回到公式） */
+const jpayOpen={};
+function jpayHTML(i,row){const P=jobPosCfg(row),S=jobSetD(),src=k=>k?((row[10]||[])[k-1]||{}):((row[12]&&typeof row[12]==='object')?row[12]:{}),nl=P[0].nl,mx=nl?1:Math.max(...P.map(p=>p.mx)),on=jpayOpen[i];
+  const ph=(k,f)=>{if(k===0)return f==='pay'?'-':f==='pr'?S.gpr:f==='up'?S.gup:S.gmx;return f==='pay'?(P[k].pay!=null?String(P[k].pay):'-'):String(P[k-1][f]);};
+  const inp=(k,f,w)=>{const o=src(k),v=o[f];return '<input type="number" inputmode="decimal" class="pvn" data-jpy="'+i+':'+k+':'+f+'" value="'+esc(v==null?'':v)+'" placeholder="'+esc(ph(k,f))+'" style="width:'+w+'px">';};
+  const sum=P[0].tk==='stu'?PAY_TK.stu:P[0].pay!=null?'起薪 '+P[0].pay.toLocaleString('en-US'):'未設定';
+  let h='<details class="card" style="margin:10px 0 6px"'+(on?' open':'')+' data-jpo="'+i+'"><summary>薪水<span class="sub">　'+esc(sum)+'</span></summary>';
+  h+='<div class="tl hqh">各職位設定'+hqBtn('jpay')+'</div><div class="jpyw"><table class="jpyt"><thead><tr><th>職位</th><th>起薪</th><th>每級 %</th><th>升職倍率</th><th>級數上限</th></tr></thead><tbody>'+
+    P.map((p,k)=>'<tr><th>'+esc(p.n||'-')+'</th><td>'+inp(k,'pay',104)+'</td><td>'+(nl?'<span class="sub">-</span>':inp(k,'pr',52))+'</td><td>'+(k?inp(k,'up',52):'<span class="sub">-</span>')+'</td><td>'+(nl?'<span class="sub">-</span>':inp(k,'mx',52))+'</td></tr>').join('')+'</tbody></table></div>';
+  const na=!!+src(0).na;h+='<div class="cmdg" style="margin:6px 0 0"><span class="sub">升職</span><select class="pvn" style="width:auto" aria-label="升職" data-jpy="'+i+':0:na"><option value="">自動</option><option value="1"'+(na?' selected':'')+'>手動</option></select>'+(trRow(row)?'':'<span class="sub">級數</span><select class="pvn" style="width:auto;min-width:92px" aria-label="級數" data-jpy="'+i+':0:nl"><option value="0">分級</option><option value="1"'+(nl?' selected':'')+'>不分級</option></select>')+'</div>';
+  const txt=(k,f,w)=>'<input type="text" class="pvn" maxlength="'+(f==='to'?40:8)+'" data-jpy="'+i+':'+k+':'+f+'" value="'+esc(src(k)[f]||'')+'" placeholder="'+esc(f==='to'?'無':f==='an'?'生活費':P[k].pn||'依風格')+'" style="width:'+w+'px">';
+  h+='<div class="tl" style="margin-top:8px">收入類型與叫法</div><div class="jpyw"><table class="jpyt"><thead><tr><th>職位</th><th>收入類型</th><th>叫法</th><th>生活費叫法</th><th>獎學金加額</th>'+(na?'<th>可轉為</th>':'<th>自動升入</th>')+'</tr></thead><tbody>'+
+    P.map((p,k)=>'<tr><th>'+esc(p.n||'-')+'</th><td><select class="pvn" style="width:auto" data-jpy="'+i+':'+k+':tk">'+Object.entries(PAY_TK).map(([v,n])=>'<option value="'+v+'"'+(p.tk===v?' selected':'')+'>'+n+'</option>').join('')+'</select></td><td>'+txt(k,'pn',80)+'</td><td>'+(p.tk==='stu'?txt(k,'an',80):'<span class="sub">-</span>')+'</td><td>'+(p.tk==='stu'?'<input type="number" inputmode="numeric" class="pvn" data-jpy="'+i+':'+k+':ad" value="'+(p.ad||'')+'" placeholder="0" style="width:80px">':'<span class="sub">-</span>')+'</td>'+(na?'<td>'+txt(k,'to',120)+'</td>':'<td>'+(k?'<select class="pvn" style="width:auto" aria-label="自動升入" data-jpy="'+i+':'+k+':na"><option value="">可</option><option value="1"'+(+src(k).na?' selected':'')+'>不可</option></select>':'<span class="sub">-</span>')+'</td>')+'</tr>').join('')+'</tbody></table></div>';
+  h+='<div class="tl" style="margin-top:8px">'+(nl?'月薪':'月薪（職位 × 級數）')+'</div><div class="jpyw"><table class="jpyt"><thead><tr><th>職位</th>'+Array.from({length:mx},(_,g)=>'<th>'+(g+1)+'</th>').join('')+'</tr></thead><tbody>'+
+    P.map((p,k)=>'<tr><th>'+esc(p.n||'-')+'</th>'+Array.from({length:mx},(_,g0)=>{const g=g0+1;if(g>p.mx)return '<td class="jpyx">-</td>';const ov=jobNum(p.tb&&p.tb[g])!=null,v=jobPayOf(p,g);return '<td><input type="number" inputmode="numeric" class="pvn'+(ov?' jpyov':'')+'" data-jpt="'+i+':'+k+':'+g+'" value="'+(v==null?'':v)+'" placeholder="-" style="width:'+Math.max(78,String(v==null?'':v).length*8+22)+'px"></td>';}).join('')+'</tr>').join('')+'</tbody></table></div>';
+  return h+'</details>';}
+function jpaySet(row,k,f,raw){const o=k?((row[10]||[])[k-1]):(row[12]&&typeof row[12]==='object'?row[12]:(row[12]={}));if(!o)return;const v=String(raw).trim();
+  if(f==='tb'){return;}if(f==='nl'){if(!!+v===jobNlDef(row))delete o.nl;else o.nl=+v?1:0;if(!Object.keys(o).length)delete row[12];return;}if(f==='tk'||f==='pn'||f==='an'||f==='to'){if(v)o[f]=v;else delete o[f];}else if(v===''||isNaN(+v)||f==='na'&&!+v)delete o[f];else o[f]=f==='mx'?Math.max(1,Math.round(+v)):Math.max(0,+v);if(!k&&!Object.keys(o).length)delete row[12];}
+function jpaySetCell(row,k,g,raw){const o=k?((row[10]||[])[k-1]):(row[12]&&typeof row[12]==='object'?row[12]:(row[12]={}));if(!o)return;const v=String(raw).trim();o.tb=o.tb||{};
+  const P=jobPosCfg(row)[k];delete o.tb[g];const calc=jobPayOf(Object.assign({},P,{tb:o.tb}),g);if(v!==''&&!isNaN(+v)&&Math.round(+v)!==calc)o.tb[g]=Math.max(0,Math.round(+v));
+  if(!Object.keys(o.tb).length)delete o.tb;if(!k&&!Object.keys(o).length)delete row[12];}
+/* 第542輪：批次調整（她 12-21 17:13：不要多選，一類一次全改）。物品價格、職業薪水兩類；運算＋−×÷、取整、先預覽、確定才寫入、可還原上一次。
+   備份 store.batBk[good|job]＝{t, d}；good：{物品k:價格}；job：{職業分類k:[[第一職位{pay,tb}, [各職位{pay,tb}]]…]}。家具沒有價格欄位，暫不列入。 */
+const BAT={good:{op:'mul',v:'',r:'1',open:false,pv:null},job:{op:'mul',v:'',r:'1',open:false,pv:null}};
+const BAT_OP=[['add','＋　加'],['sub','－　減'],['mul','×　乘'],['div','÷　除']],BAT_RND=[['1','不取整'],['5','5 的倍數'],['10','10 的倍數'],['100','100 的倍數'],['1000','1000 的倍數']];
+function batFn(S){const v=+S.v,r=+S.r||1;if(S.v===''||isNaN(v))return null;if(S.op==='div'&&v===0)return null;
+  return x=>{let y=S.op==='add'?x+v:S.op==='sub'?x-v:S.op==='mul'?x*v:x/v;y=Math.round(y/r)*r;return Math.max(0,Math.round(y));};}
+function batJobCs(){return LEXC.filter(c=>c.type==='job');}
+function batGoodC(){return LEXC.find(c=>c.type==='good');}
+// 掃出要改的格子：回傳 [{lab, a, b, set(b)}]（只列有變動的）
+function batScan(kind,f){const out=[];
+  if(kind==='good'){const c=batGoodC();if(!c)return out;lexGet(c).forEach(g=>{if(!g)return;const a=gP(g),b=f(a);if(a!==b)out.push({lab:(g.e&&!/^[A-Z]\d{3}$/.test(g.e)?g.e+' ':'')+g.n,a,b,set:()=>{g.p=b;}});});return out;}
+  batJobCs().forEach(c=>{lexGet(c).forEach(row=>{if(!Array.isArray(row)||trRow(row))return;const nm=row[0]||'-';
+    const objs=[];if(row[12]&&typeof row[12]==='object')objs.push([nm+'・起薪',row[12]]);(row[10]||[]).forEach(x=>{if(x&&typeof x==='object')objs.push([nm+'・'+(x.n||'-'),x]);});
+    objs.forEach(([lab,o])=>{if(jobNum(o.pay)!=null){const a=Math.round(+o.pay),b=f(a);if(a!==b)out.push({lab:lab+'　起薪',a,b,set:()=>{o.pay=b;}});}
+      if(o.tb)Object.keys(o.tb).forEach(g=>{const a=Math.round(+o.tb[g]),b=f(a);if(a!==b)out.push({lab:lab+'　第 '+g+' 級',a,b,set:()=>{o.tb[g]=b;}});});});});});
+  return out;}
+function batSnap(kind){const d={};
+  if(kind==='good'){const c=batGoodC();if(c)lexGet(c).forEach(g=>{if(g)d[g.k]=gP(g);});return d;}
+  batJobCs().forEach(c=>{d[c.k]=lexGet(c).map(row=>{if(!Array.isArray(row))return null;const g=o=>o&&typeof o==='object'?JSON.parse(JSON.stringify({pay:o.pay,tb:o.tb})):null;return [g(row[12]),(row[10]||[]).map(g)];});});return d;}
+function batRestore(kind,d){let n=0;
+  if(kind==='good'){const c=batGoodC();if(!c)return 0;lexGet(c).forEach(g=>{if(g&&d[g.k]!=null&&gP(g)!==d[g.k]){g.p=d[g.k];n++;}});lexSave(c);return n;}
+  batJobCs().forEach(c=>{const L=d[c.k];if(!L)return;lexGet(c).forEach((row,i)=>{const B=L[i];if(!B||!Array.isArray(row))return;
+    const put=(o,b)=>{if(!o||typeof o!=='object'||!b)return;['pay','tb'].forEach(k=>{const had=JSON.stringify(o[k]),nw=JSON.stringify(b[k]);if(had!==nw){if(b[k]===undefined)delete o[k];else o[k]=JSON.parse(JSON.stringify(b[k]));n++;}});};
+    put(row[12]&&typeof row[12]==='object'?row[12]:null,B[0]);(row[10]||[]).forEach((x,k)=>put(x,B[1][k]));});lexSave(c);});return n;}
+function batHTML(kind){const S=BAT[kind],bk=(store.batBk||{})[kind],T=kind==='good'?'物品價格':'職業薪水';
+  const sel=(k,o,v)=>'<select data-bat="'+kind+':'+k+'">'+o.map(([a,b])=>'<option value="'+a+'"'+(a===v?' selected':'')+'>'+b+'</option>').join('')+'</select>';
+  let h='<details class="card" style="margin:10px 0 6px"'+(S.open?' open':'')+' data-bato="'+kind+'"><summary>批次調整<span class="sub">　'+T+'，一次全改</span></summary>';
+  h+='<div class="tl hqh">'+T+hqBtn('bat'+kind)+'</div>';
+  h+='<div class="row"><label>運算</label>'+sel('op',BAT_OP,S.op)+'</div>';
+  h+='<div class="row"><label>數值</label><input type="number" inputmode="decimal" class="pvn" data-bat="'+kind+':v" value="'+esc(S.v)+'" placeholder="-" style="width:90px;flex:none"></div>';
+  h+='<div class="row"><label>取整</label>'+sel('r',BAT_RND,S.r)+'</div>';
+  h+='<div class="cmdg" style="margin-top:8px"><button type="button" class="btn sm" data-batgo="'+kind+':pv">預覽</button>'+(S.pv&&S.pv.length?'<button type="button" class="btn sm" data-batgo="'+kind+':ok">套用（'+S.pv.length+' 項）</button>':'')+(bk?'<button type="button" class="btn sm" data-batgo="'+kind+':undo">還原上一次</button>':'')+'</div>';
+  if(S.pv){h+=S.pv.length?'<div class="jpyw"><table class="jpyt"><thead><tr><th>項目</th><th>改前</th><th>改後</th></tr></thead><tbody>'+S.pv.slice(0,8).map(x=>'<tr><th>'+esc(x.lab)+'</th><td>'+x.a.toLocaleString('en-US')+'</td><td>'+x.b.toLocaleString('en-US')+'</td></tr>').join('')+'</tbody></table></div><div class="hint">共 '+S.pv.length+' 項，列出前 8 項</div>':'<div class="hint">無變動</div>';}
+  if(bk)h+='<div class="hint">可還原：'+esc(bk.t)+'</div>';
+  return h+'</details>';}
+function batClick(t){const [kind,a]=t.dataset.batgo.split(':'),S=BAT[kind];S.open=true;

@@ -1,0 +1,97 @@
+      else if(k==='技能'){if(v){const s=skByName(v);if(!s)rdErr(r.no,r.t,'的技能無法辨識');D.sk=s;}}
+      else if(k==='條件'){D.c=jobParseCond(sub,r.no);}
+      else if(k==='效果'){D.fx={};sub.forEach(x=>{const q=x.t.match(/^\s*-\s*(心情|熟練|進度|好感)\s*[：:]\s*(.*)$/);if(!q)rdErr(x.no,x.t,'的效果須填寫「- 心情：+1」（心情、熟練、進度、好感）');const n=q[2].trim().replace(/^＋/,'+');if(n!==''&&!isNaN(+n))D.fx[JOB_FXK.find(y=>y[1]===q[1])[0]]=+n;});}
+      else rdErr(r.no,r.t,'的欄位「'+k+'」無法辨識（事有：對象、找對象、技能、條件、效果）');}
+    sec.rows=[];};
+  rows.forEach(r=>{const t=r.t,m=t.match(/^\s*(#{1,6})\s+(.*?)\s*$/);
+    if(m){const h=m[1].length,nm=m[2];
+      if(h===6){if(!sec||sec.k!=='d')rdErr(r.no,t,'事件前方須先有「##### 事：○○」');if(sec.rows.length)flushD();else flushB();blk={D:sec.D,rows:[],no:r.no,title:nm};return;}
+      flushD();
+      if(h===1)return;
+      if(h===2){cat=[nm,[],[]];cats.push(cat);sub='';job=null;sec=null;return;}
+      if(!cat)rdErr(r.no,t,'前方須先有「## 分類」');
+      if(h===3){sub=nm===MD_NOSUB?'':nm;if(sub&&!cat[2].includes(sub))cat[2].push(sub);job=null;sec=null;return;}
+      if(h===4){job={n:nm,d:'',sch:'',loc:'',e:'',next:[],lv:[],ds:[],sub};cat[1].push(job);sec={k:'job'};return;}
+      if(!job)rdErr(r.no,t,'前方須先有「#### 職業」');
+      const lv=nm.match(/^(?:等級|職位)\s*[：:]\s*(.*)$/),d=nm.match(/^事\s*[：:]\s*(.*)$/);
+      if(lv){const x={n:lv[1].trim(),act:'',sfx:[],txt:[],sch:'',loc:'',d:'',e:''};job.lv.push(x);sec={k:'lv',x};return;}
+      if(d){const n=d[1].trim()||'新的事',D=n==='共通'?{n:'共通',cm:1,sh:[]}:{n,c:{},sh:[]};job.ds.push(D);sec={k:'d',D,rows:[]};return;}
+      rdErr(r.no,t,'須填寫「##### 職位：○○」或「##### 事：○○」');}
+    if(blk){blk.rows.push(r);return;}
+    if(!cat&&/^\s*薪水叫法\s*[：:]/.test(t)){const pn={};t.replace(/^\s*薪水叫法\s*[：:]\s*/,'').split(/[、，,]/).forEach(x=>{const m=x.trim().match(/^(\S+)\s+(\S+)$/);if(!m)return;const e=PAY_ST.find(z=>z[1]===m[1]);if(e)pn[e[0]]=m[2];else rdErr(r.no,t,'風格須填寫：'+PAY_ST.map(z=>z[1]).join('、'));});set.pn=pn;return;}
+    if(!cat){const g=t.match(/^\s*(每級加成預設|升職倍率預設|級數上限預設|提前升職起算級數)\s*[：:]\s*(.*)$/);if(g){const n=+g[2].trim();if(g[2].trim()===''||isNaN(n))rdErr(r.no,t,'須填寫數字');set[{每級加成預設:'gpr',升職倍率預設:'gup',級數上限預設:'gmx',提前升職起算級數:'adv'}[g[1]]]=n;return;}
+      const q=t.match(/^\s*(結果機率|升級進度|級數進度)\s*[：:]\s*(.*)$/);if(q){const a=q[2].split(/[、,，\s]+/).filter(Boolean).map(Number);if(a.length!==5||a.some(isNaN))rdErr(r.no,t,'須填寫五個數字（大成功、成功、普通、失敗、大失敗）');set[q[1]==='結果機率'?'pr':'pg']=a;return;}rdErr(r.no,t);}
+    if(!job)rdErr(r.no,t);
+    if(sec&&sec.k==='d'){sec.rows.push(r);return;}
+    {const p=t.match(/^\s*歸類\s*[：:]\s*(.*)$/);if(p&&sec&&sec.k==='job'){const v=p[1].trim();if(v!=='定位'&&v!=='職業')rdErr(r.no,t,'須填寫：定位、職業');(job.pay=job.pay||{}).tr=v==='定位'?1:0;sec.next=false;return;}}
+    {const p=t.match(/^\s*(起薪|每級加成|升職倍率|級數上限|級數|獎學金加額|收入類型|收入叫法|生活費叫法|升職|可轉為|薪水覆寫|工作方式|工作場所|外出途中|回家的話)\s*[：:]\s*(.*)$/);if(p){const tg=sec&&sec.k==='lv'?sec.x:(job.pay=job.pay||{}),v=p[2].trim();if(sec&&sec.k==='job')sec.next=false;
+      if(p[1]==='工作方式'){const w=Object.keys(JW_WAY).find(x=>JW_WAY[x]===v);if(!w)rdErr(r.no,t,'須填寫：'+Object.values(JW_WAY).join('、'));tg.wy=w;return;}
+      if(p[1]==='收入類型'){const w=Object.keys(PAY_TK).find(x=>PAY_TK[x]===v);if(w==null)rdErr(r.no,t,'須填寫：'+Object.values(PAY_TK).join('、'));if(w)tg.tk=w;return;}
+      if(p[1]==='升職'){if(!['自動','手動'].includes(v))rdErr(r.no,t,'須填寫：自動、手動');if(v==='手動')tg.na=1;return;}
+      if(p[1]==='級數'){if(!['分級','不分級'].includes(v))rdErr(r.no,t,'須填寫：分級、不分級');tg.nl=v==='不分級'?1:0;return;}
+      if(p[1]==='可轉為'){if(v)tg.to=v;return;}
+      if(p[1]==='收入叫法'||p[1]==='生活費叫法'){if(v)tg[p[1]==='收入叫法'?'pn':'an']=v;return;}
+      if(p[1]==='工作場所'){const w=v==='不限'?['']:jwWorks().find(([,l])=>l.name===v);if(!w)rdErr(r.no,t,'查無此工作場所');tg.wk=w[0];return;}
+      if(p[1]==='外出途中'||p[1]==='回家的話'){tg[p[1]==='外出途中'?'om':'ob']=v.split(/[／\/]/).map(x=>x.trim()).filter(Boolean).join('\n');return;}
+      if(p[1]==='薪水覆寫'){tg.tb={};v.split(/[、,，]/).map(x=>x.trim()).filter(Boolean).forEach(x=>{const q=x.match(/^(\d+)\s*級\s*(\d+)$/);if(!q)rdErr(r.no,t,'的薪水覆寫格式須為「3級 45000、5級 50000」');tg.tb[+q[1]]=+q[2];});return;}
+      if(v!==''&&isNaN(+v))rdErr(r.no,t,'須填寫數字');tg[{起薪:'pay',每級加成:'pr',升職倍率:'up',級數上限:'mx',獎學金加額:'ad'}[p[1]]]=v===''?'':+v;return;}}
+    const q=t.match(/^\s*(說明|作息|地點|圖示|可轉職成)\s*[：:]\s*(.*)$/),dash=t.match(/^\s*-\s+(.*)$/);
+    if(dash&&sec&&sec.k==='job'&&sec.next){job.next.push(dash[1].trim());return;}
+    if(!q)rdErr(r.no,t);const key=q[1],val=q[2].trim(),tg=sec&&sec.k==='lv'?sec.x:job;
+    if(sec&&sec.k==='job')sec.next=key==='可轉職成';
+    if(key==='說明')tg.d=val;else if(key==='圖示')tg.e=val;else if(key==='作息')tg.sch=val?(SCR[val]||val):'';else if(key==='地點')tg.loc=val?(LCR[val]||val):'';
+    else if(key==='可轉職成'){if(val)job.next.push(...val.split(/[、／\/]/).map(x=>x.trim()).filter(Boolean));}});
+  flushD();
+  const out=cats.map(([n,js,subs])=>[n,js.map(j=>{if(!j.ds.some(D=>D.cm))j.ds.push({n:'共通',cm:1,sh:[]});
+    const row=[j.n,j.d,SCH[j.sch]?j.sch:'95',LOCS[j.loc]?j.loc:'desk',j.e||'💼','',[],[],j.sub,j.next,j.lv.map(x=>Object.assign(x,{sch:SCH[x.sch]?x.sch:'',loc:LOCS[x.loc]?x.loc:''}))];
+    row[11]={v:1,ds:j.ds};if(j.pay)row[12]=j.pay;jobCompile(row);return row;}),subs]);
+  out.set=set;return out;}
+// 讀好讀格式：回傳 {cats:[[分類名,[職業陣列],[小類順序]]]}；無法辨識的行丟錯（含行號）
+function jobMdParseOld(text){
+  const R={},SCR={},LCR={};Object.entries(SCH).forEach(([k,v])=>SCR[v]=k);Object.entries(LOCS).forEach(([k,v])=>{LCR[v]=k;v.split('／').forEach(x=>LCR[x]=k);});
+  const cats=[];let cat=null,sub='',job=null,sec=null,lst=null,grp=null;
+  const sp=v=>String(v||'').split(/[／\/]/).map(x=>x.trim()).filter(Boolean);
+  const FLD=/^(說明|作息|地點|圖示|可轉職成|音效|台詞)\s*[：:]\s*(.*)$/;
+  const lines=String(text||'').replace(/^﻿/,'').split(/\r?\n/);
+  lines.forEach((raw,no)=>{const bad=()=>{throw new Error('第 '+(no+1)+' 行無法辨識：'+raw.trim().slice(0,30));};
+    const t=raw.replace(/\s+$/,'');if(!t.trim()||/^\s*>/.test(t))return;
+    let m=t.match(/^\s*(#{1,6})\s+(.*)$/);
+    if(m){const h=m[1].length,nm=m[2].trim();lst=null;grp=null;
+      if(h===1)return;
+      if(h===2){cat=[nm,[],[]];cats.push(cat);sub='';job=null;sec=null;return;}
+      if(!cat)bad();
+      if(h===3){sub=nm===MD_NOSUB?'':nm;if(sub&&!cat[2].includes(sub))cat[2].push(sub);job=null;sec=null;return;}
+      if(h===4){job={n:nm,d:'',sch:'',loc:'',e:'',ev:[],next:[],sfx:[],txt:[],lv:[],sub};cat[1].push(job);sec=null;return;}
+      if(!job)bad();
+      const ev=nm.match(/^事件\s*[：:]\s*(.*)$/),lv=nm.match(/^等級\s*[：:]\s*(.*)$/);
+      if(h===5){if(/^共通/.test(nm)){sec={k:'com'};return;}
+        if(ev){const a={n:ev[1].trim()||'新的事',sets:[]};job.ev.push(a);sec={k:'ev',a};return;}
+        if(lv){const x={n:lv[1].trim(),d:'',sch:'',loc:'',e:'',ev:[],sfx:[],txt:[]};job.lv.push(x);sec={k:'lv',x};return;}bad();}
+      if(h===6&&ev&&sec&&(sec.k==='lv'||sec.k==='lvev')){const x=sec.x,a={n:ev[1].trim()||'新的事',sets:[]};x.ev.push(a);sec={k:'lvev',x,a};return;}
+      bad();}
+    if(!job)bad();
+    const dash=/^\s*-\s+/.test(t),body=t.replace(/^\s*-\s+/,'').trim();
+    m=body.match(FLD);
+    if(m){const key=m[1],val=m[2].trim();lst=null;
+      if(sec&&(sec.k==='ev'||sec.k==='lvev')&&(key==='音效'||key==='台詞')){const f=key==='音效'?'s':'t';
+        if(dash||!grp||grp[f].length){grp={s:[],t:[]};sec.a.sets.push(grp);}grp[f].push(...sp(val));lst=grp[f];return;}
+      if(dash)bad();
+      const tg=sec&&sec.k==='lv'?sec.x:job;
+      if(key==='說明')tg.d=val;else if(key==='圖示')tg.e=val;else if(key==='作息')tg.sch=val?(SCR[val]||val):'';else if(key==='地點')tg.loc=val?(LCR[val]||val):'';
+      else if(key==='可轉職成'){lst=job.next;lst.push(...sp(val));}
+      else{const o=sec&&sec.k==='lv'?sec.x:job;lst=o[key==='音效'?'sfx':'txt'];lst.push(...sp(val));}
+      return;}
+    if(dash&&lst){lst.push(...(lst===job.next?[body]:sp(body)));return;}
+    bad();});
+  const ne=evs=>evs.forEach(a=>{a.sets=a.sets.filter(g=>g.s.length||g.t.length);});cats.forEach(([,js])=>js.forEach(j=>{ne(j.ev);j.lv.forEach(x=>ne(x.ev));}));
+  return cats.map(([n,js,subs])=>[n,js.map(j=>{const row=[j.n,j.d,SCH[j.sch]?j.sch:'95',LOCS[j.loc]?j.loc:'desk',j.e,jobActStr(j.ev),j.sfx,j.txt,j.sub,j.next];
+    if(j.lv.length)row.push(j.lv.map(x=>({n:x.n,act:jobActStr(x.ev),sfx:x.sfx,txt:x.txt,sch:SCH[x.sch]?x.sch:'',loc:LOCS[x.loc]?x.loc:'',d:x.d,e:x.e})));return row;}),subs]);}
+// 貼回：檔案裡出現的職業分類整個換掉，沒出現的不動；回傳換了幾個分類
+function jobMdImport(text){text=nmTsunTx(text);const cats=jobMdParse(text);if(cats.set&&Object.keys(cats.set).length)store.jobSet=Object.assign(store.jobSet||{},cats.set);if(!cats.length)return 0;
+  cats.forEach(([n,rows,subs])=>{const c=ensureCat('job',n);if(!c)return;{const old=new Map((lexGet(c)||[]).concat(...idLists('job')).map(r=>[r[0],r]).reverse()),us=new Set();rows.forEach(r=>{const o=old.get(r[0]);if(o&&o[13]&&!r[13]&&!us.has(o[13]))idSet('job',r,o[13]);us.add(r[13]);});}lexSet(c,rows);const k=c.k.slice(4);
+    store.lex=store.lex||{};store.lex.__subs=store.lex.__subs||{};store.lex.__subs[k]=subs.slice();lexSave(c);afterStruct(c);});
+  LEXC=lexCats();save();return cats.length;}
+function dbBackup(){return {type:'khlex',v:1,at:new Date().toISOString(),lex:store.lex||{},packs:store.packs||null,furnv:store.furnv||null,pev:store.pev||null,moodDef:store.moodDef||null,toneDef:store.toneDef||null,toneRule:store.toneRule||null,subAt:store.subAt||null,spAt:store.spAt||null,atx:store.atx||null,lbl:store.lbl||null,lbl2:store.lbl2||null,uix:store.uix||null,uiw:store.uiw||null,uimg:store.uimg||null,uifav:store.uifav||null,genCfg:store.genCfg||null,jobSet:store.jobSet||null,simSet:store.simSet||null,wmap:store.wmap||null,nxu:store.nxu||null,layouts:shareLays(),tplHide:(store.tplHide||[]).slice(),tplEd:JSON.parse(JSON.stringify(store.tplEd||{}))};} // 第一百二十二輪：備份檔也帶心情與狀態、語氣（說明、規則）、副屬性
+function applyDbBackup(d){idMig(nmTsun(d));store.lex=d.lex&&typeof d.lex==='object'?d.lex:{};if(d.pev&&d.pev.cats)store.pev=d.pev;else delete store.pev;delete store.pevNd804;if(d.packs)store.packs=d.packs;if(d.furnv)store.furnv=d.furnv;else delete store.furnv;myDbExtra(d);
+  save();toast('已匯入資料庫，重新載入中…');setTimeout(()=>location.reload(),700);}
+function serFurnEv(r){return [FEV_K[r.k]||'正面',(r.f||[]).join('／'),(r.ev||[]).join('／'),FEV_LV[r.lv]||'不限',(r.aa||[]).map(a=>FEV_ACT[a]||a).join('、'),r.an||'',r.ae||''].join('｜').replace(/[｜]+$/,'');}

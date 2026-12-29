@@ -1,0 +1,72 @@
+    if (o.bend) g += Pth('M' + f(x - rr) + ' ' + f(yt) + 'A' + f(rr) + ' ' + f(rr * K) + ' 0 0 0 ' + f(x + rr) + ' ' + f(yt) + 'Q' + f(x + rr * .2) + ' ' + f(yt - roofH * .5) + ' ' + f(ap[0]) + ' ' + f(ap[1]) + 'Q' + f(x - rr * .5) + ' ' + f(yt - roofH * .45) + ' ' + f(x - rr) + ' ' + f(yt) + 'Z', { fill: roof, 'stroke-width': .6 });
+    else g += Pth('M' + f(x - rr) + ' ' + f(yt) + 'A' + f(rr) + ' ' + f(rr * K) + ' 0 0 0 ' + f(x + rr) + ' ' + f(yt) + 'L' + f(ap[0]) + ' ' + f(ap[1]) + 'Z', { fill: roof, 'stroke-width': .6 });
+    for (let i = 1; i < 6; i++) { const t = i / 6, cx2 = x + (ap[0] - x) * t * (o.bend ? t : 1), cy2 = yt + (ap[1] - yt) * t, w2 = rr * (1 - t); g += Pth('M' + f(cx2 - w2) + ' ' + f(cy2) + 'A' + f(w2) + ' ' + f(w2 * K) + ' 0 0 0 ' + f(cx2 + w2) + ' ' + f(cy2), { stroke: lt(roof), 'stroke-width': .45 }); for (let n = 1; n < 5; n++) { const an = Math.PI * (n + (i % 2) * .5) / 5; g += Ln(cx2 - Math.cos(an) * w2, cy2 + Math.sin(an) * w2 * K, cx2 - Math.cos(an) * w2 * .82, cy2 + Math.sin(an) * w2 * K - roofH / 6 * .8, { stroke: dk(roof, .82), 'stroke-width': .3 }); } }
+    g += Pth('M' + f(x + rr * .35) + ' ' + f(yt + rr * K * .6) + 'Q' + f(x + rr * .2) + ' ' + f(yt - roofH * .3) + ' ' + f(ap[0] + .4) + ' ' + f(ap[1] + 3), { stroke: dk(roof, .78), 'stroke-width': .5 });
+    if (o.flag) g += Ln(ap[0], ap[1], ap[0], ap[1] - 7, { stroke: '#3E3F42', 'stroke-width': .5 }) + Pth('M' + f(ap[0]) + ' ' + f(ap[1] - 7) + 'q3 .2 5.6 1.4q-2.6 .6 -5.6 1.6Z', { fill: o.flag, 'stroke-width': .35 });
+    if (o.star) { const sx = ap[0], sy = ap[1] - 3.4, pts = []; for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 1 : 2.6; pts.push([sx + Math.cos(an) * q, sy + Math.sin(an) * q]); } g += Ln(ap[0], ap[1], sx, sy + 1, { stroke: GOLD7, 'stroke-width': .6 }) + Cc(sx, sy, 4.4, GLOW7, { stroke: 'none', 'fill-opacity': .45 }) + Poly(pts, '#F0D58A', { 'stroke-width': .35 }); }
+  } else {
+    g += El(x, yt, r, ry, lt(wall), { 'stroke-width': .5 });
+    if (o.crenel) for (let n = 0; n < 8; n++) { const an = Math.PI * (n + .5) / 8, xx = x - Math.cos(an) * (r - 1.2), yy = yt + Math.sin(an) * ry * .9; g += R(xx - 1.1, yy - 2.6, 2.2, 2.6, wall, { 'stroke-width': .4 }) + R(xx - 1.1, yy - 2.6 - .9, 2.2, .9, lt(wall), { 'stroke-width': .3 }); }
+  }
+  return g;
+}
+const CA7 = { wall: '#E4DFD4', roof: '#5C7088', flag: '#3F5E8C' };
+// 城堡四角的塔：rear＝後面兩座、front＝前面兩座；full＝整座（塔身 48＋尖頂），up＝只畫牆頂以上（z 32 起），base＝顯示屋外的塔基（垛口平頂）
+function caTow7(X0, X1, Ya, Yb, which, mode, col) { const c = col || CA7, pts = which === 'rear' ? [[X0 - 3, Ya - 3], [X1 + 3, Ya - 3]] : [[X0 - 3, Yb + 3], [X1 + 3, Yb + 3]];
+  return pts.map(([u, v]) => mode === 'base' ? tower7({ cx: u, cv: v, r: 10, z0: 0, h: 5, wall: c.wall, roof: c.roof, roofH: 0, crenel: 1 }) : tower7({ cx: u, cv: v, r: 10, z0: mode === 'up' ? 32 : 0, h: mode === 'up' ? 16 : 48, wall: c.wall, roof: c.roof, roofH: 26, flag: c.flag, tex: 'ashlar', wins: mode === 'up' ? [[6, 'arch']] : [[18, 'slit'], [38, 'arch']] })).join(''); }
+const fakeF7 = yb => ({ fx: a => a, fz: z => yb - z, along: [0, 0] });
+function roofCa(k) {
+  const { X0, X1, Ya, Yb, box, pw, pe, put } = k, C = pe.fascia || '#DAD5CB', WK = pe.roof || '#CFC9BD', M = X.H.MATX.ca, Pw = kk => ({ wall: pw.wall || '#E4DFD4', base: pw.base || '#B9B3A8', trim: pw.trim || '#D3CCBF', pipe: pw.pipe || '#8E9297' })[kk];
+  const u0 = X0 - 3, u1 = X1 + 3, v0 = Ya - 3, v1 = Yb + 3, merl = (a, b, v, z) => { let g = ''; for (let u = a + 1; u < b - 2; u += 5) g += box(u, v, 2.8, 2.6, z, 3, C); return g; };
+  let g = caTow7(X0, X1, Ya, Yb, 'rear', 'full');
+  // 屋頂走道（城牆頂）
+  g += R(u0, d3y(v0) - 32, u1 - u0, (v1 - v0) * K, WK, { 'stroke-width': .6 });
+  for (let u = u0 + 4; u < u1; u += 4) g += Ln(u, d3y(v0) - 32, u, d3y(v1) - 32, { stroke: dk(WK, .86), 'stroke-width': .3 });
+  for (let v = v0 + 2; v < v1; v += 2.6) g += Ln(u0, d3y(v) - 32, u1, d3y(v) - 32, { stroke: dk(WK, .86), 'stroke-width': .3 });
+  g += merl(u0, u1, v0, 32) + box(u0, v0, u1 - u0, 2.6, 32, 1.2, C);
+  g += caTow7(X0, X1, Ya, Yb, 'rear', 'up');
+  // 大城堡：兩側城牆每 160 左右多一座塔（設計圖只有四角，房子太深時牆太長）
+  const nT = Math.floor((v1 - v0) / 160); for (let i = 1; i <= nT; i++) { const v = v0 + (v1 - v0) * i / (nT + 1); [u0, u1].forEach(u => g += tower7({ cx: u, cv: v, r: 9, z0: 0, h: 46, wall: CA7.wall, roof: CA7.roof, roofH: 24, flag: CA7.flag, tex: 'ashlar', wins: [[18, 'slit'], [36, 'arch']] })); }
+  // 主樓（Keep）：設計圖＝四周留一圈城牆走道（左右、前面 24，後面 6）；小房子照設計圖比例（寬 52%、深 40/70）
+  const W = X1 - X0, D = Yb - Ya, kw = Math.min(Math.max(W * .52, W - 48), Math.max(260, W * .68)), kd = Math.min(Math.max(D * 40 / 70, D - 30), Math.max(200, D * .6)), ku0 = (X0 + X1) / 2 - kw / 2, ku1 = ku0 + kw, kv0 = Ya + (D - kd > 40 ? (D - kd) * .35 : Math.min(6, (D - kd) * .2)), kv1 = kv0 + kd;
+  if (kw >= 24 && kd >= 16) {
+    const kF = fakeF7(d3y(kv1) - 32);
+    g += R(ku0, d3y(kv0) - 32 - 26, kw, kd * K, WK, { 'stroke-width': .5 });
+    g += M.face(kF, ku0, ku1, 26, Pw);
+    const nw = Math.max(1, Math.round(kw / 16)), sp = kw / nw; for (let i = 0; i < nw; i++) { const m = ku0 + sp * (i + .5); g += M.win(kF, m - 3, m + 3, Pw); }
+    g += R(ku0, d3y(kv1) - 32 - 26, kw, 26, 'none', { 'stroke-width': .7 });
+    // 陡四坡石板屋頂（出簷 2）＋兩支尖塔飾、前坡老虎窗
+    const z0 = 58, r0 = ku0 - 2, r1 = ku1 + 2, w0 = kv0 - 2, w1 = kv1 + 2, RC = '#5C7088', wide = r1 - r0 >= w1 - w0, hd = Math.min(r1 - r0, w1 - w0) / 2;
+    let rd = (w1 - w0) / 2, zr = z0 + Math.min(hd * 26 / 22, 60), vc = (w0 + w1) / 2, ins = Math.min(rd * 16 / 22, (r1 - r0) / 2 - 2), a = r0 + ins, b = r1 - ins, ra, rb;
+    if (wide) { ra = [a, vc]; rb = [b, vc];
+      g += slope7(k, [[r0, w0, z0], [r1, w0, z0], [b, vc, zr], [a, vc, zr]], dk(RC, .86), 'scale', Math.max(5, Math.round(rd / 4.4)), Math.max(6, Math.round(kw / 5)));
+      g += k.PL([[r0, w0, z0], [r0, w1, z0], [a, vc, zr]], dk(RC, .8)) + k.PL([[r1, w0, z0], [r1, w1, z0], [b, vc, zr]], dk(RC, .8));
+      g += slope7(k, [[r0, w1, z0], [r1, w1, z0], [b, vc, zr], [a, vc, zr]], RC, 'scale', Math.max(7, Math.round(rd / 3.2)), Math.max(8, Math.round(kw / 4.4)));
+    } else { // 主樓比較深：屋脊改南北向（照 hip 的做法），前坡是三角形
+      const uc = (r0 + r1) / 2, d0 = hd, va = w0 + d0, vb = w1 - d0; ra = [uc, va]; rb = [uc, vb]; rd = d0;
+      g += k.PL([[r0, w0, z0], [r1, w0, z0], [uc, va, zr]], dk(RC, .82));
+      g += slope7(k, [[r0, w1, z0], [r0, w0, z0], [uc, va, zr], [uc, vb, zr]], dk(RC, .8), 'scale', Math.max(5, Math.round(d0 / 5)), Math.max(8, Math.round((w1 - w0) / 6))) + slope7(k, [[r1, w1, z0], [r1, w0, z0], [uc, va, zr], [uc, vb, zr]], dk(RC, .9), 'scale', Math.max(5, Math.round(d0 / 5)), Math.max(8, Math.round((w1 - w0) / 6)));
+      g += k.PL([[r0, w1, z0], [r1, w1, z0], [uc, vb, zr]], RC);
+      for (let i = 1; i < Math.max(6, Math.round(d0 / 4)); i++) { const t = i / Math.max(6, Math.round(d0 / 4)), y = w1 - t * d0, z = z0 + t * (zr - z0); g += Ln(...k.p(r0 + t * d0, y, z), ...k.p(r1 - t * d0, y, z), { stroke: dk(RC, .8), 'stroke-width': .35 }); }
+      g += Ln(...k.p(r0, w1, z0), ...k.p(uc, vb, zr), { stroke: '#3E4A5A', 'stroke-width': 1.2 }) + Ln(...k.p(r1, w1, z0), ...k.p(uc, vb, zr), { stroke: '#3E4A5A', 'stroke-width': 1.2 }); }
+    g += Ln(...k.p(ra[0], ra[1], zr + .3), ...k.p(rb[0], rb[1], zr + .3), { stroke: '#3E4A5A', 'stroke-width': 1.6 }) + Ln(...k.p(ra[0], ra[1], zr + .3), ...k.p(rb[0], rb[1], zr + .3), { stroke: GOLD7, 'stroke-width': .5 });
+    [ra, rb].forEach(([u, v]) => { const q = k.p(u, v, zr); g += Ln(q[0], q[1], q[0], q[1] - 9, { stroke: '#3E3F42', 'stroke-width': .6 }) + Cc(q[0], q[1] - 4, .9, GOLD7, { 'stroke-width': .3 }); });
+    if (wide && !k.off.dormer && rd > 12) { const v = w1 - Math.min(8, rd * .36), zd = z0 + (w1 - v) * (zr - z0) / rd, nd = Math.max(1, Math.min(4, Math.round(kw / 26)));
+      for (let i = 0; i < nd; i++) { const u = r0 + (r1 - r0) * (i + .5) / nd - 4; if (u < r0 + (w1 - v) + 1 || u + 8 > r1 - (w1 - v) - 1) continue;
+        g += k.PL([[u, v, zd], [u + 8, v, zd], [u + 8, v, zd + 7], [u, v, zd + 7]], '#E4DFD4', { 'stroke-width': .5 }) + Pth('M' + f(u + 2) + ' ' + f(d3y(v) - zd - .6) + 'V' + f(d3y(v) - zd - 4) + 'A2 2 0 0 1 ' + f(u + 6) + ' ' + f(d3y(v) - zd - 4) + 'V' + f(d3y(v) - zd - .6) + 'Z', { fill: '#C9D8E4', 'stroke-width': .4 }) + Poly([k.p(u - 1, v + .6, zd + 7), k.p(u + 9, v + .6, zd + 7), k.p(u + 4, v - 4, zd + 13)], RC, { 'stroke-width': .5 }); } }
+  }
+  // 兩側、前方垛牆
+  g += box(u0, v0, 2.6, v1 - v0, 32, 1.2, C) + box(u1 - 2.6, v0, 2.6, v1 - v0, 32, 1.2, C);
+  for (let v = v0 + 4; v < v1 - 3; v += 5) g += box(u0, v, 2.6, 2.8, 33.2, 3, C) + box(u1 - 2.6, v, 2.6, 2.8, 33.2, 3, C);
+  g += box(u0, v1 - 2.6, u1 - u0, 2.6, 32, 1.2, C) + merl(u0, u1, v1 - 2.6, 33.2);
+  // 牆上垂旗（設計圖 57.5、75.5；寬的牆照比例多掛）
+  const yW = Yb + 1.125 + 1.875, nb = Math.max(2, Math.round(W / 60)); for (let i = 0; i < nb; i++) { const u = X0 + W * (.15 + .7 * i / Math.max(1, nb - 1)); g += put('banner_ca', null, 's', u - 3, yW, { dz: 6 }); }
+  return g + caTow7(X0, X1, Ya, Yb, 'front', 'full');
+}
+function faTow7(X1, Yb, whole) { return tower7({ cx: X1 - 2, cv: Yb, r: 12, z0: 0, h: whole ? 64 : 5, wall: '#F1E8D8', roof: '#5E4F86', roofH: whole ? 44 : 0, bend: 7, star: 1, tex: whole ? 'plaster' : '', band: '#6A5468', vine: whole, wins: whole ? [[24, 'glow'], [46, 'glow']] : [], over: 3 }); }
+function roofFa(k) {
+  const { X0, X1, Ya, Yb, mx, my, pe } = k, RC = pe.roof || '#6F5F96', x0 = X0 - 8, x1 = X1 + 8, y0 = Ya - 8, y1 = Yb + 9, vc = (y0 + y1) / 2, dh = (y1 - y0) / 2, z0 = 31, zr = z0 + Math.min(dh * 37 / 43.5, 58), ins = Math.min(dh * 28 / 43.5, (x1 - x0) / 2 - 2), a = x0 + ins, b = x1 - ins, W = x1 - x0;
+  let g = slope7(k, [[x0, y0, z0], [x1, y0, z0], [b, vc, zr], [a, vc, zr]], dk(RC, .86), 'scale', 5, Math.max(8, Math.round(W / 8)));
+  if (!k.off.chim) { const cu = mx(72), cv = Math.max(y0 + 4, my(18)), cb = k.p(cu, cv, z0 + (cv - y0) * (zr - z0) / dh); g += Pth('M' + f(cb[0] - 3) + ' ' + f(cb[1] + 4) + 'L' + f(cb[0] - 2.2) + ' ' + f(cb[1] - 14) + 'L' + f(cb[0] + 4) + ' ' + f(cb[1] - 15) + 'L' + f(cb[0] + 3) + ' ' + f(cb[1] + 4) + 'Z', { fill: '#B9B1A6', 'stroke-width': .5 }) + R(cb[0] - 3.2, cb[1] - 16.6, 8, 1.8, '#8A8378', { 'stroke-width': .4, transform: 'rotate(-6 ' + f(cb[0]) + ' ' + f(cb[1] - 16) + ')' });
+    for (let i = 0; i < 4; i++) g += Cc(cb[0] + 2 + i * 1.6, cb[1] - 19 - i * 3.4, 1.4 + i * .5, ['#D9CFF0', '#E7DDF6', '#EFE8FA', '#F5F1FB'][i], { 'stroke-width': .3 });
+    g += Pth('M' + f(cb[0] + 7) + ' ' + f(cb[1] - 26) + 'l.4 -1l.4 1l1 .4l-1 .4l-.4 1l-.4 -1l-1 -.4Z', { fill: '#F0D58A', stroke: 'none' }); }

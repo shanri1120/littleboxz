@@ -1,0 +1,82 @@
+  else{if(b.contains(mi))$('#memo').appendChild(mi);b.appendChild(leAddBtn());b.appendChild(drawLogDays());b.appendChild($('#filters'));b.appendChild($('#log'));$('#log').classList.add('full');}if(NX_ON)n8FlBar(t);}
+$('#flTabs').onclick=e=>{const s=e.target.closest('[data-fl]');if(s)kgFlTab(s.dataset.fl);};
+function kgLogBack(){logDayReset();const g=$('#glog'),h=g.querySelector('.glh');if(!h.contains($('#filters')))h.insertBefore($('#filters'),h.firstChild);if(!g.contains($('#log'))){g.appendChild($('#log'));}$('#log').classList.remove('full');if(NX_ON&&cfg)drawFilters();}
+$('#flClose').onclick=()=>closeSheets();
+/* 第七十九輪（15-1）：記錄可以自己改、自己新增——在「記錄」整頁點一則就能改（時間、角色、寵物、文字、算不算回憶），上面有「＋ 新增一則」 */
+let leO=null;
+function openLogEd(id){if(!cfg)return;let en=id?(cfg.logs||[]).find(e=>e.id===id):null;const isNew=!en;
+  if(!en)en={id:'e'+uid(),t:sim.t,text:'',ids:[],pets:[],kind:'sp'};
+  leO={en,isNew,d:{t:en.t,text:en.text||'',more:[].concat(en.say||[],en.rx||[]).join('\n'),ids:(en.ids||[]).slice(),pets:(en.pets||[]).slice(),memo:isNew?false:isMemo(en)}};
+  let el=$('#lepop');
+  if(!el){el=document.createElement('div');el.id='lepop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const O=leO;if(!O)return;const t=e.target;if(t===el){leClose();return;}
+      const c=t.closest('[data-lec]');if(c){const v=c.dataset.lec,a=O.d.ids;O.d.ids=a.includes(v)?a.filter(x=>x!==v):a.concat(v);renderLogEd();return;}
+      const p=t.closest('[data-lep]');if(p){const v=p.dataset.lep,a=O.d.pets;O.d.pets=a.includes(v)?a.filter(x=>x!==v):a.concat(v);renderLogEd();return;}
+      if(t.closest('[data-lem]')){O.d.memo=!O.d.memo;renderLogEd();return;}
+      const d=t.closest('[data-ledel]');if(d){if(d.dataset.arm!=='1'){d.dataset.arm='1';d.textContent=NX_ON?'確定刪除':'再按一次刪除';return;}
+        cfg.logs=(cfg.logs||[]).filter(x=>x!==O.en);rmMemo(O.en.id);save();leClose();rebuildLog();toast('已刪除此紀錄');return;}
+      const b=t.closest('[data-leb]');if(!b)return;if(b.dataset.leb!=='ok'){leClose();return;}
+      const D=O.d,txt=D.text.trim();if(!txt){toast('尚未填寫內容');return;}
+      const en=O.en;en.t=D.t;en.text=txt;en.ids=D.ids.slice();en.pets=D.pets.slice();delete en.say;delete en.sfx;const more=D.more.split('\n').map(x=>x.trim()).filter(Boolean);if(more.length)en.rx=more;else delete en.rx;
+      if(O.isNew){en.kind='sp';en.own=1;cfg.logs=cfg.logs||[];cfg.logs.push(en);}else en.edited=1;
+      cfg.logs.sort((x,y)=>x.t-y.t);
+      rmMemo(en.id);if(D.memo)addMemo(en,false);
+      save();leClose();rebuildLog();toast(O.isNew?'已新增':'已修改');});
+    el.addEventListener('input',e=>{const O=leO;if(!O)return;const k=e.target.dataset.lef;if(!k)return;const v=e.target.value;
+      if(k==='day'||k==='hm'){const dEl=el.querySelector('[data-lef="day"]'),hEl=el.querySelector('[data-lef="hm"]');const dd=Math.max(1,Math.round(+dEl.value||1))-1;const m=(hEl.value||'00:00').match(/^(\d{1,2}):(\d{2})/);O.d.t=dd*1440+(m?(+m[1])*60+(+m[2]):0);const tx=el.querySelector('.n8tm b');if(tx)tx.textContent=hEl.value||'00:00';}
+      else O.d[k]=v;});}
+  renderLogEd();el.style.display='flex';}
+function renderLogEd(){const el=$('#lepop'),O=leO;if(!el||!O)return;if(NX_ON){el.innerHTML=n8LogEd(O);return;}const D=O.d,day=Math.floor(D.t/1440)+1,hm=String(Math.floor(D.t%1440/60)).padStart(2,'0')+':'+String(D.t%60).padStart(2,'0');
+  let h='<div class="skpbox lepbox"><div class="skpt">'+(O.isNew?'新增一則記錄':'修改記錄')+'</div>';
+  h+='<div class="legrid"><label>第<input type="number" min="1" step="1" data-lef="day" value="'+day+'">天</label><label><input type="time" data-lef="hm" value="'+hm+'"></label></div>';
+  h+='<div class="tl">內容</div><textarea data-lef="text" rows="3" placeholder="例：阿橘和小白一起看了日出">'+esc(D.text)+'</textarea>';
+  h+='<div class="tl">下方小字（一行一句，選填）</div><textarea data-lef="more" rows="2" placeholder="例：小白：「好漂亮」">'+esc(D.more)+'</textarea>';
+  h+='<div class="tl">角色</div><div class="cmdg">'+(cfg.chars.length?cfg.chars.map(c=>'<span class="chip'+(D.ids.includes(c.id)?' sel':'')+'" data-lec="'+c.id+'">'+esc(c.name)+'</span>').join(''):'<span class="hint">無角色</span>')+'</div>';
+  if(cfg.pets.length)h+='<div class="tl">寵物</div><div class="cmdg">'+cfg.pets.map(p=>'<span class="chip'+(D.pets.includes(p.id)?' sel':'')+'" data-lep="'+p.id+'">'+esc(p.name)+'</span>').join('')+'</div>';
+  h+='<button type="button" class="pcb'+(D.memo?' on':'')+'" data-lem="1" style="margin-top:10px;width:100%"><i></i>收錄至回憶錄</button>';
+  if(!O.isNew)h+='<button type="button" class="btn wide danger" data-ledel="1" style="margin-top:10px">刪除此則</button>';
+  h+='<div class="skpbtn"><button class="btn" data-leb="x">取消</button><button class="btn ai" data-leb="ok">確定</button></div></div>';
+  el.innerHTML=h;}
+function leClose(){const el=$('#lepop');if(el)el.style.display='none';leO=null;}
+$('#log').addEventListener('click',e=>{if(!$('#log').classList.contains('full'))return;if(e.target.closest('.star'))return;const d=e.target.closest('.le');if(!d||d.classList.contains('day'))return;const s=d.querySelector('.star');if(s)openLogEd(s.dataset.eid);});
+
+function kgOnClose(){if(NX_ON)nxuEnd();if($('#log'))kgLogBack();if(kgReMenu)setTimeout(()=>{if(!kgReMenu||view!=='game'||mask.style.display==='block')return;const b=kgReMenu;kgReMenu=null;b.click();},30);}
+/* 資訊 → 角色：所有人的卡片，點進去看詳細 */
+function kgCList(){if(NX_ON){n8List('char');return;}const el=$('#clistIn');
+  let h='<div class="shead"><b>角色</b><button class="btn" data-cl="x">關閉</button></div>';
+  h+=cfg.chars.length?'<div class="clg">'+cfg.chars.map(c=>{const J=wkOf(c),T=ttl(c);return '<button class="clc" data-cl="'+c.id+'">'+avHTML(c,38)+'<span class="clx"><span class="cln">'+esc(c.name)+'</span><span class="clj">'+(T?'<em>'+esc(T)+'</em>':'')+(J?esc(wkTx(c)):'')+'</span></span></button>';}).join('')+'</div>':'<div class="card"><div class="hint" style="margin:0">此小盒子尚無角色。</div></div>';
+  h+='<button class="btn wide" data-cl="m" style="margin-top:12px">管理角色</button>';
+  el.innerHTML=h;openSheet('#clist');}
+$('#clistIn').addEventListener('click',e=>{const b=e.target.closest('[data-cl]');if(!b)return;const k=b.dataset.cl;
+  if(k==='x'){closeSheets();return;}if(NX_ON){n8ListGo(k);return;}
+  if(k==='m'){closeSheets();kgSet('chars','管理角色');return;}
+  closeSheets();profTab='basic';openInfo(k);});
+$('#infoIn').addEventListener('input',e=>{const id=e.target.dataset.ctitle;if(id==null||!cfg)return;cfg.titles=cfg.titles||{};const v=e.target.value.trim();if(v)cfg.titles[id]=v;else delete cfg.titles[id];save();if(selId===id){const s=document.querySelector('#ccard .cctt');if(s)s.textContent=v;}});
+function kgInit(){if(!cfg)return;if(NX_ON){NXG.auto=true;NXG.pp=false;NXG.seen=null;NXG.n=0;NXG.rb=0;}$('#flstrip').style.display='none';kgCC='';kgLog(false);kgMenuClose();buildCard();kgFit();kgTime(WX[curWx()]);}
+function kgBeds(){if(!cfg.chars.length)return '';const opts=[['','自動分配']].concat(lay().rooms.filter(rm=>plan().spots.some(p=>p.k==='sleep'&&p.room===rm.id)).map(rm=>[rm.id,rName(rm)]));
+  return '<div class="card"><b>床位</b><div class="nxd hint">各角色於此小盒子的床位。</div>'+cfg.chars.map(c=>{const r=resOf(c);return '<div class="row"><label class="kgbl">'+avHTML(c,22)+'<span>'+esc(c.name)+'</span></label>'+sel(opts,r.bed||'','res.'+c.id+'.bed')+'</div>';}).join('')+'</div>';}
+function kgRules(){const S=skSet();
+  return '<div class="card"><div class="hqh"><b>全體關係變化</b>'+hqBtn('rel')+'</div><div class="seg" style="margin-top:8px">'+[['free','自由'],['up','僅提升'],['down','僅下降'],['fixed','固定']].map(([v,n])=>'<span data-relmode="'+v+'"'+(cfg.relMode===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div>'
+    +'<label class="tg"><input type="checkbox" data-multilove'+(cfg.multiLove?' checked':'')+'><span></span>允許多人戀愛</label></div>'
+    +(()=>{const J=jlCfg();return '<div class="card"><div class="hqh"><b>吃醋</b>'+hqBtn('jeal')+'</div>'
+      +'<label class="tg"><input type="checkbox" data-jlfx'+(J.fx?' checked':'')+'><span></span>影響心情與好感</label>'
+      +slRow('情人吃醋的機率','data-jlp="love"',J.love,0,100,5,'%')+slRow('朋友吃醋的機率','data-jlp="fr"',J.fr,0,100,5,'%')+'</div>';})()
+    +'<div class="card"><div class="hqh"><b>技能</b>'+hqBtn('skset')+'</div>'
+    +slRow('成長倍率','data-sks="mul"',S.mul,0,10,0.5,'倍',S.mul!==1?' <button class="btn sm" data-skrs="mul">還原</button>':'')
+    +slRow('運氣加成','data-sks="luck"',S.luck,-50,50,5,'%',S.luck?' <button class="btn sm" data-skrs="luck">還原</button>':'')
+    +'<label class="tg"><input type="checkbox" data-sks="over"'+(S.over?' checked':'')+'><span></span>熟練度可以超過 1000</label>'
+    +'<label class="tg"><input type="checkbox" data-atfreeze'+(cfg.atFreeze?' checked':'')+'><span></span>屬性凍結（所有角色的屬性不成長）</label>'
+    +'<label class="tg"><input type="checkbox" data-jobauto'+(jobAutoOn()?' checked':'')+'><span></span>自然升職（職業級數滿階時自動升職）</label>'+'<label class="tg"><input type="checkbox" data-atover'+(cfg.atOver?' checked':'')+'><span></span>屬性可以超過 1000</label>'
+    +'</div>'
+    +'<div class="card"><div class="hqh"><b>需求下降速度</b>'+hqBtn('need')+'</div>'+slRow('所有人','data-needmul',needMul(),0,5,0.5,'倍',needMul()!==1?' <button class="btn sm" data-needmulr>還原</button>':'')+''
+    +'</div>'
+    +kgCallCard()+kgAgeCard();}
+function kgCallCard(){const cur=callReg(),set=!!(cfg.callReg&&callRegs().includes(cfg.callReg));
+  return '<div class="card"><div class="hqh"><b>稱呼</b>'+hqBtn('call')+'</div><div class="cmdg">'+
+    callRegs().map(k=>'<span class="chip'+(cur===k?' sel':'')+'" data-callreg="'+esc(k)+'">'+esc(k)+(!set&&cur===k?'<small class="sub">（照風格）</small>':'')+'</span>').join('')+'</div></div>';}
+function kgAgeCard(){const cs=cfg.chars.filter(c=>ageBase(c)!=null),nf=cs.filter(ageFz).length;
+  let h='<div class="card"><div class="hqh"><b>年齡</b>'+hqBtn('age')+'</div>';
+  if(!cs.length)return h+'<div class="hint" data-keep style="margin:6px 0 0">此小盒子尚無設定年齡的角色。年齡於角色檔案設定（編輯角色 › 基本）。</div></div>';
+  h+='<div class="seg" style="margin-top:8px"><span data-agefzall="1"'+(nf===cs.length?' class="on"':'')+'>全部凍齡</span><span data-agefzall="0"'+(!nf?' class="on"':'')+'>全部成長</span></div>';
+  h+=cs.map(c=>'<label class="tg"><input type="checkbox" data-agefz="'+c.id+'"'+(ageFz(c)?' checked':'')+'><span></span>'+esc(c.name)+'　<small class="sub">'+ageTxt(c)+'</small></label>').join('');
+  return h+'</div>';}

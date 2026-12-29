@@ -1,0 +1,51 @@
+function habDClean(h){if(!h)return;const q=h.dc;if(q&&typeof q==='object'){Object.keys(q).forEach(k=>{const v=q[k];if(v==null||v===''||Array.isArray(v)&&!v.length)delete q[k];});if(!Object.keys(q).length)delete h.dc;}else delete h.dc;
+  const f=h.dfx;if(f&&typeof f==='object'){Object.keys(f).forEach(k=>{const v=String(f[k]==null?'':f[k]).trim().replace(/^＋/,'+');if(k==='mood'&&v!==''&&isNaN(+v)&&mdSpecOK(v)){f[k]=v;return;}if(v===''||isNaN(+v)||+v===0)delete f[k];else f[k]=+v;});if(!Object.keys(f).length)delete h.dfx;}else delete h.dfx;}
+function habDOk(c,q){if(!q||!Object.keys(q).length)return true;try{return jobCondOk(q,c,null,null);}catch(e){return true;}}
+function habFxApply(c,S,dfx,B){const v=k=>{const a=S&&S[k]!=null&&S[k]!==''?+S[k]:(dfx&&dfx[k]!=null&&dfx[k]!==''?+dfx[k]:0);return isNaN(a)?0:a;};
+  {const raw=S&&S.mood!=null&&S.mood!==''?S.mood:(dfx&&dfx.mood!=null&&dfx.mood!==''?dfx.mood:null);if(raw!=null)mdRun(raw,c,B,(S&&S.lb)||String((live[c.id]||{}).label||'')||'做喜歡的事');}
+  const a=v('aff');if(a&&B)try{bump(c.id,B.id,a,0);bump(B.id,c.id,a,0);}catch(e){}}
+function habDHTML(c,i){const id='s|'+c.k+'|'+i+'|@do',f=pevSFind(id);if(!f)return '';const T=f.T,fx=T.fx||{};
+  return '<div class="pvsf" data-pst="'+esc(id)+'"><div class="tl">此事的條件<span class="sub">　第一步：能否進行（空白＝不限；地點依上方的「在哪裡做」）</span></div>'+pevCondHTML(T.c,'T',HAB_CK1)+
+    '<div class="row"><label>預設效果'+hqBtn('hfx')+'</label><span class="pvfx" style="display:flex;flex-wrap:wrap;gap:4px 10px;flex:1;min-width:0">'+HAB_FXK.map(([k,n])=>'<span style="white-space:nowrap">'+n+' <input type="text" class="pvn" data-ptf="fx.'+k+'" value="'+esc(fx[k]==null?'':fx[k])+'" placeholder="0"></span>').join('')+'</span></div>'+
+    '</div>';}
+function ptItem(n){for(const cat in PT_DATA){const t=(PT_DATA[cat]||[]).find(x=>x&&idKey('pt',x)===n);if(t)return t;}return null;}
+function pevSCompileAll(){(LEXC||[]).filter(c=>PEV_STY[c.type]).forEach(c=>{const v=lexGet(c);if(!Array.isArray(v))return;v.forEach(it=>{const h=pevHost(c,it);if(!h||!h.pv)return;pevSfMove(h);Object.keys(h.pv).forEach(k=>{if(PEV_STY[c.type].f.includes(k))try{pevSCompile(c,h,k);}catch(e){}});});});
+  Object.values(PT_DATA).forEach(L=>(L||[]).forEach(r=>{if(r&&r.n)try{ptCopy(r);}catch(e){}}));}
+// 第一百二十七輪：角色編輯「詳細自設」接進遊戲——他跟別人相處時，約三成機會做這裡寫的事（一行＝一步；{我}＝{A}＝他、{B}＝對方；動作開頭是 {B} 的算對方做）
+function ceEvs(X){return ((X&&X.evs)||[]).map(g=>{const G=[];(g.ln||[]).forEach(l=>{const t=String(l.t||'').trim().replace(/\{我\}/g,'{A}');if(!t)return;
+  if(l.k==='s')G.push({w:'A',a:[],s:[t.replace(/^「|」$/g,'')]});else G.push({w:/^\s*\{B\}/.test(t)?'B':'A',a:[t],s:[]});});return G.length?{lb:g.st||'',g:G}:null;}).filter(Boolean);}
+function pevSMig(type,lines){const S=PEV_STY[type];lines=(lines||[]).filter(x=>typeof x==='string'&&x.trim());if(!lines.length)return [];
+  if(S.one){const by={},out=[];lines.forEach(x=>{const tg=ctParse(x),k=tg?x.slice(0,tg.len).trim():'';if(!by[k]){by[k]={g:[{w:'A',a:[],s:[]}]};if(tg){const c={};['tm','rm','st','ta','tb','ac'].forEach(q=>{if(tg[q]&&tg[q].length)c[q]=tg[q].slice();});if(Object.keys(c).length)by[k].c=c;}out.push(by[k]);}by[k].g[0].a.push(tg?x.slice(tg.len):x);});return out;}
+  const ph=pevXPh('s:'+type),soloM=ph.solo||type==='skill'||type==='interest';return lines.flatMap(x=>{try{const r=pevFromOld(x,'');return r.length?r:[{g:[{w:'A',a:[x],s:[]}]}];}catch(e){return [{g:[{w:'A',a:[x],s:[]}]}];}}).map(E=>{if(soloM)(E.g||[]).forEach(g=>g.w='A');return E;});}
+// D 輪：第一百二十七、二十八輪把音效暫放在動作格（@act、@iact、@dact），這裡一次搬回音效格（每一筆記 pvf，之後動作格就是真的動作）
+function pevSfMove(it){if(!it||!it.pv||it.pvf)return;['@act','@iact','@dact'].forEach(k=>(it.pv[k]||[]).forEach(E=>(E.g||[]).forEach(g=>{if(g.w!=='B'&&(g.a||[]).length&&!g.at){g.f=(g.f||[]).concat(g.a);g.a=[];}})));it.pvf=1;}
+function pevSPv(c,it,key){it.pv=it.pv||{};it.pvh=it.pvh||{};pevSfMove(it);const V=PEV_VF[key],cur=V?JSON.stringify(V.src(it)):(it[key]||[]).join('\n');if(!Array.isArray(it.pv[key])||it.pvh[key]!==cur){it.pv[key]=V?pevVMig(key,it):pevSMig(c.type,it[key]||[]);it.pvh[key]=cur;}return it.pv[key];}
+function pevSFind(id){const p=String(id).split('|'),c=(LEXC||[]).find(x=>x.k===p[1]);if(!c)return null;
+  if(c.type==='job'){const row=(lexGet(c)||[])[+p[2]],X=row&&jobX(row),D=X&&X.ds[+String(p[3]).slice(1)];if(!D)return null;return {T:jobT(D,id,row),cat:'s',c,it:row,field:p[3]};}const v=lexGet(c),it0=Array.isArray(v)?v[+p[2]]:null;if(!it0||!PEV_STY[c.type])return null;const it=pevHost(c,it0);
+  if(p[3]==='@do'){const T={id,n:itemName(it0)||'',sh:[],st:{},lk:'s:'+c.type+':d'};Object.defineProperty(T,'c',{get(){return it.dc;},set(x){it.dc=x;},enumerable:true});Object.defineProperty(T,'fx',{get(){return it.dfx;},set(x){it.dfx=x;},enumerable:true});return {T,cat:'s',c,it,field:'@do'};}
+  const sh=pevSPv(c,it,p[3]);return {T:{id,n:itemName(it0)||'',sh,st:{},c:{},lk:'s:'+c.type+(PEV_VF[p[3]]?':v:'+p[3]:'')},cat:'s',c,it,field:p[3]};}
+function pevSCompile(c,it,key){if(key==='@do'){habDClean(it);return;}if(c.type==='job'){jobCompile(it);return;}if(PEV_VF[key]){pevVCompile(key,it,it.pv&&it.pv[key]);it.pvh=it.pvh||{};it.pvh[key]=JSON.stringify(PEV_VF[key].src(it));return;}const S=PEV_STY[c.type],ph=pevXPh('s:'+c.type);let L=[];
+  (it.pv&&it.pv[key]||[]).forEach(E=>{if(S.one){const q=E.c||{},tag=pevCcTag(ctMake(q.tm,q.rm,q.st,q.ta,q.tb,q.ac,q.sy),Object.assign({},q,{ac:null})),g0=(E.g||[])[0]||{},sm=sfxMark([g0]);
+      const acts=g0.at?['⟪t:'+(PEV_TT.push({w:'A',by:g0.at})-1)+'⟫']:(g0.a||[]).map(x=>String(x).trim()).filter(Boolean);
+      const sp=g0.stn?['⟪t:'+(PEV_TT.push({w:g0.w==='B'?'B':'A',by:g0.stn})-1)+'⟫']:(g0.s||[]).map(x=>String(x).trim().replace(/^「|」$/g,'')).filter(Boolean);
+      // 第一百四十九輪（A5）：台詞格——跟句子配成一套（句子⟪s⟫誰：「台詞」），記錄時台詞放下一行
+      const W=c.type==='holi'||g0.w==='X'?'{X}':g0.w==='B'?'{B}':'{A}';
+      if(!sp.length)acts.forEach(x=>L.push(tag+sm+x));else (acts.length?acts:['']).forEach(a=>sp.forEach(t=>{if(L.length<400)L.push(tag+sm+(a?a+'⟪s⟫':'')+W+'：「'+t+'」');}));}else{try{const E2=/^g\d$/.test(key)?Object.assign({},E,{g:(E.g||[]).filter(g=>g.w!=='B')}):E;L.push(...pevXLines({c:{}},E2,ph));}catch(e){}}});
+  if(!S.one)L=pevXMerge(L);it[key]=L;it.pvh=it.pvh||{};it.pvh[key]=L.join('\n');}
+function pevSFieldHTML(c,i,key){const id='s|'+c.k+'|'+i+'|'+key,f=pevSFind(id);if(!f)return '';const T=f.T,S=PEV_STY[c.type];
+  return '<div class="pvsf" data-pst="'+esc(id)+'">'+(T.sh.length?'':'<div class="hint" style="margin:0 0 6px">尚無句子。</div>')+T.sh.map((E,j)=>pevXEvHTML(T,E,'sh|'+j,j,'s')).join('')+'<button class="btn sm" data-pva="addE|sh">'+(S.one?'＋ 加一組（可以設不同條件）':'＋ 加一個事件')+'</button></div>';}
+function pevSOneHTML(T,E,ref,i){const g=(E.g||[])[0]||{a:[]},hol=/^s:holi/.test(String(T.lk)),Wn=g.w==='B'?'B':'A';
+  return '<div class="card pvev"><div class="cardhead"><b style="flex:1">'+(T.sh.length>1?'第'+pevNum(i)+'組':'句子')+'</b><button class="btn sm" data-pea="'+esc(ref+'|up')+'">↑</button><button class="btn sm" data-pea="'+esc(ref+'|dn')+'">↓</button><button class="btn sm" data-pea="'+esc(ref+'|dup')+'">複製</button><button class="btn sm danger" data-pea="'+esc(ref+'|del')+'">'+(PVN.arm===ref+'|del'?'再按一次刪除':'刪除')+'</button></div>'+
+    '<div class="tl">條件<span class="sub">　空白＝不限</span></div>'+pevCondHTML(E.c,ref,pevXCK('s',T.lk))+
+    pevCellHTML(ref,0,'a',g).replace('<span>動作</span>','<span>句子（一行一句，抽一句）</span>')+
+    pevCellHTML(ref,0,'s',g).replace('<span>台詞</span>','<span>台詞（選填，與句子成組）</span>'+(hol?'<span class="sub" style="font-size:12px">說話者・在場其中一人</span>':'<button type="button" class="pvst" data-pga="'+esc(ref+'|0|w')+'">說的人・'+Wn+'</button>'))+
+    pevCellHTML(ref,0,'f',g)+'</div>';}
+function lexReKeep(){const op=[...document.querySelectorAll('#lexIn details')].map(d=>d.open),y=scrollY;renderLex();document.querySelectorAll('#lexIn details').forEach((d,i)=>{if(op[i])d.open=true;});scrollTo(0,y);}
+// D 輪：技能卡的事 ↔ 喜好那一項
+$('#lexIn').addEventListener('click',e=>{const j=e.target.closest&&e.target.closest('[data-skjump]'),b=e.target.closest&&e.target.closest('[data-skback]');if(!j&&!b)return;e.stopPropagation();e.preventDefault();
+  if(j){const [k,i]=j.dataset.skjump.split('|');LEX_FOCUS={k,i:+i};lexCur=k;}else{LEX_FOCUS=null;lexCur='skills';}renderLex();scrollTo(0,0);},true);
+// 原本的設定庫畫面裡，新的事件格子先攔下來（capture），不讓舊的處理碰到
+['click','change','input'].forEach(ev=>$('#lexIn').addEventListener(ev,e=>{const ps=e.target.closest&&e.target.closest('[data-pst]');if(!ps||lexCur==='__pev')return;e.stopPropagation();if(ev==='input')return;
+  PVN.tid=ps.dataset.pst;PVN.sx=1;try{if(ev==='click')pevLexClick(e.target);else pevLexChange(e.target);}finally{PVN.sx=0;PVN.tid=null;}},true));
+/* ---------- 一鍵導出整個資料庫 ---------- */
+function todayStr(){const d=new Date();return d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate());}

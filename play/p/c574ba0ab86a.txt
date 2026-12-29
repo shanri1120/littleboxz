@@ -1,0 +1,88 @@
+    }else{
+      const y0=cvT?r.a-HA:r.a+HB,y1=cvB?r.b+HB:r.b-HA,ox=dir==='w'?c+VW-13:c-VW;
+      for(let a=y0;a<y1-.5;a+=24){const b=Math.min(y1,a+24);out.it.push([b+.0015,2,P('eave',E.eaveCut({len:b-a}),dir,ox,a)]);}
+    }};
+  runs.W.forEach(r=>side(r,'w'));runs.E.forEach(r=>side(r,'e'));
+  out.it.slice(eave0).forEach(x=>{if(!x[3])x[3]='e';});
+  // 3) 前牆（朝南、切矮）外側材質：記下哪些牆段要換畫法
+  out.frontWall=(c,p,q)=>{let n=0,k=0;const t=x=>{n++;if(ins(x,c-2.5)&&!ins(x,c+2.5)&&!outA(x,c-4))k++;};for(let x=p+2.5;x<q;x+=5)t(x);if(!n)t((p+q)/2);return n>0&&k*2>n;};// 第211輪：短於 2.5 的小段（門窗之間）也判斷，免得冒出一小截高牆
+  // 第二百輪：完整顯示（out.full）＝前牆全高、門窗照內景位置畫在牆面上（設計圖的牆材質）
+  out.drawFront=(c,p,q)=>{const len=q-p,full=!!out.full,open=(L.windows||[]).filter(w=>w.d==='h'&&Math.abs(w.y-c)<1&&w.x>=p-1&&w.x+w.len<=q+1).map(w=>{out.win.add(w);return {a:w.x-p,b:w.x+w.len-p,t:'win'};});
+    if(full)(L.doors||[]).forEach(d=>{if(d.d!=='h'||!d.len||Math.abs(d.y-c)>=1||d.x<p-1||d.x+d.len>q+1)return;out.door.add(d);open.push({a:d.x-p,b:d.x+d.len-p,t:'door'});});
+    open.sort((a,b)=>a.a-b.a);
+    const s0=!ins(p-2.5,c-2.5),s1=!ins(q+2.5,c-2.5);
+    EXT_XW=L.xw?{m:L.xw,c:L.xwc,c2:L.xwc2}:null;try{return P('wall',E.wallItem({len,low:!full,open,s0,s1,pipe:full&&EXT_PIPE.has(es)}),'s',p,c-HA);}finally{EXT_XW=null;}};
+  out.fronts=()=>runs.S.filter(r=>out.frontWall(r.c,r.a,r.b)).map(r=>{const sL=!ins2(r.a-2.5,r.c-2.5),sR=!ins2(r.b+2.5,r.c-2.5);return [r.c,r.a-(sL?3:0),r.b+(sR?3:0)];});
+  // 4) 出入口台階
+  // 第二百一十一輪：完整顯示時，房子本身朝外的門（不是出入口）也有台階（EXT_HSTEP：設計圖門口有台階的款式）
+  (L.doors||[]).forEach(d=>{if(!d.len||!d.entry&&!EXT_HSTEP.has(es))return;const hz=d.d==='h',m=(hz?d.x:d.y)+d.len/2,tg=d.entry?(typeof extStk!=='undefined'&&extStk(L,es)?'nf':undefined):'f';if(!d.entry&&typeof extStk!=='undefined'&&extStk(L,es))return;
+    const sA=hz?ins(m,d.y-2.5):ins(d.x-2.5,m),sB=hz?ins(m,d.y+2.5):ins(d.x+2.5,m);if(sA===sB)return;
+    const o=sA?1:-1,gx=hz?m:d.x+o*8,gy=hz?d.y+o*8:m;if(!ground(gx,gy))return;
+    const w=Math.min(36,Math.max(20,d.len)),su=w/24,it=E.ITEMS.steps;
+    if(hz){if(o>0)out.it.push([d.y+HB+12,2,P('steps',it,'s',m-w/2,d.y+HB,{su}),tg]);else out.it.push([d.y-HA,2,P('steps',it,'n',m-w/2,d.y-HA-12,{su}),tg]);}
+    else{if(o>0)out.it.push([m+w/2,2,P('steps',it,'e',d.x+VW,m-w/2,{su}),tg]);else out.it.push([m+w/2,2,P('steps',it,'w',d.x-VW-12,m-w/2,{su}),tg]);}});
+  // 5) 圍牆（庭院外緣）→ 風格圍籬；出入口在圍牆上＝院門＋門柱
+  out.fence=(hz,c,p,q)=>{if(XNEW[es]){try{return XH.fence(es,ov,hz,c,p,q);}catch(e){console.warn('xh fence',e);}}const len=q-p;if(len<1)return '';const it=E.ITEMS.fence,n=Math.max(1,Math.round(len/40)),pl=len/n,su=pl/40;let s='';
+    for(let i=0;i<n;i++){const a=p+i*pl;s+=hz?P('fence',it,'s',a,c-1.2,{su}):P('fence',it,'e',c-1.2,a,{su});}return s;};
+  out.gate=d=>{if(XNEW[es]){try{return XH.gate(es,ov,d);}catch(e){console.warn('xh gate',e);}}const hz=d.d==='h',it=E.ITEMS.gate,gp=E.ITEMS.gatepost,su=d.len/30,gx=E.GATEX[es]&&E.IT[E.GATEX[es]];
+    if(gx){const pd=gx.gpad||5,s2=(d.len+2*pd)/gx.lw;return hz?[[d.y+4,P('gate',gx,'s',d.x-pd,d.y-3.5,{su:s2})]]:[[d.y+d.len+pd,P('gate',gx,'e',d.x-3.5,d.y-pd,{su:s2})]];}
+    if(hz)return [[d.y+4,P('gatepost',gp,'s',d.x-3.5,d.y-3.5)+P('gatepost',gp,'s',d.x+d.len-3.5,d.y-3.5)],[d.y+1.6,P('gate',it,'s',d.x,d.y-1.5,{su})]];
+    return [[d.y+3.5,P('gatepost',gp,'e',d.x-3.5,d.y-3.5)],[d.y+d.len+3.5,P('gatepost',gp,'e',d.x-3.5,d.y+d.len-3.5)],[d.y+d.len,P('gate',it,'e',d.x-1.5,d.y,{su})]];};
+  // 6) 第一百九十三輪「完整顯示」：屋內整塊蓋上屋頂，朝南的牆面拉高（窗、門照內景的位置），看得到整棟房子的外觀
+  out.roof=()=>{const r=extRoof(L,es,ov,G,nx,ny,U,runs);out.skipEave=!!r.pitched;return r;};
+  // 第467輪：第七批（城堡、魔法塔屋、公會）顯示屋外時也有的整棟零件（塔、門廊台階）：一棟一個外框，只在不是完整顯示時畫（nf）
+  if(EXT_XO.has(es)&&typeof EXT_RF!=='undefined'&&EXT_RF.__xo){const lab=new Int32Array(nx*ny).fill(-1);let n=0;
+    for(let i=0;i<nx*ny;i++){if(G[i]!==1||lab[i]>=0)continue;const q=[i];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;lab[i]=n;
+      while(q.length){const j=q.pop(),x=j%nx,y=(j/nx)|0;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+1);y1=Math.max(y1,y+1);
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=nx||Y>=ny)return;const k=Y*nx+X;if(G[k]===1&&lab[k]<0){lab[k]=n;q.push(k);}});}
+      n++;if(x1-x0<4||y1-y0<4)continue;const X0=x0*U,X1=x1*U,Y0=y0*U,Y1=y1*U;
+      const doors=(L.doors||[]).filter(d=>d.d==='h'&&d.len&&Math.abs(d.y-Y1)<1&&d.x>=X0-1&&d.x+d.len<=X1+1).sort((a,b)=>(b.entry?1:0)-(a.entry?1:0)||a.x-b.x);
+      try{EXT_RF.__xo(es,X0,X1,Y0,Y1,doors).forEach(([y,s])=>out.it.push([y,2,s,'nf']));}catch(e){console.warn('xo',e);}}}
+  return out;
+}
+const EXT_XO=new Set(['ca','fa','gl']);
+
+/* 第二百輪：完整顯示＝設計圖總覽的「整棟外觀」。前牆在 drawFront（全高、設計圖材質），屋頂與整棟才有的零件在 02e（EXT_RF[款式]），
+   這裡只找出一棟一棟（連在一起的屋內格子），長方形的照設計圖畫；不規則外形退回平屋頂。 */
+const EXT_PIPE=new Set(['mod','eu','m1','m2','m3']);
+/* 第二百一十一輪：完整顯示時這一戶不在一樓——樓下還有幾層（vw＝一樓水門層 1 層；ap＝大樓中間樓層，樓下 2 層往下淡出）。畫在前牆正下方（02e lower） */
+const EXT_STACK={vw:1,ap:2};
+/* 第二百二十二輪：外觀組成（她 12-18 15:01：有零件就要能拆，例如威尼斯兩層變一層）。L.exto＝{零件:1} 關掉的；整棟外觀照這個不畫 */
+function extOff(L,k){return !!(L&&L.exto&&L.exto[k]);}
+function extStk(L,es){return EXT_STACK[es]&&!extOff(L,'low')?EXT_STACK[es]:0;}
+const EXT_PARTS=[['low','樓下樓層',{vw:'一樓水門層',ap:'樓下兩層'}],['up','樓上樓層',{ap:'樓上一層',mod:'樓上量體、石塔',eu:'樓上一層、圓塔、山牆',xm:'樓閣、重簷',xg:'樓閣、重簷'}],['chim','煙囪',{eu:1,ven:1,m4:1,m6:1,m8:1}],['dormer','老虎窗',{eu:1,m8:1,m5:'越屋根'}],
+  ['roofx','屋頂設施',{mod:'天窗、太陽能板',eu:'屋頂花園、採光亭',m1:'天窗、屋頂露台',m2:'天窗、屋頂花園',m3:'水塔、天窗、花槽',m6:'天窗',m7:'天窗',ven:'屋頂木平台',wh:'小圓亭',vw:'屋頂盆栽、雕飾',md:'葡萄架、樓梯塔',ap:'屋頂設備'}]];
+// 設計圖門口畫了台階的款式（其餘款式是月台、緣側、前廊、平接步道，或這一戶在樓上）
+const EXT_HSTEP=new Set(['xm','xg','mod','eu','m1','m2','m3','ven','wh']);
+function extRoof(L,es,ov,G,nx,ny,U,runs){
+  const E=EXT,K=D3.K,INK=D3C.L,f=n=>Math.round(n*10)/10,pw=E.pal('wall',E.wallItem({len:10}),es,ov),pe=E.pal('eave',E.eaveItem({len:10}),es,ov);
+  const roofC=pe.roof||'#B4583A',fasC=pe.fascia||'#F2EEE6';
+  const sp=(x,y,z)=>f(x)+','+f(d3y(y)-z),poly=(pts,fill,o)=>'<polygon points="'+pts.map(q=>sp(q[0],q[1],q[2])).join(' ')+'" fill="'+fill+'" stroke="'+INK+'" stroke-width="'+((o&&o.sw)||.7)+'" stroke-linejoin="round"'+((o&&o.ex)||'')+'/>';
+  const Z=34,HB=1.875,OV=3.5,out=[];let nP=0;
+  const lab=new Int32Array(nx*ny).fill(-1),comps=[];
+  for(let i=0;i<nx*ny;i++){if(G[i]!==1||lab[i]>=0)continue;const q=[i],c={cells:[],x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};lab[i]=comps.length;
+    while(q.length){const j=q.pop(),x=j%nx,y=(j/nx)|0;c.cells.push(j);c.x0=Math.min(c.x0,x);c.y0=Math.min(c.y0,y);c.x1=Math.max(c.x1,x+1);c.y1=Math.max(c.y1,y+1);
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=nx||Y>=ny)return;const k=Y*nx+X;if(G[k]===1&&lab[k]<0){lab[k]=comps.length;q.push(k);}});}
+    comps.push(c);}
+  const inC=(ci,x,y)=>x>=0&&y>=0&&x<nx&&y<ny&&lab[y*nx+x]===ci;
+  // 一棟拆成幾個長方形（每次取最大的那塊；四合院、L 形各翼各蓋一個屋頂），太小的格子退回平屋頂
+  const maxRects=c=>{const w=c.x1-c.x0,h=c.y1-c.y0,M=new Uint8Array(w*h),rs=[];c.cells.forEach(j=>{M[((j/nx|0)-c.y0)*w+(j%nx-c.x0)]=1;});
+    for(let it=0;it<40;it++){const hh=new Int32Array(w);let best=null;
+      for(let y=0;y<h;y++){for(let x=0;x<w;x++)hh[x]=M[y*w+x]?hh[x]+1:0;const st=[];for(let x=0;x<=w;x++){const cur=x<w?hh[x]:0;let s=x;while(st.length&&st[st.length-1][1]>=cur){const [sx,sh]=st.pop();const ar=sh*(x-sx);if(sh>0&&(!best||ar>best.a))best={a:ar,x0:sx,x1:x,y0:y-sh+1,y1:y+1};s=sx;}st.push([s,cur]);}}
+      if(!best||best.x1-best.x0<2||best.y1-best.y0<2)break;rs.push(best);for(let y=best.y0;y<best.y1;y++)for(let x=best.x0;x<best.x1;x++)M[y*w+x]=0;}
+    const left=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(M[y*w+x])left.push((y+c.y0)*nx+x+c.x0);
+    return {rs:rs.map(r=>({x0:r.x0+c.x0,x1:r.x1+c.x0,y0:r.y0+c.y0,y1:r.y1+c.y0})).sort((a,b)=>a.y1-b.y1||a.x0-b.x0),left};};
+  const RF=typeof EXT_RF!=='undefined'&&EXT_RF[es];
+  // 第604輪：最大的那一塊才有樓上量體（XNEW 用）
+  const MAIN={};
+  comps.forEach((c,ci)=>{let g='';
+    // 第404輪（她 12-20）：不是最上層的樓層，完整顯示的上面還有樓層——只有頂樓才有的零件（屋頂設施、煙囪、老虎窗）不畫
+    const notTop=flN(L)>1&&flOf(L,c.x0*U+1)<flN(L),LT=notTop?Object.assign(Object.create(L),{exto:Object.assign({},L.exto||{},{roofx:1,chim:1,dormer:1})}):L;
+    if(RF){const {rs,left}=maxRects(c);{const fl=flN(L)>1?flOf(L,c.x0*U+1):1,ar=q=>(q.x1-q.x0)*(q.y1-q.y0);if(!MAIN[fl]){let m=null;comps.forEach(d=>{if((flN(L)>1?flOf(L,d.x0*U+1):1)!==fl)return;maxRects(d).rs.forEach(q=>{if(!m||ar(q)>ar(m))m=q;});});MAIN[fl]=m||{};}}
+      rs.forEach(q=>{const X0=q.x0*U,Y0=q.y0*U,X1=q.x1*U,Y1=q.y1*U;
+        // 這一塊朝南那面牆上的門窗（給門廊、雨遮、花箱定位）
+        const front=runs.S.filter(r=>r.c===Y1&&r.a<X1&&r.b>X0);
+        const wins=(L.windows||[]).filter(w=>w.d==='h'&&Math.abs(w.y-Y1)<1&&w.x>=X0-1&&w.x+w.len<=X1+1).sort((a,b)=>a.x-b.x);
+        const doors=(L.doors||[]).filter(d=>d.d==='h'&&d.len&&Math.abs(d.y-Y1)<1&&d.x>=X0-1&&d.x+d.len<=X1+1).sort((a,b)=>(b.entry?1:0)-(a.entry?1:0)||a.x-b.x);
+        const r=RF({X0,X1,Y0,Y1,es,ov,pe,pw,wins:front.length?wins:[],doors:front.length?doors:[],front,L:XNEW[es]?L:LT,main:MAIN[flN(L)>1?flOf(L,c.x0*U+1):1]&&['x0','y0','x1','y1'].every(k=>MAIN[flN(L)>1?flOf(L,c.x0*U+1):1][k]===q[k])});
+        out.push([Y1+HB+3.5,5,'<g class="xroof">'+r.roof+'</g>']);if(r.low)out.push([Y1+.003,2,'<g class="xlow">'+r.low+'</g>']);if(r.fr)out.push([Y1+HB+3.6,5,'<g class="xroof">'+r.fr+'</g>']);});

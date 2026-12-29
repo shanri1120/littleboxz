@@ -1,0 +1,64 @@
+/* 「我來幫忙」「我跟你一起弄」說的是哪一類事：先看這句，再看前一句，最後看整段；看不出來就不跟著做 */
+const GD_TP=[['laundry',/晾|曬|衣服|床單/],['cook',/早餐|午餐|晚餐|早飯|午飯|晚飯|煮|做飯|備餐|切菜|洗菜|下廚|餓|開飯/],['clean',/打掃|掃地|拖地|吸地|整理|收拾|擦|大掃除|洗碗|碗盤|垃圾/]];
+function gdTopic(...S){for(const s of S){const R=GD_TP.find(x=>x[1].test(String(s||'')));if(R)return R[0];}return null;}
+/* 對方正在做的事是不是那一類 */
+function gdSame(tp,LW){if(!tp)return false;return LW.act==='custom'?gdTopic(LW.custom)===tp:(LW.act==='dish'?'clean':LW.act)===tp;}
+/* 能不能放下手上的事；說好要煮的那一餐到了時間，工作也先放下 */
+function gdFree(c,L,q){return !!L&&!L.stub&&!L.trip&&awake(c.id)&&!walking(L)&&!caBusy(L)&&!(L.act==='work'&&!(q&&(q.k==='meal'||q.k==='wake')))&&!['walk','eat','cook','shower','toilet'].includes(L.act)&&!(L.ca&&L.act==='custom'&&!L.target)&&!(L.gm&&L.gm===L.st);}
+function gdRoom(c,rs){const L=live[c.id];const one=k=>{if(k==='own'){const s=sleepSlot(c);return s&&roomById(s.room);}if(k==='here')return roomById(L.room);return roomsOfType(k).find(r=>canEnter(c,r.id));};
+  for(const k of [].concat(rs)){const r=one(k);if(r)return r;}return roomById(L.room);}
+function gdErrand(c,o){const r=gdRoom(c,o.r);if(!r)return false;goAct(c,{a:'custom',room:r.id,name:o.n,lab:o.n,tg:o.t,lg:c.name+(o.lg||(/^(去|回)/.test(o.n)?'':'去')+o.n),why:'說了要'+(/^(去|回|幫)/.test(o.n)?'':'去')+o.n,dur:ri(o.d[0],o.d[1]),quiet:1});return true;}
+const GDF={
+  /* 跟對方一起做：對方還沒開始（正要走過去）就等他一下 */
+  join(c,q){const L=live[c.id],W=q.w&&charById(q.w),LW=W&&live[W.id];if(!LW||LW.stub||LW.trip||!awake(W.id))return false;
+    const nm=cndActNm(LW),busy=nm&&!walking(LW)&&gdSame(q.tp,LW)&&(['cook','clean','laundry','dish','petcare'].includes(LW.act)||LW.act==='custom'&&!LW.target);
+    if(!busy)return sim.t-q.t<15?'wait':false;if(!canEnter(c,LW.room))return false;
+    const n=LW.act==='custom'?nm:LW.act==='cook'?String(LW.label||nm).replace(/^(正在|在[^，]{1,4}(?=做))/,''):nm;
+    L.gdJo={w:W.id,a:LW.act,n:LW.custom||''};
+    goAct(c,{a:'custom',room:LW.room,target:W.id,name:'一起'+n,lab:'和'+W.name+'一起'+n,lg:c.name+'過去和'+W.name+'一起'+n,lids:[c.id,W.id],why:'說了要一起'+n,dur:Math.max(10,LW.until-sim.t),quiet:1,arr:1});return true;},
+  laundry(c){const r=gdRoom(c,['balcony','laundry']);if(!r||!['balcony','laundry'].includes(r.t)||wet())return false;goAct(c,{a:'laundry',room:r.id,why:'說了要去'});return true;},
+  /* 吃飯時幫忙盛：不離開這一餐；已經吃完就不用了 */
+  serve(c,q){const L=live[c.id],W=q.w&&charById(q.w),LW=W&&live[W.id];if(sim.t-q.t>20)return false;const own=!LW||!['eat','cook'].includes(LW.act)&&!q.br;log(c.name+(own?'又盛了一碗':'幫'+W.name+'盛了一碗'),own?[c.id]:[c.id,W.id]);bubble(c.id,'🍚');return false;},
+  nap(c){TOAST_MUTE++;try{return forceAct(c,'nap',null,{why:'說了要去躺一下',lab:'躺著休息',lg:c.name+'去躺一下',quiet:1})!==false;}finally{TOAST_MUTE--;}},
+  meal(c,q){if(q.d!==day())return false;const h=hourF(),w=q.w0;if(house.meal&&house.meal.left>0&&mealFits(house.meal.w,w)||ateW(c,w)||cfg.chars.some(o=>o.id!==c.id&&live[o.id]&&(live[o.id].act==='cook'||live[o.id].go&&live[o.id].go.a==='cook')))return false;
+    if(!cookFits(w,h))return false;if(!q.now&&h<gdMealAt(w))return 'wait';const k=roomsOfType('kitchen').find(r=>canEnter(c,r.id));if(!k)return false;goAct(c,{a:'cook',room:k.id,why:'說了要煮'+mealWord(w)});return true;},
+  /* 叫對方起床：走到床邊再叫；用原本「叫醒他」的內容 */
+  wake(c,q){const W=charById(q.w),LW=W&&live[W.id],L=live[c.id],h=hourF();if(!LW||LW.stub||day()>q.d||day()===q.d&&h>=12)return false;if(day()<q.d)return 'wait';
+    if(LW.act!=='sleep')return h<4?'wait':false;if(h<gdWakeAt(W))return 'wait';
+    if(L.room===LW.room&&(q.go||Math.hypot(L.x-LW.x,L.y-LW.y)<=45)){LW.wkd=day();const it=caItem('wakeup');if(it)caFire(c,W,it);return true;}
+    const r=roomById(LW.room);if(!r||q.go>2)return false;q.go=(q.go||0)+1;goAct(c,{a:'custom',room:r.id,spot:{x:clamp(LW.x+14,r.x+10,r.x+r.w-10),y:clamp(LW.y+6,r.y+12,r.y+r.h-8),k:'floor'},name:'叫'+W.name+'起床',lab:'叫'+W.name+'起床',lg:c.name+'去叫'+W.name+'起床',lids:[c.id,W.id],why:'答應要叫'+W.name+'起床',dur:8,quiet:1});return 'go';}
+};
+/* 這一餐幾點開始煮：家裡最早要吃的人習慣的時間往前 40 分鐘，不早於那一餐的開始 */
+function gdMealAt(w){const T=cfg.chars.filter(o=>live[o.id]&&!live[o.id].stub).map(o=>mealT(o,w));return Math.max({b:7,l:11.3,d:17}[w],Math.min(99,...T)-.67);}
+/* 有人說好這一餐由他煮：其他人先不煮；過了該煮的時間 50 分鐘還沒開始就不再等 */
+function gdCook(c){for(const o of cfg.chars){const L=live[o.id];if(o.id===c.id||!L||L.stub||L.trip||!Array.isArray(L.gd)||!awake(o.id))continue;const q=L.gd.find(x=>x.k==='meal'&&x.d===day());if(!q)continue;const M=myMeal(c);if(M&&mealFits(q.w0,M.w)&&hourF()<gdMealAt(q.w0)+.85)return true;}return false;}
+/* 叫人起床的時間（小時）：對方平常醒來的時間往前 simV('gd.wk') 分鐘 */
+function gdWakeAt(W){return Math.max(5,slpT(W,8).wake-simV('gd.wk')/60);}
+/* 答應叫人起床的人，當天自己要先醒；沒有答應就回傳 null（inSleep 用） */
+function gdUp(c,h){const L=live[c.id];if(h>=12||!L||!Array.isArray(L.gd))return null;const q=L.gd.find(x=>x.k==='wake'&&x.d===day()),W=q&&charById(q.w);return W?Math.max(5,gdWakeAt(W)-.15):null;}
+/* 說好有人會來叫、那個人也醒著：多睡一會（最多 20 分鐘）等他來叫 */
+function gdLate(c,h){if(h>=12)return 0;for(const o of cfg.chars){const L=live[o.id];if(o.id!==c.id&&L&&!L.stub&&!L.trip&&Array.isArray(L.gd)&&awake(o.id)&&L.gd.some(q=>q.k==='wake'&&q.w===c.id&&q.d===day()))return .33;}return 0;}
+function gdDo(c,q){if(GDF[q.k])return GDF[q.k](c,q);
+  if(q.k==='back'){const W=charById(q.w),L=W&&live[W.id];if(!L||L.stub||L.trip||!awake(W.id)||walking(L)||['shower','toilet'].includes(L.act)||!canEnter(c,L.room))return false;
+    goAct(c,{a:'custom',room:L.room,target:W.id,name:'把'+q.it+'拿給'+W.name,lab:'把'+q.it+'拿給'+W.name,lg:c.name+'把'+q.it+'拿給'+W.name,lids:[c.id,W.id],why:'說了要拿'+q.it,dur:ri(3,6),quiet:1,arr:1});return true;}
+  if(q.k==='say'){if(sim.t-q.t>30)return false;/* 被別的事打斷、隔太久就不補說 */(q.held||[]).forEach(([id,t])=>{const A=charById(id),L=live[id];if(A&&L&&!L.stub&&awake(id)&&!walking(L)&&L.room===live[c.id].room)talk(A,t,{ctx:'對'+c.name+'說'});});return false;}
+  const R=q.k==='go'?null:GD[q.i];let ok;
+  if(R&&R.bk){const n='拿'+q.it;ok=gdErrand(c,{n,r:GD_KT.test(q.it)?['kitchen','dining','own']:['own','here'],t:['floor','fridge','dish'],d:[3,6]});if(ok&&q.w)live[c.id].gd.push({k:'back',w:q.w,it:q.it,t:sim.t,at:sim.t,aft:n});return ok;}
+  if(R){ok=gdErrand(c,R);if(ok&&R.cl)live[c.id].lastClean=sim.t;if(ok&&q.held)live[c.id].gd.push({k:'say',held:q.held,t:sim.t,at:sim.t,aft:R.n});if(ok)gdBring(c,q,R.n);return ok;}
+  const e=GO_ERR[q.i];ok=gdErrand(c,e?{n:e[1],r:e[2],t:e[3],lg:e[4],d:[8,15]}:{n:'處理事情',r:'here',t:['floor'],lg:'起身去處理了一下',d:[8,15]});if(ok&&e)gdBring(c,q,e[1]);return ok;}
+function gdBring(c,q,n){if(q.br&&q.w&&GD_BR[n])live[c.id].gd.push({k:'back',w:q.w,it:GD_BR[n],t:sim.t,at:sim.t,aft:n});}
+/* 做下一件答應的事。end＝剛做完手上的事（endAct 之後），這時才接「拿到後送回去」「找完後說的話」 */
+function gdNext(c,end){const L=live[c.id];if(!L||!Array.isArray(L.gd)||!L.gd.length)return false;if(!plHome()||L.trip)return false;
+  for(const q of L.gd.slice()){if(!end&&!gdFree(c,L,q)&&!(q.k==='serve'&&['eat','cook'].includes(L.act)))continue;if(q.aft?!end||L.custom!==q.aft:sim.t<=q.t||sim.t<q.at)continue;if(end&&!q.aft&&L.urgT===sim.t)continue;
+    let r=false;try{r=gdDo(c,q);}catch(e){console.error(e);}if(r==='wait')continue;if(r==='go')return true;L.gd=L.gd.filter(x=>x!==q);if(r){q.done=1;return true;}}
+  return false;}
+/* 每分鐘：過期的拿掉，手上放得下就去做；一起做的事，對方停下來就跟著結束 */
+function gdMinute(){twMinute();cfg.chars.forEach(c=>{const L=live[c.id];if(!L||L.stub)return;
+  if(L.gdJo){const J=L.gdJo,W=live[J.w];if(L.act==='custom'&&L.target===J.w){if(!W||W.act!==J.a||(W.custom||'')!==J.n){L.until=Math.min(L.until,sim.t+1);delete L.gdJo;}}else if(!walking(L))delete L.gdJo;}
+  if(!Array.isArray(L.gd))return;const lim=simV('gd.drop');
+  L.gd=L.gd.filter(q=>q.aft?walking(L)||L.custom===q.aft&&sim.t-q.t<120:q.k==='wake'?day()<=q.d:q.k==='meal'?day()===q.d:sim.t-q.at<=lim);
+  if(!L.gd.length){delete L.gd;return;}gdNext(c);});}
+/* 對話裡「找到了」這類要等對方找完才說的後續：從這一則拿出來，找完再說。L＝[[說話的人 id, 台詞]…]，回傳留幾句 */
+function gdCut(L){for(let i=0;i<L.length-1;i++){const F=gdRow(L[i][1],'',i?L[i-1][1]:'');if(F&&F.R.k==='find'&&L[i+1][0]!==L[i][0]&&GD_FOUND.test(L[i+1][1])){const c=charById(L[i][0]);if(c&&plHome()&&live[c.id]&&live[c.id].goPend!==sim.t)return i+1;}}return L.length;}
+
+/* ---------- 日誌裡由程式組成的名稱 ----------

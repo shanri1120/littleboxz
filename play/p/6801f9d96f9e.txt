@@ -1,0 +1,60 @@
+function troHeadQ(){const r=-1.8,y=trvY(160),q=TRS.q,n=q.length,[sx,sy]=trvL(177,y,r,80,0);return trvP('s5',177,y,{r})+trvB(TRS.dir<0?177:163,y,TRS.dir<0?172:142,38,r,'trq',trvBr(q,11),'style2')+(TRS.dir<0?'':trvSeal(TRS.dir,sx,sy,38,r+5));}
+function troTop(say){const c=charById(TRS.cid),x=180;let h='<button type="button" class="trx" data-tr="back" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L8 12L15 19"/></svg></button><span class="trhq">'+hqBtn('tro')+'</span>';
+  h+='<div class="trav">'+avHTML(c,40)+'</div>'+trvP('frame',x,56)+trvP('tag',x,95,{z:Math.max(.78,Math.min(1.5,(c.name.length*12+16)/66)),r:.8})+trvB(x,95,110,20,.8,'trnm',esc(c.name));
+  if(say)h+='<div class="trsay">'+trvP('say',281,57,{r:-1.6})+trvB(281,57,112,32,-1.6,'trsy',say)+'</div>';return h;}
+/* ---------- 畫面 ---------- */
+function troGo(n){if(!TRS)return;clearTimeout(TRS.tm);TRS.st=n;troDraw();}
+function troDraw(){const st=$('#trov .trst');if(!TRS||!st)return;const f=[0,trvS1,trvS2,trvS3,trvS4,trvS5,trvS6,trvS7,trvS8][TRS.st];st.className='trst s'+TRS.st;st.innerHTML=f();troBg();if(TRS.st===3)trvShInit();if(TRS.st===5)trvFan();}
+function trvOthers(){return cfg.chars.filter(x=>x.id!==TRS.cid);}
+function trvTgt(){const O=trvOthers();if(TRS.tgt&&O.some(o=>o.id===TRS.tgt))return charById(TRS.tgt);const c=TRS.cid;return O.slice().sort((a,b)=>{const f=o=>{const d=effD(rel(c,o.id),c);return d.l*2+Math.abs(d.f);};return f(b)-f(a);})[0]||null;}
+function trvQs(){const L=TRS.box<0?TRO_Q0:TRO_Q[TRS.box],t=trvTgt();return t?L:L.filter(q=>q.indexOf('○○')<0);}
+function troGuess(q){let b=-1,m=0;TRO_KW.forEach((k,i)=>{const n=(q.match(new RegExp(k,'g'))||[]).length;if(n>m){m=n;b=i;}});const h=trvOthers().find(o=>o.name&&q.includes(o.name));if(h)TRS.tgt=h.id;if(b<0&&h)b=COMMITTED.has(rel(TRS.cid,h.id).st)||rel(TRS.cid,h.id).st==='曖昧'?0:1;return b;}
+/* 1 寫問題 */
+function trvS1(){const r=2.2,ny=trvY(212),[sx,sy]=trvL(213,ny,r,70,42),q=TRS.q,n=q.length,by=trvY(466),hp=TRO_HELP.test(q);let h=troTop('就看一眼……');
+  h+=trvDeck(TRS.dk,72,trvY(206),58,-8,9,'data-tr="next"')+(troGod()?trvTag(72,trvY(206)+64,TRS.dk==='g'?'十二夜神牌':'塔羅牌','data-tr="deck" role="button" aria-label="切換牌組"',-3):'');
+  h+=trvP('note',213,ny,{r})+trvB(213,ny-10,166,82,r,'trqt'+(n>14?n>26?' s':' m':''),TRS.ed?'<textarea maxlength="40" rows="3" aria-label="問題">'+esc(q)+'</textarea>':hp?'<span class="trhp">這個問題先不抽牌。<br>安心專線 1925<br>全天有人接聽</span>':q?trvBr(q,8):'<em>點選輸入問題</em>','data-tr="q"')+trvP('quill',150,ny+72)+(hp?'':trvSeal(TRS.dir,sx,sy,46,8,'data-tr="dir" role="button" aria-label="更改方向"'));
+  if(q&&!hp&&!TRS.ed)h+=trvTag(276,ny+88,'鋪牌布','data-tr="next" role="button"',1.5);
+  h+=trvP('box',177,by,{z:.985});const Q=trvQs(),t=trvTgt();[-1.7,1.3,-.9,1.8].forEach((a,i)=>{if(!Q[i])return;const x=177+[-3,4,-2,3][i],y=by-83+i*37.4,s=Q[i].replace('○○',t?t.name:'');h+=trvP('s'+(i+1),x,y,{r:a})+trvB(x,y,196,32,a,'trq1',esc(s),'data-trq="'+i+'" role="button"');});
+  TRO_DN.forEach((_,i)=>{h+=trvSeal(i,177+(i-1.5)*56.2,by+81,38,[-6,4,-3,7][i],'data-trb="'+i+'" role="button" aria-label="'+TRO_DN[i]+'"').replace('class="trt trse','class="trt trse'+(TRS.box===i?' on':''));});
+  h+=trvTag(203,ny+88,'牌義','data-tr="lib" role="button"',-1.5,60);if(TRS.who)h+=trvWho();return h;}
+function trvWho(){return '<div class="trwho" data-tr="whox"><div class="trwb"><b>對象</b><div>'+trvOthers().map(o=>'<button type="button" data-trw="'+esc(o.id)+'">'+avHTML(o,30)+'<span>'+esc(o.name)+'</span></button>').join('')+'</div></div></div>';}
+/* 2 鋪牌布 */
+const trvSlots=(o)=>{const S=troSP(),R=S.k==='k12',w=S.w+(R?4:8),h=S.w*1.5614+(R?4:10);return S.s.map((s,i)=>{const y=trvY(s[2]);return '<div class="trsl'+(o&&o.on===i?' on':'')+'" data-trs="'+i+'" style="left:'+(s[1]-w/2)+'px;top:'+(y-h/2)+'px;width:'+w+'px;height:'+h+'px"></div>'+(R?'':trvB(s[1],y+h/2+13,96,18,0,'trlb',esc(trvPos(i))));}).join('');};
+function trvPos(i){const S=troSP(),n=S.s[i][0];if(n==='這一邊')return charById(TRS.cid).name;if(n==='那一邊'){const t=TRS.tgt&&charById(TRS.tgt);return t&&TRS.q.includes(t.name)?t.name:'對方';}return n;}
+function trvS2(){const L=TRO_SP[TRS.dk],i=Math.min(TRS.sp,L.length-1),S=L[i];let h=troTop()+troHeadQ()+trvSlots();
+  const side=(j,x)=>L[j]?trvTag(x,trvY(452),TRO_LAB[L[j].k],'data-trsp="'+j+'" role="button"',x<99?-2:2,66):'';
+  h+=side(i-1,52)+side(i+1,302)+trvB(177,trvY(452),90,24,0,'trti',TRO_LAB[S.k]);
+  return h+trvDeck(TRS.dk,177,trvY(525),S.k==='k12'?40:50,-1.2,9,'data-tr="next"')+trvHint('點選牌堆開始洗牌');}
+/* 3 洗牌 */
+function trvS3(){return troTop()+troHeadQ()+'<div class="trsh"></div>'+trvTag(262,trvY(566),'自動','data-tr="auto" role="button"',2)+(TRS.shk?trvTag(92,trvY(566),'完成','data-tr="shok" role="button"',-2):'')+trvHint('在牌上畫圈洗牌');}
+function trvShInit(){const el=$('#trov .trsh'),n=TRS.dk==='g'?12:22;TRS.shk=0;TRS.sh=[];let h='';for(let i=0;i<n;i++){const a=i/n*Math.PI*4,q=20+i*(n<20?6.4:4);TRS.sh.push({x:177+Math.cos(a)*q,y:trvY(380)+Math.sin(a)*q*1.3,r:a*57.3+troRnd(60)-30});h+=trvC(TRS.dk,null,177,trvY(380),56,{c:'mv'});}
+  el.innerHTML=h;TRS.se=[...el.children];trvShPut();}
+function trvShPut(){TRS.sh.forEach((c,i)=>{const e=TRS.se[i];if(e)e.style.transform='translate('+(c.x-177).toFixed(1)+'px,'+(c.y-trvY(380)).toFixed(1)+'px) rotate('+c.r.toFixed(1)+'deg)';});}
+function trvShMove(x,y,dx,dy){const y0=trvY(236),y1=trvY(530);TRS.sh.forEach(c=>{const a=c.x-x,b=c.y-y,d=Math.hypot(a,b);if(d>74)return;const f=1-d/74;c.x=clamp(c.x+dx*f*1.05,64,290);c.y=clamp(c.y+dy*f*1.05,y0,y1);c.r+=(a*dy-b*dx)*f*.05;});TRS.shk+=Math.hypot(dx,dy);trvShPut();if(TRS.shk>420&&!TRS.shd){TRS.shd=1;$('#trov .trst').insertAdjacentHTML('beforeend',trvTag(92,trvY(566),'完成','data-tr="shok" role="button"',-2));}if(!TRS.sn||Date.now()-TRS.sn>170){TRS.sn=Date.now();troSnd('sh');}}
+function trvShAuto(n){if(!TRS||TRS.st!==3)return;const el=$('#trov .trsh');el.classList.add('au');if(n<=0){TRS.sh.forEach(c=>{c.x=177;c.y=trvY(400);c.r=-1;});trvShPut();troSnd('put');TRS.tm=setTimeout(trvShOk,420);return;}
+  TRS.sh.forEach(c=>{const a=troRnd(6.283),q=30+troRnd(86);c.x=177+Math.cos(a)*q;c.y=trvY(380)+Math.sin(a)*q*1.25;c.r=troRnd(360);});trvShPut();troSnd('sh');TRS.tm=setTimeout(()=>trvShAuto(n-1),430);}
+/* 洗完的順序就定了：之後挑到哪一張就真的是哪一張 */
+function trvShOk(){if(!TRS)return;const n=(TRS.dk==='g'?TRO_D.gods:TRO_D.tarot).length,o=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(troRnd(i+1));[o[i],o[j]]=[o[j],o[i]];}TRS.ord=o;TRS.rv=o.map(()=>troRnd(1)<.5);TRS.pk=[];TRS.v=0;TRS.shd=0;TRS.shk=0;TRS.cut=0;troGo(4);}
+/* 4 切牌 */
+function trvS4(){let h=troTop()+troHeadQ();h+=TRS.cut?trvDeck(TRS.dk,112,trvY(392),70,-4,6,'data-trcut="0" role="button"','sp')+trvDeck(TRS.dk,242,trvY(380),70,5,5,'data-trcut="1" role="button"','sp')+trvHint('點選一疊放到上方'):trvDeck(TRS.dk,177,trvY(390),74,-1.2,11,'data-tr="cut1" role="button"')+trvHint('橫向滑動切牌，點選為自動');return h;}
+function trvCut(top){const n=TRS.ord.length,k=clamp(Math.round(n*(TRS.cr||.5)),2,n-2);TRS.ord=TRS.ord.slice(k).concat(TRS.ord.slice(0,k));TRS.rv=TRS.rv.slice(k).concat(TRS.rv.slice(0,k));troSnd('put');const D=document.querySelectorAll('#trov .trdk.sp');if(D.length===2){D[top].style.zIndex=5;D[0].style.transform='translate(65px,0) rotate(-1deg)';D[1].style.transform='translate(-65px,'+(trvY(392)-trvY(380))+'px) rotate(-1deg)';}TRS.tm=setTimeout(()=>{TRS.cut=0;troGo(5);},D.length?380:0);}
+/* 5 挑牌 */
+function trvS5(){const S=troSP(),R=S.k==='k12';let h=troTop()+(R?'':troHeadQ())+trvSlots({on:TRS.pk.length});TRS.pk.forEach((n,i)=>{h+=trvC(TRS.dk,null,S.s[i][1],trvY(S.s[i][2]),S.w);});return h+(R?'':'<div class="trfn"></div>'+(TRS.pk.length?'':trvHint('')));}
+const trvFanP=(i,n)=>{const a=-46+i*92/(n-1),q=a*Math.PI/180,by=TRS.cy+TRS.ch+185;return {x:177+Math.sin(q)*186,y:by-Math.cos(q)*258,r:a*.62};};
+function trvFan(){const S=troSP();if(S.k==='k12'){trvDeal(0);return;}const el=$('#trov .trfn'),n=TRS.ord.length;TRS.fc=null;el.innerHTML=TRS.ord.map((c,i)=>{if(TRS.pk.includes(i))return '';const p=trvFanP(i,n);return trvC(TRS.dk,null,p.x,p.y,56,{r:p.r,c:'fn',at:'data-trf="'+i+'"'});}).join('');}
+function trvDeal(i){if(!TRS||TRS.st!==5)return;if(i>=12){TRS.tm=setTimeout(()=>troGo(6),260);return;}TRS.pk.push(i);const S=troSP(),s=S.s[i],st=$('#trov .trst');st.insertAdjacentHTML('beforeend',trvC(TRS.dk,null,s[1],trvY(s[2]),S.w,{c:'dl'}));troSnd('put');TRS.tm=setTimeout(()=>trvDeal(i+1),130);}
+function trvLift(i){if(TRS.fc===i)return;document.querySelectorAll('#trov .trc.fn').forEach(e=>{const j=+e.dataset.trf,p=trvFanP(j,TRS.ord.length),q=p.r*Math.PI/180;e.classList.toggle('lf',j===i);e.style.transform=(j===i?'translate('+(Math.sin(q*1.6)*24)+'px,'+(-26)+'px) ':'')+'rotate('+p.r+'deg)';});TRS.fc=i;if(i!=null)troSnd('tick');}
+function trvPick(i){const S=troSP(),n=TRS.pk.length;if(i==null||n>=S.s.length||TRS.pk.includes(i)||TRS.pkb)return;const e=document.querySelector('#trov [data-trf="'+i+'"]'),s=S.s[n],p=trvFanP(i,TRS.ord.length);TRS.pkb=1;TRS.pk.push(i);TRS.fc=null;{const m=new Image();m.src=trvFace(TRS.dk,TRS.ord[i]);}
+  if(e){e.classList.remove('dg');e.style.zIndex=60;e.style.transform='translate('+(s[1]-p.x)+'px,'+(trvY(s[2])-p.y)+'px) rotate(0deg) scale('+S.w/56+')';}TRS.tm=setTimeout(()=>{TRS.pkb=0;troSnd('put');troGo(TRS.pk.length>=S.s.length?6:5);},330);}
+/* 6 翻牌：v＝已翻開幾張；rd＝正在讀第幾張 */
+const trvId=i=>TRS.ord[TRS.pk[i]],trvRv=i=>TRS.rv[TRS.pk[i]];
+function trvS6(){const S=troSP(),n=S.s.length,R=S.k==='k12';if(TRS.rd!=null)return troTop()+trvRead(TRS.rd);
+  let h=troTop()+(R?'':troHeadQ())+trvSlots({on:R?null:TRS.v});S.s.forEach((s,i)=>{h+=trvC(TRS.dk,trvId(i),s[1],trvY(s[2]),S.w,{up:i<TRS.v,f:1,rv:trvRv(i),at:'data-tro="'+i+'" role="button"',c:i===TRS.v&&!R?'nx':''});});
+  if(R)h+=trvB(177,trvY(376),124,66,0,'trcq',trvBr(TRS.q,8))+(TRS.v>=n?trvTag(177,trvY(376)+56,'合起來看','data-tr="sum" role="button"',-1):'');
+  return h+trvHint(R?(TRS.v<n?'點選任一張翻開整圈':'點選牌檢視該夜'):'點選牌翻開');}
+/* 夜神的主、副掌管 */
+const trvZF=(D,g)=>'<b>主</b>'+[].concat(D.z).join('、')+(D.f&&D.f.length?g+'<b>副</b>'+[].concat(D.f).join('、'):'');
+/* 一段解牌的句子：[文字, 牌義鍵]，沒有鍵的不可修改 */
+function trvLines(i){const S=troSP(),d=TRS.dk,c=trvId(i),rv=trvRv(i),k=S.k,D=troCard(d,c),A=[],bal=d==='g'&&k==='k3'&&i===2;const P=(j)=>A.push([trvS(d,c,rv,j),d+c+(rv?'d':'u')+j]);
+  if(k==='k12'){A.push([TRO_D.gods[i].q12,null,1]);P(0);if(c===i)A.push(rv?[TRO_HM,null]:[trvTx('g'+c+'h',D.home),'g'+c+'h']);return A;}
+  const L=S.s[i].slice(3);A.push([L[TRS.id%L.length],null]);P(0);

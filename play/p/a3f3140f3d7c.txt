@@ -1,0 +1,72 @@
+  const putAt=(k,cx,cy,cols)=>{if(!FURN[k])return;const F=mk(k,0,0);F.xp=st;let wet=false,ovw=false,hin=false;if(cols){const c2=Object.assign({},cols),dr=c2._d;wet=!!c2._w;ovw=!!c2._c;hin=!!c2._h;if(c2._o)F.__ov=1;if(c2._k)F.__k=1;delete c2._k;delete c2._d;delete c2._w;delete c2._c;delete c2._o;delete c2._h;if(wet)F.__gw='w';if(Object.keys(c2).length)F.cols=c2;if(dr){F.fs=dr;if(dr==='e'||dr==='w'){const t=F.w;F.w=F.h;F.h=t;}}}const yd0=yardAt(cx,cy);
+    for(let rad=0;rad<=24;rad+=2){const n=rad?Math.max(8,Math.round(rad*1.2)):1;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,tx=cx+Math.cos(a)*rad,ty=cy+Math.sin(a)*rad;
+      F.x=Math.round(tx-F.w/2);F.y=Math.round(ty-F.h/2);if(fits(F,'@')&&(wet||yardAt(F.x+F.w/2,F.y+F.h/2)===yd0)&&(!ovw||(roomAt(L,F.x+F.w/2,F.y+F.h/2)||{}).f==='water')&&(!hin||extIndoor(roomAt(L,F.x+F.w/2,F.y-3)))){delete F.__gw;delete F.__ov;delete F.__k;all.push(F);out.push(F);return;}}}};
+  // 第二百零六輪：鋪面（_s＝設計圖大小）照設計圖座標鋪，超出院子的部分切掉，不挪位子
+  const putArea=(k,gx,gy,cols)=>{const c2=Object.assign({},cols),sz=c2._s;delete c2._s;let a=dX(gx),b=dY(gy),c=dX(gx+sz[0]),d=dY(gy+sz[1]);
+    const hasY=L.rooms.some(r=>r.yard),ok=(x,y)=>{if(!outR(x,y))return false;const r=roomAt(L,x,y);return !!r&&r.f!=='water'&&r.f!=='road'&&(!hasY||!!r.yard);};
+    // 每次只切掉壞點比例最高的那一邊（角落壞掉時不會四邊一起縮）
+    const bad=(x0,y0,x1,y1)=>{let n=0,m=0;const L=Math.max(Math.abs(x1-x0),Math.abs(y1-y0)),k=Math.max(1,Math.ceil(L/2));for(let i=0;i<=k;i++){m++;if(!ok(x0+(x1-x0)*i/k,y0+(y1-y0)*i/k))n++;}return n/m;};
+    for(let n=0;n<400&&c-a>=6&&d-b>=6;n++){const e=[bad(a+1,b+1,a+1,d-1),bad(c-1,b+1,c-1,d-1),bad(a+1,b+1,c-1,b+1),bad(a+1,d-1,c-1,d-1)],mx=Math.max(...e);if(!mx)break;const i=e.indexOf(mx);if(i===0)a++;else if(i===1)c--;else if(i===2)b++;else d--;}
+    if(c-a<6||d-b<6)return;const F=mk(k,0,0);F.xp=st;F.x=Math.round(a);F.y=Math.round(b);F.w=Math.round(c)-F.x;F.h=Math.round(d)-F.y;if(Object.keys(c2).length)F.cols=c2;all.push(F);out.push(F);};
+  // 第二百一十八輪：前牆上的零件（照設計圖總覽 02e FRONT 的位置、寬度）
+  const FX={x_canopy:0,x_windowbox:6,x_awning:2,x_juliet:4},fwy=hd?hd.y:null,
+    fwins=fwy==null?[]:(L.windows||[]).filter(w=>w.d==='h'&&Math.abs(w.y-fwy)<1&&w.x>=x0-1&&w.x+w.len<=x1+1&&(w.x+w.len<=hd.x-1||w.x>=hd.x+hd.len+1)).sort((a,b)=>a.x-b.x);
+  const putFront=(k,role)=>{if(!FURN[k]||fwy==null)return;const F=mk(k,0,0),lw=F.w;let x,w=lw;
+    if(role==='fdoor'){w=Math.max(lw,hd.len+16);x=hd.x+hd.len/2-w/2;}
+    else if(role==='fdoorL')x=hd.x-lw-1;else if(role==='fdoorR')x=hd.x+hd.len+1;
+    else{const wn=fwins[+role.slice(4)];if(!wn)return;w=wn.len+(FX[k]||0);x=wn.x+wn.len/2-w/2;}
+    F.xp=st;F.x=Math.round(x*10)/10;F.y=Math.round((fwy+1.875)*10)/10;F.w=Math.round(w*10)/10;
+    if(!outR(F.x+1,F.y+1)||!outR(F.x+F.w-1,F.y+1))return;all.push(F);out.push(F);};
+  P.forEach(([k,role,gw,gy,cols])=>{if(/^f(door|win)/.test(role)){putFront(k,role);return;}
+    if(role==='@'&&cols&&cols._s){if(FURN[k])putArea(k,gw,gy,cols);return;}
+    if(role==='@'||role==='@c'){if(!FURN[k])return;const s=mk(k,0,0),c=role==='@c',sw=cols&&(cols._d==='e'||cols._d==='w');const w=sw?s.h:s.w,h=sw?s.w:s.h;putAt(k,dX(gw)+(c?0:w/2),dY(gy)+(c?0:h/2),cols);return;}
+    const s=mk(k,0,0),hw=s.w/2,hh=s.h/2,qy=wy!=null?wy:fy+Math.max(hh+8,yd)+hh;
+    if(role==='quayL'||role==='quayR'){const ty=wy!=null?Math.max(fy+hh+2,wy-hh-3):fy+hh+8;put(k,role==='quayL'?x0+hw+14:x1-hw-14,ty,role,gw);return;}
+    if(role==='edgeC'){put(k,ex,wy!=null?wy+hh-6:qy,role,gw);return;}
+    if(role==='edgeL'||role==='edgeR'){const d=Math.max(dl,28)/2+hw+14;put(k,role==='edgeL'?ex-d:ex+d,wy!=null?wy+hh+3:qy,role,wy!=null?gw:'');return;}
+    if(role==='porch')put(k,ex,fy+hh+1,role);
+    else if(role==='path')put(k,ex,fy+hh+(dep>s.h+10?6:1),role);
+    else if(role==='pair'){const d=Math.max(dl,28)/2+hw+4;put(k,ex-d,fy+hh+2,role);put(k,ex+d,fy+hh+2,role);}
+    else if(role==='wallL')put(k,x0+hw+6,fy+hh+2,role);
+    else if(role==='wallR')put(k,x1-hw-6,fy+hh+2,role);
+    else put(k,role==='yardL'?x0+(x1-x0)*.22:role==='yardR'?x0+(x1-x0)*.78:ex,fy+Math.max(hh+8,yd),role);});
+  // 第二百四十輪：平屋頂的屋頂零件（02f：照設計圖規則、數量照面積）；這一版套的整套都記 xrv（屋頂沒零件時就不再自動畫）
+  if(typeof ROOFTOP!=='undefined')ROOFTOP.plan(L,st,mk).forEach(F=>{F.xp=st;all.push(F);out.push(F);});
+  out.forEach(F=>{F.xpv=1;F.xrv=1;});return out;}
+/* 第一百九十六輪：威尼斯系列的水面。套用整套時，房子正前方的公共地改成運河：
+   前面有馬路＝馬路整條變水面（人行道留著當岸）；沒有馬路＝最靠近房子、夠深的那塊公共地從岸邊（QD 深）往外切出水面。
+   原本的地面記在房間上（xpq），切出來的水面記 xpw，移除整套零件或換別款時還原。回傳是否改了（geo 直接改）。 */
+const EXT_WATER=new Set(['ven','vw']);
+function extWaterSplit(L,geo,st){if(!geo||!geo.rooms)return false;const fr=extWaterFront(L,geo),sd=st==='ven'?extWaterSide(L,geo):false;return fr||sd;}
+/* 第二百零六輪：威尼斯（ven）房子右邊再切一條側運河（設計圖 CAN：屋外 14～36；第211輪往外挪 4：遊戲的四坡屋頂出簷比設計圖寬，橋才不會被屋簷蓋住），從地圖上緣通到前面的運河；石拱橋跨在上面。
+   切到的公共地記 xps（原本的 x、w），切出來的水面、右半塊記 xpw，還原時一起處理。 */
+function extWaterSide(L,geo){const fw=flN(L)>1?flW(L):L.W,IN=L.rooms.filter(r=>extIndoor(r)&&r.x<fw);if(!IN.length)return false;
+  const x0=Math.min(...IN.map(r=>r.x)),x1=Math.max(...IN.map(r=>r.x+r.w)),y1=Math.max(...IN.map(r=>r.y+r.h));
+  const sx0=Math.round((x1+18)/5)*5,sx1=Math.round((x1+40)/5)*5;if(sx1>fw-5)return false;
+  const Wf=geo.rooms.filter(r=>r.f==='water'&&r.y>=y1-1&&r.x<x1&&r.x+r.w>x0).sort((a,b)=>a.y-b.y)[0];if(!Wf)return false;const wy=Wf.y;
+  const C=geo.rooms.filter(r=>r.t==='pub'&&!r.yard&&r.f!=='water'&&r.f!=='road'&&r.y<wy&&r.x<sx1&&r.x+r.w>sx0);if(!C.length)return false;
+  if(geo.rooms.some(r=>(extIndoor(r)||r.yard)&&r.y<wy&&r.x<sx1&&r.x+r.w>sx0))return false;
+  C.forEach(R=>{const a=Math.max(R.x,sx0),b=Math.min(R.x+R.w,sx1),e=R.x+R.w,hh=Math.min(R.h,wy-R.y),base=JSON.parse(JSON.stringify(R)),add=o=>geo.rooms.push(Object.assign({},base,{id:'xw'+uid(),xpw:1},o));
+    R.xps={x:R.x,w:R.w,h:R.h,y:R.y,f:R.f,n:R.n};
+    if(hh<R.h)add({x:a,y:R.y+hh,w:b-a,h:R.h-hh});
+    const wat={x:a,y:R.y,w:b-a,h:hh,f:'water',n:'運河'};
+    if(a>R.x){R.w=a-R.x;add(wat);if(b<e)add({x:b,w:e-b});}
+    else if(b<e){R.x=b;R.w=e-b;add(wat);}
+    else if(hh<R.h){Object.assign(R,wat);}
+    else Object.assign(R,{f:'water',n:'運河'});});
+  return true;}
+function extWaterFront(L,geo){const QD=30,MIN=30;
+  const fw=flN(L)>1?flW(L):L.W,IN=L.rooms.filter(r=>extIndoor(r)&&r.x<fw);if(!IN.length)return false;
+  const x0=Math.min(...IN.map(r=>r.x)),x1=Math.max(...IN.map(r=>r.x+r.w)),y1=Math.max(...IN.map(r=>r.y+r.h));
+  // 第二百一十八輪：只看房子前面有沒有水（旁邊有河道、院子有池子不算）
+  if(geo.rooms.some(r=>r.f==='water'&&r.y>=y1-1&&r.x<x1&&r.x+r.w>x0))return false;
+  const C=geo.rooms.filter(r=>r.t==='pub'&&!r.yard&&r.x<fw&&r.y>=y1-1&&r.x<x1&&r.x+r.w>x0).sort((a,b)=>a.y-b.y);if(!C.length)return false;
+  const rd=C.filter(r=>r.f==='road');if(rd.length){rd.forEach(r=>{r.xpq=r.f;r.f='water';r.xpqn=r.n;r.n='運河';});return true;}
+  const R=C.find(r=>r.h>=QD+MIN);if(!R)return false;
+  const cut=Math.round((R.y+QD)/5)*5,W={id:'xw'+uid(),t:'pub',n:'運河',x:R.x,y:cut,w:R.w,h:R.y+R.h-cut,f:'water',xpw:1};
+  R.xpq=R.f;R.xpqh=R.h;R.h=cut-R.y;if(R.y<=y1+10)R.f='cobble';geo.rooms.push(W);R.xpqw=W.id;return true;}
+function extWaterUndo(geo){if(!geo||!geo.rooms)return false;let n=0;
+  geo.rooms.filter(r=>r.xps).forEach(R=>{const o=R.xps;R.x=o.x;R.y=o.y;R.w=o.w;R.h=o.h;R.f=o.f;R.n=o.n;delete R.xps;n++;});
+  geo.rooms.filter(r=>r.xpq).forEach(R=>{if(R.xpqw){const W=geo.rooms.find(q=>q.id===R.xpqw);if(W)geo.rooms.splice(geo.rooms.indexOf(W),1);R.h=R.xpqh||R.h+(W?W.h:0);}R.f=R.xpq;if(R.xpqn!=null)R.n=R.xpqn;delete R.xpqn;delete R.xpq;delete R.xpqh;delete R.xpqw;n++;});
+  for(let i=geo.rooms.length-1;i>=0;i--)if(geo.rooms[i].xpw){geo.rooms.splice(i,1);n++;}
+  return n>0;}

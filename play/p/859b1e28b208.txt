@@ -1,0 +1,63 @@
+  if(T!==C.b){const d=T-C.b;if(d<0||d>Math.max(30,(SPD[speed]||0)*3)||hd&&T-C.t>21)ltJump(n,T);
+    else{if(!C.j)C.a=C.t=C.a+(C.b-C.a)*Math.min(1,(n-C.s)/C.d);/* 先走到這一刻再換下一段：兩次計算隔得比遊戲時間更新還久時，光才不會停住 */C.d=Math.max(Math.max(500,Math.min(1200,n-C.at))*1.05,SCF.on?scfGap()*2:0);C.b=T;C.s=C.at=n;}}
+  if(hd&&!C.j){C.a=C.t;C.s=C.at=n;return [C.t,1];}
+  const g=C.a+(C.b-C.a)*Math.min(1,(n-C.s)/C.d);if(C.j){const u=(n-C.j)/700;if(u<.5){C.t=C.from;return [C.from,1-ltEase(Math.max(0,u*2))];}C.t=g;if(u<1)return [g,ltEase(u*2-1)];C.j=0;}
+  C.t=g;return [g,1];}
+/* 跳時間：影子淡出、換位置、淡入。過渡途中又跳一次時，從目前的濃淡接下去，不會閃 */
+function ltJump(n,T){const C=LTC,X=LT.el,u=C.j?(n-C.j)/700:1;if(u>=.5){C.from=C.t;C.j=u<1?n-(1-u)*700:n;}C.a=C.b=T;C.s=C.at=n;C.A=X&&X.S?{nt:X.S.nt,am:X.S.am}:null;C.tn=C.A?n:0;}
+const ltEase=u=>u*u*(3-2*u);
+/* 時刻 t（可為小數）的光；跳時間時色調也一起過渡，不突然變暗或變亮 */
+function ltAt(n){const [t,f]=ltClk(n),C=LTC,S=ltNow(t);if(C.tn){const v=(n-C.tn)/700;if(v>=1)C.tn=0;else{const u=ltEase(Math.max(0,v)),B=ltNow(C.j?C.b:t),m=(a,b)=>a+(b-a)*u;S.nt=m(C.A.nt,B.nt);S.am=C.A.am.map((q,i)=>m(q,B.am[i]));}}S.f=f;return S;}
+/* 等到該畫的時候才叫瀏覽器更新畫面。不可用 requestAnimationFrame 逐格空等：每秒會多叫醒瀏覽器 60～120 次，手機因此一直發熱（第758輪） */
+function ltWait(ms){const C=LTC;clearTimeout(C.tm);C.tm=0;if(C.raf)return;if(ms<20){C.raf=requestAnimationFrame(ltFrame);return;}C.tm=setTimeout(()=>{C.tm=0;if(!C.raf)C.raf=requestAnimationFrame(ltFrame);},ms-8);}
+/* 正在等的馬上接著做：合圖收起、跳時間、天氣或停電改變時 */
+function ltWake(){if(LTC.tm){LTC.wk=1;ltWait(0);}}
+/* 兩次光影至少隔多久。場景合圖顯示中，原本的圖層看不到，算得比合圖換圖還勤是白做，跟著合圖的間隔 */
+const ltGap0=()=>Math.max(30,Math.min(200,LTG.avg*3)),ltSlow=()=>SCF.on&&!scfFast(),ltGap=()=>Math.max(ltGap0(),ltSlow()?scfGap():0);
+function ltFrame(n){const X=LT.el,C=LTC;C.raf=0;if(!X||!X.box.isConnected||!ltOn()||!ltgOk()||view!=='game'||document.hidden)return;if(fxLeft()&&X.S&&!C.j&&!C.tn){fxLater(ltGo);return;}/* 開合動畫中先不重算；光移動極慢，看不出差別 */const gap=C.wk?ltGap0():ltGap(),lim=Math.max(90,gap*1.3),li0=Math.max(90,ltGap0()*1.3)/* 天氣、停電的過渡一次最多走這麼多，剛開始時不會因為等得久而跳一大步 */;if(n-C.last<gap-4&&X.S){ltWait(gap-(n-C.last));return;}C.wk=0;
+  C.v+=C.go?n-C.rl:Math.min(n-C.rl,lim);C.go=0;C.rl=n;const S=ltAt(C.v),w=X.sun?1:0;const dw=ltDead()?1:0;if(C.sun===null)C.sun=w;if(C.dd===null||C.sun===1&&w)C.dd=dw;const dt=Math.min(li0,n-C.last),go_=(a,b)=>b>a?Math.min(b,a+dt/1200):Math.max(b,a-dt/1200);C.last=n;C.sun=go_(C.sun,w);C.dd=go_(C.dd,dw);const u=ltEase(C.sun),zu=X.zk!=null&&n-X.zt<830,zc=S.nt>0&&(S.moon||u<1)&&X.zk!=null&&X.zk!==[...X.on||[]].sort().join(),
+    k=[S.dir[0]*45,S.dir[1]*45,S.lk*u*S.f*90,S.sk*S.f*60,S.nt*120,u*60,C.dd*60,S.moon*9,...S.lit.map(v=>v/3),...S.am.map(v=>v/3)],q=X.k,go=!q||zu||zc||X.ld!==(X.furn?2:1)||X.gk!==X.dk||k.some((v,i)=>Math.abs(v-q[i])>.22);S.u=u;
+  if(go){X.k=k;X.S=S;const am=S.am.map((v,i)=>Math.round(ltAm(S)[i]+(v-ltAm(S)[i])*u));/* 整體色調直接乘進影子那一張，少混一層；.ltt 只有 07g 的做法使用 */ltgDraw(X,S,u,S.f,am);{const b=X.box.children[0];b.classList.remove('on');b.style.backgroundColor='rgb('+am.join()+')';/* 退回 07g 的做法時由此接續（ltToneNow） */}X.nt=S.nt;ltNtPaint(X,n);if(X.old&&!X.fw)ltHeir(X);const e=S.nt>=.4;if(e!==X.yn){X.yn=e;ydSync();}ydLight();}
+  if(C.t<C.b-1e-6&&!ltHeld()||C.j||C.tn||C.sun!==w||C.dd!==dw||zu||zc)ltWait(ltGap()-(performance.now()-n));}
+/* 每次更新畫面時由 ltSync 呼叫；已在走就不重複 */
+function ltGo(){if(!LT.el.S){LTC.last=0;ltFrame(performance.now());}else if(LTC.tm){const C=LTC,d=sim.t+spdAcc-C.b;if(d<0||d>Math.max(30,(SPD[speed]||0)*3)||C.sun!==(LT.el.sun?1:0)||C.dd!==(ltDead()?1:0))ltWake();}else if(!LTC.raf){LTC.go=1;LTC.raf=requestAnimationFrame(ltFrame);}}
+/* 切到背景時停在過渡途中，回來要接完（暫停中不會有下一次更新） */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='game'&&ltgOk()&&LT.el.S)ltGo();});
+/* 夜色與白天點燈。L.n＝入夜後的圖，L.d＝雨雪白天點燈的圖（沒有就是 null），各為 [相乘, 外圈]。
+   平時只有 L.n，濃度用圖層的不透明度；有白天點燈時把兩張依夜色疊成一張（X.lm）。開關燈由舊圖等量換到新圖，.8 秒，不會閃 */
+const ltCp=c=>{const o=ltCv(c.width,c.height);o.getContext('2d').drawImage(c,0,0);return o;};
+function ltNtPut(X,L){const B=X.box.children[2],[a,b]=B.children,[m,e]=L.n,same=X.nl&&a&&a.width===m.width&&a.height===m.height;X.nk='';
+  if(same&&(X.lm||X.nt>.004))X.nf={a:ltCp(a),b:ltCp(b),t:performance.now(),lm:!!X.lm};else X.nf=null;
+  X.nl=L;if(!same)ltSwap(B,[ltCp(m),ltCp(e)].map((c,i)=>{c.className=i?'lts':'ltm';return c;}));ltNtPaint(X,performance.now());
+  if(X.nf){const g=X.ng=(X.ng||0)+1,f=n=>{if(X.ng!==g||!B.isConnected||!X.nf)return;ltNtPaint(X,n);if(X.nf)requestAnimationFrame(f);};requestAnimationFrame(f);}}
+function ltNtPaint(X,n){const L=X.nl,B=X.box.children[2];if(!L||B.children.length<2){ltDim(X);return;}const d=L.d?1-ltEase(LTC.sun==null?1:LTC.sun):0,lm=d>.002,nt=X.nt||0;let F=X.nf;if(F&&F.lm!==lm)F=X.nf=null;const u=F?ltEase(clamp((n-F.t)/800,0,1)):1;if(u>=1)X.nf=null;
+  const k=[lm,lm?Math.round(nt*100):0,lm?Math.round(d*100):0,u].join('|');X.lm=lm;ltDim(X);if(k===X.nk)return;X.nk=k;const [x,y]=[...B.children].map(c=>c.getContext('2d')),put=(c,o,i,a)=>{c.globalCompositeOperation=o;c.globalAlpha=a;c.drawImage(i,0,0);};
+  for(const c of [x,y])c.setTransform(1,0,0,1,0,0);
+  if(lm){put(x,'copy',L.d[0],1);if(d<1){x.globalCompositeOperation='source-over';x.globalAlpha=1-d;x.fillStyle='#fff';x.fillRect(0,0,x.canvas.width,x.canvas.height);}put(x,'source-over',L.n[0],nt);}else put(x,'copy',L.n[0],1);if(u<1)put(x,'source-over',F.a,1-u);
+  put(y,'copy',L.n[1],(lm?nt:1)*u);if(lm)put(y,'lighter',L.d[1],d*(1-nt)*u);if(u<1)put(y,'lighter',F.b,1-u);}
+
+/* 院子與街道的色調跟著每格更新；底圖不重畫 */
+function ydLight(){const y=$('#hyd'),A=YD.tn,C=y&&A&&ltOut();if(C&&y.classList.contains('lit'))ydTone(y.style,C,A[0],A[1]);}
+/* ---------- 房屋周圍的院子：畫法（五種風格 × 四季），接入在 07h2 ----------
+   底稿：Arts 設計稿/1224/主畫面過渡/庭院.js（12-24 版）。與底稿不同：只留現代、歐風、奇幻、古風、修真五種風格；整張在背景執行緒畫（ydArt 整個函式原樣送進去，
+   裡面不可使用遊戲的變數或網頁元素）；光影改由 07h2 疊色調；房屋與平台的外緣（edge）、樓上的薄紗在這裡畫。美術再更新時照這幾點套用，不可整檔替換。
+   座標一律用房屋圖（.plan svg 的 viewBox）的單位，左上角為 0,0。th＝風格代號：mod、eu、gl、cn、xian。 */
+function ydArt(){
+const SH='#7580AB',LINE='#39404F';// 舊夜幕色、投影色、線色（最終畫風規格第二節）
+/* ───── 風格 ─────
+   g 草地、w 暈染兩色、b 草葉兩色；tree／shrub／deco 為 [種類,權重]；edge 遠處收尾；fence 屋後圍籬 */
+const SEA={
+ spring:{g:'#CFDBBC',w:['#B4C99C','#E6E8D0'],b:['#8FA873','#B2C48E']},
+ summer:{g:'#BFD0AA',w:['#A0BA88','#D9E0BC'],b:['#7A965F','#A0B77C']},
+ autumn:{g:'#DBD1AE',w:['#C9B585','#EADFBD'],b:['#A8976A','#C4B283']},
+ winter:{g:'#DDE3E9',w:['#C6D1DE','#EFF3F6'],b:['#A9B0A8','#C4CAC6']}};
+const LEAF={// 葉色：暗、中、亮、最亮
+ broad:{spring:['#6F8E5E','#8FAE76','#AFC78F','#D2DFB2'],summer:['#557A55','#75996A','#96B580','#C0D29D'],autumn:['#A9603F','#CB8450','#E0A968','#F0CF94'],winter:0},
+ yellow:{spring:['#7F9A5E','#9DB877','#BDD094','#DCE6B8'],summer:['#668A56','#84A66A','#A6C084','#CBD8A2'],autumn:['#B58A3C','#D6AE55','#E9CB7C','#F6E5AE'],winter:0},
+ maple:{spring:['#7E9A62','#9DB67C','#BCCD98','#DAE3BA'],summer:['#66895C','#85A470','#A5BD88','#C9D7A5'],autumn:['#9A4538','#C0624A','#D88762','#EBB389'],winter:0},
+ cherry:{spring:['#C98FA0','#E3B2BD','#F1CFD4','#FBE9EA'],summer:['#5F8259','#7E9F6F','#9EBA87','#C4D4A2'],autumn:['#B06C48','#CF9160','#E2B27C','#F1D3A4'],winter:0},
+ plum:{spring:['#6F8E5E','#8FAE76','#AFC78F','#D2DFB2'],summer:['#5C7F56','#7B9C6B','#9BB681','#C2D29E'],autumn:['#A9764F','#C79A62','#DDB981','#EED6A9'],winter:['#B9606C','#D88B92','#EBB4B5','#F9DEDC']},
+ ever:{spring:['#4F7263','#6C8F79','#8CAB8F','#B2C8A9'],summer:['#466A5C','#628671','#82A387','#A9C1A0'],autumn:['#50705F','#6E8D74','#8EA88B','#B4C5A6'],winter:['#4D6B66','#6C8983','#8FA8A0','#B7C8BF']},
+ willow:{spring:['#7D9C61','#9FBB7C','#BED298','#DDE8BC'],summer:['#5F8658','#80A56F','#A1BF87','#C8D9A6'],autumn:['#A8924E','#C6B069','#DCCA8A','#EDE1B0'],winter:0},
+ bamboo:{spring:['#5E8A57','#7FA76E','#A0C088','#C6D9A8'],summer:['#50804F','#719D67','#94B982','#BCD3A2'],autumn:['#6E8A55','#8FA56B','#AFBF87','#D0D8A9'],winter:['#5C8066','#7E9D82','#A0B8A0','#C5D3C1']},
+ xian:{spring:['#6FA39C','#93BDB3','#B8D6CB','#DDEDE4'],summer:['#5F978F','#84B3A7','#AACDBF','#D2E6DA'],autumn:['#8D86B4','#ACA6CC','#C9C5DF','#E5E2F0'],winter:['#7FA3B4','#A3C0CD','#C6DAE3','#E6F0F4']},

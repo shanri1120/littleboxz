@@ -1,0 +1,63 @@
+  if(k==='kind'){kgPickPop({t:'種類',sub:NX_ON?'將套用該種類的預設習性':'單選；一併套用該種動物的預設習性',v:p.kind,auto:1,opts:Object.entries(PET_KINDS).map(([kk,v])=>[kk,kk==='custom'?'＋ 自訂':v.n]),save:v=>{const K=PET_KINDS[v];p.kind=v;if(v!=='custom'){p.icon=K.e;p.sch=K.sch;p.cl=K.cl;p.area=K.area;p.fol=K.fol;(K.pt||[]).forEach(t=>{if(!p.ptags.includes(t))p.ptags.push(t);});pkNorm(p,1);p.size=K.size;p.pp.cling={cold:1,normal:2,clingy:3}[K.cl]||2;petSync(p);}keep();}});return;}
+  if(k==='size'){kgPickPop({t:'體型',v:p.size,auto:1,opts:Object.entries(PSIZE),save:v=>{p.size=v;keep();}});return;}
+  if(k==='sch'){kgPickPop({t:'作息',v:p.sch,auto:1,opts:Object.entries(PSCH),save:v=>{p.sch=v;keep();}});return;}
+  if(k==='area'){kgPickPop({t:'活動區域',v:p.area,auto:1,opts:Object.entries(PAREA),save:v=>{p.area=v;pkNorm(p,1);keep();}});return;}
+  if(k==='fol'){kgPickPop({t:NX_ON?'自由活動':'出門',sub:NX_ON?'':'自主跟隨：親近的人出門時一同外出。留在家裡：不跟隨外出，僅由角色帶出。寵物不會自行出門，早晚可能由角色帶去散步；個性「愛出門」較常，「不愛出門」很少，且一律僅由角色帶出。',v:p.fol,auto:1,opts:Object.entries(PFOL),save:v=>{p.fol=v;keep();}});return;}
+  if(k==='prm'&&cfg){kgPickPop({t:'可活動的房間',sub:NX_ON?'未選即不限':'僅套用於此小盒子。未選＝不限；亦可於房間歸屬修改。',v:petRoomsOf(p),multi:1,opts:lay().rooms.filter(r=>r.t!=='pub').map(r=>[r.id,rName(r)]),save:v=>{cfg.petRooms=cfg.petRooms||{};if(v&&v.length)cfg.petRooms[p.id]=v.slice();else delete cfg.petRooms[p.id];keep();}});return;}
+  if(k==='cling'){kgPickPop({t:'親近',sub:NX_ON?'':'僅套用於此小盒子',v:p.cling||'',auto:1,opts:[['','無']].concat(cfg.chars.map(c=>[c.id,c.name])),save:v=>{p.cling=v;keep();}});return;}}
+// 叫聲、專屬事件：小視窗裡一行一個，可新增、刪除；按確定才存
+let plpO=null;
+function openPetList(p,k){plpO={p,k,v:k==='cry'?p.cry.slice():petEvList(p)};let el=$('#plpop');
+  if(!el){el=document.createElement('div');el.id='plpop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const O=plpO;if(!O)return;const t=e.target;if(t===el){plpClose();return;}
+      const x=t.closest('[data-plx]');if(x){O.v.splice(+x.dataset.plx,1);renderPetList();return;}
+      if(t.closest('[data-pla]')){O.v.push('');renderPetList();const ins=el.querySelectorAll('input[data-pli]');if(ins.length)ins[ins.length-1].focus();return;}
+      const b=t.closest('[data-plb]');if(!b)return;if(b.dataset.plb==='ok'){const v=O.v.map(s=>s.trim()).filter(Boolean);if(O.k==='cry')O.p.cry=v;else O.p.events=v.join('\n');save();plpClose();renderPetEd();}else plpClose();});
+    el.addEventListener('input',e=>{const O=plpO,i=e.target.dataset.pli;if(O&&i!=null)O.v[+i]=e.target.value;});}
+  renderPetList();el.style.display='flex';}
+function renderPetList(){const el=$('#plpop'),O=plpO;if(!el||!O)return;const cry=O.k==='cry';
+  let h='<div class="skpbox plpbox">'+(NX_ON?'':'<div class="skpt">'+(cry?'叫聲':'專屬事件')+'</div>')+'<div class="nxd hint" style="margin:2px 0 8px">'+(cry?'全部刪除時，使用該種動物的預設叫聲（'+esc((PET_KINDS[O.p.kind]||PET_KINDS.custom).cry.join('、')||'無')+'）':'{寵}＝此寵物，{人}＝在旁的角色')+'</div>';
+  h+='<div class="plrows">'+O.v.map((s,i)=>'<div class="plrow"><input type="text" data-pli="'+i+'" value="'+esc(s)+'" placeholder="'+(cry?'例：喵～':'例：{寵}把{人}的襪子叼走了')+'"><button type="button" class="plx" data-plx="'+i+'" aria-label="刪除">✕</button></div>').join('')+'</div>';
+  h+='<button type="button" class="btn wide" data-pla="1" style="border-style:dashed;margin-top:6px">＋ 新增'+(cry?'叫聲':'事件')+'</button>';
+  h+='<div class="skpbtn"><button class="btn" data-plb="x">取消</button><button class="btn ai" data-plb="ok">確定</button></div></div>';
+  el.innerHTML=h;}
+function plpClose(){const el=$('#plpop');if(el)el.style.display='none';plpO=null;}
+// 寵物頭像小視窗（跟角色一樣：點頭像打開；取消＝還原）
+let pavO=null;
+const PET_EMO=['🐈','🐈‍⬛','🐕','🐩','🦮','🐇','🐥','🦜','🐦','🐹','🐟','🐠','🦊','🐢','🦔','🐍','🦎','🐿️','🐑','🐉'];
+// 選單＝內建 20 個＋設定庫寵物種類的預設圖示（自訂種類也會出現）
+function petEmoList(){const n=x=>String(x||'').replace(/\uFE0F/g,'');const L=PET_EMO.slice(),seen=new Set(L.map(n));Object.entries(PET_KINDS).forEach(([kk,k])=>{if(kk!=='custom'&&k&&k.e&&!seen.has(n(k.e))){seen.add(n(k.e));L.push(k.e);}});return L;}
+function openPetAvPop(p){pavO={p,o:JSON.stringify({avMode:p.avMode,icon:p.icon,img:p.img,imgSrc:p.imgSrc,imgCrop:p.imgCrop})};let el=$('#pavpop');
+  if(!el){el=document.createElement('div');el.id='pavpop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const O=pavO;if(!O)return;const p=O.p,t=e.target;if(t===el){pavCancel();return;}
+      const m=t.closest('[data-pavm]');if(m){p.avMode=m.dataset.pavm;save();renderPetAvPop();return;}
+      const em=t.closest('[data-pemo2]');if(em){p.icon=em.dataset.pemo2;p.avMode='emoji';save();renderPetAvPop();return;}
+      if(t.closest('[data-pavcrop]')){editAvatar(p,()=>renderPetAvPop());return;}
+      const b=t.closest('[data-pavb]');if(!b)return;if(b.dataset.pavb==='ok'){pavClose();renderPetEd();}else pavCancel();});
+    el.addEventListener('input',e=>{const O=pavO;if(!O||!e.target.hasAttribute('data-pavi'))return;O.p.icon=e.target.value;O.p.avMode='emoji';save();const v=$('#pavPrev');if(v)v.innerHTML=petAvHTML(O.p,NX_ON?54:72);});
+    el.addEventListener('change',e=>{const O=pavO;if(!O||!e.target.hasAttribute('data-pavfile'))return;const f=e.target.files&&e.target.files[0];if(!f)return;pickAvatar(f,O.p,()=>renderPetAvPop());e.target.value='';});}
+  renderPetAvPop();el.style.display='flex';}
+function renderPetAvPop(){const el=$('#pavpop'),O=pavO;if(!el||!O)return;const p=O.p,img=p.avMode==='img';if(NX_ON){el.innerHTML=n8PetAv(p,img);return;}
+  let h='<div class="skpbox avpbox"><div class="skpt">'+esc(p.name)+' 的頭像</div><div class="avpv" id="pavPrev">'+petAvHTML(p,72)+'</div>';
+  h+='<div class="seg" style="margin:10px 0 0">'+[['emoji','圖案'],['img','上傳照片']].map(([v,n])=>'<span data-pavm="'+v+'"'+((img?'img':'emoji')===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div>';
+  if(img) h+='<div class="avpimg"><label class="btn sm">選擇圖片<input type="file" accept="image/*" data-pavfile hidden></label>'+(p.img?'<button class="btn sm" data-pavcrop><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="17" r="2.5"/><circle cx="17.5" cy="17" r="2.5"/><path d="M8.3 15.2L18 4M15.7 15.2L6 4"/></svg></i> 調整大小和位置</button>':'')+'</div>';
+  else h+='<div class="pemog">'+petEmoList().map(x=>'<button type="button" class="pemo'+(p.icon===x?' on':'')+'" data-pemo2="'+x+'">'+petIc(x)+'</button>').join('')+'</div><div class="row" style="margin-top:8px"><label>自己打</label><input type="text" data-pavi value="'+esc(p.icon)+'"></div>';
+  h+='<div class="skpbtn"><button class="btn" data-pavb="x">取消</button><button class="btn ai" data-pavb="ok">確定</button></div></div>';
+  el.innerHTML=h;}
+function pavClose(){const el=$('#pavpop');if(el)el.style.display='none';pavO=null;}
+function pavCancel(){const O=pavO;if(O){const o=JSON.parse(O.o);['avMode','icon','img','imgSrc','imgCrop'].forEach(k=>{if(o[k]===undefined)delete O.p[k];else O.p[k]=o[k];});save();}pavClose();renderPetEd();}
+$('#petedIn').addEventListener('click',e=>{
+  const p=petOf(petEdId);if(!p)return;
+  const t=e.target.closest('[data-pe],[data-pet],[data-pavpop],[data-ppk],[data-ppx],[data-pps],[data-plp],[data-ptag],[data-ptagcol],[data-ptagnew]');if(!t)return;
+  const sc=$('#peted').scrollTop,keep=()=>{renderPetEd();$('#peted').scrollTop=sc;save();};
+  if(t.dataset.ptagcol){openTagColp(t.dataset.ptagcol,true);return;}
+  if(t.dataset.ptag){const k=t.dataset.ptag;if((p.tags||[]).includes(k)){openTagColp(k,true);return;}p.tags=(p.tags||[]).concat(k);keep();return;}
+  if(t.hasAttribute('data-ptagnew')){kgTxtPop({t:'新標籤',sub:'例：品種、毛色、所屬家庭。加入至'+(p.name||'寵物')+'身上。',ph:'標籤名稱',save:v=>{v=(v||'').trim().slice(0,12);if(!v)return;p.tags=[...new Set((p.tags||[]).concat(v))];keep();openTagColp(v,true);}});return;}
+  if(t.dataset.pet){peTab=t.dataset.pet;renderPetEd();$('#peted').scrollTop=0;return;}
+  if(t.hasAttribute('data-pavpop')){openPetAvPop(p);return;}
+  if(t.dataset.ppk){petPick(p,t.dataset.ppk);return;}
+  if(t.dataset.plp){openPetList(p,t.dataset.plp);return;}
+  if(t.dataset.ppx){const [k,q]=t.dataset.ppx.split('|');p.pp[k]=+q;petSync(p);keep();return;}
+  if(t.dataset.pps){const v=t.dataset.pps;p.ptags=p.ptags.includes(v)?p.ptags.filter(x=>x!==v):p.ptags.filter(x=>x!==PS_OPP[v]).concat(v);petSync(p);keep();return;}
+  if(t.dataset.pe==='close'){closePetEd();return;}
+  if(t.dataset.pe==='cancel'){petEdCancel();return;}

@@ -1,0 +1,64 @@
+const mix=(a,b,t)=>{const p=rgb(a),q=rgb(b);return keep(a,hex(p.map((x,i)=>x+(q[i]-x)*t)));},lt=(c,t)=>mix(c,'#FFFFFF',t),dk=(c,t)=>mix(c,grey(c)?'#2A2A2D':'#2E3540',t);
+/* 本色：飽和 ×1.2、摻白 10%（畫風規格）；玩家選的顏色不動 */
+/* 中性色（黑、白、灰）：乙版照原色畫，暗面與線用灰，不偏藍 */
+let NEU=0;const grey=c=>{if(!NEU)return false;const a=rgb(c);return Math.max(...a)-Math.min(...a)<9;};
+let TX=1;const tone=c=>{if(TX)return c;const a=rgb(c),L=a[0]*.3+a[1]*.59+a[2]*.11;if(OWN.has(c)||grey(c)||L<118)return c;return hex(a.map(x=>{const v=L+(x-L)*1.2;return v+(255-v)*.1;}));};
+const line=c=>{if(TX)return dkk(c,.68);const a=rgb(c),b=grey(c)?[46,46,50]:warm(c)?[44,26,30]:[57,64,79];return hex(a.map((x,i)=>x+(b[i]-x)*.7));};
+const shade=(c,t)=>{if(TX)return dkk(c,t*.55);const k=grey(c)?[146,147,152]:warm(c)?[118,92,112]:cream(c)?[158,146,164]:[142,152,186];return hex(rgb(c).map((v,i)=>v*(1-t*(1-k[i]/255))));};
+/* 路徑外框與最左上的一點 */
+const f3=v=>String(Math.round(v*1e4)/1e4);
+const ext=d=>{const P=[],t=d.match(/[a-zA-Z]|-?\d*\.?\d+/g);let i=0,m='M',x=0,y=0,X=0,Y=0;const n=()=>+t[i++],add=(a,b)=>P.push([a,b]);
+  while(i<t.length){if(/[a-zA-Z]/.test(t[i]))m=t[i++];const M=m.toUpperCase(),o=m!==M,dx=o?x:0,dy=o?y:0;if(M==='Z'){x=X;y=Y;continue;}
+    if(M==='H')x=n()+dx;else if(M==='V')y=n()+dy;else if(M==='M'||M==='L'||M==='T'){x=n()+dx;y=n()+dy;if(M==='M'){X=x;Y=y;m=o?'l':'L';}}
+    else if(M==='Q'||M==='C'||M==='S'){const q=[[x,y]];for(let k=M==='C'?3:2;k--;)q.push([n()+dx,n()+dy]);for(const u of [.25,.5,.75]){const v=1-u,w=q.length===3?[v*v,2*u*v,u*u]:[v*v*v,3*u*v*v,3*u*u*v,u*u*u];add(q.reduce((s,p,j)=>s+p[0]*w[j],0),q.reduce((s,p,j)=>s+p[1]*w[j],0));}[x,y]=q[q.length-1];}
+    else if(M==='A'){const a=n(),b=n();i+=3;const x2=n()+dx,y2=n()+dy,cx=(x+x2)/2,cy=(y+y2)/2;if(Math.abs(Math.abs(x2-x)-2*a)<.3)for(const k of [-1,1]){add(cx,cy+k*b);for(const j of [-1,1])add(cx+j*a*.707,cy+k*b*.707);}x=x2;y=y2;}
+    else break;add(x,y);}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [a,b] of P){if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;}let A=P[0],s=1e9;for(const p of P){const v=(p[0]-x0)/(x1-x0||1)+(p[1]-y0)/(y1-y0||1);if(v<s){s=v;A=p;}}return [x0,y0,x1,y1,A[0],A[1]];};
+/* 色塊：o.v＝直立面、o.s＝右下暗面寬、o.nl＝無線、o.lw＝線寬倍率、o.leaf */
+const put=(d,c,o={})=>{if(TX)return putX(d,c,o);const F=tone(c),b=o.v?shade(F,o.v===1||o.v===true?.235:o.v):F,lw=o.lw==null?1:o.lw,ln=o.nl?'':' stroke="'+line(b)+'" stroke-width="'+f2(1.3*lw)+'" stroke-opacity="'+(o.leaf?.62:.9)+'" stroke-linejoin="round"';
+  if(!o.s||FLT)return '<path d="'+d+'" fill="'+b+'"/>'+(ln?'<path d="'+d+'" fill="none"'+ln+'/>':'');const a=o.s,[x0,y0,x1,y1,ax,ay]=ext(d),w=Math.max(1,x1-ax),h=Math.max(1,y1-ay),
+    /* 亮面往左上角縮，露出右下暗面；不用 clipPath */
+    lay=(k,c)=>{const p=Math.max(.3,1-a*k/w),q=Math.max(.3,1-a*k*(k<1?1.1:1)/h);return '<path d="'+d+'" fill="'+c+'" transform="matrix('+f3(p)+' 0 0 '+f3(q)+' '+f2(ax*(1-p))+' '+f2(ay*(1-q))+')"/>';};
+  let u='<path d="'+d+'" fill="'+shade(F,o.v?o.v<.2?.36:.49:.41)+'"/>'+lay(.45,shade(F,o.v?o.v<.2?.22:.35:.2))+lay(1,b);
+  if(!o.leaf&&x1-x0>6&&y1-y0>6){const p=1-2.5/(x1-x0),q=1-2.5/(y1-y0);u+='<path d="'+d+'" fill="none" stroke="'+line(b)+'" stroke-width="2.5" stroke-opacity=".09" transform="matrix('+f3(p)+' 0 0 '+f3(q)+' '+f2((x0+x1)/2*(1-p))+' '+f2((y0+y1)/2*(1-q))+')"/>';}
+  return u+(ln?'<path d="'+d+'" fill="none"'+ln+'/>':'');};
+const pth=(d,c,w,a)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+f2(w)+'" stroke-opacity="'+f2(a)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+const LC=(d,c,w=1,a=.8)=>pth(d,tone(c),w*1.3,a),L=(d,c,w=1,a=.6)=>pth(d,line(tone(c)),w*1.1,a*.95);
+const T=(d,c,w,lw=0)=>{const F=tone(c);return pth(d,line(F),w+lw*2.4,.9)+pth(d,F,w,1);};/* 粗筆畫（桿、柄） */
+const sh=(d,dx,dy,k=1)=>{if(FLT)return '';if(TX)return shX(d,dx,dy,k);const m=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/3));let u='';for(let i=0;i<=m;i++)u+='<path d="'+d+'" transform="translate('+f(dx*i/m)+' '+f(dy*i/m)+')"/>';return '<g fill="'+(NEU?'#6B6D76':'#6E78A2')+'" opacity="'+f2(k*.42)+'">'+u+'</g>';};
+const R=(x,y,w,h,r=3)=>{r=Math.max(0,Math.min(r,w/2,h/2));return `M${f(x+r)} ${f(y)}H${f(x+w-r)}Q${f(x+w)} ${f(y)} ${f(x+w)} ${f(y+r)}V${f(y+h-r)}Q${f(x+w)} ${f(y+h)} ${f(x+w-r)} ${f(y+h)}H${f(x+r)}Q${f(x)} ${f(y+h)} ${f(x)} ${f(y+h-r)}V${f(y+r)}Q${f(x)} ${f(y)} ${f(x+r)} ${f(y)}Z`;};
+const E=(x,y,a,b=a)=>`M${f(x-a)} ${f(y)}A${f(a)} ${f(b)} 0 1 1 ${f(x+a)} ${f(y)}A${f(a)} ${f(b)} 0 1 1 ${f(x-a)} ${f(y)}Z`;
+/* 軟墊：邊緣略鼓、四角收尖 */
+const C=(x,y,w,h,b=3)=>`M${f(x+5)} ${f(y+2)}Q${f(x+w/2)} ${f(y-b)} ${f(x+w-5)} ${f(y+2)}Q${f(x+w)} ${f(y+1)} ${f(x+w-1)} ${f(y+6)}Q${f(x+w+b)} ${f(y+h/2)} ${f(x+w-1)} ${f(y+h-6)}Q${f(x+w)} ${f(y+h)} ${f(x+w-5)} ${f(y+h-1)}Q${f(x+w/2)} ${f(y+h+b)} ${f(x+5)} ${f(y+h-1)}Q${f(x)} ${f(y+h)} ${f(x+1)} ${f(y+h-6)}Q${f(x-b)} ${f(y+h/2)} ${f(x+1)} ${f(y+6)}Q${f(x)} ${f(y+1)} ${f(x+5)} ${f(y+2)}Z`;
+const leafP=(x,y,a,len,w,c,lw=.7)=>{const r=a*Math.PI/180,q=Math.cos(r),s=Math.sin(r),P=(u,v)=>`${f(x+u*q-v*s)} ${f(y+u*s+v*q)}`,b=rr(-.12,.12)*len;return put(`M${P(0,0)}C${P(len*.25,-w)} ${P(len*.7,-w*.8+b)} ${P(len,b)}C${P(len*.7,w*.8+b)} ${P(len*.25,w)} ${P(0,0)}Z`,c,{lw,leaf:1,s:w*.35})+LC(`M${P(len*.06,0)}Q${P(len*.5,b*.3)} ${P(len*.9,b*.95)}`,lt(c,.3),.5,.5);};
+function sprig(x,y,a,len,c,o={}){const r=a*Math.PI/180,k=o.k||.25,ex=x+Math.cos(r)*len,ey=y+Math.sin(r)*len,cx=(x+ex)/2+Math.sin(r)*len*k*(o.b||1),cy=(y+ey)/2-Math.cos(r)*len*k*(o.b||1),B=t=>[(1-t)*(1-t)*x+2*t*(1-t)*cx+t*t*ex,(1-t)*(1-t)*y+2*t*(1-t)*cy+t*t*ey];let u=T(`M${f(x)} ${f(y)}Q${f(cx)} ${f(cy)} ${f(ex)} ${f(ey)}`,'#8C7B66',o.sw||1.6,.3);const m=o.m||7;for(let i=0;i<m;i++){const t=.22+.78*i/(m-1),[px,py]=B(t),[qx,qy]=B(Math.min(1,t+.02)),d=Math.atan2(qy-py+1e-6,qx-px+1e-6)*57.3,z=(o.l||16)*(1.1-t*.35);u+=i===m-1?leafP(px,py,d,z,z*(o.w||.26),c,.6):leafP(px,py,d+(i%2?48:-48)+rr(-12,12),z*rr(.85,1.1),z*(o.w||.26),o.own?(i%3?c:mix(c,'#2E3540',.14)):mix(c,i%3?'#C9D3A8':'#4E7468',rr(0,.3)),.6);}return u;}
+/* 花瓶 vase 見 ../../茶几小物/小物.js，組檔時併入 */
+const book=(x,y,w,h,c,a=0)=>`<g transform="rotate(${a} ${f(x)} ${f(y)})">`+sh(R(x,y,w,h,1),5,5,.8)+put(R(x,y+3,w,h+3,1),dk(c,.2),{v:1,lw:.8})+put(R(x+1,y+h,w-1,4,0),'#EFECE4',{lw:.4})+put(R(x,y,w,h,1),c,{lw:.8})+L(`M${f(x+5)} ${f(y)}v${f(h)}`,dk(c,.4),.8,.5)+'</g>';
+/* 抱枕：斜擺在坐墊上 */
+const pillow=(cx,cy,w,h,c,a)=>{const x=cx-w/2,y=cy-h/2;return `<g transform="rotate(${a} ${f(cx)} ${f(cy)})">`+sh(C(x,y,w,h,1),7,6,.7)+put(C(x,y,w,h,-3),c,{s:9,lw:.9})+L(`M${f(x+8)} ${f(y+8)}q5 4 7 10M${f(x+w-9)} ${f(y+8)}q-4 4 -6 9`,dk(c,.4),.8,.45)+'</g>';};
+/* 茶几小物：花瓶（含枝葉）、馬克杯。取代 07l 的 vase、mug；沿用同檔的 f、f2、tone、shade、line、lt、dk、pth、sh、E、sprig。
+   座標：(x,y)＝底面圓心，也就是坐在桌面上的點；往上為負。整組包 d2x，遊戲描線不再加粗。
+   俯視角度統一：所有圓（瓶口、杯口、底）的縱橫比都是 TQ。 */
+const TQ=.42,LW=1.05;
+const oE=(x,y,r)=>E(x,y,r,r*TQ),ink=(d,c,w=LW)=>pth(d,line(tone(c)),w,.9),fil=(d,c)=>'<path d="'+d+'" fill="'+c+'"/>';
+/* 迴轉體：pr＝[半徑,高度]…由口到底；亮面、中階、右側暗面都沿同一條輪廓收放，底是同角度的橢圓弧 */
+function turn(x,y,pr,c,o={}){const F=tone(c),n=pr.length,[rb,zb]=pr[n-1],[rt,zt]=pr[0],q=t=>Math.sqrt(Math.max(0,1-t*t))*TQ;
+  const side=(t,up)=>{const P=pr.map(([r,z])=>[x+r*t,y-z]);P[0][1]+=rt*q(t);P[n-1][1]+=rb*q(t);if(up)P.reverse();let d='';/* 平滑曲線穿過各點 */
+    for(let i=0;i<n-1;i++){const a=P[Math.max(0,i-1)],b=P[i],e=P[i+1],g=P[Math.min(n-1,i+2)],k=o.k==null?1/6:o.k;d+=`C${f(b[0]+(e[0]-a[0])*k)} ${f(b[1]+(e[1]-a[1])*k)} ${f(e[0]-(g[0]-b[0])*k)} ${f(e[1]-(g[1]-b[1])*k)} ${f(e[0])} ${f2(e[1])}`;}
+    return [f(P[0][0])+' '+f2(P[0][1]),d];};
+  const arc=(r,z,t0,t1)=>`A${f(r)} ${f2(r*TQ)} 0 0 0 ${f(x+r*t1)} ${f2(y-z+r*q(t1))}`;
+  const band=(a,b)=>{const A=side(a),B=side(b,1);return 'M'+A[0]+A[1]+arc(rb,zb,a,b)+B[1]+'Z';};
+  return fil(band(-1,1),shade(F,.2))+fil(band(-1,.12),F)+fil(band(.62,1),shade(F,.41))+ink(band(-1,1),c);}
+/* 貼底影：緊貼底緣的一圈深影，再往右下拖出淡影 */
+const seat=(x,y,r,dx,dy,r2=r)=>{if(typeof FLT!=='undefined'&&FLT)return '';const t=Math.atan2(-TQ*dx,dy),p=(r,k,X,Y)=>f(X+k*r*Math.cos(t))+' '+f(Y+k*r*TQ*Math.sin(t)),X=x+dx,Y=y+dy;
+  return '<path d="M'+p(r,1,x,y)+'L'+p(r2,1,X,Y)+`A${f(r2)} ${f2(r2*TQ)} 0 0 1 `+p(r2,-1,X,Y)+'L'+p(r,-1,x,y)+`A${f(r)} ${f2(r*TQ)} 0 0 1 `+p(r,1,x,y)+'Z" fill="#6E78A2" fill-opacity=".32"/><path d="'+oE(x+1.2,y+1,r+.8)+'" fill="#4E587F" fill-opacity=".42"/>';};
+/* o.leaf＝葉色；玩家自選（在 OWN 內）時葉片以原色碼為主，每三片壓暗一片 */
+/* 乙版預設：黑白灰。深色集中在床尾毯、抱枕、腳與把手 */
+const BW={frame:'#CFCFCE',foot:'#29292B',head:'#A3A4A6',sheet:'#E3E3E2',pillow:'#FFFFFF',quilt:'#F6F6F5',throw:'#29292B',stripe:'#EDEDEB',fringe:'#4A4A4D',pil:'#2E2E30',pil2:'#8F9092',body:'#F5F5F4',top:'#C9A27A',acc:'#29292B',vase:'#EFEFEE',leaf:'#9FB08E',book:'#2E2E30',bks:['#2E2E30','#9A9B9D','#F0F0EE','#6B6C6E'],box:'#CFCFCE'};
+/* 藍粉配色（不當預設，玩家可用色塊調出） */
+const D={head:'#C3C8C6',oak:'#C9A67C',metal:'#5D6773',white:'#F5F4F0',linen:'#F1ECE1',blue:'#8EA6B8',duvet:'#B2BEC7',rose:'#D3A8A2',sage:'#A7B8A2'};
+/* 路徑逐點換座標（鏡射、轉置），光影仍由左上照 */
+const tf=(d,fn)=>{const t=d.match(/[a-zA-Z]|-?\d*\.?\d+/g);let i=0,m='M',x=0,y=0,X=0,Y=0,px=0,py=0,pm='',u='';const n=()=>+t[i++],P=(a,b)=>{const q=fn(a,b);return f(q[0])+' '+f(q[1]);};
+  while(i<t.length){if(/[a-zA-Z]/.test(t[i]))m=t[i++];const M=m.toUpperCase(),o=m!==M,dx=o?x:0,dy=o?y:0;if(M==='Z'){x=X;y=Y;u+='Z';continue;}
+    if(M==='H'||M==='V'||M==='L'||M==='M'){if(M!=='V')x=n()+dx;if(M!=='H')y=n()+dy;u+=(M==='M'?'M':'L')+P(x,y);if(M==='M'){X=x;Y=y;m=o?'l':'L';}pm=M;continue;}
+    const q=[];if(M==='T')q.push(pm==='Q'?[2*x-px,2*y-py]:[x,y]);if(M==='S')q.push(pm==='C'?[2*x-px,2*y-py]:[x,y]);for(let k={Q:2,T:1,C:3,S:2}[M];k--;)q.push([n()+dx,n()+dy]);const e=q[q.length-1],l=q[q.length-2];px=l[0];py=l[1];x=e[0];y=e[1];pm=q.length===2?'Q':'C';u+=pm+q.map(a=>P(a[0],a[1])).join(' ');}

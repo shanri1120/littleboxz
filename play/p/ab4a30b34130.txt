@@ -1,0 +1,50 @@
+  return /^(c|ca)$/.test(k)?!I.tt.length:/^(fs|ff|fw|ls)$/.test(k)?!I.fs:k==='ta'?!I.fs:k==='ba'?!(fill||c.ps):k==='ka'?!fr:k==='br'?!(fill||fr||N.s1||P.sh===1||/^(IMG|VIDEO)$/.test(c.el.tagName)||getComputedStyle(c.el).overflow==='hidden'):k==='gp'?!I.gap:k==='lw'?!I.tt.some(t=>t[2]==='s'):k==='sa'?!(P.sh===1):false;}
+/* 寫入時分日夜：UX.nt ''＝日夜相同、'd'＝只改日間、'n'＝只改夜間。第一次分開時，另一個時段保留原來的樣子 */
+function uxMergeN(p0,h){const t=UX.nt,nk=Object.keys(h).filter(k=>UX_NK.includes(k)),L={};if(!p0.n&&!(t&&nk.length))return uxMerge(p0,h);Object.keys(h).forEach(k=>{if(!nk.includes(k))L[k]=h[k];});
+  const go=(ng)=>{const q=uxSlot(p0,ng);if(!t||(t==='n')===!!ng)return uxMerge(q,h);if(!Object.keys(L).length)return Object.assign({},q);const o=uxMerge(q,L);UX_NK.forEach(k=>{if(q[k]!=null)o[k]=q[k];else delete o[k];});UX_ND.forEach(k=>{if(q[k]!=null)o[k]=q[k];});return o;};
+  const D=go(0),N=go(1),n={};UX_NK.concat(UX_ND).forEach(k=>{if(N[k]!=null)n[k]=N[k];});if(N.sf)D.sf=1;if(UX_NK.some(k=>D[k]!=null||n[k]!=null))D.n=n;return D;}
+/* 有夜間外觀的畫面才分日夜：首頁、佈置、手機、電腦、地圖一律為日間 */
+function uxNtOk(){return NX_ON&&view==='game'&&!nxOvOn();}
+function uxNtHas(c){const U=store.uix||{};return [c.sel,c.sel+(c.st||'')].some(s=>U[s]&&U[s].p&&U[s].p.n);}
+function uxNtRow(){return uxNtOk()?'<div class="uxsp"><span>時段</span><div class="seg">'+[['','日夜相同'],['d','日間'],['n','夜間']].map(([k,n])=>'<span data-uxnt="'+k+'"'+((UX.nt||'')===k?' class="on"':'')+'>'+n+'</span>').join('')+'</div>'+hqBtn('uxnt')+'</div>':'';}
+HQ_TXT.uxnt=['時段','顏色、底色、不透明度、外框、陰影可依日間、夜間分別設定；位置與尺寸日夜共用。<br>「日間」「夜間」只調整該時段，畫面同時切換為該時段供預覽，小盒子的時刻不變。<br>「日夜相同」以目前顯示的時段為準，套用至日夜。'];
+function uxNtShow(v){if((UX.nt||'')===v)return;UX.nt=nxFix=v;const s=document.createElement('style');s.textContent='*,*::before,*::after{transition:none!important}';document.head.appendChild(s);nxTick();void document.body.offsetWidth;uxTs().forEach(c=>{const e=uxWith(c,uxEl);if(!e)return;c.scan=uxScan(e);c.base={c:c.scan.c};});s.remove();}
+function uxNtSet(v){uxCommit();if(!v&&uxTs().some(uxNtHas)){uxPush();const M=Object.assign({},store.uix),g=UX.nt==='n';uxTs().forEach(c=>[c.sel,c.sel+(c.st||'')].forEach(s=>{const u=M[s];if(!u||!u.p||!u.p.n)return;const p=uxSlot(u.p,g);if(Object.keys(p).some(q=>!UX_DK.includes(q)&&q!=='sf'))M[s]=Object.assign({},u,{p});else delete M[s];}));if(Object.keys(M).length)store.uix=M;else delete store.uix;uxApply();uxSave();}
+  uxNtShow(v);uxPop();uxBar();uxBox();}
+let uxSvT=0;function uxSave(){clearTimeout(uxSvT);uxSvT=setTimeout(save,700);}/* 整份存檔較慢，連續調整只存最後一次 */
+/* 寫入：多選時套用到每一個（ch 可為函式，依項目回傳不同的值），復原算一次 */
+function uxPut(ch,k){if(!UX.cur||!UX.cur.sel)return;uxPush(k);uxPutL(uxTs().map(c=>[c,typeof ch==='function'?ch(c):ch]));}
+function uxPutL(L){L=L.filter(([c,h])=>c&&c.sel&&h&&Object.keys(h).length);L.forEach(([c,h])=>uxWith(c,()=>uxPut1(h)));uxApply();
+  /* 移出外層範圍的元件：外層中每一層會裁切的都改為不裁切（可捲動的除外） */let oc=0;L.forEach(([c,h])=>{if(c.all||!['x','y','sc','w','h'].some(q=>q in h))return;uxWith(c,()=>{const N=uxClips(uxEl());if(!N.length)return;const v=(store.uix||{})[c.sel],o=v&&v.p.oc,O=!o?[]:Array.isArray(o)?o:[[o,0]];if(!v)return;const A=O.concat(N.filter(n=>!O.some(q=>q[0]===n[0])));v.p=Object.assign({},v.p,{oc:A});oc=1;});});if(oc)uxApply();
+  uxSave();uxBox();uxBar();}
+function uxPut1(ch){const c=UX.cur,M=Object.assign({},store.uix||{}),K=[{},{}],split=c.st&&!c.sx;Object.keys(ch).forEach(q=>{K[split&&UX_PK.includes(q)?1:0][q]=ch[q];});
+  K.forEach((h,i)=>{if(!Object.keys(h).length)return;const s=uxKey(i),p=uxMergeN((M[s]||{}).p||{},h);
+    if(p.n||Object.keys(p).some(q=>!UX_DK.includes(q)&&q!=='sf')){if(!i&&('x' in h||'y' in h)){const e=uxEl();if(e&&UX_NR[e.id])p.nr=1;if(uxAnEl(e))p.an=uxAnNow(e);else{const r=c.all?null:uxRxOf(e,p.x);if(r)p.rx=r;else delete p.rx;}}M[s]={n:c.n+(i?(c.sn?'（選取中）':'（未選取）'):''),p};if(c.all)M[s].all=+c.all;}else delete M[s];});
+  if(Object.keys(M).length)store.uix=M;else delete store.uix;}
+/* 選取的項目：第一個為主（UX.cur），其餘在 UX.ms；uxWith 以指定項目執行 */
+function uxTs(){return UX.cur?[UX.cur].concat(UX.ms):[];}
+function uxWith(c,f){const s=UX.cur;UX.cur=c;try{return f();}finally{UX.cur=s;}}
+function uxLvOn(){return uxTs().some(c=>c.lv);}
+/* 預覽：拖動、拉滑桿時只改元件本身的 style，每個畫格一次；放開才寫入（uxCommit）。c.lv 預覽中的值，c.lvE 原本的 style，c.g 開始時的量測（uxGrab） */
+function uxLive(ch){if(!UX.cur||!UX.cur.sel)return;uxTs().forEach(c=>{const h=typeof ch==='function'?ch(c):ch;if(h)uxWith(c,()=>uxLive1(h));});
+  if(!UX.raf)UX.raf=requestAnimationFrame(()=>{UX.raf=0;if(uxLvOn())uxLiveNow();});}
+function uxLive1(ch){const c=UX.cur;if(!c.lvE){let L=[];if(c.all)try{const pk=Object.keys(ch).every(q=>UX_PK.includes(q));L=[...document.querySelectorAll(uxKey(pk))].slice(0,80);}catch(e){}else{const e=uxEl();if(e)L=[e];}c.lvE=L.map(e=>[e,e.getAttribute('style')]);}
+  if(!c.g&&!c.all&&UX_SZ.some(k=>k in ch))c.g=uxGrab();c.lv=Object.assign(c.lv||{},c.g?uxFit(ch):ch);}
+function uxLiveSet(c){const css=uxDecl(uxZp(c.sel||'',uxP()),true,1);(c.lvE||[]).forEach(([e,o])=>{e.style.cssText=(o?o.replace(/;?\s*$/,';'):'')+css;});}
+function uxLiveNow(){if(UX.raf){cancelAnimationFrame(UX.raf);UX.raf=0;}const T=uxTs().filter(c=>c.lv),x=[];
+  T.forEach((c,i)=>uxWith(c,()=>{if(Object.keys(c.lv).some(q=>!/^(x|y|sc|op|oc|mr|mb)$/.test(q))){x.push(uxPaint('[data-uxlv="'+i+'"]:not(#_#_#_#_#_#_)',uxP()));(c.lvE||[]).forEach(([e])=>e.setAttribute('data-uxlv',i));}}));
+  if(x.length){let t=$('#uixLv');if(!t){t=document.createElement('style');t.id='uixLv';}if(t!==document.head.lastElementChild)document.head.appendChild(t);t.textContent=x.join('');}
+  T.forEach(c=>uxWith(c,()=>uxLiveSet(c)));T.forEach(c=>{if(c.g)uxWith(c,()=>uxKeep(c));});uxBox();}
+function uxLiveOff(T){if(UX.raf){cancelAnimationFrame(UX.raf);UX.raf=0;}{const t=$('#uixLv');if(t)t.textContent='';}(T||uxTs()).forEach(c=>{(c.lvE||[]).forEach(([e,o])=>{e.removeAttribute('data-uxlv');if(o==null)e.removeAttribute('style');else e.setAttribute('style',o);});c.lvE=null;c.g=null;c.lv=null;});}
+function uxCommit(k,np){clearTimeout(UX.ct);const T=uxTs().filter(c=>c.lv);if(!T.length)return;if(UX.raf||T.some(c=>c.g))uxLiveNow();const L=T.map(c=>[c,c.lv]);if(!np)uxPush(k);T.forEach(c=>{c.lv=null;});uxPutL(L);uxLiveOff(T);if(!np&&UX.undo.length&&UX.undo[UX.undo.length-1]===uxState()){UX.undo.pop();uxBar();}uxBox();}
+function uxLater(){clearTimeout(UX.ct);UX.ct=setTimeout(()=>uxCommit(),450);}
+/* 線條圖示中第一個有線條的圖形，量目前粗細用 */
+function uxLwEl(){const el=uxEl(),t=UX.cur&&UX.cur.scan.tt.find(t=>t[2]==='s');if(!el||!t)return null;let v=null;try{v=t[0]?el.querySelector(':scope'+t[0]):el;}catch(e){}return v&&[...v.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse')].find(z=>{const g=getComputedStyle(z);return g.stroke!=='none'&&parseFloat(g.strokeWidth)>0;})||v;}
+function uxDef(k){const el=uxEl();if(!el)return 0;const [t,ps]=uxAt(k),s=getComputedStyle(t||el,ps||null),n=v=>Math.round((parseFloat(v)||0)*10)/10,q=(UX.cur&&uxP().sc||100)/100,N=UX.cur.scan&&(UX.cur.self||!UX.cur.scan.inn?UX.cur.scan.self:UX.cur.scan.inn),m=getComputedStyle(el);
+  if(k==='br'){const v=s.borderTopLeftRadius,w=ps?parseFloat(s.width):t.offsetWidth||t.getBoundingClientRect().width,h=ps?parseFloat(s.height):t.offsetHeight||t.getBoundingClientRect().height,x=Math.min(w,h)/2;return n(Math.min(x||999,/%/.test(v)?parseFloat(v)/100*Math.min(w,h):parseFloat(v)||0));}
+  if(k==='bw')return N.tk==='r'?+N.r0.split('|')[1]:N.tk==='o'?n(s.outlineWidth):Math.max(...['Top','Right','Bottom','Left'].map(d=>s['border'+d+'Style']==='none'?0:n(s['border'+d+'Width'])));
+  if(k==='so')return +(N.s1||'2').split('|')[0];if(k==='sb')return +(N.s1||'0|0|0').split('|')[2];
+  if(k==='lw'){const x=uxLwEl();return x?n(getComputedStyle(x).strokeWidth):0;}if(k==='ut')return 1;if(k==='uo')return 2;
+  if(k==='ba'||k==='ka')return uxP()[uxAk[k]]?100:uxBaseA(k);
+  return k==='fs'?n(s.fontSize):k==='ls'?n(s.letterSpacing):k==='pd'||k==='pv'?n(s.paddingTop):k==='ph'?n(s.paddingLeft):k==='mv'?n(m.marginTop):k==='mh'?n(m.marginLeft):k==='gp'?n(m.columnGap):k==='w'?Math.round(el.offsetWidth||el.getBoundingClientRect().width/q):k==='h'?Math.round(el.offsetHeight||el.getBoundingClientRect().height/q):/^(sc|op|ca|ba|ka|sa)$/.test(k)?100:0;}
+/* [名稱,微調一步,最小,最大,滑桿最小,滑桿最大] */

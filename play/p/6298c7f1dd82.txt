@@ -1,0 +1,97 @@
+  if((k==='tv'||k==='bath')&&A&&B&&A!==B){const r1=rel(A.id,B.id);if(!bickery(A,B,r1)&&!bkHard(A,B,r1))return false;}// 第一百一十九輪：本來沒事的兩人不搶遙控器、不搶浴室// 第一百一十六輪：搶遙控器、搶浴室也算拌嘴，要隔開
+  const r=r0||pickA(rs),ids=ps.map(X=>X.id),bdp=k==='bath'?doorOut(room,B):null;if(k==='bath'&&!bdp)return false;
+  const noTb=k==='meal'&&!plan().spots.some(p=>p.room===room.id&&p.k==='eat'),stP=r.st.filter(x=>!noTb||!/桌|坐下|坐好|圍坐/.test(x)),stQ=stP.length?stP:['{全員}聚在一起吃了頓飯'];
+  let txt='',tw=ids,tp='';for(let i=0;i<6;i++){tp=pickA(stQ);txt=grpFill(tp,ps,A,B);tw=grpWho(tp,ps,A,B);if(ngOK(txt,tw)||k==='meal'&&GRP_POST_RE.test(tp))break;txt='';}if(!txt)return false;
+  house.grp.n++;house.grp.t=sim.t;let dur=k==='meal'?ri(30,45):ri(30,50);
+  if(k==='meal'||k==='chat'){
+    logMute++;try{ps.forEach(X=>{startAct(X,k==='meal'?{a:'eat',room:room.id,grp:1}:{a:'custom',room:room.id,name:r.lb||'聊天',grp:1});const L=live[X.id];L.label=r.lb||(k==='meal'?'一起吃飯':'聊天');L.emo=r.e||null;L.until=sim.t+dur;L.lk=1;if(k==='meal')L.eatMin=dur;});}finally{logMute--;}
+    ps.forEach(X=>{const n=live[X.id].n;n.social=clamp(n.social+(k==='chat'?20:14),0,100);n.fun=clamp(n.fun+8,0,100);});
+    for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){if(grpFoe(ps[i],ps[j]))continue;bump(ps[i].id,ps[j].id,rnd(.4,1.2),0);bump(ps[j].id,ps[i].id,rnd(.4,1.2),0);}
+  } else {
+    const rr=rel(A.id,B.id),bq=bickery(A,B,rr),lv=bkLv(A,B,rr,1),df=bkDf(lv,bq&&!ENEMY.has(rr.st));
+    bump(A.id,B.id,df,0);bump(B.id,A.id,df,0);[A,B].forEach(X=>{const n=live[X.id].n;n.fun=clamp(n.fun+4,0,100);});afterBicker(A,B,rr,lv);
+    if(k==='tv'&&Math.random()<.5&&live[B.id].room===room.id){logMute++;try{startAct(B,{a:'tv',room:room.id,grp:1});live[B.id].label='跟'+A.name+'一起'+actName('tv');}finally{logMute--;}}
+    if(bdp){logMute++;try{startAct(B,{a:'idle',room:bdp.room,spot:bdp,back:'wait',quiet:1});const LW=live[B.id];LW.x=bdp.x;LW.y=bdp.y;LW.sk='floor';LW.fix=1;LW.label='在浴室門口等';LW.emo='🧺';LW.until=sim.t+ri(6,12);}finally{logMute--;}}
+    dur=0;bubble(B.id,'💢');
+  }
+  // 第二百八十八輪（她 12-18 日誌：做好午餐同一分鐘就「飯一吃完，提議猜拳洗碗」＝A1 時序倒置）：開頭寫的是飯後的事（吃完、盤底朝天、洗碗…），整件事（開頭、台詞、結尾）延到快吃完時才播
+  // 第二百九十六輪（A1：一開飯就「菜很快就見底了」「把最後一道菜分完了」）：抽到的那句寫的是飯後、吃到最後的事，就整件延後（以前要整套每句都是才延後）
+  if(k==='meal'&&(grpPost(r,stQ)||GRP_POST_RE.test(tp))){house.grp.ed={t:sim.t+Math.max(5,dur-3),post:1,txt,tw,r:r.n,ps:ps.map(X=>X.id),a:A.id,b:B?B.id:'',room:room.id};return true;}
+  log((r.e?r.e+' ':'')+txt,tw,k==='tv'||k==='bath'?'bk':'sp');
+  grpTalk(r,ps,A,B);
+  if(dur&&(r.ed||[]).length){const tp=pickA(r.ed);house.grp.ed={t:sim.t+dur,tp,ps:ps.map(X=>X.id),a:A.id,b:B?B.id:'',room:room.id};}
+  return true;}
+const GRP_POST_RE=/吃完|吃飽|吃得盤底|盤底朝天|洗碗|收拾碗|收碗|飯後|吃到最後|見底|最後一塊|最後一道/;
+function grpPost(r,stQ){return r&&(r.when==='end'||(stQ||r.st||[]).length>0&&(stQ||r.st).every(x=>GRP_POST_RE.test(x)));}
+function grpTalk(r,ps,A,B){
+  const sp=ps.slice().sort(()=>Math.random()-.5),tx=(()=>{const S=r.ps&&r.ps['@gtx']&&r.ps['@gtx'].length?pevPsPick(r.ps['@gtx']):null;if(S)return S.g.map(g=>{const x=g.x[Math.floor(Math.random()*g.x.length)];return (g.w==='X'?'':g.w+'：')+x;});return (r.tx||[]).slice().sort(()=>Math.random()-.5).slice(0,Math.min(3,ps.length));})(),used=new Set();
+  // 台詞開頭寫「A：」「B：」＝固定由那個人說（搶浴室時 A 在浴室裡、B 在門口等）；沒寫的隨便一個人說
+  tx.forEach((l0,i)=>{const m=String(l0).match(/^\s*([AB])[：:]\s*/);let X=m?(m[1]==='A'?A:(B||A)):null,l=m?String(l0).slice(m[0].length):l0;
+    if(!X){X=sp.find(Y=>!used.has(Y.id))||sp[0];}used.add(X.id);if(house.grp&&/可惡|不算|怎麼又是我|又輸|輸了/.test(String(l)))house.grp.lz=X.id; /* 第二百九十九輪：說「可惡」的人＝猜輸的人 */if(l)gLater(()=>{if(cfg&&live[X.id])talk(X,ancT(l));},900+i*1500);});}
+// 飯做好時：有機會把大家叫來一起吃（回傳 true＝做飯的人也已經安排好去吃了）
+function grpMeal(c){if(cfg.chars.length<2||!grpOK())return false;
+  const rms=roomsOfType('dining').concat(roomsOfType('kitchen'),roomsOfType('living')).filter(r=>canEnter(c,r.id)),room=rms.find(r=>plan().spots.some(p=>p.room===r.id&&p.k==='eat'))||rms[0];if(!room)return false;
+  const ps=[c].concat(cfg.chars.filter(X=>X.id!==c.id&&grpFree(X)&&canEnter(X,room.id)&&!delivMine(X)&&!(sinceT(live[X.id].lastMeal)<150&&live[X.id].n.hunger>=50)));if(ps.length<2)return false;
+  const r0=grpPick('meal',ps,.45);if(!r0)return false;
+  return grpRun('meal',c,pickA(ps.slice(1)),ps,room,r0);}
+// 每十五分鐘看一次：同一間有好幾個人閒著時，可能聊成一團
+// 第614輪：處不來的兩人不會一起閒聊（留一個、另一個不加入）；同桌吃飯照舊，但兩人之間不加好感
+function grpFoe(a,b){try{return ENEMY.has(rel(a.id,b.id).st);}catch(e){return false;}}
+function grpPeace(ps){for(let i=0;i<ps.length;i++)for(let j=ps.length-1;j>i;j--)if(grpFoe(ps[i],ps[j]))ps.splice(j,1);return ps;}
+function grpChat(){if(cfg.chars.length<2||!grpOK())return;const by={};
+  cfg.chars.forEach(X=>{const L=live[X.id];if(grpFree(X)&&!['work','eat','snack','clean','laundry'].includes(L.act))(by[L.room]=by[L.room]||[]).push(X);});
+  for(const rid in by){const ps=by[rid],rm=roomById(rid);grpPeace(ps);if(!rm||ps.length<2)continue;const r0=grpPick('chat',ps,.05*(ps.length-1));if(r0){const A=pickA(ps);if(grpRun('chat',A,pickA(ps.filter(X=>X!==A)),ps,rm,r0))return;}}}
+// 有人開電視、要洗澡時：別人也想用，就搶起來（會鬥嘴的人比較常搶）
+function grpGrab(k,A,rm){if(cfg.chars.length<2||!grpOK())return;
+  const cs=cfg.chars.filter(X=>{if(X.id===A.id||!grpFree(X))return false;const L=live[X.id];if(['eat','snack'].includes(L.act)||L.hk==='meal'||L.hk==='mealx')return false; // 第一百五十三輪：正在吃的人不會被叫去搶浴室、搶遙控器（以前吃到一半跑去浴室門口等）
+    if(k==='tv')return L.room===rm.id&&L.act!=='tv'&&L.act!=='with';return L.n.hygiene<45&&sinceT(L.ateEnd)>=30&&canEnter0(X,rm.id);});if(!cs.length)return;
+  const B=pickA(cs),rr=rel(A.id,B.id);if(ENEMY.has(rr.st)&&Math.random()<.5)return;
+  const r0=grpPick(k,[A,B],(k==='tv'?.2:.3)*(bickery(A,B,rr)?1.6:.6)*bkMul(A,B,rr)*bkLvF1(A,B,rr));if(r0)grpRun(k,A,B,[A,B],rm,r0);}
+// 第三百零三輪（C1：已經在猜拳洗碗，還冒「這道菜要趁熱吃」）：飯後那件事開始後，吃飯的碎念、吃飯的音效台詞都不再冒
+function postMeal(L){return !!(L&&L.postT!=null&&sim.t-L.postT>=0&&sim.t-L.postT<20);}
+function grpMinute(){if(!house.grp)return;const e=house.grp.ed;if(!e||sim.t<e.t)return;house.grp.ed=null;
+  if(e.post){const here=X=>{const L=X&&live[X.id];return !!(L&&awake(X.id)&&L.room===e.room&&!walking(L)&&(L.act==='eat'||L.hk==='meal'));},ps=(e.ps||[]).map(charById).filter(here),A=charById(e.a),B=e.b?charById(e.b):null,r=grpFor('meal').find(x=>x.n===e.r);
+    if(!r||ps.length<2||!ps.includes(A)||(e.tw||[]).some(id=>!ps.some(X=>X.id===id)))return; // 還在吃的人不夠、起頭的人走了＝不播
+    log((r.e?r.e+' ':'')+e.txt,e.tw,'sp');grpTalk(r,ps,A,B&&ps.includes(B)?B:null);
+    // 第二百九十六輪（B：已經去猜拳洗碗了，標籤還是「和大家一起吃飯」）：飯後的事發生了，大家的標籤改成這件事，吃飯也在幾分鐘內結束
+    // 第二百九十九輪（A2 階段跳步：「剪刀石頭布！」之後沒有結果）：結尾排在 2～3 分後，大家等結尾播完才散（以前標籤改完 4～8 分就散，結尾 3～6 分才播，人走了就不播）
+    const et=sim.t+ri(2,3);
+    if(r.n&&r.n!==r.lb){const nm=String(r.n);ps.forEach(X=>{const L=live[X.id];if(!L)return;L.label=nm;L.postT=sim.t;if(r.e)L.emo=r.e;L.until=Math.max(et+2,Math.min(L.until,sim.t+ri(4,8)));});}
+    if((r.ed||[]).length)house.grp.ed={t:et,tp:pickA(r.ed),ps:ps.map(X=>X.id),a:A.id,b:B?B.id:'',room:e.room,rn:r.n};return;}
+  if(e.text&&!e.tp){log(e.text,e.ids,'sp');return;} // 舊存檔
+  // 第八十二輪（17-5）：已經走開、睡著、在別的房間的人不寫進去；人不夠或起頭的人不在就不寫
+  // 第二百九十九輪：飯後那件事的結尾（猜拳輸贏）是同一場，吃飽剛起身的人也算在場（以前吃飽了一起身就不播結尾）
+  const here=X=>{const L=X&&live[X.id];return !!(L&&awake(X.id)&&(L.room===e.room&&!walking(L)||e.rn&&(L.room===e.room||L.go&&L.go.from===e.room)));};
+  const ps=(e.ps||[]).map(charById).filter(here),A=charById(e.a),B=e.b?charById(e.b):null;
+  if(ps.length<2)return;if(/\{A\}/.test(e.tp)&&!ps.includes(A))return;if(/\{B\}/.test(e.tp)&&!(B&&ps.includes(B)))return;
+  const A2=ps.includes(A)?A:ps[0],B2=B&&ps.includes(B)?B:ps.find(X=>X!==A2);
+  // 第二百九十九輪（A2＋B6：猜拳洗碗只有「剪刀石頭布！」，沒說誰輸，輸的人也沒去洗）：結尾寫「輸的人」時，抽一個人說是誰輸了，他接著真的去洗碗
+  if(/^輸的人/.test(e.tp)){const X=ps.find(Y=>Y.id===house.grp.lz)||pickA(ps);house.grp.lz=null;const t2=X.name+'猜輸了，'+e.tp.replace(/^輸的人/,'');if(!ngOK(t2,[X.id]))return;log(t2,[X.id],'sp');
+    if(/碗|盤/.test(e.tp)){const rm=roomsOfType('kitchen').find(r=>canEnter(X,r.id)&&plan().spots.some(p=>p.room===r.id&&p.k==='dish'))||roomsOfType('kitchen')[0];
+      if(rm)gLater(()=>{const L=live[X.id];if(!cfg||!L||!awake(X.id)||['shower','toilet','walk'].includes(L.act))return;L.ateEnd=sim.t;goAct(X,{a:'custom',room:rm.id,name:'洗碗',lab:'洗碗',tg:['dish'],why:'猜拳輸了',dur:ri(10,18),quiet:1,lg:X.name+'捲起袖子，在水槽前洗起碗來'});},0);}
+    return;}
+  const txt=grpFill(e.tp,ps,A2,B2);if(txt&&ngOK(txt,ps.map(X=>X.id)))log(txt,grpWho(e.tp,ps,A2,B2),'sp');}
+/* ---------- 第645輪：模擬數值（私人版可編輯的初始值） ----------
+   淺淺 12-23 定：程式訂的數量、機率、上限只是初始值，私人版一律可改；她改的結果隨資料庫備份帶出，成為分享版的預設，玩家不能改。
+   新功能的數值登記在 SIMN，程式用 sim('鍵') 取值，不要把數字寫死在判斷裡；畫面用 simHTML('組') 放在用到它的那一頁。
+   只記改過的項目：store.simSet={鍵:值}；沒有的一律用這裡的初始值，所以之後調整初始值不會蓋掉她改過的。
+   欄位：[鍵, 名稱, 類型, 初始值, 下限, 上限, 單位]；類型 n 數字、r 範圍 [小,大]、b 開關、t 文字、c 顏色。 */
+const SIMN={
+  bk:{n:'衝突的數值',s:'各程度的好感、和好、氣消',hq:'simbk',g:[
+    ['拌嘴',[['bk.1.w','日誌用詞','t','拌起嘴來'],['bk.1.df','友情減少','r',[0,0],0,50,''],['bk.1.up','愛鬥嘴時友情增加上限','n',1.5,0,20,''],['bk.1.lv','愛鬥嘴的戀人戀愛增加上限','n',1.2,0,20,'']]],
+    ['爭執',[['bk.2.w','日誌用詞','t','起了爭執'],['bk.2.df','友情減少','r',[1,3],0,50,''],['bk.2.dl','戀愛減少','r',[0,.5],0,50,''],['bk.2.md','心情影響','n',1,0,5,'倍'],['bk.2.mk','事後和好','n',50,0,100,'%'],['bk.2.mt','和好所需時間','r',[40,150],1,10080,'分'],['bk.2.keep','和好期限','n',600,10,43200,'分'],['bk.2.cl','未和好時氣消','r',[180,360],1,43200,'分'],['bk.2.cw','進入冷戰','b',0]]],
+    ['吵架',[['bk.3.w','日誌用詞','t','吵了起來'],['bk.3.df','友情減少','r',[3,6],0,50,''],['bk.3.dl','戀愛減少','r',[0,.5],0,50,''],['bk.3.md','心情影響','n',1.5,0,5,'倍'],['bk.3.mk','事後和好','n',100,0,100,'%'],['bk.3.mt','和好所需時間','r',[120,360],1,10080,'分'],['bk.3.keep','和好期限','n',2880,10,43200,'分'],['bk.3.cl','未和好時氣消','r',[0,0],0,43200,'分'],['bk.3.cw','進入冷戰','b',1]]],
+    ['共用',[['bk.mkf','和好所需平均友情','n',35,-100,100,''],['bk.cds','再次衝突的間隔','n',1440,0,43200,'分'],['bk.cdh','關係差時的間隔','n',2880,0,43200,'分'],['bk.hard','視為關係差的平均友情','n',-10,-100,100,''],['bk.clk','氣消後煩躁、委屈剩餘','n',50,0,100,'%'],['bk.upr','關係差時程度升級','b',1],['bk.upm','煩躁、有壓力時程度升級','b',1]]]]},
+  pk:{n:'自行發生的頻率',s:'同一對角色的平均間隔天數',hq:'simpk',g:[
+    ['平均間隔天數',[['pk.hi','打打鬧鬧、鬥嘴、幼稚','n',12,0,3650,'天'],['pk.lo','其他熟人','n',60,0,3650,'天']]]]},
+  rl:{n:'關係階段的好感門檻',s:'只寫關係階段時的好感',hq:'simrl',g:[
+    ['共用',[['rl.on','啟用','b',1]]],
+    ['戀愛（雙方都要達到）',[['rl.曖昧','曖昧','n',35,0,100,''],['rl.情侶','情侶','n',45,0,100,''],['rl.訂婚','訂婚','n',60,0,100,''],['rl.結婚','結婚','n',60,0,100,''],['rl.恩愛','恩愛','n',85,0,100,'']]],
+    ['友情（雙方平均）',[['rl.朋友','朋友','n',20,-100,100,''],['rl.好友','好友','n',50,-100,100,''],['rl.知己','知己','n',70,-100,100,'']]]]},
+  qt:{n:'夜間安靜',s:'家中有人睡眠時，減少有聲活動',hq:'simqt',g:[
+    ['夜間安靜',[['qt.on','啟用','b',1],['qt.from','開始','n',23,0,24,'時'],['qt.to','結束','n',7,0,24,'時'],['qt.k','有聲活動的出現機率','n',5,0,100,'%'],['qt.n','有聲活動（名稱開頭，以頓號分隔）','t','唱歌、彈、撫琴、調琴、跳舞、練舞、練唱、練習歌謠、錄、敲木魚、做木工','',160]]]]},
+  wx:{n:'天氣的對應',s:'添衣、消暑、撐傘、淋濕後換衣',hq:'simwx',g:[
+    ['添衣',[['wx.co','啟用','b',1],['wx.co1','氣溫低於','n',17,-30,50,'度'],['wx.co2','已覺得冷時，低於','n',20,-30,50,'度'],['wx.co0','氣溫達到即脫下','n',21,-30,50,'度'],['wx.cok','在戶外受寒速度','n',30,0,100,'%'],['wx.cos','添衣的日誌','t','{A}覺得有點涼，添了件外套','',60],['wx.cox','脫下的日誌','t','{A}覺得暖和了，把外套脫了','',60]]],
+    ['消暑',[['wx.cl','啟用','b',1],['wx.cl1','氣溫達到','n',28,-30,50,'度'],['wx.cl2','停電時，達到','n',26,-30,50,'度'],['wx.cl0','氣溫低於即恢復','n',26,-30,50,'度'],['wx.clk','在戶外受熱速度','n',50,0,100,'%'],['wx.cls','消暑的日誌','t','{A}覺得熱，換了身輕薄的衣服，倒了杯冰水','',60],['wx.clx','恢復的日誌','t','{A}覺得涼快了，換回平常的衣服','',60]]],
+    ['雨雪',[['wx.um','撐傘','b',1],['wx.um3','雷雨也撐傘','b',0],['wx.um1','撐傘時的淋濕時間','n',30,1,1440,'分'],['wx.um0','未撐傘時的淋濕時間','n',10,1,1440,'分'],['wx.ums','撐傘的日誌','t','{A}撐起了傘','',60]]],
+    ['淋濕後換衣',[['wx.we','進入室內後的間隔','n',12,1,1440,'分'],['wx.we2','睡著時','n',30,1,1440,'分'],['wx.wes','換衣的日誌','t','{A}換下濕衣服，把頭髮擦乾了','',60]]]]},

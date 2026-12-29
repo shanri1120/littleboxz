@@ -1,0 +1,85 @@
+      B.drag={mode:hh?hh.dataset.brh:'move',sx:p.x,sy:p.y,R0:Object.assign({},R),inF,inP,eo:edgeOpens(R).map(x=>[x.o,x.e,x.o.x,x.o.y]),moved:false};
+      try{e.target.setPointerCapture(e.pointerId);}catch(_){}return true;}
+    return false;}
+  if(B.mode==='door'){
+    const hh=e.target.closest('[data-boh]'),ob=e.target.closest('[data-bo]'),X=bOpen(B.osel);if(!X)return false;
+    if(hh||(ob&&ob.dataset.bo===B.osel)){e.preventDefault();bPush();
+      B.drag={mode:hh?'len':'move',sx:p.x,sy:p.y,O0:Object.assign({},X.o),ls:wallLines(),moved:false};try{e.target.setPointerCapture(e.pointerId);}catch(_){}return true;}
+    return false;}
+  return false;}
+function geoMove(e){const d=B.drag;if(!d)return false;const p=svgPt(e),dx=p.x-d.sx,dy=p.y-d.sy;if(Math.abs(dx)+Math.abs(dy)>2)d.moved=true;
+  if(d.mode==='draw'){const x2=Math.round(p.x/GRID)*GRID,y2=Math.round(p.y/GRID)*GRID,r=$('#bdraw');
+    d.r={x:Math.min(d.sx,x2),y:Math.min(d.sy,y2),w:Math.abs(x2-d.sx),h:Math.abs(y2-d.sy)};
+    if(NX_ON)n9Draw(d.r);
+    if(r){r.setAttribute('x',d.r.x);r.setAttribute('y',d.r.y);r.setAttribute('width',d.r.w);r.setAttribute('height',d.r.h);const T=Object.assign({},d.r,{n:''});r.classList.toggle('bad',!!checkRoom(T));}return true;}
+  if(B.mode==='room'&&d.R0){const R=bRoom(),R0=d.R0,sx=Math.round(dx/GRID)*GRID,sy=Math.round(dy/GRID)*GRID;
+    if(d.mode==='move'){R.x=R0.x+sx;R.y=R0.y+sy;d.inF.forEach(([F,x,y])=>{F.x=x+sx;F.y=y+sy;});d.inP.forEach(([q,x,y])=>{q.x=x+sx;q.y=y+sy;});d.eo.forEach(([o,ed,x,y])=>{o.x=x+sx;o.y=y+sy;});}
+    else{if(d.mode==='e')R.w=Math.max(30,R0.w+sx);if(d.mode==='s')R.h=Math.max(30,R0.h+sy);
+      if(d.mode==='w'){const nx=Math.min(R0.x+sx,R0.x+R0.w-30);R.x=nx;R.w=R0.x+R0.w-nx;}
+      if(d.mode==='n'){const ny=Math.min(R0.y+sy,R0.y+R0.h-30);R.y=ny;R.h=R0.y+R0.h-ny;}
+      d.eo.forEach(([o,ed,x,y])=>{if(ed!==d.mode)return;if(ed==='e')o.x=R.x+R.w;if(ed==='w')o.x=R.x;if(ed==='s')o.y=R.y+R.h;if(ed==='n')o.y=R.y;});}
+    bDirty();bLiveOv();return true;}
+  if(B.mode==='door'&&d.O0){const X=bOpen(B.osel);if(!X)return true;const o=X.o;
+    if(d.mode==='move'){if(X.t==='p'){o.x=Math.round((d.O0.x+dx)/GRID)*GRID;o.y=Math.round((d.O0.y+dy)/GRID)*GRID;}else snapOpen(o,{x:p.x,y:p.y},d.ls);}
+    else{const s=oSpan(o),al=s.hz?p.x:p.y;o.len=Math.max(X.t==='p'?10:20,snap(al-s.a));
+      if(X.t!=='p'){const l=d.ls.find(l=>l.hz===s.hz&&Math.abs(l.c-s.c)<1&&s.a>=l.lo-1&&s.a<l.hi);if(l)o.len=Math.min(o.len,l.hi-s.a);}}
+    bLiveOv();return true;}
+  return false;}
+function geoUp(){const d=B.drag;if(!d)return false;B.drag=null;if(d.moved)B.noClick=Date.now();
+  if(d.mode==='draw'){const r=d.r;$('#bdraw')&&$('#bdraw').setAttribute('width',0);
+    if(!r||!d.moved)return true;
+    const T={id:'r'+uid(),t:'living',n:'',x:r.x,y:r.y,w:r.w,h:r.h,f:'wood'};const err=checkRoom(T);if(err){toast(err);return true;}
+    B.preSel=bState();bPush();const k=bL().rooms.some(q=>q.t==='living')?(bL().rooms.some(q=>q.t==='bed')?'study':'bed'):'living';
+    T.t=k;T.f=KIND_DEF_FLOOR[k];T.n=newRoomName(k);bG().rooms.push(T);B.rsel=T.id;B.drawArm=false;B.pop='prop';bGeoDone('已新增房間，可於「樣式」修改種類與地面');return true;}
+  if(!d.moved){bUnpush();renderBuild();return true;}
+  if(B.mode==='room'){const R=bRoom(),err=R&&checkRoom(R);if(err){bRestore(bUnpush());toast(err);renderBuild();return true;}bGeoDone();return true;}
+  if(B.mode==='door'){const X=bOpen(B.osel),err=X&&checkOpen(X.t,X.o);if(err){bRestore(bUnpush());toast(err);}save();renderBuild();return true;}
+  return true;}
+function geoClick(t){const L=bL(),g=bG();
+  if(Date.now()-(B.noClick||0)<400&&t.closest('#bov'))return true;
+  const md=t.closest('[data-bmode]');if(md){if(!bSelOk())return true;const m=md.dataset.bmode;if(m!=='furn')ensureGeo();if(m==='ext'&&B.mode!=='ext'){B.pubHide0=B.pubHide;B.extFull0=!!B.extFull;B.pubHide=false;B.extFull=true;}else if(m!=='ext'&&B.mode==='ext'&&B.pubHide0!=null){B.pubHide=B.pubHide0;B.pubHide0=null;if(B.extFull0!=null){B.extFull=B.extFull0;B.extFull0=null;}}B.mode=m;B.sel=null;B.rsel=null;B.osel=null;B.drawArm=false;B.cpk=null;B.pop=m==='ext'?'ext':null;renderBuild();return true;}
+  if(B.mode==='room'){
+    const br=t.closest('[data-br]');if(br&&!B.drawArm){if(B.rsel!==br.dataset.br){B.rsel=br.dataset.br;renderBuild();}return true;}
+    if(t.closest('#bov')&&!t.closest('[data-brh]')){if(B.rsel&&!B.drawArm){B.rsel=null;renderBuild();}return true;}
+    if(t.closest('[data-bdraw]')){B.drawArm=B.rsel?true:!B.drawArm;B.rsel=null;B.pop=null;renderBuild();if(B.drawArm&&!NX_ON)toast('於空白處按住並拖曳出矩形（最小 3 × 3 格）');return true;}
+    const cs=t.closest('[data-brsel]');if(cs){B.rsel=cs.dataset.brsel;B.pop='prop';renderBuild();return true;}
+    const fo=t.closest('[data-bflop]');if(fo){const n=flN(L),op=fo.dataset.bflop,DX=flW(L)+FGAP,bf=flBF(L);
+      const geoAll=()=>[].concat(g.rooms,g.doors||[],g.windows||[],g.parts||[],bF());
+      if(op==='add'||op==='addb'){if(n>=5){toast('最多 5 層（地下室也算）');return true;}bPush();
+        if(op==='addb'){geoAll().forEach(o=>{o.x+=DX;});g.bf=bf+1;}
+        g.nf=n+1;regLayouts();delete PLAN[B.id];const L2=LAYOUTS[B.id];B.fl=op==='addb'?1:n+1;B.flDel=0;B.sel=null;B.rsel=null;save();renderBuild();toast('已新增，目前位於 '+flNm(L2,B.fl)+'，請先新增房間');return true;}
+      if(op==='del'){if(n<=flG(L))return true;
+        const x0=flX(L,n)-FGAP/2,cnt=g.rooms.filter(r=>r.x>=x0).length+bF().filter(F=>F.x>=x0).length,nm=flNm(L,n);
+        if(cnt&&B.flDel!=='top'){B.flDel='top';renderBuild();return true;}
+        bPush();['rooms','doors','windows','parts'].forEach(k=>{if(g[k])g[k]=g[k].filter(o=>o.x<x0);});
+        const u=bU();u.furn=bF().filter(F=>F.x<x0&&!(F.k==='stairs'&&flOf(L,F.x)===n-1));
+        if(n-1>1)g.nf=n-1;else delete g.nf;B.flDel=0;B.fl=Math.min(B.fl,n-1);B.sel=null;B.rsel=null;regLayouts();delete PLAN[B.id];save();renderBuild();toast('已刪除 '+nm+'（可按還原復原）');return true;}
+      if(op==='delb'){if(!bf)return true;
+        const x1=DX-FGAP/2,cnt=g.rooms.filter(r=>r.x<x1).length+bF().filter(F=>F.x<x1).length,nm=flNm(L,1);
+        if(cnt&&B.flDel!=='bot'){B.flDel='bot';renderBuild();return true;}
+        bPush();['rooms','doors','windows','parts'].forEach(k=>{if(g[k])g[k]=g[k].filter(o=>o.x>=x1);});
+        const u=bU();u.furn=bF().filter(F=>F.x>=x1);regLayouts();
+        geoAll().forEach(o=>{o.x-=DX;});
+        if(n-1>1)g.nf=n-1;else delete g.nf;if(bf-1>0)g.bf=bf-1;else delete g.bf;
+        B.flDel=0;B.fl=Math.max(1,B.fl-1);B.sel=null;B.rsel=null;regLayouts();delete PLAN[B.id];save();renderBuild();toast('已刪除 '+nm+'（可按還原復原）');return true;}
+      return true;}
+    if(B.flDel){B.flDel=0;}
+    const cv=t.closest('[data-bcv]');if(cv){const [k,v]=cv.dataset.bcv.split(':');canvasSet(g,L,k,g[k]+Number(v));return true;}
+    if(t.closest('[data-bfill]')){const rs=fillPub(g,B.fl);if(!rs.length){toast('畫布上已無空白');return true;}
+      bPush();rs.forEach(q=>g.rooms.push({id:'r'+uid(),t:'pub',n:newRoomName('pub'),x:q.x,y:q.y,w:q.w,h:q.h,f:'grass'}));bGeoDone('補了 '+rs.length+' 塊公共地');return true;}
+    const R=bRoom();if(!R)return false;
+    const kd=t.closest('[data-rkind]');if(kd){bPush();setRoomKind(R,kd.dataset.rkind);bGeoDone();return true;}
+    const sb=t.closest('[data-rsub]');if(sb){bPush();const dn=rtName(R),wasDef=R.n===dn||new RegExp('^'+dn+'\\d+$').test(R.n);if(sb.dataset.rsub)R.sub=sb.dataset.rsub;else delete R.sub;
+      if(wasDef){const n=rtName(R),used=L.rooms.filter(r=>r!==R).map(r=>r.n);let nm=n;for(let i=2;used.includes(nm);i++)nm=n+i;R.n=nm;}bGeoDone();return true;}
+    const fl=t.closest('[data-rfloor]');if(fl){bPush();R.f=fl.dataset.rfloor;bDirty();save();renderBuild();return true;}
+    const wl=t.closest('[data-rwall]');if(wl){bPush();if(wl.dataset.rwall)R.wm=wl.dataset.rwall;else delete R.wm;bDirty();save();renderBuild();return true;}
+    const of=t.closest('[data-rof]');if(of){bPush();if(of.dataset.rof)R.of=of.dataset.rof;else delete R.of;save();renderBuild();return true;}
+    const a=t.closest('[data-ract]');if(a){const k=a.dataset.ract;if(k==='none'){B.rsel=null;renderBuild();return true;}
+      if(k==='del'){if(L.rooms.length<=1&&store.houses.some(x=>x.layout===B.id||hhLays(x).includes(B.id))){toast('此內景使用中，至少須保留一個房間');return true;}
+        if(!a.dataset.arm){a.dataset.arm=1;a.textContent='再按一次刪除（房間內的家具一併移除）';return true;}
+        bPush();const fl2=bF().filter(F=>!(F.x>=R.x-1&&F.y>=R.y-1&&F.x+F.w<=R.x+R.w+1&&F.y+F.h<=R.y+R.h+1));bU().furn=fl2;g.rooms.splice(g.rooms.indexOf(R),1);
+        g.rooms.forEach(r=>{if(r.of===R.id)delete r.of;});regLayouts();B.rsel=null;bGeoDone('已刪除');return true;}}
+    return false;}
+  if(B.mode==='door'){
+    const bo=t.closest('[data-bo]');if(bo){if(B.osel!==bo.dataset.bo){B.osel=bo.dataset.bo;renderBuild();}return true;}
+    if(t.closest('#bov')&&!t.closest('[data-boh]')){if(B.osel){B.osel=null;renderBuild();}return true;}

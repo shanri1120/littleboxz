@@ -1,0 +1,103 @@
+  else h+='<div class="tl">內文<span class="itsp"></span><span class="bwcnt" id="bwn">'+itNum(bwLen(b.ch[0]&&b.ch[0].x))+' 字</span></div><textarea data-bwi="x" aria-label="內文">'+esc(b.ch[0]&&b.ch[0].x||'')+'</textarea>';
+  return h+'<div class="bwbar">'+(BW.nw?'':bwBtn('del','刪除','bwdg'))+'<span class="sp"></span><button type="button" class="btn ai" data-bw="done">'+(done?'儲存':'完成')+'</button></div></div>';}
+function bwChHTML(){const b=BW.b,i=BW.ci=clamp(BW.ci,0,b.ch.length-1),c=b.ch[i];
+  return '<div class="bwp fl">'+bwHead(esc(b.t||'未命名'),b.st==='done'?'':bwBtn('draft','存草稿'),'bwform')+'<div class="tl">章節名稱<span class="itsp"></span><span class="bwcnt">'+(i+1)+' / '+b.ch.length+'</span></div><input type="text" maxlength="40" data-bwi="cn" placeholder="第'+bwNum(i+1)+'章" value="'+esc(c.n)+'">'+
+    '<div class="tl">內文<span class="itsp"></span><span class="bwcnt" id="bwn">'+itNum(bwLen(c.x))+' 字</span></div><textarea data-bwi="cx" aria-label="內文">'+esc(c.x)+'</textarea>'+
+    '<div class="bwbar"><button type="button" class="btn sm" data-bw="cp"'+(i?'':' disabled')+'>‹ 上一章</button><span class="sp"></span>'+(b.ch.length>1?bwBtn('cdel','刪除此章','bwdg'):'')+'<span class="sp"></span>'+(i<b.ch.length-1?bwBtn('cn','下一章 ›'):bwBtn('chadd','＋ 新增章節'))+'</div></div>';}
+function bwSetTy(b,k){const m0=bwMulti(b);b.g=k;const m1=bwMulti(b);if(m0===m1)return;
+  if(!m1){const one=b.ch.length===1&&!String(b.ch[0].n||'').trim();b.ch=[{n:'',x:one?b.ch[0].x:b.ch.map((c,i)=>bwChN(b,i)+'\n'+c.x).join('\n\n')}];}else if(!b.ch.length)b.ch=[{n:'',x:''}];}
+function bwVal(d){const i=d.indexOf(':'),k=d.slice(0,i),v=d.slice(i+1),W=BW,b=W.b;
+  if(k==='f'){W.f=W.f===v?'':v;}
+  else if(k==='seg'){W.seg=v;W.sub=null;const t=BW_TG[b.g],L=bwSegs()[v];W.sub=t&&L.some(x=>x[0]===t)?t:'';}
+  else if(k==='sub'||k==='pg')W[k]=v;
+  else if(k==='fm'){b.fm=v;const f=v&&BKP.get(0,v),p=b.pk&&BKP.get(0,b.pk);if(f&&p&&!(f.surf&&p.tile))b.pk='';}
+  else if(k==='bc+'||k==='tc+'){const q=k.slice(0,2);colPop(q==='bc'?'底色':'字色',q==='tc'&&b.tc==='auto'?'#2B2B2B':b[q],x=>{b[q]=x;},()=>{bwLater();itDraw();});return;}
+  else if(k==='by'){b.by=v;}
+  else if(k==='g'){bwSetTy(b,v);W.f='';W.sub=null;}
+  else if(k==='s'){b.s=v;W.f='';}
+  else if(k==='q')b.q=+v;
+  else if(k==='u'){const L=b.u=(b.u||[]).slice(),j=L.indexOf(v);if(j>=0)L.splice(j,1);else L.push(v);}
+  else if(k==='l-')b.l=(b.l||[]).filter(x=>x!==v);
+  else if(k==='lib'){b.lib=bwLibAdd(b);toast('已加入物品庫');}
+  else b[k]=v;
+  bwLater();itDraw();}
+/* 物品庫：設定庫「物品」一項，內容放在 bk */
+function bwBody(b){const o={};['by','an','g','sq','s','bc','tc','tv','fm','pk','ch','d0','d1'].forEach(k=>{if(b[k]!==undefined)o[k]=bwCopy(b[k]);});o.bn=bwAuN(b);o.by='';return o;}
+function bwLexGoods(){try{const C=LEXC.find(x=>x.k==='goods');if(C)lexSave(C);}catch(e){console.error(e);}}
+function bwLibAdd(b){const D={k:'g'+uid(),n:b.t||'未命名',e:'O019',cs:bwCs(b),q:b.q||0,p:0,st:[],off:true,l:(b.l||[]).slice(),au:bwAuN(b),bk:bwBody(b)};GOODS.push(D);bwLexGoods();return D.k;}
+function bwLibSync(b){if(!PB_LIB)return;const g=GOODS.find(x=>x&&x.k===b.lib);if(!g){delete b.lib;return;}Object.assign(g,{n:b.t||'未命名',q:b.q||0,cs:bwCs(b),l:(b.l||[]).slice(),au:bwAuN(b),bk:bwBody(b)});bwLexGoods();}
+/* 完成 */
+function bwFinish(){const W=BW,b=W.b;if(b.st==='done'){bwSaveDraft();return;}
+  const a=b.by&&charById(b.by),sc=a||charById(selId),toF=()=>sc||charById(F.to);const c=W.job&&a&&a.id===W.job.cid?a:null,F=W.fin=W.fin||{lib:false};
+  if(c&&F.g==null){let s=null;try{s=skFind(W.job.lab,0);}catch(e){}if(s&&skOn(s)){const L=live[c.id],P=L&&L.skP;F.s=s;F.pre=!!(P&&P.k===skKey(s)&&L.act==='custom'&&L.custom===W.job.lab);F.g=F.pre?P.g:skGrade(c,s,false);F.q=satQBump(c,PB_Q[F.g]);b.q=b.sq=F.q;}}
+  const el=itPopEl(),draw=()=>{const R=[['書名',esc(b.t||'未命名')],['作者',esc(bwAuN(b))],['類型',esc(bwTy(b.g).n)]];if(F.g!=null)R.push(['結果','<span class="pbgr g'+F.g+'">'+SK_G[F.g]+'</span>']);R.push(['品質',itQ(b.q||0)],['收進',sc?esc(sc.name)+'的物品・'+itCat({cs:['book']}):'<span class="cmdg" style="display:flex;flex-wrap:wrap;gap:5px">'+cfg.chars.map(q=>'<span class="chip'+(F.to===q.id?' on':'')+'" data-ip="to:'+q.id+'">'+esc(q.name)+'</span>').join('')+'</span>']);if(PB_LIB)R.push(['物品庫','<span class="chip'+(F.lib?' on':'')+'" data-ip="lib">'+(F.lib?'✓ ':'')+'加入物品庫</span>'+edo()]);
+    el.innerHTML='<div class="skpbox ipbox"><div class="iph"><b>作品完成</b></div><div class="bwfin">'+bwCover(b,84,116,12)+'</div>'+itRows(R)+'<div class="skpbtn"><button type="button" class="btn" data-ip="x">繼續編寫</button><button type="button" class="btn ai" data-ip="ok"'+(toF()?'':' disabled')+'>完成</button></div></div>';};
+  ITP={on:k=>{if(k.startsWith('to:')){F.to=k.slice(3);draw();return;}if(k==='lib'){F.lib=!F.lib;draw();return;}itPopClose();if(k!=='ok'){itDraw();return;}const to=toF();if(!to)return;
+    b.t=String(b.t||'').trim()||'未命名';b.st='done';if(!b.d1)b.d1=bwDay();if(F.lib)b.lib=bwLibAdd(b);bwPut(b);invAdd(to,b.k,1,'make');if(c&&F.s)pbSkEnd(c,F.s,F,W.job.lab);delete cfg.bkw;save();toast('《'+b.t+'》收進'+to.name+'的物品');
+    bwBack();try{render();}catch(e){}}};
+  draw();el.style.display='flex';}
+function bwRm(k){cfg.books=bwAll().filter(x=>x.k!==k);Object.keys(cfg.inv||{}).forEach(i=>{cfg.inv[i]=(cfg.inv[i]||[]).filter(x=>x.i!==k);});['bkpen','bkrd'].forEach(q=>{if(cfg[q])delete cfg[q][k];});if(cfg.bkw&&cfg.bkw.k===k)delete cfg.bkw;save();}
+function bwDel(){const b=BW.b;if((cfg.chars||[]).some(c=>itLk(c,b.k)&&invCnt(c,b.k)>0)){toast('《'+(b.t||'未命名')+'》已鎖定，請先解除鎖定');return;}bwAsk('刪除《'+esc(b.t||'未命名')+'》',b.st==='done'?'所有角色持有的這本書一併移除，無法復原。':'草稿刪除後無法復原。',[['x','取消'],['ok','刪除','bwdg']],k=>{if(k!=='ok')return;bwRm(b.k);toast('已刪除');bwBack(BW.from==='bwi'?(BWR&&BWR.from)||'inv':BW.from);});}
+/* ---------- 封面＋目錄 ---------- */
+HQ_TXT.bwintro=['封面與目錄','「續讀」接續目前選取角色的閱讀進度，未選取角色時為玩家的進度。目錄點選章節即從該章開始。角色自行看書時，會從持有的書挑選一本，依書的風格影響心情。'];
+HQ_TXT.bwread=['閱讀','點左右兩側或左右滑動翻頁。進度依目前選取的角色分別記錄；未選取角色時另記一份。'];
+/* 沒選角色時的進度記在 '-'（玩家） */
+function bwRd(id){const R=cfg.bkrd&&cfg.bkrd[id]&&cfg.bkrd[id][selId||'-'];return R||null;}
+function bwRdSet(id,o){cfg.bkrd=cfg.bkrd||{};const M=cfg.bkrd[id]=cfg.bkrd[id]||{};const w=selId||'-';M[w]=Object.assign(M[w]||{rd:[]},o);bwLater();}
+function bwOpen(id,from){const b=bwGet(id);if(!b)return;if(b.st==='draft'){bwEdit(b,{from:from||'bws'});return;}BWR={id,from:from||'bws'};bwGo('bwi');}
+/* ---------- 翻頁閱讀：整本排成多欄，一欄一頁 ---------- */
+function bwRead(ch,q){const b=bwGet(BWR.id);if(!b)return;BWR.at=[clamp(ch||0,0,Math.max(0,b.ch.length-1)),q||0];BWR.n=0;bwGo('bwr');}
+/* 畫面在 15q2 的 bsRead（整面，#bsov）；這裡算頁數與進度。舞台寬 390 照螢幕縮放，量到的位置要除以 bsK() */
+function bwLay(){const el=$('#bsov'),s=el&&el.querySelector('.bwpgs');if(!s||!BWR)return;const W=294,G=36,z=bsK();if(BWR.n&&BWR.st)BWR.at=bwAt();
+  s.classList.add('bwnt');s.style.transform='none';s.style.columnWidth=W+'px';s.style.columnGap=G+'px';
+  const x0=s.getBoundingClientRect().left,pg=[...s.querySelectorAll('i.mk')].map(m=>Math.max(0,Math.round((m.getBoundingClientRect().left-x0)/z/(W+G))));
+  BWR.step=W+G;BWR.n=pg[pg.length-1]+1;BWR.st=pg.slice(0,-1);const [c,q]=BWR.at||[0,0],e=c+1<BWR.st.length?BWR.st[c+1]-1:BWR.n-1;BWR.p=clamp(BWR.st[c]+q,0,Math.max(BWR.st[c],e));bwShow();void s.offsetWidth;s.classList.remove('bwnt');}
+function bwAt(){let c=0;BWR.st.forEach((x,i)=>{if(BWR.p>=x)c=i;});return [c,BWR.p-BWR.st[c]];}
+function bwShow(){const b=bwGet(BWR.id),p=$('#bsov'),s=p.querySelector('.bwpgs'),[c,q]=bwAt(),mu=bwMulti(b);s.style.transform='translateX('+(-BWR.p*BWR.step)+'px)';
+  const nm=mu?bwChN(b,c):bwTy(b.g).n,pc=Math.round((BWR.p+1)/BWR.n*100);$('#bwrh').textContent=nm;$('#bwpn').textContent=(BWR.p+1)+' / '+BWR.n;$('#bwpb').style.width=pc+'%';$('#bwpc').textContent=nm;$('#bwpp').textContent=pc+'%';
+  {const m=p.querySelector('.gln');if(m)m.style.display=mu&&!q?'none':'';}
+  p.querySelector('[data-bw="pp"]').disabled=BWR.p<=0;p.querySelector('[data-bw="pn"]').disabled=BWR.p>=BWR.n-1;
+  const o=bwRd(BWR.id),rd=new Set(o&&o.rd||[]),e=c+1<BWR.st.length?BWR.st[c+1]-1:BWR.n-1;if(BWR.p>=e)rd.add(c);bwRdSet(BWR.id,{c,q,rd:[...rd]});}
+function bwTurn(d){if(!BWR||!BWR.n)return;const n=clamp(BWR.p+d,0,BWR.n-1);if(n===BWR.p)return;BWR.p=n;bwShow();}
+/* 角色看完書：從持有、設有風格的書挑一本，依風格影響心情（不另外寫日誌） */
+function bwReadEnd(c){if(!cfg)return;const L=invGroups(c,'all').map(g=>goodBy(g.i)).filter(d=>d&&d.bk&&bwSt(d.bk.s));if(!L.length)return;const d=L[Math.floor(Math.random()*L.length)],s=bwSt(d.bk.s);if(MOOD_K[s.m]&&+s.v)moodAdd(c,s.m,+s.v,false,'讀了《'+d.n+'》');}
+/* ---------- 操作 ---------- */
+function bwClick(t,c){let x;
+  if(x=t.closest('[data-bwo]')){const f=IT.mode==='inv'?'inv':IT.mode==='bwi'?BWR.from:'bws';bwOpen(x.dataset.bwo,f);return true;}
+  if(!/^bw/.test(IT.mode)){if(x=t.closest('[data-bw]')){const k=x.dataset.bw;if(k==='new'){bwEdit(bwBlank(c),{nw:1,from:'inv'});return true;}if(k==='shelf'){BWS.open='';bwGo('bws');return true;}}return false;}
+  if(Date.now()<bwNoClk)return true;
+  if(x=t.closest('[data-bwf]')){const [k,v]=x.dataset.bwf.split(':');BWS[k]=v;BWS.f='';itDraw();fitCP();return true;}
+  if(x=t.closest('[data-bwp]')){BWS.open=BWS.open===x.dataset.bwp?'':x.dataset.bwp;itDraw();return true;}
+  if(x=t.closest('[data-bwg]')){const [i,k]=x.dataset.bwg.split(':'),o=charById(i);if(o)itView(o,k);return true;}
+  if(x=t.closest('[data-bwrc]')){bwRead(+x.dataset.bwrc,0);return true;}
+  if(BW&&(x=t.closest('[data-bwv]'))){bwVal(x.dataset.bwv);return true;}
+  if(x=t.closest('[data-bw]')){bwCmd(x.dataset.bw,c);return true;}
+  if(BW&&(x=t.closest('[data-bwc]'))&&!t.closest('[data-bwdg]')){BW.ci=+x.dataset.bwc;bwGo('bwc');return true;}
+  return true;}
+function bwCmd(k,c){const b=BW&&BW.b;
+  if(k==='x'){itClose();return;}
+  if(k==='inv'){IT.cat='all';bwGo('inv');return;}
+  if(k==='new'){bwEdit(bwBlank(c),{nw:1,from:'bws'});return;}
+  if(k==='back'){
+    if(IT.mode==='bwc'){bwGo('bww');return;}
+    if(IT.mode==='bwr'){bwGo('bwi');return;}
+    if(IT.mode==='bwi'){const f=BWR.from;if(f==='inv')IT.cat='book';bwGo(f);return;}
+    if(!bwDirty()){bwBack();return;}
+    bwAsk('尚未儲存','離開前是否保留本次修改？',[['x','繼續編寫'],['no','不保留'],['ok',b.st==='done'?'儲存':'存草稿','ai']],q=>{if(q==='ok')bwSaveDraft();else if(q==='no')bwBack();});return;}
+  if(k==='toc'){bwGo('bwi');return;}
+  if(k==='pp'){bwTurn(-1);return;}if(k==='pn'){bwTurn(1);return;}
+  if(k==='read0'){bwRead(0,0);return;}
+  if(k==='read'){const R=bwRd(BWR.id)||{};bwRead(R.c||0,R.q||0);return;}
+  if(k==='edit'){const q=bwGet(BWR.id);if(q)bwEdit(q,{from:'bwi'});return;}
+  if(!BW)return;
+  if(k==='draft'){bwSaveDraft();return;}
+  if(k==='done'){bwFinish();return;}
+  if(k==='del'){bwDel();return;}
+  if(k==='chadd'){b.ch.push({n:'',x:''});BW.ci=b.ch.length-1;bwLater();bwGo('bwc');return;}
+  if(k==='cp'){BW.ci--;bwGo('bwc');return;}if(k==='cn'){BW.ci++;bwGo('bwc');return;}
+  if(k==='cdel'){const i=BW.ci;bwAsk('刪除「'+esc(bwChN(b,i))+'」','此章內文一併刪除。',[['x','取消'],['ok','刪除','bwdg']],q=>{if(q!=='ok')return;b.ch.splice(i,1);BW.ci=Math.max(0,i-1);bwLater();bwGo('bww');});}}
+/* 書型長按預覽 */
+let bwNoClk=0,bwPrT=0;
+function bwBub(el){const o=$('#bwbub');if(o)o.remove();clearTimeout(bwPrT);if(!el||!BW)return;const k=el.dataset.bwl,d=document.createElement('div');d.id='bwbub';d.innerHTML=bwCover(Object.assign({},BW.b,{fm:k,pk:k?'':BW.b.pk}),84,116,12)+'<span>'+esc(k?BKP.get(0,k).n:'書本')+'</span>';document.body.appendChild(d);
+  const r=el.getBoundingClientRect();d.style.left=clamp(r.left+r.width/2-d.offsetWidth/2,6,innerWidth-d.offsetWidth-6)+'px';d.style.top=Math.max(6,r.top-d.offsetHeight-8)+'px';}
+function bwBind(p){p._bw=1;let sw=null,dg=null;

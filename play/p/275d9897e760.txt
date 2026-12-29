@@ -1,0 +1,70 @@
+  let m=1;
+  cLikes(c).forEach(n=>{const e=INT_MAP[n];if(e&&e.a&&e.a.includes(a)&&intOn(n))m=m*1.6+.15;});
+  (c.dislikes||[]).forEach(n=>{const e=INT_MAP[n];if(e&&e.a&&e.a.includes(a)&&intOn(n))m*=.25;});
+  const pt=ptOg(c);
+  if(a==='cook'&&pt.includes('大廚'))m*=2;
+  // 第九十八輪：從喜好搬來的生活習慣（懶骨頭＝原窩在沙發、發呆、愛睡覺＝原睡午覺）
+  const hbt=(n,as,x)=>{if(pt.includes(n)&&as.includes(a))m*=ptLv(c,n)===.5?1+(x-1)*.5:x;};hbt('懶骨頭',['tv','nap','phone'],1.75);hbt('發呆',['idle'],1.75);hbt('愛睡覺',['nap'],1.75);hbt('精力旺盛',['nap'],.5);
+  if(a==='clean'){if(pt.includes('潔癖'))m*=2;if(pt.includes('邋遢'))m*=.3;}
+  if(a==='snack'&&likesK(c,'宵夜')&&(hourF()>=22||hourF()<3))m*=2;
+  if(a==='snack'&&dislikesK(c,'宵夜')&&(hourF()>=22||hourF()<3))m*=.3;
+  return m;
+}
+// 角色的興趣活動（喜歡的興趣＋自訂喜好＋專屬活動）
+// 第四十七輪：既有喜好有對應家具時，八成會去用那件家具（沒有就照原本的地方）
+const PREF_FURN={寫作:['筆記本'],寫日記:['筆記本'],寫歌:['筆記本'],作曲:['筆記本'],寫詩:['筆記本'],逛網拍:['電腦'],追劇:['電腦'],看電影:['電腦'],健身:['跑步機','啞鈴架','瑜伽墊','沙袋','木人樁','訓練假人'],冥想:['蒲團','瑜伽墊','聚靈陣'],打坐:['蒲團','聚靈陣'],畫畫:['畫架'],寫書法:['書案'],練劍:['木人樁','訓練假人','箭靶'],
+  做手作:['工作台','縫紉機','織布機'],下棋:['棋桌'],煉丹:['丹爐','鍊金台'],焚香:['香案','神明桌'],品茶:['暖桌'],看漫畫:['暖桌','吊床','躺椅','貴妃榻'],聽音樂:['躺椅','貴妃榻','搖椅','吊床'],看書:['搖椅','躺椅','貴妃榻']};
+// 第一百六十三輪：古風宮殿家具認「這一件」的外觀（畫案、羅漢床跟書桌、沙發同功能，不能用功能比對）；有擺才抽
+const PREF_VK={焚香:['xiangji','ding'],寫書法:['seoan','huaan','yuan'],畫畫:['huaan'],研墨:['seoan','huaan'],抄經:['seoan','huaan'],吟詩:['seoan'],品茶:['luohan'],泡茶:['luohan'],下棋:['luohan']};
+function vkSpots(kinds,tags){const st=curStyle(),ids=new Set((plan().furn||[]).filter(F=>kinds.includes(viewKind(F,st))).map(F=>F.id));if(!ids.size)return [];return plan().spots.filter(p=>ids.has(p.f)&&p.room&&(!tags||tags.includes(p.k)));}
+function prefSpot(c,hb){{const vk=PREF_VK[hb.name]||PREF_VK[acOg(hb.name)],cs=vk?vkSpots(vk):[];if(cs.length&&Math.random()<.8){const ok=okSpots(c,cs);if(ok.length)return pickA(ok);}}
+  const nm=PREF_FURN[hb.name]||PREF_FURN[acOg(hb.name)];if(!nm)return null;const ks=namesToKinds(nm);if(!ks.length||!hasFurn(ks)||Math.random()>.8)return null;
+  const cs=okSpots(c,needSpots(ks,hb.t));if(!cs.length)return null;const pref=cs.filter(p=>(hb.r||[]).includes((roomById(p.room)||{}).t));return pickA(pref.length?pref:cs);}
+// 第二百八十八輪（她 12-18 19:56：海鮮、吃辣不該當獨立活動隨時冒，應該是吃飯時選什麼口味＝E1 定位錯誤）：口味類喜好不排進自己會去做的事，改在吃正餐時帶出（mealTaste）
+// 甜食、水果、冰品算點心還是口味，等她定；要加就加進這個名單
+const TASTE_LIKE=new Set(['海鮮','辣']);
+function tasteLikes(c){return cLikes(c).filter(n=>TASTE_LIKE.has(intOg(n))&&INT_MAP[n]&&intOn(n));}
+function hobbies(c){
+  const out=[],seen=new Set();
+  cLikes(c).forEach(n=>{if(TASTE_LIKE.has(intOg(n)))return;const e=INT_MAP[n];if(e&&e.h&&!seen.has(e.h[0])&&intOn(n)&&habDOk(c,e.dc)){seen.add(e.h[0]);out.push({name:e.h[0],e:e.h[1],r:e.h[2],t:e.h[3],tm:e.h[4],l:e.l,s:e.sf,nd:e.nd,tgt:!!e.tgt,rp:e.rp,lk:1,k:n,ps:(e.ps||{})['@iact']||null,dfx:e.dfx||null});}});
+  (c.ptags||[]).forEach(p=>{const d=PT_HOBS[p];if(!d||seen.has(d[0]))return;const pi=ptItem(p)||{};if(!habDOk(c,pi.dc))return;seen.add(d[0]);out.push({name:d[0],e:d[1],r:d[2],t:d[3],l:d[4],s:d[5],nd:d[6],tgt:!!d[7],rp:d[8],w:.7,ps:(pi.ps||{})['@act']||null,dfx:pi.dfx||null,pt:1});});
+  (c.likesC||[]).forEach(n=>{if(!seen.has(n)){seen.add(n);out.push({name:n,e:'✨',r:[favR(c)],t:['desk','floor','seat','sofa','balcony']});}});
+  (c.custom||'').split(/[、,，\n]/).map(s2=>s2.trim()).filter(Boolean).forEach(n=>{if(!seen.has(n)){seen.add(n);out.push({name:n,e:'✨',r:[favR(c)],t:['desk','floor','seat','sofa','balcony']});}});
+  out.forEach(noBedT);
+  // 第590輪：要有桌子的事（placeReq），指揮與圓環也照同一條規則——點位只留桌椅，不在床上、地上做
+  out.forEach(h=>{const q=placeReq(h.name);if(!q||!q.tg||!q.tg.includes('desk')||!h.t)return;const t=h.t.filter(k=>q.tg.includes(k));h.t=t.length?t:q.tg.slice();});
+  return out;
+}
+
+
+/* ---------- 性格帶來的行動與事件 ---------- */
+// 名稱:[活動名,emoji,房間,位置,碎念,音效]
+const PT_HOBS_DEF={
+ 愛哭:['偷偷掉眼淚','😭',['bed','bath'],['sleep','floor'],['沒事……只是眼睛進沙了','才沒有哭','吸……'],['嗚……','吸鼻子']],
+ 天然呆:['望著窗外發呆','😶',['living','balcony'],['balcony','sofa'],['咦，我剛剛要幹嘛來著？','今天的雲好像棉花糖','啊，天黑了'],['（放空）','咦？']],
+ 好奇寶寶:['到處探索','🔍',['living','study','kitchen','balcony'],['floor','desk','balcony'],['這個是什麼？','為什麼會這樣呢？','翻翻看好了'],['窸窸窣窣','咦～']],
+ 完美主義:['反覆檢查','📐',['study','living','bed'],['desk','floor'],['再對齊一點點','這裡差了一公分','全部重來一次'],['喀、喀（擺正）','（調整）']],
+ 戲精:['自編自演','🎭',['living','bed'],['floor','sofa'],['啊——我的人生好苦！','全世界都背叛我了！','請為我鼓掌'],['（轉圈）','噹噹！']],
+ 中二:['練習必殺技','🗡️',['balcony','living','bed'],['balcony','floor'],['封印解除！','我的右手在躁動','這是命運的指引'],['咻——','（擺姿勢）']],
+ 腹黑:['默默盤算','😏',['study','living','bed'],['desk','sofa'],['嗯，這樣就行了','讓我想想怎麼整他','呵呵'],['（微笑）','嘿嘿']],
+ 悲觀:['擔心未來','😟',['bed','living'],['sleep','sofa'],['萬一出問題怎麼辦','反正會搞砸的','明天會更糟吧'],['唉……']],
+ 樂天:['哼著小曲','🎶',['living','kitchen','balcony'],['floor','balcony','cook'],['今天天氣真好','船到橋頭自然直','啦啦啦'],['啦啦啦～','♪']],
+ 自卑:['翻看別人的動態','📱',['bed','living'],['sleep','sofa'],['大家都好厲害……','我是不是很沒用'],['滑滑','（嘆氣）']],
+ 愛面子:['對鏡整理儀容','🪞',['bath','bed'],['floor','desk'],['這樣可以見人了','頭髮不能亂','形象很重要'],['（整理）']],
+ 敏感:['默默觀察大家','👀',['living'],['sofa','seat','floor'],['他今天好像有心事','氣氛怪怪的'],['（偷看）']],
+ 拖延症:['拖延中','⏳',['living','bed'],['sofa','sleep'],['再五分鐘就開始','明天再說','先看一集就去做'],['（躺平）','唉']],
+ 認真:['整理筆記','📓',['study','living'],['desk','seat'],['這裡要標重點','再複習一次','進度要跟上'],['沙沙（寫字）']],
+ 不愛出門:['窩著不動','🛋️',['bed','living'],['sleep','sofa'],['在家最舒服','不想出門','今天也沒出門'],['（窩著）']],
+ 愛撒嬌:['撒嬌','🥺',['living','bed'],['sofa','seat','floor'],['陪我嘛～','抱一下嘛','你都不理我'],['（蹭蹭）'],true]
+};
+const PT_EV_DEF={
+ 腹黑:['{A}不動聲色地讓{B}替自己跑了腿，{B}還跟他說謝謝','{A}對{B}露出了意味深長的微笑，{B}背脊一涼'],
+ 天然呆:['{A}把{B}的話聽成了別的意思，兩人雞同鴨講了好一陣','{A}端著空杯子在屋裡繞了一圈，才想起是要倒水'],
+ 戲精:['{A}被{B}一句話刺激得像世界末日，{B}無奈地陪他演','{A}對{B}演了一齣苦情戲，演完自己先笑場'],
+ 愛哭:['{A}看到{B}擔心自己的樣子，眼眶一下就紅了','{A}忍不住在{B}面前掉了眼淚，{B}手忙腳亂地遞衛生紙'],
+ 中二:['{A}向{B}宣布了自己的新必殺技名稱，{B}配合地鼓了掌'],
+ 好奇寶寶:['{A}纏著{B}問了十個為什麼，{B}一個一個回答'],
+ 完美主義:['{A}把{B}擺歪的杯子默默扶正，{B}假裝沒看到'],
+ 悲觀:['{A}又擔心起明天的事，{B}陪他說了好一會兒話'],
+ 樂天:['{A}說了句「沒事啦」，{B}的心情莫名輕鬆了'],
+ 自卑:['{A}被{B}誇了一句，愣了半天才小聲說謝謝'],

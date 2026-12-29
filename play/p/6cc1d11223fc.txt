@@ -1,0 +1,128 @@
+  exe:'加成＝（執行力−5）×2%，上下限 ±10%。職業級數進度 ×（1＋加成）；工作專注度提升：離席、提早去吃飯的機率 ×（1−加成）。',
+  dec:'加成＝（決策力−5）×2%，上下限 ±10%。失敗與大失敗時，心情、熟練、好感的減少量 ×（1−加成）。'};
+const SAT_BUILTIN={luck:1,phys:1,cre:1,exe:1,dec:1};
+function satNorm(D){if(!D.t)D.t='num';if(D.t==='num'){if(D.min==null||D.min===''||isNaN(+D.min))D.min=1;if(D.max==null||D.max===''||isNaN(+D.max))D.max=10;D.min=+D.min;D.max=+D.max;if(D.max<D.min)D.max=D.min;if(D.d==null||D.d===''||isNaN(+D.d))D.d=Math.round((D.min+D.max)/2);D.d=clamp(Math.round(+D.d),D.min,D.max);}return D;}
+function satDefs(){if(!Array.isArray(store&&store.subAt))return SAT0;
+  if(!store.subAtV){store.subAtV=1;if(!store.subAt.some(x=>x.k==='phys'))store.subAt.push(Object.assign({},SAT0[1]));}
+  if(store.subAtV<2){store.subAtV=2;['cre','exe','dec'].forEach(k=>{if(!store.subAt.some(x=>x.k===k))store.subAt.push(Object.assign({},SAT0.find(x=>x.k===k)));});}
+  store.subAt.forEach(satNorm);return store.subAt;}
+function satIs(D){return !!D&&satDefs().includes(D);}
+// 舊存檔：以前填的個人運氣（cfg.skLuck，±50%）換成幸運等級，換過就刪掉舊值
+function satLuckMig(c){const L=cfg&&cfg.skLuck;if(!L||L[c.id]==null||L[c.id]==='')return;const o=+L[c.id]||0;delete L[c.id];if(!o)return;cfg.sat=cfg.sat||{};const b=cfg.sat[c.id]=cfg.sat[c.id]||{};if(b.luck==null)b.luck=clamp(5+Math.round(o/5),1,10);}
+function satBodyMul(c){if(!c||!satDefs().some(x=>x.k==='phys'))return 1;return clamp(.8+.04*satV(c,'phys'),.5,1.5);}
+/* 第541輪：創造力、執行力、決策力的加成（−10%～+10%）；項目被刪掉或不是數值類＝0 */
+function satF(c,k){const D=c&&satDefs().find(x=>x.k===k);if(!D||D.t!=='num')return 0;return clamp((satV(c,k)-5)*.02,-.1,.1);}
+// 結果效果倍率：大成功、成功看創造力（成功減半）；失敗、大失敗看決策力（失敗減半）；普通 1
+function satResF(c,g){if(g===0)return 1+satF(c,'cre');if(g===1)return 1+satF(c,'cre')/2;if(g===3||g===4)return 1-satF(c,'dec');return 1;}
+// 作品品質：創造力高於 5 以加成為機率升一階，低於 5 降一階（品質 0～5）
+function satQBump(c,q){const f=satF(c,'cre');if(!f)return q;if(Math.random()<Math.abs(f))return clamp(q+(f>0?1:-1),0,5);return q;}
+function satRaw(c,k){const D=satDefs().find(x=>x.k===k);if(!D)return 0;if(D.t!=='num')return spRaw(c,D);if(k==='luck')satLuckMig(c);const b=cfg&&cfg.sat&&cfg.sat[c.id];const v=b&&b[k]!=null&&b[k]!==''?b[k]:D.d;return clamp(Math.round(+v||0),D.min,D.max);}
+/* 第500輪：含裝備加成（仍限制在範圍內）；第541輪：階段類回傳階段序號、文字類回傳 0（條件用） */
+function satV(c,k){const D=satDefs().find(x=>x.k===k);if(!D)return 0;if(D.t==='stg')return spStgIdx(c,D);if(D.t==='txt')return 0;const r=satRaw(c,k);if(typeof eqBonus!=='function'||!cfg||!eqHas(c))return r;const b=eqBonus(c)[D.n]||0;return clamp(Math.round(r+b),D.min,D.max);}
+/* 顯示：數值類有自建階段就用階段名與顏色，否則用 N～SS 等級章；階段類、文字類照特殊屬性 */
+function satDisp(c,D){if(D.t==='num'){const v=satV(c,D.k),m=spSm(D),S=spStg(D).length?spNumStg(D,v):null,q=AT_Q[satQ(D,v)],st=S?S.n:q[1],sc=S?(S.col||D.col||q[2]):q[2];return {v:String(v),st:m.nb||m.sr?'':st,col:m.nc?(D.col||q[2]):sc,sr:m.sr?{n:st,col:sc}:null};}
+  return {v:spShow(c,D),st:'',col:spColor(c,D)};}
+function satList(){return satDefs().filter(D=>spVis(D));}
+function satCardsHTML(c){const L=satList();if(!L.length)return '<div class="kgempty">尚無副屬性（於設定庫「副屬性」新增）。</div>';
+  return '<div class="kgat sat">'+L.map(D=>{const s=satDisp(c,D);return '<button type="button" class="kac" style="--k:'+s.col+'" data-satv="'+esc(D.k)+'"><span class="knm">'+esc(D.n)+'</span><span class="knb'+(D.t==='num'?'':' kntx')+'">'+esc(s.v)+'</span><span class="ksp">'+esc(s.st)+'</span></button>';}).join('')+'</div>';}
+function satRowsHTML(c,row){const L=satList();if(!L.length)return '';return '<div class="bfsec klsec">副屬性<i></i></div><div class="kgl">'+L.map(D=>{const s=satDisp(c,D);return row('data-satv="'+esc(D.k)+'"',s.col,D.n,esc(s.v),s.st)+(s.sr?row('data-satv="'+esc(D.k)+'"',s.sr.col,D.n+'階段','<span class="klvt" style="color:'+esc(s.sr.col)+'">'+esc(s.sr.n)+'</span>',''):'');}).join('')+'</div>';}
+/* 副屬性等級（第一百二十四輪，她 12-15）：1～10 時 N 1～2、C 3～4、R 5、A 6、S 7～8、SS 9～10；範圍不是 1～10 就按比例換成 1～10 再看 */
+const SAT_RB=[2.5,4.5,5.5,6.5,8.5]; // 換成 1～10 後各階的分界
+function satR(D,v){return D.max>D.min?1+(v-D.min)/(D.max-D.min)*9:10;}
+function satQ(D,v){const r=satR(D,v);let i=0;SAT_RB.forEach((b,j)=>{if(r>=b)i=j+1;});return i;}
+function satQLow(D,i){if(!i)return D.min;return Math.ceil(D.min+(SAT_RB[i-1]-1)/9*(D.max-D.min)-1e-9);}
+function satRY(D,v){return clamp((10.5-satR(D,v))/10*318,0,318);}
+function satRV(D,y){const r=10.5-clamp(y,0,318)/318*10;return clamp(Math.round(D.min+(r-1)/9*(D.max-D.min)),D.min,D.max);}
+function satRulerHTML(D,v,ed){const qi=satQ(D,v),B=[.5].concat(SAT_RB,[10.5]),Y=r=>(10.5-r)/10*318;let h='<span class="rgl" style="top:-6px"></span><span class="rgl" style="top:324px"></span>';
+  for(let i=5;i>=0;i--){const q=AT_Q[i],on=i===qi,y0=Y(B[i+1])+(i<5?1:0),y1=Y(B[i])-(i?1:0);
+    h+='<span class="rbd" style="top:'+y0+'px;height:'+(y1-y0)+'px;background:'+(on?q[2]:'color-mix(in srgb,'+q[2]+' 28%,#fff)')+'"></span><span class="rlt'+(on?' on':'')+'" style="top:'+(y1-y0>40?(y0+y1)/2-9:y0+1)+'px;color:color-mix(in srgb,'+q[2]+' var(--gk,72%),var(--nx-ink,#2B2B2B))">'+q[1]+'</span>'+(y1-y0>24?'<span class="rlv" style="top:'+(y1-11)+'px">'+satQLow(D,i)+'</span>':'');}
+  const y=satRY(D,v);return h+'<span class="rml" style="top:'+(y-1)+'px"></span><span class="rmb'+(ed?' ed':'')+'" data-satdrag style="top:'+y+'px">'+(ed?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>':'')+'<span>'+v+'</span></span>';}
+let satEO=null;
+function satPop(c,k){const D=satDefs().find(x=>x.k===k);if(!D)return;if(D.t!=='num'){spPop(c,k);return;}satEO={id:c.id,k,edit:false,v:satRaw(c,k)};satERender();}
+function satERender(){const O=satEO,c=O&&charById(O.id),D=O&&satDefs().find(x=>x.k===O.k);if(!c||!D)return;let el=$('#satpop');
+  if(!el){el=document.createElement('div');el.id='satpop';el.className='eppop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const t=e.target,O=satEO;if(!O)return;if(t===el){el.style.display='none';satEO=null;return;}if(epTip(t))return;const b=t.closest('[data-sate]');if(!b)return;const a=b.dataset.sate,cc=charById(O.id),D=satDefs().find(x=>x.k===O.k);if(!cc||!D)return;
+      if(a==='ed'){O.edit=true;O.v=satRaw(cc,O.k);satERender();setTimeout(()=>{const i=$('#satpIn');if(i){i.focus();i.select();}},30);}
+      else if(a==='x'){O.edit=false;O.v=satRaw(cc,O.k);satERender();}
+      else if(a==='rs'){O.v=D.d;satESync();}
+      else if(a==='ok'){const v=clamp(Math.round(+O.v||0),D.min,D.max);cfg.sat=cfg.sat||{};(cfg.sat[cc.id]=cfg.sat[cc.id]||{})[O.k]=v;save();O.edit=false;satERender();kgRef();}});
+    el.addEventListener('input',e=>{const O=satEO,D=O&&satDefs().find(x=>x.k===O.k);if(e.target.id==='satpIn'&&D){O.v=clamp(Math.round(+e.target.value||0),D.min,D.max);satESync(true);}});
+    el.addEventListener('pointerdown',e=>{const m=e.target.closest('[data-satdrag]'),O=satEO;if(!m||!O)return;const D=satDefs().find(x=>x.k===O.k);if(!D)return;if(!O.edit){O.edit=true;O.v=satRaw(charById(O.id),O.k);satERender();}
+      const R=$('#satpop .eprul');if(!R)return;e.preventDefault();const mv=ev=>{const r=R.getBoundingClientRect();O.v=satRV(D,ev.clientY-r.top);satESync();},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);};
+      addEventListener('pointermove',mv);addEventListener('pointerup',up);});}
+  const v=O.edit?O.v:satV(c,O.k),q=AT_Q[satQ(D,v)],fx=D.desc?D.desc+(/[。！？）」]$/.test(D.desc)?'':'。'):SAT_FX[D.k]||'';
+  popInfo='範圍 '+D.min+'～'+D.max+'，預設 '+D.d+'。'+(SAT_FML[D.k]?'\n'+SAT_FML[D.k]+'\n':'')+'點選數字或刻度可修改，僅套用於此小盒子。名稱與範圍於設定庫「副屬性」修改。';
+  el.innerHTML='<div class="skpbox epbox"><div class="ep2"><div class="eprul">'+satRulerHTML(D,v,O.edit)+'</div><div class="epr">'+
+    '<div class="eph"><b>'+esc(D.n)+'</b>'+hqBtn('popinfo')+'</div>'+
+    '<div class="epn">'+(O.edit?'<input id="satpIn" class="epin" type="number" inputmode="numeric" min="'+D.min+'" max="'+D.max+'" value="'+v+'">':'<button type="button" class="epnum" data-sate="ed">'+v+'</button>')+'<span class="epst" data-satst style="--k:'+q[2]+'">'+q[1]+'</span></div>'+
+    '<div class="eplab">效果</div>'+epFxHTML(fx||'目前無效果。',SAT_FXR[D.k]?SAT_FXR[D.k](c):[])+
+    '<div class="eplab">途徑</div><div class="eptx">'+esc(D.src?D.src+(/[。！？）」]$/.test(D.src)?'':'。'):'不隨行動變化，僅可手動調整。')+'</div>'+eqPopRows(c,D.n,null,O.edit)+
+    '</div></div>'+(O.edit?'<div class="epbt"><button type="button" class="btn" data-sate="rs">還原預設</button><button type="button" class="btn r" data-sate="x">取消</button><button type="button" class="btn ai" data-sate="ok">確定</button></div>':'')+'</div>';
+  el.style.display='flex';}
+function satESync(fromIn){const O=satEO,el=$('#satpop'),D=O&&satDefs().find(x=>x.k===O.k);if(!D||!el)return;const v=O.v,q=AT_Q[satQ(D,v)];
+  const R=el.querySelector('.eprul');if(R)R.innerHTML=satRulerHTML(D,v,true);const st=el.querySelector('[data-satst]');if(st){st.textContent=q[1];st.style.setProperty('--k',q[2]);}
+  if(!fromIn){const i=$('#satpIn');if(i)i.value=v;}}
+/* 設定庫「主屬性」（第558輪，她 12-21）：六項固定，只開放屬性小視窗「效果」「途徑」的說明文字（通用、古風、歐風）；空白欄位顯示目前會帶出的內建文字 */
+function renderAtkLex(){const el=$('#lexIn');$('#lexTitle').textContent='主屬性';$('#lexSub').textContent=AT_K.length+' 項';$('#lexHB').innerHTML=hqBtn('atklex');
+  HQ_TXT.atklex=['主屬性與效果名稱','「效果項目名稱」可改屬性效果各列的名稱。外貌、魅力、體魄、智慧、學識、情商為固定六項，不可新增、刪除或改名。此處修改屬性小視窗「效果」與「途徑」的說明文字：通用文字適用所有風格，古風（華夏、朝鮮）與歐風可另寫一份；空白＝使用內建文字。<br>此處不含數值加成（依屬性數值自動計算）。'];
+  el.innerHTML='<details class="card lxd"><summary>效果項目名稱<span class="sub">　'+(Object.keys(store.lbl||{}).length?'已自訂':'內建')+'</span></summary><div class="hint" style="margin:6px 0">屬性小視窗與角色資料頁「效果」各列的名稱；空白＝內建名稱，只改顯示。</div>'+LBL_DEF.map(([k,d])=>'<div class="row"><label>'+esc(d)+'</label><input type="text" maxlength="16" data-lbf="'+k+'" value="'+esc((store.lbl||{})[k]||'')+'" placeholder="'+esc(d)+'"></div>').join('')+'</details>'+AT_K.map(([k,n])=>{const o=(store.atx||{})[k]||{};return '<details class="card lxd"><summary>'+esc(n)+'<span class="sub">　'+(['ef','efa','efe','wy','wya','wye'].some(f=>o[f])?'已自訂':'內建')+'</span></summary>'+
+    '<div class="tl" style="margin-top:8px">效果</div>'+[['ef','通用'],['efa','古風'],['efe','歐風']].map(([f,l])=>'<div class="row"><label>'+l+'</label><input type="text" maxlength="80" data-atkf="'+k+':'+f+'" value="'+esc(o[f]||'')+'" placeholder="'+esc(f==='ef'?AT_DS[k]:'與通用相同')+'"></div>').join('')+
+    '<div class="tl" style="margin-top:8px">途徑</div>'+[['wy','通用'],['wya','古風'],['wye','歐風']].map(([f,l])=>'<div class="row"><label>'+l+'</label><input type="text" maxlength="80" data-atkf="'+k+':'+f+'" value="'+esc(o[f]||'')+'" placeholder="'+esc(f==='wy'?AT_WAY[k]:'與通用相同')+'"></div>').join('')+'</details>';}).join('');}
+function atkLexChange(t){if(t.dataset&&t.dataset.lbf){const k=t.dataset.lbf,v=String(t.value||'').trim();store.lbl=Object.assign({},store.lbl||{});if(v)store.lbl[k]=v;else delete store.lbl[k];if(!Object.keys(store.lbl).length)delete store.lbl;save();return;}const d=t.dataset&&t.dataset.atkf;if(!d)return;const [k,f]=d.split(':');store.atx=JSON.parse(JSON.stringify(store.atx||{}));const o=store.atx[k]=store.atx[k]||{},v=String(t.value||'').trim();if(v)o[f]=v;else delete o[f];if(!Object.keys(o).length)delete store.atx[k];if(!Object.keys(store.atx).length)delete store.atx;save();}
+/* 設定庫「副屬性」：第541輪起與特殊屬性共用同一套編輯頁（spLK 切換清單） */
+function renderSatLex(){spLK='sat';renderSpLex();}
+function satEdit(f){store.subAt=JSON.parse(JSON.stringify(satDefs()));f(store.subAt);save();}
+function satLexClick(t){spLK='sat';spLexClick(t);}
+function satLexChange(t){spLK='sat';spLexChange(t);}
+/* ---------- 1221-1：特殊屬性（她 12-21 01:42 定；設計稿定案第五段）----------
+   設定庫「特殊屬性」分類：三種類型——文字類 txt（例：五行＝木）、階段類 stg（例：靈根、境界，照階段名稱顯示）、數值類 num（例：戰鬥力）。
+   項目她之後自己加，先做框架；戰鬥力歸在這裡，不做戰鬥力的數值版面（她 00:44 否決過），只預留位置。
+   定義 store.spAt=[{k,n,t,col,stg:[階段名…],d}]（沒有＝空）；每人的值 cfg.spv[角色id][k]（沒有＝項目預設 d；txt 字串、stg 階段序號、num 數字）。
+   角卡「屬性」分頁：有值的項目才顯示特殊區；角色資訊頁：有定義就列出全部項目（沒有值顯示「-」），點了可改（作弊預設開）。 */
+const SP_T=[['txt','文字類'],['stg','階段類'],['num','數值類']];
+/* 預設階段（階段類＝名稱與顏色；數值類＝名稱、起算值與顏色） */
+const SP_PRE=[
+  ['熟練度',[['未習',0,'#9A9AA0'],['入門',100,'#5c9e62'],['進階',300,'#3d84c2'],['熟練',500,'#8d5bc2'],['精通',700,'#e0882c'],['極致',900,'#d4504a']]],
+  ['英文字母',[['F',0,'#9A9AA0'],['E',150,'#7a9a7e'],['D',300,'#5c9e62'],['C',450,'#3d84c2'],['B',600,'#8d5bc2'],['A',750,'#e0882c'],['S',900,'#d4504a']]],
+  ['品質',AT_Q.map((q,i)=>[['常見','良品','精品','珍品','極品','孤品'][i],q[0],q[2]])]]; // 第539輪：名稱用物品品質（原本是 N～SS 字母）
+/* 常用階段色（品質、熟練度、英文字母預設階段共用的六階顏色，加一個過渡綠）；其餘用通用色盤 */
+const SP_TXC=['#9A9AA0','#7a9a7e','#5c9e62','#3d84c2','#8d5bc2','#e0882c','#d4504a'];
+const SP_OPS=[['>=','≥'],['<=','≤'],['==','＝']];
+var spDepth=0;
+function spDefs(){return Array.isArray(store&&store.spAt)?store.spAt:[];}
+/* 第541輪：設定庫編輯頁副屬性、特殊屬性共用；spLK＝目前在編輯哪一份（'sp' 特殊屬性、'sat' 副屬性） */
+var spLK='sp';
+function spLD(){return spLK==='sat'?satDefs():spDefs();}
+function spFind(k){return spDefs().find(x=>x.k===k)||satDefs().find(x=>x.k===k)||null;}
+function spVB(D){return satIs(D)?'sat':'spv';}
+function spStg(D){return (D.stg||[]).map(s=>typeof s==='string'?{n:s,col:'',cond:[]}:s);}
+function spFix(D){D.stg=spStg(D);D.opts=D.opts||[];D.pk=D.pk||[];}
+function spVis(D){const p=D.pk||[];return !p.length||p.some(id=>packOnIn(cfg,id));}
+function spRaw(c,D){if(D.t==='txt'&&(D.opts||[]).some(o=>(o.cond||[]).length)&&spDepth<4){spDepth++;try{const O=D.opts;for(let i=O.length-1;i>=0;i--){const q=O[i].cond||[];if(q.length&&q.every(z=>spCondOk(c,z)))return O[i].n;}}finally{spDepth--;}}
+  const VB=spVB(D),b=cfg&&cfg[VB]&&cfg[VB][c.id];const v=b&&b[D.k]!=null?b[D.k]:D.d;return v==null?'':v;}
+/* 條件可引用的屬性：主屬性、副屬性、其他數值類特殊屬性 */
+function spCondSrc(except){const L=AT_K.map(([k,n])=>['at:'+k,'主屬性．'+n]);satDefs().filter(x=>x.t==='num'&&x.k!==except).forEach(x=>L.push(['sat:'+x.k,'副屬性．'+x.n]));satDefs().filter(x=>x.t==='stg'&&x.k!==except).forEach(x=>L.push(['sg:'+x.k,'副屬性階段．'+x.n]));spDefs().filter(x=>x.t==='num'&&x.k!==except).forEach(x=>L.push(['sp:'+x.k,'特殊．'+x.n]));spDefs().filter(x=>x.t==='stg'&&x.k!==except).forEach(x=>L.push(['sg:'+x.k,'階段．'+x.n]));return L;}
+function spCondVal(c,a){const i=a.indexOf(':'),t=a.slice(0,i),k=a.slice(i+1);if(t==='at')return atN(c,k);if(t==='sat')return satV(c,k);const D=spFind(k);if(!D)return 0;if(t==='sg')return spDepth<4?spStgIdx(c,D):-1;return spNum(c,D);}
+function spCondOk(c,q){const v=spCondVal(c,q.a),n=+q.v||0;return q.op==='<='?v<=n:q.op==='=='?v===n:v>=n;}
+function spAuto(D){return D.t==='txt'?(D.opts||[]).some(o=>(o.cond||[]).length):spStg(D).some(s=>(s.cond||[]).length);}
+/* 第551輪：數值類特殊屬性的顯示與判斷值＝存值＋身上穿戴物的加成（存值本身不動，脫下即還原） */
+function spEqB(c,D){return D&&D.t==='num'&&spVB(D)==='spv'&&typeof eqSpB==='function'?eqSpB(c,D.k):0;}
+function spNum(c,D){const v=+spRaw(c,D);return (isNaN(v)?0:v)+spEqB(c,D);}
+/* 階段類目前階段序號：有條件的階段由下列條件自動判定（取最高的達成階段），沒有條件就用手動值 */
+function spStgIdx(c,D){const S=spStg(D);if(spAuto(D)&&spDepth<4){spDepth++;try{for(let i=S.length-1;i>=0;i--){const q=S[i].cond||[];if(q.length&&q.every(z=>spCondOk(c,z)))return i;}}finally{spDepth--;}}
+  const v=spRaw(c,D);return v===''||v==null?-1:(+v<S.length?+v:-1);}
+function spNumStg(D,v){const S=spStg(D).filter(s=>s.at!=null&&s.at!=='').sort((a,b)=>a.at-b.at);let r=null;S.forEach(s=>{if(v>=s.at)r=s;});return r;}
+function spHas(c,D){if(D.t==='stg')return spStgIdx(c,D)>=0;if(spEqB(c,D))return true;const v=spRaw(c,D);return !(v===''||v==null);}
+function spStageOf(c,D){if(D.t==='stg'){const i=spStgIdx(c,D);return i>=0?spStg(D)[i]:null;}if(D.t==='num'&&spHas(c,D))return spNumStg(D,spNum(c,D));if(D.t==='txt'){const o=(D.opts||[]).find(x=>x.n===spRaw(c,D));return o||null;}return null;}
+/* 數值類階段顯示：nb＝不顯示小章（階段名小字）、sr＝階段另列一列、nc＝數字不套階段色；舊欄位 stgShow（row／off）對應轉換 */
+function spSm(D){const o=D.stgShow;return {nb:!!D.nb||o==='row'||o==='off',sr:!!D.sr||o==='row',nc:!!D.nc||o==='off'};}
+function spColor(c,D){const s=spHas(c,D)&&!(D.t==='num'&&spSm(D).nc)?spStageOf(c,D):null;return (s&&s.col)||D.col||AT_Q[0][2];}
+function spShow(c,D){if(!spHas(c,D))return '-';if(D.t==='stg')return spStg(D)[spStgIdx(c,D)].n||'-';if(D.t==='num'){const n=spNum(c,D);return n.toLocaleString('en-US');}return String(spRaw(c,D));}
+function spRowsHTML(c,all,row){const L=spDefs().filter(D=>spVis(D)&&(all||spHas(c,D)));if(!L.length)return '';
+  /* 數值類的階段顯示方式 D.stgShow：空＝隨數值（預設）、'off'＝不顯示、'row'＝另列一列 */
+  return '<div class="bfsec klsec">特殊<i></i></div><div class="kgl">'+L.map(D=>{const m=D.t==='num'?spSm(D):{},col=spColor(c,D),has=D.t==='num'&&spHas(c,D),st=has?spNumStg(D,spNum(c,D)):null;
+    if(D.t==='stg'&&D.nameHide&&spHas(c,D))return row('data-spv="'+esc(D.k)+'"',col,spShow(c,D),'','');
+    let h=row('data-spv="'+esc(D.k)+'"',col,D.n,'<span class="klvt'+(D.t==='num'?' n':'')+'" style="color:'+esc(col)+'">'+esc(spShow(c,D))+'</span>',m.nb?'':(st?st.n:''));
+    if(m.sr&&(st||all)){const sc=(st&&st.col)||D.col||AT_Q[0][2];h+=row('data-spv="'+esc(D.k)+'"',sc,D.n+'階段','<span class="klvt" style="color:'+esc(sc)+'">'+esc(st?st.n:'-')+'</span>','');}
+    return h;}).join('')+'</div>';}
+let spEO=null;

@@ -1,0 +1,53 @@
+      +slRow('成長倍率','data-sks="mul"',S.mul,0,10,0.5,'倍',S.mul!==1?' <button class="btn sm" data-skrs="mul">還原</button>':'')
+      +slRow('運氣加成','data-sks="luck"',S.luck,-50,50,5,'%',S.luck?' <button class="btn sm" data-skrs="luck">還原</button>':'')
+      +'<label class="tg"><input type="checkbox" data-sks="over"'+(S.over?' checked':'')+'><span></span>熟練度可以超過 1000</label>'
+    +'<label class="tg"><input type="checkbox" data-atfreeze'+(cfg.atFreeze?' checked':'')+'><span></span>屬性凍結（所有角色的屬性不成長）</label>'
+    +'<label class="tg"><input type="checkbox" data-jobauto'+(jobAutoOn()?' checked':'')+'><span></span>自然升職（職業級數滿階時自動升職）</label>'+'<label class="tg"><input type="checkbox" data-atover'+(cfg.atOver?' checked':'')+'><span></span>屬性可以超過 1000</label>'
+      +'</div>';
+    if(!cfg.chars.length)h+='<div class="hint">此小盒子尚無角色。</div>';
+    cfg.chars.forEach(c=>{const m=skMulOf(c),AD=(cfg.skAdj&&cfg.skAdj[c.id])||{};
+      h+='<div class="card"><div class="cardhead">'+avHTML(c,26)+'<b>'+esc(c.name)+'</b></div>';
+      h+=skPersonRows(c,'sk');
+      const skRow=sk=>{const k=skKey(sk);return skCell(sk,skPeek(c,sk),'data-skse="'+c.id+'|'+esc(k)+'"',AD[k]);};
+      const SKV=SKILLS.filter(sk=>skOn(sk)),has=SKV.filter(sk=>skPeek(c,sk)>0||AD[skKey(sk)]).sort((a,b)=>skPeek(c,b)-skPeek(c,a)),rest=SKV.filter(sk=>!has.includes(sk));
+      h+=has.length?skGrid(has.map(skRow)):'<div class="hint" style="margin:4px 0">尚無已習得的技能。</div>';
+      if(rest.length)h+='<details><summary class="sub" style="cursor:pointer;margin:8px 0 4px">其他技能（'+rest.length+'，皆為 0）</summary>'+skGrid(rest.map(skRow))+'</details>';
+      h+='</div>';});
+    h+='<div class="hint">熟練度：未習 0、入門 100、進階 300、熟練 500、精通 700、極致 900。點選技能可修改數值。每次成功、普通、失敗 +20～30，大成功、大失敗 +40～50。各小盒子的熟練度分別計算；起始技能於首頁「編輯角色 › 技能」設定。技能與句子於設定庫「技能」編輯。</div>';
+  }
+  if(tab==='rel'){
+    const RC=HH_C?HH_ALL:cfg.chars; // 第632輪：不同家戶之間也可以設定關係
+    if(RC.length<2){h+='<div class="hint">需有兩位以上角色，方可設定關係。</div>';}
+    else{
+      h+='<div class="card"><div class="nxd tl" style="margin-top:0">點選連線上的標籤設定兩人的關係；點選頭像僅顯示該角色的關係。</div><div class="seg rvt" data-gmode>'+[['rel','關係'],['id','身份'],['all','全部']].map(([v,n])=>'<span data-gm="'+v+'"'+(gMode===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div><div class="graph" data-graph>'+relGraph(gFocus,gMode)+'</div>';
+      h+='<div class="tl">一鍵設定（套用至全體）</div><div class="cmdg">'+Object.keys(PRESETS).map(p=>'<span class="chip" data-preset="'+p+'">'+(p==='一家人'?'家人':p)+'</span>').join('')+'</div></div>';
+      h+='<div class="card"><div class="hqh"><b>全體關係變化</b>'+hqBtn('rel')+'</div><div class="seg" style="margin-top:8px">'+[['free','自由'],['up','僅提升'],['down','僅下降'],['fixed','固定']].map(([v,n])=>'<span data-relmode="'+v+'"'+(cfg.relMode===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div>';
+      h+='<label class="tg"><input type="checkbox" data-multilove'+(cfg.multiLove?' checked':'')+'><span></span>允許多人戀愛</label></div>';
+      h+='<div class="card" style="padding:4px 12px">';
+      for(let i=0;i<RC.length;i++)for(let j=i+1;j<RC.length;j++){const a=RC[i],b=RC[j],r=rel(a.id,b.id);
+        h+='<div class="prow" data-pair="'+relKey(a.id,b.id)+'"><b>'+esc(a.name)+' × '+esc(b.name)+'</b><span class="prt">'+relTags(r,tagList(a.id,b.id))+'</span><span class="arr">›</span></div>';}
+      h+='</div>';
+    }
+  }
+  if(tab==='pets'){
+    h+='<div class="nxd hint">寵物檔案由所有小盒子共用，於首頁新增與編輯。此處設定居住於<b>此小盒子</b>的寵物與最親近的人。</div>';
+    cfg.pets.forEach(p=>{sanitizePet(p);const cl=charById(p.cling);
+      h+='<div class="card prow2" data-petedit="'+p.id+'">'+petAvHTML(p,40)+'<div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b><div class="hint" style="margin:2px 0 0">'+esc(kindName(p))+'・'+PSCH[p.sch]+'・'+PCL[p.cl]+'・'+PAREA[p.area]+(cl?'・親近 '+esc(cl.name):'')+'</div>'+(petTank(p)&&!tankHome(p,null)?'<div class="hint" style="margin:2px 0 0;color:#c96a3a"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L21 19.5H3Z"/><path d="M12 10V14M12 16.8V16.9"/></svg></i> 此小盒子無'+tankWhere(p)+'，擺放後寵物才會出現</div>':'')+'</div><span class="arr">›</span></div>';});
+    {const outP=(store.petLib||[]).filter(p=>!cfg.petRes.some(r=>r.id===p.id));
+      if(outP.length) h+='<div class="tl">從寵物檔案加入</div><div class="cmdg">'+outP.map(p=>'<span class="chip" data-addpet="'+p.id+'">'+petAvHTML(p,18)+' '+esc(p.name)+'</span>').join('')+'</div>';}
+    h+='<button class="btn wide" id="addP">＋ 建立寵物並遷入</button>';
+  }
+  if(tab==='layout'||tab==='lay2'){
+    h+='<div class="nxd hint" style="margin-bottom:8px">這個小盒子裡的空間（房間、庭院、周圍環境）</div>';
+    {const LC=layChoices(cfg.id),cur=lst(LAYOUTS[cfg.layout]),stl=Object.keys(STYLE_N).filter(k=>LC.some(([id,l])=>lst(l)===k));if(!window.__layF||!stl.includes(window.__layF))window.__layF=stl.includes(cur)?cur:stl[0];
+      h+='<div class="hmchips">'+stl.map(k=>'<button type="button" class="'+(window.__layF===k?'on':'')+'" data-layf="'+k+'">'+STYLE_N[k]+'</button>').join('')+'</div>';
+      h+='<div class="lay">'+LC.filter(([id,l])=>lst(l)===window.__layF).map(([id,l])=>'<button class="layc'+(cfg.layout===id?' on':'')+'" data-lay="'+id+'"><span class="th">'+plan(id).svg+'</span><b>'+l.name+'</b><small>'+l.desc+'</small></button>').join('')+'</div>';}
+    h+='<div class="nxd hint" style="margin-top:10px">更換內景後，角色重新選擇所在位置。房間少於人數時，部分角色共用房間。</div>';
+  }
+  if(tab==='rooms'||tab==='layout'){
+    h+=kgBeds();
+    h+='<div class="card" style="margin-top:12px"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V4H16V20M3 20H21M13 12.5V13"/></svg></i> 房間歸屬</b>'+hqNote('rown')+''+
+      lay().rooms.filter(r=>r.t!=='pub').map(r=>{const m=(cfg.roomOwn||{})[r.id],auto=!Array.isArray(m),ow=roomOwners(r.id),rmPets=cfg.pets.filter(p=>p.area==='rooms');
+        return '<div style="margin-top:10px"><div style="font-size:13px;font-weight:600">'+esc(rName(r))+' <small style="color:var(--sub);font-weight:400">'+(ow.length?'屬於 '+ow.map(id=>esc((charById(id)||{}).name||'')).join('、'):'公共空間')+'</small></div><div class="cmdg" style="margin-top:4px"><span class="chip'+(auto?' sel':'')+'" data-rown="'+r.id+':auto">自動</span><span class="chip'+(!auto&&!m.length?' sel':'')+'" data-rown="'+r.id+':pub">公共</span>'+cfg.chars.map(c=>'<span class="chip'+(!auto&&m.includes(c.id)?' sel':'')+'" data-rown="'+r.id+':'+c.id+'">'+esc(c.name)+'</span>').join('')+'</div>'+(rmPets.length?'<div class="cmdg" style="margin-top:4px"><small style="color:var(--sub);align-self:center">寵物</small>'+rmPets.map(p=>{const L=petRoomsOf(p);return '<span class="chip'+(L.includes(r.id)?' sel':'')+'" data-rpet="'+r.id+':'+p.id+'">'+esc(p.name)+'</span>';}).join('')+'</div>':'')+'</div>';}).join('')+'</div>';
+    h+='<div class="card" style="margin-top:12px"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L5.8 15.2L15.5 5.5L18.5 8.5L8.8 18.2ZM13.5 7.5L16.5 10.5"/></svg></i> 房間名稱</b>'+hqNote('rname')+''+
+      lay().rooms.map(r=>{const o=(cfg.roomN||{})[r.id];return '<div class="row"><label style="flex:none;width:86px;font-size:12px;color:var(--sub)">'+esc(r.n)+'</label><input type="text" data-rn="'+esc(r.id)+'" value="'+esc(o||'')+'" placeholder="'+esc(r.n)+'"></div>';}).join('')+'</div>';

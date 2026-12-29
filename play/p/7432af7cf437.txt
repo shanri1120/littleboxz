@@ -1,0 +1,66 @@
+  {k:'digi',n:'數位館',z:'機',c:'#5B5B5E',bp:'lattice',st:['mod'],loc:['net'],dd:2,g:['ph_white','ph_black','ph_blue','ph_flip']},
+  {k:'tea',n:'雲水茶行',z:'茶',c:'#7E9A7E',bp:'seigaiha',st:['anc','kr'],loc:['door'],dd:1,g:['tea','fruit']},
+  {k:'cfl',n:'花市',z:'花',c:'#C98FA0',bp:'plum',st:['anc','kr'],loc:['door'],dd:1,g:['flw','pot']},
+  {k:'shu',n:'墨香書肆',z:'書',c:'#56698F',bp:'meander',st:['anc','kr'],loc:['door'],dd:2,g:['scr','nb_cn2','nb_cn3','nb_cn4','nb_kr2','nb_kr4']},
+  {k:'bu',n:'錦繡布莊',z:'布',c:'#9C8BB0',bp:'kikko',st:['anc','kr'],loc:['door'],dd:1,g:['silk']},
+  {k:'xiang',n:'沉香舖',z:'香',c:'#B8857E',bp:'xiangyun',st:['anc','kr'],loc:['door'],dd:1,g:['insc','chime']},
+  {k:'yu',n:'玉器行',z:'玉',c:'#6F9C9A',bp:'ice',st:['anc','kr'],loc:['door'],dd:3,g:['jade']},
+  {k:'bing',n:'兵器舖',z:'器',c:'#5B5B5E',bp:'coins',st:['anc'],loc:['door'],dd:1,g:['sword']},
+  {k:'yao',n:'回春藥舖',z:'藥',c:'#8F7A5A',bp:'jinwen',st:['anc'],loc:['door'],dd:1,g:['med_cn1','med_cn2','med_cn3']},
+  {k:'jiu',n:'杏花酒坊',z:'酒',c:'#C2A061',bp:'wave',st:['anc','kr'],loc:['door'],dd:1,g:['brew']},
+  {k:'dan',n:'丹霞丹坊',z:'丹',c:'#8E6A9E',bp:'starry',st:['xian'],loc:['door'],dd:1,g:['med_xian1','med_xian2','med_xian3','nb_xian2']},
+  {k:'yak',n:'藥房',z:'藥',c:'#8F7A5A',bp:'samtaeguk',st:['kr'],loc:['door'],dd:1,g:['med_kr1','med_kr2','med_kr3']},
+  {k:'efl',n:'玫瑰花店',z:'花',c:'#C98FA0',bp:'fleur',st:['eu'],loc:['door'],dd:1,g:['flw','pot','bow','giftbox']},
+  {k:'pat',n:'午茶甜點',z:'甜',c:'#C2A061',bp:'harle',st:['eu'],loc:['door'],dd:1,g:['mac','choc','chocbox','cookies','tart']},
+  {k:'bk',n:'羽筆書店',z:'書',c:'#56698F',bp:'plaque',st:['eu'],loc:['door'],dd:1,g:['novel','card','letter','frame','nb_eu2','nb_eu3']},
+  {k:'clo',n:'絲綢布行',z:'布',c:'#9C8BB0',bp:'lace',st:['eu'],loc:['door'],dd:1,g:['silk','scarf','silkscarf','yarn']},
+  {k:'eap',n:'香氛雜貨',z:'香',c:'#8FA88A',bp:'dot',st:['eu'],loc:['door'],dd:1,g:['candle','perfume','tea','fruit']},
+  {k:'jw',n:'金冠珠寶',z:'飾',c:'#B08A4E',bp:'damask',st:['eu'],loc:['door'],dd:3,g:['ringd','ringg','rings','ringj','tiara','pearl','lacefan']},
+  {k:'wn',n:'酒窖',z:'酒',c:'#8E4A4E',bp:'floret',st:['eu'],loc:['door'],dd:1,g:['wine']},
+  {k:'ap',n:'藥劑師',z:'藥',c:'#6F9C9A',bp:'scroll',st:['eu'],loc:['door'],dd:1,g:['med_eu1','med_eu2','med_eu3']}];
+/* 第577輪（她 12-22 02:45「花樣都沒搬好」）：橫幅花樣照設計稿 BNP；她存檔裡沒改過的（仍是舊預設）一併換，改過的不動 */
+const SH_BP577={flower:['floret','branch'],scent:['wave','vine'],cfl:['gukhwa','plum'],shu:['changsal','meander'],xiang:['twill','xiangyun'],yu:['lattice','ice'],bk:['stripe','plaque'],clo:['ging','lace'],ap:['twill','scroll']};
+function cl577(){if(store.lexV577)return;store.lexV577=1;const L=store.lex&&store.lex.shops;if(!Array.isArray(L))return;L.forEach(x=>{const m=x&&SH_BP577[x.k];if(m&&(!x.bp||x.bp===m[0]))x.bp=m[1];});save();}
+function shopAll(){const L=store&&store.lex&&Array.isArray(store.lex.shops)?store.lex.shops:SHOPS_DEF;return L.filter(s=>s&&s.k);}
+function shopBy(k){return shopAll().find(s=>s.k===k);}
+function shopSaveAll(L){store.lex=store.lex||{};store.lex.shops=JSON.parse(JSON.stringify(L));save();}
+function shStyOk(s,st){const S=s.st||[];return S.includes(st)||(st==='xian'&&S.includes('anc'));}
+function shCh(st){return (st||itSt())==='mod'?'net':'door';}
+function shAnc(){return itSt()!=='mod';}
+function shopsHere(){const st=itSt(),ch=shCh(st);return shopAll().filter(s=>s.n&&shStyOk(s,st)&&(s.loc||[]).includes(ch)&&goodShopOk(s));}
+function shopGoods(s,c){return (s.g||[]).map(goodBy).filter(g=>g&&g.n&&goodShopOk(g)&&goodShopChar(g,c));}
+function shPrice(c,d,n){return Math.round(gP(d)*n*eqBuyM(c));}
+function shDdTxt(n){n=Math.max(0,+n||0);return shAnc()?(n?'送貨上門 '+n+' 日':'當日送到'):(n?'送達 '+n+' 日':'當日送達');}
+/* 用語（現代＝網購；古風、歐風＝採買） */
+const SHW={mod:{app:'網購',ord:'我的訂單',ordS:'訂單',go:'配送中',wait:'待領取',done:'已完成',back:'已退回',buy:'直接購買',empty:'尚無訂單'},
+  anc:{app:'採買',ord:'採買清單',ordS:'採買清單',go:'送貨中',wait:'待領取',done:'已領取',back:'已退回',buy:'記下',empty:'採買清單無紀錄'}};
+function shW(){return SHW[shAnc()?'anc':'mod'];}
+/* ---------- 橫幅：書封花樣＋代表色（或上傳的圖） ---------- */
+function shBnBg(s,ts){return shBnRaw(!s.img&&n2Ph()?Object.assign({},s,{c:n2col(s).b}):s,ts);}/* 手機網購：代表色提亮（15l2） */
+function shBnRaw(s,ts){if(s.img)return 'background:url('+s.img+') center/cover no-repeat,'+(s.c||'#ccc');const B=window.BKP,k=s.bp,bc=s.c||'#7E9DB8';
+  const p=B&&k&&B.get(0,k);if(!p)return 'background:'+bc;const T=B.tone(bc),NS='xmlns="http://www.w3.org/2000/svg"',uri=x=>"url('data:image/svg+xml,"+encodeURIComponent(x).replace(/'/g,'%27')+"')";
+  if(p.tile){const tw=p.tw||12,th=p.th||12,z=ts||16;return 'background:'+uri(B.fill('<svg '+NS+' viewBox="0 0 '+tw+' '+th+'" width="'+tw+'" height="'+th+'">'+p.tile+'</svg>',T))+' 0 0/'+z+'px '+(z*th/tw).toFixed(1)+'px repeat,'+bc;}
+  const GR='<defs><radialGradient id="g"><stop offset="0" stop-color="{t2}" stop-opacity=".45"/><stop offset=".75" stop-color="{t2}" stop-opacity=".7"/><stop offset="1" stop-color="{t2}" stop-opacity=".95"/></radialGradient><filter id="w" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>';
+  return 'background:'+uri(B.fill('<svg '+NS+' viewBox="0 0 72 100" width="72" height="100">'+GR+(p.svg||'')+'</svg>',T))+' center top/100% auto no-repeat,'+bc;}
+function shZz(s,cls){return '<span class="shzz'+(cls?' '+cls:'')+'" style="--zc:'+esc(s.c||'#2B2B2B')+'">'+esc(String(s.z||(s.n||'店')[0]).slice(0,2))+'</span>';}
+function shCard(s,attr,meta){if(typeof dvShopOn==='function'&&dvShopOn())return dvShCard(s,attr,meta);return '<button type="button" class="shc" style="--zc:'+esc(s.c||'#2B2B2B')+'" '+attr+'><span class="shbn" style="'+shBnBg(s,16)+'">'+shZz(s)+'</span><span class="shbd"><span class="shnm">'+esc(s.n||'（未命名）')+'</span><span class="shmt">'+meta.map(x=>'<i>'+x+'</i>').join('')+'</span></span></button>';}
+function shBig(s,n){return '<div class="shbig" style="'+shBnBg(s,22)+'">'+shZz(s,'lg')+'<span class="shbn2"><b>'+esc(s.n)+'</b><span class="shmt"><i>'+shDdTxt(s.dd)+'</i><i>'+n+' 項商品</i></span></span></div>';}
+/* ---------- 購物車、訂單 ---------- */
+function cartOf(c){if(!cfg.cart)cfg.cart={};if(!Array.isArray(cfg.cart[c.id]))cfg.cart[c.id]=[];return cfg.cart[c.id];}
+function ordOf(c){if(!cfg.ord)cfg.ord={};if(!Array.isArray(cfg.ord[c.id]))cfg.ord[c.id]=[];return cfg.ord[c.id];}
+function cartN(c){return cfg&&cfg.cart&&cfg.cart[c.id]?cfg.cart[c.id].reduce((a,x)=>a+x.n,0):0;}
+function ordOpen(c){return cfg&&cfg.ord&&cfg.ord[c.id]?cfg.ord[c.id].filter(o=>!ordFin(o)).length:0;}
+/* 已結束的訂單：已領取、已退回 */
+function ordFin(o){return o.st==='done'||o.st==='back';}
+function cartAdd(c,sk,id,n){const L=cartOf(c),e=L.find(x=>x.s===sk&&x.i===id);if(e){e.n=Math.min(99,e.n+n);e.on=1;}else L.push({s:sk,i:id,n:Math.min(99,n),on:1});}
+function ordNo(){const day=Math.floor(sim.t/1440),D=ymd(sim.t);if(!cfg.ordSeq||cfg.ordSeq.d!==day)cfg.ordSeq={d:day,n:0};cfg.ordSeq.n++;return pad2(D.m)+pad2(D.d)+'-'+String(cfg.ordSeq.n).padStart(4,'0');}
+function shArrT(dd){dd=Math.max(0,Math.round(+dd||0));const day=Math.floor(sim.t/1440);
+  const M=simV('sh.day').map(h=>Math.round(h*60));
+  if(!dd){const t=sim.t+ri(...simV('sh.now').map(Math.round)),h=(t%1440)/60;return h>=simV('sh.cut')||Math.floor(t/1440)>day?(day+1)*1440+ri(M[0],Math.min(M[1],M[0]+120)):t;}
+  return (day+dd)*1440+ri(M[0],M[1]);}
+/* 第591輪：出貨時間——下單後隔一段時間（SIMN「sh.shp」），過了出貨時段則隔天上午；不晚於送達前一小時 */
+function shShipT(t,at){if(at-t<600)return Math.round(t+(at-t)*.35);let s=t+ri(...simV('sh.shp').map(Math.round));const h=(s%1440)/60,H=simV('sh.shh');if(h>=H[1]||h<H[0])s=(Math.floor(s/1440)+(h>=H[1]?1:0))*1440+ri(Math.round(H[0]*60+30),Math.round(H[0]*60+120));return Math.min(s,at-60);}
+function ordStep(o){return o.st==='done'?3:o.st==='wait'||o.st==='back'?2:o.ts?1:0;}
+function ordStN(o){const W=shW();return o.st==='go'&&o.sp&&!o.ts?'待出貨':W[o.st];}
+function shItemsTxt(G){return G.map(([i,n,nm])=>{const d=goodBy(i);return (d?d.n:nm||'-')+(n>1?' ×'+n:'');}).join('、');}
+/* 下單（現代：直接購買、結帳；古風歐風：記下）。成功傳回訂單 */

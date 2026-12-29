@@ -1,0 +1,87 @@
+  const starts = [11, 14, 17, 20, 23, 26, 29, 32].map((z, i) => ({ p: [9, 9, z], az: i * 2.4 + .4, el: .55 + i * .07, len: 5.6 - i * .45, w: .9 - i * .07, d: i < 5 ? 3 : 2 }));
+  [12.5, 15.5, 18.5, 21.5, 24.5, 27.5].forEach((z, i) => starts.push({ p: [9, 9, z], az: i * 2.4 + 1.6, el: .8, len: 3.8 - i * .3, w: .6, d: 2 }));
+  starts.push({ p: [9, 9, 35], az: 0, el: 1.45, len: 3.5, w: .5, d: 2 });
+  sprayTree(S, { T, cu: 9, cv: 9, cz: 25, rz: 13, rx: 6.5, rmin: .62, rmax: .98, jit: 1.4, leafD: 2, innerP: 1, per: 1, wk: .8, minZ: 13, cols,
+    dot: (x, y, r, R1, col) => R1() < .4 ? fan(x + (R1() - .5) * r, y + (R1() - .5) * r * .7, .45, mix(col, .25), -Math.PI / 2 + (R1() - .5) * 1.4) : '',
+    g: { seed: 61, depth: 3, spread: .65, lenK: .74, elT: .85, three: .5, bend: .25, starts } });
+});
+
+const TREES2_ = A => { A.forEach(it => { if (D[it.key]) it.draw = D[it.key]; }); if (!A.find(it => it.key === 'plumgrove')) { const i = A.findIndex(it => it.key === 'plumtree'); A.splice(i + 1, 0, Object.assign({}, PLUMGROVE)); } };
+
+return TREES2_;})();
+// 第316輪・植物：樹木、花叢與灌木、花圃與菜圃
+
+
+
+const A = [];
+const add = o => A.push(Object.assign({ main: 'mod', noShadow: true }, o));
+const C = { tree: '開花與落葉樹', evg: '常綠與水邊樹', bush: '花叢與灌木', bed: '花圃與菜圃' };
+const rng = s => () => (s = (s * 9301 + 49297) % 233280) / 233280;
+// 地面影子（橢圓）
+const shadow = (S, u, v, rx, ry) => { const p = S.p(u, v, 0); S.g(p[0] - rx, p[1] - ry); S.g(p[0] + rx, p[1] + ry); return E(p[0] + rx * .12, p[1] + ry * .2, rx, ry, '#DCDCDA', { stroke: 'none' }); };
+// 樹幹、枝（有描邊）
+const rod = (S, pts, col, w) => S.line(pts, { stroke: L, 'stroke-width': w + .4 }) + S.line(pts, { stroke: col, 'stroke-width': w });
+// 樹冠：一團團圓點，照深度排；cols＝[暗, 中, 亮]
+function canopy(S, cu, cv, cz, rx, rz, n, cols, seed, rmin, rmax, extra) {
+  // 第365輪：季節外觀・冬天落葉（pal._bare）：樹冠只畫枝條
+  if (S.cx && S.cx.pal && S.cx.pal._bare) { const R0 = rng(seed + 7), tc = dk((S.cx.pal.trunk || S.cx.pal.bark || '#7A6A5A') === '#F2F2EE' ? '#8A847C' : (S.cx.pal.trunk || '#7A6A5A'), .95), o = [cu, cv, cz - rz * .55]; let s = ''; const m = Math.max(7, Math.round(n / 7));
+    for (let i = 0; i < m; i++) { let x, y, z; do { x = R0() * 2 - 1; y = R0() * 2 - 1; z = R0() * 2 - 1; } while (x * x + y * y + z * z > 1 || z < -.35); const e = [cu + x * rx * .95, cv + y * rx * .95, cz + z * rz * .9], mid = [(o[0] + e[0]) / 2 + (R0() - .5), (o[1] + e[1]) / 2, (o[2] + e[2]) / 2 + .6];
+      s += S.line([o, mid, e], { stroke: tc, 'stroke-width': .32, 'stroke-linecap': 'round' }); for (let k = 0; k < 2; k++) { const t = .55 + R0() * .35, b = [o[0] + (e[0] - o[0]) * t, o[1] + (e[1] - o[1]) * t, o[2] + (e[2] - o[2]) * t], q = [b[0] + (R0() - .5) * rx * .5, b[1] + (R0() - .5) * rx * .5, b[2] + 1 + R0() * rz * .35]; s += S.line([b, q], { stroke: tc, 'stroke-width': .18, 'stroke-linecap': 'round' }); } const pe = S.p(e[0], e[1], e[2]); S.g(pe[0] - 1, pe[1] - 1); S.g(pe[0] + 1, pe[1] + 1); }
+    return s; }
+  const R1 = rng(seed), items = [];
+  for (let i = 0; i < n; i++) {
+    let x, y, z; do { x = R1() * 2 - 1; y = R1() * 2 - 1; z = R1() * 2 - 1; } while (x * x + y * y + z * z > 1);
+    const u = cu + x * rx, v = cv + y * rx, zz = cz + z * rz, r = rmin + R1() * (rmax - rmin);
+    const sh = z * .6 + y * .4, col = sh > .25 ? cols[2] : sh < -.25 ? cols[0] : cols[1];
+    items.push([S.d(u, v) + zz * .02, u, v, zz, r, col]);
+  }
+  items.sort((a, b) => a[0] - b[0]);
+  let s = '';
+  items.forEach(([, u, v, z, r, col], i) => { const p = S.p(u, v, z); S.g(p[0] - r, p[1] - r); S.g(p[0] + r, p[1] + r); s += Cc(p[0], p[1], r, col, { stroke: dk(col, .55), 'stroke-width': .28 }); if (extra) s += extra(p, r, i, R1); });
+  return s;
+}
+const scatter = (S, cu, cv, cz, rx, rz, n, seed, fn) => { const R1 = rng(seed), it = []; for (let i = 0; i < n; i++) { let x, y, z; do { x = R1() * 2 - 1; y = R1() * 2 - 1; z = R1() * 2 - 1; } while (x * x + y * y + z * z > 1); if (y < -.3 && z < .3) continue; it.push([S.d(cu + x * rx, cv + y * rx) + z, cu + x * rx, cv + y * rx, cz + z * rz]); } it.sort((a, b) => a[0] - b[0]); return it.map(([, u, v, z], i) => fn(S.p(u, v, z), i, R1)).join(''); };
+
+/* ---------- 樹木 ---------- */
+add({
+  key: 'sakura', name: '櫻花樹', cat: C.tree, place: '地面・庭院・公園', lw: 22, lh: 22, h: 40, kind: '家具',
+  slots: [{ k: 'trunk', n: '樹幹', mod: '#5E4636', alt: '#5E4636' }, { k: 'f1', n: '花一', mod: '#F7C9D6', alt: '#7FA86A' }, { k: 'f2', n: '花二', mod: '#F2A8BE', alt: '#5E8A52' }, { k: 'f3', n: '花三', mod: '#FFE4EC', alt: '#A8C890' }],
+  styles: ['mod', 'alt'], note: '盛開的櫻花樹：深色樹幹分成幾根斜伸的枝，樹冠一團團粉色花雲，樹下落了一圈花瓣。佔地以樹幹計（樹冠不擋地上家具，可以在樹下擺野餐墊、長椅）。點位＝站 1、坐 2（樹下，「賞花」「野餐」，春天加心情）。季節外觀：春＝滿開、夏＝綠葉（另一色）、秋冬＝枝條（之後做）。',
+  draw(c) {
+    scene(c, 0, 0, 22, 22, 0, 40, S => {
+      const P = S.P;
+      S.add(-99, shadow(S, 11, 11, 11, 7) + (S.cx.pal._nofall ? '' : (() => { const R1 = rng(5); let s = ''; for (let i = 0; i < 30; i++) { const p = S.p(3 + R1() * 16, 4 + R1() * 14, 0); s += E(p[0], p[1], .45, .25, P('f1'), { stroke: 'none' }); } return s; })()));
+      const tr = [[[11, 11, 0], [10.6, 11, 9], [11.4, 11, 15]], [[11.4, 11, 15], [7, 10, 21], [4.4, 9.6, 25]], [[11.4, 11, 15], [15, 11.6, 21], [17.8, 12, 24.6]], [[11.4, 11, 15], [11, 8, 22], [10.6, 6.4, 27]], [[11.4, 11, 15], [12, 14, 22], [12.6, 15.6, 26]]];
+      S.add(0, tr.map((t, i) => rod(S, t, P('trunk'), i ? 1 : 2)).join(''));
+      S.add(1, canopy(S, 11, 11, 27, 9.6, 7, 90, [P('f2'), P('f1'), P('f3')], 7, 1.4, 2.4, (p, r, i, R1) => i % 3 ? '' : Cc(p[0] + (R1() - .5) * r, p[1] + (R1() - .5) * r, .3, '#FFFFFF', { stroke: 'none' })));
+    });
+  }
+});
+
+add({
+  key: 'maple', name: '楓樹', cat: C.tree, place: '地面・庭院・公園・和室庭', lw: 20, lh: 20, h: 38, kind: '家具',
+  slots: [{ k: 'trunk', n: '樹幹', mod: '#6B4A32', alt: '#6B4A32' }, { k: 'l1', n: '葉一', mod: '#B8323A', alt: '#5E8A52' }, { k: 'l2', n: '葉二', mod: '#D8572E', alt: '#7FA86A' }, { k: 'l3', n: '葉三', mod: '#F2A23A', alt: '#A8C890' }],
+  styles: ['mod', 'alt'], note: '秋天的楓樹：樹冠從深紅、橘紅漸層到金黃，樹下散落幾片楓葉。點位＝站 1（「賞楓」「撿楓葉」，秋天加心情；撿到的楓葉可當書籤物品）。季節外觀：秋＝紅葉、春夏＝綠葉（另一色）、冬＝枝條（之後做）。',
+  draw(c) {
+    scene(c, 0, 0, 20, 20, 0, 38, S => {
+      const P = S.P;
+      S.add(-99, shadow(S, 10, 10, 10, 6.4) + (S.cx.pal._nofall ? '' : (() => { const R1 = rng(9); let s = ''; for (let i = 0; i < 18; i++) { const p = S.p(3 + R1() * 14, 4 + R1() * 12, 0); s += flower(p[0], p[1], .5, [P('l1'), P('l2'), P('l3')][i % 3], [P('l1'), P('l2'), P('l3')][i % 3]); } return s; })()));
+      S.add(0, [[[10, 10, 0], [9.6, 10, 10], [10.2, 10, 16]], [[10.2, 10, 16], [6, 9, 22]], [[10.2, 10, 16], [14.6, 11, 22]], [[10.2, 10, 16], [10, 7, 23]]].map((t, i) => rod(S, t, P('trunk'), i ? .9 : 1.8)).join(''));
+      S.add(1, canopy(S, 10, 10, 25, 8.6, 7.4, 80, [P('l1'), P('l2'), P('l3')], 21, 1.5, 2.5));
+    });
+  }
+});
+
+add({
+  key: 'cedar', name: '雪松', cat: C.evg, place: '地面・庭院・山林・門口', lw: 16, lh: 16, h: 44, kind: '家具',
+  slots: [{ k: 'trunk', n: '樹幹', mod: '#5A3A26', alt: '#5A3A26' }, { k: 'l1', n: '葉暗', mod: '#2F5A44', alt: '#2F5A44' }, { k: 'l2', n: '葉亮', mod: '#4E7A5E', alt: '#4E7A5E' }, { k: 'snow', n: '積雪', mod: '#4E7A5E', alt: '#F7F7F5' }],
+  styles: ['mod', 'alt'], note: '高大的雪松：一層層往外伸的枝葉疊成塔形，頂端尖，底下露出一截樹幹。四季常綠。點位＝無（不可穿越）；聖誕可以在上面掛燈（之後接燈串）。另一色＝冬天積雪款（每層枝葉上緣一抹白，季節軸多標冬季、聖誕）。',
+  draw(c) {
+    scene(c, 0, 0, 16, 16, 0, 44, S => {
+      const P = S.P;
+      S.add(-99, shadow(S, 8, 8, 7, 4.4));
+      S.add(0, rod(S, [[8, 8, 0], [8, 8, 8]], P('trunk'), 1.8));
+      let s = ''; const o = S.p(8, 8, 0);
+      const tiers = [[6, 7.2, 13], [11, 6.2, 12], [16, 5.2, 11], [21, 4.2, 10], [26, 3.2, 9], [31, 2.2, 8], [35.4, 1.3, 7.4]];
+      tiers.forEach(([z, r, hgt], i) => {
+        const yb = o[1] - z, yt = yb - hgt, x = o[0]; let d = 'M' + f(x) + ' ' + f(yt);

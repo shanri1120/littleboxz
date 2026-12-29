@@ -1,0 +1,99 @@
+      door: { kr: '#8A4A36', cn: '#A8322D' }, body: { kr: '#E7DED0', cn: '#9A9B98' }, roof: { kr: '#6E7276', cn: '#7C8185' }, ridge: { kr: '#F4F1EA', cn: '#5E6266' } },
+    gatepost: { body: { wh: '#FAF8F4', m4: '#BDBCB7', m5: '#3A3836', m6: '#F5F3EE', md: '#FBFAF6', m7: '#E9E2D2', m8: '#FFFFFF' }, cap: { wh: '#FFFFFF', m4: '#2A2B2D', m5: '#2A2B2D', m6: '#4A4038', md: '#FBFAF6', m7: B, m8: B }, plate: { wh: '#F7F6F2', m4: '#2A2B2D', m5: '#B98B5E', m6: '#2F7F86', md: '#4F7FAE', m7: B, m8: B } }
+  };
+  for (const g in T) for (const k in T[g]) add(g, k, T[g][k]);
+  // 第467輪：第七批（歐風城堡 ca、魔法塔屋 fa、公會會館 gl；設計圖 build10 的 WALLC、EAVEC、FENCEC）
+  const T7 = {
+    wall: { wall: { ca: '#E4DFD4', fa: '#F1E8D8', gl: '#EFE4CF' }, base: { ca: '#B9B3A8', fa: '#B9B1A6', gl: '#B5AEA3' }, trim: { ca: '#D3CCBF', fa: '#6A5468', gl: '#5B3E2B' }, pipe: { ca: '#8E9297', fa: '#8C7FA8', gl: '#5B3E2B' } },
+    eave: { roof: { ca: '#CFC9BD', fa: '#6F5F96', gl: '#9A5A3C' }, fascia: { ca: '#DAD5CB', fa: '#EDE4F2', gl: '#E9DFC8' }, trim: { ca: '#B9B3A8', fa: '#4A3E5C', gl: '#5B3E2B' }, gutter: { ca: '#8E9297', fa: '#8C7FA8', gl: '#7A5A40' }, gravel: { ca: '#D9D4CA', fa: '#D9D2C6', gl: '#D2C2A2' } },
+    steps: { step: { ca: '#D3CCBF', fa: '#D9D2C6', gl: '#C9C2B6' }, edge: { ca: '#B9B3A8', fa: '#6A5468', gl: '#5B3E2B' } },
+    fence: { board: { ca: '#DAD5CB', fa: '#8FAE7E', gl: '#9A7452' }, post: { ca: '#CFC9BD', fa: '#7A6458', gl: '#7A5A40' } }
+  };
+  for (const g in T7) for (const k in T7[g]) add(g, k, T7[g][k]);
+})();
+// 第604輪：現代、歐風重新設計、修真殿閣兩套配色（畫法在 02g、02h）；這裡是色塊面板顯示的預設色
+(() => { const T = { mod: { wall: ['#F4F5F6', '#A9B4BE', '#C9B296', '#7B8791'], eave: ['#D5DBE0', '#F4F5F6', '#3C4148', '#C6D2DC', '#CBD3DA'], step: '#EFF2F4', fence: ['#C9B296', '#EEF2F5'] },
+    eu: { wall: ['#FBFCFD', '#DDE2E7', '#E3E7EB', '#C2CCD5'], eave: ['#8C9DAE', '#F4F7F9', '#C9D2DA', '#E3E9ED', '#DDE2E6'], step: '#F4F6F8', fence: ['#FBFCFD', '#E3E7EB'] },
+    xm: { wall: ['#F5F8F9', '#D5DEE3', '#5B4A42', '#5B4A42'], eave: ['#6F94AB', '#CFE6EC', '#F1F5F7', '#8DB6CA', '#E6ECEF'], step: '#E6ECEF', fence: ['#F5F8F9', '#D5DEE3'] },
+    xg: { wall: ['#453C41', '#2C2629', '#6B1C25', '#6B1C25'], eave: ['#241F23', '#7E2029', '#8F2732', '#5A1E26', '#4C4347'], step: '#4C4347', fence: ['#453C41', '#2C2629'] } },
+    put = (g, k, st, v) => { COLS[g] = COLS[g] || {}; (COLS[g][k] = COLS[g][k] || {})[st] = v; };
+  for (const st in T) { const t = T[st]; ['wall', 'base', 'trim', 'pipe'].forEach((k, i) => put('wall', k, st, t.wall[i])); ['roof', 'fascia', 'trim', 'gutter', 'gravel'].forEach((k, i) => put('eave', k, st, t.eave[i])); put('steps', 'step', st, t.step); put('fence', 'board', st, t.fence[0]); put('fence', 'post', st, t.fence[1]); } })();
+const EUISH = new Set(['eu', 'ven', 'wh', 'vw', 'vg', 'ca', 'fa', 'gl']);
+// 介面：可選的外觀與可改的色塊（群組.色塊＝存在內景 extc 的鍵）
+const STY = [['mod', '現代'], ['eu', '歐風'], ['m1', '清水模'], ['m2', '白盒'], ['m3', '深灰磚'], ['ven', '威尼斯'], ['wh', '純白歐式'], ['vw', '威尼斯兩層'], ['md', '地中海白屋'], ['m4', '北歐黑木屋'], ['m5', '日式和摩登'], ['m6', '中世紀摩登'], ['m7', '玻璃屋'], ['m8', '現代農舍'], ['ap', '現代公寓'], ['kr', '韓式王宮'], ['cn', '中式王府'], ['ca', '歐風城堡'], ['fa', '魔法塔屋'], ['gl', '公會會館'], ['xm', '修真殿閣（仙門）'], ['xg', '修真殿閣（鬼境）']];
+const SLOTN = { 'wall.wall': '外牆', 'wall.base': '基座', 'wall.trim': '線板', 'eave.roof': '屋面', 'eave.fascia': '簷板', 'eave.trim': '壓頂', 'eave.gutter': '雨槽', 'eave.gravel': '滴水帶', 'steps.step': '台階', 'fence.board': '圍籬', 'fence.post': '圍籬柱', 'gate.metal': '院門', 'gatepost.body': '門柱' };
+function pal(grp, it, st, ov) {
+  const p = { st }, tb = COLS[grp] || {};
+  it.slots.forEach(s => { p[s.k] = (ov && hx(ov[grp + '.' + s.k])) || (tb[s.k] && tb[s.k][st]) || s[st] || (EUISH.has(st) ? s.eu : null) || s.mod || Object.values(s).find(v => /^#/.test(v)); });
+  if (EUISH.has(st)) p.eu = 1; if (st === 'm2') p.slab = 1;
+  return p;
+}
+function slotCol(key, st) { const [g, k] = key.split('.'), it = g === 'wall' ? wallItem({ len: 10 }) : g === 'eave' ? eaveItem({ len: 10 }) : ITEMS[g]; if (!it) return '#cccccc'; return pal(g, it, st, null)[k]; }
+// 放一件：ox,oy＝平面座標（左上角），回傳遊戲畫面座標的 svg（y'＝T＋y×K）
+function addItems(a) { a.forEach(it => { IT[it.key] = it; }); }
+const H = { R, Cc, E, Pth, Ln, Poly, el, lt, dk, f, K, L, fr, fl, fc, fp, archD, hash, glassRef, vase, BLK, bricks, stones, tiles, MATX, FENCEX, EAVEX, wallGhost };
+function place(grp, it, dir, st, ov, ox, oy, op) { if (XNEW[st]) { try { const g = XH.part(grp, it, dir, st, ov, ox, oy, op); if (g != null) return g; } catch (e) { console.warn('xh', grp, it && it.key, e); } } let s = ''; try { s = render(it, dir, Object.assign(pal(grp, it, st, ov), op && op.pal || {}), op); } catch (e) { console.warn('ext', grp, e); } return '<g transform="translate(' + f(ox) + ' ' + f(D3.T + oy * K - (op && op.dz || 0)) + ')">' + s + '</g>'; }
+return { wallItem, eaveItem, eaveCorner, eaveCut, ITEMS, place, pal, STY, SLOTN, slotCol, EV, K, H, IT, ECUT, GATEX, addItems, render, setK: k => { K = k; }, getK: () => K };
+})();
+
+/* ---------- 房屋外觀接進 2.5D 地圖 ----------
+   extStyle(L,st)：這個內景用哪種外觀（L.ext：沒設＝跟家具風格：現代、日系、科幻→現代，歐風→歐風，古風、朝鮮→無；'none'＝無）。
+   extParts(L,X,ext)：回傳 {it:[[排序 y, 層, svg]], low:'', lowWin:Set, skipWall(hz,c,p,q)}，build3 用。 */
+const EXT_IN_T=new Set(['pub','balcony','yard']);
+const EXT_GROUND=new Set(['grass','meadow','soil','sand','snow','stone','cobble','brick','cement','road','lime','terrazzo']);
+let EXT_XW=null;// 第364輪：drawFront 畫外牆時的整棟外牆材質
+function extStyle(L,st){const e=L&&L.ext;if(e==='none')return null;if(e&&EXT.STY.some(s=>s[0]===e))return e;
+  if(L&&L.extd&&EXT.STY.some(s=>s[0]===L.extd))return L.extd;
+  return st==='eu'?'eu':st==='kr'?'kr':st==='anc'?'cn':'mod';}
+function extOn(L,st){return !!extStyle(L,st||lst(L));}
+function extIndoor(r){return r&&!EXT_IN_T.has(r.t)&&!r.yard;}
+function extParts(L,X,es){
+  if(XNEW[es])XH.begin();
+  const U=5,ov=L.extc||null,out={it:[],low:'',win:new Set(),door:new Set(),wall:new Set()},E=EXT,P=(g,it,d,ox,oy,op)=>E.place(g,it,d,es,ov,ox,oy,op);
+  const rm=(x,y)=>roomAt(L,x,y),ins=(x,y)=>ins2(x,y);
+  const outA=(x,y)=>{const r=rm(x,y);return !r||r.t==='pub';};
+  const ground=(x,y)=>{const r=L.rooms.find(q=>x>q.x&&x<q.x+q.w&&y>q.y&&y<q.y+q.h);return !r||((r.t==='pub'||r.t==='yard'||r.yard)&&EXT_GROUND.has(r.f));};
+  // 1) 屋內格子（5×5）→ 外緣邊：[方向, 線的位置 c, 起, 迄, 高?]
+  const nx=Math.ceil(L.W/U),ny=Math.ceil(L.H/U),G=new Uint8Array(nx*ny);
+  L.rooms.forEach(r=>{if(!extIndoor(r))return;for(let y=Math.round(r.y/U);y<Math.round((r.y+r.h)/U);y++)for(let x=Math.round(r.x/U);x<Math.round((r.x+r.w)/U);x++)if(x>=0&&y>=0&&x<nx&&y<ny)G[y*nx+x]=1;});
+  const g=(x,y)=>x>=0&&y>=0&&x<nx&&y<ny&&G[y*nx+x]===1;
+  const runs={N:[],S:[],W:[],E:[]};
+  const push=(arr,c,a,b,tall)=>{const l=arr[arr.length-1];if(l&&l.c===c&&Math.abs(l.b-a)<.1&&l.tall===tall)l.b=b;else arr.push({c,a,b,tall});};
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){if(!g(x,y))continue;const X0=x*U,Y0=y*U,mx=X0+U/2,my=Y0+U/2;
+    if(!g(x,y-1))push(runs.N,Y0,X0,X0+U,outA(mx,Y0-2.5));
+    if(!g(x,y+1))push(runs.S,Y0+U,X0,X0+U,false);}
+  for(let x=0;x<nx;x++)for(let y=0;y<ny;y++){if(!g(x,y))continue;const X0=x*U,Y0=y*U,my=Y0+U/2;
+    if(!g(x-1,y))push(runs.W,X0,Y0,Y0+U,outA(X0-2.5,my));
+    if(!g(x+1,y))push(runs.E,X0+U,Y0,Y0+U,outA(X0+U+2.5,my));}
+  // 合併：同一條線、首尾相接（上面是逐格掃，橫的已經依 x 連續；直的依 y 連續）
+  const merge=a=>{a.sort((p,q)=>p.c-q.c||p.a-q.a);const o=[];a.forEach(r=>{const l=o[o.length-1];if(l&&l.c===r.c&&Math.abs(l.b-r.a)<.1&&l.tall===r.tall)l.b=r.b;else o.push(Object.assign({},r));});return o;};
+  for(const k in runs)runs[k]=merge(runs[k]);
+  // 牆的平面位置（照遊戲畫法）：橫牆 c-4.125～c+1.875，直牆 c-3～c+3
+  const HA=4.125,HB=1.875,VW=3,D=12.6,ins2=(x,y)=>g(Math.floor(x/U),Math.floor(y/U));
+  // 端點：凸角（轉出去）或凹角；凸角旁邊那條邊高不高
+  const tallV=(c,y,side)=>outA(side<0?c-2.5:c+2.5,y),tallH=(c,x)=>outA(x,c-2.5);
+  // 2) 直簷（高）＋轉角（第一百九十六輪：記下這段的起點，完整顯示蓋斜屋頂時整圈屋簷不畫）
+  const eave0=out.it.length;
+  runs.N.forEach(r=>{const c=r.c;
+    // 左端：左下那格是屋內＝凹角
+    const cvL=!ins2(r.a-1,c+1),cvR=!ins2(r.b+1,c+1);
+    if(r.tall){
+      const tL=cvL&&tallV(r.a,c+2.5,-1),tR=cvR&&tallV(r.b,c+2.5,1);
+      const x0=cvL?(tL?r.a+VW:r.a-VW-5):r.a+VW,x1=cvR?(tR?r.b-VW:r.b+VW+5):r.b-VW;
+      if(x1-x0>.5)out.it.push([c+.0025,2,P('eave',E.eaveItem({len:x1-x0,e0:cvL&&!tL,e1:cvR&&!tR}),'n',x0,c+HB-D)]);
+      if(cvL&&tL)out.it.push([c+.0026,2,P('eave',E.eaveCorner(),'n',r.a+VW-D,c+HB-D)]);
+      if(cvR&&tR)out.it.push([c+.0026,2,P('eave',E.eaveCorner(),'e',r.b-VW,c+HB-D)]);
+    }else{const x0=cvL?r.a-VW:r.a+VW,x1=cvR?r.b+VW:r.b-VW;if(x1-x0>.5)out.it.push([c+.0025,2,P('eave',E.eaveCut({len:x1-x0}),'n',x0,c+HB-13)]);}});
+  runs.S.forEach(r=>{const c=r.c,cvL=!ins2(r.a-1,c-1),cvR=!ins2(r.b+1,c-1);
+    const x0=cvL?r.a-VW:r.a+VW,x1=cvR?r.b+VW:r.b-VW,gr=ground((r.a+r.b)/2,c+8);
+    if(XNEW[es]){/* 第604輪：前簷在門口斷開（設計圖） */let a=x0;(L.doors||[]).filter(d=>d.d==='h'&&d.len&&!d.open&&Math.abs(d.y-c)<1&&d.x+d.len>x0&&d.x<x1).sort((p,q)=>p.x-q.x).forEach(d=>{if(d.x-a>1.5)out.it.push([c+.0031,2,P('eave',E.eaveCut({len:d.x-a,gr}),'s',a,c-HA),'es']);a=d.x+d.len;});if(x1-a>1.5)out.it.push([c+.0031,2,P('eave',E.eaveCut({len:x1-a,gr}),'s',a,c-HA),'es']);return;}
+    if(x1-x0>.5)out.it.push([c+.0031,2,P('eave',E.eaveCut({len:x1-x0,gr}),'s',x0,c-HA),'es']);});
+  const side=(r,dir)=>{const c=r.c,inx=dir==='w'?c+1:c-1;
+    const cvT=!ins2(inx,r.a-1),cvB=!ins2(inx,r.b+1);
+    if(r.tall){
+      // 上端：凸角且上面那條邊是高的＝轉角件補；凸角但上面矮＝伸出去；凹角＝伸到隔壁的牆外面
+      const topTall=cvT&&tallH(r.a,dir==='w'?c+2.5:c-2.5);
+      const y0=cvT?(topTall?r.a+HB:r.a-HA-5):r.a-HA,y1=cvB?r.b+HB+5:r.b-HA;
+      const ox=dir==='w'?c+VW-D:c-VW;
+      // 切段（跟遊戲的直牆一樣，每段 24，前面的家具才會蓋到）
+      for(let a=y0;a<y1-.5;a+=24){const b=Math.min(y1,a+24);out.it.push([b+.0015,2,P('eave',E.eaveItem({len:b-a,e0:false,e1:false}),dir,ox,a)]);}

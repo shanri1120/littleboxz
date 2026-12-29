@@ -1,0 +1,74 @@
+    if(RD_WIDE.has(d)&&c.width>.2&&isFinite(c.x)){WIDE_OLD.set('r:'+d,r.slice());r=[Math.min(b.x,c.x),Math.min(b.y,r[1]),Math.max(b.x+b.width,c.x+c.width),Math.max(b.y+b.height,r[3])];}}catch(e){}
+  // 她 13:41：畫出來比框大沒關係（植物葉子、燈光、斜靠的）——超出設計圖格子的部分不算，畫面不縮小塞進框
+  RD_CBC.set(d,r);return r;}
+function rdCBs(d,fd){const it=DZ_IT[d],[u0,v0,u1,v1]=rdCB(d),lw=it.lw,lh=it.lh;
+  if(fd==='n')return [lw-u1,lh-v1,lw-u0,lh-v0,lw,lh];if(fd==='e')return [v0,lw-u1,v1,lw-u0,lh,lw];if(fd==='w')return [lh-v1,u0,lh-v0,u1,lh,lw];return [u0,v0,u1,v1,lw,lh];}
+function rdFill(d,fd,x0,y0,w0,h0,uni){if(!(w0>0&&h0>0))return null;const [a,b,c,e,W,H]=rdCBs(d,fd),cw=c-a,ch=e-b;if(!(cw>0&&ch>0))return null;
+  if(uni){const s=Math.min(w0/cw,h0/ch),ox=(w0-cw*s)/2,oy=(h0-ch*s)/2;return [x0+ox-a*s,y0+oy-b*s,W*s,H*s];}
+  const su=w0/cw,sv=h0/ch;return [x0-a*su,y0-b*sv,W*su,H*sv];}
+function rdFitBox(kk,F,a,st,L){const d=rdPick(kk,st,F);if(!d||!DZ_IT[d]||DZ_IT[d].vary)return null;const [x0,y0,w0,h0]=instBox(F,a),fd=rdAxis(dzFd(Object.assign({},F,{x:x0,y:y0,w:w0,h:h0}),L),DZ_IT[d],x0,y0,w0,h0,L);
+  const [p,q,r,t,W,H]=rdCBs(d,fd);if((FURN[kk]||{}).size!=='fixed'){const su=w0/W,sv=h0/H;return [x0+p*su,y0+q*sv,(r-p)*su,(t-q)*sv];}/* 可拉長的：舊畫法是拉滿整個框 */
+  const s=Math.min(w0/W,h0/H),ox=(w0-W*s)/2,oy=(h0-H*s)/2;return [x0+ox+p*s,y0+oy+q*s,(r-p)*s,(t-q)*s];}
+// 第三百三十四輪：大小選項跟設計圖比例差太多（雙人吊椅、大魚缸…）＝要另畫設計圖（像單人床），框先不縮
+const RD_VNEED={}; // 第342輪：浴缸、貓腳浴缸不分單人雙人，拿掉；第351輪：其餘大小選項都另畫了（RD_SZ），全部拿掉
+function rdVNeed(kk,F){const v=RD_VNEED[kk];if(!v||!FURN_VAR[kk])return false;return v.some(i=>{const s=FURN_VAR[kk][i][1];return (Math.abs(F.w-s[0])<1.5&&Math.abs(F.h-s[1])<1.5)||(Math.abs(F.w-s[1])<1.5&&Math.abs(F.h-s[0])<1.5);});}
+// 第三百三十四輪：一件家具（實例）的框要縮成畫出來的範圍——有那個風格的設計圖才算（固定大小＝等比例那塊；可拉長＝拉滿的那塊）；只縮不放大，往內收到 .5 格（不到 10 格的取 .1）；沒變回 null
+function rdFitOf(F,L,sv){const st=sv==='kr'?'kr':stBase(sv),vk=viewKind(F,st),bk=(FURN[vk]&&FURN[vk].base)||vk,kk=bk==='tv'?'tvstand':bk,D0=FURN[F.k]||{};
+  if(rdVNeed(kk,F))return null;
+  if(!D0.size||D0.geo==='pt'||D0.geo==='line'||D0.geo==='round'||!RDW[kk]||RD_EXP[kk]||!(F.w>0&&F.h>0))return null;
+  const b=rdFitBox(kk,F,instArgs(vk===F.k?F:Object.assign({},F,{k:vk})),st,L);if(!b||!b.every(isFinite))return null;
+  const up=(v,q)=>Math.ceil(v*q-1e-6)/q,dn=(v,q)=>Math.floor(v*q+1e-6)/q,qx=b[2]<10?10:2,qy=b[3]<10?10:2;let x0=Math.max(F.x,up(b[0],qx)),y0=Math.max(F.y,up(b[1],qy)),x1=Math.min(F.x+F.w,dn(b[0]+b[2],qx)),y1=Math.min(F.y+F.h,dn(b[1]+b[3],qy));
+  if(!(x1-x0>=1&&y1-y0>=1))return null;
+  // 圓的（circ）框維持正方形：邊長＝畫面較長的那邊，置中在畫面中心，不超出原框
+  if(D0.geo==='circ'&&!C2R.has(F.k)){const sd=Math.min(F.w,Math.max(x1-x0,y1-y0)),cx=Math.min(Math.max((x0+x1)/2,F.x+sd/2),F.x+F.w-sd/2),cy=Math.min(Math.max((y0+y1)/2,F.y+sd/2),F.y+F.h-sd/2);const qs=sd<10?10:2,s2=dn(sd,qs);x0=up(cx-s2/2,qs);y0=up(cy-s2/2,qs);if(x0+s2>F.x+F.w)x0=F.x+F.w-s2;if(y0+s2>F.y+F.h)y0=F.y+F.h-s2;x1=x0+s2;y1=y0+s2;}
+  if(Math.abs(x0-F.x)<.3&&Math.abs(y0-F.y)<.3&&Math.abs(x1-F.x-F.w)<.3&&Math.abs(y1-F.y-F.h)<.3)return null;return [x0,y0,x1-x0,y1-y0];}
+// 第三百三十二輪：換成新畫法的家具，點位改到設計圖的橘點（照同一個方向換算；點位數一樣才換，一個一個配最近的）
+function rdMapUV(fd,lw,lh,su,sv){const LW=lw*su,LH=lh*sv;if(fd==='s')return (u,v)=>[u*su,v*sv];if(fd==='n')return (u,v)=>[LW-u*su,LH-v*sv];if(fd==='e')return (u,v)=>[v*sv,LW-u*su];return (u,v)=>[LH-v*sv,u*su];}
+function rdSpotPts(F,st,L){const vk=viewKind(F,st),bk=(FURN[vk]&&FURN[vk].base)||vk,kk=bk==='tv'?'tvstand':bk,D=FURN[kk]||{};if(!RDW[kk]||kk==='roundtable')return null;
+  const g=rdGeom(kk,F,instArgs(vk===F.k?F:Object.assign({},F,{k:vk})),st,L);if(!g)return null;let it=DZ_IT[g.d];
+  const sd=g.fd==='e'||g.fd==='w',lw=sd?g.h:g.w,lh=sd?g.w:g.h;
+  if(it.vary&&it.spotsAt){const v=rdVaryIt(it,lw,lh);it=Object.assign(v,{spots:it.spotsAt(v.lw,v.lh,dzPal(it,F,st))});}
+  {const fN=RD_SPN[g.d];if(fN){const N=(g.d==='r_sofa2'||g.d==='r_sofa2eu')?Math.max(1,Math.min(4,Math.round(lw/32))):g.N;if(N)it=Object.assign({},it,{spots:fN(N,it.spots)});}}
+  if(!it.spots||!it.spots.length)return null;let su=lw/it.lw,sv=lh/it.lh,ox=0,oy=0;if(g.uni){const s=Math.min(su,sv);su=sv=s;ox=(g.w-(sd?it.lh:it.lw)*s)/2;oy=(g.h-(sd?it.lw:it.lh)*s)/2;}
+  /* 排程D：第三格＝橘點高度（設計圖單位＝遊戲高度；等比例縮小的照比例，同 rdShadow） */
+  const m=rdMapUV(g.fd,it.lw,it.lh,su,sv),zs=g.uni?Math.min(1,su):1;return it.spots.map(s=>{const q=m(s[0],s[1]);return [g.x+ox+q[0],g.y+oy+q[1],(s[2]||0)*zs];});}
+/* 第440輪（她 12-20：舊點位「要改也要改新」）：畫面照人數畫的家具（沙發座數、長桌每邊椅子數），橘點跟著畫出來的座位算 */
+const RD_SPN={r_sofa2:(N,S)=>N===3?S:[...Array(N)].map((_,i)=>[4+(i+.5)*40.2/N,9,6.2]),
+  r_table2:(N,S)=>{const z=S[0][2],U=[...Array(N)].map((_,i)=>4+30*(i+.5)/N);return U.map(u=>[u,2.3,z]).concat(U.map(u=>[u,18.7,z]));},
+  r_table3cn:(N,S)=>{const z=S[0][2],U=N===3?[9,19,29]:[...Array(N)].map((_,i)=>2+34*(i+.5)/N);return U.map(u=>[u,2.3,z]).concat(U.map(u=>[u,18.7,z]));}};
+RD_SPN.r_sofa2eu=RD_SPN.r_sofa2;RD_SPN.r_table2eu=RD_SPN.r_table2;RD_SPN.r_table3kr=RD_SPN.r_table3cn;
+function rdSpotFix(L,st,spots,FL){if(!FL||!spots.length)return;const by={};spots.forEach(p=>{if(p.f)(by[p.f]=by[p.f]||[]).push(p);});
+  FL.forEach(F=>{const ps=by[F.id];if(!ps||!ps.length)return;let ds;try{ds=rdSpotPts(F,st,L);}catch(e){ds=null;}if(!ds||!ds.length)return;
+    /* 第440輪：點數跟設計圖不同（加長沙發、長桌、長凳、涼亭、晾衣繩、流理台…）＝照設計圖畫出來的座位重算：多的拿掉、少的照同一種點位補上 */
+    if(ds.length!==ps.length){const k=ps[0].k;while(ps.length>ds.length){const q=ps.pop(),i=spots.indexOf(q);if(i>=0)spots.splice(i,1);}while(ps.length<ds.length){const q={x:0,y:0,k,f:F.id};spots.push(q);ps.push(q);}ps.forEach((p,i)=>{p.x=ds[i][0];p.y=ds[i][1];});}
+    const left=ds.slice();ps.slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach(p=>{let bi=0,bd=1e9;left.forEach((q,i)=>{const d=Math.hypot(q[0]-p.x,q[1]-p.y);if(d<bd){bd=d;bi=i;}});const q=left.splice(bi,1)[0];p.x=Math.round(q[0]*10)/10;p.y=Math.round(q[1]*10)/10;const z=Math.round((q[2]||0)*10)/10;if(z>.5)p.z=z;else delete p.z;});});}
+// 第三百三十二輪：新畫法四個方向畫出來都一樣（圓的盆栽、燈、缸）＝旋轉鈕關掉（canRot 看這個）
+const RD_SYM=new Map();
+function rdNoRot(F,st){try{const vk=viewKind(F,st),bk=(FURN[vk]&&FURN[vk].base)||vk,kk=bk==='tv'?'tvstand':bk;let d=null;if(RDW[kk])d=rdPick(kk,st,F);if(!d&&(!RDW[kk]||KR_FILL.has(kk))&&DZF[vk]&&!DZF[vk].ext)d=dzItem(vk)&&dzItem(vk).key;/* 排程C2：韓國補缺的家具只有韓國格有 RDW，中國照舊看 DZF *//* 第343輪：DZF 設計圖家具也看 */if(!d||!DZ_IT[d])return false;
+  if(RD_SYM.has(d))return RD_SYM.get(d);const it=DZ_IT[d],p=dzPal(it,null,st),K0=DZ.getK();let ss=new Set();DZ.setK(.8);try{['s','e','n','w'].forEach(fd=>ss.add(d2Raw(()=>DZ.render(it,fd,p,'',{noShadow:1,game:1}).svg)));}finally{DZ.setK(K0);}
+  const r=ss.size<2;RD_SYM.set(d,r);return r;}catch(e){return false;}}
+// 第三百三十二輪：影子照新畫法的平面外形與設計圖高度（她 12-19：還要注意影子）；沒換新畫法＝null（照舊）
+function rdShadow(F,st,L){if(F.k==='lingzhou')return ['',10,1,[]];/* 第785輪：離地的船，影子是它自己的光圈與雲氣 */try{const vk=viewKind(F,st),bk=(FURN[vk]&&FURN[vk].base)||vk,kk=bk==='tv'?'tvstand':bk;if(!RDW[kk]||kk==='roundtable'||!D3D[kk])return null;
+  const g=rdGeom(kk,F,instArgs(vk===F.k?F:Object.assign({},F,{k:vk})),st,L);if(!g)return null;const it=DZ_IT[g.d],K0=DZ.getK();let svg;
+  // 第三百三十八輪：partShadow（書桌）＝只用影子零件、每塊照自己高度偏移（椅子影子短、貼著椅子）；第三格 true＝已偏移
+  if(it.partShadow){const sd=g.fd==='e'||g.fd==='w',lw=sd?g.G.h:g.G.w,lh=sd?g.G.w:g.G.h,sc=g.uni?Math.min(lw/it.lw,lh/it.lh):1;let r;
+    DZ.setK(1);try{r=g.uni?DZ.render(it,g.fd,dzPal(it,F,st),'plan',{shList:1}):DZ.render(it,g.fd,dzPal(it,F,st),'plan',{su:lw/it.lw,sv:lh/it.lh,shList:1});}finally{DZ.setK(K0);}
+    if(r&&r.list&&r.list.length){const W0=sd?it.lh:it.lw,H0=sd?it.lw:it.lh,ox=g.uni?(g.G.w-W0*sc)/2:0,oy=g.uni?(g.G.h-H0*sc)/2:0,s=g.uni?sc:1;
+      const Q=[],out=r.list.map(p=>{const hp=p.hp*Math.min(1,sc),dx=Math.min(10,2+hp*.35),dy=Math.min(8,1.5+hp*.25)/D3.K,X=g.x+ox+dx,Y=g.y+oy+dy;
+        Q.push({p:[['h',p.t==='cyl'||p.t==='sph'?Array.from({length:18},(_,i)=>[X-dx+p.cx*s+Math.cos(i*.34907)*p.r*s,Y-dy+p.cy*s+Math.sin(i*.34907)*p.r*s]):[[0,0],[1,0],[1,1],[0,1]].map(v=>[X-dx+(p.x+p.W*v[0])*s,Y-dy+(p.y+p.H*v[1])*s])]],d:[dx,dy]});
+        if(p.t!=='cyl'&&p.t!=='sph'){const x1=X-dx+p.x*s,y1=Y-dy+p.y*s,w=p.W*s,h=p.H*s;return '<path d="M'+[[x1,y1],[x1+w,y1],[x1+w+dx,y1+dy],[x1+w+dx,y1+h+dy],[x1+dx,y1+h+dy],[x1,y1+h]].map(v=>d3f(v[0])+' '+d3f(v[1])).join('L')+'Z" fill="#474F70"/>';}
+        return p.t==='cyl'||p.t==='sph'?'<ellipse cx="'+d3f(X+p.cx*s)+'" cy="'+d3f(Y+p.cy*s)+'" rx="'+d3f(p.r*s)+'" ry="'+d3f(p.r*s)+'" fill="#000"/>':'<rect x="'+d3f(X+p.x*s)+'" y="'+d3f(Y+p.y*s)+'" width="'+d3f(p.W*s)+'" height="'+d3f(p.H*s)+'" rx="'+d3f((p.rx||0)*s)+'" fill="#000"/>';}).join('');
+      return [out,0,true,Q];}}
+  DZ.setK(1);try{svg=dzSvg(g.G,'@'+g.d,st,L,1,{fd:g.fd,N:g.N,uni:g.uni});}finally{DZ.setK(K0);}
+  const sc=g.uni?Math.min((g.fd==='e'||g.fd==='w'?g.h:g.w)/it.lw,(g.fd==='e'||g.fd==='w'?g.w:g.h)/it.lh):1;
+  return ['<g transform="translate('+d3f(g.x)+' '+d3f(g.y)+')">'+svg+'</g>',(it.h||0)*Math.min(1,sc)];}catch(e){return null;}}
+
+/* ---------- 第二百八十輪：桌上物品（第197輪）照家具風格換新畫法 ----------
+   TTW[舊種類]＝{現代（含日系、科幻）, 歐風, 古風（含朝鮮）}。舊存檔放好的照原本大小（等比例縮）；改色的舊色塊接到新畫法（oldCol）。 */
+const TTW={fruit:{modern:'b3_fruitbowl',eu:'b3_fruitcomp',anc:'b3_lacquerfruit'},teaset:{modern:'b3_teaglass',eu:'b3_teaeu',anc:'b3_teagongfu'},dvase:{modern:'b3_vaseeuc',eu:'b3_vaserose',anc:'b3_vaseplum',kr:'r_vaseplumkr'}};/* 第440輪：桌上瓶花在古風・朝鮮用朝鮮白瓷月亮罐（她 12-20） */
+{const OC={b3_teaglass:{tray:'main',glass:'pot'},b3_teaeu:{tray:'main',china:'pot'},b3_teagongfu:{tray:'main',pot:'pot'},b3_vaseeuc:{bloom:'flower'},b3_vaserose:{rose:'flower'},b3_vaseplum:{plum:'flower'},r_vaseplumkr:{plum:'flower'},
+  r_roundtable2:{seat:'chair'},r_roundtable2eu:{seat:'chair'}};
+  Object.keys(OC).forEach(d=>{if(DZ_IT[d])DZ_IT[d].oldCol=OC[d];});}
+Object.keys(TTW).forEach(kk=>{Object.values(TTW[kk]).forEach(d=>{const it=DZ_IT[d];if(!it){console.warn('ttw',d);return;}it.rd=1;CPARTS['@'+d]=it.slots.map(s=>[s.k,s.n]);});
+  const old=D3D[kk];if(!old){console.warn('ttw',kk);return;}
+  D3D[kk]=C=>{const d=rdPick(kk,C.st);if(!d||!DZ_IT[d])return old(C);const {F}=C,fd=dzFd(F,C.L),K0=DZ.getK();let x=F.x,y=F.y,G=Object.assign({},F),svg;

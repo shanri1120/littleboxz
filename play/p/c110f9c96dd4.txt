@@ -1,0 +1,61 @@
+ spirit:{spring:['#A9B4DA','#C6CEE8','#DEE3F3','#F6F7FC'],summer:['#9CC0D6','#BAD5E5','#D6E7F1','#F2F8FB'],autumn:['#C0A9D3','#D5C4E3','#E7DCF0','#F7F2FA'],winter:['#AFC4DC','#CAD9EA','#E1EAF4','#F8FAFD']},
+ violet:{spring:['#7C74A8','#9E97C4','#BEB9DB','#DFDCEF'],summer:['#5C8070','#7BA08A','#9CBBA3','#C3D6C0'],autumn:['#8E6A9A','#AE8CB6','#CBAFCF','#E6D6E7'],winter:['#68808C','#8AA0AA','#ADBFC6','#D2DDE0']}};
+const FLOW={spring:['#F7F2E2','#E9BFC8','#D5C9E8','#F1DB98'],summer:['#FFFFFF','#EFD27A','#A9BFE0','#E6A996'],autumn:['#F1E3C4','#C98F9F','#D9A45E'],winter:[]};
+const T={
+ mod:{tree:[['broad',3],['cherry',2],['yellow',2],['conifer',1]],shrub:[['ball',3],['bush',3],['hedge',1]],deco:[['flowers',4],['rock',1]],path:'slab',fence:'picket',lamp:'post',far:'garden'},
+ eu:{tree:[['yellow',2],['broad',2],['cypress',3]],shrub:[['ball',2],['hedge',2],['rose',3]],deco:[['lavender',4],['flowers',3]],path:'cobble',fence:'iron',lamp:'post',far:'garden'},
+ gl:{tree:[['conifer',4],['violet',2],['broad',2]],shrub:[['bush',3],['fern',2]],deco:[['mushroom',3],['lavender',2],['crystal',1],['log',1]],path:'cobble',fence:'rail',lamp:'post',far:'forest'},
+ cn:{tree:[['willow',2],['pine',2],['plum',3],['bamboo',3]],shrub:[['bush',3],['bamboo',1]],deco:[['taihu',2],['peony',3],['flowers',2],['rock',1]],path:'round',fence:'tile',lamp:'lantern',far:'garden'},
+ xian:{tree:[['spirit',3],['xpine',4]],shrub:[['xbush',3]],deco:[['crystal',2],['taihu',2],['xgrass',3]],path:'round',fence:'none',lamp:'jade',far:'cloud',
+  sea:{spring:{g:'#D3E3DA',w:['#B5D0C6','#EDF3EE'],b:['#86AFA2','#AECBBF']},summer:{g:'#C8DDD4',w:['#A8C9BF','#E6F0EA'],b:['#79A699','#A4C5B9']},autumn:{g:'#DAD9E2',w:['#C2C0D8','#F0EEF2'],b:['#9F9DBE','#C0BDD4']},winter:{g:'#D9E4EB',w:['#BFD1DE','#EEF4F7'],b:['#A3B7C2','#C4D2DA']}},fl:['#F6F8FC','#C5D4EC','#D6CBEA','#CFE7E2']}};
+
+/* ───── 小工具 ───── */
+function rng(s){return ()=>(s=(s*1664525+1013904223)%4294967296)/4294967296;}
+const mix=(a,b,t)=>{const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');};
+const ink=c=>mix(mix(c,'#000000',.32),LINE,.5);
+const cvs=(w,h)=>{w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));if(typeof OffscreenCanvas!=='undefined')return new OffscreenCanvas(w,h);const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+/* 平滑雜訊：決定樹叢與空地的疏密 */
+function noise(seed){const h=(x,y)=>{const v=Math.sin(x*127.1+y*311.7+seed*17.3)*43758.5453;return v-Math.floor(v);};return (x,y)=>{const X=Math.floor(x),Y=Math.floor(y),u=x-X,v=y-Y,a=u*u*(3-2*u),b=v*v*(3-2*v);return (h(X,Y)*(1-a)+h(X+1,Y)*a)*(1-b)+(h(X,Y+1)*(1-a)+h(X+1,Y+1)*a)*b;};}
+function tools(g,R){const rnd=(a,b)=>a+R()*(b-a),pick=a=>a[Math.floor(R()*a.length)];
+  const curve=p=>{const n=p.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];g.beginPath();g.moveTo(...m(p[n-1],p[0]));for(let i=0;i<n;i++)g.quadraticCurveTo(...p[i],...m(p[i],p[(i+1)%n]));g.closePath();};
+  const blob=(x,y,rx,ry,n=14,j=.14)=>{const p=[];for(let i=0;i<n;i++){const a=i/n*6.2832,k=1+rnd(-j,j);p.push([x+Math.cos(a)*rx*k,y+Math.sin(a)*ry*k]);}curve(p);};
+  const fill=(c,a=1)=>{g.globalAlpha=a;g.fillStyle=c;g.fill();g.globalAlpha=1;},line=(c,w=.5,a=.8)=>{g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=w;g.stroke();g.globalAlpha=1;};
+  const poly=p=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();};
+  return {rnd,pick,blob,fill,line,poly,curve};}
+/* ───── 植物與擺設：各畫在自己的小圖，原點＝著地處 ───── */
+function kit(px,season,seed,th){
+  const R=rng(seed),win=season==='winter',cache={};
+  const spr=(w,h,ox,oy,fn)=>{const s=px*1.3,c=cvs(w*s,h*s),g=c.getContext('2d');g.setTransform(s,0,0,s,ox*s,oy*s);g.lineJoin=g.lineCap='round';fn(g,tools(g,R));return {c,w,h,ox,oy};};
+  /* ── 樹木 ──
+     先在樹冠範圍內撒生長點，枝條由主幹往生長點分岔（粗細依末梢數量累加），葉子再一簇簇長在枝梢。
+     樹冠由大小不一的葉團組成，團與團之間留縫，看得到枝幹；輪廓由葉子自然形成，不另描外框。光自左上。 */
+  const tone=(C,v)=>{v=Math.max(0,Math.min(.999,v))*4;const i=Math.floor(v),A=[mix(C[0],'#3B4A5C',.42),...C];return mix(A[i],A[i+1],v-i);};
+  /* 一簇葉：深色葉墊底，往左上逐層提亮。kind：leaf 闊葉、needle 松針、scale 柏葉、petal 花 */
+  const tuftLeaf=(g,t,x,y,r,v,C,o)=>{const s=o.leaf||1.05,k=o.kind||'leaf',q=(o.dense||1)*r*r/(s*s),flat=o.flat||.78;
+    const pass=(n,dx,dy,sp,tv,sz,a)=>{g.beginPath();for(let i=0;i<n;i++){const b=t.rnd(0,6.283),e=Math.pow(R(),.62)*r*sp,u=x+dx+Math.cos(b)*e,w=y+dy+Math.sin(b)*e*flat;
+        if(k==='needle'){const c=-1.571+t.rnd(-1.15,1.15),l=s*t.rnd(1.7,2.7)*sz;g.moveTo(u,w);g.lineTo(u+Math.cos(c)*l,w+Math.sin(c)*l*.8);}
+        else{const c=k==='scale'?-1.571+t.rnd(-.4,.4):t.rnd(0,3.14),l=s*t.rnd(.75,1.25)*sz,m=l*(k==='petal'?.8:k==='scale'?.4:.52);g.moveTo(u+Math.cos(c)*l,w+Math.sin(c)*l);g.ellipse(u,w,l,m,c,0,6.3);}}
+      if(k==='needle')t.line(tone(C,tv),.46*s,a);else t.fill(tone(C,tv),a);};
+    const u=k==='needle'?.85:1;
+    pass(q*.62*u,r*.1,r*.2,1.02,v*.55-.06,1.15,.95);pass(q*.55*u,0,0,.94,v*.72+.1,1,.95);pass(q*.42*u,-r*.16,-r*.2,.8,v*.8+.24,.92,.92);if(v>.34)pass(q*.2*u,-r*.28,-r*.36,.62,v*.85+.4,.8,.9);};
+  /* 葉團 L＝[x,y,半徑,橫比,縱比,前後]：切成許多葉簇，由後往前、由上往下疊 */
+  const leaves=(g,t,L,C,o={})=>{const x0=Math.min(...L.map(l=>l[0]-l[2]*(l[3]||1))),x1=Math.max(...L.map(l=>l[0]+l[2]*(l[3]||1))),y0=Math.min(...L.map(l=>l[1]-l[2]*(l[4]||.88))),y1=Math.max(...L.map(l=>l[1]+l[2]*(l[4]||.88))),K=[];
+    L.forEach(l=>{const [x,y,r]=l,a=l[3]||1,b=l[4]||.88,z=l[5]||0,cr=Math.min(o.cr||4.2,Math.max(1.7,r*.42)),n=Math.max(5,Math.round(r*r*a*b/(cr*cr)*(o.n||2.5)));
+      for(let i=0;i<n;i++){const q=t.rnd(0,6.283),e=Math.pow(R(),.5),f=t.rnd(-1,1)*Math.sqrt(1-e*e*.9),nx=Math.cos(q)*e,ny=Math.sin(q)*e,px=x+nx*r*a*.92,py=y+ny*r*b*.92;
+        const v=.5-nx*.2-ny*.34+f*.1+((x1-px)/(x1-x0)-.5)*.16+((y1-py)/(y1-y0)-.5)*.3+z*.12+t.rnd(-.09,.09);K.push([px,py,cr*t.rnd(.72,1.18),v,z*2+f*.6+ny*.9+(y-y0)/(y1-y0)*.5]);}});
+    K.sort((a,b)=>a[4]-b[4]);const part=o.part;(part?K.slice(...(part[0]?[Math.floor(K.length*part[1])]:[0,Math.floor(K.length*part[1])])):K).forEach(k=>tuftLeaf(g,t,k[0],k[1],k[2],k[3],C,o));return K;};
+  const foliage=(g,t,L,C,o={})=>leaves(g,t,L,C,{...o,leaf:(o.leaf||2)*.5,cr:3});
+  /* 積雪：落在葉簇上緣，隨葉團起伏 */
+  const snowOn=(g,t,L)=>{if(!win)return;L.forEach(l=>{const [x,y,r]=l,a=l[3]||1,b=l[4]||.88;for(let i=0;i<4+r*.7;i++){const u=t.rnd(-.82,.7),px=x+u*r*a,py=y-Math.sqrt(1-u*u)*r*b*t.rnd(.5,.92);t.blob(px,py+.5,r*t.rnd(.13,.26),r*t.rnd(.07,.12),7,.3);t.fill('#B9C8DC',.7);t.blob(px,py,r*t.rnd(.13,.26),r*t.rnd(.07,.12),7,.3);t.fill('#FAFCFE',.95);}});};
+  /* 枝幹骨架：tr＝主幹折點，A＝生長點 [x,y,z] */
+  const skel=(t,tr,A,D=2)=>{const N=[];tr.forEach((p,i)=>{if(!i){N.push({x:p[0],y:p[1],z:0,p:-1});return;}const q=N[N.length-1],n=Math.max(1,Math.round(Math.hypot(p[0]-q.x,p[1]-q.y)/D)),x=q.x,y=q.y;for(let k=1;k<=n;k++)N.push({x:x+(p[0]-x)*k/n+t.rnd(-.22,.22),y:y+(p[1]-y)*k/n,z:0,p:N.length-1});});
+    let P=A.map(a=>[...a]),from=Math.floor(N.length*.42);for(let it=0;it<46&&P.length;it++){const G=new Map(),keep=[];for(const a of P){let b=-1,d=1e9;for(let i=from;i<N.length;i++){const n=N[i],e=(a[0]-n.x)**2+(a[1]-n.y)**2+(a[2]-n.z)**2;if(e<d){d=e;b=i;}}if(d<(D*1.15)**2)continue;keep.push(a);const v=G.get(b)||[0,0,0],m=Math.sqrt(d),n=N[b];v[0]+=(a[0]-n.x)/m;v[1]+=(a[1]-n.y)/m;v[2]+=(a[2]-n.z)/m;G.set(b,v);}
+      P=keep;const L0=N.length;G.forEach((v,b)=>{const n=N[b],q=N[n.p]||n,dx=v[0]+(n.x-q.x)/D*.55,dy=v[1]+(n.y-q.y)/D*.55-.12,m=Math.hypot(dx,dy,v[2])||1,x=n.x+dx/m*D+t.rnd(-.3,.3),y=n.y+dy/m*D+t.rnd(-.3,.3);if((n.k||0)<4){n.k=(n.k||0)+1;N.push({x,y,z:n.z+v[2]/m*D,p:b});}});if(N.length===L0)break;}
+    for(let i=N.length;i--;){const n=N[i];n.w=n.w?Math.pow(n.w,1/2.25):.3;if(n.p>=0)N[n.p].w=(N[n.p].w||0)+Math.pow(n.w,2.25);}return N;};
+  /* 樹皮：外緣暗線、主色、左側受光、右側陰影、直紋；根部外擴 */
+  const wood=(g,t,N,w0,c,o={})=>{const ln=ink(c),base=N[0],r=w0*.5,W=n=>Math.max(o.min||.34,w0*Math.pow(Math.min(1,n.w/base.w),1.3)*(1+.55*Math.exp((n.y-base.y)/(w0*.62)))),S=N.map(n=>({n,q:N[n.p]})).filter(s=>s.q),seg=(f)=>S.forEach(({n,q})=>f(n,q,W(n)));
+    const st=(n,q,c,w,a,dx=0)=>{g.beginPath();g.moveTo(q.x+dx,q.y);g.lineTo(n.x+dx,n.y);t.line(c,w,a);},foot=e=>{const x=base.x,y=base.y;g.beginPath();g.moveTo(x-r*1.2-e,y-w0*.4);g.quadraticCurveTo(x-r*1.45-e,y+w0*.05,x-w0*1.02-e,y+w0*.22+e*.4);g.quadraticCurveTo(x-w0*.7,y+w0*.16+e,x-w0*.35,y+w0*.42+e);g.quadraticCurveTo(x+w0*.1,y+w0*.2+e,x+w0*.5,y+w0*.46+e);g.quadraticCurveTo(x+w0*.7,y+w0*.14+e,x+w0*1.06+e,y+w0*.26+e*.4);g.quadraticCurveTo(x+r*1.5+e,y+w0*.02,x+r*1.2+e,y-w0*.4);g.closePath();};
+    foot(.35);t.fill(ln);seg((n,q,w)=>st(n,q,ln,w+(w>1?.6:.3),.9));foot(0);t.fill(c);seg((n,q,w)=>st(n,q,w<.8?mix(c,ln,.45):c,w,1));
+    seg((n,q,w)=>{if(w>1.1){st(n,q,mix(c,'#4A4A72',.5),w*.42,.6,w*.27);st(n,q,mix(c,'#FFFFFF',.42),w*.24,.7,-w*.25);}});
+    if(o.bark==='birch')seg((n,q,w)=>{if(w>1.3&&R()<.6){const y=(n.y+q.y)/2,x=(n.x+q.x)/2,e=t.rnd(-.5,.1);g.beginPath();g.moveTo(x+e*w,y);g.lineTo(x+(e+t.rnd(.25,.5))*w,y+.15);t.line('#5B565A',t.rnd(.35,.8),.8);}});
+    else seg((n,q,w)=>{if(w>1.7)for(let i=0;i<2;i++){const e=t.rnd(-.42,.42)*w,y=t.rnd(Math.min(n.y,q.y),Math.max(n.y,q.y));g.beginPath();g.moveTo((n.x+q.x)/2+e,y);g.lineTo((n.x+q.x)/2+e+t.rnd(-.25,.25),y-t.rnd(1,2.6));t.line(ln,.26,.6);}});

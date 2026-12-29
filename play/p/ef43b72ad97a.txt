@@ -1,0 +1,88 @@
+};
+/* ---------- 第三百七十七輪：操作音效（點擊、返回、完成、進出空間、存讀檔、拉桿、主頁面點一下）；⚙ →「音樂與音效」→「操作音效」（store.sfx） ----------
+   音檔：sfx/*.mp3 內嵌成 base64（15d-操作音效資料.js，tools/embed_sfx.py 產生），全部程式合成、自創。
+   規則（她 12-20 定）：「空間」＝主頁面進去的每一個頁面（遊戲、設定庫、佈置…）。同空間內的小決定＝短音；離開空間或存讀檔＝長音。
+   音高管類別：G5 一般點擊；E5 取消、返回（短）、進入空間與讀檔（長）；C6 完成、確認（短）、存檔與離開空間（長，有結束感）。
+   拉桿：拖動時音高跟著數值（五聲音階音樂盒音色，即時合成）。主頁面點空白處：四款隨機輪播、不連續重複。 */
+const SFX={ctx:null,buf:{},gest:0,spaceAt:0,clickT:0,homeLast:-1,lastIdx:-1,lastEl:null,noteT:0};
+function sfxCfg(){if(!store)return {on:true,vol:40};const s=store.sfx||(store.sfx={});if(s.on===undefined)s.on=true;if(s.vol===undefined)s.vol=40;return s;}
+function sfxVol(){return Math.pow(clamp(+sfxCfg().vol||0,0,100)/100,1.6)*1.5;}
+/* 第419輪（她 12-20 07:13：首頁點空白處的音效跟其他音效一樣大聲）：首頁六款與開場改成解碼時直接把音檔調小（×0.15），
+   不靠播放時的音量倍率（部分瀏覽器延遲起音時倍率沒套上），所有瀏覽器一致 */
+const SFX_PRE={home1:.15,home2:.15,home3:.15,home4:.15,home5:.15,home6:.15};
+function sfxCtx(){if(SFX.ctx){if(SFX.ctx.state==='suspended'&&SFX.ctx.resume)try{SFX.ctx.resume();}catch(e){}return SFX.ctx;}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;try{SFX.ctx=new AC();}catch(e){return null;}
+  Object.keys(SFX_B64).forEach(k=>{try{const s=atob(SFX_B64[k]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+    const p=SFX.ctx.decodeAudioData(u.buffer,b=>{const m=SFX_PRE[k];if(m){try{for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=m;}}catch(e){}}SFX.buf[k]=b;},()=>{});if(p&&p.catch)p.catch(()=>{});}catch(e){}});
+  return SFX.ctx;}
+function sfxPlay(k,dl,vm){if(!store||!sfxCfg().on)return;const c=sfxCtx(),b=SFX.buf[k];if(!c||!b)return;
+  try{const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=sfxVol()*(vm||1);s.connect(g);g.connect(c.destination);s.start(dl?c.currentTime+dl:0);}catch(e){}}
+// 主頁面點一下：四款輪播，不連續重複（用自己的亂數，不動遊戲的 Math.random）
+function sfxHome(){let i;do{i=typeof bgmRnd==='function'?bgmRnd(6):Math.floor(Math.random()*6);}while(i===SFX.homeLast);SFX.homeLast=i;sfxPlay('home'+(i+1),0.1);}
+// 拉桿：五聲音階，數值 0～1 分成 10 格，音名換格才響；30 毫秒內不重響
+const SFX_PENT=[0,2,4,7,9];
+function sfxSlide(t){if(!store||!sfxCfg().on)return;const c=sfxCtx();if(!c)return;const mn=+t.min||0,mx=t.max===''||t.max==null?100:+t.max;if(!(mx>mn))return;
+  const idx=Math.floor(clamp((+t.value-mn)/(mx-mn),0,1)*9.99);if(idx===SFX.lastIdx&&t===SFX.lastEl)return;
+  const now=performance.now();if(now-SFX.noteT<30)return;SFX.noteT=now;SFX.lastIdx=idx;SFX.lastEl=t;
+  const n=72+SFX_PENT[idx%5]+12*Math.floor(idx/5),fr=440*Math.pow(2,(n-69)/12),t0=c.currentTime;
+  try{const g=c.createGain(),h=c.createGain(),o1=c.createOscillator(),o2=c.createOscillator();o1.frequency.value=fr;o2.frequency.value=fr*3;h.gain.value=.25;
+    g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(sfxVol()*.33,t0+.005);g.gain.exponentialRampToValueAtTime(.0005,t0+.5);
+    o1.connect(g);o2.connect(h);h.connect(g);g.connect(c.destination);o1.start(t0);o2.start(t0);o1.stop(t0+.52);o2.stop(t0+.52);}catch(e){}}
+// 點擊分類：看按鈕上的字
+const SFX_BACK=/^(取消|取消新增|取消下載|取消選取|關閉|返回|不要|否|放棄|略過|跳過|←|✕|×)$/;
+const SFX_DONE=/^(完成|確定|確認|儲存|套用|好|好的|新增|加入|建立|匯入|導入|搬進來|保存|送出)$/;
+function sfxKind(el){const t=String(el.getAttribute('aria-label')||el.textContent||'').replace(/\s+/g,'');
+  if(t==='收合'&&el.matches&&el.matches('.ccx,#glCol'))return 'back';// 角色卡、紀錄的收合鍵＝返回音
+  if(t.length<=8){if(SFX_BACK.test(t))return 'back';if(SFX_DONE.test(t))return 'done';}return 'click';}
+function sfxTarget(el){for(let n=el;n&&n!==document.body&&n.nodeType===1;n=n.parentElement){
+  if(n.matches&&n.matches('button,a[href],[role=button],summary,select,label,.btn,input[type=checkbox],input[type=radio]'))return n;
+  try{if(getComputedStyle(n).cursor==='pointer')return n;}catch(e){}}return null;}
+document.addEventListener('click',e=>{if(!e.isTrusted||!store)return;const t=e.target;if(!t||!t.closest||!t.matches)return;SFX.gest=Date.now();sfxCtx();if(t.closest('#sdIntro')&&window.__khStarted===false)return;
+  if(t.matches('input[type=range],input[type=text],input[type=number],input[type=search],input[type=color],textarea,input:not([type])'))return;
+  const el=sfxTarget(t);if(!el&&!(view==='home'&&typeof hmTab!=='undefined'&&hmTab==='menu'&&t.closest('#home')))return;/* 第414輪（她 12-20 06:14）：點空白處的首頁音效只在剛進來的主選單畫面，首頁其他分頁、跳出的視窗都不要 */if(el&&(el.disabled||el.getAttribute('aria-disabled')==='true'))return;
+  const now=Date.now();if(now-SFX.clickT<70)return;SFX.clickT=now;const kind=el&&!(el.closest&&el.closest('.sdlg'))?sfxKind(el):'home';
+  // 這一下若同時換了空間或存讀檔，已經播過長音，就不再播短音
+  setTimeout(()=>{if(Date.now()-SFX.spaceAt<250)return;if(kind==='home')sfxHome();else sfxPlay(kind);},0);},true);
+['pointerdown','touchend','keydown'].forEach(n=>document.addEventListener(n,()=>{SFX.gest=Date.now();if(store)sfxCtx();},true));
+document.addEventListener('pointerup',()=>{SFX.lastIdx=-1;SFX.lastEl=null;},true);
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.type==='range'&&Date.now()-SFX.gest<5000)sfxSlide(t);},true);
+// 進出空間：往更深一層（首頁→遊戲／設定庫、遊戲→佈置）＝進入；回到淺一層＝離開（長音）
+const SFX_DEPTH={home:0,game:1,lex:1,bld:2};
+const _sfxShowView=showView;
+showView=function(v){const p=view;const r=_sfxShowView.apply(this,arguments);
+  if(p!==v&&Date.now()-SFX.gest<800){SFX.spaceAt=Date.now();sfxPlay((SFX_DEPTH[v]==null?1:SFX_DEPTH[v])>(SFX_DEPTH[p]==null?1:SFX_DEPTH[p])?'enter':'save');}return r;};
+const _sfxSlotSave=slotSave;
+slotSave=function(){const r=_sfxSlotSave.apply(this,arguments);if(Date.now()-SFX.gest<800){SFX.spaceAt=Date.now();sfxPlay('save');}return r;};
+const _sfxSlotLoad=slotLoad;
+slotLoad=function(i){let ok=false;try{const e=slotsArr()[i];ok=!!(e&&e.data);}catch(x){}const r=_sfxSlotLoad.apply(this,arguments);
+  if(ok&&Date.now()-SFX.gest<800){SFX.spaceAt=Date.now();sfxPlay('enter');}return r;};
+
+/* ---- 開場動畫（載入）：星星亮起時配第 4 或第 6 款（約 1.9 秒起音）。瀏覽器沒有點擊前不讓出聲，
+   所以這裡只在音訊已可播放時才響，不補播、不硬等 ---- */
+function sfxIntro(){const c=sfxCtx();if(!c)return;try{if(c.state==='suspended'&&c.resume)c.resume().catch(()=>{});}catch(e){}
+  const t0=performance.now(),k=(typeof bgmRnd==='function'?bgmRnd(2):Math.floor(Math.random()*2))?'home6':'home4';
+  const tk=()=>{try{const dt=performance.now()-t0;if(dt>3600)return;if(dt<1850){setTimeout(tk,60);return;}
+    if(c.state==='running'&&store&&SFX.buf[k])sfxPlay(k,0);else if(dt<2300)setTimeout(tk,60);}catch(e){}};
+  setTimeout(tk,60);}
+if(typeof sdIntro==='function'){const _sdi=sdIntro;sdIntro=function(){_sdi.apply(this,arguments);try{sfxIntro();}catch(e){}};}
+/* ---- 設定頁：⚙ →「音樂與音效」多一張「操作音效」卡 ---- */
+const _sfxBgmPage=bgmPageHTML;
+bgmPageHTML=function(){const C=sfxCfg();return _sfxBgmPage()+'<div class="card"><div class="hqh"><b>操作音效</b>'+hqBtn('sfx')+'</div>'
+  +'<label class="tg" style="margin-top:8px"><input type="checkbox" data-sfxon'+(C.on?' checked':'')+'><span></span>開啟操作音效</label>'
+  +slRow('音效音量','data-sfxv',C.vol,0,100,5,'%','')+'</div>';};
+HQ_TXT.sfx=['操作音效','點擊、返回、完成、進入與離開頁面、存讀檔、拉桿、點選首頁皆有音效。<br>同一頁內的操作為短音；進入、離開頁面與存讀檔為長音。拖曳時音高隨數值改變。<br>首頁點空白處：四款輪播。<br>開關與音量為所有小盒子共用。'];
+$('#ed').addEventListener('change',e=>{const t=e.target;if(!t.hasAttribute||!store)return;
+  if(t.hasAttribute('data-sfxon')){sfxCfg().on=t.checked;save();if(t.checked)setTimeout(()=>sfxPlay('click'),0);return;}
+  if(t.hasAttribute('data-sfxv')){sfxCfg().vol=Math.round(clamp(+t.value||0,0,100)/5)*5;save();sfxPlay('click');}});
+$('#ed').addEventListener('input',e=>{const t=e.target;if(t.hasAttribute&&t.hasAttribute('data-sfxv')&&store)sfxCfg().vol=Math.round(clamp(+t.value||0,0,100)/5)*5;});
+/* ---------- 第565輪：畫面提醒＋提醒音效（她 12-21 23:2x～23:53 定，待辦-事件條件結果與畫面提醒.md 第二段） ----------
+   notice(類別, 文字, 角色id, 選項)：畫面上方的半透明提醒條。自動消失；同時最多 2 條，其餘排隊；點一下跳到該角色。
+   類別對照表 NT_CAT：[鍵, 設定裡的名稱, 音效（NT_SND 的鍵，null＝不響）]。之後要加重要事件：在表裡登記一列、在事件發生處呼叫 notice 即可。
+   選項 o：{log:要另外寫進日誌的字（原本沒記日誌的才給）, stick:1 點了才關（失敗類）, snd:改用別的音效}。
+   不彈：看不到的小盒子（不在遊戲畫面）、讀檔剛進來、睡眠快轉。存讀檔類例外（任何畫面都會出現）。
+   設定：store.nt＝{off:{類別:1}（關掉的類別）, snd:true 提醒音效, vol:40 音量}；開關在 設定 › 規則「畫面提醒」，音效在 設定 › 音樂與音效「提醒音效」。
+   新外觀（NX_ON）：第三則起在右側疊成頭像（ntStack），前面的消失後依序補上；點選頭像開啟「通知」清單（ntList），列出目前全部，關閉清單即視為已看。樣式在 css/15。 */
+const NT_CAT=[
+  ['lv','技能、屬性、職業的升級升階','up'],
+  ['sku','新技能解鎖','up'],
+  ['job','職業升職','up'],

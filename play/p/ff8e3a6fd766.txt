@@ -1,0 +1,122 @@
+  else if(k==='wildbed'){s+=rr(x,y,w,h,6,fill,line,1);const n=Math.round(w*h/34);for(let j=0;j<n;j++){const xx=x+3+hh(j*3+1)*(w-6),yy=y+3+hh(j*3+2)*(h-6);if(j%3===0)s+='<path d="M'+xx+' '+yy+'l-1.2 -3M'+xx+' '+yy+'l0 -4M'+xx+' '+yy+'l1.2 -3" stroke="'+line+'" stroke-width=".8" fill="none"/>';else s+=bloom(xx,yy,1.3+hh(j*3)*.9,cols[Math.floor(hh(j+7)*5)]);}}
+  else{const cx=x+w/2,cy=y+h/2,rx=w/2,ry=h/2;s+='<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'" fill="'+fill+'" stroke="'+line+'" stroke-width="1"/>';
+    [.78,.52,.26].forEach((q,ri)=>{const n=Math.max(4,Math.round(Math.PI*2*Math.max(rx,ry)*q/5));for(let j=0;j<n;j++){const an=Math.PI*2*j/n+ri;s+=bloom(cx+Math.cos(an)*rx*q,cy+Math.sin(an)*ry*q,2,cols[(ri*2+j%2)%5]);}});s+=bloom(cx,cy,3,cols[4]);}
+  return s;}
+function rr(x,y,w,h,r,fill,stroke,sw,extra){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(r||0)+'" fill="'+fill+'"'+(stroke?' stroke="'+stroke+'" stroke-width="'+(sw||1)+'"':'')+(extra||'')+'/>';}
+function circ(cx,cy,r,fill,stroke,sw){return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+fill+'"'+(stroke?' stroke="'+stroke+'" stroke-width="'+(sw||1)+'"':'')+'/>';}
+
+/* ---------- 家具定義表（功能） ----------
+   size：fixed 固定／long 可拉長／rect 矩形可調；geo：資料的幾何寫法；ex：第 5 格的意思
+   sp：家具自己產生的點位種類（共用：cook、fridge、laundry、shower、seat…；專屬：用家具代號）
+   surf：表面槽數量（放物品）；ground：需要的地面；style：any／modern／anc */
+// 浴缸點位：面積夠大沿長邊放兩個，其餘一個（舊浴缸 38×72 不變）。第342輪：浴缸、貓腳浴缸、木浴桶只有一種大小，兩人一起泡時第二人坐另一頭（tubMate）
+function tubSpots(x,y,w,h){if(w*h<4000)return [[x+w/2,y+h/2]];return w>=h?[[x+w*.3,y+h/2],[x+w*.7,y+h/2]]:[[x+w/2,y+h*.3],[x+w/2,y+h*.7]];}
+const GRID=10; // 一格 = 10 像素（擺家具時吸附用；現有內景座標保留原樣）
+/* 樓層（第三十八輪，第 34 項）：多層的內景把每一層「並排」放在同一張大畫布上，層與層之間空 FGAP。
+   存檔 geo.W＝每一層的寬、geo.nf＝層數（沒有＝1）；LAYOUTS 裡 L.FW＝每層寬、L.nf＝層數、L.W＝攤開的總寬。
+   東西在哪一層由 x 座標算（flOf）；單層時 FW＝W、nf＝1，一切跟以前一樣。家具的 floor 欄位仍是 1，不使用。 */
+const FGAP=40;
+function flW(L){return L.FW||L.W;}
+function flN(L){return L&&L.nf>1?L.nf:1;}
+function flX(L,n){return (n-1)*(flW(L)+FGAP);}
+function flOf(L,x){if(!L||!(L.nf>1))return 1;return Math.min(L.nf,Math.max(1,Math.floor(x/(flW(L)+FGAP))+1));}
+/* 地下室（第三十九輪）：geo.bf／L.bf＝地下室層數，放在最左邊（第 1～bf 層＝B…B1），第 bf+1 層＝1F（地面、起點）。 */
+function flBF(L){return L&&L.nf>1&&L.bf>0?Math.min(L.bf,L.nf-1):0;}
+function flG(L){return flBF(L)+1;}
+function flNm(L,f){const b=flBF(L);return f<=b?'B'+(b-f+1):(f-b)+'F';}
+const FURN={
+ bed:{n:'床',cat:'臥室',size:'fixed',rot:1,geo:'rect',ex:'o'},
+ sofa:{n:'沙發',cat:'客廳',size:'long',rot:1,geo:'rect',ex:'o'},
+ armchair:{n:'單人沙發',cat:'客廳',size:'fixed',rot:1,geo:'rect',ex:'o'},
+ beanbag:{n:'懶骨頭',cat:'客廳',size:'fixed',geo:'circ',style:['modern','eu','jp','sf']},
+ desk:{n:'書桌',cat:'書房',size:'fixed',rot:1,geo:'rect',ex:'o',surf:2},
+ table:{n:'長桌',cat:'餐廳',size:'long',geo:'rect',ex:'tag',surf:2},
+ roundtable:{n:'圓桌',cat:'餐廳',size:'fixed',geo:'round',surf:1},
+ stonetable:{n:'石桌',cat:'戶外',size:'fixed',geo:'round',style:'anc',surf:1},
+ tub:{n:'浴缸',cat:'衛浴',size:'fixed',geo:'rect'},
+ shower:{n:'淋浴間',cat:'衛浴',size:'fixed',geo:'rect',style:['modern','eu','jp','sf']},
+ woodtub:{n:'木浴桶',cat:'衛浴',size:'fixed',geo:'circ',style:'anc'},
+ piano:{n:'鋼琴',cat:'娛樂',size:'fixed',rot:1,geo:'rect',ex:'o',style:['modern','eu','jp','sf']},
+ guqin:{n:'古琴',cat:'娛樂',size:'fixed',geo:'rect',ex:'fs',style:'anc',sp:'guqin'},
+ rug:{n:'地毯',cat:'區域',size:'rect',geo:'rect',ex:'color'},
+ grass:{n:'草地',cat:'區域',size:'rect',geo:'rect'},
+ path:{n:'小徑',cat:'區域',size:'rect',geo:'rect'},
+ pond:{n:'池塘',cat:'區域',size:'rect',geo:'ell',sp:'pond',ground:['soil','grass']},
+ // 第344輪：溫泉（設計圖四款：現代、歐風、中國、韓國，各自只在自己的風格；不分男女）。點位＝設計圖的泡湯位（在水裡）
+ hotspring:{n:'溫泉',cat:'戶外',size:'rect',mn:28,geo:'rect',ex:'fs',sp:'hotspring',zsp:1,style:['modern','eu','anc']},
+ flowers:{n:'花叢',cat:'區域',size:'rect',geo:'rect',sp:'flowers',ground:['soil','grass']},
+ flowerbed:{n:'花圃',cat:'區域',size:'rect',geo:'rect',sp:'flowerbed',edge:30,ground:['soil','grass']},
+ flowerrow:{n:'條列花圃',cat:'區域',size:'rect',geo:'rect',sp:'flowerbed',edge:30,ground:['soil','grass']},wildbed:{n:'野花叢',cat:'區域',size:'rect',geo:'rect',sp:'flowerbed',edge:30,ground:['soil','grass']},roundbed:{n:'圓形花壇',cat:'區域',size:'rect',geo:'rect',sp:'flowerbed',edge:30,ground:['soil','grass']},
+ dock:{n:'船塢',cat:'載具',size:'rect',geo:'rect'},
+ stove:{n:'爐灶',cat:'廚房',size:'fixed',geo:'rect',ex:'fs',sp:'cook',style:'modern'},
+ hearth:{n:'鑄鐵爐灶',cat:'廚房',size:'fixed',geo:'rect',ex:'fs',sp:'cook',style:'eu'},
+ clawtub:{n:'貓腳浴缸',cat:'衛浴',size:'fixed',geo:'rect',style:'eu'},
+ zao:{n:'灶',cat:'廚房',size:'fixed',geo:'rect',ex:'fs',sp:'cook',style:'anc'},
+ fridge:{n:'冰箱',cat:'廚房',size:'fixed',geo:'rect',ex:'fs',sp:'fridge',style:'modern'},
+ counter:{n:'流理台',cat:'廚房',size:'long',geo:'rect',ex:'fs',sp:'prep'},
+ sink:{n:'水槽',cat:'廚房',size:'fixed',geo:'rect',ex:'fs',sp:'dish'},
+ ctable:{n:'茶几',cat:'客廳',size:'fixed',geo:'rect',surf:2},
+ tv:{n:'電視',cat:'客廳',size:'fixed',rot:1,geo:'rect',ex:'o',style:'modern'},
+ nightstand:{n:'床頭櫃',cat:'臥室',size:'fixed',geo:'rect',surf:1},
+ cabinet:{n:'櫃子',cat:'收納',size:'fixed',geo:'rect',surf:1},
+ wardrobe:{n:'衣櫃',cat:'收納',size:'fixed',geo:'rect',ex:'fs',sp:'wardrobe'},
+ shelf:{n:'書架',cat:'收納',size:'long',geo:'rect',ex:'fs',sp:'shelf'},
+ toilet:{n:'馬桶',cat:'衛浴',size:'fixed',rot:1,geo:'rect',ex:'o',sp:'toilet'},
+ basin:{n:'洗手台',cat:'衛浴',size:'fixed',geo:'rect',ex:'fs',sp:'basin'},
+ washer:{n:'洗衣機',cat:'衛浴',size:'fixed',geo:'rect',ex:'fs',sp:'washer',style:'modern'},
+ mirror:{n:'鏡子',cat:'衛浴',size:'fixed',geo:'rect',ex:'fs',sp:'mirror'},
+ fmirror:{n:'全身鏡',cat:'臥室',size:'fixed',geo:'rect',ex:'fs',sp:'mirror'},dresser:{n:'梳妝台',cat:'臥室',size:'fixed',geo:'rect',ex:'fs',sp:'mirror'},
+ tlamp:{n:'書桌檯燈',cat:'燈具',size:'fixed',geo:'rect',ex:'fs',style:['modern','jp','sf']},tlamp2:{n:'綠罩檯燈',cat:'燈具',size:'fixed',geo:'rect',ex:'fs',style:'eu'},tlamp3:{n:'書燈',cat:'燈具',size:'fixed',geo:'rect',ex:'fs',style:'anc'},
+ flamp:{n:'落地燈',cat:'燈具',size:'fixed',geo:'circ'},plamp:{n:'吊燈',cat:'燈具',size:'fixed',geo:'rect'},wlamp:{n:'壁燈',cat:'燈具',size:'fixed',geo:'rect',ex:'fs'},
+ curtain:{n:'窗簾',cat:'家飾',size:'fixed',geo:'rect',ex:'fs'},painting:{n:'壁掛畫',cat:'家飾',size:'fixed',geo:'rect',ex:'fs'},wclock:{n:'掛鐘',cat:'家飾',size:'fixed',geo:'rect',ex:'fs'},gclock:{n:'落地鐘',cat:'家飾',size:'fixed',geo:'rect',ex:'fs'},
+ shoerack:{n:'鞋櫃',cat:'玄關',size:'fixed',geo:'rect',ex:'fs',surf:1},coatrack:{n:'衣帽架',cat:'玄關',size:'fixed',geo:'circ'},doormat:{n:'地墊',cat:'玄關',size:'rect',geo:'rect'},
+ trash:{n:'垃圾桶',cat:'收納',size:'fixed',geo:'circ'},lbasket:{n:'洗衣籃',cat:'衛浴',size:'fixed',geo:'circ'},dryrack:{n:'曬衣架',cat:'衛浴',size:'fixed',geo:'rect',ex:'fs',sp:'laundry',spn:30},
+ fourposter:{n:'四柱床',cat:'臥室',size:'fixed',rot:1,geo:'rect',ex:'o',style:['modern','eu','jp','sf']},
+ plant:{n:'盆栽',cat:'植物',size:'fixed',geo:'circ',sp:'plant'},
+ tree:{n:'樹',cat:'植物',size:'fixed',geo:'circ',sp:'tree',ground:['soil','grass']},
+ veggie:{n:'菜園',cat:'戶外',size:'rect',geo:'rect',sp:'veggie',edge:30,ground:['soil','grass']},
+ bbq:{n:'烤肉架',cat:'戶外',size:'fixed',geo:'rect',ex:'fs',sp:'bbq'},
+ pavilion:{n:'涼亭',cat:'戶外',size:'fixed',geo:'rect'},
+ swing:{n:'鞦韆',cat:'戶外',size:'fixed',rot:1,geo:'rect',ex:'o'},
+ lantern:{n:'燈籠',cat:'戶外',size:'fixed',geo:'pt',style:'anc'},
+ clothesline:{n:'晾衣繩',cat:'戶外',size:'long',geo:'line',sp:'laundry',spn:60},
+ bench:{n:'長凳',cat:'戶外',size:'long',geo:'rect',sp:'seat',on:1,spn:30},
+ well:{n:'井',cat:'戶外',size:'fixed',geo:'rect',style:'anc',sp:'well'},
+ vat:{n:'水缸',cat:'戶外',size:'fixed',geo:'circ',style:'anc',sp:'vat'},
+ screen:{n:'屏風',cat:'收納',size:'long',geo:'rect',style:'anc'},
+ lamppost:{n:'路燈',cat:'戶外',size:'fixed',geo:'circ'},
+ bush:{n:'灌木',cat:'植物',size:'fixed',geo:'circ',ground:['soil','grass']},
+ rock:{n:'石頭',cat:'戶外',size:'fixed',geo:'circ'},
+ bamboo:{n:'竹叢',cat:'植物',size:'fixed',geo:'circ',ground:['soil','grass']},
+ // 第四十七輪：新一批家具（休憩、運動、手作、桌遊、冷暖、寵物、修行）
+ lounger:{n:'躺椅',cat:'休憩',size:'fixed',rot:1,geo:'rect',ex:'o',style:['modern','eu']},daybed:{n:'貴妃榻',cat:'休憩',size:'fixed',rot:1,geo:'rect',ex:'o',style:'anc'},
+ hammock:{n:'吊床',cat:'休憩',size:'fixed',rot:1,geo:'rect',ex:'o'},rocker:{n:'搖椅',cat:'休憩',size:'fixed',rot:1,geo:'rect',ex:'o'},
+ tatami:{n:'榻榻米',cat:'休憩',size:'rect',geo:'rect',sp:'lounge',on:1,spn:30,style:['modern','anc','kr','jp','sf']},/* 第361輪：她 12-19 21:20 歐風本來就不該有榻榻米（歐風目錄不列；已經放的照舊畫法） */
+ yogamat:{n:'瑜伽墊',cat:'運動',size:'fixed',geo:'rect',ex:'fs',sp:'gym',on:1,style:['modern','eu','jp','sf']},treadmill:{n:'跑步機',cat:'運動',size:'fixed',rot:1,geo:'rect',ex:'o',style:'modern'},
+ dumbbell:{n:'啞鈴架',cat:'運動',size:'fixed',geo:'rect',ex:'fs',sp:'gym',style:'modern'},
+ punchbag:{n:'沙袋',cat:'運動',size:'fixed',geo:'rect',sp:'punchbag',style:'modern'},muren:{n:'木人樁',cat:'運動',size:'fixed',geo:'circ',sp:'punchbag',style:'anc'},dummy:{n:'訓練假人',cat:'運動',size:'fixed',geo:'circ',sp:'punchbag',style:'eu'},
+ archery:{n:'箭靶',cat:'運動',size:'fixed',geo:'rect',sp:'archery'},
+ easel:{n:'畫架',cat:'手作',size:'fixed',geo:'rect',ex:'fs',sp:'easel'},sewing:{n:'縫紉機',cat:'手作',size:'fixed',geo:'rect',ex:'fs',sp:'sewing',style:'modern'},loom:{n:'織布機',cat:'手作',size:'fixed',geo:'rect',ex:'fs',sp:'sewing',style:['anc','eu']},
+ potwheel:{n:'陶藝轉盤',cat:'手作',size:'fixed',geo:'rect',sp:'potwheel'},workbench:{n:'工作台',cat:'手作',size:'fixed',geo:'rect',ex:'fs',sp:'workbench'},shuan:{n:'書案',cat:'手作',size:'fixed',geo:'rect',ex:'fs',sp:'desk',style:'anc'},
+ chesstable:{n:'棋桌',cat:'桌遊',size:'fixed',geo:'rect'},mahjong:{n:'麻將桌',cat:'桌遊',size:'fixed',geo:'rect',style:['modern','anc']},
+ pooltable:{n:'撞球台',cat:'桌遊',size:'fixed',geo:'rect',style:['modern','eu']},darts:{n:'飛鏢靶',cat:'桌遊',size:'fixed',geo:'rect',sp:'darts',style:['modern','eu']},
+ kotatsu:{n:'暖桌',cat:'冷暖',size:'fixed',geo:'rect',style:['modern','jp','anc','sf']},fan:{n:'電風扇',cat:'冷暖',size:'fixed',geo:'circ',style:'modern'},aircon:{n:'冷氣',cat:'冷暖',size:'fixed',geo:'rect',style:'modern'},
+ heater:{n:'暖爐',cat:'冷暖',size:'fixed',geo:'rect',style:'modern'},brazier:{n:'火盆',cat:'冷暖',size:'fixed',geo:'circ',style:['anc','eu']},
+ cattower:{n:'貓跳台',cat:'寵物',size:'fixed',geo:'rect'},petbed:{n:'寵物窩',cat:'寵物',size:'fixed',geo:'circ'},petbowl:{n:'食碗',cat:'寵物',size:'fixed',geo:'rect',sp:'petcare'},
+ litter:{n:'貓砂盆',cat:'寵物',size:'fixed',geo:'rect',sp:'petcare',style:['modern','eu','jp','sf']},birdcage:{n:'鳥籠',cat:'寵物',size:'fixed',geo:'circ'},aquarium:{n:'魚缸',cat:'寵物',size:'fixed',geo:'rect'},
+ cushion:{n:'蒲團',cat:'修行',size:'fixed',geo:'circ',sp:'meditate',on:1},
+ altar:{n:'香案',cat:'修行',size:'fixed',geo:'rect',ex:'fs',sp:'altar',style:'anc'},shenming:{n:'神明桌',cat:'修行',size:'fixed',geo:'rect',ex:'fs',sp:'altar',style:'modern'},priedieu:{n:'祈禱台',cat:'修行',size:'fixed',geo:'rect',ex:'fs',sp:'altar',style:'eu'},
+ danlu:{n:'丹爐',cat:'修行',size:'fixed',geo:'circ',sp:'danlu',style:'anc'},alchemy:{n:'鍊金台',cat:'修行',size:'fixed',geo:'rect',ex:'fs',sp:'danlu',style:'eu'},
+ spiritarray:{n:'聚靈陣',cat:'修行',size:'rect',geo:'rect',sp:'meditate',on:1,spn:25,style:'anc'},
+ // 擺飾（DECO_KINDS：不檢查重疊、畫在最上面）
+ dlamp:{n:'台燈',cat:'燈具',size:'fixed',geo:'circ'},dvase:{n:'瓶花',cat:'擺飾',size:'fixed',geo:'circ'},candle:{n:'燭台',cat:'擺飾',size:'fixed',geo:'circ'},
+ photo:{n:'相框',cat:'擺飾',size:'fixed',geo:'rect'},dbook:{n:'書本',cat:'擺飾',size:'fixed',geo:'rect'},teaset:{n:'茶具',cat:'擺飾',size:'fixed',geo:'rect'},
+ censer:{n:'香爐',cat:'擺飾',size:'fixed',geo:'circ',style:'anc'},clock:{n:'座鐘',cat:'擺飾',size:'fixed',geo:'rect'},fruit:{n:'果盤',cat:'擺飾',size:'fixed',geo:'circ'},
+ // 第七十輪：單人椅（可坐，擺在工作台、書桌前會變成坐著做事）、電腦（放桌上，打電動、上網會用）、筆記本／文房四寶／羊皮紙（放桌上，寫作、寫日記、寫歌會用）
+ chair:{n:'椅子',cat:'書房',size:'fixed',rot:1,geo:'rect',ex:'o',sp:'seat',on:1},
+ computer:{n:'電腦',cat:'擺飾',size:'fixed',geo:'rect',ex:'fs',style:['modern','sf']},
+ notebook:{n:'筆記本',cat:'擺飾',size:'fixed',geo:'rect',ex:'fs',style:['modern','jp','sf']},scrollset:{n:'文房四寶',cat:'擺飾',size:'fixed',geo:'rect',ex:'fs',style:'anc'},quill:{n:'羊皮紙與羽毛筆',cat:'擺飾',size:'fixed',geo:'rect',ex:'fs',style:'eu'},
+ // 第 11 項：沿用現有功能的新外觀
+ grandpiano:{n:'三角鋼琴',cat:'娛樂',size:'fixed',rot:1,geo:'rect',ex:'o',style:['modern','eu','jp','sf']},
+ bigplant:{n:'大盆栽',cat:'植物',size:'fixed',geo:'circ',sp:'plant'},potflower:{n:'盆花',cat:'植物',size:'fixed',geo:'circ',sp:'plant'},
+ pottree:{n:'盆樹',cat:'植物',size:'fixed',geo:'circ',sp:'plant'},bonsai:{n:'造景盆景',cat:'植物',size:'fixed',geo:'circ',sp:'plant'},

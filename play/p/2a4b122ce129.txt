@@ -1,0 +1,91 @@
+    // 熟了就不躲：親近以上用一般／黏人的句子，拿掉怕生、記仇；最黏一律用黏人的
+    const base=b>=80?'clingy':b>=50&&p.cl==='cold'?'normal':b<20&&petShy(p)?null:p.cl;
+    let pool=base?PET_EV[base].slice():[]; p.ptags.forEach(t=>{if(!PET_EV[t])return;if(b>=50&&(t==='怕生'||t==='記仇'))return;if(t==='怕生'&&b>=20)return;pool=pool.concat(PET_EV[t]);});
+    if(!pool.length)pool=PET_EV.normal.slice();petBondAdd(p,c.id,1);
+    const ownWithPerson=own.filter(x=>x.includes('{人}'));
+    if(ownWithPerson.length&&Math.random()<.5) pool=ownWithPerson;
+    if(!begOK)pool=pool.filter(x=>!PET_BEGS.has(x));pool=petHot(pool,p,c);
+    // 第八十四輪：抽到的句子沒有寫到人（{人}），就是寵物自己的事——記錄只掛寵物，人不說話
+    const t0=scnPickPet(pool,p,c,x=>petEv(x,p,/\{人\}/.test(String(x))?c:null));if(t0==null)return;if(!/\{人\}/.test(String(t0))){log(petEv(t0,p,null),[]);return;} // 第一百七十三輪：對不上場景的換一句
+    log(petEv(t0,p,c),[c.id]);petUsed(p,c,t0);if(PET_BEGS.has(t0))cfg.begT=sim.t;
+    if(!petSaid(t0)&&Math.random()<.6) talk(c,fill(pickA(lines(c,'pet')),c,{pet:p.name}),petSay(p));
+    live[c.id].n.fun=clamp(live[c.id].n.fun+6,0,100);
+  } else if(Math.random()<.1){
+    let pool=PET_SOLO.base.slice();p.ptags.forEach(t=>{if(PET_SOLO[t])pool=pool.concat(PET_SOLO[t]);});
+    const ownSolo=own.filter(x=>!x.includes('{人}')); if(ownSolo.length&&Math.random()<.6) pool=ownSolo;
+    {const t1=scnPickPet(pool,p,null,x=>petEv(x,p,null));if(t1!=null)log(petEv(t1,p,null),[]);}
+  }
+}
+
+/* 寵物編輯 */
+let petEdId=null;
+// 第七十輪：寵物檔案跟角色檔案一樣——從首頁打開時佔滿全頁；加「取消」（還原打開前的樣子；新建的按取消＝刪掉）
+let peSnap=null,peNew=false;
+function openPetEd(id,isNew){petEdId=id;peTab='basic';const p0=petOf(id);peSnap=p0?JSON.stringify({p:p0,res:cfg?cfg.petRes:null,pf:(store.petLib||[]).filter(q=>q.pf&&q.pf[id]!=null).map(q=>[q.id,q.pf[id]])}):null;peNew=!!isNew;$('#peted').classList.toggle('full',view!=='game');renderPetEd();mask.style.display='block';$('#peted').style.display='block';$('#peted').scrollTop=0;}
+function petEdCancel(){const p=petOf(petEdId);if(!p){closePetEd();return;}
+  if(peNew){removePet(p.id);closePetEd();return;}
+  if(peSnap){const o=JSON.parse(peSnap);Object.keys(p).forEach(k=>delete p[k]);Object.assign(p,o.p);{const m=new Map(o.pf||[]);(store.petLib||[]).forEach(q=>{if(q===p||!q.pf)return;if(m.has(q.id))q.pf[p.id]=m.get(q.id);else delete q.pf[p.id];});}if(cfg&&o.res){cfg.petRes=o.res;syncPets();}}
+  closePetEd();}
+function closePetEd(){$('#peted').style.display='none';petEdId=null;save();if(cfg){applyCfg();}if(view==='home')renderHome();if($('#set').style.display==='block')renderEd();if(NX_ON)n8ListR();
+  if(!['#set','#relv','#info','#ev','#pair','#newh','#hedit','#data','#chared','#jobp','#clist'].some(x=>$(x)&&$(x).style.display==='block')) mask.style.display='none';}
+// 第七十九輪：寵物檔案照設計稿重做——兩頁（基本／個性）；頭像、種類、體型、作息……都是點開小視窗才選
+let peTab='basic';
+const PPAIR=[['bold','膽小','大膽'],['cling','高冷','黏人'],['act','慵懶','活潑'],['loud','安靜','吵鬧'],['eat','挑食','貪吃']];
+const PSING=['調皮','好奇','愛撒嬌','護主','愛乾淨','記仇','怕生','愛睡覺','愛出門','不愛出門'];const PS_OPP={愛出門:'不愛出門',不愛出門:'愛出門'};
+const PPCL=['#4E6E9E','#7F97BD','','#C98088','#B4535A'];
+// 天秤的位置（0～4，2＝中間）→ 黏人程度 p.cl 和個性標籤 p.ptags（行為照舊吃 p.cl、p.ptags）
+function petSync(p){const pp=p.pp||{};p.cl=pp.cling<=1?'cold':pp.cling>=3?'clingy':'normal';
+  const pairLab=new Set(PPAIR.flatMap(x=>[x[1],x[2]]));const keep=(p.ptags||[]).filter(t=>!pairLab.has(t)&&PSING.includes(t));
+  PPAIR.forEach(([k,L,R])=>{if(k==='cling')return;const q=pp[k];if(q<=1)keep.push(L);else if(q>=3)keep.push(R);});p.ptags=keep;}
+function petPPInit(p){if(p.pp&&typeof p.pp==='object')return;const t=p.ptags||[];
+  p.pp={bold:t.includes('膽小')?1:2,cling:{cold:1,normal:2,clingy:3}[p.cl]||2,act:2,loud:2,eat:t.includes('貪吃')?3:2};}
+function petPersList(p,rm){const pp=p.pp||{},out=[];
+  PPAIR.forEach(([k,L,R])=>{const q=pp[k];if(q==null||q===2)return;const w=q===1||q===3,n=q<2?L:R;
+    out.push(rm?'<button type="button" class="pch" style="--k:'+PPCL[q]+'" data-ppx="'+k+'|2">'+(w?'<small>偏</small>':'')+esc(n)+'<i>✕</i></button>':'<span class="pch ro" style="--k:'+PPCL[q]+'">'+(w?'<small>偏</small>':'')+esc(n)+'</span>');});
+  (p.ptags||[]).filter(t=>PSING.includes(t)).forEach(t=>out.push(rm?'<button type="button" class="pch" style="--k:#2B2B2B" data-pps="'+esc(t)+'">'+esc(t)+'<i>✕</i></button>':'<span class="pch ro" style="--k:#2B2B2B">'+esc(t)+'</span>'));
+  return out;}
+const PE_PEN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L5.8 15.2L15.5 5.5L18.5 8.5L8.8 18.2ZM13.5 7.5L16.5 10.5"/></svg>';
+function renderPetEd(){
+  const p=petOf(petEdId); if(!p){closePetEd();return;}
+  sanitizePet(p);const inH=!!(cfg&&cfg.petRes.some(r=>r.id===p.id));if(NX_ON){$('#petedIn').innerHTML=n8PetEd(p,inH);return;}
+  let h='<div class="shead"><b>編輯 '+esc(p.name||'寵物')+'</b><span class="shbtn"><button class="btn" data-pe="cancel">取消</button><button class="btn ai" data-pe="close">完成</button></span></div>';
+  h+='<div class="seg cetabs" style="margin-bottom:12px">'+[['basic','基本'],['pers','個性']].map(([v,n])=>'<span data-pet="'+v+'"'+(peTab===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div>';
+  if(peTab==='basic'){
+    const cl=inH?charById(p.cling):null,prm=inH?petRoomsOf(p):[];
+    const f=(l,v,a)=>'<div class="cef"'+(a==='prm'?' style="grid-column:1 / -1"':'')+'><label>'+l+'</label><button type="button" class="btn sm ceb" data-ppk="'+a+'">'+esc(v)+'</button></div>';
+    h+='<div class="card"><div class="cehead"><button type="button" class="ceav" data-pavpop aria-label="換頭像"><span id="pePrev">'+petAvHTML(p,64)+'</span><i class="ced">'+PE_PEN+'</i></button>'+
+      '<div class="cehr"><input type="text" class="cenm" data-pf="name" value="'+esc(p.name)+'" placeholder="名字" aria-label="名字"></div></div>';
+    h+='<div class="cegrid">'+f('種類',kindName(p),'kind')+f('體型',PSIZE[p.size],'size')+f('作息',PSCH[p.sch],'sch')+(inH?f('最親近的人',cl?cl.name:'無特定對象','cling'):'')+f('活動區域',PAREA[p.area],'area')+(p.area==='free'?f('出門',PFOL[p.fol],'fol'):'')+(p.area==='rooms'&&inH?f('可活動的房間',prm.length?prm.map(id=>rName(roomById(id))).join('、'):'不限','prm'):'')+'</div>';
+    if(p.kind==='custom') h+='<div class="row" style="margin-top:10px"><label>種類名稱</label><input type="text" data-pf="kindName" value="'+esc(p.kindName||'')+'" placeholder="例：龍、靈狐、刺蝟"></div>';
+    h+='<div class="hint" style="margin:10px 0 0">點選頭像可更換圖片，點選各欄位開啟選項。選擇種類時，一併套用該種動物的預設習性。'+(inH?'「最親近的人」僅套用於此小盒子。':'「最親近的人」於小盒子內設定。')+'</div></div>';
+    {const mt=p.tags||[],allT=[...new Set((store.petLib||[]).flatMap(q=>q.tags||[]))];
+      h+='<div class="card"><b>分類</b><div class="tl" style="margin-top:8px">自訂標籤</div><div class="cmdg">'+allT.map(t=>{const tc=tagColOf(t);return '<span class="chip'+(tc?' tc':'')+(mt.includes(t)?' sel':'')+'"'+(tc?' style="--tc:'+tc+'"':'')+' data-ptag="'+esc(t)+'"><i class="tcd" data-ptagcol="'+esc(t)+'" aria-label="選顏色"></i>'+esc(t)+'</span>';}).join('')+'<span class="chip" data-ptagnew>＋ 新標籤</span></div></div>';}
+    const pl=petPersList(p,0);
+    h+='<div class="card"><div class="cardhead" style="margin-bottom:6px"><b>個性</b><span class="nxd hint" style="margin:0">到「個性」頁修改</span></div><div class="psel">'+(pl.length?pl.join(''):'<span class="hint">未選擇。</span>')+'</div></div>';
+    h+='<div class="card"><b>叫聲與事件</b><div class="cegrid" style="border-top:none;padding-top:0;margin-top:8px"><button type="button" class="btn sm ceb" data-plp="cry">'+(p.cry.length?'叫聲 '+p.cry.length+' 個':'叫聲（用預設）')+'</button><button type="button" class="btn sm ceb" data-plp="events">專屬事件 '+petEvList(p).length+' 則</button></div></div>';
+    // 第八十九輪：親近度可以直接改（她定：這種數值一律可以自由作弊）
+    if(inH){const cs=cfg.chars,mates=petTank(p)?[]:cfg.pets.filter(q=>q.id!==p.id&&!petTank(q));
+      if(cs.length||mates.length){HQ_TXT.petfav=['好感度',PET_FAV_INFO];
+        h+='<div class="card"><div class="cardhead" style="margin-bottom:6px"><b>好感度</b>'+hqBtn('petfav')+'</div>'+
+          petFavGrid(cs.map(c=>petFavRow('data-pbd="c:'+c.id+'"',c.name,petBond(p,c.id),p.cling===c.id)).join(''),mates.map(q=>petFavRow('data-pbd="q:'+q.id+'"',q.name,petPF(p,q))).join(''))+'</div>';}}
+    const hp=housesOfPet(p.id);
+    h+='<div class="card"><b>住在</b><div class="hint" style="margin-bottom:0">'+(hp.length?hp.map(x=>esc(x.name)).join('、'):'目前未居住於任何小盒子')+'</div></div>';
+    h+='<div class="card"><div class="cegrid" style="border-top:none;padding-top:0;margin-top:0"><button class="btn" data-pe="export">複製寵物檔案</button>'+(inH?'<button class="btn" data-pe="out">移出這個小盒子</button>':'')+'</div>';
+    h+='<button class="btn wide danger" data-pe="del" style="margin-top:10px">刪除這隻寵物（從寵物檔案刪除）</button></div>';
+  } else {
+    const pl=petPersList(p,1),pp=p.pp;
+    h+='<div class="card"><div class="cardhead" style="margin-bottom:6px"><b>已選</b><span class="hint" style="margin:0">點選移除</span></div><div class="psel">'+(pl.length?pl.join(''):'<span class="hint">未選擇。請由下方的天秤與特質選取。</span>')+'</div></div>';
+    const cells=(k,pos,L,R)=>'<div class="pdots">'+[0,1,2,3,4].map(q=>{const on=q===pos,fill=!on&&pos!==2&&((pos<2&&q>pos&&q<2)||(pos>2&&q<pos&&q>2));
+      return '<button type="button" class="pd '+['l0','l1','mid','r1','r0'][q]+(on?' on':'')+(fill?' half':'')+'" data-ppx="'+k+'|'+(q===pos?2:q)+'" aria-label="'+(q<2?L:q>2?R:'都不是')+'"></button>';}).join('')+'</div>';
+    h+='<div class="card"><div class="cardhead" style="margin-bottom:4px"><b>天秤</b></div><div class="nxd hint">正中為無傾向，靠近中間為「偏」，最外側為「很」。再次點選同一格即回到中間。</div>';
+    PPAIR.forEach(([k,L,R])=>{h+='<div class="pax"><span>'+L+'</span>'+cells(k,pp[k],L,R)+'<span class="r">'+R+'</span></div>';});
+    h+='</div><div class="card"><div class="cardhead" style="margin-bottom:4px"><b>特質</b><span class="hint" style="margin:0">可複選</span></div><div class="pck">'+PSING.map(t=>'<button type="button" class="pcb'+(p.ptags.includes(t)?' on':'')+'" data-pps="'+t+'"><i></i>'+t+'</button>').join('')+'</div></div>';
+  }
+  $('#petedIn').innerHTML=h;
+}
+function petEvList(p){return String(p.events||'').split('\n').map(x=>x.trim()).filter(Boolean);}
+$('#petedIn').addEventListener('input',e=>{const p=petOf(petEdId);if(!p)return;const t=e.target;
+  if(t.dataset.pf){p[t.dataset.pf]=t.value;save();}
+  });
+$('#petedIn').addEventListener('click',e=>{const b=e.target.closest('[data-pbd]');if(!b||!cfg)return;const p=petOf(petEdId);if(!p)return;const [k,id]=b.dataset.pbd.split(':');petFavPop(p,k,id,()=>{const sc=$('#peted').scrollTop;renderPetEd();$('#peted').scrollTop=sc;});});
+function petPick(p,k){const keep=()=>{renderPetEd();save();};

@@ -1,0 +1,83 @@
+      });
+      return paint(it);
+    }, true);
+  }
+});
+
+/* ---------- 寬樓梯（第三百五十輪：大小選項另畫——遊戲 40×70＝設計圖 20×35；踏板加寬、十四級，扶手照舊；oldKey 'stairs_w'＝不自動接進 RDW） ---------- */
+pairA({
+  key: 'stairs3w', oldKey: 'stairs_w', old: '樓梯（stairs）・寬', name: '寬樓梯', cat: CB, lw: 20, lh: 35, h: 19, hK: 19, place: '地面・樓閣、廂房（接上一層）', kind: '家具（樓層・可旋轉）',
+  slots: [{ k: 'main', n: '樓梯', cn: '#8E6A48', cnp: '#8E3B2E' }],
+  slotsK: [{ k: 'main', n: '樓梯', kr: '#A88760', krp: '#6E5238' }],
+  noteC: '寬木樓梯（遊戲 40×70）：十四級加寬的厚木踏板，兩側斜梁（樓梯幫）、扶手欄杆是直欞木條，扶手底端立一根望柱、頂著寶瓶柱頭。宮廷配色＝朱漆欄杆、金色柱頭。色塊照舊版（main）。往後（v 小那端）上升，上端接上一層。沒有點位（走路經過）。',
+  noteK: '寬木樓梯（遊戲 40×70）：十四級加寬的木樓梯，踏板較薄、兩側斜梁，一邊是一道圓木扶手（계자난간樣式的小雲頭撐），底端望柱頂一顆蓮花頭。宮廷配色＝深色木、朱紅扶手。往後上升。沒有點位。',
+  draw(c) {
+    const P = c.col, kr = c.pal.kr, pal = c.pal.pal, MN = P('main');
+    const n = 14, H = kr ? 17 : 16, v0 = 1, v1 = 34, u0 = 2, u1 = 18, d = (v1 - v0) / n;
+    hide(c, u0, v0, u1 - u0, v1 - v0);
+    for (let i = 0; i < n; i++) { const vb = v1 - (i + 1) * d, zt = H * (i + 1) / n; c.B(u0, vb, u1 - u0, d, 0, zt, i % 2 ? MN : dk(MN, .96), { sw: .3, front: F => Ln(F.fx(F.along[0] + .2), F.fz(zt - (kr ? .4 : .7)), F.fx(F.along[1] - .2), F.fz(zt - (kr ? .4 : .7)), { stroke: dk(MN, .7), 'stroke-width': .15 }), topDeco: () => Ln(u0 + .3, vb + d - .25, u1 - .3, vb + d - .25, { stroke: dk(MN, .75), 'stroke-width': .15 }) }); }
+    x3(c, 0, 0, 20, 35, 0, H + 6, (cx, Pp, flat) => {
+      const RC = pal ? (kr ? DCR : ZHU) : (kr ? dk(MN, .85) : dk(MN, .88)), it = [], dd = (u, v) => depth(Pp, u, v);
+      if (flat) return [u0 - .6, u1 + .6].map(u => rod([Pp(u, v1, 0), Pp(u, v0, 0)], RC, .5)).join('');
+      const zAt = v => H * (v1 - v) / (v1 - v0);
+      const sides = kr ? [u1 + .4] : [u0 - .5, u1 + .5];
+      // 斜梁（樓梯幫）
+      [u0 - .5, u1 + .5].forEach(u => it.push([dd(u, 17.5), poly([Pp(u, v1, 0), Pp(u, v0, H - .4), Pp(u, v0, H + .6), Pp(u, v1, 1.4)], { fill: dk(MN, .82), 'stroke-width': .35 })]));
+      sides.forEach(u => {
+        const hr = kr ? 3.2 : 4.2, top = [Pp(u, v1 - .4, zAt(v1 - .4) + hr + 1), Pp(u, v0 + .4, zAt(v0 + .4) + hr)];
+        let g = '';
+        if (!kr) { for (let v = v1 - 1.6; v > v0 + .4; v -= 1.15) g += rod([Pp(u, v, zAt(v) + .9), Pp(u, v, zAt(v) + hr)], RC, .22); g += rod([Pp(u, v1 - .4, zAt(v1) + 1.4), Pp(u, v0 + .4, zAt(v0 + .4) + 1.3)], RC, .3); }
+        else { for (let v = v1 - 2.4; v > v0 + .8; v -= 3) { const b = Pp(u, v, zAt(v) + .8), m = Pp(u, v - .5, zAt(v) + hr * .6), t = Pp(u, v - .3, zAt(v - .3) + hr); g += Pth('M' + f(b[0]) + ' ' + f(b[1]) + 'Q' + f(m[0] + .6) + ' ' + f(m[1]) + ' ' + f(t[0]) + ' ' + f(t[1]), { stroke: L0, 'stroke-width': .7 }) + Pth('M' + f(b[0]) + ' ' + f(b[1]) + 'Q' + f(m[0] + .6) + ' ' + f(m[1]) + ' ' + f(t[0]) + ' ' + f(t[1]), { stroke: RC, 'stroke-width': .4 }); } }
+        g += rod([Pp(u, v1 - .4, zAt(v1 - .4) + hr + .6), Pp(u, v0 + .4, zAt(v0 + .4) + hr)], RC, kr ? .55 : .5);
+        // 望柱
+        g += rod([Pp(u, v1 - .4, 0), Pp(u, v1 - .4, hr + 2)], RC, .75);
+        const tp = Pp(u, v1 - .4, hr + 2); g += kr ? E(tp[0], tp[1] - .4, .55, .5, pal ? '#E8C46A' : lt(RC), { 'stroke-width': .2 }) + Pth('M' + f(tp[0] - .5) + ' ' + f(tp[1] - .5) + 'q.5 -.9 1 0', { stroke: dk(RC, .7), 'stroke-width': .15 }) : Pth('M' + f(tp[0] - .45) + ' ' + f(tp[1]) + 'Q' + f(tp[0] - .7) + ' ' + f(tp[1] - .9) + ' ' + f(tp[0]) + ' ' + f(tp[1] - 1.5) + 'Q' + f(tp[0] + .7) + ' ' + f(tp[1] - .9) + ' ' + f(tp[0] + .45) + ' ' + f(tp[1]) + 'Z', { fill: pal ? '#E8C46A' : GD, 'stroke-width': .2 });
+        it.push([dd(u, 17.5) + .1, g]);
+      });
+      return paint(it);
+    }, true);
+  }
+});
+
+/* ---------- 吊床 ---------- */
+pairA({
+  key: 'hammock3', oldKey: 'hammock', old: '吊床（hammock）', name: '吊床', cat: CA, lw: 11, lh: 32, h: 12, hK: 12, place: '地面・院子、廊下、竹林（可旋轉）', kind: '家具（躺）',
+  slots: [{ k: 'main', n: '網面', cn: '#D9C79A', cnp: '#E8C46A' }, { k: 'frame', n: '支架', cn: BAM, cnp: ZHU }],
+  slotsK: [{ k: 'main', n: '網面', kr: '#E4DDCB', krp: '#E4DDCB' }, { k: 'frame', n: '支架', kr: '#8A6B4E', krp: '#4A3C30' }],
+  noteC: '竹架網床：兩頭各一副竹 A 字架（綁麻繩、竹節分明），麻繩吊起一張菱格麻網床，兩端各一根竹撐桿把網撐開；網上鋪一領竹蓆、一個藍布小枕，一把蒲扇擱在一頭。宮廷配色＝朱漆木架、黃緞墊。色塊鍵照重畫的吊床（main 網面、frame 支架）。點位＝躺（吊床中間）。',
+  noteK: '麻布吊床：兩頭各一根粗木柱（下面石座），繫一張白麻布（삼베）吊床，兩端收成束、繩子纏在柱上；床上一個圓筒枕（베개，兩頭繡紋）。宮廷配色＝深色柱、紅枕。點位＝躺（吊床中間）。',
+  spots: [[5.5, 16, 4.4, '躺（吊床中間）']],
+  draw(c) {
+    const P = c.col, kr = c.pal.kr, pal = c.pal.pal, MN = P('main'), FR = P('frame');
+    hide(c, 2.5, 3, 6, 26);
+    x3(c, 0, 0, 11, 32, 0, 12, (cx, Pp, flat) => {
+      const it = [], dd = (u, v) => depth(Pp, u, v), cu = 5.5, ve = [2, 30], zh = 9.5;
+      const sagZ = v => { const t = (v - 7) / 18; return 4.2 + 1.6 * (4 * (t - .5) * (t - .5)); }; // 7～25 網床
+      if (flat) return poly([Pp(3.5, 7, 0), Pp(7.5, 7, 0), Pp(7.5, 25, 0), Pp(3.5, 25, 0)], { fill: MN, 'stroke-width': .3 }) + ve.map(v => Cc(...Pp(cu, v, 0), 1, FR, { 'stroke-width': .25 })).join('');
+      // 支架
+      ve.forEach(v => {
+        if (!kr) [[2, 1], [9, 1]].forEach(([u]) => { [-1.4, 1.4].forEach(dv => it.push([dd(u, v + dv), rod([Pp(u, v + dv, 0), Pp(cu, v, zh + 1.2)], FR, .55) + (() => { let g = ''; for (let k = 1; k < 4; k++) { const t = k / 4, p = Pp(u + (cu - u) * t, v + dv * (1 - t), (zh + 1.2) * t); g += Ln(p[0] - .35, p[1], p[0] + .35, p[1], { stroke: dk(FR, .7), 'stroke-width': .12 }); } return g; })()])); });
+        else it.push([dd(cu, v), box3(Pp, cu - 1.2, v - 1.2, cu + 1.2, v + 1.2, 0, 1, STONE) + col3(Pp, cu, v, .75, 1, zh + 1.4, FR)]);
+        if (!kr) { const p = Pp(cu, v, zh + 1.2); it.push([dd(cu, v) + .1, E(p[0], p[1], .55, .4, '#8A7A5A', { 'stroke-width': .15 })]); }
+      });
+      // 吊繩
+      [[ve[0], 7], [ve[1], 25]].forEach(([vp, vb]) => { [3.6, 5.5, 7.4].forEach(u => it.push([dd(u, (vp + vb) / 2), line3(Pp, [cu, vp, zh], [u, vb, sagZ(vb)], { stroke: '#8A7A5A', 'stroke-width': .2 })])); });
+      // 網床（下垂的面）
+      it.push([dd(cu, 16), (() => { const S = 14, L = [], Rr = []; for (let i = 0; i <= S; i++) { const v = 7 + 18 * i / S; L.push([3.4, v, sagZ(v)]); Rr.push([7.6, v, sagZ(v)]); }
+        const lowZ = v => sagZ(v) - .9 * Math.sin(Math.PI * (v - 7) / 18);
+        const C = []; for (let i = 0; i <= S; i++) { const v = 7 + 18 * i / S; C.push([cu, v, lowZ(v)]); }
+        let g = poly(hullOf(L.concat(Rr).concat(C).map(p => Pp(...p))), { fill: dk(MN, .85), 'stroke-width': .35 });
+        g += poly(L.map(p => Pp(...p)).concat(Rr.slice().reverse().map(p => Pp(...p))), { fill: MN, 'stroke-width': .35 });
+        if (!kr) { for (let k = 1; k < 9; k++) { const t = k / 9; g += Pth(pd(L.map((p, i) => Pp(3.4 + 4.2 * ((t + i * .07) % 1), p[1], p[2])), false), { stroke: dk(MN, .7), 'stroke-width': .12 }); } for (let i = 1; i < S; i++) g += Ln(...Pp(...L[i]), ...Pp(...Rr[i]), { stroke: dk(MN, .7), 'stroke-width': .12 });
+          // 竹蓆＋小枕＋蒲扇
+          g += poly([Pp(3.9, 10, sagZ(10) + .1), Pp(7.1, 10, sagZ(10) + .1), Pp(7.1, 22, sagZ(22) + .1), Pp(3.9, 22, sagZ(22) + .1)], { fill: '#D9C68E', 'stroke-width': .25 }); for (let v = 10.8; v < 22; v += .9) g += Ln(...Pp(3.9, v, sagZ(v) + .1), ...Pp(7.1, v, sagZ(v) + .1), { stroke: '#B09A5E', 'stroke-width': .1 });
+          g += caps(Pp, [[4.4, 9.4, sagZ(9.4) + .7, .7], [6.6, 9.4, sagZ(9.4) + .7, .7]], pal ? '#C9443A' : '#3D5A8A', { 'stroke-width': .25 });
+          const fp = Pp(6.4, 23.4, sagZ(23.4) + .2); g += E(fp[0], fp[1], 1.1, .8, '#C9B37E', { 'stroke-width': .2 }) + Ln(fp[0], fp[1] + .5, fp[0] + .2, fp[1] + 1.6, { stroke: '#8A6A46', 'stroke-width': .25 });
+        } else {
+          for (let i = 1; i < S; i += 2) g += Ln(...Pp(...L[i]), ...Pp(...Rr[i]), { stroke: dk(MN, .88), 'stroke-width': .1 });
+          g += caps(Pp, [[3.9, 9.4, sagZ(9.4) + .8, .8], [7.1, 9.4, sagZ(9.4) + .8, .8]], pal ? '#B5413A' : '#5E7E9E', { 'stroke-width': .25 });
+          [3.9, 7.1].forEach(u => { const p = Pp(u, 9.4, sagZ(9.4) + .8); if (Math.abs(viewDir(Pp)[0]) > .02) g += E(p[0], p[1], .3, .75, '#E8C46A', { 'stroke-width': .12 }); });
+        }
+        return g; })()]);
+      // 撐桿
+      if (!kr) [7, 25].forEach(v => it.push([dd(cu, v) + .05, rod([Pp(3.2, v, sagZ(v)), Pp(7.8, v, sagZ(v))], FR, .4)]));

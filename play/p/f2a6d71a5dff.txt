@@ -1,0 +1,79 @@
+  ['rel','關係階段變化','soft'],
+  ['love','戀愛重大事件','love'],
+  ['sick','生病、惡化、痊癒','low'],
+  ['arr','到貨（無手機的角色）',null],            // 到貨本來就有門鈴聲，不另外響
+  ['chat','通訊（手機橫幅）','soft'],   // 第591輪：手機橫幅，見 15p2
+  ['sms','簡訊（手機橫幅）','soft'],
+  ['save','存讀檔','soft'],
+  ['money','餘額不足','low'],
+  ['rmd','提醒、鬧鐘（遊戲時間）','soft'],   // 第570輪：手機、本本的提醒與鬧鐘／報時
+  ['rmdr','提醒、鬧鐘（現實時間）','soft']];
+const NT_CN=Object.fromEntries(NT_CAT.map(x=>[x[0],x]));
+const NT_MAX=2,NT_MS=4200,NT_CD=5000; // 同時幾條、顯示多久、同類音效冷卻（毫秒）
+const NT={q:[],on:[],hold:0,bulk:0,sndT:0,catT:{}};
+function ntCfg(){if(!store)return {off:{},snd:true,vol:40};const s=store.nt||(store.nt={});s.off=s.off||{};if(s.snd===undefined)s.snd=true;if(s.vol===undefined)s.vol=40;return s;}
+function ntCatOn(k){return !ntCfg().off[k];}
+function ntBox(){let w=document.getElementById('ntw');if(!w){w=document.createElement('div');w.id='ntw';document.body.appendChild(w);
+  w.addEventListener('click',e=>{const el=e.target.closest('.nt');if(!el)return;const N=NT.on.find(x=>x.el===el);if(!N)return;
+    if(N.id&&view==='game'&&cfg&&charById(N.id)){try{selectChar(N.id);}catch(x){}}ntDrop(N);});}return w;}
+function ntQuiet(k){if(k==='save'||k==='rmdr')return false;if(!cfg||view!=='game')return true;if(NT.bulk||performance.now()<NT.hold)return true;return false;}
+function notice(k,text,id,o){o=o||{};const C=NT_CN[k];if(!C||!text)return;
+  if(o.log&&cfg){try{log(o.log===true?text:o.log,id?[id]:[],'sp');}catch(e){}}
+  if(hhBg()||id&&k!=='rmd'&&k!=='rmdr'&&hhOut(id))return; // 第632輪：只通知目前家戶
+  if(!ntCatOn(k)||ntQuiet(k))return;
+  const N={k,text:String(text),id:id||null,stick:!!o.stick,snd:o.snd!==undefined?o.snd:C[2],id2:o.id2||null,at:cfg&&sim?sim.t:null};
+  if(NT.on.some(x=>x.text===N.text)||NT.q.some(x=>x.text===N.text))return; // 同一句不重複
+  NT.q.push(N);if(NT.q.length>12)NT.q.splice(0,NT.q.length-12);ntPump();}
+function ntPump(){if(NT.pan){ntList();return;}while(NT.on.length<NT_MAX&&NT.q.length){const N=NT.q.shift();ntShow(N);}ntStack();}
+function ntEl(N,c,c2){const el=document.createElement('div');el.className='nt'+(N.stick?' stick':'');el.setAttribute('role','status');let av='';try{const z=NX_ON?24:c2?34:30;av=c?avHTML(c,z)+(c2?avHTML(c2,z):''):'';}catch(e){}if(c2)el.classList.add('two');
+  el.innerHTML=(av?'<span class="ntav">'+av+'</span>':'<span class="ntdot"></span>')+'<span class="ntt">'+esc(N.text)+'</span>'+(N.stick?'<span class="ntx" aria-label="關閉">×</span>':'');return el;}
+function ntShow(N){const w=ntBox(),c=N.id&&cfg?charById(N.id):null,el=ntEl(N,c,c&&N.id2?charById(N.id2):null);
+  N.el=el;w.appendChild(el);NT.on.push(N);requestAnimationFrame(()=>el.classList.add('in'));
+  ntSnd(N);if(!N.stick)N.t=setTimeout(()=>ntDrop(N),NT_MS);}
+function ntDrop(N){clearTimeout(N.t);const i=NT.on.indexOf(N);if(i<0)return;NT.on.splice(i,1);const el=N.el;el.classList.remove('in');el.classList.add('out');setTimeout(()=>{el.remove();},260);ntPump();}
+/* ---- 新外觀：第三則起疊成頭像、通知清單 ---- */
+function ntAv(N,z){let a='';try{const c=N.id?((cfg&&charById(N.id))||libChar(N.id)):null;a=c?avHTML(c,z):'';}catch(e){}return a||'<span class="ntdot"></span>';}
+function ntStackEl(L){const b=document.createElement('button');b.type='button';b.id='ntk';b.setAttribute('aria-label','其他 '+L.length+' 則通知');b.innerHTML=L.slice(0,3).map(N=>ntAv(N,22)).join('')+(L.length>3?'<small>＋'+(L.length-3)+'</small>':'');return b;}
+function ntStack(){if(!NX_ON)return;const o=document.getElementById('ntk'),on=NT.q.length&&!NT.pan,k=NT.q.map(N=>N.id+N.text).join('|');if(o&&on&&o._k===k)return;if(o&&!o.dataset.uxcs)o.remove();if(!on)return;
+  const b=ntStackEl(NT.q);b._k=k;b.onclick=()=>{NT.pan=1;ntList();};document.body.appendChild(b);}
+function ntListEl(L){const d=document.createElement('div');d.id='ntl';d.setAttribute('role','dialog');d.setAttribute('aria-label','通知');
+  d.innerHTML='<div class="nth"><span>通知</span><button type="button" class="btn sm" data-ntl="all">全部清除</button></div><div class="ntr">'+L.map((N,i)=>'<button type="button" class="nti'+(N.stick?' stick':'')+'" data-ntl="'+i+'">'+ntAv(N,22)+'<span class="ntt">'+esc(N.text)+'</span><em>'+(N.at==null?'':hhmm(N.at))+'</em></button>').join('')+'</div>';return d;}
+/* 開啟清單時，畫面上的提醒條先收起、停止計時 */
+function ntList(){const o=document.getElementById('ntl');if(o)o.remove();const A=NT.on.concat(NT.q).reverse();if(!A.length){ntPanX();return;}
+  NT.on.forEach(N=>clearTimeout(N.t));ntBox().style.visibility='hidden';ntStack();
+  const d=ntListEl(A);document.body.appendChild(d);
+  d.onclick=e=>{const b=e.target.closest('[data-ntl]');if(!b)return;const N=A[+b.dataset.ntl];ntPanX();if(N&&N.id&&view==='game'&&cfg&&charById(N.id)){try{selectChar(N.id);}catch(x){}}};}
+/* 關閉清單＝全部已看 */
+function ntPanX(){if(!NT.pan)return;NT.pan=0;const o=document.getElementById('ntl');if(o)o.remove();NT.q.length=0;NT.on.splice(0).forEach(N=>{clearTimeout(N.t);N.el.remove();});ntBox().style.visibility='';ntStack();}
+document.addEventListener('pointerdown',e=>{if(NT.pan&&!uxSpare(e)&&!(e.target.closest&&e.target.closest('#ntl')))ntPanX();},true);
+/* ---- 提醒音效：很小聲的短音，程式合成。類別對音效＝NT_CAT 第三欄；音色在 NT_SND（[頻率 Hz, 起點秒, 長度秒]…） ---- */
+const NT_SND={
+  up:[[784,0,.32],[1175,.09,.4]],         // 上揚兩聲：升級、解鎖、升職
+  soft:[[988,0,.38]],                      // 一聲：關係變化、存讀檔
+  love:[[880,0,.34],[1109,.08,.36],[1319,.16,.5]], // 三聲：戀愛重大事件
+  low:[[659,0,.3],[523,.1,.42]]};          // 下行兩聲：生病、失敗、餘額不足
+function ntVol(){return Math.pow(clamp(+ntCfg().vol||0,0,100)/100,1.6)*.18;}
+function ntSnd(N){const S=ntCfg();if(!N.snd||!S.snd||!NT_SND[N.snd]||typeof sfxCtx!=='function')return;const now=performance.now();
+  if(now-NT.sndT<1200)return;if(now-(NT.catT[N.k]||0)<NT_CD)return; // 同一時間只響一個；同類冷卻
+  NT.sndT=now;NT.catT[N.k]=now;ntTone(N.snd);}
+function ntTone(key){const ac=sfxCtx();if(!ac||ac.state!=='running')return;const V=ntVol();if(V<=0)return;const t0=ac.currentTime+.02;
+  try{const out=ac.createGain();out.gain.value=V;out.connect(ac.destination);
+    NT_SND[key].forEach(([f,d,len])=>{const o=ac.createOscillator(),h=ac.createOscillator(),g=ac.createGain(),hg=ac.createGain();o.type='sine';h.type='sine';o.frequency.value=f;h.frequency.value=f*2;hg.gain.value=.18;
+      const s=t0+d;g.gain.setValueAtTime(.0001,s);g.gain.linearRampToValueAtTime(1,s+.012);g.gain.exponentialRampToValueAtTime(.0008,s+len);
+      o.connect(g);h.connect(hg);hg.connect(g);g.connect(out);o.start(s);h.start(s);o.stop(s+len+.02);h.stop(s+len+.02);});}catch(e){}}
+/* ---- 不彈的時機：讀檔、進小盒子後 1.5 秒；睡眠快轉（15 的跳過睡眠迴圈）期間 ---- */
+{const _ntEnter=enterHouse;enterHouse=function(){NT.hold=performance.now()+1500;ntPanX();NT.q.length=0;ntStack();return _ntEnter.apply(this,arguments);};}
+{const _ntLeave=leaveHouse;leaveHouse=function(){ntPanX();NT.q.length=0;ntStack();NT.on.slice().forEach(N=>{if(N.k!=='save')ntDrop(N);});return _ntLeave.apply(this,arguments);};}
+function ntBulk(fn){NT.bulk++;try{return fn();}finally{NT.bulk--;}}
+/* ---- 設定：規則頁「畫面提醒」（每類開關）；音樂與音效頁「提醒音效」（開關、音量） ---- */
+{const _ntRules=kgRules;kgRules=function(){const S=ntCfg();return _ntRules.apply(this,arguments)+'<div class="card"><div class="hqh"><b>畫面提醒</b>'+hqBtn('nt')+'</div>'
+  +NT_CAT.map(([k,n])=>'<label class="tg" style="margin-top:8px"><input type="checkbox" data-ntc="'+k+'"'+(S.off[k]?'':' checked')+'><span></span>'+esc(n)+'</label>').join('')+'</div>';};}
+HQ_TXT.nt=['畫面提醒','重要事件發生時，畫面上方顯示提醒約 4 秒；失敗類須點選才會關閉。點選提醒可前往該角色。<br>同時顯示 2 則，其餘依序出現。<br>不在遊戲畫面、剛讀檔或跳過睡眠時不顯示；存讀檔與現實時間的提醒除外。<br>內容同步記入日誌。各類可個別關閉，設定由所有小盒子共用。'];
+{const _ntBgm=bgmPageHTML;bgmPageHTML=function(){const S=ntCfg();return _ntBgm.apply(this,arguments)+'<div class="card"><div class="hqh"><b>提醒音效</b>'+hqBtn('ntsnd')+'</div>'
+  +'<label class="tg" style="margin-top:8px"><input type="checkbox" data-ntson'+(S.snd?' checked':'')+'><span></span>開啟提醒音效</label>'
+  +slRow('提醒音量','data-ntv',S.vol,0,100,5,'%','')+'</div>';};}
+HQ_TXT.ntsnd=['提醒音效','畫面提醒出現時的短提示音，音量很小。<br>到貨不另外響（已有門鈴聲）。同類提醒有冷卻時間，同一時間只響一個。<br>與操作音效分開設定；所有小盒子共用。'];
+$('#ed').addEventListener('change',e=>{const t=e.target;if(!t.hasAttribute||!store)return;
+  if(t.dataset&&t.dataset.ntc){const S=ntCfg();if(t.checked)delete S.off[t.dataset.ntc];else S.off[t.dataset.ntc]=1;save();return;}
+  if(t.hasAttribute('data-ntson')){ntCfg().snd=t.checked;save();if(t.checked)setTimeout(()=>ntTone('soft'),0);return;}
+  if(t.hasAttribute('data-ntv')){ntCfg().vol=Math.round(clamp(+t.value||0,0,100)/5)*5;save();ntTone('soft');}});

@@ -1,0 +1,11 @@
+function nhLayHTML(sts,ch){return '<div class="nh2h"><span class="tl">內景</span><div class="seg cetabs scroll">'+sts.map(k=>'<span'+(nh.lt===k?' class="on"':'')+' data-nlt="'+k+'">'+STYLE_SHORT[k]+'</span>').join('')+'</div></div>'+
+  '<div class="lay nh2l'+(NHP.m==='x'?' ex':'')+'" data-lt="'+esc(nh.lt)+'">'+ch.filter(([id,l])=>lst(l)===nh.lt).map(([id,l])=>'<button class="layc'+(nh.layout===id?' on':'')+'" data-nlay="'+id+'"><span class="nh2i"'+nhBg(id,1,'s')+'></span><span class="nh2w"><b>'+esc(l.name)+'</b><small>'+esc(l.desc||'')+'</small></span></button>').join('')+'</div>';}
+/* 重畫：清單與展開的選項保留捲動位置；換分頁或剛打開時捲到選取中的項目 */
+function nhPaint(h){const E=$('#newhIn'),a=E.querySelector('.nh2l'),k=a&&a.dataset.lt,y=a?a.scrollTop:0,P=[...E.querySelectorAll('.bfpop')].map(p=>[p.dataset.gpfp,p.scrollTop]);E.innerHTML=h;
+  const l=E.querySelector('.nh2l');if(l){const s=l.querySelector('.on');l.scrollTop=k===nh.lt?y:0;if(s){const r=s.getBoundingClientRect(),q=l.getBoundingClientRect();if(r.top<q.top||r.bottom>q.bottom)l.scrollTop+=r.top-q.top-4;}}
+  P.forEach(([g,v])=>{const p=v&&E.querySelector('[data-gpfp="'+g+'"]');if(p)p.scrollTop=v;});nhThumbs();}
+function nhPrevClick(t){if(t.closest('[data-nhm]')){NHP.m=NHP.m==='x'?'v':'x';renderNewH();return true;}const f=t.closest('[data-nhf]');if(f){NHP.f=+f.dataset.nhf;renderNewH();return true;}return false;}
+/* 缺的圖逐張產生：先大圖、後小圖；每張之間讓出時間，關閉視窗即停 */
+async function nhThumbs(){if(NHP.q)return;NHP.q=1;try{for(;;){await new Promise(r=>setTimeout(r,60));const E=$('#newhIn'),e=[...E.querySelectorAll('[data-npv]')].find(q=>{const k=q.dataset.npv,p=k.split('|');return NHP.th[k]===undefined&&(p[3]==='b'||!nhStock(p[0]));});if(!e||!e.offsetParent)break;
+  const k=e.dataset.npv,[id,m,f,z]=k.split('|');let u='';try{u=z==='b'&&await nhFile(id,m,f)||await wmThumb(id,m,+f,z==='b'?900:220);}catch(x){console.warn(x);}NHP.th[k]=u;if(u)E.querySelectorAll('[data-npv]').forEach(q=>{if(q.dataset.npv===k)q.style.backgroundImage='url('+u+')';});}}finally{NHP.q=0;}}
+/* 新增小盒子的內景小圖，由 tools/nh_thumb.py 產生，勿手改。鍵＝範本代號|x 外觀、v 屋內 */

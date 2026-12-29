@@ -1,0 +1,49 @@
+  const at=[...e.attributes].find(a=>/^data-/.test(a.name)&&a.value&&!(a.name==='data-enter'&&e.classList.contains('hmgo'))&&a.value.length<32&&!/^data-(uxlv|uxcs|old|arm|cur|open|set|lpid|so|sg)$/.test(a.name)&&!/\d{3,}|[a-z]\d[a-z0-9]{4,}/i.test(a.value));
+  if(at&&nth!=='all')s+='['+at.name+'='+JSON.stringify(at.value)+']';else if(nth===true&&e.parentElement)s+=':nth-child('+([...e.parentElement.children].indexOf(e)+1)+')';return s;}
+function uxN(s){try{return document.querySelectorAll(s).length;}catch(e){return 0;}}
+function uxChain(el){const ch=[];let a=el;while(a&&a!==document.body&&!(a.id&&uxIdOk(a.id))){if(!a.classList.contains('mqi'))ch.unshift(a);a=a.parentElement;}
+  let root=a&&a!==document.body?'#'+CSS.escape(a.id):'body';return {ch,root,el:a};}
+function uxSel(el){const {ch,root:r0,el:re}=uxChain(el);if(!ch.length)return r0;let root=r0;
+  if(re&&re.id==='home'&&re.dataset.tab&&!el.closest('.hmnav'))root+='[data-tab='+JSON.stringify(re.dataset.tab)+']';
+  const last=ch.length-1;for(const n of [false,true])for(let i=last;i>=0;i--){for(const full of (n?[false,true]:[false])){const s=root+' '+ch.slice(i).map((e,j,A)=>uxPart(e,n&&(full||j===A.length-1||j===0))).join(' ');if(uxN(s)===1)return s;}}
+  return root+' '+ch.map(e=>uxPart(e,true)).join(' > ');}
+function uxSelAll(el){if(el.id){if(![...el.classList].some(c=>!UX_BADC.test(c))||!el.parentElement||el.parentElement===document.body)return uxChain(el).root;const q=uxChain(el.parentElement),p=q.ch[q.ch.length-1];return q.root+' '+(p&&[...p.classList].some(c=>!UX_BADC.test(c))?uxPart(p,'all')+' > ':'')+uxPart(el,'all');}
+  const {ch,root}=uxChain(el);if(!ch.length)return root;const l=ch.length-1,p=ch[l-1];return root+' '+(p&&[...p.classList].some(c=>!UX_BADC.test(c))?uxPart(p,'all')+' > ':'')+uxPart(el,'all');}
+/* 同項目：往外找到第一個含有兩個以上同一種元件的區塊，範圍限於該區塊內。
+   沒有類別的標籤（圖示 svg、b、small 等）須連同所屬的外層一起比對，否則「繼續」鍵的圖示會把下排六個方塊的圖示也算進來（第665輪）。舊範圍已有設定時沿用，才能繼續修改 */
+function uxSelBlk(el){const t0=uxPart(el,'all'),bare=!/[.\[]/.test(t0);if(bare&&el.tagName==='DIV')return null;const P=el.parentElement,own=bare&&P&&[...P.classList].some(c=>!UX_BADC.test(c)),t=own?uxPart(P,'all')+' > '+t0:t0;
+  const go=(t,own)=>{for(let a=P;a&&a!==document.body;a=a.parentElement){if(a.classList.contains('mqi'))continue;const q=own&&a===P?':scope > '+t0:t;let n=0;try{n=a.querySelectorAll(q).length;}catch(e){return null;}if(n<2)continue;const s=uxSel(a)+(own&&a===P?' > '+t0:' '+t);return uxN(s)===n?{s,n}:null;}return null;};
+  if(own){const o=go(t0,false);if(o&&(store.uix||{})[o.s])return o;}return go(t,own);}
+const uxScSel=c=>c.all===2?c.sb:c.all?c.sa:c.s1;
+/* 只負責排列的區塊（沒有自己的標題，第一段文字屬於裡面的某個元件）：回傳裡面的元件，否則 null。
+   首頁主選單整塊原本顯示成第一個元件的名稱「新手教學」，會誤以為選到橫幅（第668輪） */
+const UX_CTL='button,a,select,[role="group"],.card,.chip';
+function uxGroup(el){if(!el||!/^(DIV|SECTION|NAV)$/.test(el.tagName)||el.matches(UX_CTL)||el.getAttribute('aria-label')||el.getAttribute('title')||el.closest('.uw'))return null;const L=[...el.querySelectorAll(UX_CTL)].filter(e=>uxVis(e)&&!(e.parentElement.closest(UX_CTL)&&el.contains(e.parentElement.closest(UX_CTL))));if(L.length<2)return null;
+  const w=document.createTreeWalker(el,4);let q;while(q=w.nextNode())if(q.data.trim()&&uxVis(q.parentElement)&&!q.parentElement.closest('style,script'))return L.some(e=>e.contains(q))?L:null;return L;}
+function uxName(el){const G=uxGroup(el);if(G)return '整組：'+G.slice(0,2).map(e=>uxName1(e).slice(0,6)).join('、')+(G.length>2?'等 '+G.length+' 項':'');if(!el.getAttribute('aria-label')&&!/^(BUTTON|LABEL|A|SELECT)$/.test(el.tagName)&&!el.closest('.uw')){/* 多欄的區塊：有標題用標題，否則列出前兩個欄位，不以第一個欄位代表整塊 */const H=[...el.querySelectorAll('.cardhead b,.hmsec b,.tl,h3,h4')].find(uxVis),L=[...el.querySelectorAll('label')].filter(x=>uxVis(x)&&x.textContent.trim()&&!x.querySelector('input[type=file]'));if(H&&el.contains(H)&&H!==el&&H.textContent.trim()&&el.children.length>1)return H.textContent.trim().slice(0,12);if(L.length>1)return L.slice(0,2).map(x=>x.textContent.replace(/\s+/g,' ').trim().slice(0,6)).join('、')+(L.length>2?'等':'');}
+  return uxName1(el);}
+function uxName1(el){const own=(el.getAttribute('aria-label')||el.getAttribute('title')||'').trim(),w=document.createTreeWalker(el,4);let t='',q;while(!t&&(q=w.nextNode()))if(!q.parentElement.closest('style,script'))t=q.data.replace(/\s+/g,' ').trim();const n=own||t;return n?(n.length>12?n.slice(0,12)+'…':n):el.closest('svg')||el.querySelector('svg')?'圖示':/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)?'輸入框':'區塊';}
+const UX_ROOTN={home:'首頁',game:'遊戲畫面',gdock:'遊戲畫面',glog:'生活日誌',ccard:'角色卡',lexv:'設定庫',bldv:'佈置',info:'角色資訊',set:'設定',dvov:'隨身道具',pcov:'電腦'};
+function uxWhere(s){const m=String(s).match(/^#([\w-]+)/);return m?(UX_ROOTN[m[1]]||(/^(home|lex)/.test(m[1])?'設定庫':/^g/.test(m[1])?'遊戲畫面':'視窗')):'視窗';}
+const UX_LOCK='[data-hmt="lex"],#openSet,[data-lxt="k:__ut"],#lexBack';
+function uxLock(el){return !!(el.matches(UX_LOCK)||el.closest(UX_LOCK)||el.querySelector(UX_LOCK));}
+function uxVis(e){if(!e||!e.isConnected)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0;}
+
+/* ---- 復原／重做（用語與版面共用） ---- */
+function uxState(){return JSON.stringify([store.lbl2||null,store.uix||null,store.uiw||null,UX.srcN||0]);}
+function uxLoad(s){const [a,b,w,sn]=JSON.parse(s);if((sn||0)!==(UX.srcN||0))usGo(sn);if(w)store.uiw=w;else delete store.uiw;uwSync();if(a)store.lbl2=a;else delete store.lbl2;if(b)store.uix=b;else delete store.uix;save();uxApply();utRefresh();}
+function uxPush(k){const now=Date.now();if(k&&k===UX.k&&now-UX.kt<900){UX.kt=now;return;}UX.k=k||'';UX.kt=now;UX.undo.push(uxState());if(UX.undo.length>60)UX.undo.shift();UX.redo=[];}
+/* 已有設定時，沿用該設定的範圍 */function uxAllOf(c,t){const M=store.uix||{},h=s=>!!(s&&(M[s]||t&&M[s+t]));return h(c.s1)?0:h(c.sb)?2:h(c.sa)?1:0;}
+function uxUndo(re){uxCommit();const A=re?UX.redo:UX.undo,B=re?UX.undo:UX.redo;if(!A.length)return;B.push(uxState());uxLoad(A.pop());UX.k='';uxBar();const c=UX.cur;if(c&&c.uw&&!uwBy(c.uw)){utClose();return;}if(c&&c.sel){const M=store.uix||{},t=c.st||'';c.all=uxAllOf(c,t);c.sel=uxScSel(c);const P=uxP();if(UX_PK.some(k=>P[k]!=null))c.self=!!P.sf;}UX.ms=UX.ms.filter(m=>uxWith(m,uxEl));if(c)uxPop();}
+
+/* ---- 目前項目的屬性 ---- */
+const UX_PK=['c','ca','bg','ba','bc','ka','bw','br','bs','bd','sh','so','sb','sl','sa','sf','lw'];/* 可分狀態的外觀 */
+const UX_DK=['hb','an','nr','rx','bm','km','tf','tb','tt','tk','bp','bo','b1','nb','r0','s0','s1','k1','c0','b0','k0','ps','ib','fx','zs','zp'];/* 由選取時的量測帶入，不是使用者設的 */
+function uxKey(pk){const c=UX.cur;return c.sel+(pk&&c.st&&!c.sx?c.st:'');}
+function uxEnt(){const c=UX.cur,U=store.uix||{};return c&&c.sel?U[uxKey(1)]||U[c.sel]||null:null;}
+/* 目前的值（含還沒寫入的預覽） */
+function uxP(){const c=UX.cur,U=store.uix||{};if(!c||!c.sel)return {};const g=UX.nt==='n',p=Object.assign({},uxSlot((U[c.sel]||{}).p,g),c.st&&!c.sx?uxSlot((U[c.sel+c.st]||{}).p,g):null);return c.lv?uxMerge(p,c.lv):p;}
+function uxMerge(p0,ch){const c=UX.cur,p=Object.assign({},p0,ch),h=(...k)=>k.some(q=>p[q]!=null);Object.keys(p).forEach(q=>{if(p[q]==null||p[q]===''&&q!=='bd')delete p[q];});
+  if(typeof p.gp==='string'){p.gq=p.gq||p.gp;delete p.gp;}if(p.mr&&(!h('w','fs','ph')||Math.abs(p.mr[1])<.1))delete p.mr;if(p.mb&&(!h('h','fs','pv','w')||Math.abs(p.mb[1])<.1))delete p.mb;if(p.fs==null)delete p.lh;
+  if(p.x===0)delete p.x;if(p.y===0)delete p.y;['sc','op','ca','sa'].forEach(k=>{if(p[k]===100)delete p[k];});uxMergeA(p,p0,ch);if(p.sh!==1)['so','sb','sl','sa'].forEach(k=>delete p[k]);
+  UX_DK.forEach(k=>delete p[k]);const I=c.scan,N=c.self||!I.inn?I.self:I.inn;

@@ -1,0 +1,89 @@
+      const vis = a => { const nu = -Math.cos(a), nz = Math.sin(a); const d0 = PP(cu, (va + vb) / 2, 0)[1], d1 = PP(cu + nu, (va + vb) / 2, 0)[1]; return nz * 1 + (d1 - d0) / Kk * 1.2 > .05; };
+      for (let v = va + 1.1; v < vb - .2; v += 1.3) { const ar = arc(v, 24).filter(p => vis(p[3])); if (ar.length > 1) g += Pth(pd(ar.map(p => PP(p[0], p[1], p[2])), false), { stroke: kr ? dk(RF, .7) : dk(RF, .7), 'stroke-width': kr ? .2 : .3 }); }
+      if (kr) { for (let k = 1; k < 8; k++) { const a = k / 8 * Math.PI; if (!vis(a)) continue; g += Ln(...PP(cu - Math.cos(a) * R0, va, zb + Math.sin(a) * hh), ...PP(cu - Math.cos(a) * R0, vb, zb + Math.sin(a) * hh), { stroke: dk(RF, .78), 'stroke-width': .15 }); } }
+      // 兩端拱口：近的那端畫開口
+      const dA = PP(cu, va, 0)[1], dB2 = PP(cu, vb, 0)[1], vn = dB2 > dA ? vb : va, isFront = vn === vb;
+      const endArc = arc(vn, 20).map(p => PP(p[0], p[1], p[2]));
+      if (Math.abs(dB2 - dA) > .5) {
+        g += poly(endArc, { fill: isFront ? (kr ? '#3A2E26' : (pal ? '#C8382E' : '#2E3A44')) : dk(RF, .85), 'stroke-width': .45 });
+        if (isFront && !kr) { const m = PP(cu, vn, zb + hh * .5); g += Ln(m[0], PP(cu, vn, zb + hh)[1], m[0], PP(cu, vn, zb)[1], { stroke: dk(RF, .6), 'stroke-width': .25 }); for (let i = 1; i < 10; i++) { const p = endArc[i * 2]; g += Ln(p[0], p[1], p[0], p[1] + .6, { stroke: pal ? GD : '#C9B37E', 'stroke-width': .3 }); } }
+        if (isFront && kr) { const s1 = PP(cu - 1.2, vn, zb), s2 = PP(cu + 1.2, vn, zb); g += Pth('M' + f(s1[0]) + ' ' + f(s1[1]) + 'v-.9h' + f(s2[0] - s1[0]) + 'v.9', { fill: '#C9B37E', 'stroke-width': .2 }); }
+      } else { g += Pth(pd(endArc, false), { stroke: dk(RF, .6), 'stroke-width': .3 }); }
+      const bb = all.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [1e9, 1e9, -1e9, -1e9]);
+      return { svg: g, box: bb };
+    });
+    // 車輪
+    [.3, 8.9].forEach(uw => x3(c, uw, axV - rW, .8, rW * 2, 0, rW * 2, (cx, Pp, flat) => {
+      const WD = dk(MN, kr ? .9 : 1), cz = rW, u0w = uw, u1w = uw + .8;
+      if (flat) return poly([Pp(u0w, axV - rW, 0), Pp(u1w, axV - rW, 0), Pp(u1w, axV + rW, 0), Pp(u0w, axV + rW, 0)], { fill: '#3A3230', 'stroke-width': .3 });
+      const ring = (u, r) => { const o = []; for (let i = 0; i < 36; i++) { const a = i / 36 * 6.2832; o.push(Pp(u, axV + Math.cos(a) * r, cz + Math.sin(a) * r)); } return o; };
+      const nearU = depth(Pp, u1w, axV) >= depth(Pp, u0w, axV) ? u1w : u0w, farU = nearU === u1w ? u0w : u1w;
+      let g = poly(hullOf(ring(farU, rW).concat(ring(nearU, rW))), { fill: '#3A3230', 'stroke-width': .4 });
+      const o = ring(nearU, rW), i = ring(nearU, rW - .5);
+      g += Pth(pd(o, true) + pd(i.slice().reverse(), true), { fill: kr ? WD : '#4A4440', 'fill-rule': 'evenodd', 'stroke-width': .35 });
+      const i2 = ring(nearU, rW - .5), i3 = ring(nearU, rW - 1.05); g += Pth(pd(i2, true) + pd(i3.slice().reverse(), true), { fill: WD, 'fill-rule': 'evenodd', 'stroke-width': .3 });
+      const hub = Pp(nearU, axV, cz); for (let k = 0; k < nS; k++) { const a = k / nS * 6.2832, p = Pp(nearU, axV + Math.cos(a) * (rW - 1), cz + Math.sin(a) * (rW - 1)); g += Ln(hub[0], hub[1], p[0], p[1], { stroke: L0, 'stroke-width': .55 }) + Ln(hub[0], hub[1], p[0], p[1], { stroke: WD, 'stroke-width': .3 }); }
+      g += poly(ring(nearU + (nearU > farU ? .4 : -.4), .8), { fill: dk(WD, .8), 'stroke-width': .3 }) + Cc(hub[0], hub[1], .3, pal ? GD : '#2B2B2B', { 'stroke-width': .1 });
+      return g;
+    }, true));
+    // 馬＋車轅
+    x3(c, 1.4, 12, 7.2, 18, 0, 16.6, (cx, Pp, flat) => {
+      const it = horse(Pp, flat, 15.8, { cu: 5, col: P('horse'), mane: HORSE[st][1], kr, tack: null, socks: st === 'cn' });
+      const T = TACK[st];
+      [2.4, 7.6].forEach(u => { const a = Pp(u, 12, flat ? 0 : zf + .4), b = Pp(u, 26.6, flat ? 0 : 9); it.push([depth(Pp, u, 19) + (depth(Pp, u, 19) > depth(Pp, 5, 19) ? .01 : -.01), rod([a, b], MN, .75)]); });
+      if (!flat) { const yk = [Pp(2.4, 25.2, 9.6), Pp(5, 24.6, 11.8), Pp(7.6, 25.2, 9.6)]; it.push([depth(Pp, 5, 26) + .5, Pth(pd(yk, false), { stroke: L0, 'stroke-width': 1.2 }) + Pth(pd(yk, false), { stroke: kr ? '#7A5A3A' : T.cloth, 'stroke-width': .8 })]);
+        const bt = [[5, 21, 9.3, 2.05], [5, 22.2, 9.3, 2.05]]; it.push([depth(Pp, 5, 21.8) + .001, caps(Pp, bt, kr ? '#4A3C30' : T.cloth, { 'stroke-width': .3 }, -.1)]);
+        const sz = Pp(5, 13.2, zf + 1); it.push([depth(Pp, 5, 13.2), R(sz[0] - 1.6, sz[1] - .6, 3.2, .9, dk(MN, .9), { 'stroke-width': .3 })]); }
+      return paint(it);
+    }, true);
+  }
+});
+
+};
+__F['Ab9'] = (module, exports) => {
+// 古風重繪第三批（第293輪）b9.js 原樣
+// 第291輪起（古風重繪第三批）：通用家具的中國／韓國版——臥室起居（床、床頭櫃、衣櫃、書桌、櫃子、書架）、廳堂餐桌（沙發、茶几、長桌、圓桌）
+// 韓國已有專屬變體（二層欌、文房小案、文匣）的衣櫃、書桌、櫃子只畫中國（onlyC）
+const { R, Cc, E, Pth, Ln, el, lt, dk, f } = require('./engine');
+const { x3, pd, poly } = require('./kit');
+const { rod, rng, depth, hullOf } = require('./helpers');
+const { shad, pairA, ePt, farc, ell, lathe, prism, regPts, smoke, glow } = require('./h7');
+const { paint, caps, capsPts } = require('./h9');
+const GD = '#C9A86A', BR = '#B08A4A', ZHU = '#A63A2C', L0 = '#2B2B2B', INK = '#3A3A38', PAPER = '#F4F0E6';
+const CA = '臥室起居', CB = '廳堂餐桌';
+// 面上的小工具（F＝c.B 的 front／side／back 參數）
+const fx = (F, a) => F.fx(a), fz = (F, z) => F.fz(z);
+const fR = (F, a0, a1, z0, z1, fill, o) => { const x0 = F.fx(a0), x1 = F.fx(a1); return R(Math.min(x0, x1), F.fz(z1), Math.abs(x1 - x0), z1 - z0, fill || 'none', Object.assign({ 'stroke-width': .3 }, o || {})); };
+const fC = (F, a, z, r, fill, o) => Cc(F.fx(a), F.fz(z), r, fill, Object.assign({ 'stroke-width': .15 }, o || {}));
+const fL = (F, a0, z0, a1, z1, o) => Ln(F.fx(a0), F.fz(z0), F.fx(a1), F.fz(z1), Object.assign({ 'stroke-width': .2 }, o || {}));
+// 步步錦格心：a0～a1、z0～z1，n 格
+function lattice(F, a0, a1, z0, z1, col, nx, nz) { let g = fR(F, a0, a1, z0, z1, 'none', { stroke: col, 'stroke-width': .3 }); nx = nx || 4; nz = nz || 2; const w = (a1 - a0) / nx, h = (z1 - z0) / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x0 = a0 + i * w, y0 = z0 + j * h, m = .22; g += fR(F, x0 + w * m, x0 + w * (1 - m), y0 + h * m, y0 + h * (1 - m), 'none', { stroke: col, 'stroke-width': .18 }) + fL(F, x0, y0 + h / 2, x0 + w * m, y0 + h / 2, { stroke: col, 'stroke-width': .18 }) + fL(F, x0 + w * (1 - m), y0 + h / 2, x0 + w, y0 + h / 2, { stroke: col, 'stroke-width': .18 }) + fL(F, x0 + w / 2, y0, x0 + w / 2, y0 + h * m, { stroke: col, 'stroke-width': .18 }) + fL(F, x0 + w / 2, y0 + h * (1 - m), x0 + w / 2, y0 + h, { stroke: col, 'stroke-width': .18 }); } return g; }
+// 壺門牙條（正面下緣一道弧）
+const apron = (F, a0, a1, z, d, col) => Pth('M' + f(F.fx(a0)) + ' ' + f(F.fz(z)) + 'L' + f(F.fx(a0)) + ' ' + f(F.fz(z - d)) + 'Q' + f(F.fx(a0 + (a1 - a0) * .12)) + ' ' + f(F.fz(z - d * .35)) + ' ' + f(F.fx(a0 + (a1 - a0) * .3)) + ' ' + f(F.fz(z - d * .3)) + 'L' + f(F.fx(a1 - (a1 - a0) * .3)) + ' ' + f(F.fz(z - d * .3)) + 'Q' + f(F.fx(a1 - (a1 - a0) * .12)) + ' ' + f(F.fz(z - d * .35)) + ' ' + f(F.fx(a1)) + ' ' + f(F.fz(z - d)) + 'L' + f(F.fx(a1)) + ' ' + f(F.fz(z)) + 'Z', { fill: col, 'stroke-width': .3 });
+// 銅面葉（圓形，中間兩個吊牌）
+const plate = (F, a, z, r, col) => fC(F, a, z, r, col, { 'stroke-width': .2 }) + fL(F, a, z + r * .2, a, z - r * 1.2, { stroke: dk(col, .7), 'stroke-width': .25 }) + fC(F, a, z - r * 1.3, r * .25, col, { 'stroke-width': .1 });
+const hide = (c, u, v, w, h) => c.B(u, v, w, h, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+// 中式小方凳／圓凳；韓式方席（坐墊）
+const stool = (c, u, v, s, H, col) => { [[u, v], [u + s - .6, v], [u, v + s - .6], [u + s - .6, v + s - .6]].forEach(([a, b]) => c.B(a, b, .6, .6, 0, H - .6, col, { sw: .3 })); c.B(u, v, s, s, H - .6, .6, col, { sw: .35 }); };
+const drum = (c, cu, cv, r, H, col) => lathe(c, cu, cv, [[r * .85, 0], [r, H * .3], [r * 1.05, H * .5], [r, H * .7], [r * .9, H], [r * .92, H + .05]], { face: col, top: lt(col), bands: [[H * .15, dk(col, .72), .2], [H * .85, dk(col, .72), .2]], deco: (Pp) => { let g = ''; const q = Pp(cu, cv, H * .5); [.8, 1.57, 2.35].forEach(a => { const p = ePt(q, r * 1.05, a); g += E(p[0], p[1], r * .22, r * .3, 'none', { stroke: dk(col, .65), 'stroke-width': .15 }); }); return g; } });
+const mat = (c, u, v, s, col, band) => c.B(u, v, s, s, 0, .7, col, { sw: .3, rx: .4, topDeco: () => R(u + .5, v + .5, s - 1, s - 1, 'none', { stroke: band, 'stroke-width': .2, rx: .3 }) + Cc(u + s / 2, v + s / 2, s * .16, 'none', { stroke: band, 'stroke-width': .2 }) });
+
+/* ======================= 臥室起居 ======================= */
+
+/* ---------- 床 ---------- */
+pairA({
+  key: 'bed3', oldKey: 'bed', old: '床（bed）', name: '床', cat: CA, lw: 32, lh: 42, h: 14, hK: 9, place: '地面・臥室、廂房', kind: '家具（睡・雙人，可改單人）',
+  slots: [{ k: 'frame', n: '床架', cn: '#6E4A33', cnp: ZHU }, { k: 'head', n: '圍子', cn: '#5E3B2A', cnp: '#8E3B2E' }, { k: 'sheet', n: '褥子', cn: '#E9E4D8', cnp: '#F1E6C8' }, { k: 'quilt', n: '被子', cn: '#3D5A8A', cnp: '#C9443A' }, { k: 'pillow', n: '枕頭', cn: '#EDE6D6', cnp: '#E8C46A' }, { k: 'throw', n: '腳踏', cn: '#6E4A33', cnp: ZHU }],
+  slotsK: [{ k: 'frame', n: '屏風框', kr: '#4A3C30', krp: '#2E2A28' }, { k: 'head', n: '屏心', kr: '#F2EEE4', krp: '#F0E6CC' }, { k: 'sheet', n: '褥子', kr: '#F4F1EA', krp: '#F4F1EA' }, { k: 'quilt', n: '被子', kr: '#C8505A', krp: '#3D5A8A' }, { k: 'pillow', n: '枕頭', kr: '#5E7E9E', krp: '#B5413A' }, { k: 'throw', n: '枕頂繡', kr: '#E8C46A', krp: '#E8C46A' }],
+  noteC: '圍子床（宅邸常見的三面圍欄床）：壺門牙條的床座、四腿內翻馬蹄，後面與兩側矮圍子是步步錦格心；床上鋪白褥、藍布繡被（被頭一道白領）、兩個長方硬枕（枕頂繡花）；床前一張腳踏。宮廷配色＝朱漆床、紅緞被、明黃枕。色塊鍵照第二百八十八輪重畫的床（frame、head、sheet、pillow、quilt；throw 這裡是腳踏）。點位同現代床：兩個睡位；單人床只留右邊那個置中。',
+  noteK: '韓國寢具（요・이불）：直接鋪在暖炕地板上——厚的白色褥子（요）、紅緞被子（이불，白色被領、中間拼布紋），兩個圓筒枕（베개，兩頭繡太極紋枕頂）；床頭立一架兩扇矮屏風（머릿병풍）擋風。宮廷配色＝藍緞被、紅枕、黑漆屏風。色塊：frame 屏風框、head 屏心、sheet 褥子、quilt 被子、pillow 枕頭、throw 枕頂繡。點位＝兩個睡位（地上）。',
+  spots: [[10, 22, 9.8, '睡覺・左（雙人床）'], [22, 22, 9.8, '睡覺・右（單人床只留這一個、置中）']], spotsK: [[10, 22, 2.4, '睡覺・左（雙人）'], [22, 22, 2.4, '睡覺・右（單人只留這一個、置中）']],
+  draw(c) {
+    const P = c.col, kr = c.pal.kr, pal = c.pal.pal, FR = P('frame'), HD = P('head'), SH = P('sheet'), QU = P('quilt'), PI = P('pillow'), TH = P('throw');
+    if (!kr) {
+      hide(c, 1, 2, 30, 36);
+      const leg = F => apron(F, F.along[0] + .8, F.along[1] - .8, 5.6, 2, FR) + [F.along[0] + .4, F.along[1] - .4].map(a => Pth('M' + f(F.fx(a) - .4) + ' ' + f(F.fz(0)) + 'q.6 0 .7 -.6', { stroke: L0, 'stroke-width': .3 })).join('');
+      c.B(1, 2, 30, 35, 0, 7, 'frame', { sw: .45, front: F => leg(F) + fL(F, F.along[0], 6.2, F.along[1], 6.2, { stroke: lt(FR), 'stroke-width': .2 }), side: leg, back: leg });
+      c.B(1.6, 2.6, 28.8, 33.8, 7, 1.4, 'sheet', { sw: .35, rx: .4 });
+      // 圍子
+      c.B(1, 1.2, 30, .9, 7, 7.2, 'head', { sw: .4, front: F => lattice(F, F.along[0] + .8, F.along[1] - .8, .6, 6.6, dk(HD, .6), 8, 2), back: F => lattice(F, F.along[0] + .8, F.along[1] - .8, .6, 6.6, dk(HD, .6), 8, 2) });

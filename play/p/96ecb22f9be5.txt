@@ -1,0 +1,125 @@
+  if(k==='pi'){if(S.dr.wd){toast('已使用文字卡');return;}cr(4/3,[960,720],p=>S.dr.pi.push(p),'調整照片');return;}
+  if(k==='card'){cr(302/584,[906,1752],p=>{S.wd.bg=p;},'調整照片');return;}
+  cr(302/150,[906,450],p=>{S.dr.cv=p;},'調整封面');});
+HQ_TXT.cy_feed=['社群','貼文、限時動態、留言、喜歡由玩家操作，可切換身分。<br>喜歡與轉發於首頁以手機持有者的身分，於貼文內以輸入列頭像的身分。<br>限時動態於一日後收起；收進精選者保留於個人檔案。<br>觀看對象「追蹤者」僅追蹤作者的角色可見。'];
+/* ---------- 主題與貼圖小舖（第789輪，淺淺 12-27、12-28） ----------
+   裝扮頁的主題、單件、貼圖部分免費、部分購買。入口＝裝扮頁右上「小舖」。
+   資料＝store.lex.deco（設定庫「主題與貼圖」；沒改過＝dcDef）：一列一項，k＝「類別:代號」
+     th 主題 {k, n 名稱, bs 對話框, fr 頭像框, dv 分隔線, bd 未讀標記, c 架上顏色, p 價格, f 1＝免費, off 1＝不上架, o 架上順序（小的在前）}
+     sk 貼圖 {k, n, e 分類圖示, s 架上三張[], L 貼圖[]（沒有 L＝照圖示編號的字母自動帶入）, p, f, off, o}
+     各項另有 l 對應喜好[]（與物品的 l 相同；沒有 l 欄＝dcLk0 的初始值）
+     bs/fr/dv/bd 單件 {k, n, p, f, off, o}：清單一律來自 15p1 的 BUB，這裡只存改過的，新增素材會自動出現
+   擁有＝c.cpo[]（只記單件與貼圖；主題＝四個單件都有）。跟 c.cps 一樣屬於角色，換小盒子仍保有。
+   免費、目前使用中、屬於免費主題的單件一律算已擁有；換下使用中的那一款時由 dcKeep 補記，不會因此失去。
+   贈送的好感、心情、回應＝現有送禮（15e giftReact），不另訂數值。
+   主題價格不高於「對方還沒有的單件」合計（主題之間共用零件）。只由玩家操作，角色不會自己買。 */
+const DC_PN={th:'主題',bs:'對話框',fr:'頭像框',dv:'分隔線',bd:'未讀標記',sk:'貼圖'},DC_PC=['bs','fr','dv','bd'];
+const DC_P0={th:300,bs:120,fr:100,dv:60,bd:60,sk:120},DC_COL=['#C98BA6','#8FA6D2','#D9A66C','#86AE92','#8F88C8','#7FA9B8','#B08FB4','#8E9BB5'];
+const DC_TH0=[['base','簡約','round','','dline','bdot','#8E9BB5',1],['line','線框','line','fthin','ddot','bmin','#B08FB4',1],['geo','幾何','cut','ftick','ddia','bsq','#7FA9B8',1],['ear','貓耳','ear','fear','dpaw','bcat','#8FA6D2'],['loaf','趴貓','loaf','floaf','dcat','bpaw','#D9A66C'],['flw','花枝','sakura','fwre','dbr','bflo','#C98BA6'],['dai','雛菊','daisy','fdai','dlace','bflo','#86AE92'],['moon','星月','moon','fmoon','ddbl','bdot','#8F88C8']];
+const DC_SK0=[['M','心情','happy',['happy','calm','bulb'],1],['I','互動','hearts',['letter','hearts','gift'],1],['F','飲食','coffee',['dessert','coffee','macaron']],['A','活動','gamepad',['carousel','camera','guitar']],['H','居家','candle',['sofa','candle','clock']],['N','自然','flowers',['flowers','moon','rain']]];
+const dcSrc={bs:()=>Object.entries(BUB.ST).map(([k,o])=>[k,o.n,o.g]),fr:()=>Object.entries(BUB.FR).map(([k,o])=>[k,o[0],o[2]||'其他']),dv:()=>Object.entries(BUB.DV).map(([k,o])=>[k,o[0],o[2]||'其他']),bd:()=>Object.entries(BUB.BD).map(([k,o])=>[k,o[0],o[3]||'其他'])};
+const dcRow0=(t,k,n,f)=>Object.assign({k:t+':'+k,n,p:DC_P0[t]},f?{f:1}:{});
+function dcDefPc(){return DC_PC.flatMap(t=>dcSrc[t]().map(([k,n,g])=>dcRow0(t,k,n,g==='通用'||g==='幾何')));}
+function dcDef(){return DC_TH0.map(([k,n,bs,fr,dv,bd,c,f])=>Object.assign(dcRow0('th',k,n,f),{bs,fr,dv,bd,c},k==='moon'?{p:200}:{},k==='flw'?{o:1}:{})).concat(DC_SK0.map(([k,n,e,s,f])=>Object.assign(dcRow0('sk',k,n,f),{e,s})));}
+let DC_C=null;
+function dcAll(){const L=store&&store.lex&&Array.isArray(store.lex.deco)?store.lex.deco:null;if(DC_C&&DC_C.L===L)return DC_C;
+  const A=(L||dcDef()).filter(x=>x&&typeof x.k==='string'&&/^(th|sk):./.test(x.k)),O=new Map((L||[]).filter(x=>x&&x.k).map(x=>[x.k,x])),R=A.concat(dcDefPc().map(x=>O.get(x.k)||x));
+  return DC_C={L,R,M:new Map(R.map(x=>[x.k,x])),fr:new Set(R.filter(x=>dcT(x)==='th'&&dcFree0(x)&&!x.off).flatMap(dcPcs))};}
+const dcT=x=>x.k.slice(0,2),dcId=x=>x.k.slice(3),dcBy=k=>dcAll().M.get(k),dcOf=t=>dcAll().R.filter(x=>dcT(x)===t),dcFree0=x=>!!x.f||!(+x.p>0);
+/* 主題用到的單件（「無」頭像框不算） */
+const dcPcs=x=>DC_PC.filter(t=>x[t]).map(t=>t+':'+x[t]);
+const dcFree=x=>!x||dcFree0(x)||dcAll().fr.has(x.k);
+const dcNm=x=>x?x.n||'（未命名）':'-',dcFull=x=>DC_PN[dcT(x)]+'「'+dcNm(x)+'」';
+function dcSaveAll(L){store.lex=store.lex||{};store.lex.deco=JSON.parse(JSON.stringify(L));DC_C=null;save();}
+/* 貼圖一類裡的圖 */
+function dcIcons(x){const g=dcId(x);return Array.isArray(x.L)?x.L.filter(k=>ICON_IMG[k]):Object.keys(ICON_NO).filter(k=>k[0]===g&&ICON_IMG[ICON_NO[k]]).map(k=>ICON_NO[k]);}
+const dcPics=x=>{const L=dcIcons(x),S=(x.s||[]).filter(k=>ICON_IMG[k]);return S.concat(L.filter(k=>!S.includes(k))).slice(0,3);};
+/* ---- 擁有與價格 ---- */
+function dcHas(c,x){if(!x||dcFree(x))return true;if(dcT(x)==='th')return dcPcs(x).every(k=>dcHas(c,dcBy(k)));if((c.cpo||[]).includes(x.k))return true;const t=dcT(x);return t!=='sk'&&cpG(c)[t]===dcId(x);}
+function dcPrice(c,x){const p=Math.max(0,Math.round(+x.p||0));if(dcT(x)!=='th')return p;return Math.min(p,dcPcs(x).map(dcBy).filter(y=>y&&(c?!dcHas(c,y):!dcFree(y))).reduce((a,y)=>a+Math.max(0,Math.round(+y.p||0)),0));}
+function dcAdd(c,ks){const L=(c.cpo||[]).slice();ks.forEach(k=>{if(!L.includes(k))L.push(k);});if(L.length)c.cpo=L;}
+/* 換下使用中的款式前補記，之後仍可換回 */
+function dcKeep(c){const p=cpG(c);dcAdd(c,DC_PC.filter(t=>p[t]).map(t=>dcBy(t+':'+p[t])).filter(x=>x&&!dcFree(x)).map(x=>x.k));}
+/* 對應喜好的初始值：依圖案系列；主題與單件另含滑手機、貼圖另含聊天 */
+const DC_LK={cat:['摸寵物'],flw:['種花草','插花','賞花','照顧花圃'],sky:['看星星','賞月','看夜景'],F:['甜食','零食','咖啡','茶'],A:['打電動','聽音樂','攝影','看書'],H:['收藏小物','整潔'],N:['自然','種花草','看星星'],note:['寫信','寫日記'],ticket:['看電影','追劇'],cloud:['晴天','涼爽']};
+const DC_LG={ear:'cat',loaf:'cat',tail:'cat',paw:'cat',fear:'cat',floaf:'cat',fpaw:'cat',dpaw:'cat',dcat:'cat',bpaw:'cat',bcat:'cat',flw:'flw',dai:'flw',sakura:'flw',corner:'flw',daisy:'flw',lace:'flw',fwre:'flw',fdai:'flw',dbr:'flw',dlace:'flw',bflo:'flw',moon:'sky',fmoon:'sky'};
+const dcLk0=x=>(DC_LK[DC_LG[dcId(x)]||dcId(x)]||[]).concat(dcT(x)==='sk'?'聊天':'滑手機');
+const dcLks=x=>(Array.isArray(x.l)?x.l:dcLk0(x)).map(idI);
+/* 睡眠中不能收禮（同現有送禮）；不在此處的角色不受限 */
+const dcSlp=o=>!!(live[o.id]&&!awake(o.id));
+/* 購買；to 不是自己＝贈送。成功傳回 true */
+function dcBuy(c,to,x){if(!x||dcHas(to,x))return false;const p=dcPrice(to,x),me=to.id===c.id;if(!me&&dcSlp(to)){toast(to.name+'睡眠中');return false;}if(p>walGet(c)){notice('money','餘額不足，無法結帳',c.id,{log:c.name+'的餘額不足，沒能結帳'});return false;}
+  walSet(c,walGet(c)-p,'小舖・'+dcNm(x));dcAdd(to,(dcT(x)==='th'?dcPcs(x):[x.k]).filter(k=>{const y=dcBy(k);return y&&!dcFree(y);}));
+  const tx=c.name+'在小舖購買'+dcFull(x)+(me?'':'贈送給'+to.name)+'（-'+moneyTxt(p)+'）';
+  let rp=true;if(me)log(tx,[c.id],'cmd');else{jvMark(to,'gift');rp=giftReact(c,to,{k:'deco:'+x.k,n:dcFull(x),l:dcLks(x),q:0,cs:[],ch:1},tx);
+    /* 對方在兩人的聊天回應：一行系統提示＋一則訊息 */
+    const h=chOne(c.id,to.id);chSys(h,chDn(c)+' 贈送了'+dcFull(x));if(rp)chSend(h,to.id,{x:rp,rd:DV&&DV.id===c.id?[c.id]:[]});rp=h.id;}save();return rp;}
+/* ---- 小舖頁：DV.ch＝{v:'shop', pk 分頁 th|one|sk, po 單件類別, pq 小視窗的項目, pm 小視窗的步驟 ''|buy|gift, pg 收禮的角色} ---- */
+const DC_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 4.5h13.6l2 5.2H3.2z"/><path d="M3.2 9.700a2.200 2.200 0 0 0 4.400 0 2.200 2.200 0 0 0 4.400 0 2.200 2.200 0 0 0 4.400 0 2.200 2.200 0 0 0 4.400 0"/><path d="M5 12.200v7.300h14v-7.300M9.800 19.500v-4.600h4.400v4.600"/></svg>';
+const dcBtn=()=>'<button type="button" class="btx pze" data-dc="open">'+DC_IC+'小舖</button>';
+const dcBub=(k,t,col)=>'<div class="ms me"><div class="bb" data-bs="'+esc(k)+'" data-c="'+col+'" data-me="1">'+esc(t)+'</div></div>';
+const dcCol=x=>/^#[0-9a-f]{6}$/i.test(x.c||'')?x.c:DC_COL[Math.max(0,dcOf(dcT(x)).indexOf(x))%DC_COL.length];
+const dcTag=(c,x)=>dcFree(x)?'<em>免費</em>':dcHas(c,x)?'<em>已擁有</em>':'<em class="n">'+itNum(dcPrice(c,x))+'</em>';
+const dcShelf=t=>dcOf(t).filter(x=>!x.off).map((x,i)=>[x,i]).sort((a,b)=>(dcFree(a[0])?1:0)-(dcFree(b[0])?1:0)||(a[0].o||99)-(b[0].o||99)||a[1]-b[1]).map(x=>x[0]);
+function dcPv(c,x,col,big){const t=dcT(x),k=dcId(x);return t==='bs'?dcBub(k,big?'下午見。':dcNm(x),col):t==='fr'?chFav(c,big?60:40,undefined,k):t==='dv'?BUB.line(k,big?170:120,col):BUB.badge(k,2,big?32:26)+BUB.badge(k,12,big?32:26);}
+function dcItem(c,x){const t=dcT(x),b=t==='sk'?dcPics(x).map(k=>'<img src="'+ICON_IMG[k]+'" alt="">').join(''):t==='th'?dcBub(x.bs,dcNm(x),dcCol(x)):dcPv(c,x,dcCol(x));
+  return '<div class="i" role="button" aria-label="'+esc(dcNm(x))+'" data-dcq="'+esc(x.k)+'"><div class="s">'+b+'</div>'+(t==='th'||t==='bs'?'':'<b>'+esc(dcNm(x))+'</b>')+dcTag(c,x)+'</div>';}
+function dcPop(c,S){const x=dcBy(S.pq);if(!x)return '';const t=dcT(x),col=chCol(c),has=dcHas(c,x),free=dcFree(x),B=(k,n,o,off)=>'<button type="button" class="'+(o||'')+'" data-dc="'+k+'"'+(off?' disabled':'')+'>'+n+'</button>',W=walGet(c);
+  const row=(a,b)=>'<div class="qr"><span>'+a+'</span><span>'+b+'</span></div>',pay=p=>row('價格',moneyHTML(p))+row(walN(c),p>W?'<b class="no">不足</b>':moneyHTML(W)+'<i>→</i>'+moneyHTML(W-p));let h;
+  if(S.pm==='buy'){const p=dcPrice(c,x);h='<h3>購買'+esc(dcFull(x))+'</h3><div class="qt">'+pay(p)+'</div><div class="qb">'+B('main','取消')+B('ok','購買','k',p>W)+'</div>';}
+  else if(S.pm==='gift'){const L=hhKnown(c.id),o=L.find(y=>y.id===S.pg&&!dcHas(y,x)&&!dcSlp(y)),p=dcPrice(o||null,x);
+    h='<h3>贈送'+esc(dcFull(x))+'</h3>'+(L.length?'<div class="qg">'+L.map(y=>{const d=dcHas(y,x)?'已擁有':dcSlp(y)?'睡眠中':'';return '<div class="'+(d?'of':o===y?'on':'')+'" role="button" data-dcg="'+y.id+'">'+chAv(y,40)+sxNq(chNk(c.id,y.id))+(d?'<em>'+d+'</em>':o===y?'<i>'+SI.chk+'</i>':'')+'</div>';}).join('')+'</div>':'<p class="non">無可贈送的對象</p>')+
+      '<div class="qt">'+pay(p)+'</div><div class="qb">'+B('main','取消')+B('ok','贈送','k',!o||p>W)+'</div>';}
+  else{h=t==='th'?'<div class="q1">'+chFav(c,42,undefined,x.fr)+dcBub(x.bs,'下午見。',col)+'</div><div class="q2">'+BUB.line(x.dv,140,col)+BUB.badge(x.bd,2,24)+'</div>':t==='sk'?'<div class="q3">'+dcIcons(x).map(k=>'<img src="'+ICON_IMG[k]+'" alt="">').join('')+'</div>':'<div class="q1">'+dcPv(c,x,col,1)+'</div>';
+    h+='<h3>'+esc(dcNm(x))+(t==='sk'?'<small>'+dcIcons(x).length+' 張</small>':t==='th'?'':'<small>'+DC_PN[t]+'</small>')+'</h3><div class="qp">'+(free?'免費':has?'已擁有':moneyHTML(dcPrice(c,x)))+'</div>'+(free?'':'<div class="qb">'+B('gift','贈送')+(has?'':B('buy','購買','k'))+'</div>');}
+  return '<div class="pzq"><button type="button" class="qx" data-dc="x" aria-label="關閉">'+SI.x+'</button>'+h+'</div>';}
+function dcHTML(c,S){const k=S.pk||'th',o=DC_PC.includes(S.po)?S.po:'bs',t=k==='one'?o:k,L=dcShelf(t);
+  return sxPg('ch dec pz','<div class="tt dq">'+sxIb('back','data-dc="back"','返回')+'<h2>小舖</h2><span class="w">'+moneyHTML(walGet(c))+'</span>'+hqBtn('cy_shop')+'</div><div class="pztb">'+[['th','主題'],['one','單件'],['sk','貼圖']].map(([q,n])=>'<span class="'+(q===k?'on':'')+'" role="button" data-dct="'+q+'">'+n+'</span>').join('')+'</div>'+
+    (k==='one'?'<div class="pzsb">'+DC_PC.map(q=>'<span class="'+(q===o?'on':'')+'" role="button" data-dco="'+q+'">'+DC_PN[q]+'</span>').join('')+'</div>':'')+sxBy(L.length?'<div class="t t-'+t+'">'+L.map(x=>dcItem(c,x)).join('')+'</div>':uiEmpty('無商品',''))+chNav(c,'dec')+(S.pq?dcPop(c,S):''));}
+/* 裝扮頁：未購買的卡片下方顯示價格，點選開同一個小視窗 */
+const dcLk=(c,x)=>x&&!dcHas(c,x)?'<span class="pzp">'+moneyHTML(dcPrice(c,x))+'</span>':'';
+function dcClick(e,c,S){const t=e.target;let x;const rd=()=>{DV.keep=1;dvDraw();},pop=k=>{S.pq=k;S.pm='';S.pg='';rd();};
+  if(x=t.closest('[data-dcq]')){pop(x.dataset.dcq);return true;}
+  if(x=t.closest('[data-dcg]')){const o=charById(x.dataset.dcg);if(o&&!dcHas(o,dcBy(S.pq))&&!dcSlp(o)){S.pg=S.pg===o.id?'':o.id;rd();}return true;}
+  if(x=t.closest('[data-dc]')){const k=x.dataset.dc,I=S.pq&&dcBy(S.pq);
+    if(k==='open'){S.v='shop';S.dr=null;S.pk=S.sk==='sk'?'sk':S.sk&&S.sk!=='th'?'one':'th';if(DC_PC.includes(S.sk))S.po=S.sk;S.pq='';dvDraw();return true;}
+    if(k==='back'){S.v='dec';S.dr=null;S.pq='';dvDraw();return true;}
+    if(k==='x'){pop('');return true;}if(k==='main'){pop(S.pq);return true;}
+    if(k==='buy'||k==='gift'){S.pm=k;S.pg='';rd();return true;}
+    if(k==='ok'&&I){const o=S.pm==='gift'?charById(S.pg):c;const rp=o&&dcBuy(c,o,I);if(rp){if(o.id!==c.id){const b={from:S.v,sk:S.sk,pk:S.pk,po:S.po};chOpen(rp);Object.assign(DV.ch,b);}else{toast('已購買');pop(S.v==='shop'?S.pq:'');}}return true;}
+    return true;}
+  if(t.closest('.pzq'))return true;
+  if(S.pq){pop('');return true;}/* 點小視窗以外＝關閉 */
+  if(x=t.closest('[data-dct]')){S.pk=x.dataset.dct;dvDraw();return true;}
+  if(x=t.closest('[data-dco]')){S.po=x.dataset.dco;dvDraw();return true;}
+  return false;}
+HQ_TXT.cy_shop=['小舖','購買通訊的主題、單件與貼圖。購買後由目前手機的角色擁有，於「裝扮」更換；以該角色的餘額付款。<br><br>主題：對話框、頭像框、分隔線、未讀標記各一。已擁有其中的單件時，價格不高於其餘單件的合計。<br>贈送：對象限同一小盒子中認識的角色，已擁有或睡眠中的角色不可贈送。對方觸發「收到禮物」，並在兩人的聊天回應；符合對方的喜好時好感上升。<br>標示「免費」的項目不需購買。'];
+/* ---------- 設定庫「主題與貼圖」（lexCur＝'__deco'，僅編輯者；設定值即玩家的預設） ---------- */
+const DCED={t:'th'};
+const dcMeta=x=>(dcFree(x)?'免費':itNum(+x.p||0))+(dcT(x)==='sk'?'・'+dcIcons(x).length+' 張':'')+(x.off?'・不上架':'');
+function dcEdPv(x){const t=dcT(x),k=dcId(x),col=dcCol(x);return t==='sk'?dcPics(x).map(q=>'<img src="'+ICON_IMG[q]+'" alt="">').join(''):t==='th'?'<span class="bb" data-bs="'+esc(x.bs)+'" data-c="'+col+'" data-me="1">'+esc(dcNm(x))+'</span>':t==='bs'?'<span class="bb" data-bs="'+k+'" data-c="'+col+'" data-me="1">訊息</span>':t==='fr'?'<span class="fav" style="width:34px;height:34px"><u style="background:'+col+'"></u>'+BUB.frame(k,col)+'</span>':t==='dv'?BUB.line(k,110,col):BUB.badge(k,2,24)+BUB.badge(k,12,24);}
+function renderDecoLex(){const el=$('#lexIn'),A=dcAll().R,t=DCED.t,L=dcOf(t);$('#lexTitle').textContent='主題與貼圖';$('#lexSub').textContent=A.length+' 項';
+  $('#lexHB').innerHTML=hqBtn('decolex')+(t==='th'||t==='sk'?'<button type="button" class="hmrb dark" data-dcl="new" aria-label="新增"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V19M5 12H19"/></svg></button>':'');
+  el.innerHTML='<div class="ittabs shltab">'+Object.entries(DC_PN).map(([k,n])=>'<span class="chip'+(k===t?' on':'')+'" data-dclt="'+k+'">'+n+' <i>'+dcOf(k).length+'</i></span>').join('')+'</div><div class="dclg">'+L.map(x=>'<button type="button" class="dcli'+(x.off?' off':'')+'" data-dcle="'+esc(x.k)+'"><span class="pv">'+dcEdPv(x)+'</span><b>'+esc(dcNm(x))+'</b><small>'+dcMeta(x)+'</small></button>').join('')+'</div>'+
+    (store.lex&&Array.isArray(store.lex.deco)?'<button type="button" class="btn sm" data-dcl="reset" style="margin-top:10px">↺ 還原預設</button>':'');BUB.skin(el);}
+HQ_TXT.decolex=['主題與貼圖','手機通訊「裝扮」與「小舖」的項目。點選項目可修改名稱、免費或購買、價格、是否上架與架上順序；修改後的內容即為玩家的預設。<br><br>主題：選擇組成的對話框、頭像框、分隔線、未讀標記。免費主題所含的單件一併免費。<br>主題的價格高於未擁有單件的合計時，以合計計價。<br>貼圖：預設照圖示編號的分類自動帶入；自行增減後改為固定清單。<br>對應喜好：贈送時，對方的喜好含其中一項＝送中，好感上升；不喜歡其中一項＝回應不同，不扣好感。<br>不上架：小舖不列出；已擁有的角色仍可使用。<br><br>右上「＋」新增主題或貼圖。'];
+function dcEdPop(key){const t=key?key.slice(0,2):DCED.t,x0=key&&dcBy(key),isNew=!x0,x=x0?JSON.parse(JSON.stringify(x0)):Object.assign(dcRow0(t,uid(),t==='th'?'新主題':'新貼圖'),t==='th'?{bs:'round',fr:'',dv:'dline',bd:'bdot',c:DC_COL[0]}:{e:'',s:[],L:[]});
+  const el=itPopEl(),F={};let arm=false,pg='M';const pc=t!=='th'&&t!=='sk';
+  const fold=(k,lab,val,body)=>'<div class="cef bfr"><label>'+lab+'</label><button type="button" class="btn sm ceb'+(F[k]?' on':'')+'" data-ip="f:'+k+'">'+val+'</button></div>'+(F[k]?'<div class="bfpop lyfb">'+body+'</div>':'');
+  const ic=(k,on,a)=>'<img src="'+ICON_IMG[k]+'" alt="" class="'+(on?'on':'')+'" data-ip="'+a+esc(k)+'">';
+  const draw=()=>{let h='<div class="skpbox ipbox shed dced"><div class="iph"><b>'+esc(x.n||'（未命名）')+'</b>'+edo()+'<span class="itsp"></span>'+hqBtn('decolex')+'</div><div class="dcpv">'+dcEdPv(x)+(t==='th'?BUB.line(x.dv,96,dcCol(x))+BUB.badge(x.bd,2,22):'')+'</div>';
+    h+='<div class="cef bfr"><label>名稱</label><input type="text" maxlength="8" data-dcf="n" value="'+esc(x.n||'')+'"></div>';
+    h+='<div class="cef bfr"><label>取得方式</label><select data-dcf="f"><option value="0"'+(x.f?'':' selected')+'>購買</option><option value="1"'+(x.f?' selected':'')+'>免費</option></select></div>';
+    if(!x.f)h+='<div class="cef bfr"><label>價格</label><input type="text" inputmode="numeric" maxlength="7" data-dcf="p" value="'+(+x.p||0)+'"></div>';
+    h+='<div class="cef bfr"><label>上架</label><select data-dcf="off"><option value="0"'+(x.off?'':' selected')+'>上架</option><option value="1"'+(x.off?' selected':'')+'>不上架</option></select></div>';
+    h+='<div class="cef bfr"><label>架上順序</label><input type="text" inputmode="numeric" maxlength="3" data-dcf="o" value="'+(x.o||'')+'" placeholder="依清單"></div>';
+    {const K=dcLks(x);h+=fold('l','對應喜好',K.map(q=>esc(intNm(q))).join('、')||'無',INTERESTS.map(([g,A])=>'<div class="tl">'+esc(g)+'</div><div class="cmdg">'+A.map(e=>Array.isArray(e)?e[0]:e).map(n=>'<span class="chip'+(K.includes(idI(n))?' on':'')+'" data-ip="l:'+esc(idI(n))+'">'+esc(intNm(n))+'</span>').join('')+'</div>').join(''));}
+    if(t==='th'){DC_PC.forEach(q=>{const O=(q==='fr'?[{k:'fr:',n:'無'}]:[]).concat(dcOf(q));h+=fold(q,DC_PN[q],esc(q==='fr'&&!x.fr?'無':dcNm(dcBy(q+':'+x[q]))),'<div class="cmdg">'+O.map(y=>'<span class="chip'+(dcId(y)===x[q]?' on':'')+'" data-ip="s:'+q+':'+esc(dcId(y))+'">'+esc(dcNm(y))+'</span>').join('')+'</div>');});
+      h+='<div class="cef bfr" style="display:block"><label style="display:block;margin-bottom:2px">架上顏色</label>'+cpuHTML('dcc','',dcCol(x),{})+'</div>';}
+    if(t==='sk'){const L=dcIcons(x),P=dcPics(x),G=[...new Set(Object.keys(ICON_NO).filter(k=>ICON_IMG[ICON_NO[k]]).map(k=>k[0]))];if(!G.includes(pg))pg=G[0];
+      h+=fold('L','貼圖',L.length+' 張'+(x.L?'':'（自動）'),'<div class="dcig">'+(L.map(k=>ic(k,0,'r:')).join('')||'無')+'</div><small class="dcn">點選移除</small><div class="tl">加入</div><div class="cmdg">'+G.map(g=>'<span class="chip'+(g===pg?' on':'')+'" data-ip="g:'+g+'">'+g+'</span>').join('')+'</div><div class="dcig sc">'+Object.keys(ICON_NO).filter(k=>k[0]===pg&&ICON_IMG[ICON_NO[k]]).map(k=>ic(ICON_NO[k],L.includes(ICON_NO[k]),'a:')).join('')+'</div>'+(x.L&&DC_SK0.some(y=>y[0]===dcId(x))?'<div class="skpbtn" style="justify-content:flex-start;margin-top:8px"><button type="button" class="btn sm" data-ip="auto">改回自動帶入</button></div>':''));
+      h+=fold('s','架上三張',P.length?P.map(k=>'<img class="dcm" src="'+ICON_IMG[k]+'" alt="">').join(''):'無','<div class="dcig sc">'+L.map(k=>ic(k,(x.s||[]).includes(k),'t:')).join('')+'</div>');
+      h+=fold('e','分類圖示',ICON_IMG[x.e]?'<img class="dcm" src="'+ICON_IMG[x.e]+'" alt="">':'無','<div class="dcig sc">'+L.map(k=>ic(k,x.e===k,'e:')).join('')+'</div>');}
+    h+='<div class="skpbtn" style="justify-content:space-between">'+(isNew||pc?'<span></span>':'<button class="btn" data-ip="del">'+(arm?'再按一次刪除':'刪除')+'</button>')+'<span style="display:flex;gap:8px"><button class="btn" data-ip="x">取消</button><button class="btn ai" data-ip="ok">儲存</button></span></div></div>';
+    const S=[...el.querySelectorAll('.shed,.dcig.sc')].map(q=>q.scrollTop);el.innerHTML=h;el.querySelectorAll('.shed,.dcig.sc').forEach((q,i)=>{q.scrollTop=S[i]||0;});BUB.skin(el);};
+  const put=()=>{const L=dcAll().R.map(y=>JSON.parse(JSON.stringify(y))),i=L.findIndex(y=>y.k===x.k);if(i>=0)L[i]=x;else L.push(x);return L;},col=v=>{x.c=v;const q=el.querySelector('.dcpv');if(q){q.innerHTML=dcEdPv(x)+BUB.line(x.dv,96,v)+BUB.badge(x.bd,2,22);BUB.skin(q);}};

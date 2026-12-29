@@ -1,0 +1,68 @@
+  ly.innerHTML=n9Rms().filter(r=>!(hid&&r.t==='pub')).map(r=>{const x=px(r.x),y=py(r.y),w=px(r.x+r.w)-x,h=py(r.y+r.h)-y,W=cfg.chars.filter(c=>{const b=resOf(c).bed;return b?b===r.id:roomOwners(r.id).includes(c.id);});
+    return '<button data-n9r="'+esc(r.id)+'" class="'+(r.id===N9.rm?'on':'')+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"><span>'+esc(rName(r))+W.map(c=>avHTML(c,17)).join('')+'</span></button>';}).join('');
+  houseEl.appendChild(ly);let f=o.querySelector('.n9fl');if(f)f.remove();
+  if(flN(L)>1){f=nxMk('div','','n9fl',Array.from({length:flN(L)},(_,i)=>flN(L)-i).map(n=>'<button class="btn sm'+(n===VF?' on':'')+'" data-n9f="'+n+'">'+esc(flNm(L,n))+'</button>').join(''));o.appendChild(f);}
+  n9Pop();}
+function n9Pop(){const o=$('#n9ov');if(!o)return;let p=o.querySelector('.n9rp');const r=N9.rm&&roomById(N9.rm);if(!r){if(p)p.remove();return;}
+  const m=(cfg.roomOwn||{})[r.id],auto=!Array.isArray(m),ow=roomOwners(r.id),pub=r.t==='pub',bed=plan().spots.some(s=>s.k==='sleep'&&s.room===r.id),PT=cfg.pets.filter(x=>x.area==='rooms'),ch=(k,n,on)=>'<button class="chip'+(on?' sel':'')+'" data-n9="'+k+'">'+n+'</button>',row=(n,h)=>'<div class="n9rw"><small>'+n+'</small><div>'+h+'</div></div>';
+  if(!p){p=nxMk('div','','n9rp');o.appendChild(p);}
+  p.innerHTML='<div class="n9rh"><b>'+esc(rName(r))+'</b><button data-n9="ren" aria-label="改名">'+KGI.edit+'</button><small>'+(pub?'公共地':ow.length?'屬於 '+ow.map(id=>esc((charById(id)||{}).name||'')).join('、'):'公共空間')+'</small><button data-n9="rx" aria-label="關閉">'+hmIc('x')+'</button></div>'+
+    (bed&&cfg.chars.length?row('床位',cfg.chars.map(c=>ch('bed:'+c.id,avHTML(c,18)+esc(c.name),resOf(c).bed===r.id)).join('')):'')+
+    (pub?'':row('歸屬',ch('own:auto','自動',auto)+ch('own:pub','公共',!auto&&!m.length)+cfg.chars.map(c=>ch('own:'+c.id,esc(c.name),!auto&&m.includes(c.id))).join(''))+(PT.length?row('寵物',PT.map(x=>ch('pet:'+x.id,esc(x.name),petRoomsOf(x).includes(r.id))).join('')):''));
+  n9Pos();}
+function n9Pos(){const p=document.querySelector('#n9ov .n9rp'),b=document.querySelector('#n9rl .on');if(!p||!b)return;const r=b.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight,x=clamp((r.left+r.right)/2-w/2,12,innerWidth-w-12);
+  let y=r.bottom+8;if(y+h>innerHeight-12)y=r.top-h-8>54?r.top-h-8:innerHeight-h-12;p.style.left=x+'px';p.style.top=Math.max(54,y)+'px';}
+$('#hwrap').addEventListener('scroll',()=>{if(N9.md==='rm')n9Pos();},{passive:true});
+{const _k=kgFit;kgFit=function(){const r=_k.apply(this,arguments);if(N9.md==='rm')n9Pos();return r;};
+ const _d=drawHouse;drawHouse=function(){const r=_d.apply(this,arguments);if(N9.md)n9Draws();return r;};
+ const _s=showView;showView=function(v){if(v!=='game')n9Close();return _s.apply(this,arguments);};
+ const _c=closeSheets;closeSheets=function(){const r=_c.apply(this,arguments);if(N9.md&&cfg&&view==='game')n9Draws2();return r;};}
+/* 由「清單」返回：重新顯示名稱與歸屬 */
+function n9Draws2(){const l=$('#n9rl');if(l)l.remove();n9Draws();}
+document.addEventListener('click',e=>{if(!N9.md||!e.target.closest)return;
+  const q=e.target.closest('[data-n9r]');if(q){e.stopPropagation();N9.rm=N9.rm===q.dataset.n9r?null:q.dataset.n9r;n9Draws2();return;}
+  const f=e.target.closest('[data-n9f]');if(f){N9.rm=null;VF=+f.dataset.n9f;drawHouse();render();kgTools();return;}
+  const h=e.target.closest('[data-n9h]');if(h){const id=h.dataset.n9h;if(id!==hhBaseId()){hhSwitch(id);n9HhList();}return;}
+  const b=e.target.closest('#n9ov [data-n9]');if(!b)return;const [k,v]=b.dataset.n9.split(/:(.*)/s),r=N9.rm&&roomById(N9.rm);
+  if(k==='ok'||k==='back'){n9Close();return;}
+  if(k==='cx'){n9Undo();n9Close();return;}
+  if(k==='list'){if(N9.md==='rm')kgSet('rooms','房間與床位');else kgSet('hhs','門戶');return;}
+  if(k==='add'){hhAddPop();return;}
+  if(k==='fold'){N9.fold=!N9.fold;n9HhList();return;}
+  if(!r)return;
+  if(k==='rx')N9.rm=null;
+  if(k==='ren'){kgTxtPop({t:'房間名稱',v:(cfg.roomN||{})[r.id]||'',ph:r.n,max:12,save:x=>{cfg.roomN=cfg.roomN||{};if(!x||x===r.n)delete cfg.roomN[r.id];else cfg.roomN[r.id]=x;if(!Object.keys(cfg.roomN).length)delete cfg.roomN;save();drawHouse();render();}});return;}
+  if(k==='bed')n9Bed(v,resOf(charById(v)).bed===r.id?'':r.id);
+  if(k==='own'){cfg.roomOwn=cfg.roomOwn||{};if(v==='auto')delete cfg.roomOwn[r.id];else if(v==='pub')cfg.roomOwn[r.id]=[];else{const a=Array.isArray(cfg.roomOwn[r.id])?cfg.roomOwn[r.id].slice():[],i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);cfg.roomOwn[r.id]=a;}for(const id in live)live[id].until=Math.min(live[id].until,sim.t+5);}
+  if(k==='pet'){cfg.petRooms=cfg.petRooms||{};const L=(cfg.petRooms[v]||[]).slice(),i=L.indexOf(r.id);if(i>=0)L.splice(i,1);else L.push(r.id);if(L.length)cfg.petRooms[v]=L;else delete cfg.petRooms[v];}
+  save();n9Draws2();},true);
+
+/* 門戶 */
+function n9Hhs(){if(!NX_ON||view!=='game'){kgSet('hhs','門戶');return;}const o=n9Lay('hh','<span class="n9ti">門戶</span>'+n9B('list',KGI.list+'清單')+n9B('add',hmIc('plus')+'新增')+n9B('back','返回'));if(!o)return;
+  const s=nxMk('div','','n9sw');o.prepend(s);n9Swipe(s);n9HhList();}
+function n9Fc(id,z){const A=hhMem(id).map(c=>avHTML(c,z)).concat(hhPets(id).map(p=>petAvHTML(p,z)));return A.length?A.slice(0,3).join('')+(A.length>3?'<small>＋'+(A.length-3)+'</small>':''):'<i>'+KGI.home+'</i>';}
+function n9HhList(){const o=$('#n9ov');if(!o||N9.md!=='hh')return;let l=o.querySelector('.n9hl');const y=l&&l.firstChild?l.firstChild.scrollTop:0,c=hhBaseId();if(!l){l=nxMk('div','','n9hl');o.appendChild(l);}l.classList.toggle('fold',N9.fold);
+  l.innerHTML=N9.fold?'<button data-n9="fold" aria-label="展開"><span>'+n9Fc(c,21)+'</span><b>'+esc(hhN(hhOf(c)))+'</b>'+KGI.down+'</button>':
+    '<div>'+plWorld().hhs.map(h=>'<button data-n9h="'+h.id+'" class="'+(h.id===c?'on':'')+'"><span>'+n9Fc(h.id,18)+'</span><em><b>'+esc(hhN(h))+'</b><small>'+esc(hhAddr(h))+'</small></em></button>').join('')+'</div><button data-n9="fold" class="n9fd" aria-label="收起">'+KGI.up+'</button>';
+  if(!N9.fold){const q=l.firstChild,a=q.querySelector('.on');q.scrollTop=y;if(a&&(a.offsetTop<q.scrollTop||a.offsetTop+a.offsetHeight>q.scrollTop+q.clientHeight))a.scrollIntoView({block:'nearest'});}}
+/* 左右滑：場景跟著手指移動，旁邊接上另一戶；滑過三成畫面才切換，不足則彈回。上下拖曳＝捲動場景 */
+function n9Nx(h,sd){const e=nxMk('div','','n9nx');e.style.left=sd*100+'%';let s=N9.pv[h.id];if(s==null){try{const id=hhLay(h);s=layPrevSvg(id,flG(LAYOUTS[id]),{in:true,full:'full'}[ioG()]||false).replace('<svg','<svg preserveAspectRatio="xMidYMid slice"');}catch(_){s='';}N9.pv[h.id]=s;}e.innerHTML=s;$('#game').insertBefore(e,$('#n9ov'));return e;}
+function n9Swipe(el){let s=null;const w=$('#hwrap'),wd=()=>innerWidth,mv=dx=>{w.style.transform=dx?'translateX('+dx+'px)':'';for(const k in s.nx)s.nx[k].style.transform='translateX('+dx+'px)';},pill=h=>{const o=$('#n9ov');let p=o.querySelector('.n9pl');if(!h){if(p)p.remove();return;}if(!p){p=nxMk('div','','n9pl');o.appendChild(p);}
+    const t='<span>'+esc(hhN(hhOf(hhBaseId())))+'</span>'+KGI.right+'<b>'+esc(hhN(h))+'</b><small>'+esc(hhAddr(h))+'</small>';if(p._t!==t){p._t=t;p.innerHTML=t;}};
+  const end=()=>{w.style.transition='';w.style.transform='';Object.values(s.nx).forEach(e=>e.remove());pill(null);s=null;};
+  el.addEventListener('pointerdown',e=>{if(s)return;const H=plWorld().hhs,i=H.findIndex(h=>h.id===hhBaseId());s={id:e.pointerId,x:e.clientX,y:e.clientY,ly:e.clientY,ax:'',dx:0,H,i,nx:{},t:e.timeStamp};try{el.setPointerCapture(e.pointerId);}catch(_){}});
+  el.addEventListener('pointermove',e=>{if(!s||s.go||s.id!==e.pointerId)return;const dx=e.clientX-s.x,dy=e.clientY-s.y;if(!s.ax){if(Math.abs(dx)+Math.abs(dy)<8)return;s.ax=Math.abs(dx)>Math.abs(dy)?'x':'y';s.t=e.timeStamp;}
+    if(s.ax==='y'){w.scrollTop-=e.clientY-s.ly;s.ly=e.clientY;return;}
+    const sd=dx<0?1:-1,h=s.H[s.i+sd];s.dx=h?dx:dx*.25;if(h&&!s.nx[sd])s.nx[sd]=n9Nx(h,sd);mv(s.dx);pill(h);});
+  const up=e=>{if(!s||s.go||s.id!==e.pointerId)return;if(s.ax!=='x'){s=null;return;}const sd=s.dx<0?1:-1,h=s.H[s.i+sd],v=Math.abs(s.dx)/Math.max(1,e.timeStamp-s.t),ok=e.type==='pointerup'&&h&&(Math.abs(s.dx)>wd()*.3||Math.abs(s.dx)>50&&v>.6);
+    s.go=1;[w].concat(Object.values(s.nx)).forEach(x=>{x.style.transition='transform .2s ease-out';});mv(ok?-sd*wd():0);if(!ok)w.style.transform='translateX(0)';
+    setTimeout(()=>{if(!s)return;if(ok&&N9.md==='hh'){hhSwitch(h.id);n9HhList();}end();},210);};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);}
+
+/* 移入移出：兩側清單，中間為移出、移入、互換；按「確定」才套用 */
+let XF9=null;
+function n9Xf(id){const H=plWorld().hhs,o=H.find(h=>h.id!==id);if(!o)return;XF9={a:id,b:o.id,sel:new Set(),at:{}};cfg.residents.forEach(r=>{if(HH_ALL.some(c=>c.id===r.id))XF9.at['c:'+r.id]=r.hh;});HH_PALL.forEach(p=>{const r=cfg.petRes.find(x=>x.id===p.id);if(r)XF9.at['p:'+p.id]=r.hh;});
+  let el=$('#n9xf');if(!el){el=nxMk('div','n9xf');document.body.appendChild(el);el.addEventListener('click',n9XfClick);el.addEventListener('change',e=>{if(e.target.matches('select')){XF9.b=e.target.value;[...XF9.sel].forEach(k=>{if(XF9.at[k]!==XF9.a&&XF9.at[k]!==XF9.b)XF9.sel.delete(k);});n9XfDraw();}});}
+  n9XfDraw();el.style.display='flex';}
+function n9XfDraw(){const X=XF9,H=plWorld().hhs,A=(d)=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>',L=id=>Object.keys(X.at).filter(k=>X.at[k]===id),col=(id,hd)=>{const l=L(id);return '<div class="n9xc"><div class="n9xh">'+hd+'<small>'+esc(hhAddr(hhOf(id)))+'</small></div><div class="n9xl">'+(l.length?l.map(k=>{const i=k.slice(2),c=k[0]==='c'?HH_ALL.find(x=>x.id===i):HH_PALL.find(x=>x.id===i);return '<button data-xf="'+esc(k)+'" class="'+(X.sel.has(k)?'on':'')+'">'+(k[0]==='c'?avHTML(c,24):petAvHTML(c,24))+'<span>'+esc(c.name)+'</span></button>';}).join(''):'<small>無成員</small>')+'</div></div>';};
+  const sa=L(X.a).some(k=>X.sel.has(k)),sb=L(X.b).some(k=>X.sel.has(k)),bt=(k,n,d,on)=>'<button class="btn" data-xfm="'+k+'" aria-label="'+n+'"'+(on?'':' disabled')+'>'+A(d)+'</button>',O=H.filter(h=>h.id!==X.a);

@@ -1,0 +1,76 @@
+  u+=c.cl?cloth(fd,W,Dp,w,d,y,c,old):places(W,w,d,y,side,c,b);
+  if(!side)for(let i=0;i<N;i++)u+=CH('n',X(i),Dp-cv,cw,cd,c.chair,G);
+  return u;}
+/* 拼板與兩端封邊板：板子順著桌子的長邊 */
+const planks=(w,d,y,side,m)=>{if(side){const cap=Math.min(12,d*.06),nb=Math.max(3,Math.round(w/42));return boards(0,y,w,d,m,nb,1)+boards(0,y,w,cap,m,1,0)+boards(0,y+d-cap,w,cap,m,1,0);}const cap=Math.min(12,w*.05);return boards(0,y,w,d,m,Math.max(3,Math.round(d/34*.8/K)),0)+boards(0,y,cap,d,m,1,1)+boards(w-cap,y,cap,d,m,1,1);};
+/* 兩份餐具；乙版另有餐巾、叉子、杯子。直放時上下各一份 */
+const places=(W,w0,d,y,side,c,b)=>{let u='';for(const s of [0,1]){const k=(s?25.6:4.4)/30,w=side?Math.min(w0*.36,52):W*5.2/30,h=side?Math.min(W*5.2/30*K*.95,44):Math.min(d*.36,44/.8*K),cx=side?w0/2:W*k,x=cx-w/2,yy=side?y+d*k-h/2:y+d*.5-h/2,g=side||!s?-1:1;
+    u+=mat(x,yy,w,h,c.acc,c.main);
+    if(b&&!c.bare){const nw=8,pr=Math.min(w*.29,h*.52);u+=napkin(g<0?x+3.4:x+w-3.4-nw,yy+5,nw,h-10,c.nap,c.fork,c.acc)+dish(cx-g*4.6,yy+h*.56,pr,c.acc)+tumbler(cx-g*(w*.5+11),yy+11,6.2,13.5,c.cup,c.main);}
+    else u+=dish(cx,yy+h/2,Math.min(w*.32,h*.52),c.acc);}return u;};
+/* 桌巾四周的虛線縫線（照遊戲原有的位置與顏色） */
+const stitch=(x,y,w,h,c)=>'<path d="'+`M${f(x+7.7)} ${f(y+8)}H${f(x+w-7.7)}V${f(y+h-8)}H${f(x+7.7)}Z`+'" fill="none" stroke="'+(dimC(c)?lt(c,.5):dk(tone(c),.32))+'" stroke-width="1.5" stroke-dasharray="8 7" stroke-opacity=".9"/>';
+/* 桌巾：花紋取自遊戲；設計座標 u 4～34、v 4.6～16.4 */
+function cloth(fd,W,Dp,w,d,y,c,old){if(typeof HKZ!=='undefined'&&HKZ.on)return HKZ.long(fd,W,Dp,w,d,y,c,old,FLT,K,c.clv);/* 桌布新畫法 08a */const q=c.cloth,k=2.2/30;let u='';
+  if(fd==='e'||fd==='w'){const L0=d*k,a=w+4,h=d-2*L0,yy=y+L0,sx=a/11.8*(fd==='e'?1:-1),sy=d/30*(fd==='e'?-1:1);
+    return sh(R(-2,yy,a,h,1.5),0,3.4,.8)+put(R(-2,yy+2,a,h,1.5),q,{v:1,lw:.85})+put(R(-2,yy,a,h,1.5),q,{s:4,lw:.85})+pat(old,[0,sy,sx,0,(fd==='e'?-2:w+2)-4.6*sx,(fd==='e'?y+d:y)-4*sy])+stitch(-2,yy,a,h,q);}
+  const x=W*k,a=W-2*x,yf=y+d,hm=yf+15,lace=c.cl==='lace',nn=Math.max(4,Math.round(a/26));let h=`M${f(x)} ${f(yf-4)}L${f(x-1)} ${f(hm-1)}`;
+  /* 垂下的前襬：寬窄不一的波，褶由桌緣往下展開 */
+  const px=i=>x+a*(i/nn)+(i&&i<nn?[0,4,-5,3,-2][i%5]:0);for(let i=0;i<nn;i++){const p=px(i),r=px(i+1),z=lace?4:(i%2?2.6:-1.6);h+=`Q${f((p+r)/2)} ${f(hm+z)} ${f(r+(i===nn-1?1:0))} ${f(hm-(i%2?.5:1.4))}`;}h+=`L${f(x+a)} ${f(yf-4)}Z`;
+  let fo='';for(let i=1;i<nn;i++){const p=px(i),t=yf+[3,6,2,5][i%4];fo+=dim(`M${f(p)} ${f(t)}L${f(p-1)} ${f(hm-1)}h${f(4+i%3)}Z`,q,.44)+L(`M${f(p)} ${f(t)}L${f(p-1)} ${f(hm-1)}`,seam(q),.6,.4);}
+  /* 蕾絲：下緣一排小珠，跟著波浪的高低 */
+  if(lace){const m=Math.round(a/9.6);for(let j=0;j<m;j++){const bx=x+a*(j+.5)/m;let i=0;while(i<nn-1&&px(i+1)<bx)i++;const t=(bx-px(i))/(px(i+1)-px(i)),y0=i?hm-((i-1)%2?.5:1.4):hm-1,y1=hm-(i%2?.5:1.4);fo+=put(E(bx,(1-t)*(1-t)*y0+2*t*(1-t)*(hm+4)+t*t*y1,2,2),q,{lw:.55});}}
+  u+=FLT?'':sh(h,3,3,.7)+put(h,q,{v:1,lw:.85})+fo;u+=put(R(x,y-1,a,d+2,1.5),q,{s:4,lw:.85});
+  const su=W/30,sv=(d+2)/11.8;return u+pat(old,[su,0,0,sv,-4*su,y-1-4.6*sv])+stitch(x,y-1,a,d+2,q);}
+
+/* ── 吧台椅 ── 圓木座、沿著座面弧度彎的木靠背、外斜鐵腳與一圈踏環 */
+function barstool(fd,W,c,b){const n=fd==='n',m=fd==='e'?1:fd==='w'?-1:0,s=W/48,X=W/2,cy=W/2*K,S=c.seat,G=c.frame,zt=62.4,ys=cy-zt,a=23.6*s,bb=a*K,e=8;let u='';
+  const ft=(i,j)=>[X+(i?1:-1)*17*s,cy+(j?1:-1)*15.5*s*K],hd=(i,j)=>[X+(i?1:-1)*11*s,ys+e+(j?1:-1)*9*s*K],lg=(i,j,c2)=>{const p=hd(i,j),q=ft(i,j);return leg(p[0],p[1],q[0],q[1],5,3.6,c2,.75);};
+  const rz=cy-18,arc=(r0,b)=>Array.from({length:17},(_,i)=>{const g=Math.PI*i/16;return [X-r0*s*Math.cos(g),rz+(b?-1:1)*r0*s*K*Math.sin(g)];}),ring=b=>put(band(arc(20.2,b),arc(17,b)),b?dk(G,.15):G,{lw:.7});
+  u+=ring(1)+lg(0,0,dk(G,.22))+lg(1,0,dk(G,.22))+lg(0,1,G)+lg(1,1,G)+ring(0);
+  /* 座面下的鐵盤 */
+  u+=put(`M${f(X-a*.62)} ${f(ys+e)}V${f(ys+e+3)}A${f(a*.62)} ${f(bb*.72)} 0 0 0 ${f(X+a*.62)} ${f(ys+e+3)}V${f(ys+e)}Z`,dk(G,.1),{v:1,lw:.7});
+  /* 圓木座：厚邊、頂面木紋順著弧收短 */
+  u+=put(`M${f(X-a)} ${f(ys)}V${f(ys+e)}A${f(a)} ${f(bb)} 0 0 0 ${f(X+a)} ${f(ys+e)}V${f(ys)}A${f(a)} ${f(bb)} 0 0 0 ${f(X-a)} ${f(ys)}Z`,S,{v:1,s:5,lw:.95});
+  u+=put(E(X,ys,a,bb),S,{s:4,lw:.85});const ink=dimC(S)?lt(S,.4):mix(S,'#3A1F10',.6);
+  for(const [v,p,q] of [[-.62,-.8,.5],[-.3,-.92,.78],[-.02,-.6,.94],[.26,-.94,.3],[.5,-.7,.86],[.74,-.86,.4]]){const w=Math.sqrt(1-v*v)*(a-3);u+=pth(`M${f(X+w*p)} ${f(ys+v*bb)}Q${f(X+w*(p+q)/2)} ${f(ys+v*bb+(v<.1?-1.6:1.4))} ${f(X+w*q)} ${f(ys+v*bb)}`,ink,1,.36);}
+  /* 靠背：順著座面的圓，外圈與內圈都看得出厚度 */
+  const q=n?1:-1,z1=85,z0=73,R1=22.6*s,R0=19.8*s,am=1.02,cur=(r,z)=>Array.from({length:17},(_,i)=>{const g=(i-8)/8*am;return m?[X-m*r*Math.cos(g),cy+r*Math.sin(g)*K-z]:[X+r*Math.sin(g),cy+q*r*Math.cos(g)*K-z];});
+  const pole=g=>{const p=m?[X-m*21*s*Math.cos(g),cy+21*s*Math.sin(g)*K]:[X+21*s*Math.sin(g),cy+q*21*s*Math.cos(g)*K];return leg(p[0],p[1]-z0-2,p[0],p[1]-zt+(n?5:2),3.8,3.8,G,.7);};
+  const poles=pole(-.62)+pole(.62);if(m)u+=pole(-.62);else if(!n)u+=poles;
+  if(b){/* 乙：圓坐墊，四周略鼓、中央一顆包釦 */
+    const r=a*.86,t=ys+.5,P=(k,y0)=>{const p=[];for(let i=0;i<24;i++){const g=i/24*6.2832,w=1+.018*Math.sin(g*5+1);p.push([X+r*k*w*Math.cos(g),y0+r*K*k*w*Math.sin(g)]);}return loop(p);};
+    u+=shOn(P(1,t+1),2,3,.8,S)+put(P(1,t),c.cush,{v:1,lw:.8})+put(P(1,t-4),c.cush,{s:7,lw:.85})+pth(sm(Array.from({length:15},(_,i)=>{const g=.35+i/14*2.5;return [X+r*.985*Math.cos(g),t-1.4+r*K*.985*Math.sin(g)];})),tone(seam(c.cush)),.9,.42)
+      /* 中央一顆釦，周圍淺淺凹下去，左上較深 */+dim(E(X-.6,t-4.8,r*.3,r*.3*K),c.cush,.1)+dim(`M${f(X-r*.26)} ${f(t-3.6)}Q${f(X-r*.24)} ${f(t-4.4-r*.26)} ${f(X+r*.06)} ${f(t-4.4-r*.24)}Q${f(X+r*.2)} ${f(t-4.4-r*.18)} ${f(X)} ${f(t-4.4-r*.08)}Q${f(X-r*.12)} ${f(t-4)} ${f(X-r*.26)} ${f(t-3.6)}Z`,c.cush,.2)+put(E(X,t-4,2.2,1.8),dk(c.cush,.14),{lw:.5});}
+  if(m){/* 側面：遠側看到內面，近側看到外面與端面 */
+    const A=cur(R1,z1),B=cur(R0,z1),A0=cur(R1,z0),B0=cur(R0,z0),P=p=>f(p[0])+' '+f(p[1]);
+    return u+put(band(B.slice(0,9),B0.slice(0,9)),S,{v:1,s:2,lw:.8})+pole(.62)+put(band(A.slice(7),A0.slice(7)),S,{v:1,s:3,lw:.9})+pth(sm(A.slice(9,16).map(p=>[p[0],p[1]+5])),ink,1,.42)+put(`M${P(A[16])}L${P(B[16])}L${P(B0[16])}L${P(A0[16])}Z`,dk(S,.12),{v:1,lw:.75})+put(band(A,B),up(S,.14),{lw:.75});}
+  const f1=n?cur(R1,z1):cur(R0,z1),f0=n?cur(R1,z0):cur(R0,z0);
+  const o1=cur(R1,z1),i1=cur(R0,z1),o0=cur(R1,z0),i0=cur(R0,z0),pt2=p=>f(p[0])+' '+f(p[1]);
+  u+=(n?poles:'')+put(band(f1,f0),S,{v:1,s:4,lw:.9})
+    +pth(sm(f1.map((p,i)=>[p[0],p[1]+4.2]).slice(2,11))+sm(f1.map(p=>[p[0],p[1]+8]).slice(6,15)),ink,1,.42)
+    +(n?'':[0,16].map(i=>put(`M${pt2(o1[i])}L${pt2(i1[i])}L${pt2(i0[i])}L${pt2(o0[i])}Z`,dk(S,i?.2:.04),{v:1,lw:.75})).join(''))+put(band(o1,i1),up(S,.14),{lw:.75});
+  return u;}
+/* ── 其他面向與平面圖（甲、乙） ── */
+/* 直放長桌兩側的椅子：m＝1 朝東（椅背在左）、-1 朝西。遠側看到椅背內面，近側看到外面 */
+function chairSide(m,cx,cy,dx,wy,S,lc){const h=dx/2,a=wy/2,zs=23,zb=46,th=Math.min(7.5,wy*.13),M=30,g1=(cy+a)*K,y1=g1-zs,top=t=>zb-10*Math.pow(Math.abs(t),1.9),bt=t=>11+3*Math.abs(t);
+  const pt=(t,o,z)=>{const p=t*1.8;if(o===th)o=th*(1-.5*Math.pow(Math.abs(t),6));return [cx-m*(h-o)*pw(Math.cos(p),.72),(cy+(a-o)*pw(Math.sin(p),.72))*K-z];},cur=(o,zf,t0=-1,t1=1)=>Array.from({length:M+1},(_,i)=>{const t=t0+(t1-t0)*i/M;return pt(t,o,zf(t));});
+  const xa=m>0?cx-h+th-1:cx-h+1,sw=dx-th,ys=(cy-a)*K-zs+th*K,b=y1-ys-1.5,X=v=>cx+m*v;let u='';
+  for(const v of [-h+10,h-9])u+=leg(X(v),g1-22,X(v+(v<0?-4:4)),g1,6.2,3.8,lc);
+  u+=put(band(cur(3,t=>bt(t)+8,0,1),cur(4.5,t=>bt(t)-3.6,0,1)),dk(S,dimC(S)?.35:.3),{v:1,lw:.7});
+  u+=put(R(xa+1,y1+2,sw-2,9,4),dk(S,.12),{v:1,s:3,lw:.8});
+  u+=put(band(cur(th,top,-1,.12),cur(th,()=>zs-4,-1,.12)),S,{v:1,s:3,lw:.8})+dim(band(cur(th,top,-1,.1),cur(th,t=>top(t)-5,-1,.1)),S,.42,.55);
+  u+=sh(C(xa,ys,sw,b,1.4),1,4,.5)+put(C(xa,ys+6,sw,b,1.4),S,{v:1,lw:.85})+put(C(xa,ys,sw,b,1.6),S,{s:8,lw:.9})+crease(X(h-8),ys+b-6,X(h-15),ys+b-12,X(h-22),ys+b-12,3,S,.2);
+  /* 椅背落在坐墊上的影子 */u+='<path d="'+R(m>0?xa+2:xa+sw-9,ys+4,7,b-10,3)+'" fill="'+shade(tone(S),.36)+'" opacity=".55"/>';
+  u+=put(band(cur(0,top,-.12,1),cur(1.2,bt,-.12,1)),S,{v:1,s:6,lw:.95});
+  if(dimC(S))u+=glow(band(cur(.8,t=>top(t)-4,.12,.8),cur(1.2,t=>top(t)-4-(top(t)-bt(t)-11)*Math.pow(Math.max(0,Math.sin(Math.PI*(t-.12)/.68)),.7),.12,.8)),S,.13,.85);
+  u+=pth(sm(cur(1.4,t=>bt(t)+3.6,.14,.97)),tone(seam(S)),.9,.42);
+  const out=cur(0,top),inn=cur(th,top);return u+put(band(out,inn),up(S,.08),{lw:.95})+hiR(inn,out,S);}
+
+/* 平面圖：正上方看，沒有高度與影子（K＝1） */
+const planChair=(dir,cx,cy,w,d,S)=>{const a=w/2,h=d/2,th=Math.min(7.5,w*.13),pt=(t,o)=>{const p=t*1.8;return [(a-o)*pw(Math.sin(p),.72),-(h-o)*pw(Math.cos(p),.72)];},cur=o=>Array.from({length:41},(_,i)=>pt(i/20-1,o)),out=cur(0),inn=cur(th);
+  return `<g transform="translate(${f(cx)} ${f(cy)}) rotate(${{s:0,w:90,n:180,e:-90}[dir]})">`+put(C(-a+th-1.5,-h+th-1,w-2*th+3,d-th,1.6),S,{s:7,lw:.9})+put(band(out,inn),up(S,.08),{lw:.95})+hiR(out,inn,S)+'</g>';};
+function planTable(fd,W,Dp,c,N,b,old){const side=fd==='e'||fd==='w',w=side?Dp:W,d=side?W:Dp,cw=Math.min(W/5,W/N*.86,64),cd=Math.min(Dp*4.6/11,58),cv=-2.7/11*Dp;let u='';
+  for(let i=0;i<N;i++){const p=W*(i+.5)/N,PC=c.sq?planChairC:planChair;u+=side?PC('e',cv,p,cw,cd,c.chair)+PC('w',Dp-cv,p,cw,cd,c.chair):PC('s',p,cv,cw,cd,c.chair)+PC('n',p,Dp-cv,cw,cd,c.chair);}
+  u+=planks(w,d,0,side,c.main)+dim(R(w-4.5,3,3.4,d-5,1.5)+R(4,d-3.8,w-8,2.8,1.4),c.main,.24,.8);
+  return u+(c.cl?cloth(fd,W,Dp,w,d,0,c,old):places(W,w,d,0,side,c,b));}

@@ -1,0 +1,75 @@
+const ticket=(w,h)=>{const r=6,m=h/2,q=5.5;return `M${r} 0H${w-r}A${r} ${r} 0 0 1 ${w} ${r}V${f(m-q)}A${q} ${q} 0 0 0 ${w} ${f(m+q)}V${h-r}A${r} ${r} 0 0 1 ${w-r} ${h}H${r}A${r} ${r} 0 0 1 0 ${h-r}V${f(m+q)}A${q} ${q} 0 0 0 0 ${f(m-q)}V${r}A${r} ${r} 0 0 1 ${r} 0Z`;};
+/* 通用款輪廓：四角半徑各自指定（左上、右上、右下、左下）；切角；摺角 */
+const r4=(w,h,q)=>{const [a,b,c,d]=q.map(v=>Math.min(v,h/2,w/2));return `M${a} 0H${f(w-b)}A${b} ${b} 0 0 1 ${w} ${b}V${f(h-c)}A${c} ${c} 0 0 1 ${f(w-c)} ${h}H${d}A${d} ${d} 0 0 1 0 ${f(h-d)}V${a}A${a} ${a} 0 0 1 ${a} 0Z`;};
+const cut=(w,h,k)=>`M${k} 0H${w-k}L${w} ${k}V${h-k}L${w-k} ${h}H${k}L0 ${h-k}V${k}Z`;
+const fold=(w,h,k)=>`M3 0H${w-3}A3 3 0 0 1 ${w} 3V${h-k}L${w-k} ${h}H3A3 3 0 0 1 0 ${h-3}V3A3 3 0 0 1 3 0Z`;
+/* 月、星：夢幻水彩（淡金、暗金線） */
+const dm=(d,w)=>p(d,'#FFE28C',LN,(w||1)*.9);
+/* 樣式：n 名稱、g 分組、s 輪廓、b 底下的裝飾、a 上面的裝飾、m 外距[上,下]、pad 內距補量[左,右] */
+/* 通用款另可設 fo＝底色透明度倍率、nl＝不畫框線、ln＝框線透明度 */
+const so=(v)=>`stroke-opacity="${v}"`;
+const ST={
+ round:{n:'圓角',g:'通用',s:(w,h)=>rr(w,h,16),m:[0,0]},
+ talk:{n:'尖角',g:'通用',s:(w,h)=>talk(w,h,17),m:[0,0]},
+ near:{n:'收角',g:'通用',s:(w,h)=>r4(w,h,[16,16,16,4]),m:[0,0]},
+ sq:{n:'方角',g:'通用',s:(w,h)=>rr(w,h,5),m:[0,0]},
+ bare:{n:'無框',g:'通用',s:(w,h)=>rr(w,h,16),m:[0,0],nl:1,fo:1.25},
+ line:{n:'線框',g:'通用',s:(w,h)=>rr(w,h,16),m:[0,0],fo:.28,ln:.95},
+ bar:{n:'側線',g:'通用',s:(w,h)=>r4(w,h,[1,6,6,1]),m:[0,0],nl:1,pad:[4,0],a:(w,h,c)=>`<rect x="0" y="0" width="3" height="${h}" rx="1.500" fill="${br(c)}"/>`},
+ dbl:{n:'雙線',g:'通用',s:(w,h)=>rr(w,h,9),m:[0,0],pad:[2,2],a:(w,h,c)=>g('translate(3 3)',p(rr(w-6,h-6,6),'',ink(c),.8,so(.4)))},
+ brk:{n:'角框',g:'幾何',s:(w,h)=>rr(w,h,1),m:[1,1],nl:1,fo:.85,a:(w,h,c)=>p(`M0 9V0H9M${w-9} 0H${w}V9M${w} ${h-9}V${h}H${w-9}M9 ${h}H0V${h-9}`,'',ink(c),1.4,so(.9))},
+ cut:{n:'切角',g:'幾何',s:(w,h)=>cut(w,h,8),m:[0,0]},
+ fold:{n:'摺角',g:'幾何',s:(w,h)=>fold(w,h,10),m:[0,0],pad:[0,4],a:(w,h,c)=>p(`M${w} ${h-10}H${w-8}Q${w-10} ${h-10} ${w-10} ${h-8}V${h}Z`,br(c),ink(c),1,`fill-opacity=".45" stroke-opacity="${OP.ln}"`)},
+ stripe:{n:'斜紋',g:'幾何',s:(w,h)=>rr(w,h,8),m:[0,0],pad:[8,0],a:(w,h,c)=>{const id='sp'+(++U);let d='';for(let y=-10;y<h+12;y+=5)d+=`M-1 ${y+11}L11 ${y}`;return `<clipPath id="${id}"><path d="${r4(10,h,[8,0,0,8])}"/></clipPath><g clip-path="url(#${id})">${p(d,'',br(c),1.5,so(.75))}</g>`+p(`M10 .5V${h-.5}`,'',ink(c),.8,so(.45));}},
+ ear:{n:'貓耳',g:'貓',s:cat,m:[13,0],a:(w,h,c)=>p('M8.400 -7.800C10.500 -6.800 13.500 -3.800 15 -1.500Q11 -1.800 7.700 -.500Q7.700 -4.500 8.400 -7.800Z','#FFBDCA',0)+p(`M${w-8.4} -7.800C${w-10.5} -6.800 ${w-13.5} -3.800 ${w-15} -1.500Q${w-11} -1.800 ${w-7.7} -.500Q${w-7.7} -4.500 ${w-8.4} -7.800Z`,'#FFBDCA',0)+[-1,1].map(d=>{const x=d<0?-5:w+5,k=d<0?1:-1;return p(`M${x} ${f(h*.5-2)}l${7.5*k} 1.200M${x} ${f(h*.5+4)}l${7.5*k} -.600`,'',ink(c),1);}).join('')},
+ loaf:{n:'趴貓',g:'貓',s:(w,h)=>rr(w,h,16),m:[21,0],a:(w,h,c)=>loaf(Math.max(2,w-45),0,c)},
+ tail:{n:'貓尾',g:'貓',s:(w,h)=>rr(w,h,16),m:[3,6],pad:[0,4],b:(w,h,c)=>tube(`M${w-15} ${h-3}C${w+3} ${h+5} ${w+17} ${h-1} ${w+15} ${h-13}C${w+14} ${h-20} ${w+7} ${h-20} ${w+8} ${h-15}`,coat(c),5.6),a:(w,h,c)=>foot(15,0,1.15)+foot(25.500,0,1.15)},
+ paw:{n:'肉球',g:'貓',s:(w,h)=>talk(w,h,17),m:[0,4],a:(w,h,c)=>paw(w-3,h-1,1.35,c,18)+paw(w-19,h+4.5,.9,c,-8)},
+ sakura:{n:'花枝',g:'花',s:(w,h)=>rr(w,h,17),m:[11,3],a:(w,h,c)=>{const x=Math.max(14,w-50);return p(`M${w+9} 13C${w+2} 5 ${w-6} -1 ${x} -3.500M${w-13} -1.500Q${w-15} -8 ${w-20} -10`,'','#8C7F7C',1.2)+leaf(w-31,-3,-32,.72,c)+leaf(w+4,7,58,.75,c)+flower(w-20,-9,.68,c,10)+flower(w-1,1,.98,c,-12)+flower(x,-4,.52,c,30)+petal(8,h+1,70,c);}},
+ corner:{n:'花角',g:'花',s:(w,h)=>rr(w,h,14),m:[8,7],a:(w,h,c)=>leaf(13,2,72,.85,c)+leaf(1,11,-160,.75,c)+flower(1,1,1.02,c,0)+leaf(w-11,h-1,-108,.75,c)+flower(w-1,h-1,.74,c,20)},
+ daisy:{n:'雛菊',g:'花',s:(w,h)=>talk(w,h,17),m:[4,9],a:(w,h,c)=>leaf(w-25,h+1,-80,.75,c)+leaf(w-3,h-5,42,.8,c)+daisy(w-17,h+1,.86,c,0)+daisy(w-2,h-3,.66,c,14)},
+ lace:{n:'花邊',g:'花',s:(w,h)=>lace(w,h,11,.56),m:[4,4],a:(w,h,c)=>{const r=Math.min(11,h/2-3);return `<rect x="2.500" y="2.500" width="${f(w-5)}" height="${f(h-5)}" rx="${r}" fill="#fff" fill-opacity=".5" stroke="${br(c)}" stroke-opacity=".8" stroke-width="1" stroke-dasharray="1 3" stroke-linecap="round"/>`;}},
+ cloud:{n:'雲朵',g:'其他',s:cloud,m:[7,7]},
+ moon:{n:'星月',g:'其他',s:(w,h)=>talk(w,h,17),m:[8,3],a:(w,h,c)=>dm(`M${w-3} -9A10 10 0 1 0 ${w+7} 5.500A8.500 8.500 0 0 1 ${w-3} -9Z`)+dm(star(w-21,-3,4.6))+dm(star(w-32,1,2.4)+star(10,h,3),.8)},
+ note:{n:'便條',g:'其他',s:(w,h)=>rr(w,h,2.5),m:[9,3],a:(w,h,c)=>g(`translate(${f(w/2)} -1) rotate(-3)`,p('M-19 -5.500L-17 -3L-19 -.500L-17 2L-19 5.500H19L17 3L19 .500L17 -2L19 -5.500Z',tn(c,.5),0,0,'opacity=".92"')+p('M-12 -5.500L-15 5.500M-5 -5.500L-8 5.500M2 -5.500L-1 5.500M9 -5.500L6 5.500M16 -5.500L13 5.500','','#fff',1.5,'opacity=".7"'))},
+ ticket:{n:'票券',g:'其他',s:ticket,m:[2,2],pad:[5,5],a:(w,h,c)=>p(`M9.500 4V${h-4}M${w-9.5} 4V${h-4}`,'',tn(c,.95),1.1,'stroke-dasharray=".1 3.6"')}};
+const draw=(k,w,h,c,me,nf)=>{const o=ST[k],d=o.s(w,h);
+ const s=defs()+(o.b?o.b(w,h,c):'')+p(d,me?br(c):'#FFFFFF',0,0,`fill-opacity="${f(Math.min(.8,(me?OP.me:OP.ot)*(o.fo||1)))}"`)+(o.nl?'':p(d,'',ink(c),1,`stroke-opacity="${o.ln||OP.ln}"`))+(o.a?o.a(w,h,c):'');
+ return `<svg class="bubx" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(w)} ${f(h)}" preserveAspectRatio="none">${me&&!nf?`<g transform="translate(${f(w)} 0) scale(-1 1)">${s}</g>`:s}</svg>`;};
+/* 頭像框：直徑 100 的圓，四周留 22 */
+const wrap=(s,z,v)=>`<svg class="frx" xmlns="http://www.w3.org/2000/svg" viewBox="${v||'-32 -32 164 164'}"${z?` width="${z}" height="${z}"`:''}>${s}</svg>`,ring=(c,w)=>`<circle cx="50" cy="50" r="51.500" fill="none" stroke="#fff" stroke-width="6"/><circle cx="50" cy="50" r="51.500" fill="none" stroke="${br(c)}" stroke-opacity=".42" stroke-width="6"/><circle cx="50" cy="50" r="55" fill="none" stroke="${ink(c)}" stroke-opacity=".6" stroke-width="1.500"/>`;
+const on=(a,r)=>[f(50+Math.sin(a*Math.PI/180)*r),f(50-Math.cos(a*Math.PI/180)*r)];
+const cir=(r,c,w,o,x)=>`<circle cx="50" cy="50" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${o||1}" ${x||''}/>`,arc=(r,a,b)=>{const [x,y]=on(a,r),[X,Y]=on(b,r);return `M${x} ${y}A${r} ${r} 0 ${b-a>180?1:0} 1 ${X} ${Y}`;};
+const FR={
+ fthin:['細圈',c=>cir(56,ink(c),2,.8),'通用'],
+ fdbl:['雙圈',c=>cir(54,ink(c),1.6,.85)+cir(59.5,ink(c),1.6,.45),'通用'],
+ fwide:['寬圈',c=>cir(54.5,'#fff',7,.7)+cir(54.5,br(c),7,.6),'通用'],
+ farc:['弧線',c=>p(arc(56,-68,68)+arc(56,112,248),'',ink(c),2.4,so(.85))+[90,270].map(a=>{const [x,y]=on(a,56);return `<circle cx="${x}" cy="${y}" r="2.400" fill="${ink(c)}" fill-opacity=".85"/>`;}).join(''),'通用'],
+ ftick:['刻度',c=>cir(54,ink(c),1.4,.55)+Array.from({length:48},(_,i)=>{const a=i*7.5,L=i%4?60:63.5,[x,y]=on(a,57),[X,Y]=on(a,L);return p(`M${x} ${y}L${X} ${Y}`,'',ink(c),i%4?1.2:1.8,so(i%4?.5:.85));}).join(''),'通用'],
+ forb:['星軌',c=>cir(54,ink(c),1.6,.8)+cir(63,ink(c),1.2,.5,'stroke-dasharray="1 5" stroke-linecap="round"')+[[48,5,.95],[222,3.2,.7]].map(([a,q,o])=>{const [x,y]=on(a,63);return `<circle cx="${x}" cy="${y}" r="${q}" fill="${br(c)}" stroke="${ink(c)}" stroke-width="1.300"/>`;}).join(''),'通用'],
+ fear:['貓耳',c=>{const E=m=>g(m?'translate(100 0) scale(-1 1)':'',p('M1 34C-2 16 1 0 7 -14Q10 -18 15 -15C27 -9 36 -3 42 6C24 9 10 18 1 34Z',tn(c,.36),ink(c),1.5,'stroke-opacity=".7"')+p('M8 17C7 9 9 -1 12 -8C19 -5 25 -1 30 4C21 6 14 10 8 17Z','#F5B8BC',0,0,'opacity=".85"'));const q='fm'+(++U);return `<mask id="${q}"><rect x="-32" y="-32" width="164" height="164" fill="#fff"/><circle cx="50" cy="50" r="51" fill="#000"/></mask><g mask="url(#${q})">${E(0)+E(1)}</g>`+ring(c)+g('translate(50 101)',ob(el(0,3,6.5),'#F8D860',[[el(2,5,5),'#EDBE3A',.6]],1.7,.8)+lin('M-6 1.500H6M0 4.500V8',1.4)+`<circle cx="-2.500" cy="-.800" r="1" fill="#fff"/>`);}],
+ fwre:['花環',c=>`<circle cx="50" cy="50" r="52" fill="none" stroke="#7C9E86" stroke-width="1.900"/>`+[8,40,66,100,128,196,226,262,292,322].map((a,i)=>{const [x,y]=on(a,52);return leaf(x,y,a+(i%2?48:128),1.15,c);}).join('')+[[150,1.75],[176,1.3],[117,1.15],[338,1.55],[312,1.05],[8,1.1],[250,1]].map(([a,s],i)=>{const [x,y]=on(a,52);return flower(x,y,s,c,i*23);}).join('')],
+ floaf:['趴貓',c=>ring(c)+g('translate(22 -1) scale(1.420)',loaf(0,0,c))],
+ fpaw:['肉球',c=>ring(c)+[[128,2.3],[158,1.6],[322,1.6]].map(([a,s])=>{const [x,y]=on(a,52);return `<circle cx="${x}" cy="${y}" r="${s*8}" fill="#fff" fill-opacity=".85" stroke="${ink(c)}" stroke-opacity=".7" stroke-width="1.500"/>`+paw(x,f(y-s*.6),s*.92,c,a-150);}).join('')],
+ fdai:['雛菊',c=>ring(c)+[[118,-12],[172,-150]].map(([a,q])=>{const [x,y]=on(a,53);return leaf(x,y,a+q+90,1.6,c);}).join('')+[[144,2.1],[112,1.35],[174,1.25],[325,1.25]].map(([a,s])=>{const [x,y]=on(a,53);return daisy(x,y,s,c,a);}).join('')],
+ fmoon:['星月',c=>ring(c)+dm('M96 -12A26 26 0 1 0 119 25A22 22 0 0 1 96 -12Z',1.8)+dm(star(8,10,10),1.6)+dm(star(-6,31,5)+star(92,94,6),1.4)]};
+/* 分隔線：寬 w、高 26 */
+const DV={
+ dline:['細線',(w,c)=>p(`M8 13H${w-8}`,'',ink(c),1,so(.6)),'通用'],
+ ddot:['點線',(w,c)=>p(`M8 13H${w-8}`,'',ink(c),1.8,'stroke-dasharray=".1 6" stroke-opacity=".75"'),'通用'],
+ ddbl:['雙線',(w,c)=>p(`M8 11.500H${w-8}`,'',ink(c),1.3,so(.75))+p(`M8 15H${w-8}`,'',ink(c),.7,so(.5)),'通用'],
+ ddia:['菱形',(w,c)=>{const m=w/2;return p(`M8 13H${m-16}M${m+16} 13H${w-8}`,'',ink(c),1,so(.6))+p(`M${m} 8.500L${m+4.5} 13L${m} 17.500L${m-4.5} 13Z`,br(c),ink(c),1,'fill-opacity=".5"')+[-1,1].map(d=>`<circle cx="${m+d*11}" cy="13" r="1.300" fill="${ink(c)}" fill-opacity=".8"/>`).join('');},'通用'],
+ dbr:['花枝',(w,c)=>{const m=w/2;return p(`M8 14C${f(m*.4)} 8 ${f(m*.7)} 18 ${f(m-13)} 13M${w-8} 14C${f(w-m*.4)} 8 ${f(w-m*.7)} 18 ${f(m+13)} 13`,'','#7C9E86',1)+[-1,1].map(d=>leaf(m+d*17,13.5,d*70,.8,c)+leaf(m+d*46,12.5,d*112,.62,c)+leaf(m+d*76,13,d*60,.55,c)+flower(m+d*61,13,.5,c,20)).join('')+flower(m,13,.95,c,0);}],
+ dpaw:['腳印',(w,c)=>{const n=Math.floor((w-16)/21);return Array.from({length:n},(_,i)=>paw(8+(w-16)/n*(i+.5),i%2?9:17,.66,c,90,f(.45+.5*(i+1)/n))).join('');}],
+ dcat:['趴貓',(w,c)=>p(`M8 21H${w-8}`,'',mix(tn(c,.8),ink(c),.3),1.3,'stroke-dasharray=".1 4"')+loaf(w/2-22,20.5,c)],
+ dlace:['花邊',(w,c)=>{const n=Math.round((w-16)/9),a=(w-16)/n;return p('M8 11'+`a${f(a/2)} ${f(a/2)} 0 0 0 ${f(a)} 0`.repeat(n),tn(c,.24),ink(c),.95)+p(`M8 11H${w-8}`,'',ink(c),1.1)+Array.from({length:n},(_,i)=>`<circle cx="${f(8+a*(i+.5))}" cy="12.800" r=".9" fill="${ink(c)}"/>`).join('');}]};
+/* 未讀標記：24×24，數字另放 */
+const BD={
+ bdot:['圓形','<circle cx="12" cy="12" r="9.600" fill="#D9675F"/>',15.8,'通用'],
+ bsq:['圓角','<rect x="2.500" y="3.500" width="19" height="17" rx="5" fill="#D9675F"/>',15.8,'通用'],
+ bmin:['圓點','<circle cx="12" cy="12" r="5" fill="#D9675F"/>',0,'通用'],
+ bpaw:['肉球',p('M12 9.200C16.600 9.200 21.400 13.300 20.900 17.500C20.400 21.600 16.300 22.300 12 22.300S3.600 21.600 3.100 17.500C2.600 13.300 7.400 9.200 12 9.200Z','#D9675F')+'<g fill="#D9675F"><ellipse cx="3.300" cy="8.800" rx="2.200" ry="2.900" transform="rotate(-24 3.300 8.800)"/><ellipse cx="8.800" cy="4.500" rx="2.300" ry="3.100" transform="rotate(-7 8.800 4.500)"/><ellipse cx="15.200" cy="4.500" rx="2.300" ry="3.100" transform="rotate(7 15.200 4.500)"/><ellipse cx="20.700" cy="8.800" rx="2.200" ry="2.900" transform="rotate(24 20.700 8.800)"/></g>',19.6],
+ bcat:['貓耳',p('M3.200 14C2.500 9.500 2.800 5 4 2.200Q7 3.200 9.300 5.600Q12 5 14.700 5.600Q17 3.200 20 2.200C21.200 5 21.500 9.500 20.800 14C20.200 19 16.500 21.800 12 21.800S3.800 19 3.200 14Z','#D9675F'),17.6],
+ bflo:['五瓣',g('translate(12 12.600) scale(1.180)',[0,72,144,216,288].map(k=>g(`rotate(${k})`,p(PT,'#D9675F'))).join('')+'<circle r="4.600" fill="#D9675F"/>'),16.8]};
+const line=(k,w,c)=>wrap(defs()+DV[k][1](w,c),0,`0 -1 ${w} 34`).replace('class="frx"',`class="dvx" width="${w}" height="34"`);
+const badge=(k,n,z)=>wrap(BD[k][1]+(n&&BD[k][2]?`<text x="12" y="${BD[k][2]}" text-anchor="middle" font-family="Special Elite,monospace" font-size="${n>9?9:11}" fill="#fff">${n}</text>`:''),z||24,'-1 -1 26 26').replace('frx','bdx2');

@@ -1,0 +1,73 @@
+  const piers = []; for (let s = s0 + 1.2; s < s1 - 1; s += 12) piers.push(s); piers.push(s1 - 1.2);
+  const pt = (s, z) => along ? c.p3(s, t0 + bw / 2, z) : c.p3(t0 + bw / 2, s, z);
+  c.X(along ? s0 : t0, along ? t0 : s0, along ? s1 - s0 : bw, along ? bw : s1 - s0, zt + 1, 4.6, (cx) => {
+    const p = (s, z) => along ? cx.p3(s, t0 + bw / 2, z) : cx.p3(t0 + bw / 2, s, z); let g = '';
+    if (vis(cx.dir)) { for (let s = s0 + 1.6; s < s1 - .8; s += 1.35) { if (piers.some(q => Math.abs(q - s) < 1.6)) continue; const q = p(s, zt + 1); g += balS(q[0], q[1], 4.4, P('fascia')); } }
+    else { const a = p(s0, zt + 1), b = p(s1, zt + 5.6); g += R(Math.min(a[0], b[0]) - .7, b[1], 1.4 + Math.abs(b[0] - a[0]), a[1] - b[1], dk(P('fascia'), .95), { 'stroke-width': .35 }); for (let s = s0 + 1.6; s < s1; s += 1.35) { const q = p(s, zt + 1); g += Ln(q[0] - .7, q[1] - 2.2, q[0] + .7, q[1] - 2.2, { stroke: dk(P('fascia'), .8), 'stroke-width': .2 }); } }
+    const a = p(s0, zt + 1), b = p(s1, zt + 6); return { svg: g, box: [Math.min(a[0], b[0]) - 1, Math.min(a[1], b[1]) - 6, Math.max(a[0], b[0]) + 1, Math.max(a[1], b[1])] };
+  }, { z: (along ? Z((s0 + s1) / 2, t0 + bw / 2, k0 + 1) : Z(t0 + bw / 2, (s0 + s1) / 2, k0 + 1)) });
+  piers.forEach(s => box(s - 1.1, t0 - .1, 2.2, bw + .2, zt + 1, 4.6, k0 + 2, { front: F => fr(F, F.along[0] + .4, F.along[1] - .4, 1, 3.6, 'none', { stroke: dk(P('fascia'), .85), 'stroke-width': .3 }), side: F => fr(F, F.along[0] + .4, F.along[1] - .4, 1, 3.6, 'none', { stroke: dk(P('fascia'), .85), 'stroke-width': .3 }) }));
+  box(s0 - .2, t0 - .2, s1 - s0 + .4, bw + .4, zt + 5.6, .9, k0 + 3, { front: line, side: line });
+}
+function cornice(c, P, u, v, w, d, Z, k) {
+  const fz = F => { let g = fl(F, F.along[0], .7, F.along[1], .7, { stroke: dk(P('fascia'), .82), 'stroke-width': .35 }); for (let x = F.along[0] + .4; x < F.along[1] - .5; x += 1.3) g += fr(F, x, x + .65, .9, 1.6, dk(P('fascia'), .94), { 'stroke-width': .2 }); return g; };
+  c.B(u, v, w, d, 29.6, 1.8, 'fascia', { z: Z(u + w / 2, v + d / 2, k), front: fz, side: fz, back: fz });
+}
+EAVEX.wh = (c, P, len, D0, Z, corner) => {
+  const zt = 31.4, bw = 2.2, ro = D0 - bw - .3;
+  const roofTop = (w, d) => () => { let g = R(0, 0, w, d, P('roof'), { stroke: 'none' }); for (let x = 1.4; x < w - .6; x += 3.2) for (let y = 1.2; y < d - .6; y += 2.6) g += Cc(x + hash(x, y), y + hash(y, x) * .6, .16, dk(P('roof'), .86), { stroke: 'none' }); return g; };
+  if (!corner) {
+    cornice(c, P, 0, 0, len, D0, Z, 1);
+    c.B(0, 0, len, ro, zt, .2, 'roof', { z: Z(len / 2, ro / 2, 2), top: false, topDeco: roofTop(len, ro) });
+    railRun(c, P, 'u', 0, len, D0 - bw, bw, zt, Z, 3);
+    return;
+  }
+  cornice(c, P, 0, 0, D0, D0, Z, 1);
+  c.B(0, 0, ro, ro, zt, .2, 'roof', { z: Z(ro / 2, ro / 2, 2), top: false, topDeco: roofTop(ro, ro) });
+  railRun(c, P, 'u', 0, D0 - bw, D0 - bw, bw, zt, Z, 3);
+  railRun(c, P, 'v', 0, D0 - bw, D0 - bw, bw, zt, Z, 3);
+  const cu = D0 - bw / 2;
+  c.B(D0 - bw - .5, D0 - bw - .5, bw + 1, bw + 1, zt, 6.6, 'fascia', { z: Z(cu, cu, 9), front: F => fr(F, F.along[0] + .4, F.along[1] - .4, 1.4, 5, 'none', { stroke: dk(P('fascia'), .85), 'stroke-width': .3 }), side: F => fr(F, F.along[0] + .4, F.along[1] - .4, 1.4, 5, 'none', { stroke: dk(P('fascia'), .85), 'stroke-width': .3 }) });
+  c.X(cu - 2, cu - 2, 4, 4, zt + 6.6, 6, (cx) => { const q = cx.p3(cu, cu, zt + 6.6); return { svg: urnS(q[0], q[1], 3.6, P('fascia'), null), box: [q[0] - 3, q[1] - 6, q[0] + 3, q[1]] }; }, { z: Z(cu, cu, 10) });
+  return 'nopipe';
+};
+add({
+  key: 'eave_cut_wh', name: '前簷・切矮', cat: '純白歐式・外牆與屋頂', place: '切矮的前牆頂', lw: 40, lh: 13, h: 7, kind: '外觀', noShadow: true, styles: ['wh'],
+  slots: [{ k: 'fascia', n: '簷口', wh: '#FFFFFF' }, { k: 'gravel', n: '滴水帶', wh: '#EDEBE6' }],
+  note: '前牆切矮時，白色簷口跟著切：牆頂外半邊一條薄薄的齒飾簷口（往外伸 1.4），不擋屋裡。地上一條白色碎石帶，標出屋頂欄杆的位置。',
+  draw(c) {
+    const P = c.col, len = c.cutLen || 40, D = (u, v) => c.p3(u, v, 0)[1], Z = (u, v, k) => D(u, v) + k * .001;
+    wallGhost(c, 0, len, 0, 6);
+    c.B(0, 7, len, 6, 0, .5, 'gravel', { z: Z(len / 2, 10, 0), topDeco: () => { let g = ''; for (let x = .8; x < len; x += 1.3) for (let y = 7.6; y < 12.8; y += 1.3) g += Cc(x + hash(x, y) * .8, y + hash(y, x) * .6, .32, hash(x * 3, y) > .5 ? dk(P('gravel'), .9) : W, { 'stroke-width': .15 }); return g; } });
+    const fz = F => { let g = fl(F, F.along[0], .5, F.along[1], .5, { stroke: dk(P('fascia'), .82), 'stroke-width': .3 }); for (let x = F.along[0] + .4; x < F.along[1] - .5; x += 1.3) g += fr(F, x, x + .65, .6, 1.1, dk(P('fascia'), .94), { 'stroke-width': .2 }); return g; };
+    c.B(-.4, 3, len + .8, 4.4, 5, 1.2, 'fascia', { z: Z(len / 2, 5, 1), front: fz, side: fz });
+  }
+});
+
+/* ============ 圍籬：白石矮牆＋白色鍛鐵欄杆 ============ */
+FENCEX.wh = (c, P) => {
+  c.B(0, 0, 40, 3, 0, 3.4, 'post', { front: F => fl(F, F.along[0], 2.8, F.along[1], 2.8, { stroke: dk(P('post'), .85), 'stroke-width': .3 }) });
+  [0, 19, 38].forEach(u => { c.B(u, -.2, 2.4, 3.4, 3.4, 9.6, 'post', { front: F => fr(F, F.along[0] + .45, F.along[1] - .45, 1.2, 8.4, 'none', { stroke: dk(P('post'), .85), 'stroke-width': .3 }) }); c.B(u - .3, -.5, 3, 4, 13, .8, 'post'); c.S(u + 1.2, 1.5, 1.1, 13.8, 'post', { on: true, sw: .45 }); });
+  c.X(0, 1, 40, 1, 3.4, 9, (cx) => { const vis = cx.dir === 's' || cx.dir === 'n'; let g = ''; const p = (u, z) => cx.p3(u, 1.5, z);
+    if (vis) { [[2.4, 19], [21.4, 38]].forEach(([a, b]) => { g += Ln(...p(a, 4.4), ...p(b, 4.4), { stroke: P('board'), 'stroke-width': .7 }) + Ln(...p(a, 10.4), ...p(b, 10.4), { stroke: P('board'), 'stroke-width': .6 }); for (let u = a + .8; u < b - .2; u += 1.2) { const q = p(u, 11.8); g += Ln(...p(u, 3.4), ...q, { stroke: P('board'), 'stroke-width': .45 }) + Pth('M' + f(q[0] - .45) + ' ' + f(q[1] + .3) + 'L' + f(q[0]) + ' ' + f(q[1] - 1) + 'L' + f(q[0] + .45) + ' ' + f(q[1] + .3) + 'Z', { fill: P('tip'), 'stroke-width': .2 }); } for (let u = a + 2.4; u < b - 1; u += 4.8) { const q = p(u, 7.4); g += Pth('M' + f(q[0] - 1.6) + ' ' + f(q[1]) + 'c0 -1.6 1.6 -1.6 1.6 0c0 1.6 1.6 1.6 1.6 0', { stroke: P('board'), 'stroke-width': .45 }); } }); }
+    else { const a = p(0, 3.4), b = p(40, 11.6); g += R(Math.min(a[0], b[0]) - .4, b[1], .8 + Math.abs(b[0] - a[0]), a[1] - b[1], P('board'), { 'stroke-width': .35, 'fill-opacity': .8 }); }
+    const a = p(0, 3), b = p(40, 13); return { svg: g, box: [Math.min(a[0], b[0]), b[1], Math.max(a[0], b[0]), a[1]] }; });
+};
+
+/* ============ 門廊柱廊 ============ */
+add({
+  key: 'portico', name: '門廊・柱廊', cat: '純白歐式・門口', place: '出入口外（貼著外牆）', lw: 24, lh: 10, h: 35, kind: '外觀', styles: ['wh'],
+  slots: [{ k: 'col', n: '柱', wh: '#FFFFFF' }, { k: 'pedi', n: '山牆', wh: '#F7F5F1' }, { k: 'floor', n: '地坪', wh: '#ECE9E3' }, { k: 'roof', n: '頂', wh: '#D9DBDD' }],
+  note: '大門外的白色柱廊：四根愛奧尼克柱（柱身凹槽、渦卷柱頭）撐起簷部與三角山牆，山牆中間一個圓窗；地坪比院子高一階。在「顯示屋外」時跟前牆一起切矮（只剩地坪與柱腳）。可放兩張椅子：坐在門廊看院子。',
+  draw(c) {
+    const P = c.col, low = !!c.pal.low, Z = (u, v, k) => c.p3(u, v, 0)[1] + k * .001;
+    wallGhost(c, -2, 26, -3, 0);
+    c.B(0, 0, 24, 10, 0, 1.6, 'floor', { z: Z(12, 5, 0), front: F => fl(F, F.along[0], 1.1, F.along[1], 1.1, { stroke: W, 'stroke-width': .5 }), topDeco: () => { let g = ''; for (let x = 4; x < 24; x += 4) g += Ln(x, 0, x, 10, { stroke: dk(P('floor'), .9), 'stroke-width': .3 }); for (let y = 3.4; y < 10; y += 3.4) g += Ln(0, y, 24, y, { stroke: dk(P('floor'), .9), 'stroke-width': .3 }); return g; } });
+    const H = low ? 4 : 24.6, us = [1.8, 8.2, 15.8, 22.2];
+    us.forEach((u, i) => {
+      c.B(u - 1.4, 6.4, 2.8, 2.8, 1.6, .9, 'col', { z: Z(u, 7.8, 2 + i) });
+      c.C(u, 7.8, 1.05, 2.5, H, 'col', { z: Z(u, 7.8, 2.1 + i), front: F => { let g = ''; for (let k = 1; k < 5; k++) { const x = F.along[0] + (F.along[1] - F.along[0]) * k / 5; g += fl(F, x, .6, x, H - .6, { stroke: dk(P('col'), .86), 'stroke-width': .3 }); } return g; } });
+      if (!low) { c.B(u - 1.5, 6.3, 3, 3, 2.5 + H, 1.1, 'col', { z: Z(u, 7.8, 2.2 + i), front: F => fc(F, F.along[0] + .5, .5, .5, 'none', { 'stroke-width': .3 }) + fc(F, F.along[1] - .5, .5, .5, 'none', { 'stroke-width': .3 }) }); }
+    });
+    if (low) return;
+    const ze = 28.2, fz = F => { let g = fl(F, F.along[0], 1.2, F.along[1], 1.2, { stroke: dk(P('col'), .82), 'stroke-width': .3 }); for (let x = F.along[0] + .4; x < F.along[1] - .5; x += 1.2) g += fr(F, x, x + .6, 1.5, 2.1, dk(P('col'), .94), { 'stroke-width': .2 }); return g; };

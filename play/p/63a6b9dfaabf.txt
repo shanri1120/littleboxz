@@ -1,0 +1,86 @@
+        const only=pre===ph.A||pre===ph.B,E2=JSON.parse(JSON.stringify(E));E2.g[gi]={w,a:only?[]:[pre],s:[q]};if((g.f||[]).length)E2.g[gi].f=g.f.slice();add.push(E2);n++;});
+      if(rest.length!==g.a.length){g.a=rest;if(!rest.length&&!(g.s||[]).length&&!g.stn)drop=true;}});
+    if(!drop)out.push(E);out.push(...add);});
+  return {evs:out,n};}
+// 第一百五十三輪（她 12-17 18:38：有些句子還沒放到對的地方）：照句子內容放到對的時機、對的活動（只動列在這裡的句子；找不到就跳過）
+const MV153_WHEN={nap:{'只瞇五分鐘就好':'st'},cook:{'今天煮什麼好呢':'st','鹽巴放哪去了？':'mid','好香——':'mid','今晚燉個湯吧':'st'},eat:{'開動！':'st','好餓喔':'st','此菜甚美':'mid','今天的湯很濃郁':'mid'},
+  snack:{'就吃一點點':'st','這是誰的布丁……算了':'st','就嚐一塊':'st','再一塊就好':'mid'},shower:{'洗髮精快用完了':'mid'},
+  tv:{'這集好好看':'mid','怎麼又是廣告':'mid','這個演員好帥':'mid','這茶不錯':'mid','這段曲子真好聽':'mid'},
+  game:{'再一局就好':'end','剛剛那個不算！':'mid','這步妙啊':'mid','下錯了……':'mid','將軍！':'mid'},phone:{'這也太好笑':'mid','欸這個要轉給大家看':'mid','這段寫得真妙':'mid','原來是他寄來的':'mid'},
+  read:{'原來是這樣':'mid','這段寫得真好':'mid'},work:{'今天一定要做完':'st','怎麼又多了一件':'mid','這筆帳不對……':'mid'},clean:{'這是誰丟的？':'mid','怎麼掃都掃不完':'mid'},
+  laundry:{'這件是誰的？':'mid'},stretch:{'再來一回':'mid'},walk:{'走囉！':'st','繞一圈就回來':'st'},stroll:{'透透氣就回來':'st','院子裡的空氣真好':'mid','出去走走':'st','透透氣便回':'st'}};
+// 興趣、生活習慣、性格「自己會去做的事」裡，只在開頭或收尾說得通的句子
+const MV153_HAB={'散步':{'今天就到這裡吧':'end'},'宵夜':{'最後一口就收工':'end'},'吃早餐':{'吃飽了再開始忙':'end'},'烤吐司':{'叮——烤好了':'end'},'組模型':{'快完成了':'end'},
+  '畫畫':{'線稿終於畫好了':'end','畫好了！':'end'},'打水澆花':{'澆完收工':'end'},'繡花':{'這朵花快完成了':'end'},'做黏土':{'上色就完成了':'end'},'手作':{'快完成了':'end'},'修理物件':{'這樣應該就好了':'end'},
+  '打扮穿搭':{'今天穿這套好了':'st'},'咖啡':{'先喝一杯再開始今天的事':'st'},'寫日記':{'今天要寫什麼好呢':'st'},'文青':{'來寫點什麼好了':'st'},'下棋':{'這局還沒結束':'mid'},'聽音樂':{'再播一次好了':'mid'}};
+// 吃了一陣子才會說的（第一百四十五輪收回自言自語的那幾句）：放進吃飯的「做到一半」
+const MV153_EATMID=['吃幾口就飽了','每次都吃不完，好浪費','肚子小小的，一下就裝滿了','再一口就好'];
+// 自言自語（性格、生活習慣）裡要做某件事時才說的：加「正在做的事」
+const MV153_EAT=['吃飯','吃早','吃午','吃晚','吃宵','零食','點心','泡麵'];
+const MV153_AC={'再一口就好':MV153_EAT,'這個不要放':MV153_EAT,'我不吃這個':MV153_EAT,'這個能挑掉嗎':MV153_EAT,'嗯，香！':['做飯','煮','下廚'],'這首歌，很有畫面':['音樂','聽曲','唱歌'],
+  '嗚……這也太好哭了':['電視','劇','電影','看書'],'吃幾口就飽了':MV153_EAT,'每次都吃不完，好浪費':MV153_EAT,'肚子小小的，一下就裝滿了':MV153_EAT,'（對著鏡子）今天的我也無可挑剔':['鏡','打扮','化妝']};
+// 單句自言自語：一天快結束才說的，加時段
+const MV153_TM={'今天也平安度過了':['晚上','深夜'],'明天一定要早點起床，大概啦':['晚上','深夜'],'今天應該有進步一點點吧？':['晚上','深夜']};
+function mv153Take(evs,t){for(const E of evs||[])for(const g of E.g||[]){if(g.w==='B')continue;for(const k of ['s','a']){const i=(g[k]||[]).indexOf(t);if(i>=0){g[k].splice(i,1);return E;}}}return null;}
+function mv153Sib(evs,E,patch){const c=Object.assign({},E.c||{},patch.c||{}),key=JSON.stringify([c,E.lb||'',patch.when||E.when||'']);let S=evs.find(x=>x.__k===key);
+  if(!S){S={g:[{w:'A',a:[],f:[],s:[]}]};if(Object.keys(c).length)S.c=c;if(E.lb)S.lb=E.lb;if(patch.when||E.when)S.when=patch.when||E.when;S.__k=key;evs.splice(evs.indexOf(E)+1,0,S);}return S;}
+function mv153Clean(evs){for(let i=evs.length-1;i>=0;i--){const E=evs[i];delete E.__k;if(!(E.g||[]).some(g=>(g.a||[]).length||(g.s||[]).length||(g.f||[]).length||g.at||g.stn))evs.splice(i,1);}}
+function mv153(){let n=0;const R={};const add=(k)=>{R[k]=(R[k]||0)+1;n++;};
+  const dc=(LEXC||[]).find(x=>x.type==='dact');
+  if(dc){const v=lexGet(dc);let ch=false;(v||[]).forEach((r,i)=>{const f=pevSFind('s|'+dc.k+'|'+i+'|@dact');if(!f)return;const evs=f.T.sh,map=Object.assign({},MV153_WHEN[r.a]||{});
+      if(r.a==='eat')MV153_EATMID.forEach(t=>{map[t]='mid';});
+      Object.keys(map).forEach(t=>{const E=evs.find(x=>(x.g||[]).some(g=>g.w!=='B'&&(g.s||[]).includes(t)));if(!E||E.when===map[t])return;mv153Take([E],t);mv153Sib(evs,E,{when:map[t]}).g[0].s.push(t);add('時機');ch=true;});
+      mv153Clean(evs);if(ch)pevSCompile(dc,f.it,'@dact');});if(ch)lexSave(dc);}
+  (LEXC||[]).filter(c=>c.type==='interest'||c.type==='ptag').forEach(c=>{const v=lexGet(c),key=c.type==='interest'?'@iact':'@act';let ch=false;
+    (v||[]).forEach((it,i)=>{const nm=Array.isArray(it)?it[0]:it&&it.n,map=MV153_HAB[nm];if(!map)return;const f=pevSFind('s|'+c.k+'|'+i+'|'+key);if(!f)return;const evs=f.T.sh;
+      Object.keys(map).forEach(t=>{const E=evs.find(x=>(x.g||[]).some(g=>g.w!=='B'&&(g.s||[]).includes(t)));if(!E||E.when===map[t])return;mv153Take([E],t);mv153Sib(evs,E,{when:map[t]}).g[0].s.push(t);add('時機');ch=true;});
+      mv153Clean(evs);if(ch)pevSCompile(c,f.it,key);});if(ch){lexSave(c);try{afterStruct(c);}catch(e){}}});
+  // 性格、生活習慣的自言自語
+  (LEXC||[]).filter(c=>c.type==='ptag').forEach(c=>{const v=lexGet(c);let ch=false;(v||[]).forEach((it,i)=>{if(!it||!it.n)return;const f=pevSFind('s|'+c.k+'|'+i+'|@mono');if(!f)return;const evs=f.T.sh;
+      Object.keys(MV153_AC).forEach(t=>{const E=evs.find(x=>(x.g||[]).some(g=>g.w!=='B'&&((g.s||[]).includes(t)||(g.a||[]).includes(t))));if(!E||((E.c||{}).ac||[]).length)return;
+        mv153Take([E],t);mv153Sib(evs,E,{c:{ac:MV153_AC[t]}}).g[0].s.push(t);add('進行中的活動');ch=true;});
+      mv153Clean(evs);if(ch){pevSCompile(c,f.it,'@mono');}});if(ch){lexSave(c);try{afterStruct(c);}catch(e){}}});
+  // 單句自言自語
+  const mc=(LEXC||[]).find(x=>x.k==='mono');
+  if(mc){const arr=lexGet(mc);if(Array.isArray(arr)){const G=store.lex&&store.lex.__grp&&store.lex.__grp.mono;let ch=false;
+    for(let i=0;i<arr.length;i++){const x=arr[i];if(typeof x!=='string'||ctParse(x))continue;let tag='';
+      if(MV153_TM[x])tag=ctMake(MV153_TM[x]);else if(MV153_AC[x])tag=ctMake(null,null,null,null,null,MV153_AC[x]);if(!tag)continue;
+      const y=tag+x;arr[i]=y;if(G&&G[x]!=null){G[y]=G[x];delete G[x];}add(MV153_TM[x]?'時段':'進行中的活動');ch=true;}
+    if(ch)lexSave(mc);}}
+  return {n,by:R};}
+/* 第二百九十六輪：資料庫內容整理（她 12-18 21:39）
+   ①A4 時機不符：泡茶才開始就「泡得剛剛好」、奶茶才開始就「最後幾顆最難吸」→ 這幾句加時機
+   ②A4：技能的過程事件（磨豆、悶蒸、開嗓、綁鞋帶…）加時機，配合技能事件照時機記（見 skPlan）
+   ③B1：兩個人同時「彈鋼琴」（都坐在書桌、地上）→ 彈鋼琴要有鋼琴、撫琴要有古琴，一台一人
+   ④D：相處類興趣的名稱寫成說明（「主動靠近對方撒嬌」「和對方聊些日常瑣事」）→ 改成日誌讀得通的短句 */
+const MV296_HAB={'茶':{'水溫差不多了':'st','今天泡得剛剛好':'mid'},'咖啡':{'香味好好聞':'mid','小心燙':'mid'},'飲料':{'今天想喝這個':'st','最後幾顆最難吸':'end'}};
+const MV296_SETW={'飲料':{'搖一搖':'mid','插吸管':'st'},'咖啡':{'早上第一杯':'mid','下午續一杯':'mid'}};
+const MV296_ND={'彈鋼琴':['鋼琴'],'撫琴':['古琴']};
+const MV296_REN={'主動靠近對方撒嬌':'黏著對方撒嬌','和對方聊些日常瑣事':'和對方閒聊','接受對方的關心與照料':'讓對方照顧','和對方一起玩遊戲或活動':'和對方一起玩','和對方互相捉弄、追逐':'和對方打打鬧鬧','和對方發生爭執':'和對方吵架'};
+const MV296_SKW={
+ sew:{'一次穿過針眼':'st','慢慢縫':'mid','邊縫邊數':'mid','針斷在布裡':'mid','縫到衣角':'mid'},
+ paint:{'添一道陰影':'mid','顏色疊得剛好':'mid','比例抓準':'mid','慢慢修':'mid','換張紙試試':'mid','畫到一半紙破了':'mid','手掌抹過畫面':'mid'},
+ archery:{'風停了':'mid','找到手感':'mid','調整站姿':'st','檢查弓弦':'st','被風吹偏':'mid','拉太滿':'mid','弓弦打到手臂':'mid','箭掉在腳邊':'mid'},
+ dan:{'守住火候':'mid','添了一把柴':'mid','差點走神':'mid','爐火回竄':'mid','藥材放錯':'mid'},
+ bake:{'奶油打發':'st','預熱等待':'st','烤出香味':'mid','烤箱忘了調溫度':'mid'},
+ garden:{'摘黃葉':'mid','鬆土':'mid','水管亂噴':'mid'},
+ flower:{'修剪葉片':'st','挑花材':'st','花莖剪太短':'mid','花瓶摔破':'mid','花瓣掉滿桌':'mid'},
+ write:{'句子自己跑出來':'mid','寫到忘我':'mid','改順了一段':'mid','找到對的詞':'mid','邊想邊寫':'mid','列大綱':'st','結構亂掉':'mid','越寫越偏':'mid','整段被覆蓋':'mid','靈感溜走':'mid'},
+ piano:{'行雲流水':'mid','即興接一段':'mid','節奏穩定':'mid','慢速練習':'mid','練音階':'st','左右手錯開':'mid','踏板踩錯':'mid','琴蓋砸到手':'mid','彈到一半忘譜':'mid'},
+ guitar:{'換和弦順暢':'mid','封閉和弦按響':'mid','撥弦練習':'st','擦琴':'st','弦按不響':'mid','彈片掉進音孔':'mid','吉他滑落':'mid','弦轉太緊':'st'},
+ sing:{'氣息穩住':'mid','輕輕哼唱':'st','開嗓':'st','唱走調':'mid','換氣沒換好':'mid','唱錯歌詞':'mid'},
+ dance:{'轉身穩住':'mid','慢速排練':'mid','對鏡子調手':'mid','拍子搶快':'mid','方向跳反':'mid','撞到東西':'mid'},
+ callig:{'臨帖':'mid','磨墨備紙':'st','墨太濃':'mid','墨滴到畫面中央':'mid','袖子沾墨':'mid'},
+ craft:{'慢慢黏合':'mid','照步驟做':'mid','黏錯位置':'mid','剪歪了':'mid','膠水黏成一團':'mid','熱熔膠燙手':'mid'},
+ pottery:{'定好中心':'st','慢慢修整':'mid','坯裂開':'mid','手肘碰到坯':'mid'},
+ wood:{'角度切準':'mid','砂磨':'mid','畫記號':'st','釘子歪了':'mid','木頭裂開':'mid','鋸到手邊':'mid','板子裝反':'mid'},
+ photo:{'換個角度':'mid','逆光':'mid','焦點跑掉':'mid','鏡頭起霧':'st','沒裝記憶卡':'st'},
+ edit:{'整理素材':'st','檔案毀損':'mid','素材刪錯':'mid'},
+ compose:{'記錄靈感':'st','試幾種節奏':'mid'},
+ chess:{'想想用意':'mid','漏看一步':'mid','越想越亂':'mid','棋盤被碰亂':'mid'},
+ pool:{'擺球':'st','調整姿勢':'mid','母球入袋':'mid','卡在袋口':'mid','球桿滑開':'mid','桿尾撞牆':'mid'},
+ darts:{'分數累積':'mid','手腕放鬆':'mid','拔鏢再來':'mid','換一組飛鏢':'mid','飛鏢落地':'mid','飛鏢彈回':'mid','尾翼撞斷':'mid'},
+ alch:{'慢慢攪拌':'mid','研磨素材':'st','冒出彩色煙霧':'mid','溢出坩堝':'mid'},
+ divine:{'牌陣排好':'st','重新洗牌':'st','查牌義':'mid','牌被風吹散':'mid','牌滑進縫裡':'mid'},
+ repair:{'找到問題點':'mid','慢慢檢查':'st','先拍照':'st','零件裝反':'mid','螺絲滑牙':'mid','電火花':'mid','彈簧飛走':'mid'},
+ game:{'順利推進':'mid','摸熟頭目節奏':'mid','找到隱藏寶箱':'mid','邊玩邊摸索':'mid','換個打法':'mid','練等':'mid','差一點點':'mid','操作失誤':'mid','被頭目反殺':'mid','連續被秒殺':'mid','手把沒電':'mid'},

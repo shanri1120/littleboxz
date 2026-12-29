@@ -1,0 +1,77 @@
+  noteE: '白瓷高腳甕＋玫瑰：白瓷甕（圓座、細腰、外翻盆口，盆身一圈金線），甕裡一叢粉玫瑰（每朵畫出螺旋花瓣），一縷常春藤從盆口垂下。地中海配色＝甕身藍色手繪滾邊、白玫瑰。點位同現代。',
+  spots: [[3.5, 9.4, 0, '澆花（站在盆前）']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, med = c.pal.med, PT = P('pot'), FL = P('flower'), LF = '#5E8A5A';
+    if (!eu) {
+      c.C(3.5, 3.5, 2.5, 0, 4.2, 'pot', { sw: .4, shadow: true, front: F => fl(F, F.along[0] + .1, 2.6, F.along[1] - .1, 2.6, { stroke: dk(PT, .8), 'stroke-width': .28 }) + fl(F, F.along[0] + .6, .4, F.along[0] + .6, 3.6, { stroke: '#FFFFFF', 'stroke-width': .35, 'stroke-opacity': .4 }), side: F => fl(F, F.along[0] + .1, 2.6, F.along[1] - .1, 2.6, { stroke: dk(PT, .8), 'stroke-width': .28 }), back: F => fl(F, F.along[0] + .1, 2.6, F.along[1] - .1, 2.6, { stroke: dk(PT, .8), 'stroke-width': .28 }) });
+      c.C(3.5, 3.5, 2.75, 4.2, .6, 'pot', { sw: .4, topDeco: () => Cc(3.5, 3.5, 2.35, '#5A4232', { 'stroke-width': .25 }) });
+    } else {
+      shC(c, 3.5, 3.5, 1.7);
+      x3(c, 0, 0, 7, 7, 0, 5.4, (cx, Pp, flat) => {
+        if (flat) return Cc(...Pp(3.5, 3.5, 0), 2.8, PT, { 'stroke-width': .35 });
+        const prof = [[1.6, 0], [1.6, .5], [.9, .8], [.9, 1.3], [1.9, 2], [2.5, 3.2], [2.6, 4.4], [2.3, 4.9], [2.9, 5.4]];
+        const ac = med ? BL : GD;
+        let g = lathe(Pp, 3.5, 3.5, prof, PT, { open: true, inner: '#5A4232', bands: [[.25, ac, .25], [4.4, ac, .3]].concat(med ? [[3.6, BL, .22], [3.2, BL, .22]] : []) });
+        if (med) { const q = Pp(3.5, 3.5, 3.4); for (let i = -3; i <= 3; i++) { const a = i * .42, x = q[0] + Math.sin(a) * 2.5, y = q[1] + Math.cos(a) * 2.5 * KK; g += Cc(x, y, .16, BL, { stroke: 'none' }); } }
+        return g;
+      });
+    }
+    // 花叢
+    x3(c, -1, -1, 9, 9, eu ? 5.4 : 4.8, eu ? 5 : 4.6, (cx, Pp, flat) => {
+      const z0 = eu ? 5.2 : 4.7, L = [], rr = rng(eu ? 7 : 3);
+      // 葉
+      const nL = eu ? 7 : 9;
+      for (let i = 0; i < nL; i++) { const an = i / nL * 6.283 + .3, b = Pp(3.5 + Math.cos(an) * 1.6, 3.5 + Math.sin(an) * 1.6, z0 + .6), t = Pp(3.5 + Math.cos(an) * 3.6, 3.5 + Math.sin(an) * 3.6, z0 - (i % 3 === 0 ? 1.6 : -.2)); L.push({ d: depth(Pp, 3.5 + Math.cos(an) * 2.2, 3.5 + Math.sin(an) * 2.2) - 1, s: leafS(b, t, eu ? .8 : 1.1, i % 2 ? LF : dk(LF, .85), lt(LF)) }); }
+      if (eu) { // 常春藤垂下
+        const an = 1.2; let pts = []; for (let k = 0; k <= 6; k++) pts.push(Pp(3.5 + Math.cos(an) * (2.6 + k * .12), 3.5 + Math.sin(an) * (2.6 + k * .12), z0 - k * .85));
+        let s = Pth(pd(pts, false), { stroke: '#4F6E46', 'stroke-width': .18 }); pts.forEach((p, k) => { if (k) s += E(p[0] + (k % 2 ? .45 : -.45), p[1], .42, .3, k % 2 ? '#6F9A62' : '#5E8A5A', { 'stroke-width': .18 }); });
+        L.push({ d: depth(Pp, 3.5 + Math.cos(an) * 3, 3.5 + Math.sin(an) * 3) + 5, s });
+      }
+      // 花
+      const heads = eu ? [[3.5, 3.5, 2.4, .95], [2.2, 3, 1.6, .85], [4.8, 3.1, 1.7, .85], [2.6, 4.5, 1.4, .85], [4.4, 4.6, 1.5, .9], [3.5, 2.1, 1.3, .8], [1.5, 4, .8, .7], [5.5, 4.2, .9, .7], [3.4, 5.2, .9, .75]]
+        : [[3.5, 3.4, 2.5, 1.45], [2.1, 3.2, 1.6, 1.25], [4.9, 3.1, 1.6, 1.25], [2.7, 4.8, 1.3, 1.2], [4.5, 4.7, 1.3, 1.25], [3.6, 2, 1.4, 1.1]];
+      heads.forEach(([u, v, h, r], i) => { const q = Pp(u, v, z0 + h); L.push({ d: depth(Pp, u, v) + h * .02, s: eu ? rose(q[0], q[1], r, i % 3 === 1 ? dk(FL, .93) : FL) : hydra(q[0], q[1], r, i % 2 ? dk(FL, .94) : FL, i + 2) }); });
+      return L.sort((a, b) => a.d - b.d).map(l => l.s).join('');
+    });
+  }
+});
+
+/* ---------- 盆景 ---------- */
+pair({
+  key: 'bonsai2', oldKey: 'bonsai', old: '造景盆景（bonsai）', name: '盆景', cat: CAT9, lw: 10, lh: 10, h: 10, hE: 9, place: '地面・客廳、書房、玄關、和室', kind: '家具（植物）',
+  slots: [
+    { k: 'pot', n: '盆', mod: '#4A4C4E', nord: '#E6E3DC' },
+    { k: 'leaf', n: '葉', mod: '#4E7D4C', nord: '#6F9A62' },
+  ],
+  slotsE: [
+    { k: 'pot', n: '瓷盆', eu: WE, med: WE },
+    { k: 'leaf', n: '葉', eu: '#8FA07A', med: '#8FA07A' },
+  ],
+  noteM: '真柏盆景：低矮原木几（四支方腳），几上一只深灰釉長方淺盆，盆裡鋪青苔、立一塊小山石；主幹 S 形彎曲（樹皮淺紋），往兩側伸出三團雲片狀的枝葉。北歐配色＝白釉盆、淺綠葉。舊版色塊 pot（盆）、leaf（葉）沿用。點位＝澆花（照舊）。',
+  noteE: '橄欖樹盆景：白瓷圓形淺盆（高腳圓座、盆口金線），盆面鋪白色小卵石，扭轉的灰褐樹幹撐起一頂銀綠色小葉樹冠，枝間掛幾顆深色橄欖。地中海配色＝盆口藍色滾邊。點位同現代。',
+  spots: [[5, 12, 0, '澆花（站在盆前）']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, med = c.pal.med, PT = P('pot'), LF = P('leaf'), TR = eu ? '#8A7B6A' : '#7A5A40';
+    let z0;
+    if (!eu) {
+      [[1.4, 2.2], [8.1, 2.2], [1.4, 7.3], [8.1, 7.3]].forEach(([u, v]) => c.B(u, v, .5, .5, 0, 2.2, c.pal.nord ? OAK : TEAK, { sw: .3 }));
+      c.B(1, 1.8, 8, 6.4, 2.2, .6, c.pal.nord ? OAK : TEAK, { sw: .35, front: F => fl(F, F.along[0] + .2, .3, F.along[1] - .2, .3, { stroke: '#FFFFFF', 'stroke-opacity': .3, 'stroke-width': .25 }) });
+      c.B(1.8, 2.6, 6.4, 4.8, 2.8, 1.3, 'pot', { sw: .4, rx: .2, front: F => fl(F, F.along[0] + .3, .45, F.along[1] - .3, .45, { stroke: lt(PT), 'stroke-width': .25 }), topDeco: () => { let g = R(2.2, 3, 5.6, 4, '#5E7A4A', { 'stroke-width': .25, rx: .3 }); const r = rng(11); for (let i = 0; i < 22; i++) g += Cc(2.6 + r() * 4.8, 3.3 + r() * 3.4, .25 + r() * .2, r() < .5 ? '#7C9A5E' : '#4E6A40', { stroke: 'none' }); return g; } });
+      z0 = 4.1;
+    } else {
+      shC(c, 5, 5, 3.6);
+      x3(c, 0, 0, 10, 10, 0, 2.6, (cx, Pp, flat) => { if (flat) return Cc(...Pp(5, 5, 0), 4, PT, { 'stroke-width': .35 }); const ac = med ? BL : GD; let g = lathe(Pp, 5, 5, [[2.2, 0], [2.2, .4], [1.6, .7], [3.4, 1.1], [3.9, 2], [4, 2.5]], PT, { open: true, inner: '#E8E2D8', bands: [[2.35, ac, .3], [.2, ac, .22]] }); const r = rng(9), q = Pp(5, 5, 2.5); for (let i = 0; i < 26; i++) { const a = r() * 6.283, dd = Math.sqrt(r()) * 3.2; g += E(q[0] + Math.cos(a) * dd, q[1] + Math.sin(a) * dd * KK, .32, .22, r() < .5 ? '#FFFFFF' : '#E4DED4', { 'stroke-width': .12 }); } return g; });
+      z0 = 2.5;
+    }
+    // 石、樹幹、枝葉
+    x3(c, -1, -1, 12, 12, z0, eu ? 8.5 : 6.5, (cx, Pp, flat) => {
+      if (flat) return '';
+      let g = '';
+      if (!eu) { const a = Pp(6.6, 5.6, z0); g += Pth('M' + f(a[0] - 1.1) + ' ' + f(a[1]) + 'L' + f(a[0] - .6) + ' ' + f(a[1] - 1.4) + 'L' + f(a[0] - .1) + ' ' + f(a[1] - 1.1) + 'L' + f(a[0] + .3) + ' ' + f(a[1] - 1.9) + 'L' + f(a[0] + 1.1) + ' ' + f(a[1]) + 'Z', { fill: '#9C9A94', 'stroke-width': .3 }) + Ln(a[0] - .4, a[1] - .6, a[0] + .2, a[1] - 1.2, { stroke: '#FFFFFF', 'stroke-opacity': .5, 'stroke-width': .2 }); }
+      const trunk = eu ? [[5, 5, 0], [4.6, 5.1, 1.4], [5.4, 4.9, 2.8], [4.9, 5, 4.2], [5.1, 5, 5.2]] : [[4.2, 5.4, 0], [3.6, 5.4, 1.2], [4.6, 5.2, 2.4], [5.6, 5, 3.2], [5.2, 5, 4.4], [4.6, 5, 5.2]];
+      const tp = trunk.map(([u, v, z]) => Pp(u, v, z0 + z));
+      g += Pth(pd(tp, false), { 'stroke-width': eu ? 1.6 : 1.3 }) + Pth(pd(tp, false), { stroke: TR, 'stroke-width': eu ? 1.15 : .85 }) + Pth(pd(tp.map(p => [p[0] - .2, p[1]]), false), { stroke: lt(TR), 'stroke-width': .2 });
+      if (eu) { const q = Pp(5, 5, z0 + 1.6); g += Pth('M' + f(q[0] - .3) + ' ' + f(q[1] + .6) + 'q.3 -.6 .1 -1.2', { stroke: dk(TR, .7), 'stroke-width': .15 }); }
+      const pads = eu ? [[5, 5, 6.6, 2.9, .62, 31], [3.2, 5, 5.4, 1.6, .6, 32], [6.8, 5, 5.6, 1.7, .6, 33]] : [[4.6, 5, 5.8, 1.9, .5, 21], [2.4, 5.2, 3.6, 1.5, .5, 22], [7, 5, 4.4, 1.6, .5, 23]];
+      pads.forEach(([u, v, z, r, sq, sd], i) => { if (i) { const a = Pp(eu ? 5 : (i === 1 ? 3.6 : 5.6), 5, z0 + z - (eu ? 1.2 : .3)), b = Pp(u, v, z0 + z - .2); g += Ln(a[0], a[1], b[0], b[1], { stroke: TR, 'stroke-width': .45 }); } const q = Pp(u, v, z0 + z); g += cloud(q[0], q[1], r, LF, sd, { sq, leaves: eu ? 10 : 6, n: 11 }); });
+      if (eu) { const r = rng(4); for (let i = 0; i < 6; i++) { const q = Pp(3 + r() * 4, 5, z0 + 5.6 + r() * 1.6); g += E(q[0], q[1], .22, .3, '#3E4A34', { 'stroke-width': .1 }); } }

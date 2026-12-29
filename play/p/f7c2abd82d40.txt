@@ -1,0 +1,82 @@
+  if(sl&&!L._slD){L._slD=1;try{devLeave(c,L.room,'sleep');}catch(e){}}else if(!sl)L._slD=0;
+  if(moodTier(c,'cold')>=3){L._fz=(L._fz||0)+1;if(L._fz>=60){L._fz=0;sickStart(c,'感冒','凍僵太久');}}else L._fz=0;
+  if(moodTier(c,'hot')>=3){L._hs=(L._hs||0)+1;if(L._hs>=30){L._hs=0;sickStart(c,'中暑','頭暈太久');}}else L._hs=0;
+  // 淋濕
+  const wet=curWx()==='rain'||curWx()==='storm'||snow;
+  if(wet&&out>=1&&aw){if(!L._wm&&simV('wx.um')&&(curWx()!=='storm'||simV('wx.um3'))){L._um=1;log(wxTx('wx.ums',c),[c.id],'');}else if(!L._wm)L._um=0;L._wm=(L._wm||0)+1;if(L._wm>=simV(L._um?'wx.um1':'wx.um0')&&!tmOn(c,'wet'))tmSet(c,'wet',0,snow?'在雪中':'在雨中');}else if(!out)L._wm=0;
+  if(tmOn(c,'wet')){const W=L.tm.wet;stAdd(c,'cold',.3,'淋濕');stHorly('wetIrr',c,'淋濕');if((c.dislikes||[]).includes(idI('下雨')))moodAdd(c,'down',3/60,false,'淋雨');
+    if(!out){W.in=W.in||t;if(t-W.in>=simV(aw&&!sl?'wx.we':'wx.we2')){tmOff(c,'wet');if(aw)log(wxTx('wx.wes',c),[c.id],'');}}else W.in=0;if(tmOn(c,'wet')&&t-W.s>=120&&!W.sk){W.sk=1;sickStart(c,'感冒','淋濕太久');}}
+  // 計時狀態的每小時心情
+  if(tmOn(c,'hang'))stHorly('hangIrr',c,'宿醉');
+  if(tmOn(c,'fresh')){stHorly('freshJoy',c,'洗完澡很清爽');if(EXER_RE.test(lb)||L.act==='clean')tmOff(c,'fresh');}
+  if(tmOn(c,'achv'))stHorly('achvJoy',c,(L.tm.achv&&L.tm.achv.w)||'成就感');
+  if(tmOn(c,'frus'))stHorly('frusDown',c,'接連失敗');
+  if(tmOn(c,'heart')&&(md.down||0)<30)md.down=30;
+  if(moodTier(c,'drunk')===1)stHorly('drunkJoy',c,'微醺');
+  if(moodTier(c,'alert')>=2)stHorly('alertNerv',c,'喝太多咖啡');
+  if(moodTier(c,'guilt')>=3)stHorly('guiltDown',c,'自責');
+  if(moodTier(c,'miss')>=2)stHorly('missDown',c,'思念');
+  if(sl){if(md.drunk)stAdd(c,'drunk',-8/60*.5);if(md.sore)stAdd(c,'sore',-4/60);if(md.sick)stAdd(c,'sick',-.5/60*.5);}
+  // 失眠：睡著但精力回不來
+  if(L.act==='sleep'&&tmOn(c,'insom')){n.energy=clamp(n.energy-ACTS.sleep.eff.energy*.85,0,100);}
+  // 專注
+  const fok=aw&&!walking(L)&&(L.act==='work'||L.act==='read'||L.act==='custom'&&!L.target&&(CREATE_RE.test(lb)||!!(typeof intByAct==='function'&&intByAct(L.custom))));
+  if(fok&&moodTier(c,'tired')<2&&moodTier(c,'irr')<2&&moodTier(c,'nerv')<2)stAdd(c,'focus',1.2*(t-(L.st||t)>=5?1:0),lb);else if(md.focus&&!fok)delete md.focus;
+  // 靈感
+  if(aw&&!walking(L)&&(['read','stroll','balcony','idle'].includes(L.act)||INSP_RE.test(lb)||wet&&L.act==='balcony'))stAdd(c,'insp',.5,lb||'散心');
+  // 痠痛
+  if(aw&&L.act==='custom'&&EXER_RE.test(lb))stAdd(c,'sore',.4*stBodyF(c),lb);
+  try{itFxTick(c);}catch(e){} // 第544輪：物品效果（計時到期、穿戴中每小時）
+  // 健康
+  if(md.sick){if(L.sickU&&t<L.sickU){const cut=mdCut(MOOD_K.sick);if(md.sick<cut[0])md.sick=cut[0];}else if(L.sickU){stAdd(c,'sick',-1.5/60);}
+    if(L.careS&&t-L.careS<240)stAdd(c,'sick',-.5/60);
+    if(moodTier(c,'sick')>=2&&(L.act==='sleep'||L.act==='nap'))stAdd(c,'sick',-.5/60); // 第537輪：休養（病得較重時躺著）退得更快
+    try{medAuto(c);}catch(e){}
+    if(L.sickB==='感冒'&&aw&&(L.act==='work'||EXER_RE.test(lb))&&Math.random()<.002)sickStart(c,'發燒','生病期間仍勉強活動');}
+  ntSick(c,L);
+  if(!md.sick||moodTier(c,'sick')===0&&(!L.sickU||t>=L.sickU)){if(L.sickU&&t>=L.sickU){delete L.sickU;if(!md.sick||moodTier(c,'sick')===0){if(L.sickB)ntHeal(c,L.sickB);delete L.sickB;}}}
+  if(M===0&&moodTier(c,'sick')>=2){try{const a=moodTier(c,'sick')>=3?.5:.2;atSick(c,a);L.skLoss=(L.skLoss||0)+a;}catch(e){}}
+  // 各線補充：退速與上限
+  if(md.down&&L.cmfT&&t-L.cmfT<240)stAdd(c,'down',-MOOD_K.down.dec/60);
+  if(md.awk&&L.inT!=null&&t-L.inT<30)stAdd(c,'awk',-MOOD_K.awk.dec/60);
+  if(md.nerv&&cfg.chars.some(o=>o.id!==c.id&&live[o.id]&&live[o.id].room===L.room&&awake(o.id)&&aff(c.id,o.id)>=50))stAdd(c,'nerv',-MOOD_K.nerv.dec/60);
+  if(ptLv(c,'勇敢'))stCap(c,'nerv',2);if(ptLv(c,'大方'))stCap(c,'shy',2);
+  if(moodTier(c,'joy')>=3){L._jx=L._jx||t;if(t-L._jx>=120){stCap(c,'joy',2);L._jx=0;}}else L._jx=0;
+  if(!aw)return;
+  // 開關的補充
+  const sw=k=>stSwOn(c,k),intro=ptLv(c,'內向')||ptLv(c,'社恐'),extro=ptLv(c,'外向')||ptLv(c,'話癆'),coward=ptLv(c,'膽小');
+  if(sw('crowd')){if(intro)stHorly('crowdIn',c,'人太多');else if(extro)stHorly('crowdOut',c,'很熱鬧');}
+  if(sw('noisy')){stHorly('noisy',c,'太吵');if(!L._nz){L._nz=1;const q=moodTier(c,'calm');if(q)stCap(c,'calm',q-1);}}else L._nz=0;
+  if(moodTier(c,'hot')>=2)stHorly('hotIrr',c,'太熱');
+  if(sw('alone')){if(intro)stHorly('aloneIn',c,'一個人很自在');if(ptLv(c,'外向')||ptLv(c,'依賴'))n.social=clamp(n.social-.025,0,100);}
+  if(coward&&(sw('alone')&&sw('late')||sw('blk')))stHorly('darkFear',c,sw('blk')?'停電好暗':'深夜一個人');
+  if(sw('rain')&&sw('alone')&&sw('late'))stHorly('rainNight',c,'雨夜獨處');
+  if(moodTier(c,'lone')>=2&&sw('late'))stHorly('lonelyNight',c,'深夜寂寞');
+  if(sw('late')){L._lt=L._lt||t;if(t-L._lt>120&&M%60===0&&L._ltD!==day()&&Math.random()<(stNight(c)>=70?.025:.05)){L._ltD=day();sickStart(c,'頭痛','熬夜');}}else L._lt=0;
+  if(sw('fest')){try{const H=holidaysOf(t);if(H.some(x=>(c.likes||[]).includes(idOf('int',x.n)||x.n)))stHorly('festLike',c,'喜歡的節日');}catch(e){}}
+  // 同房間的人
+  const mates=cfg.chars.filter(o=>o.id!==c.id&&live[o.id]&&live[o.id].room===L.room&&awake(o.id));
+  if(mates.some(o=>{const r=rel(c.id,o.id);return r&&r.st==='死對頭';}))stHorly('enemyRoom',c,'跟死對頭同處一室');
+  if(mates.length===1){const o=mates[0];let l=0;try{l=effD(rel(c.id,o.id),c.id).l;}catch(e){}if(l>=45&&!ROMANTIC.has(rel(c.id,o.id).st))stHorly('crushRoom',c,'跟'+o.name+'獨處');}
+  mates.forEach(o=>{if(tgOn(c,'cwar',o.id))stHorly('cwarIrr',c,'跟'+o.name+'冷戰中');if(tgOn(c,'inlove',o.id))stHorly('loveJoy',c,'跟'+o.name+'在一起');});
+  bkTick(c); // 爭執後自己氣消
+  // 想念
+  stMissTick(c,mates);
+  // 工作時數、浴室排隊
+  if(L.act==='work'){const d=day();if(!L.wkD||L.wkD.d!==d)L.wkD={d,m:0};L.wkD.m++;if(L.wkD.m>480)stHorly('overwork',c,'工作太久');}
+  if(n.hygiene<25&&bathAllBusy(c)&&(!L._bq||t-L._bq>=30)){L._bq=t;mdFire('bathQ',c,null,'等浴室');}
+  // 有心事
+  if(moodTier(c,'stress')>=2||moodTier(c,'down')>=2){L._bd=L._bd||t;if(t-L._bd>=360&&!tmOn(c,'brood')){tmSet(c,'brood',0,'心事累積');L.sad=t;}}else{L._bd=0;tmOff(c,'brood');}
+  // 每天：過敏（不喜歡春天）
+  if(M===540){try{if(seasonOf(ymd(t).m)==='spring'&&(c.dislikes||[]).includes(idI('春天'))&&Math.random()<.25)sickStart(c,'過敏','春天花粉');}catch(e){}}
+  if(M%60===0&&moodTier(c,'stress')>=2&&Math.random()<.03)sickStart(c,'頭痛','壓力太大');
+  // 傳染
+  if(M%60===0&&L.sickB==='感冒'&&moodTier(c,'sick')>=1)mates.forEach(o=>{if(Math.random()<.02)sickStart(o,'感冒','被'+c.name+'傳染');});}
+/* 同在一個地塊（同住、同行）就算見到；分開時只累計自己醒著的時間；對象依「黏誰」設定 */
+function stMissTick(c,mates){const L=stL(c),md=mdOf(c),M=L.mis=L.mis||{},H0=Object.keys(M).length,WY0=((L.mdw&&L.mdw.miss)||[]).some(x=>String(x.w).indexOf('很久沒見')===0),S=L.msA=L.msA||{},WY='很久沒見';let mx=0;
+  const why=()=>{const W=L.mdw&&L.mdw.miss;if(!W)return;L.mdw.miss=W.filter(x=>{if(String(x.w).indexOf(WY)!==0)return true;return Object.keys(M).some(id=>(charById(id)||{}).name&&x.w===WY+'到'+charById(id).name);});if(!L.mdw.miss.length)delete L.mdw.miss;};
+  cfg.chars.forEach(o=>{if(o.id===c.id)return;delete L['ms_'+o.id];if(mates.includes(o)||!plAway2(c.id,o.id)){if(M[o.id]){if(mates.includes(o)&&M[o.id]>=mdCut(MOOD_K.miss)[1])mdFire('missMeet',c,o,'見到'+o.name);delete M[o.id];}delete S[o.id];return;}
+    if(relLevel(c.id,o.id)<2||!clingOK(c,o.id)){delete M[o.id];delete S[o.id];return;}if(!awake(c.id))return;S[o.id]=(S[o.id]||0)+1;if(S[o.id]<720)return;
+    const f=1+.5*ptLv(c,'依賴')-.5*ptLv(c,'獨立');M[o.id]=clamp((M[o.id]||0)+4/60*f,0,100);if(M[o.id]>mx)mx=M[o.id];});
+  Object.keys(M).forEach(id=>{if(!charById(id))delete M[id];else if(M[id]>mx)mx=M[id];});why();if(!Object.keys(M).length)delete L.mis;
+  if(!Object.keys(L.mis||{}).length){if(H0||md.miss&&WY0)delete md.miss;else if(md.miss)stAdd(c,'miss',-4/60);return;}if(mx>0){const b0=md.miss||0;md.miss=mx;if(mx-b0>.05)mdWhyAdd(c,'miss',(charById(stMissTop(c))||{}).name?'很久沒見到'+charById(stMissTop(c)).name:'很久沒見面',mx-b0);}else delete md.miss;}

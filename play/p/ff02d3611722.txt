@@ -1,0 +1,121 @@
+function scfHole(pl,v){let h=null;const add=r=>{const a=[Math.max(r.left,v.l),Math.max(r.top,v.t),Math.min(r.right,v.r),Math.min(r.bottom,v.b)];if(a[2]-a[0]<=0||a[3]-a[1]<=0)return;h=h?[Math.min(h[0],a[0]),Math.min(h[1],a[1]),Math.max(h[2],a[2]),Math.max(h[3],a[3])]:a;};
+  const R=pl.querySelector('svg.bk'),M=R.getScreenCTM();
+  for(const a of pl.getAnimations({subtree:true})){const e=a.effect&&a.effect.target;if(!e||a.playState!=='running'||e.closest('.bksky'))continue;if(!(a instanceof CSSAnimation))return 'x';const u=e.closest('[data-bku]');if(!u)return 'x';
+    for(let n=e;n&&n!==R;n=n.parentElement){const c=getComputedStyle(n);if(c.display==='none'||c.visibility==='hidden'&&n===e||c.opacity==='0'&&n!==e){n=null;break;}if(n===u){scfBox(R,u).forEach(b=>add(scfMap(M,b)));}}}
+  return h;}
+/* 烤圖哪裡是透空的，縮成四分之一看；每張烤圖只算一次 */
+function scfMask(pl){const im=pl.querySelector('.bkimg');if(im._scf)return im._scf;let A=im._al;if(!A){const c=ltCv(im.naturalWidth||im.width,im.naturalHeight||im.height);c.getContext('2d').drawImage(im,0,0);A=BK.alpha(c);if(!A)A={w:1,h:1,m:new Uint8Array(1)};}const {w,h,m}=A;
+  (pl.querySelector('svg.bk')._bkH||[]).forEach(r=>{const a=Math.max(0,Math.floor(r[0]*w)-1),b=Math.min(w,Math.ceil(r[2]*w)+1),e=Math.min(h,Math.ceil(r[3]*h)+1);for(let j=Math.max(0,Math.floor(r[1]*h)-1);j<e;j++)m.fill(0,j*w+a,Math.max(j*w+a,j*w+b));});return im._scf={w,h,m};}
+/* 看得到天空的範圍：烤圖透空的地方；燈、門那幾塊的透空由 svg.bk 補上，不算 */
+function scfSky(pl,v){if(!pl.querySelector('.bksky .d3cl'))return null;const K=scfMask(pl),B=pl.querySelector('.bkimg').getBoundingClientRect(),kx=B.width/K.w,ky=B.height/K.h,i0=Math.max(0,Math.floor((v.l-B.left)/kx)),i1=Math.min(K.w,Math.ceil((v.r-B.left)/kx)),j0=Math.max(0,Math.floor((v.t-B.top)/ky)),j1=Math.min(K.h,Math.ceil((v.b-B.top)/ky));let a=1e9,b=1e9,c=-1,d=-1;
+  for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++)if(K.m[j*K.w+i]){if(i<a)a=i;if(i>c)c=i;if(j<b)b=j;d=j;}return c<0?null:{left:B.left+(a-1)*kx,top:B.top+(b-1)*ky,right:B.left+(c+2)*kx,bottom:B.top+(d+2)*ky};}
+const scfBox=(sv,u)=>(u.getAttribute('data-bku')||'').split(' ').map(i=>sv._bkR[+i]).filter(Boolean),scfMap=(M,b)=>({left:M.a*b[0]+M.e,top:M.d*b[1]+M.f,right:M.a*(b[0]+b[2])+M.e,bottom:M.d*(b[1]+b[3])+M.f});
+/* 分段：讓出一格給畫面；回傳 false＝這段時間裡作廢了 */
+const scfStep=g=>new Promise(r=>requestAnimationFrame(()=>setTimeout(()=>r(g===SCF.g&&!SCF.on),0)));
+/* 開始做：量位置、準備燈與門的圖，好了才畫出來換上 */
+function scfMake(){SCF.tm=0;const pl=houseEl&&houseEl.querySelector('.plan'),W=$('#hwrap');if(SCF.on||!pl||!W)return;const sv=pl.querySelector('svg.bk'),im=pl.querySelector('.bkimg'),again=ms=>{clearTimeout(SCF.tm);SCF.tm=setTimeout(scfMake,ms);};
+  if(window.__scfOff||view!=='game')return;/* 進小盒子時 drawHouse 會再叫 */
+  if(!scfOk()||!sv||!im||BK.busy||!sv._bkA||!sv._bkR||fxLeft()||SCF.dn||W.classList.contains('gest')){again(ltgOk()?600:5000);return;}
+  const d=window.devicePixelRatio||1,sn=v=>Math.round(v*d),wr=W.getBoundingClientRect(),hr=houseEl.getBoundingClientRect(),pr=pl.getBoundingClientRect(),L=wr.left+W.clientLeft,T=wr.top+W.clientTop,v={l:Math.max(L,0),t:Math.max(T,0)};v.r=Math.min(L+W.clientWidth,innerWidth);v.b=Math.min(T+W.clientHeight,innerHeight);
+  /* 院子露出來的部分不在合圖內：只蓋房屋圖的範圍（院子裁掉的邊也不算） */
+  const cp=getComputedStyle(pl).clipPath,c=/^inset\(([^)]*)\)/.exec(cp);let cx=0,cy=0,ct=0;if(c){const q=c[1].split(/\s+/).map((s,i)=>parseFloat(s)*(s.endsWith('%')?(i%2?pr.width:pr.height)/100:1));ct=q[0];cx=q[1]==null?q[0]:q[1];cy=q[2]==null?q[0]:q[2];}
+  const f={...v};f.l=Math.max(f.l,pr.left+cx);f.r=Math.min(f.r,pr.right-cx);f.t=Math.max(f.t,pr.top+ct);f.b=Math.min(f.b,pr.bottom-cy);if(f.r-f.l<20||f.b-f.t<20){again(1500);return;}
+  const h=scfHole(pl,f);if(h==='x'){again(400);return;}
+  /* 四邊取整數 px，瀏覽器放上去才不會偏半格；超出房屋圖的部分留空，露出院子 */
+  if(h){h[0]=Math.floor(h[0]);h[1]=Math.floor(h[1]);h[2]=Math.ceil(h[2]);h[3]=Math.ceil(h[3]);if((h[2]-h[0])*(h[3]-h[1])>(f.r-f.l)*(f.b-f.t)*.6){again(3000);return;}}
+  const hc=h&&[Math.max(h[0],f.l),Math.max(h[1],f.t),Math.min(h[2],f.r),Math.min(h[3],f.b)];/* 原本圖層留著的那一塊，不超出房屋圖的邊 */
+  const x0=Math.round(Math.floor(f.l)*d),y0=Math.round(Math.floor(f.t)*d),x1=Math.round(Math.ceil(f.r)*d),y1=Math.round(Math.ceil(f.b)*d),M=sv.getScreenCTM(),vis=L_=>{const a=Math.max(x0,sn(L_.left)-1),e=Math.max(y0,sn(L_.top)-1),g=Math.min(x1,sn(L_.right)+1),k=Math.min(y1,sn(L_.bottom)+1);return g>a&&k>e?[a,e,g-a,k-e]:null;};
+  /* 雨雪在合圖之上、紙紋之下，下雨時紙紋照原本的方式 */const pe=$('#ltpp'),pq=pe&&pe.getBoundingClientRect(),pp=!WXFX.kind&&!!pe;
+  const box=r=>{const l=sn(r.left),t=sn(r.top);return [l-x0,t-y0,sn(r.right)-l,sn(r.bottom)-t];},G={d,x0,y0,w:x1-x0,h:y1-y0,M,hr,pp,pb:pp?[pq.width,pq.height,sn(f.l)/d-pq.left,sn(f.t)/d-pq.top,sn(f.r)/d-pq.left,sn(f.b)/d-pq.top]:null,ph:pp&&h?[hc[0]-pq.left,hc[1]-pq.top,hc[2]-hc[0],hc[3]-hc[1]]:null,hole:hc,hd:h&&box({left:h[0],top:h[1],right:h[2],bottom:h[3]}),fd:box({left:f.l,top:f.t,right:f.r,bottom:f.b}),pt:pr,px:pp?pq.left*d-x0:0,py:pp?pq.top*d-y0:0,pr:box(pr),im:box(im.getBoundingClientRect()),sv,img:im,pl,U:[],vis};
+  const g=SCF.g,sb=scfSky(pl,f),sky=sb&&vis(sb);
+  /* 天空那張小圖：四邊同樣取整數 px。ec＝整張合圖讓出的地方，靠房屋圖邊緣的那幾側讓到底，其餘留 2 點重疊，不露縫 */
+  if(sky){const e=(v,o,F)=>Math.round(F(v/d)*d)-o,a=Math.max(0,e(sky[0],x0,Math.floor)),b=Math.max(0,e(sky[1],y0,Math.floor)),q=Math.min(G.w,e(sky[0]+sky[2],x0,Math.ceil)),k=Math.min(G.h,e(sky[1]+sky[3],y0,Math.ceil)),F=G.fd;G.sr=[a,b,q-a,k-b];const l=a<=F[0]?a:a+2,t=b<=F[1]?b:b+2,m=q>=F[0]+F[2]?q:q-2,n=k>=F[1]+F[3]?k:k-2;G.ec=[l,t,m-l,n-t];}
+  G.sb=sky;scfUnits(sv,pl,M,G,vis,sky).then(async ok=>{if(!await scfStep(g))return;if(ok&&!SCF.dn){const z=await scfPic(G);if(!await scfStep(g)){z();return;}scfBase(G);z();if(!await scfStep(g))return;}if(!ok||SCF.dn||!scfOk()||!pl.isConnected||BK.busy||scfMove(G)){again(500);return;}SCF.G=G;scfShow();},e=>{console.warn('scf',e);if(g===SCF.g)again(8000);});}
+/* 準備期間畫面有沒有移動 */
+const scfMove=G=>{const r=houseEl.getBoundingClientRect();return Math.abs(r.left-G.hr.left)+Math.abs(r.top-G.hr.top)+Math.abs(r.width-G.hr.width)>.01;};
+/* 燈、門、文字這些會變的圖形，照現在的樣子各畫成一格，排成一張圖 */
+const SCF_ST=['opacity','visibility','display','mix-blend-mode'];
+async function scfUnits(sv,pl,M,G,vis,sky){const NS='http://www.w3.org/2000/svg',d=G.d,L=[...sv.querySelectorAll('.bkp,[data-bku]')],P=new Map(sv._bkA.P.map(p=>[p.el,p])),nm=pl.querySelector('.ltl');let H=0,W=1;const A=document.createElementNS(NS,'svg');
+  const cell=(e,b,root)=>{const v=document.createElementNS(NS,'svg'),m=root===sv?M:root.getScreenCTM(),c={y:H,b,sv:root===sv,tx:root.classList.contains('bksky')?[]:scfText(e,root,d,G)};[...root.attributes].forEach(a=>{if(!/^(class|style|id|data-)/.test(a.name))v.setAttribute(a.name,a.value);});
+    for(const [k,q] of [['x',0],['y',H],['width',b[2]],['height',b[3]],['viewBox',[(b[0]/d-m.e)/m.a,(b[1]/d-m.f)/m.d,b[2]/d/m.a,b[3]/d/m.d].join(' ')],['preserveAspectRatio','none']])v.setAttribute(k,q);
+    const cp=(o)=>{const n=o.cloneNode(true),A1=[o,...o.querySelectorAll('[class]')],B1=[n,...n.querySelectorAll('[class]')];A1.forEach((s,i)=>{const c=getComputedStyle(s);SCF_ST.forEach(k=>B1[i].style.setProperty(k,c.getPropertyValue(k)));B1[i].style.animation=B1[i].style.transition='none';});if(n.localName==='text')return document.createElementNS(NS,'g');n.querySelectorAll('text').forEach(t=>t.remove());return n;};
+    let n=cp(e);for(let p=e.parentElement;p&&p!==root;p=p.parentElement){if(p.classList.contains('bkg'))continue;const s=p.cloneNode(false);if(p.getAttribute('class')){const c=getComputedStyle(p);SCF_ST.forEach(k=>s.style.setProperty(k,c.getPropertyValue(k)));}s.appendChild(n);n=s;}
+    v.appendChild(n);A.appendChild(v);H+=b[3]+2;W=Math.max(W,b[2]);if(root.classList.contains('bksky')){(G.sky=G.sky||[]).push(c);return v;}G.U.push(c);};
+  for(const e of L){if(e.classList.contains('bkp')){const p=P.get(e.firstChild);if(p)G.U.push({p});continue;}if(e.parentElement.closest('[data-bku]'))continue;const c=getComputedStyle(e);if(c.display==='none'||c.opacity==='0')continue;
+    let u=null;scfBox(sv,e).forEach(q=>{const b=vis(scfMap(M,q));if(b)u=u?[Math.min(u[0],b[0]),Math.min(u[1],b[1]),Math.max(u[2],b[0]+b[2]),Math.max(u[3],b[1]+b[3])]:[b[0],b[1],b[0]+b[2],b[1]+b[3]];});if(u)cell(e,[u[0],u[1],u[2]-u[0],u[3]-u[1]],sv);}
+  /* 天空：底色一格、雲一格（往左多留，雲會往右飄） */if(sky){const K=pl.querySelector('.bksky'),c=K.querySelector('.d3cld'),q=K.getScreenCTM().a*d,l=Math.ceil(26*q);cell(K.querySelector('.d3skyall'),sky,K).querySelector('.d3cl').remove();const n=cell(c,[sky[0]-l,sky[1],sky[2]+l,sky[3]],K).querySelector('.d3cld');n.removeAttribute('transform');G.sky[1].q=q;}
+  /* 房名在光影之上，另外畫 */if(nm)for(const e of nm.children){if(getComputedStyle(e).display==='none')continue;const b=vis(e.getBoundingClientRect());if(b)cell(e,b,nm);}
+  if(!H)return true;if(H>12000)return false;
+  A.setAttribute('xmlns',NS);A.setAttribute('width',W);A.setAttribute('height',H);BK.refs(A,sv);if(G.sky)BK.refs(A,pl.querySelector('.bksky'));BK.defs(A);const s=new XMLSerializer().serializeToString(A);if(SCF.sig===s){G.at=SCF.U;return true;}
+  const u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'})),im=new Image();try{im.src=u;await im.decode();const c=ltCv(W,H);c.getContext('2d').drawImage(im,0,0,W,H);SCF.sig=s;SCF.U=G.at=c;return true;}finally{URL.revokeObjectURL(u);}}
+/* 文字用的是網頁字型，圖片裡用不到，改由畫布寫上去；回傳每段文字的寫法 */
+function scfText(e,root,d,G){return (e.localName==='text'?[e]:[...e.querySelectorAll('text')]).map(t=>{const c=getComputedStyle(t);if(c.display==='none'||c.visibility==='hidden')return null;let a=1;for(let p=t;p&&p!==root;p=p.parentElement)a*=+getComputedStyle(p).opacity;
+    if(!a)return null;if(t.children.length||c.stroke!=='none')throw Error('text');const m=t.getScreenCTM();return {s:t.textContent.trim(),f:[c.fontStyle,c.fontWeight,c.fontSize,c.fontFamily].join(' '),ls:c.letterSpacing,al:{middle:'center',end:'right'}[c.textAnchor]||'left',bl:{central:'middle',middle:'middle',hanging:'hanging'}[c.dominantBaseline]||'alphabetic',c:c.fill,a:a*c.fillOpacity,x:t.x.baseVal.length?t.x.baseVal[0].value:0,y:t.y.baseVal.length?t.y.baseVal[0].value:0,m:[m.a*d,m.b*d,m.c*d,m.d*d,m.e*d-G.x0,m.f*d-G.y0]};}).filter(Boolean);}
+/* 紙紋圖磚 */
+function scfTile(){const t=ltPaper();if(!t)return null;if(SCF.ppk!==LT.tk){SCF.ppk=LT.tk;SCF.pp=null;const k=LT.tk;Promise.all(t.map(u=>{const m=new Image();m.src=u;return m.decode().then(()=>m);})).then(l=>{if(SCF.ppk===k){SCF.pp=l;scfOff(0);}},()=>{});}return SCF.pp;}
+function scfShow(){const G=SCF.G;let c=SCF.cv;if(!c){const mk=id=>{const e=document.createElement('canvas');e.id=id;e.setAttribute('aria-hidden','true');return e;};c=SCF.cv=mk('scf');SCF.bm=c.getContext('bitmaprenderer');SCF.x=new OffscreenCanvas(1,1).getContext('2d');SCF.cs=mk('scfs');SCF.bs2=SCF.cs.getContext('bitmaprenderer');SCF.xs=new OffscreenCanvas(1,1).getContext('2d');}
+  if(G.pp&&ltPaper()&&!scfTile()){SCF.G=null;SCF.tm=setTimeout(scfMake,300);return;}
+  const put=(e,o,x,y,w,h)=>{if(o.width!==w||o.height!==h){o.width=w;o.height=h;}const s=e.style;s.width=w/G.d+'px';s.height=h/G.d+'px';s.left=Math.round((G.x0+x)/G.d-G.hr.left-houseEl.clientLeft)+'px';s.top=Math.round((G.y0+y)/G.d-G.hr.top-houseEl.clientTop)+'px';s.display='';};
+  put(c,SCF.x.canvas,0,0,G.w,G.h);if(G.sr)put(SCF.cs,SCF.xs.canvas,...G.sr);
+  if(G.pl.nextSibling!==c)G.pl.after(c,SCF.cs);SCF.on=true;SCF.at=performance.now();scfPaint();scfLive(G);if(G.pp)scfPaper(G);scfWatch();}
+const scfCell=(x,G,u)=>{x.drawImage(G.at,0,u.y,u.b[2],u.b[3],u.b[0]-G.x0,u.b[1]-G.y0,u.b[2],u.b[3]);for(const t of u.tx){x.save();x.transform(...t.m);x.globalAlpha=t.a;x.font=t.f;x.letterSpacing=t.ls==='normal'?'0px':t.ls;x.textAlign=t.al;x.textBaseline=t.bl;x.fillStyle=t.c;x.fillText(t.s,t.x,t.y);x.restore();}};
+/* 房屋圖、燈門圖先在背景解碼好（由圖檔直接轉成點陣），畫的時候才不會停頓；回傳用完要呼叫的釋放函式。轉不了就照原本的圖片畫 */
+async function scfPic(G){const o=[],t=async(e,b)=>{if(!b||!window.createImageBitmap)return e;try{const m=await createImageBitmap(b);o.push(m);return m;}catch(_){return e;}},A=G.sv._bkA;[G.pi,G.pa]=await Promise.all([t(G.img,G.img._bl),t(A.ig,A.bl)]);return()=>{o.forEach(m=>m.close());G.pi=G.pa=null;};}
+/* 房屋圖加上燈、門：這兩樣不隨光影變，做一次就好 */
+function scfBase(G){const c=SCF.bs||(SCF.bs=document.createElement('canvas')),x=c.getContext('2d');if(c.width!==G.w||c.height!==G.h){c.width=G.w;c.height=G.h;}else x.clearRect(0,0,G.w,G.h);G.bs=c;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='medium';{const m=G.pl.querySelector('.ydin>img');/* 房屋圖透空處墊的院子 */if(m&&m.complete&&m.naturalWidth){const r=m.getBoundingClientRect(),k=G.d;x.save();x.beginPath();x.rect(...G.pr);x.clip();x.drawImage(m,r.left*k-G.x0,r.top*k-G.y0,r.width*k,r.height*k);x.restore();}}x.drawImage(G.pi||G.img,...G.im);
+  /* 燈、門與夾在中間的靜態圖形，裁切範圍同 svg.bk */
+  x.save();{const M=G.M,k=G.d;x.setTransform(M.a*k,0,0,M.d*k,M.e*k-G.x0,M.f*k-G.y0);x.clip(new Path2D(G.sv.querySelector('#bkcp path').getAttribute('d')));x.setTransform(1,0,0,1,0,0);
+    const [ix,iy,iw,ih]=G.im,W=G.img.naturalWidth||G.img.width,H=G.img.naturalHeight||G.img.height,A=G.sv._bkA;for(const u of G.U){if(!u.p){if(u.sv)scfCell(x,G,u);continue;}const p=u.p;x.drawImage(G.pa||A.ig,p.ax,p.ay,p.w,p.h,ix+p.x/W*iw,iy+p.y/H*ih,p.w/W*iw,p.h/H*ih);}}x.restore();
+}
+/* 雲動了一小步：只重畫天空那一塊 */
+function scfCloud(){if(SCF.on&&SCF.G.sr&&!SCF.raf)scfDraw(SCF.xs,SCF.bs2,SCF.G.sr);}
+function scfPaint(){const G=SCF.G;SCF.n++;SCF.dt=0;scfDraw(SCF.x,SCF.bm,null);if(G.sr)scfDraw(SCF.xs,SCF.bs2,G.sr);}
+/* 依原本的前後順序與混合方式畫一次；R＝只畫這一塊（天空），沒有就是整張 */
+function scfDraw(x,bm,R){const G=SCF.G,X=LT.el;const op=(m,a)=>{x.globalCompositeOperation=m;x.globalAlpha=a;},full=c=>x.drawImage(c,...G.pr),shown=e=>e.style.display!=='none'&&e.style.visibility!=='hidden';
+  x.setTransform(1,0,0,1,R?-R[0]:0,R?-R[1]:0);op('source-over',1);x.clearRect(0,0,G.w,G.h);x.save();x.beginPath();x.rect(...G.fd);x.clip();if(R){x.imageSmoothingEnabled=true;G.sky.forEach(u=>x.drawImage(G.at,0,u.y,u.b[2],u.b[3],u.b[0]-G.x0+(u.q?cldX()*u.q:0),u.b[1]-G.y0,u.b[2],u.b[3]));}x.drawImage(G.bs,0,0);
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='low';
+  for(const e of G.pl.children)if(e.classList.contains('hjw')&&shown(e)){op(e.classList.contains('hjv')?'color-dodge':'multiply',1);full(e);}
+  for(const B of X.box.children){if(B.classList.contains('ltt')){if(B.classList.contains('on')){op('multiply',1);x.fillStyle=B.style.backgroundColor;x.fillRect(...G.pr);}continue;}if(!B.classList.contains('on')&&!B.classList.contains('ltd'))continue;
+    for(const e of B.children){if(!shown(e))continue;const k=e.classList;op(k.contains('ltm')?'multiply':k.contains('ltg')?'color-dodge':k.contains('lta')?'lighter':k.contains('lts')?'screen':'source-over',e.style.opacity===''?1:+e.style.opacity);full(e);}}
+  op('source-over',1);for(const u of G.U)if(!u.p&&!u.sv)scfCell(x,G,u);
+  if(G.pp&&SCF.ppk!==LT.tk)scfTile();/* 紙紋濃度改過 */
+  if(G.pp&&SCF.pp&&LT.tile){const k=G.d*128/SCF.pp[0].width;['ltpp','ltpq'].forEach((id,i)=>{const e=$('#'+id);if(!e)return;op(i?'difference':'lighter',e.style.opacity===''?1:+e.style.opacity);document.querySelectorAll(i?'.scfp.q':'.scfp:not(.q)').forEach(o=>{if(o.style.opacity!==e.style.opacity)o.style.opacity=e.style.opacity;});const p=x.createPattern(SCF.pp[i],'repeat');p.setTransform(new DOMMatrix([k,0,0,k,G.px,G.py]));x.fillStyle=p;x.fillRect(0,0,G.w,G.h);});}
+  x.restore();if(!R&&G.ec)x.clearRect(...G.ec);if(G.hd)x.clearRect(...G.hd);
+  bm.transferFromImageBitmap(x.canvas.transferToImageBitmap());/* 畫在畫面外再整張換上：放在畫面上的只是一張圖，角色走動時不必每格重送 */}
+/* 不收起，重做燈門與天空的圖再換上；期間又有變就再做一次。ms＝最短間隔 */
+function scfRe(ms){if(SCF.rt)return;SCF.rt=setTimeout(async()=>{const g=SCF.g,O=SCF.G;if(!SCF.on||!O){SCF.rt=0;return;}
+    const G={...O,U:[],sky:null};let ok=false,z=()=>{};try{ok=await scfUnits(G.sv,G.pl,G.M,G,G.vis,G.sb);if(ok)z=await scfPic(G);}catch(e){}SCF.rt=0;if(g!==SCF.g||!SCF.on){z();return;}if(!ok||!G.pl.isConnected||scfMove(G)){z();scfOff(500);return;}SCF.G=G;scfBase(G);z();scfPaint();},ms);}
+/* 燈、門等圖形一有變化就收起，等淡入淡出播完再重做 */
+function scfWatch(){const pl=SCF.G.pl;if(SCF.pl===pl)return;SCF.pl=pl;if(SCF.ob)SCF.ob.disconnect();SCF.ob=new MutationObserver(R=>{if(SCF.pl!==pl)return;let off=false,re=0;for(const r of R){const t=r.target;if(t===pl){if(r.type==='childList')off=true;continue;}if(!(t instanceof SVGElement)||t.closest('defs')||t.classList.contains('d3cld')||r.type==='attributes'&&t.getAttribute(r.attributeName)===r.oldValue)continue;
+      if(t.closest('.bksky')){if(SCF.on&&!SCF.G.sb)continue;re=re||400;}else if(r.type==='attributes'&&(t.classList.contains('dop')||t.classList.contains('dcl')))re=1;else off=true;}
+    if(off||re&&!SCF.on)scfOff(900);else if(re)scfRe(re);});
+  SCF.ob.observe(pl,{subtree:true,childList:true,attributes:true,attributeOldValue:true,attributeFilter:['class','style','transform','fill','d','href','x','y','width','height','opacity']});}
+/* 雲的樣子與濃淡隨天氣、日夜換（寫在 #house 上） */
+{let k='';const q=()=>(houseEl.dataset.wx||'')+houseEl.classList.contains('sknight');new MutationObserver(()=>{const v=q();if(v!==k){k=v;if(SCF.on&&SCF.G.sb)scfRe(1);}}).observe(houseEl,{attributes:true,attributeFilter:['class','data-wx']});}
+{const W=$('#hwrap'),E=document.documentElement;let nm=E.classList.contains('nm-r-off');/* 房名顯示與否 */new MutationObserver(()=>{const v=E.classList.contains('nm-r-off');if(v!==nm){nm=v;scfOff(100);}}).observe(E,{attributes:true,attributeFilter:['class']});
+  /* 手指按著時不做，已在做的作廢；合圖已顯示就不動（點角色、點家具不必收起） */
+  const dn=v=>e=>{SCF.dn=v;if(!SCF.on)scfOff(SCF_IDLE);};W.addEventListener('pointerdown',dn(1),{passive:true,capture:true});for(const k of ['pointerup','pointercancel'])window.addEventListener(k,dn(0),{passive:true,capture:true});
+  W.addEventListener('scroll',()=>{if(SCF.on||SCF.tm||SCF.G)scfOff(SCF_IDLE);else SCF.g++;},{passive:true});window.addEventListener('resize',()=>scfOff(500));document.addEventListener('visibilitychange',()=>scfOff(document.hidden?null:500));}
+/* 接點：房屋重畫、烤好圖、光影與天色更新 */
+{const D=drawHouse,Z=ltgDraw,N=ltNtPaint,I=ltDim,V=hjVis,H=ltHold,K=BK.zoomed,A=WXFX.set,S=gestSet;gestSet=function(b,on){if(b.id==='hwrap')scfOff(SCF_IDLE);return S.apply(this,arguments);};
+  drawHouse=function(){scfOff();const r=D.apply(this,arguments);scfOff(900);return r;};
+  ltgDraw=function(){const r=Z.apply(this,arguments);scfDirty();return r;};ltNtPaint=function(){const r=N.apply(this,arguments);scfDirty();return r;};ltDim=function(){const r=I.apply(this,arguments);scfDirty();return r;};hjVis=function(q){const h=()=>q.c.style.display==='none'&&q.v.style.display==='none',a=h(),r=V.apply(this,arguments);if(!a||!h())scfDirty();/* 前後都收起來時沒有變化 */return r;};
+  ltHold=function(){scfOff(900);return H.apply(this,arguments);};BK.zoomed=function(){scfOff(700);return K.apply(this,arguments);};WXFX.set=function(){const a=WXFX.kind,r=A.apply(this,arguments);if(a!==WXFX.kind)scfOff(300);return r;};}
+/* ---------- 自由佈置（內景編輯器） ---------- */
+const $$=s=>[...document.querySelectorAll(s)];
+let B={id:null,sel:null,zoom:1,undo:[],redo:[],from:null,drag:null};
+function bL(){return LAYOUTS[B.id];}
+function bHasPub(){const rs=bL().rooms;return rs.some(r=>r.t==='pub')&&rs.some(r=>r.t!=='pub');}
+function bVR(){const L=bL(),n=flN(L);if((B.fl||1)>n)B.fl=n;const f=B.fl||1,fx=flX(L,f),fw=n>1?flW(L):L.W,full={x:fx,y:0,w:fw,h:L.H};if(!B.pubHide||!bHasPub())return full;return inBox(L,f);}
+// 第六十七輪：佈置頁預設立體（B.v3），右上角切平面。立體時畫面座標 y'＝T＋y×K，點擊換回平面座標用 bUnY。
+// 第二百輪：完整顯示時上面多留 D3_TOP（屋頂比畫布上緣高），地圖、上層框線、點擊換算都用這個
+function bVB(){const V=bVR(),tm=B.v3&&bIO()==='full'?D3_TOP:0;return B.v3?{x:V.x,y:V.y*D3.K-tm,w:V.w,h:V.h*D3.K+D3.T+tm}:V;}
+function bUnY(y){return B.v3?(y-D3.T)/D3.K:y;}
+function bPlanSvg(){const V=bVB(),L=bL();let sv;
+  if(B.v3){try{sv=hjSVG(plan3(B.id,null,ioExt(bIO())),bL());const f=B.fl||1;if(flN(L)>1&&f>1){const S3B=plan3b(B.id,null,ioExt(bIO()));if(S3B){let u='';const veil='<rect x="'+V.x+'" y="'+V.y+'" width="'+V.w+'" height="'+V.h+'" fill="#F7F7F7" opacity=".36"/>';for(let i=f-1;i>=1;i--)u+='<g transform="translate('+(i*(flW(L)+FGAP))+' 0)">'+S3B+'</g>'+veil;u=hjSVG(u);sv=sv.replace(/(<svg[^>]*>)/,(m)=>m+u);}}}catch(e){console.warn(e);sv=null;}}
+  if(!sv){try{sv=planTop(B.id);}catch(e){console.warn(e);sv=plan(B.id).svg;}}
+  return sv.replace(/viewBox="[^"]*"/,'viewBox="'+V.x+' '+V.y+' '+V.w+' '+V.h+'"');}
+// 立體時家具的點擊範圍往上延伸到家具高度（看得到的那一塊都點得到）
+function bfR(G){const r=bfR0(G);if(B.v3&&typeof rdDrawBox==='function'&&((FURN[G.k]||{}).geo==='round'||RD_EXP[(FURN[viewKind(G,bStyle())]||{}).base||viewKind(G,bStyle())])&&!(G.wz>0)&&!roofOn(bL(),G)&&!topHost(bL(),G,bF(),bStyle())){const b=rdDrawBox(G,bStyle(),bL());if(b){/* 第414輪：圓桌、長桌、暖桌（座位畫在家具框外）選取框＝家具框和畫出來的範圍取聯集；外圍留 1 */const x0=Math.min(r[0],G.x+b[0]),x1=Math.max(r[0]+r[2],G.x+b[0]+b[2]),y0=Math.min(r[1],G.y+b[1]),y1=Math.max(r[1]+r[3],G.y+b[1]+b[3]);return [x0-1,y0-1,x1-x0+2,y1-y0+2];}}return r;}
+function bfR0(G){const w=Math.max(G.w,6),h=Math.max(G.h,6);if(!B.v3)return [G.x,G.y,w,h];{const pb=rdPotBox(G,bStyle(),bL());if(pb&&pb[2]>1){let dz=0;const T=topHost(bL(),G,bF(),bStyle());if(T)dz=T.sup/D3.K;return [G.x+pb[0],G.y+pb[1]-dz,Math.max(pb[2],6),Math.max(pb[3],6)];}}let e=Math.max(d3H(G),rdFullH(G,bStyle(),bL()))/D3.K;if(G.wz>0)e+=G.wz/D3.K;/* 第405輪：掛高抬上去，選取框跟著延伸 */
+  // 第二百四十輪：完整顯示時，屋頂上的屋頂零件畫在屋頂高度，選取框跟著抬上去

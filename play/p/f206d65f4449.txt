@@ -1,0 +1,50 @@
+  const dv=typeof dvShopOn==='function'&&dvShopOn();
+  return shHead(c,s.n,1)+(dv?dvBn(s,1,G.length)+'<div class="phwal">'+walPills(c)+'</div>':shBig(s,G.length))+/* 第563輪：一般面板不列角色與貨幣；第573輪：手機、本本內照設計稿列貨幣 */(cats.length>1?'<div class="ittabs">'+cats.map(([k,n])=>'<span class="chip'+(IT.cat===k?' on':'')+'" data-itcat="'+esc(k)+'">'+esc(n)+'</span>').join('')+'</div>':'')+
+    (L.length?'<div class="itg'+(dv&&dvT()==='nb'?' nbitg':'')+'">'+L.map(g=>{const b=IT.bought[s.k+'|'+g.k];return itCard(g,'data-itb="'+esc(g.k)+'" data-shk="'+esc(s.k)+'"','<span class="itx '+(b?'ok':'pr')+'">'+(b?'✓'+b:moneyShort(shPrice(c,g,1)))+'</span>',b?' got':'');}).join('')+'</div>':uiEmpty('無商品','sm'));}
+function shCk(on,attr){return '<button type="button" class="shck'+(on?' on':'')+'" '+attr+' aria-label="勾選"></button>';}
+function shCartHTML(c){const L=cartOf(c).filter(x=>goodBy(x.i)&&shopBy(x.s));cfg.cart[c.id]=L;let h=shHead(c,'購物車',1)+shWal(c);
+  if(!L.length)return h+uiEmpty('購物車內無商品','sm');const by=[];L.forEach((x,j)=>{let g=by.find(b=>b.s===x.s);if(!g)by.push(g={s:x.s,ix:[]});g.ix.push(j);});
+  let tot=0,cnt=0;
+  h+=by.map(b=>{const s=shopBy(b.s),allOn=b.ix.every(j=>L[j].on);return '<div class="shoc"><div class="shoh">'+shCk(allOn,'data-shcs="'+esc(b.s)+'"')+shZz(s,'sm')+'<b>'+esc(s.n)+'</b><span class="shost">'+shDdTxt(s.dd)+'</span></div>'+
+    b.ix.map(j=>{const x=L[j],d=goodBy(x.i),p=shPrice(c,d,x.n);if(x.on){tot+=p;cnt+=x.n;}return '<div class="shoi">'+shCk(x.on,'data-shci="'+j+'"')+gIc(d,'ice')+'<span class="nm">'+esc(d.n)+'</span><span class="ipstep sm"><button type="button" data-shcm="'+j+'"'+(x.n<=1?' disabled':'')+'>−</button><b>'+x.n+'</b><button type="button" data-shcp="'+j+'"'+(x.n>=99?' disabled':'')+'>＋</button></span><span class="pr">'+moneyHTML(p)+'</span><button type="button" class="xb" data-shcx="'+j+'" aria-label="移除"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></svg></i></button></div>';}).join('')+'</div>';}).join('');
+  const all=L.every(x=>x.on),w=walGet(c);
+  return h+'<div class="shcbar">'+shCk(all,'data-shca="1"')+'<span>全選</span><span class="itsp"></span><span class="shtot">合計 '+moneyHTML(tot)+(tot>w?' <b class="ipno">餘額不足</b>':'')+'</span><button class="btn sm ai" data-sh="pay"'+(cnt&&tot<=w?'':' disabled')+'>結帳（'+cnt+'）</button></div>';}
+function shOrdDate(o){const W=shW(),D=ymd(o.st==='back'?(o.tb||o.at):o.st==='done'?(o.tp||o.at):o.st==='wait'?(o.ta||o.at):o.at),md=itMD(D);return o.st==='back'?'退回日期 '+md+'・已退款':o.st==='done'?'領取日期 '+md:o.st==='wait'?'送達日期 '+md+'・待角色領取':(itCnD()?'預計'+md+'送達':'預計 '+md+' 送達');}
+function shOrdCard(o){const W=shW(),s=shopBy(o.s)||{n:o.sn,z:o.z,c:o.c},cnt=o.g.reduce((a,x)=>a+x[1],0);
+  return '<div class="shoc"><div class="shoh">'+shZz(s,'sm')+'<b>'+esc(s.n||o.sn||'-')+'</b><span class="shost '+o.st+'">'+ordStN(o)+'</span></div>'+
+    o.g.map(([i,n,nm])=>{const d=goodBy(i);return '<div class="shoi">'+(d?gIc(d,'ice'):'<span class="ice"></span>')+'<span class="nm">'+esc(d?d.n:nm||'-')+'</span><span class="q">×'+n+'</span></div>';}).join('')+
+    '<div class="shof"><span>編號 <em>'+esc(o.no)+'</em></span><span>共 '+cnt+' 件・'+moneyHTML(o.p)+'</span></div><div class="shof2">'+shOrdDate(o)+'</div></div>';}
+function shOrdHTML(c){const W=shW(),L=ordOf(c),T=[['all','全部'],['go',W.go],['wait',W.wait],['done',W.done]];if(!T.some(([k])=>k===IT.ot))IT.ot='all';
+  const cnt=k=>L.filter(o=>o.st===k).length,S=L.filter(o=>IT.ot==='all'||o.st===IT.ot);
+  return shHead(c,W.ord,1)+'<div class="shot">'+T.map(([k,n])=>'<button type="button" class="'+(IT.ot===k?'on':'')+'" data-shot="'+k+'">'+n+(k!=='all'&&k!=='done'&&cnt(k)?'<i>'+cnt(k)+'</i>':'')+'</button>').join('')+'</div>'+
+    (S.length?S.map(shOrdCard).join(''):uiEmpty(IT.ot==='all'?W.empty:'無符合的紀錄','sm'));}
+HQ_TXT.shop=['網購','商店依小盒子的風格與營業地點「網購」列出。點商品可「加入購物車」或「直接購買」；購物車結帳時依商店分成不同訂單，費用從此角色的錢包扣除。<br>送達天數依商店而定（0＝當日送達）。包裹送到時響門鈴，角色有空時到門口領取，領取後才放進物品；超過領取時限仍未領取時，由同住且有空的角色代領，物品仍歸訂購的角色；家裡無人可領時隔天再送，仍未領取則退回商店並退款。'];
+HQ_TXT.shopa=['採買','商店依小盒子的風格與營業地點「送貨上門」列出。點商品選數量後「記下」，即記入採買清單並扣除費用。<br>送到時會有叩門聲，角色有空時到門口收下，收下後才放進物品；超過領取時限仍未收下時，由同住且有空的角色代收，物品仍歸採買的角色；家裡無人可收時隔天再送，仍未收下則退回商店並退款。'];
+function shopClick(e,c){const t=e.target;let x;if(IT.mode!=='shop')return false;if(n2Ph()&&n2Click(e,c))return true;
+  if(x=t.closest('[data-sh]')){const k=x.dataset.sh;
+    if(k==='back'){IT.sv=IT.sv==='store'||IT.svb!=='store'?'home':'store';IT.svb='';itDraw();return true;}
+    if(k==='ord'||k==='cart'){IT.svb=IT.sv;IT.sv=k;itDraw();return true;}
+    if(k==='pay'){shPay(c);return true;}return true;}
+  if(x=t.closest('[data-shs]')){IT.sv='store';IT.sk=x.dataset.shs;IT.cat='all';itDraw();p0();return true;}
+  if(x=t.closest('[data-shot]')){IT.ot=x.dataset.shot;itDraw();return true;}
+  if(x=t.closest('[data-itb]')){shBuyPop(c,x.dataset.shk||IT.sk,x.dataset.itb);return true;}
+  const L=IT.sv==='cart'?cartOf(c):null;
+  if(L){const sv=()=>{save();itDraw();};
+    if(x=t.closest('[data-shci]')){const e2=L[+x.dataset.shci];if(e2)e2.on=e2.on?0:1;sv();return true;}
+    if(x=t.closest('[data-shcs]')){const k=x.dataset.shcs,A=L.filter(y=>y.s===k),on=!A.every(y=>y.on);A.forEach(y=>y.on=on?1:0);sv();return true;}
+    if(x=t.closest('[data-shca]')){const on=!L.every(y=>y.on);L.forEach(y=>y.on=on?1:0);sv();return true;}
+    if(x=t.closest('[data-shcm]')){const e2=L[+x.dataset.shcm];if(e2&&e2.n>1)e2.n--;sv();return true;}
+    if(x=t.closest('[data-shcp]')){const e2=L[+x.dataset.shcp];if(e2&&e2.n<99)e2.n++;sv();return true;}
+    if(x=t.closest('[data-shcx]')){L.splice(+x.dataset.shcx,1);sv();return true;}}
+  return false;
+  function p0(){const p=$('#itp');if(p)p.scrollTop=0;}}
+function shPay(c){const L=cartOf(c),on=L.filter(x=>x.on&&goodBy(x.i)&&shopBy(x.s));if(!on.length)return;
+  const tot=on.reduce((a,x)=>a+shPrice(c,goodBy(x.i),x.n),0);if(tot>walGet(c)){notice('money','餘額不足，無法結帳',c.id,{log:c.name+'的餘額不足，沒能結帳'});return;}
+  const by={};on.forEach(x=>(by[x.s]=by[x.s]||[]).push([x.i,x.n]));const os=Object.keys(by).map(sk=>ordPlace(c,sk,by[sk])).filter(Boolean);
+  cfg.cart[c.id]=L.filter(x=>!on.includes(x));save();toast('已下單（'+os.length+' 筆訂單）');IT.svb='';IT.sv='ord';IT.ot='all';itDraw();}
+function shBuyPop(c,sk,id){if(typeof dvSlip==='function'&&dvSlip(c,sk,id))return;if(n2Ph()){n2Buy(sk,id);return;}const d=goodBy(id),s=shopBy(sk);if(!d||!s)return;const el=itPopEl(),W=shW(),anc=shAnc();let n=1;
+  const draw=()=>{const w=walGet(c),tot=shPrice(c,d,n),ok=tot<=w,dd=Math.max(0,+s.dd||0),D=ymd(sim.t+dd*1440);
+    el.innerHTML='<div class="skpbox ipbox">'+itPopHead(d)+itRows([['分類',itCat(d)],['持有',String(invCnt(c,d.k))],
+      ['數量','<span class="ipstep"><button type="button" data-ip="-"'+(n<=1?' disabled':'')+'>−</button><b>'+n+'</b><button type="button" data-ip="+"'+(n>=99?' disabled':'')+'>＋</button></span>'],
+      ['合計',moneyHTML(tot)],[walN(c),ok?moneyHTML(w-tot):'<b class="ipno">不足</b>'],[anc?'送到':'送達',dd?itMD(D)+'（'+dd+' 日後）':'當日']].concat(itDescR(d)))+itUse(d)+
+      '<div class="skpbtn"><button class="btn" data-ip="x">取消</button>'+(anc?'':'<button class="btn" data-ip="cart">加入購物車</button>')+'<button class="btn ai" data-ip="ok"'+(ok?'':' disabled')+'>'+W.buy+'</button></div></div>';};

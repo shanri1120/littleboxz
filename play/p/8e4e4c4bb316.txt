@@ -1,0 +1,62 @@
+  return '<div class="rlbox rln">'+h+'<div class="skpbtn">'+(P.kind==='call'?hqBtn('rlcall'):'')+'<button class="btn" data-rlq="x">取消</button><button class="btn ai" data-rlq="ok">確定</button></div></div>';}
+function nxRelPopR(){const el=$('#rlpop'),o=el.querySelector('.rlbox'),s=o?o.scrollTop:0;el.classList.add('rlm');el.innerHTML=nxRelPopHTML();el.firstChild.scrollTop=s;if(rlPD.kind==='st')raxSet(rlPD.st);}
+/* 新視窗專用的點選；回傳 true＝已處理 */
+function nxRelPopClick(e){const T=e.target,P=rlPD,[A,B]=pairChars(pairKey),a=T.closest('[data-rax]'),w=T.closest('[data-raw]');
+  if(a){raxSet(a.dataset.rax);return true;}
+  if(w){P.who=w.dataset.raw;raxSet(P.st);return true;}
+  if(T.closest('[data-rlsw]')){idSwap(P,A,B);nxRelPopR();return true;}
+  if(T.closest('[data-rldn]')){P.note='';nxRelPopR();return true;}
+  return false;}
+if(NX_ON){document.addEventListener('pointerdown',raxDown);
+  document.addEventListener('input',e=>{const x=e.target.dataset&&e.target.dataset.rdc;if(x&&rlPD)rlPD.call[x]=e.target.value.slice(0,10);});}
+/* ---------- 介面自訂（更多 › 介面自訂）：功能列的項目、記錄白霧的不透明度 ----------
+   store.nxu＝{nav:[項目代號],mist:0～100}，只存與初始值不同的項目。初始值＝NXU0，再蓋上資料庫的 nxu（私人版調整後隨資料庫發布，成為玩家的初始值）。
+   新增可放進功能列的項目：在 NXU_IT 加一列 [代號, 圖示, 名稱, 動作, 功能列上的短名]；動作為選擇器的是原有按鈕，移出功能列後改由「更多」開啟。
+   「更多」「設定」固定保留（NXU_FIX）；已選的項目可拖動調整順序。教學進行中一律顯示預設四項。 */
+const NXU0={nav:['bld','info','more','set'],mist:85},NXU_MAX=6,NXU_FIX=['more','set'];
+const NXU={db:null,ed:null,key:''};
+KGI.uiset='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8H11M17 8H20M4 16H7M13 16H20"/><circle cx="14" cy="8" r="2.6"/><circle cx="10" cy="16" r="2.6"/></svg>';
+const NXU_IT=[['bld','','佈置','#gBld'],['info','','資訊','#gInfo'],['more','','更多','#gMore'],['set','','設定','#openSet'],
+  ['char','ppl','角色',()=>kgCList()],['pet','paw','寵物',()=>n8List('pet')],['rel','heart','關係',()=>kgRel()],['log','book','記錄',()=>kgFull('log')],
+  ['ev','bolt','全屋事件',()=>openSheet('#ev'),'事件'],['map','map','地圖',()=>wmOpen()],['bgm','music','音樂與音效',()=>kgSet('bgm','音樂與音效'),'音樂'],['slots','slots','存讀檔',()=>kgSet('slots','存讀檔')]];
+const nxuIt=k=>NXU_IT.find(x=>x[0]===k),nxuBtn=k=>{const x=nxuIt(k);return $(typeof x[3]==='string'?x[3]:'#nv_'+k);};
+['bld','info','more','set'].forEach(k=>{KGI['nxu_'+k]=nxuBtn(k).querySelector('svg').outerHTML;});
+const nxuIc=k=>KGI[nxuIt(k)[1]||'nxu_'+k];
+/* 只留認得的內容 */
+function nxuOk(d){const o={};if(!d||typeof d!=='object')return o;
+  if(Array.isArray(d.nav)){const L=[...new Set(d.nav.filter(nxuIt))],F=NXU_FIX.filter(k=>!L.includes(k));L.push(...F);while(L.length>NXU_MAX)L.splice(L.findLastIndex(k=>!NXU_FIX.includes(k)),1);o.nav=L;}
+  if(Number.isFinite(d.mist))o.mist=clamp(Math.round(d.mist),0,100);return o;}
+const nxuDef=()=>Object.assign({},NXU0,NXU.db),nxuCur=()=>NXU.ed||Object.assign(nxuDef(),nxuOk(store&&store.nxu));
+function nxuApply(){if(!$('#nxNav'))return;const C=nxuCur(),L=TUR?NXU0.nav:C.nav,key=L.join()+'|'+C.mist;if(key===NXU.key)return;NXU.key=key;const nav=$('#nxNav');
+  NXU_IT.forEach(([k,ic,n,f,s])=>{let b=nxuBtn(k);const i=L.indexOf(k);
+    if(!b){if(i<0)return;b=nxMk('button','nv_'+k,'gb',KGI[ic]+'<span>'+esc(s||n)+'</span>');b.setAttribute('aria-label',n);b.onclick=()=>{kgMenuClose();kgReMenu=null;f();};nav.appendChild(b);}
+    b.style.display=i<0?'none':'';b.style.order=i<0?'':i;});
+  nav.style.setProperty('--nxnn',L.length);document.documentElement.style.setProperty('--nxma',C.mist/100);}
+/* 功能列最右邊的按鈕（選單靠右對齊） */
+function nxNavLast(){return [...$('#nxNav').children].filter(b=>b.style.display!=='none').sort((a,b)=>b.style.order-a.style.order)[0];}
+/* 移出功能列的選單，列在「更多」 */
+function nxuOut(){const L=TUR?NXU0.nav:nxuCur().nav;return ['bld','info'].filter(k=>!L.includes(k)).map((k,i)=>({i:'nxu_'+k,n:nxuIt(k)[2],gap:!i,f:()=>nxuBtn(k).click()}));}
+function nxuOpen(){let s=$('#nxu');if(!s){s=nxMk('div','nxu','sheet','<div class="in"></div>');document.body.appendChild(s);s.addEventListener('click',nxuClick);s.addEventListener('input',nxuInput);s.addEventListener('pointerdown',nxuGrab);}
+  NXU.ed=JSON.parse(JSON.stringify(nxuCur()));nxuDraw();openSheet('#nxu');nxCover();s.style.setProperty('--nxub',Math.max(10,Math.min($('#gdock').offsetHeight+22,innerHeight-s.offsetHeight-10))+'px');}
+function nxuDraw(){const C=NXU.ed,ic=nxuIc,full=C.nav.length>=NXU_MAX;
+  $('#nxu .in').innerHTML='<div class="shead"><b>介面自訂</b><button class="btn" data-nxu="x">取消</button><button class="btn pri" data-nxu="ok">完成</button></div>'+
+    '<div class="ut">功能列（最多六項，可拖動排序）</div><div class="ub un">'+C.nav.map(k=>'<span class="btn on" data-nv="'+k+'">'+ic(k)+nxuIt(k)[2]+(NXU_FIX.includes(k)?'':'<button data-nxu="-'+k+'" aria-label="移除'+nxuIt(k)[2]+'">×</button>')+'</span>').join('')+'</div>'+
+    '<div class="ut">可加入</div><div class="ub">'+NXU_IT.filter(x=>!C.nav.includes(x[0])).map(x=>'<button class="btn" data-nxu="+'+x[0]+'"'+(full?' disabled':'')+'>'+ic(x[0])+x[2]+'</button>').join('')+'</div>'+
+    '<div class="ut">記錄底色</div><label class="us"><span>不透明度</span><input type="range" min="0" max="100" step="1" value="'+C.mist+'"><b>'+C.mist+'</b></label>';}
+function nxuInput(e){if(!NXU.ed||e.target.type!=='range')return;NXU.ed.mist=+e.target.value;$('#nxu .us b').textContent=NXU.ed.mist;nxuApply();}
+function nxuClick(e){const b=e.target.closest('[data-nxu]');if(!b||!NXU.ed)return;const a=b.dataset.nxu,k=a.slice(1),C=NXU.ed;
+  if(a==='x'){closeSheets();return;}
+  if(a==='ok'){const D=nxuDef(),o={};['nav','mist'].forEach(q=>{if(JSON.stringify(C[q])!==JSON.stringify(D[q]))o[q]=C[q];});if(Object.keys(o).length)store.nxu=o;else delete store.nxu;save();closeSheets();return;}
+  if(a[0]==='-')C.nav=C.nav.filter(q=>q!==k);else if(C.nav.length<NXU_MAX)C.nav.push(k);nxuDraw();nxuApply();}
+/* 拖動已選的項目調整順序：移到哪一項附近，就排到它的前面或後面，下方功能列同步更新 */
+function nxuGrab(e){const el=e.target.closest('[data-nv]');if(!el||!NXU.ed||e.target.closest('button')||e.button)return;const box=el.parentNode,id=e.pointerId,x0=e.clientX,y0=e.clientY,r0=el.getBoundingClientRect(),gx=x0-r0.left,gy=y0-r0.top;let on=false;
+  const put=(x,y)=>{el.style.transform='';const r=el.getBoundingClientRect();el.style.transform='translate('+(x-gx-r.left)+'px,'+(y-gy-r.top)+'px)';};
+  const mv=v=>{if(v.pointerId!==id)return;const x=v.clientX,y=v.clientY;if(!on){if(Math.hypot(x-x0,y-y0)<6)return;on=true;el.classList.add('drag');try{el.setPointerCapture(id);}catch(_){}}
+    let q=null,d=1e9;el.style.transform='';/* 自己目前的位置也算在內：仍在原位就不換 */[...box.children].forEach(c=>{const r=c.getBoundingClientRect(),k=Math.max(r.left-x,x-r.right,0)+6*Math.max(r.top-y,y-r.bottom,0);if(k<d){d=k;q=c;}});
+    if(q&&q!==el){const r=q.getBoundingClientRect(),af=x>r.left+r.width/2;if((af?q.nextSibling:q.previousSibling)!==el){box.insertBefore(el,af?q.nextSibling:q);NXU.ed.nav=[...box.children].map(c=>c.dataset.nv);nxuApply();}}
+    put(x,y);};
+  const up=v=>{if(v.pointerId!==id)return;removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(on&&NXU.ed)nxuDraw();};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);}
+/* 關閉視窗（完成、取消、點選視窗外）：結束預覽，套用已儲存的設定 */
+function nxuEnd(){if(!NXU.ed)return;NXU.ed=null;nxuApply();}
+/* 物品頁背景的藤蔓（現代；Arts 設計稿/1223/場景介面二版/底/藤蔓.webp，右下角留給包包） */

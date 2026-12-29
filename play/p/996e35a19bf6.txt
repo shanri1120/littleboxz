@@ -1,0 +1,68 @@
+      const cr = []; for (let i = 0; i < 20; i++) { const t = i / 20 * 6.283; cr.push(Pp(U + .45, 6.4 + Math.cos(t) * 1, 2 + Math.sin(t) * 1)); }
+      const chain = Pth(pd([Pp(U + .45, 6.4, 3), Pp(U + .45, rv, cz + .5)], false) + pd([Pp(U + .45, rv, cz - .5), Pp(U + .45, 6.4, 1)], false), { stroke: '#5A5A58', 'stroke-width': .18 });
+      const crank = tube(Pp, [[U + .5, 6.4, 2], [U + .9, 7.4, .8]], BKK, .28) + p3(Pp, [[U + .9, 7, .7], [U + 1.9, 7, .7], [U + 1.9, 7.8, .7], [U + .9, 7.8, .7]], { fill: BKK, 'stroke-width': .15 }) + tube(Pp, [[U - .5, 6.4, 2], [U - .9, 5.4, 3.2]], BKK, .28) + p3(Pp, [[U - 1.9, 5, 3.1], [U - .9, 5, 3.1], [U - .9, 5.8, 3.1], [U - 1.9, 5.8, 3.1]], { fill: BKK, 'stroke-width': .15 });
+      it.push([depth(Pp, U, 6.4) + .05, fr2 + chain + poly(cr, { fill: '#5A5A58', 'stroke-width': .2 }) + crank]);
+      // 腳架
+      it.push([depth(Pp, U, 5) - .1, tube(Pp, [[U - .4, 4.4, 1.8], [U - 1.4, 3.6, 0]], BKK, .22)]);
+      // 後架＋反光片
+      const rack = tube(Pp, [[U - .8, 2, 5.6], [U - .8, 5, 5.6]], '#5A5A58', .2) + tube(Pp, [[U + .8, 2, 5.6], [U + .8, 5, 5.6]], '#5A5A58', .2) + [2.4, 3.4, 4.4].map(v => seg(Pp, [U - .8, v, 5.6], [U + .8, v, 5.6], '#5A5A58', .15)).join('') + tube(Pp, [[U - .8, 2.4, 5.6], [U - .4, rv, cz]], '#5A5A58', .16) + tube(Pp, [[U + .8, 2.4, 5.6], [U + .4, rv, cz]], '#5A5A58', .16) + (() => { const q = Pp(U, 1.9, 5.3); return R(q[0] - .5, q[1] - .3, 1, .6, '#D8402E', { 'stroke-width': .12 }); })();
+      it.push([depth(Pp, U, 3.4) + .02, rack]);
+      // 坐墊
+      const seat = tube(Pp, [seatJ, [U, 4.8, 7]], '#8A8A86', .25) + p3(Pp, [[U - 1, 4.2, 7.3], [U + 1, 4.2, 7.3], [U + .35, 6.2, 7.2], [U - .35, 6.2, 7.2]], { fill: SAD, 'stroke-width': .3 }) + p3(Pp, [[U - 1, 4.2, 7.3], [U + 1, 4.2, 7.3], [U + 1, 4.2, 6.9], [U - 1, 4.2, 6.9]], { fill: dk(SAD, .8), 'stroke-width': .2 }) + [[-.6], [.6]].map(([d]) => { const a = Pp(U + d, 4.4, 6.9), b = Pp(U + d, 4.4, 6.3); return Pth('M' + f(a[0]) + ' ' + f(a[1]) + 'q.25 .15 0 .3q-.25 .15 0 .3', { stroke: '#8A8A86', 'stroke-width': .12 }); }).join('');
+      it.push([depth(Pp, U, 5) + .1, seat]);
+      // 把手、車鈴、頭燈
+      const bar0 = [U, 10.4, 7.6];
+      let hb = tube(Pp, [head, bar0], '#8A8A86', .3) + tube(Pp, [[U - 2.1, 9.6, 7.5], [U - 1.2, 10.2, 7.7], [U, 10.4, 7.7], [U + 1.2, 10.2, 7.7], [U + 2.1, 9.6, 7.5]], CH, .28);
+      hb += tube(Pp, [[U - 2.1, 9.6, 7.5], [U - 2.3, 9.2, 7.4]], BKK, .45) + tube(Pp, [[U + 2.1, 9.6, 7.5], [U + 2.3, 9.2, 7.4]], BKK, .45);
+      hb += Cc(...Pp(U + 1, 10.2, 8), .35, CH, { 'stroke-width': .15 });
+      const lmp = Pp(U, 11.1, 5.9); hb += Cc(lmp[0], lmp[1], .5, '#F4EFE0', { 'stroke-width': .2 });
+      it.push([depth(Pp, U, 10.4) + .05, hb]);
+      // 車籃（藤編）
+      const bk = (() => { const u0 = U - 1.7, u1 = U + 1.7, v0 = 11.4, v1 = 13.8, z0 = 5.4, z1 = 7.6, BAS = '#C9A16E', q = (u, v, zz) => Pp(u, v, zz); const faces = [[[u0, v0, z0], [u1, v0, z0], [u1, v0, z1], [u0, v0, z1]], [[u0, v1, z0], [u1, v1, z0], [u1, v1, z1], [u0, v1, z1]], [[u0, v0, z0], [u0, v1, z0], [u0, v1, z1], [u0, v0, z1]], [[u1, v0, z0], [u1, v1, z0], [u1, v1, z1], [u1, v0, z1]]]; const vd = viewDir(Pp); let back = '', front = ''; faces.forEach(fc2 => { const cc = fc2.reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4, s[2] + p[2] / 4], [0, 0, 0]), nn = v3.sub(cc, [U, 12.6, 6.5]); const vis = v3.dot(nn, vd) > 0; let s = p3(Pp, fc2, { fill: vis ? BAS : dk(BAS, .75), 'stroke-width': .28 }); for (let k = 1; k < 4; k++) { const t = k / 4; s += Pth(pd([q(...fc2[0].map((x, i) => x + (fc2[3][i] - x) * t)), q(...fc2[1].map((x, i) => x + (fc2[2][i] - x) * t))], false), { stroke: dk(BAS, .78), 'stroke-width': .1 }); } if (vis) front += s; else back += s; }); return back + p3(Pp, [[u0, v0, z0 + .1], [u1, v0, z0 + .1], [u1, v1, z0 + .1], [u0, v1, z0 + .1]], { fill: dk(BAS, .7), 'stroke-width': .15 }) + front + p3(Pp, [[u0, v0, z1], [u1, v0, z1], [u1, v1, z1], [u0, v1, z1]], { fill: 'none', stroke: dk(BAS, .7), 'stroke-width': .3 }); })();
+      it.push([depth(Pp, U, 12.6), bk]);
+      return paint(it);
+    });
+  }
+});
+};
+__F['b12'] = (module, exports) => {
+// 第350輪：已實裝重繪第十二批（第341輪 b12.js 原樣）
+// 第341輪・已實裝家具重繪第十二批：現代、歐風還是舊手畫的兩件——箭靶、樓梯（古風版在古風重繪第七批）
+const { R, Cc, E, Pth, Ln, el, lt, dk, f } = require('./engine');
+const { fr, fl, fc, pd, poly } = require('./kit');
+const { pair } = require('./common');
+const { rod, rng, depth, hullOf } = require('./helpers');
+const { x3, KK } = require('./b8');
+const { paint } = require('./h9');
+const WM = '#F2F2EF', WE = '#F8F7F4', OAK = '#D9BE96', DK = '#3E3E3C', BK = '#2E2E2C', GD = '#C9A86A', BL = '#3A6EA5', WAL = '#8B5A3C';
+const CA = '運動', CB = '樓層';
+const v3 = { add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm: a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; } };
+function viewDir(Pp) { const K = .8, o = Pp(0, 0, 0)[1], gu = Pp(1, 0, 0)[1] - o, gv = Pp(0, 1, 0)[1] - o; return [gu / K, gv / K, K]; }
+// 斜放的長方塊：c＝中心、ax＝[寬軸, 深軸, 高軸]（單位向量）、h＝[半寬, 半深, 半高]；faces 回呼 deco(name, q)，q(s,t)＝面上點
+function tbox(Pp, c, ax, h, col, deco) {
+  const P3 = (a, b, d) => v3.add(c, v3.add(v3.mul(ax[0], a * h[0]), v3.add(v3.mul(ax[1], b * h[1]), v3.mul(ax[2], d * h[2]))));
+  const F = { front: [[-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]], back: [[1, -1, -1], [-1, -1, -1], [-1, -1, 1], [1, -1, 1]], left: [[-1, -1, -1], [-1, 1, -1], [-1, 1, 1], [-1, -1, 1]], right: [[1, 1, -1], [1, -1, -1], [1, -1, 1], [1, 1, 1]], top: [[-1, 1, 1], [1, 1, 1], [1, -1, 1], [-1, -1, 1]], bottom: [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1]] };
+  const N = { front: ax[1], back: v3.mul(ax[1], -1), left: v3.mul(ax[0], -1), right: ax[0], top: ax[2], bottom: v3.mul(ax[2], -1) };
+  const d = viewDir(Pp); let g = '';
+  Object.keys(F).forEach(k => { if (v3.dot(N[k], d) <= .01) return; const pts = F[k].map(q => P3(...q)); const sh = k === 'top' ? col : k === 'front' ? lt(col) : dk(col, .88); g += poly(pts.map(q => Pp(...q)), { fill: sh, 'stroke-width': .35 }); if (deco) { const q = (s, t) => { const [a, b, cc, dd] = pts; return Pp(...[0, 1, 2].map(i => (a[i] + (b[i] - a[i]) * s) * (1 - t) + (dd[i] + (cc[i] - dd[i]) * s) * t)); }; g += deco(k, q) || ''; } });
+  return g;
+}
+// 平面上一個圓（中心 c、軸 e1、e2）
+const disc = (Pp, c, e1, e2, r, n) => { const o = []; for (let i = 0; i < (n || 30); i++) { const t = i / (n || 30) * 6.2832; o.push(Pp(...v3.add(c, v3.add(v3.mul(e1, Math.cos(t) * r), v3.mul(e2, Math.sin(t) * r))))); } return o; };
+const tube = (Pp, pts, col, w) => rod(pts.map(q => Pp(...q)), col, w);
+function arrow(Pp, base, dir, len, shaft, fl) { const tip = v3.add(base, v3.mul(dir, len)); const a = Pp(...base), b = Pp(...tip); let g = Ln(a[0], a[1], b[0], b[1], { stroke: '#2B2B2B', 'stroke-width': .38, 'stroke-linecap': 'round' }) + Ln(a[0], a[1], b[0], b[1], { stroke: shaft, 'stroke-width': .2, 'stroke-linecap': 'round' }); const fq = Pp(...v3.add(base, v3.mul(dir, len * .82))); g += Pth('M' + f(fq[0]) + ' ' + f(fq[1]) + 'L' + f(b[0] - .5) + ' ' + f(b[1] - .5) + 'L' + f(b[0]) + ' ' + f(b[1]) + 'Z', { fill: fl, 'stroke-width': .1 }) + Pth('M' + f(fq[0]) + ' ' + f(fq[1]) + 'L' + f(b[0] + .5) + ' ' + f(b[1] - .3) + 'L' + f(b[0]) + ' ' + f(b[1]) + 'Z', { fill: lt(fl), 'stroke-width': .1 }); return g; }
+
+/* ---------- 箭靶 ---------- */
+pair({
+  key: 'archery4', oldKey: 'archery', old: '箭靶（archery）', name: '箭靶', cat: CA, lw: 10, lh: 10, h: 17, hE: 18, place: '地面・院子、射箭場、後園', kind: '家具（射箭）', noShadow: true,
+  slots: [
+    { k: 'main', n: '靶架', mod: BK, nord: OAK },
+    { k: 'ring', n: '靶心', mod: '#F2C14E', nord: '#F2C14E' },
+  ],
+  slotsE: [
+    { k: 'main', n: '靶架', eu: WAL, med: WE },
+    { k: 'ring', n: '靶心', eu: '#C8402E', med: BL },
+  ],
+  noteM: '射箭場的方形泡棉靶：一塊厚實的灰色泡棉靶墊（側面看得到一層層壓縮紋）微微往後仰，靠在黑色鋼管 A 字架上（前兩腳、後一腳撐地）；正面貼一張國際標準靶紙（白、黑、藍、紅、金五色環，十環在正中），上面插著三支箭（白箭羽）。北歐配色＝原木 A 字架。色塊鍵照舊版（main 架子、ring 靶心＝金色環）。點位＝射箭（靶前方站，面朝靶）。',
+  noteE: '中世紀草靶：一個捲草編成的厚圓靶（側面一圈圈草繩紋、外緣麻繩綁紮），正面蒙一塊帆布畫著同心圓（白、黑、紅心），架在三腳木架上，頂上一面小三角旗；插著兩支箭（紅白羽）。地中海配色＝白色木架、藍色靶心與旗子。點位同現代。',
+  spots: [[5, 15, 0, '射箭（靶前方站，面朝靶）']],

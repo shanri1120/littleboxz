@@ -1,0 +1,76 @@
+      const v1 = 2, v2 = 4;
+      const sil = v => [
+        [[4, v, 8], [6, v, 10.4], [10, v, 10.8], [13, v, 10], [14, v, 8.4], [13, v, 6.6], [9, v, 6.2], [5.4, v, 6.6], [4, v, 8]],
+        [[13, v, 10], [14.4, v, 13.4], [15.2, v, 15.4]], [[14, v, 8.4], [15.6, v, 12.6], [16.2, v, 14.4]],
+        [[15.2, v, 15.4], [17.4, v, 14.6], [17.6, v, 15.6], [16.2, v, 16.6], [15.2, v, 15.4]],
+        [[15.6, v, 16.4], [15, v, 19.2], [13.6, v, 20.8]], [[15, v, 19.2], [16.4, v, 20.6]], [[15.6, v, 18], [13.8, v, 18.4]],
+        [[16.2, v, 16.6], [17.2, v, 19], [18, v, 20.2]], [[17.2, v, 19], [16.4, v, 20.8]],
+        [[6, v, 6.6], [5.4, v, 3], [5.8, v, 0]], [[8.4, v, 6.2], [8.8, v, 3], [8.4, v, 0]], [[11.6, v, 6.4], [11.4, v, 3], [11.8, v, 0]], [[13, v, 6.6], [13.6, v, 3], [13.2, v, 0]],
+        [[4, v, 8], [3, v, 9.2], [3.4, v, 9.8]]
+      ];
+      [v1, v2].forEach((v, k) => { let s = ''; sil(v).forEach(pl => { s += S.line(pl, { stroke: S.P('light'), 'stroke-width': 1.1, 'stroke-opacity': .35 }) + S.line(pl, { stroke: '#8A8478', 'stroke-width': .45 }) + S.line(pl, { stroke: S.P('wire'), 'stroke-width': .28 }); for (let i = 0; i < pl.length - 1; i++) { const a = pl[i], b = pl[i + 1]; s += bulb(S, (a[0] + b[0]) / 2, v, (a[2] + b[2]) / 2, S.P('light'), .26); } }); S.add(S.d(9, v), s); });
+      let x = ''; [[4, 8], [13, 10], [14, 8.4], [5.4, 6.6], [13, 6.6], [15.2, 15.4]].forEach(([u, z]) => x += S.line([[u, v1, z], [u, v2, z]], { stroke: S.P('wire'), 'stroke-width': .25 })); S.add(S.d(9, 3), x);
+    }, S => { let s = ''; [[5.8, 3], [8.4, 3], [11.8, 3], [13.2, 3]].forEach(([u, v]) => { const p = S.p(u, v, 0); s += Cc(p[0], p[1], .4, S.P('wire'), { 'stroke-width': .15 }); }); s += S.line([[4, 3, 0], [14, 3, 0], [17, 3, 0]], { stroke: S.P('wire'), 'stroke-width': .3 }); S.add(0, s); });
+  }
+});
+
+/* ---------- 節日・古風燈飾 ---------- */
+add({
+  key: 'lanternstring', name: '紅燈籠串', cat: C.fest, place: '牆上・屋簷下・門口・庭院（節日：新年、元宵）', lw: 30, lh: 2, h: 26, kind: '家具', noShadow: true, main: 'anc',
+  slots: [{ k: 'red', n: '燈籠', mod: '#D8402E', anc: '#C8282E' }, { k: 'gold', n: '金飾', mod: '#E8C56B', anc: '#D9B45A' }, { k: 'cord', n: '繩', mod: '#8C2A2A', anc: '#6B1E1E' }, { k: 'light', n: '燈光', mod: '#FFC86A', anc: '#FFC86A' }],
+  styles: ['anc', 'mod'], note: '一條垂弧紅繩掛著七個小圓燈籠，每個上下金色箍、底下垂金穗，裡面透出暖光。過年、元宵掛屋簷下、門口、庭院（季節軸＝新年、元宵）。點位＝無；可接「掛燈籠」（與貼春聯一起，兩人一起做）。燈規則：晚上亮。現代版為較亮的紅金配色。',
+  draw(c) {
+    wall(c, -1, 31);
+    scene(c, 0, 0, 30, 2, 10, 16, S => {
+      const pts = swag(0, 30, .6, 25, 3, 30); let s = S.line(pts, { stroke: S.P('cord'), 'stroke-width': .4 });
+      [0, 30].forEach(u => { const p = S.p(u, .6, 25); s += Cc(p[0], p[1], .35, S.P('gold'), { 'stroke-width': .15 }); });
+      for (let i = 1; i <= 7; i++) {
+        const q = pts[Math.round(i * 30 / 8)], p = S.p(q[0], .6, q[2] - 3.4), rx = 1.7, ry = 1.9;
+        s += S.line([[q[0], .6, q[2]], [q[0], .6, q[2] - 1.2]], { stroke: S.P('cord'), 'stroke-width': .2 });
+        s += GLs(S, p[0], p[1], 3.2, S.P('light'), .22) + E(p[0], p[1], rx, ry, S.P('red'), { 'stroke-width': .3 });
+        [-.9, 0, .9].forEach(d => s += Pth('M' + f(p[0] + d) + ' ' + f(p[1] - ry + .1) + 'Q' + f(p[0] + d * 1.5) + ' ' + f(p[1]) + ' ' + f(p[0] + d) + ' ' + f(p[1] + ry - .1), { stroke: dk(S.P('red'), .7), 'stroke-width': .15 }));
+        s += E(p[0], p[1], rx * .5, ry * .6, S.P('light'), { stroke: 'none', 'fill-opacity': .35 });
+        s += R(p[0] - .7, p[1] - ry - .3, 1.4, .5, S.P('gold'), { 'stroke-width': .15 }) + R(p[0] - .7, p[1] + ry - .2, 1.4, .5, S.P('gold'), { 'stroke-width': .15 });
+        for (let k = -2; k <= 2; k++) s += Ln(p[0] + k * .15, p[1] + ry + .3, p[0] + k * .22, p[1] + ry + 2, { stroke: S.P('gold'), 'stroke-width': .12 });
+      }
+      S.add(0, s);
+    }, S => { let s = S.line([[0, .6, 0], [30, .6, 0]], { stroke: S.P('cord'), 'stroke-width': .35 }); for (let i = 1; i <= 7; i++) { const p = S.p(i * 30 / 8, .6, 0); s += Cc(p[0], p[1], 1.4, S.P('red'), { 'stroke-width': .25 }); } S.add(0, s); });
+  }
+});
+
+add({
+  key: 'zoumadeng', name: '走馬燈', cat: C.fest, place: '桌面・案几・地面（節日：元宵、中秋）', lw: 9, lh: 9, h: 15, kind: '家具', main: 'anc',
+  slots: [{ k: 'wood', n: '木框', mod: '#2B2B2B', anc: '#6B3A22' }, { k: 'paper', n: '燈紙', mod: '#FFF2D0', anc: '#F6DDA0' }, { k: 'ink', n: '剪影', mod: '#3E3E3C', anc: '#4A2A1A' }, { k: 'tassel', n: '流蘇', mod: '#D8402E', anc: '#B8202A' }],
+  styles: ['anc', 'mod'], note: '方形走馬燈：四根木柱、四面糊紙，紙上映著奔馬與飛燕的剪影（點亮時剪影會繞圈轉＝外觀狀態），頂上小攢尖蓋，四角垂流蘇。放案几、桌上或地上。季節軸＝元宵、中秋。點位＝站 1（「看走馬燈」，兩人一起看加好感）。燈規則：晚上亮。現代版為黑框＋米白紙（摩登中式）。',
+  draw(c) {
+    const P = c.col;
+    const horse = (F, a, z, s) => fp(F, [[a - 1.4 * s, z], [a - .6 * s, z + .4], [a + .6 * s, z + .4], [a + 1.2 * s, z + 1.2], [a + 1.6 * s, z + 1.1], [a + 1 * s, z + .2], [a + .9 * s, z - .8], [a + .4 * s, z - .2], [a - .5 * s, z - .2], [a - 1 * s, z - 1], [a - 1.1 * s, z - .1], [a - 1.4 * s, z]], true, { fill: P('ink'), 'stroke-width': .05 });
+    const bird = (F, a, z) => fp(F, [[a - .8, z + .3], [a, z], [a + .8, z + .3]], false, { stroke: P('ink'), 'stroke-width': .2 });
+    // 第365輪：點亮時剪影繞圈轉（pal._ph＝相位 0～1，整面寬度內往右移、超出從左邊接回來）
+    const face = F => { const a0 = Math.min(F.along[0], F.along[1]), W = Math.abs(F.along[1] - F.along[0]), sh = (c.pal._ph || 0) * W, m0 = mid(F), m = a => a0 + ((a - a0 + sh) % W + W) % W, ok = (a, r) => { const x = m(a); return x - r > a0 + .2 && x + r < a0 + W - .2; };
+      return (ok(m0 - 1, 1.5) ? horse(F, m(m0 - 1), 4, 1) : '') + (ok(m0 + 1.6, 1.4) ? horse(F, m(m0 + 1.6), 3.2, -.8) : '') + (ok(m0 - 1.4, .9) ? bird(F, m(m0 - 1.4), 8.2) : '') + (ok(m0 + .8, .9) ? bird(F, m(m0 + .8), 9) : '') + fl(F, F.along[0] + .4, 1.2, F.along[1] - .4, 1.2, { stroke: P('ink'), 'stroke-width': .12, 'stroke-opacity': .5 }); };
+    c.B(.6, .6, 7.8, 7.8, 0, .8, 'wood', { sw: .35, shadow: true });
+    c.B(1, 1, 7, 7, .8, 11, 'paper', { sw: .3, front: face, back: face, side: face, topDeco: () => Cc(4.5, 4.5, 2, '#FFE9A8', { stroke: 'none', 'fill-opacity': .6 }) });
+    [[.6, .6], [7.6, .6], [.6, 7.6], [7.6, 7.6]].forEach(([u, v]) => c.B(u, v, .8, .8, 0, 12.6, 'wood', { sw: .3 }));
+    c.B(.6, .6, 7.8, 7.8, 11.8, .8, 'wood', { sw: .3, top: false });
+    scene(c, .2, .2, 8.6, 8.6, 12.6, 3, S => { const ap = [4.5, 4.5, 15.2], b = [[.2, .2, 12.6], [8.8, .2, 12.6], [8.8, 8.8, 12.6], [.2, 8.8, 12.6]]; const fs = []; for (let i = 0; i < 4; i++) fs.push({ pts: [b[i], b[(i + 1) % 4], ap], fill: i % 2 ? dk(S.P('wood'), .85) : S.P('wood') }); fs.push({ pts: b.slice().reverse(), fill: dk(S.P('wood'), .7) }); S.add(0, S.solid(fs, [4.5, 4.5, 13.4]) + (() => { const p = S.p(4.5, 4.5, 15.2); return Cc(p[0], p[1] - .3, .45, '#D9B45A', { 'stroke-width': .15 }); })()); });
+    [[.4, 8.6], [8.6, 8.6]].forEach(([u, v]) => c.B(u, v, .2, .2, 8.4, 3.8, 'tassel', { sw: .1, noShadow: true }));
+  }
+});
+
+add({
+  key: 'lotuslamp', name: '蓮花燈', cat: C.fest, place: '水面・池塘・桌面（節日：元宵、中元）', lw: 14, lh: 10, h: 5, kind: '家具', noShadow: true, main: 'anc',
+  slots: [{ k: 'petal', n: '花瓣', mod: '#F4B8C8', anc: '#F2A8B8' }, { k: 'petal2', n: '內瓣', mod: '#FFF0F4', anc: '#FCE4EA' }, { k: 'light', n: '燭光', mod: '#FFC86A', anc: '#FFC86A' }],
+  styles: ['anc', 'mod'], note: '三盞紙紮蓮花燈：兩層花瓣張開，花心一支小蠟燭。放在池塘水面上會慢慢漂（外觀狀態：漂動），也可擺桌面。季節軸＝元宵、中元。點位＝站 1（水邊，「放河燈」：兩人一起放、許願，加好感）。燈規則：晚上亮。現代版為較淡的粉色。',
+  draw(c) {
+    scene(c, 0, 0, 14, 10, 0, 5, S => {
+      const lamp = (u, v, r) => {
+        const out = [];
+        const ring = (n, rr, hgt, col, off) => { const w = Math.PI / n * .95, P2 = (a, r0, z) => [u + Math.cos(a) * r0, v + Math.sin(a) * r0, z]; for (let k = 0; k < n; k++) { const t = off + k * 2 * Math.PI / n; const pts = [P2(t - w * .5, rr * .25, .3), P2(t - w, rr * .75, hgt * .45), P2(t, rr * 1.05, hgt), P2(t + w, rr * .75, hgt * .45), P2(t + w * .5, rr * .25, .3)]; out.push([S.d(u + Math.cos(t) * rr * .6, v + Math.sin(t) * rr * .6) + hgt * .001, S.poly(pts, col, { 'stroke-width': .18, stroke: dk(S.P('petal'), .6) }) + S.line([P2(t, rr * .3, .4), P2(t, rr * .9, hgt * .85)], { stroke: dk(col, .85), 'stroke-width': .1 })]); } };
+        const o = S.p(u, v, 0); let base = E(o[0], o[1] + .3, r * 1.5, r * 1.5 * K * .6, '#8FC3D6', { stroke: 'none', 'fill-opacity': .35 }) + E(o[0], o[1], r * 1.1, r * 1.1 * K, '#7FA06A', { 'stroke-width': .2 });
+        ring(8, r, r * .7, S.P('petal'), 0); ring(6, r * .7, r * 1, S.P('petal2'), .3);
+        out.sort((a, b) => a[0] - b[0]);
+        const back = out.filter(x => x[0] < S.d(u, v)), front = out.filter(x => x[0] >= S.d(u, v));
+        const cd = S.p(u, v, .3), ct = S.p(u, v, 1.8);
+        const candle = Pth('M' + f(cd[0] - .35) + ' ' + f(cd[1]) + 'V' + f(ct[1]) + 'H' + f(cd[0] + .35) + 'V' + f(cd[1]) + 'Z', { fill: '#F7F2E8', 'stroke-width': .15 }) + GLs(S, ct[0], ct[1] - .8, 2.6, S.P('light'), .3) + Pth('M' + f(ct[0]) + ' ' + f(ct[1] - 1.3) + 'q.45 .7 0 1.3q-.45 -.6 0 -1.3Z', { fill: S.P('light'), 'stroke-width': .1 });
+        return base + back.map(x => x[1]).join('') + candle + front.map(x => x[1]).join('');

@@ -1,0 +1,107 @@
+let cldN=0;setInterval(()=>{if(view!=='game'||document.hidden||fxLeft()||typeof SCF!=='undefined'&&SCF.on&&!SCF.G.sky&&!SCF.G.hole||document.querySelector('#hwrap.gest'))return;const c=houseEl.querySelector('.d3cl:not(.off)>.d3cld');if(!c)return;cldN=(cldN+1)%640;cldPos(c);scfCloud();},250);
+const cldX=()=>(cldN<320?cldN:640-cldN)*.08125;
+function cldPos(c){if(c)c.setAttribute('transform','translate('+cldX().toFixed(4)+' 0)');}
+let cldIO=null;
+function cldEye(pl){if(cldIO)cldIO.disconnect();cldPos(pl.querySelector('.d3cld'));const c=pl.querySelector('.d3cl');if(!c||!window.IntersectionObserver)return;cldIO=new IntersectionObserver(E=>E.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)));cldIO.observe(c);}
+
+const ACANIM=[[/[💤😴]/u,'a-float'],[/[💗💕❤💖💘😍🥰]/u,'a-beat'],[/[💢😠😡]/u,'a-shake'],[/[🎵🎶🎧🎤🎸🎹🎻]/u,'a-sway'],[/[🦮🏃🚶🐾🧺🛒🏋🤸]/u,'a-hop'],[/[🧹🧽🧼🧴🔧🔨✂🪡]/u,'a-wig'],[/[🚿🛁💦💧🚰😰😓]/u,'a-drip'],[/[🍳🍲🍜🍽🍙☕🍵🥘🔥]/u,'a-pulse'],[/[✨⭐🌟💡🎮📺]/u,'a-pulse']];
+// 第三百二十一輪：活動泡泡的 emoji 換成圖示（icOnly，對不到的照舊 emoji）；n＝職業、興趣名稱（同一個 emoji 分得開）
+function setAc(el,txt,n){
+  if(el.parentNode&&el.parentNode.classList)el.parentNode.classList.toggle('empty',!txt);
+  const sig=(txt||'')+'\u0001'+(n||'');
+  if(el.dataset.t!==sig){el.dataset.t=sig;const h=icOnly(txt,n);if(h!=null)el.innerHTML=h;else el.textContent=txt||'';el.dataset.ic=h!=null?'1':'';}
+  let k=''; if(txt){k='a-bob'; for(const [re,c] of ACANIM){ if(re.test(txt)){k=c;break;} }}
+  const cn='ac'+(k?' '+k:'')+(el.dataset.ic?' icn':''); if(el.className!==cn) el.className=cn;
+  // 睡覺不放氣泡底，圖示直接顯示
+  if(el.parentNode&&el.parentNode.classList)el.parentNode.classList.toggle('bare',!!el.dataset.ic&&icKey(txt)==='sleep');
+}
+// 地圖顯示範圍：藏起公共地時，只顯示房子（非公共地房間的範圍，外加一點邊）
+let VR=null,VF=1;
+// 換樓層要走樓梯：路線＝每換一層，先走到樓梯這一端，再出現在另一層那一端（j＝換層那一下，不滑動）
+function stairPath(L,a,b){const S=plan().stairs||[],out=[];let p={x:a.x,y:a.y},f=flOf(L,a.x),g=0;const tf=flOf(L,b.x);
+  while(f!==tf&&g++<12){const up=tf>f,cs=S.filter(q=>q.fl===(up?f:f-1));if(!cs.length)return [];
+    const d2=q=>up?(q.bx-p.x)**2+(q.by-p.y)**2:(q.tx-p.x)**2+(q.ty-p.y)**2,q=cs.reduce((m,x)=>d2(x)<d2(m)?x:m);
+    if(up){out.push({x:q.bx,y:q.by},{x:q.tx,y:q.ty,j:1});p={x:q.tx,y:q.ty};f++;}else{out.push({x:q.tx,y:q.ty},{x:q.bx,y:q.by,j:1});p={x:q.bx,y:q.by};f--;}}
+  return out;}
+const TRN={};
+function legMs(){return speed>=3?500:speed===2?900:speed<1&&speed>0?1800:1400;}
+// 頭像實際顯示的位置：照路線（門、走廊、樓梯，繞開大家具）走過去。只是畫面，不影響角色在做什麼（第四十輪，第 14 項）
+function tokPos(id,t,x,y){const d=tokPos0(id,t,x,y),z=PZ.get(id);return z&&Math.abs(d.x-z.x)<.6&&Math.abs(d.y-z.y)<.6?{x:d.x,y:d.y,j:d.j,lz:z.z}:d;}
+function tokPos0(id,t,x,y){const L=lay(),nv=navOf(),MF=flN(L)>1;
+  const now=gNow();let tr=TRN[id];
+  // 目的地換了：從現在走到的地方接著走，不會跳
+  if(tr&&(tr.to.x!==x||tr.to.y!==y)){const c=now-tr.t0>=tr.T*1000?tr.to:navAt(tr,now);t._p={x:c.x,y:c.y};delete TRN[id];tr=null;}
+  if(!tr&&t._p&&(Math.abs(t._p.x-x)>.5||Math.abs(t._p.y-y)>.5)){const pts=nv||MF?routeOf(L,nv,t._p,{x,y}):null;/* 沒有路線可走的內景：直線移動，時間固定（第746輪起也走動作時鐘，暫停才停得住） */
+    tr=TRN[id]=pts&&pts.length?navTrip(t._p,pts,{x,y},now,walkSec(id),gaitV(id)):{P:[t._p,{x,y}],ts:[legMs()/1000],T:legMs()/1000,to:{x,y},t0:now};walkLoop();}
+  let d={x,y};if(tr){if(now-tr.t0>=tr.T*1000)delete TRN[id];else d=navAt(tr,now);}
+  t.classList.toggle('walk',!!TRN[id]);t.classList.toggle('jmp',!!d.j);
+  t._p={x:d.x,y:d.y};return d;}
+// 有人在走路時每一幀只移動走路中的頭像（不重畫整個畫面）
+let walkRAF=0;
+/* 每秒最多約 60 次；螢幕更新更快的手機（每秒 120 次）不必加倍重畫 */
+let walkAt=0;
+function walkLoop(){if(walkRAF||gHeld())return;const step=n=>{walkRAF=0;if(view!=='game'||!cfg||gHeld()||!Object.keys(TRN).length)return;if(n-walkAt<10){walkRAF=requestAnimationFrame(step);return;}walkAt=n;
+  const LL=lay(),MF=flN(LL)>1;
+  Object.keys(TRN).forEach(id=>{const t=toks[id];if(!t){delete TRN[id];return;}const C=live[id],Pt=plive[id];if(!C&&!Pt){delete TRN[id];return;}
+    const D=tokPos(id,t,(C||Pt).x,(C||Pt).y),hid=C?(C.act==='walk'||pubHid(C.room)||(MF&&flOf(LL,D.x)!==VF)):(Pt.out||(MF&&flOf(LL,D.x)!==VF)||(ioG()==='full'&&extIndoor(roomAt(LL,Pt.x,Pt.y))));
+    t.style.left=px(D.x)+'%';t.style.top=(py(D.y)-pyLift(D))+'%';t.style.opacity=hid?'0':'';t.style.pointerEvents=hid?'none':'';tokArr(id,t);});
+  if(Object.keys(TRN).length)walkRAF=requestAnimationFrame(step);};walkRAF=requestAnimationFrame(step);}
+function drawFlTabs(){const ft=$('#fltabs');if(!ft)return;const L=lay(),n=flN(L);if(n<2){ft.style.display='none';ft.innerHTML='';return;}
+  ft.style.display='';ft.innerHTML=Array.from({length:n},(_,i)=>i+1).map(f=>'<button class="pubtg'+(f===VF?' on':'')+'" data-vf="'+f+'">'+flNm(L,f)+'<small></small></button>').join('');
+  ft.onclick=e=>{const b=e.target.closest('[data-vf]');if(!b)return;const f=+b.dataset.vf;if(f!==VF){VF=f;drawHouse();}};}
+function flCounts(){const ft=$('#fltabs'),L=lay(),n=flN(L);if(!ft||n<2)return;const cnt={};
+  mapChars().forEach(c=>{const t=toks[c.id],Lv=live[c.id];if(!Lv||Lv.act==='walk')return;const x=t&&t._p?t._p.x:Lv.x,f=flOf(L,x);cnt[f]=(cnt[f]||0)+1;});
+  ft.querySelectorAll('[data-vf]').forEach(b=>{const k=cnt[+b.dataset.vf]||0,sm=b.querySelector('small'),tx=k?'·'+k+'人':'';if(sm&&sm.textContent!==tx)sm.textContent=tx;});}
+function hasPub(){return lay().rooms.some(r=>r.t==='pub');}
+// 第一百六十六輪：有公共地或有房屋外觀時，才有「只看屋內／顯示屋外」切換
+function hasIO(){return ioPl()&&(hasPub()||ioFullG());}
+/* 可切換屋內外的地塊：住宅，以及有屋內房間的其他地塊（公園這類全戶外的沒有屋內可切）。顯示方式與住宅共用 */
+function ioPl(){return plHome()||lay().rooms.some(extIndoor);}
+// 第六十七輪：「只看屋內」的範圍＝所有樓層的屋內房間疊起來的外框（樓上沒有公共地也照樣裁掉樓下的屋外）
+function inBox(L,f){const n=flN(L),fx=n>1?flX(L,f):0,fw=n>1?flW(L):L.W,full={x:n>1?fx:0,y:0,w:fw,h:L.H};if(!L.rooms.some(r=>r.t==='pub'))return full;
+  const rs=L.rooms.filter(r=>r.t!=='pub').map(r=>{const d=n>1?flX(L,flOf(L,r.x))-fx:0;return {x:r.x-d,y:r.y,w:r.w,h:r.h};});if(!rs.length)return full;
+  const P=8,x0=Math.max(full.x,Math.min(...rs.map(r=>r.x))-P),y0=Math.max(0,Math.min(...rs.map(r=>r.y))-P),x1=Math.min(full.x+fw,Math.max(...rs.map(r=>r.x+r.w))+P),y1=Math.min(L.H,Math.max(...rs.map(r=>r.y+r.h))+P);
+  return {x:x0,y:y0,w:x1-x0,h:y1-y0};}
+function calcVR(){const L=lay(),n=flN(L);if(VF>n)VF=flG(L);const fx=flX(L,VF),fw=n>1?flW(L):L.W,full={x:fx,y:0,w:fw,h:L.H};if(!cfg||!cfg.pubHide||!ioPl())return full;return inBox(L,VF);}
+function vr(){return VR||(VR=calcVR());}
+function pubHid(room){if(!cfg||!room||!ioPl())return false;const r=roomById(room)||{};if(cfg.pubHide)return r.t==='pub';return ioG()==='full'&&extIndoor(r);}
+/* 第一百九十三輪：屋內／屋外／完整顯示三段。in＝只看屋內、out＝顯示屋外、full＝整棟外觀（屋頂蓋起來，屋裡的人看不到） */
+function ioMode(hide,full,can){return hide?'in':(full&&can)?'full':'out';}
+function ioNext(m,can){return m==='in'?'out':m==='out'&&can?'full':'in';}
+function ioExt(m){return m==='in'?false:m==='full'?'full':true;}
+const IO_N={in:'僅顯示屋內',out:'顯示屋外',full:'完整顯示'};
+function ioLab(m,can){return IO_N[m]||IO_N.out;}/* 第一百九十九輪：按鈕一律顯示「現在的顯示方式」（遊戲、佈置、內景預覽三處一致），點了換下一種 */
+function ioFullG(){return extOn(lay(),plHome()?hStyle(cfg):lst(lay()));}
+// 第605輪（她 12-22）：所有內景沒切換過顯示方式時，預設「完整顯示」（沒有外觀的照「顯示屋外」）；切換過（cfg.ioSet）就照玩家選的
+function ioFullOn(){return !!cfg.extFull||!cfg.ioSet&&!cfg.pubHide;}
+function ioG(){return cfg&&ioPl()?ioMode(!!cfg.pubHide,ioFullOn(),ioFullG()):'out';}
+let D3V=false;// 目前地圖是不是 2.5D（drawHouse 決定）
+// 第二百輪：完整顯示時上面多留一段（屋頂、煙囪比畫布上緣高）；頭像位置 py 跟著算
+const D3_TOP=60;function d3Top(){return D3V&&ioG()==='full'?D3_TOP:0;}
+// 第二百八十輪：站在抬高點位上（上舖）的頭像往上抬
+function pyLift(D){if(!D3V)return 0;const z=D.lz||upZ(D.x,D.y);return z?z/(vr().h*D3.K+D3.T+d3Top())*100:0;}
+const px=x=>(x-vr().x)/vr().w*100, py=y=>D3V?(d3y(y)-vr().y*D3.K+d3Top())/(vr().h*D3.K+D3.T+d3Top())*100:(y-vr().y)/vr().h*100;
+/* 靠近地圖邊緣時，把動作氣泡與對話氣泡翻到不會被裁掉的一側 */
+function fitTok(t,x,y,HW,HH){ if(!t||!HW) return;
+  const cx=px(x)/100*HW, cy=py(y)/100*HH, pet=t.classList.contains('pet');
+  const tz=tzv();t.classList.toggle('tp', cy<(pet?54:62)*tz);
+  // 第三百二十八輪：活動泡泡一律在頭像上方；照實際高度算，真的會超出地圖上緣才往下壓一點（壓到頭像上半，不再翻到下方或放旁邊）
+  {const a=t.querySelector('.acb');if(a){const emo=t.classList.contains('emo'),base=pet?28:emo?34:35,ah=pet?28:34,half=pet?12:14;
+    const over=Math.max(0,((base+ah-half)*tz+2-cy)/tz),v=over>0?Math.max(half,base-over).toFixed(1)+'px':'';if(a.style.bottom!==v)a.style.bottom=v;}}
+  const b=t.querySelector('.bub'); if(!b) return;
+  const bh=b.offsetHeight,bw=b.offsetWidth;
+  b.classList.toggle('dn', cy-26-bh<4);
+  let x0=0,x1=HW;if(NX_ON){const w=$('#hwrap'),o=w.scrollLeft-houseEl.offsetLeft;if(cx>o&&cx<o+w.clientWidth){x0=Math.max(0,o);x1=Math.min(HW,o+w.clientWidth);}}/* 新外觀：房屋比畫面寬，以看得到的範圍為準 */
+  const l=cx-bw/2<x0+4, r=!l&&cx+bw/2>x1-4; b.classList.toggle('l',l); b.classList.toggle('r',r);
+}
+const TOK_ANC=new Set(['sleep','sofa','seat','eat','desk','toilet','shower']);// 第440輪：坐著、躺著的點位（不被推開）
+// 第七十四輪：角色、寵物互相推開——可以疊到一點，但不會被整個蓋住（取代原本寵物往旁邊挪的做法）
+function tokSep(HS){if(!HS||!HS[0])return;const N=[];
+  {const f=houseEl.querySelector('.tok:not(.pet)');if(f)houseEl.querySelectorAll('.tok.pet').forEach(p=>{if(f.compareDocumentPosition(p)&Node.DOCUMENT_POSITION_FOLLOWING)houseEl.insertBefore(p,f);});}// 寵物排在人前面＝畫在人底下，人不會被寵物的小圖示蓋住
+  // 第二百九十九輪（她 12-18：寵物頭像又跑到人的名牌底下）：推開改用 --dx／--dy（margin），不再用 translate——translate 會讓每個頭像自成一層，名牌、寵物頭像的上下順序（寵物頭像在人的名牌上面）就失效了
+  houseEl.querySelectorAll('.tok').forEach(t=>{if(t.style.translate)t.style.translate='';if(t.style.opacity==='0'){t.style.removeProperty('--dx');t.style.removeProperty('--dy');return;}
+    const x=parseFloat(t.style.left)/100*HS[0],y=parseFloat(t.style.top)/100*HS[1];if(isNaN(x)||isNaN(y))return;N.push({t,x,y,r:(t.offsetWidth||28)/2*tzv(),pet:t.classList.contains('pet'),anc:t.classList.contains('anc'),dx:0,dy:0});});
+  for(let it=0;it<10;it++){let mv=0;
+    for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j];let ex=b.x+b.dx-a.x-a.dx,ey=b.y+b.dy-a.y-a.dy,e=Math.hypot(ex,ey);const m=(a.r+b.r)*.85;if(e>=m)continue;
+      /* 第440輪（她 12-20：一個人睡單人床還睡在床邊）：躺在床上、坐在座位上的人不被推開——旁邊站著的人讓開；兩個都在座位上（雙人床兩個枕頭、相鄰座位）照點位不推，只有疊在同一點才推 */
+      if(a.pet===b.pet&&a.anc&&b.anc&&e>=6)continue;

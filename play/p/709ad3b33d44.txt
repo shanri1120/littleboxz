@@ -1,0 +1,65 @@
+  else if(DV.app==='chat'&&cyFn(d,'chat'))inner=chHTML(c,d);
+  else if(DV.app==='sms'&&cyFn(d,'sms'))inner=smsHTML(c,d);
+  else if(DV.app==='feed'&&cyFn(d,'feed'))inner=fdHTML(c);
+  else{DV.app='home';inner=phHome(c,d,L);}
+  let h=P.dev(c,inner,{wp,lt:DV.app==='home'?phLt(L):sxDark()||n6Dark()||n7Dark(L)});
+  h=h.replace(/<div class="phtop">[\s\S]*?<\/button><\/div>/,dvTop(c,'手機',d)).replace(/class="phdev" style="background:[^"]*"/,'class="phdev" style="background:'+L.fr+'"');
+  return h;}
+/* 第577輪（她 12-22 02:59）：書封花樣照設計稿分組（底紋、版式、水彩、古風、宮廷、修真、朝鮮、歐風），第一格「無」＝只有底色 */
+const DV_PGK=[['A','底紋'],['B','版式'],['C','水彩'],['G','古風'],['H','宮廷'],['X','修真'],['J','朝鮮'],['E','歐風']];
+/* 第579輪（她 12-22）：手機桌布不放的花樣（本本封面不受影響）；已存的桌布照舊畫得出來，只是選單不列 */
+const WP_OFF=new Set(['label','circle','slip','thread','ruyi','tuanhua','tiles','studs','talisman','joseon','cartouche','lace','plaque']);
+function dvPatHTML(cur,bc,at){const B=window.BKP,P=window.PH;let g=DV.pgk;if(!g||!(B[g]||[]).length){g=(DV_PGK.find(([k])=>(B[k]||[]).some(p=>p.k===cur))||DV_PGK[0])[0];DV.pgk=g;}
+  const sw=k=>P.wp(k,bc).replace(' center top/100% auto repeat-y',' center/cover no-repeat').replace(' center top/100% auto no-repeat',' center/cover no-repeat');
+  return '<div class="wpgrp wpsub">'+DV_PGK.filter(([k])=>(B[k]||[]).length).map(([k,n])=>'<span'+(k===g?' class="on"':'')+' data-dvpgk="'+k+'">'+n+'</span>').join('')+'</div>'+
+    '<div class="cvp"><span class="o'+(cur==='none'?' on':'')+'" data-'+at+'="none"><i style="background:'+bc+'"></i><span>無</span></span>'+(B[g]||[]).filter(p=>p&&p.k&&!p.form).map(p=>'<span class="o'+(p.k===cur?' on':'')+'" data-'+at+'="'+esc(p.k)+'"><i style="'+sw(p.k)+'"></i><span>'+esc(p.n||p.k)+'</span></span>').join('')+'</div>';}
+/* 第570輪（她 12-22 01:49）：桌布先預覽再套用——點選只改預覽（DV.wpv），按「套用」才存；第591輪併入手機設定，第707輪起畫面在 15o4 */
+function dvWpSet(L,k,v){const V=phDraft(L);const wx=V.wx;V.wx='';if(k==='wp'){V.wp=v;V.bg='';V.pi='';}else if(k==='wc'){if(V.bg||V.pi||wx)V.wp='none';V.wc=v;V.bg='';V.pi='';}else if(k==='bg'){V.bg=v;V.pi='';}else if(k==='pi'){V.pi=v||'';if(v)V.bg='';}}
+/* 本本 */
+const DV_NBF=[['note','記事'],['ledger','記帳'],['remind','提醒'],['hour','報時'],['letter','書信'],['shop','採買']];
+function dvNbWrap(c,d,L,inner){const P=window.PH,N=P.NB[L.st],o={pk:N.pk,bc:N.bc};N.pk=L.cv;N.bc=L.cc;let h;
+  try{h=P.nbWrap2(c,L.st,inner,L.pg);}finally{N.pk=o.pk;N.bc=o.bc;}
+  return nbDress(h,L).replace(/<div class="phtop">[\s\S]*?<\/button><\/div>/,dvTop(c,N.t,d));}
+function dvNbSt(c,k){if(k!=='shop')return dvFnSt(c,k)||'無';if(k==='shop'){const n=(typeof ordOpen==='function'?ordOpen(c):0);return n?'清單'+(n>10?n:'〇一二三四五六七八九十'[n])+'筆':'無';}return '無';}
+function dvNb(c,d){const P=window.PH,L=cyLook(c,d),N=P.NB[L.st],eu=L.st==='eu';let inner;
+  if(DV.app==='shop'&&cyFn(d,'shop')){dvShopIn();inner='<div class="dvit nbin">'+shopViewHTML(c)+'</div>';if(DV.slip){const s=dvSlipHTML(c);return dvNbWrap(c,d,L,inner).replace(/<\/div>\s*$/,s+'</div>');}}
+  else if((DV_FNK.has(DV.app)&&cyFn(d,DV.app))||DV.app==='ttl')inner='<div class="nbin">'+dvFnHTML(c,d)+'</div>';
+  else if(DV.app==='cv'||DV.app==='pg'||DV.app==='form')inner=dvNbLook(c,d,L);
+  else{DV.app='home';const F=DV_NBF.filter(([k])=>cyFn(d,k)),D=ymd(sim.t),CN='〇一二三四五六七八九十';
+    const cnd=x=>(x.m>10?'十'+CN[x.m-10]:x.m===10?'十':CN[x.m])+'月'+(x.d<=10?'初'+CN[x.d]:x.d<20?'十'+CN[x.d-10]:x.d===20?'二十':x.d<30?'廿'+CN[x.d-20]:'三十'+(x.d>30?CN[x.d-30]:''));
+    const ttl=c.nbt||(c.name+N.t),seal=c.seal||c.name.slice(-1),NT=cynOf(c).slice(0,2);
+    const lk='<span class="vlk" data-dvl="cv">封面</span><span class="vlk" data-dvl="pg">內頁</span><span class="vlk" data-dvl="form">款式</span>';
+    if(!eu)inner='<div class="vt3w"><div class="vt3"><div class="vtitle" data-dvl="ttl"><b>'+esc(ttl)+'</b>'+dvSealHTML(seal)+'<small>'+cnd(D)+'</small></div>'+
+      '<div class="vtoc"><div class="vh">目錄</div>'+F.map(([k,n],i)=>'<div class="vi" data-dvf="'+k+'"><span class="no">'+CN[i+1]+'</span><b>'+n+'</b><small>'+dvNbSt(c,k)+'</small></div>').join('')+'</div></div><div class="vsep"></div><div class="vt3 lo">'+
+      '<div class="vnote"><div class="vh">近記</div>'+(NT.length?NT.map(e=>'<div class="vi2" data-dvnt="'+e.id+'"><em>'+cnd(ymd(e.t))+'</em><span>'+esc(String(e.x).replace(/\s+/g,' ').slice(0,28))+'</span></div>').join(''):'<div class="vi2"><span>無</span></div>')+'</div><div class="vlks">'+lk+'</div></div></div>';
+    else inner='<div class="eh3"><div class="tt">My Journal</div><div class="nm" data-dvl="ttl">'+esc(c.nbt||(c.name+'的'+N.t))+' · '+D.m+'/'+D.d+'</div></div>'+
+      '<div class="etoc"><div class="cap">Contents</div>'+F.map(([k,n],i)=>'<div class="ei" data-dvf="'+k+'"><span class="no">'+(i+1)+'.</span><b>'+n+'</b><span class="dl"></span><small>'+dvNbSt(c,k)+'</small></div>').join('')+'</div>'+
+      (NT[0]?'<div class="enote" data-dvnt="'+NT[0].id+'"><span class="tape"></span><em>'+ymd(NT[0].t).m+'/'+ymd(NT[0].t).d+'</em><span>'+esc(String(NT[0].x).replace(/\s+/g,' ').slice(0,60))+'</span></div>':'')+
+      '<div class="eft">'+lk.replace(/vlk/g,'dvlk')+'</div>';}
+  return dvNbWrap(c,d,L,inner);}
+function dvNbLook(c,d,L){const P=window.PH,B=window.BKP,a=DV.app,tab=(k,n)=>'<span'+(a===k?' class="on"':'')+' data-dvl="'+k+'">'+n+'</span>';
+  let h='<div class="nbtop"><button class="nbbk" data-dv="home">'+P.IC.left+'<span>目錄</span></button><span class="nbtab">'+tab('cv','封面')+'<i>｜</i>'+tab('pg','內頁')+'<i>｜</i>'+tab('form','款式')+'</span></div>';
+  if(a==='cv'){P.setTs(12);h+='<div class="nhm"><div class="cap">底色</div></div><div class="wpcol" style="margin:2px 0 8px">'+CY_COL.map(x=>'<i class="'+(x===L.cc?'on':'')+'" style="background:'+x+'" data-dvcc="'+x+'"></i>').join('')+'</div>'+
+    dvPatHTML(L.cv,L.cc,'dvcv');}
+  else if(a==='pg')h+=nbPick(L);
+  else{const own=[];const e0=cyEq(c);if(e0)own.push({d:goodBy(e0.i),on:1});invGroups(c,'all').forEach(g=>{const x=goodBy(g.i);if(cyIs(x)&&!own.some(o=>o.d.k===x.k))own.push({d:x});});
+    h+='<div class="nhm"><div class="cap">持有的隨身道具・'+own.length+'</div></div><div class="dvfm">'+own.map(o=>'<button type="button" class="o'+(o.on?' on':'')+'" data-dvfm="'+esc(o.d.k)+'">'+gIc(o.d,'ice')+'<span>'+esc(o.d.n)+'</span></button>').join('')+'</div>'+
+      '<div class="nhm"><div class="cap">說明</div></div><p class="dvnt">點選即換用；換下的放回物品。</p>'+nbIcPick(c,d);}
+  return h;}
+/* 換用：持有的另一件隨身道具 */
+function dvSwap(c,k){const e0=cyEq(c);if(e0&&e0.i===k)return;const idx=e0?eqOf(c).indexOf(e0):-1;if(idx>=0)eqTake(c,idx);if(!eqWear(c,k,'carry')){toast('無法換用');return;}const d=goodBy(k);save();toast('已換用'+(d?d.n:''));}
+/* 第573輪（她 12-22 02:10）：主螢幕 App 可放到任一格——按住約 0.3 秒後拖曳；放到有 App 的格＝兩者對調；位置記在角色。
+   第591輪：格數照手機設定（5×7 或 4×6），時間佔的格不能放；底列最多 4 個，放進去插在放開的位置，滿了則對調 */
+let dvNoClk=0;
+function dvDragDown(e){if(chHoldDown(e))return;const el=e.target.closest&&e.target.closest('.ps.hm .ap');if(!el||el.closest('.phmn')||(e.pointerType==='mouse'&&e.button!==0))return;
+  const c=DV&&charById(DV.id),d=c&&cyOf(c);if(!d||d.cy.t!=='ph')return;const home=el.closest('.ps.hm'),wE=DV.app==='wp',L=Object.assign({},cyLook(c,d),wE&&DV.wpv||{}),S=phSpan(L);/* wE：在外觀編輯中拖曳，只寫入草稿 */
+  const from={a:el.closest('.dock')?'d':'g',k:el.dataset.pha},sx=e.clientX,sy=e.clientY,t0=e.timeStamp,r=el.getBoundingClientRect(),gx=sx-(r.left+r.width/2),gy=sy-(r.top+r.height/2);let on=0,tm=0,tg=null,ph=null;
+  const gr=home.querySelector('.gr'),dk=home.querySelector('.dock');
+  const hit=(x,y)=>{const tr=wE&&home.closest('.n7p').querySelector('.tr7,.pn7');if(tr&&y>=tr.getBoundingClientRect().top)return null;const q=dk.getBoundingClientRect();if(x>=q.left&&x<=q.right&&y>=q.top&&y<=q.bottom)return {a:'d',f:(x-q.left)/q.width};
+    const g=gr.getBoundingClientRect(),z=g.width/gr.offsetWidth||1,cs=getComputedStyle(gr),pl=parseFloat(cs.paddingLeft)*z,W=(g.width-pl*2)/S.g,H=(g.height+parseFloat(cs.rowGap||0)*z)/S.rows;
+    const cl=Math.min(S.g-1,Math.max(0,Math.floor((x-g.left-pl)/W))),rw=Math.floor((y-g.top)/H);if(x<g.left-4||x>g.right+4||rw<0||rw>=S.rows)return null;if(rw<S.h&&cl<S.w)return null;return {a:'g',v:rw*S.g+cl};};
+  const place=(x,y)=>{el.style.transform='none';const n=el.getBoundingClientRect(),z=n.width/el.offsetWidth||1;el.style.transform='translate('+((x-gx-(n.left+n.width/2))/z).toFixed(1)+'px,'+((y-gy-(n.top+n.height/2))/z).toFixed(1)+'px) scale(1.12)';};
+  const mark=t=>{if(ph){ph.remove();ph=null;}dk.classList.toggle('hit',!!t&&t.a==='d');if(!t||t.a==='d')return;ph=document.createElement('i');ph.className='phdrop';ph.style.gridColumn=String(t.v%S.g+1);ph.style.gridRow=String(Math.floor(t.v/S.g)+1);gr.appendChild(ph);};
+  /* 按住時容許晃動 16px；超過就不拖動，但仍等到放開：按滿 0.3 秒的放開不可開啟 App */
+  const mv=ev=>{if(!on){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>16)clearTimeout(tm);return;}
+    ev.preventDefault();place(ev.clientX,ev.clientY);tg=hit(ev.clientX,ev.clientY);mark(tg);};

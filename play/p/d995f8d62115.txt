@@ -1,0 +1,87 @@
+function mdWhyHTML(c,k){const L=live[c.id],a=L&&L.mdw&&L.mdw[k];if(!a||!a.length)return '';
+  return '<div class="bfwy">'+a.map(x=>'<div><span>'+esc(mdWhyW(x.w))+'</span><b>+'+(Math.round(x.v*10)/10)+'</b><small>'+mdAgo(x.t)+'</small></div>').join('')+'</div>';}
+/* 狀態原因的顯示用語集中在這裡：事件記下的短語（含舊存檔）一律轉成書面語再顯示 */
+const MD_WHY={肚子太餓:'飢餓',太久沒洗澡:'久未清潔',太無聊:'缺乏娛樂',起床氣:'睡醒不適',期待的日子到了:'期待的日子到來',生日到了:'生日當天',今天生日:'生日當天',明天是生日:'生日前夕',冷氣太冷:'冷氣溫度過低',身體暖和:'體感溫暖',身體涼爽:'體感涼爽',洗完澡很清爽:'沐浴後清爽',洗完澡:'沐浴後',洗了澡:'沐浴後',接連失敗:'連續失敗',今天接連失敗:'當日連續失敗',工作接連失敗:'工作連續失敗',喝太多咖啡:'咖啡因過量',昨晚喝太多:'前晚飲酒過量',人太多:'環境擁擠',很熱鬧:'氣氛熱絡',太吵:'環境吵雜',太熱:'氣溫過高',一個人很自在:'獨處自在',停電好暗:'停電昏暗',深夜一個人:'深夜獨處',工作太久:'工時過長',等浴室:'等候浴室',睡了一覺:'睡眠充足',吃了東西:'用餐後',吃太多:'飲食過量',吃太撐:'飲食過量',下雪了:'下雪',睡不著:'難以入眠',剛睡醒:'甫睡醒',凍僵太久:'長時間受凍',頭暈太久:'長時間頭暈',淋濕太久:'長時間淋濕',壓力太大:'壓力過大',在戶外曬太久:'戶外曝曬過久','天氣太冷，屋裡沒開暖氣':'氣溫過低，室內未開暖氣',停電沒有暖氣:'停電，無暖氣',停電沒有冷氣:'停電，無冷氣',做喜歡的事:'從事喜好活動',接連工作:'連續工作',在雪中:'置身雪中',在雨中:'置身雨中'};
+const MD_WHY_RE=[[/^(返回|前往).*途中$/,'外出'],[/^很久沒見面$/,'久未見到親近的人'],[/^很久沒見到/,'久未見到'],[/^見到/,'重逢：'],[/^跟(.+)和好$/,'與$1和解'],[/^跟(.+)在一起$/,'與$1相處'],[/^要跟(.+)(告白|求婚)$/,'準備向$1$2'],[/^告白被(.+)拒絕$/,'向$1告白遭拒'],[/^找(.+)玩被拒$/,'邀約$1遭拒'],[/^對(.+)示好沒回應$/,'向$1示好未獲回應'],[/^被(.+)道歉$/,'$1致歉'],[/^被(.+)傳染$/,'遭$1傳染'],[/^被披上外套$/,'獲添外套'],[/^被(.+)添衣$/,'由$1添衣'],[/^被(.+?)(安慰|照顧|稱讚)$/,'受到$1$2'],[/^撞見(.+)和(.+)很親密$/,'目睹$1與$2親密'],[/^收到(.+)的東西$/,'收到$1的餽贈'],[/^(.+)答應了邀約$/,'$1接受邀約'],[/大失敗被看到$/,'大失敗，遭人目睹'],[/大成功，大家都看著$/,'大成功，眾人目睹'],[/進步到「/,'提升至「'],[/時不小心受傷$/,'時意外受傷'],[/^明天是(.+)$/,'$1前夕'],[/^(.+)到了$/,'$1到來'],[/^讀了《/,'閱讀《'],[/^跟/,'與']];
+function mdWhyW(w){w=String(w||'');if(Object.prototype.hasOwnProperty.call(MD_WHY,w))return MD_WHY[w];for(const [a,b] of MD_WHY_RE)if(a.test(w))return w.replace(a,b);return w;}
+/* ---- 第一百四十六輪（B 組⑧）：「誰 線 ±數」的寫法。例：B 害羞 +8、A 愉快 +5、兩人 期待 +20、B心動時 害羞 +10；只寫數字＝舊寫法（正＝A 愉快、負＝A 低落，×5）；寫「無」＝沒有 ---- */
+const MD_SPC={};
+function mdLineK(n){n=String(n||'').trim();const m=MOOD.find(x=>x.n===n||x.k===n)||MOOD.find(x=>x.t.includes(n));return m?m.k:null;}
+function mdSpec(v){if(v==null)return [];if(typeof v==='number'||/^\s*[+＋\-－−]?\d+(\.\d+)?\s*$/.test(String(v))){const n=+String(v).replace(/[＋]/,'+').replace(/[－−]/,'-');return n&&!isNaN(n)?[{w:'A',k:n>0?'joy':'down',v:Math.abs(n)*5}]:[];}
+  const S=String(v).trim();if(!S||S==='無'||S==='-')return [];if(MD_SPC[S])return MD_SPC[S];const out=[];
+  S.split(/[、，,；;\n]+/).forEach(p=>{const m=p.trim().match(/^(A|B|兩人|全部)?\s*(心動時)?\s*([^\s+＋\-－−\d][^+＋\-－−\d]*?)\s*([+＋\-－−]?)\s*(\d+(?:\.\d+)?)$/);if(!m)return;const k=mdLineK(m[3]);if(!k)return;
+    out.push({w:m[1]==='全部'?'兩人':(m[1]||'A'),h:!!m[2],k,v:(/[\-－−]/.test(m[4])?-1:1)*(+m[5])});});
+  return MD_SPC[S]=out;}
+function mdSpecOK(v){const S=String(v==null?'':v).trim();return !S||S==='無'||S==='-'||mdSpec(S).length>0;}
+// 照寫法推心情；f＝倍數（每小時的寫法每分鐘用 1/60）
+function mdRun(spec,A,B,why,f){const L=mdSpec(spec);if(!L.length||!A)return;f=f==null?1:f;
+  L.forEach(x=>{const ts=x.w==='兩人'?[[A,B],[B,A]]:x.w==='B'?[[B,A]]:[[A,B]];ts.forEach(([X,Y])=>{if(!X||!live[X.id])return;
+    if(x.h){if(!Y)return;let l=0;try{l=effD(rel(X.id,Y.id),X.id).l;}catch(e){}if(l<45)return;}
+    const v=x.v*f;if(v>0)moodAdd(X,x.k,v,false,typeof why==='function'?why(X,Y):why);else{const md=mdOf(X);if(md[x.k]){md[x.k]=Math.max(0,md[x.k]+v);if(md[x.k]<=.01)delete md[x.k];}}});});}
+// 其他觸發（設定庫「心情與狀態」最下面可改）；A＝做的人或當事人，B＝對方
+const MD_TRG0=[
+ ['bicker','爭執（雙方；吵架 ×1.5）','兩人 煩躁 +22、兩人 委屈 +14'],
+ ['jealous','吃醋（A＝吃醋者）','A 委屈 +12'],
+ ['praise','受稱讚（B＝受稱讚者）','B 愉快 +6、B心動時 害羞 +10'],
+ ['pev_lv','戀愛類互動預設','B心動時 害羞 +10、A 害羞 +4、A 愉快 +4'],
+ ['pev_neg','負面類互動預設（B＝承受者）','B 煩躁 +10、B 委屈 +6'],
+ ['noFeel','戀愛動作未獲回應','A 尷尬 +15'],
+ ['confessGo','告白、求婚前','A 不安 +15'],
+ ['confessNo','告白遭拒','A 尷尬 +20、A 低落 +15'],
+ ['up_crush','關係變化：心動','A 害羞 +10、A 期待 +10'],
+ ['up_amb','關係變化：曖昧','兩人 害羞 +12'],
+ ['up_confess','關係變化：告白成功','兩人 愉快 +30、兩人 害羞 +20、兩人 期待 +20'],
+ ['up_propose','關係變化：求婚成功','兩人 愉快 +30、兩人 期待 +20'],
+ ['up_propose_no','關係變化：求婚遭拒（A＝求婚者）','A 尷尬 +20、A 委屈 +15'],
+ ['up_wed','關係變化：結婚','兩人 愉快 +35'],
+ ['up_sweet','關係變化：恩愛','兩人 愉快 +15'],
+ ['up_brk','關係變化：分手','兩人 低落 +35、兩人 委屈 +15'],
+ ['up_friend','關係變化：友情提升','兩人 愉快 +8'],
+ ['up_enemy','關係變化：關係惡化','兩人 煩躁 +12'],
+ ['inviteNo','邀約遭拒（A＝邀約者）','A 尷尬 +6、A 低落 +4'],
+ ['sk0','技能、職業大成功','A 愉快 +12'],
+ ['sk3','技能、職業失敗','A 低落 +4'],
+ ['sk4','技能、職業大失敗','A 低落 +8'],
+ ['skSeen','大失敗且有旁人（好面子 ×1.5）','A 尷尬 +12'],
+ ['wkFail','上班失敗（追加）','A 不安 +5'],
+ ['lvUp','職業升級、技能升階','A 愉快 +20、A 期待 +10'],
+ ['festEve','節日前夕（20 時，清醒者）','A 期待 +20'],
+ ['fest','節日當天（8 時，全員）','A 愉快 +10'],
+ ['blackout','停電（清醒者）','A 不安 +10'],
+ ['storm','打雷（每小時；膽小、敏感者）','A 不安 +4'],
+ ['wxLike','喜歡的天氣（每小時）','A 愉快 +4'],
+ ['wxHate','不喜歡的天氣（每小時）','A 低落 +3']];
+const MD_WXFX0={like:{out:1.15},hate:{out:.7}};
+function mdTrg(k){const D=(store&&store.moodDef&&store.moodDef.__trg)||{};if(D[k]!=null)return D[k];const d=MD_TRG0.find(x=>x[0]===k);return d?d[2]:'';}
+function mdFire(k,A,B,why,f){try{const sp=mdTrg(k);if(sp)mdRun(sp,A,B,why||(MD_TRG0.find(x=>x[0]===k)||[0,k])[1],f);}catch(e){}}
+function mdWxFx(w){const D=(store&&store.moodDef&&store.moodDef.__wxfx)||{};return D[w]!=null?D[w]:MD_WXFX0[w];}
+// 現在的天氣、溫度、季節（跟喜惡的「溫度、天氣、季節」同名）
+function wxLabels(){if(!cfg)return [];const w=curWx(),o=[];o.push({sun:'晴天',cloud:'陰天',rain:'下雨',storm:'下雨',snow:'下雪'}[w]||'');if(w==='storm')o.push('打雷');
+  const t=cfg.temp;if(t!=null)o.push(t>=30?'酷熱':t>=22?'溫暖':t>=15?'涼爽':'寒冷');try{o.push({spring:'春天',summer:'夏天',autumn:'秋天',winter:'冬天'}[seasonOf(ymd(sim.t).m)]);}catch(e){}return o.filter(Boolean);}
+function wxPref(c){const o={like:[],hate:[]};if(!c)return o;wxLabels().forEach(x=>{const k=idI(x);if((c.likes||[]).includes(k))o.like.push(x);else if((c.dislikes||[]).includes(k))o.hate.push(x);});return o;}
+// 每分鐘：慢慢退；做的事、需求推一點（都不抽亂數，不影響其他事情的抽選）
+const MOOD_JOY={tv:1,game:1,phone:1,read:1,pet:1,follow:1,custom:1,walk:1,stroll:1,with:1,balcony:1,cooloff:1,warmup:1};
+const MOOD_CALM={balcony:1,stretch:1,idle:1,shower:1,warmup:1,read:1,nap:1};
+function moodTick(c){const L=live[c.id];if(!L)return;const md=mdOf(c),n=L.n||{};
+  const fm=1+.5*ptLv(c,'善忘')-.3*ptLv(c,'念舊'),gm=1+.4*ptLv(c,'大度')-.4*ptLv(c,'記仇');
+  for(const k in md){const M=MOOD_K[k];if(!M){delete md[k];continue;}if(M.der){delete md[k];continue;}
+    const d=M.dec/60*fm*(M.grudge?gm:1)*(L.act==='sleep'?1.5:1);md[k]-=d;if(md[k]<=.01)delete md[k];}
+  if(L.mdw)mdWhyClean(c);
+  if(awake(c.id)){const P=wxPref(c);if(P.like.length)mdFire('wxLike',c,null,'喜歡的天氣（'+P.like.join('、')+'）',1/60);if(P.hate.length)mdFire('wxHate',c,null,'不喜歡的天氣（'+P.hate.join('、')+'）',1/60);}
+  if(walking(L))return;
+  const lb=/途中$/.test(L.label||'')?'外出':String(L.label||'')||'做喜歡的事';
+  if(MOOD_JOY[L.act])moodAdd(c,'joy',.3*Math.max(0,1-(md.joy||0)/70),false,lb);
+  if(MOOD_CALM[L.act])moodAdd(c,'calm',.25*Math.max(0,1-(md.calm||0)/60),false,lb);
+  if(n.hunger<15)moodAdd(c,'irr',.08,false,'肚子太餓');
+  if(n.hygiene<10)moodAdd(c,'irr',.04,false,'太久沒洗澡');
+  if(n.fun<15)moodAdd(c,'down',.05,false,'太無聊');
+  if(L.act==='work'||L.act==='clean')moodAdd(c,'stress',.1,false,lb);
+  if(L.act==='sleep'&&md.stress)md.stress=Math.max(0,md.stress-.05);}
+function moodList(c){return MOOD.map(m=>({m,v:moodV(c,m.k),q:moodTier(c,m.k)})).filter(x=>x.q>0);}
+// 角色卡顯示：有階的線列成小標籤（圖示＋階名）；都沒有＝平靜
+let moodEdOpen=false;
+function moodCardHTML(c){
+  let h='<div class="card"><div class="cardhead" style="margin-bottom:6px"><b>狀態・心情</b><span style="flex:1"></span><button type="button" class="btn sm" data-mdtog>'+(moodEdOpen?'收起':'調整')+'</button></div>';
+  h+='<div class="cmdg mdchips">'+mdLineHTML(c)+'</div>';
+  if(moodEdOpen)h+=mdRowsHTML(c);
+  return h+'</div>';}

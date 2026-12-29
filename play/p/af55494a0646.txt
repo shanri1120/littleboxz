@@ -1,0 +1,68 @@
+  const R=eqRules().find(r=>r.ks.includes(slot));if(!R)return '無此格';
+  if(eqCnt(c,R.ks)>=R.max)return R.g+'已滿（'+R.max+'）';
+  if(R.each&&R.each[slot]!=null&&eqCnt(c,[slot])>=R.each[slot])return ITSL[slot]+'已滿（'+R.each[slot]+'）';return '';}
+function eqPut(c,id,slot,f){const d=goodBy(id);if(eqWhy(c,d,slot))return false;invSetCnt(c,id,invCnt(c,id)-1);const e={i:id,s:slot,t:sim.t};if(f)e.f=f;eqOf(c).push(e);return true;}
+function eqTake(c,idx){const L=eqOf(c),e=L[idx];if(!e)return false;L.splice(idx,1);invAdd(c,e.i,1,e.src||'get',e.f);return true;}
+/* 屬性加成字串「體魄+2」→ {n:'體魄',v:2}；格式不對回傳 null */
+/* 1221-1：原名 fxParse，與 06 的心情效果 fxParse 同名，後者被蓋掉（設定庫心情效果與好讀格式讀檔會讀錯），改名 */
+function eqFxParse(t){const m=String(t||'').trim().match(/^(.+?)\s*([+\-＋－])\s*(\d+(?:\.\d+)?)$/);return m?{n:m[1].trim(),v:(/[-－]/.test(m[2])?-1:1)*parseFloat(m[3])}:null;}
+/* 穿戴中與使用中（計時）的屬性加成合計：{屬性名:數值} */
+function eqBonus(c){const B={},add=L=>(L||[]).forEach(t=>{const P=fxPre(t);if(P.pr!=null||!itCdOk(c,P.cd))return;const p=eqFxParse(P.t);if(p&&itAtName(p.n))B[p.n]=(B[p.n]||0)+p.v;});eqOf(c).forEach(e=>{const d=goodBy(e.i);if(d)add(gFx(d,'wear'));});itTm(c).forEach(x=>add(x.fx));return B;}
+/* ---------- 第544輪：物品效果（她 12-21 15:00、15:02 定稿）----------
+   物品 fx＝「效果」（原「屬性加成」，同一欄）。每項三種寫法，依名稱判斷：
+     屬性：主屬性、副屬性（數值類）名稱＋正負數，例「體魄+2」「幸運-1」
+     加成：心情各階效果的寫法，例「技能 +3%」「拌嘴 ×1.5」「出門 ×1.2」（FX_T）
+     心情狀態：心情的寫法，例「愉快 +5」「疲累 -10」（mdSpec，只作用在本人）
+   生效：
+     穿戴中（裝備）：屬性、加成持續計入；心情狀態每小時推一次。
+     使用（消耗品、治療）：心情狀態推一次；屬性未填持續時間＝永久加上，已填＝持續期間計入；加成要填持續時間才生效。
+   物品 du＝持續時間（小時，選填，只有消耗品用）；dsa＝效果說明自動帶出（true）或自己寫（ds）；d＝描述。
+   使用中的計時效果：cfg.itfx[角色]＝[{i 物品, n 名稱, fx 當時的效果字串, u 結束時間}]（同一件再用＝重新計時，不疊加）。 */
+function itAtName(n){return AT_K.some(x=>x[1]===n)||n==='智力'||n==='智慧'||satDefs().some(D=>D.n===n&&D.t==='num');}
+function itFxOne0(t){t=String(t||'').trim();if(!t||t==='無'||t==='-')return null;
+  const p=eqFxParse(t);if(p&&itAtName(p.n))return {t:'at',n:p.n,v:p.v,s:t};
+  /* 第548輪新增指令詞：需求（飽足／精力／社交／清潔／娛樂 ±點數）、健康（健康 ±點數，負值加重病況）、特殊屬性數值類（名稱 ±數字）。需求要寫正負號，「精力 ×0.8」仍是加成 */
+  const nm=t.match(/^(飽足|精力|社交|清潔|娛樂)\s*([+＋\-－−])\s*(\d+(?:\.\d+)?)$/);
+  if(nm){const k=(NEEDS.find(z=>z[1]===nm[1])||[])[0];return {t:'nd',k,n:nm[1],v:(/[\-－−]/.test(nm[2])?-1:1)*parseFloat(nm[3]),s:t};}
+  const hm=t.match(/^健康\s*([+＋\-－−])\s*(\d+(?:\.\d+)?)$/);if(hm)return {t:'hp',v:(/[\-－−]/.test(hm[1])?-1:1)*parseFloat(hm[2]),s:t};
+  if(p){const D=spDefs().find(y=>y.n===p.n&&y.t==='num');if(D)return {t:'sp',n:p.n,k:D.k,v:p.v,s:t};
+    const G=spDefs().find(y=>y.n===p.n&&y.t==='stg');if(G)return {t:'sg',n:p.n,k:G.k,v:p.v,s:t};
+    if(p.n==='金錢')return {t:'mn',v:p.v,s:t};}
+  const gm=t.match(/^好感\s*(全部|贈予者)?\s*(雙向|我對他|他對我)?\s*([+＋\-－−])\s*(\d+(?:\.\d+)?)$/);if(gm)return {t:'gf',w:gm[1]==='贈予者'?'giver':'all',dr:gm[2]==='我對他'?'to':gm[2]==='他對我'?'from':'both',v:(/[\-－−]/.test(gm[3])?-1:1)*parseFloat(gm[4]),s:t};
+  /* 第553輪：熟練、解除、治癒、染病、免疫、取得、每日次數、耐受 */
+  const km=t.match(/^熟練\s+(\S+?)\s*([+＋\-－−])\s*(\d+(?:\.\d+)?)$/);if(km){const S=skByName(km[1]);if(S)return {t:'sk',k:S,n:km[1],v:(/[\-－−]/.test(km[2])?-1:1)*parseFloat(km[3]),s:t};}
+  const rm0=t.match(/^解除\s*(.+)$/);if(rm0){const nm=rm0[1].trim(),B=ST_TM0.find(z=>!z.tg&&z.n===nm);if(B)return {t:'rm',tm:B.k,n:nm,s:t};const MK=Object.keys(MOOD_K).find(k=>MOOD_K[k].n===nm);if(MK)return {t:'rm',md:MK,n:nm,s:t};}
+  const cu=t.match(/^治癒\s*(.+)$/);if(cu){const nm=cu[1].trim();if(nm==='全部'||SICK_B.includes(nm))return {t:'cu',n:nm,s:t};}
+  const ic=t.match(/^染病\s*(.+)$/);if(ic){const nm=ic[1].trim();if(SICK_D[nm])return {t:'ic',n:nm,s:t};}
+  const im=t.match(/^免疫\s*[+＋]?\s*(\d+(?:\.\d+)?)\s*(?:小時)?$/);if(im&&+im[1]>0)return {t:'im',v:parseFloat(im[1]),s:t};
+  const gt=t.match(/^取得\s*(.+?)(?:\s*[×x＊*]\s*(\d+))?$/);if(gt){const nm=gt[1].trim(),g=GOODS.find(z=>z.n===nm&&!goodHid(z));if(g)return {t:'gt',k:g.k,n:nm,v:Math.max(1,+gt[2]||1),s:t};}
+  const lg=t.match(/^日誌\s*[「『]?(.+?)[」』]?$/);if(lg&&/^日誌\s/.test(t))return {t:'lg',tx:lg[1].trim(),s:t};
+  const mv=t.match(/^移動\s*(.+)$/);if(mv)return {t:'mv',n:mv[1].trim(),s:t};
+  const rl=t.match(/^關係\s*(全部|贈予者)\s*(\S+)$/);if(rl&&STATUS.includes(rl[2]))return {t:'rl',w:rl[1]==='贈予者'?'giver':'all',n:rl[2],s:t};
+  const bp=t.match(/^購物價格\s*[×x＊*]\s*(\d+(?:\.\d+)?)$/);if(bp)return {t:'bp',v:parseFloat(bp[1]),s:t};if(/^購物免費$/.test(t))return {t:'bp',v:0,s:t};
+  const lm=t.match(/^每日\s*(\d+)\s*次$/);if(lm&&+lm[1]>0)return {t:'lim',n:+lm[1],s:t};
+  const tl=t.match(/^耐受\s*(\d+(?:\.\d+)?)\s*[%％]$/);if(tl&&+tl[1]>0&&+tl[1]<100)return {t:'tol',v:parseFloat(tl[1]),s:t};
+  /* 第552輪：氣候指令詞——寒冷／炎熱 累積／消退 ×倍率；狀態 名稱（計時狀態，例：暖和、涼爽） */
+  const cm=t.match(/^(寒冷|炎熱)(累積|消退)\s*[×x＊*]\s*(\d+(?:\.\d+)?)$/);if(cm&&+cm[3]>0)return {t:'cl',k:cm[1]==='寒冷'?'cold':'hot',m:cm[2]==='累積'?'g':'r',v:parseFloat(cm[3]),s:t};
+  const sm=t.match(/^狀態\s*[+＋]?\s*(.+)$/);if(sm){const B=ST_TM0.find(z=>!z.tg&&z.n===sm[1].trim());if(B)return {t:'tm',k:B.k,n:B.n,s:t};}
+  const f=fxParse(t);if(Object.keys(f).length)return {t:'fx',fx:f,s:t};
+  if(/^(A|B|兩人|全部)/.test(t))return null;const m=mdSpec(t);if(m.length)return {t:'md',s:t,L:m};
+  return null;}
+/* 第553輪：前綴（機率「30%：」、條件「夜間：」「職業=醫者：」，可疊）與範圍值（+20～40） */
+const IT_RNG=['at','nd','hp','sp','mn','gf','sk'];
+function fxPre(t){t=String(t||'').trim();const cd=[];let pr=null,m;
+  for(let i=0;i<5;i++){
+    if((m=t.match(/^(\d+(?:\.\d+)?)\s*[%％]\s*[：:]\s*(.+)$/))&&+m[1]>=0&&+m[1]<=100){pr=parseFloat(m[1]);t=m[2].trim();continue;}
+    if((m=t.match(/^(深夜|夜間|清晨|上午|下午|傍晚|白天|職業\s*[=＝]\s*[^：:]+?|(?:天氣|季節|心情|狀態)\s*[=＝]\s*[^：:]+?|[^\s：:=＝≥≤+\-×%\d]+\s*[≥≤]\s*\d+(?:\.\d+)?)\s*[：:]\s*(.+)$/))){cd.push(m[1].replace(/\s+/g,'').replace('＝','='));t=m[2].trim();continue;}
+    break;}
+  return {t,pr,cd};}
+function itCdOk(c,cd){if(!cd||!cd.length)return true;const h=hourF();return cd.every(q=>{
+  if(q==='深夜')return h<5;if(q==='夜間')return h>=21||h<5;if(q==='白天')return h>=5&&h<21;if(q==='清晨')return h>=5&&h<9;if(q==='上午')return h>=9&&h<12;if(q==='下午')return h>=12&&h<18;if(q==='傍晚')return h>=18&&h<21;
+  if(/^(天氣|季節)=/.test(q)){const v=q.slice(3);return wxLabels().some(l=>l===v||l===v+'天');}
+  if(q.startsWith('心情=')){const v=q.slice(3),k=Object.keys(MOOD_K).find(z=>MOOD_K[z].n===v);return !!k&&moodTier(c,k)>=1;}
+  if(q.startsWith('狀態=')){const v=q.slice(3),B=ST_TM0.find(z=>z.n===v);return !!B&&tmOn(c,B.k);}
+  {const m=q.match(/^(.+?)([≥≤])(\d+(?:\.\d+)?)$/);if(m){const A=AT_K.find(z=>z[1]===m[1]),S=satDefs().find(z=>z.n===m[1]&&z.t==='num');const v=A?atV(c,A[0]):S?satV(c,S.k):null;if(v==null)return false;return m[2]==='≥'?v>=+m[3]:v<=+m[3];}}
+  if(q.startsWith('職業=')){let P={};try{P=jobPair(resOf(c));}catch(e){}const n=q.slice(3);return [P.j,P.t].some(j=>j&&(j.n===n||j.act===n));}return true;});}
+/* 連續效果（穿戴計入）：有條件須符合；有機率的不支援 */
+function itLive(c,x){return x.pr==null&&itCdOk(c,x.cd);}
+function itFxOne(t){const P=fxPre(t);let base=P.t,rg=null;

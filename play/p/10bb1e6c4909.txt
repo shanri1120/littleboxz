@@ -1,0 +1,84 @@
+        const arm = s => { const pts = []; for (let t = 0; t <= 1.001; t += .1) pts.push([C0 + s * SP * t, .5 + 1.9 * Math.sin(t * Math.PI / 2), 17.2 - Math.sin(t * Math.PI) * 1.3 + t * (zc - 17.2 + .6)]); return tubeT(Pp, pts, BS, .3); };
+        const cup = s => { const u = C0 + s * SP, v = 2.4; let r = lathe(Pp, u, v, [[.25, zc + .6], [.6, zc + 1], [.6, zc + 1.3]], BS, { hl: false, sw: .18 }) + lathe(Pp, u, v, [[.22, zc + 1.3], [.22, zc + 2.6]], '#FBFAF6', { hl: false, sw: .18 }); const qf = Pp(u, v, zc + 2.6); r += Pth('M' + f(qf[0]) + ' ' + f(qf[1]) + 'q-.3 -.35 0 -.9q.3 .55 0 .9', { fill: '#FFF1B8', 'stroke-width': .1, stroke: '#D9A24A' }); const sa = Pp(u, v, zc + 2.3), sb = Pp(u, v, zc + 4.3); r += Pth('M' + f(sa[0] - 1.15) + ' ' + f(sa[1]) + 'A1.15 ' + f(1.15 * KK) + ' 0 0 0 ' + f(sa[0] + 1.15) + ' ' + f(sa[1]) + 'L' + f(sb[0] + .6) + ' ' + f(sb[1]) + 'A.6 ' + f(.6 * KK) + ' 0 0 0 ' + f(sb[0] - .6) + ' ' + f(sb[1]) + 'Z', { fill: MN, 'stroke-width': .3 }); for (let i = -3; i <= 3; i++) { const t = i / 3.4, s2 = Math.sqrt(1 - t * t); r += Ln(sa[0] + t * 1.15, sa[1] + s2 * 1.15 * KK, sb[0] + t * .6, sb[1] + s2 * .6 * KK, { stroke: dk(MN, .87), 'stroke-width': .1 }); } r += E(sa[0], sa[1] + .25, .9, .32, LIT, { stroke: 'none', 'fill-opacity': .8 }); return r; };
+        const glowW = side ? '' : [-1, 1].map(s => { const q = Pp(C0 + s * SP, 0, zc + 5); return E(q[0], q[1], 2, 2.4, GLOW, { stroke: 'none', 'fill-opacity': .45 }); }).join('');
+        const fin = side ? '' : (() => { const q = Pp(C0, .4, 20.8); return Cc(q[0], q[1] - .3, .3, BS, { 'stroke-width': .15 }); })();
+        const sides = [-1, 1].sort((a, b) => depth(Pp, C0 + a * SP, 2) - depth(Pp, C0 + b * SP, 2));
+        g += glowW + plate + fin + sides.map(s => arm(s) + cup(s)).join('');
+      }
+      return g;
+    }, true);
+  }
+});
+
+/* =====================================================================
+   供桌與工作台：神明桌（現代）、鍊金台（歐風）
+   ===================================================================== */
+
+/* ---------- 神明桌（只有現代＝臺灣家裡的神明廳） ---------- */
+function incense(Pp, u, v, z, col) {
+  let g = lathe(Pp, u, v, [[.55, z], [.9, z + .3], [1.05, z + 1], [.95, z + 1.6], [1.1, z + 1.75]], col, { open: true, inner: '#B8AE98', bands: [[z + 1, dk(col, .78), .2]] });
+  [-.3, 0, .3].forEach((d, i) => { const a = Pp(u + d, v, z + 1.6), b = Pp(u + d * 1.6, v, z + 5.2 - i * .2); g += Ln(a[0], a[1], b[0], b[1], { stroke: '#A8432E', 'stroke-width': .16 }) + Cc(b[0], b[1], .12, '#F08A4A', { stroke: 'none' }) + Pth('M' + f(b[0]) + ' ' + f(b[1] - .2) + 'q.5 -.8 0 -1.6q-.5 -.8 .2 -1.8', { stroke: '#BDBDB8', 'stroke-width': .12, 'stroke-opacity': .7 }); });
+  return g;
+}
+function redLamp(Pp, u, v, z) { // 神明燈（光明燈）：紅色蓮花座小燈
+  let g = lathe(Pp, u, v, [[.5, z], [.35, z + .5], [.25, z + 1.8], [.7, z + 2.2], [.9, z + 2.6]], GD, { hl: false });
+  const q = Pp(u, v, z + 3.6); g += halo(q[0], q[1], 1.6) + Cc(q[0], q[1], .9, '#D8402E', { 'stroke-width': .25 }) + E(q[0] - .3, q[1] - .3, .35, .25, '#F7A08A', { stroke: 'none' }) + Pth('M' + f(q[0] - .9) + ' ' + f(q[1] + .3) + 'q.9 .5 1.8 0', { stroke: GD, 'stroke-width': .2 });
+  return g;
+}
+function fruitPlate(Pp, u, v, z, col, n) {
+  let g = lathe(Pp, u, v, [[.5, z], [.5, z + .4], [1.4, z + .6], [1.4, z + .75]], '#F4F2EE', { hl: false, topCol: '#FBFAF6' });
+  const P0 = Pp(u, v, z + .8), pos = n === 5 ? [[-.6, .25], [.6, .25], [0, .5], [-.3, -.25], [.3, -.25]] : [[-.45, .2], [.45, .2], [0, -.2]];
+  pos.forEach(([dx, dy], i) => { const x = P0[0] + dx * 1.1, y = P0[1] + dy - (i > 2 ? .6 : 0) - .4; g += Cc(x, y, .55, col, { 'stroke-width': .2 }) + Cc(x - .18, y - .18, .14, '#FFFFFF', { stroke: 'none', 'fill-opacity': .6 }); });
+  return g;
+}
+pair({
+  key: 'shenming2', oldKey: 'shenming', old: '神明桌（shenming，現代）', name: '神明桌', cat: CC, lw: 28, lh: 13, h: 27, place: '地面・靠牆・客廳神明廳', kind: '家具', onlyMod: true,
+  slots: [
+    { k: 'main', n: '顏色', mod: '#7A2E24', nord: '#B98A5E' },
+    { k: 'gold', n: '金飾', mod: GD, nord: GD },
+  ],
+  noteM: '臺灣家裡的神明桌：後面一張高的頂桌（棗紅漆、桌面兩端翹頭、正面三個抽屜與金色雕花牙板、四支馬蹄腳），前面一張矮一點的下桌（八仙桌式，半拉出來）。頂桌上：中間一座金邊小神龕（裡面一尊坐著的神像剪影，紅布幔）、右邊一塊祖先牌位、正前一只銅香爐插三炷香（冒煙）、左右一對紅色神明燈（亮著）與一對花瓶；下桌上一盤橘子、三杯茶、一對筊杯。北歐配色＝柚木原色。舊版色塊 main（顏色）沿用，新增 gold（金飾）。點位＝拜拜、上香（站在下桌前）。',
+  spots: [[14, 15, 0, '拜拜、上香（正面站）']],
+  draw(c) {
+    const P = c.col, MN = P('main'), G = P('gold'), DKM = dk(MN, .7);
+    // ===== 頂桌（v 0～5.6，高 15） =====
+    [[.8, .4], [26.2, .4], [.8, 4.4], [26.2, 4.4]].forEach(([u, v]) => c.B(u, v, 1, 1, 0, 13.6, MN, { sw: .4, front: F => fp(F, [[F.along[0] + .1, 0], [F.along[0] + .5, 0], [F.along[0] + .9, .8], [F.along[0] + .9, 1.4]], false, { stroke: DKM, 'stroke-width': .2 }) }));
+    c.B(1.6, .8, 24.8, 4.2, 1, .6, MN, { sw: .35 });
+    c.B(.6, .2, 26.8, 5.2, 11.4, 2.2, MN, {
+      sw: .45,
+      front: F => { let g = ''; [[1.6, 9.6], [9.8, 17.2], [17.4, 26.4]].forEach(([a, b]) => { g += panel(F, a, b, .25, 1.95, MN) + fl(F, (a + b) / 2 - .6, 1.1, (a + b) / 2 + .6, 1.1, { stroke: G, 'stroke-width': .35, 'stroke-linecap': 'round' }); }); return g; },
+      back: backPanel, side: F => sideBox(F, .5),
+    });
+    // 牙板（金雕花）
+    c.B(1.6, 5, 24.8, .3, 9.6, 1.8, MN, { sw: .3, face: MN, front: F => { let g = ''; for (let a = 2.4; a < 26; a += 2.4) g += fq(F, [[a - 1.1, 1.6], [a, .1], [a + 1.1, 1.6]], false, { stroke: G, 'stroke-width': .25 }); return g + fl(F, 1.8, 1.6, 26.2, 1.6, { stroke: G, 'stroke-width': .2 }); }, back: F => '' });
+    // 桌面（翹頭）
+    c.B(0, 0, 28, 5.6, 13.6, .9, MN, { sw: .45, front: F => fl(F, .3, .45, 27.7, .45, { stroke: G, 'stroke-width': .2 }), topDeco: () => R(.6, .4, 26.8, 4.8, 'none', { stroke: dk(MN, .85), 'stroke-width': .15 }) });
+    [[0, 1], [27.2, -1]].forEach(([u, s]) => c.B(u, 0, .8, 5.6, 14.5, .8, MN, { sw: .35 }));
+    // 神龕＋神像、牌位
+    c.B(9.6, .4, 8.8, 3.4, 14.5, 9.6, MN, {
+      sw: .45,
+      front: F => {
+        let g = fr(F, 10.4, 17.6, .6, 8, '#4A1A16', { 'stroke-width': .25 }) + fr(F, 10.4, 17.6, .6, 8, 'none', { stroke: G, 'stroke-width': .4 });
+        const cx0 = F.fx(14), base = F.fz(1.2);
+        g += R(cx0 - 2.2, base - .7, 4.4, .7, G, { 'stroke-width': .2 });
+        g += Pth('M' + f(cx0 - 2) + ' ' + f(base - .7) + 'Q' + f(cx0 - 2.2) + ' ' + f(base - 3.4) + ' ' + f(cx0 - 1.3) + ' ' + f(base - 4.2) + 'L' + f(cx0 + 1.3) + ' ' + f(base - 4.2) + 'Q' + f(cx0 + 2.2) + ' ' + f(base - 3.4) + ' ' + f(cx0 + 2) + ' ' + f(base - .7) + 'Z', { fill: '#D9A84A', 'stroke-width': .25 });
+        g += Pth('M' + f(cx0 - 1) + ' ' + f(base - 1.4) + 'Q' + f(cx0) + ' ' + f(base - 2.4) + ' ' + f(cx0 + 1) + ' ' + f(base - 1.4), { stroke: '#A8432E', 'stroke-width': .3 });
+        g += Cc(cx0, base - 5, 1, '#E8C57A', { 'stroke-width': .25 }) + Pth('M' + f(cx0 - 1.1) + ' ' + f(base - 5.6) + 'L' + f(cx0 - .7) + ' ' + f(base - 6.6) + 'L' + f(cx0 + .7) + ' ' + f(base - 6.6) + 'L' + f(cx0 + 1.1) + ' ' + f(base - 5.6) + 'Z', { fill: G, 'stroke-width': .2 });
+        g += halo(cx0, base - 4.4, 2.8);
+        g += fp(F, [[10.4, 8], [10.4, 6.4], [11.8, 7.2], [12.6, 8]], true, { fill: '#B8342A', 'stroke-width': .2 }) + fp(F, [[17.6, 8], [17.6, 6.4], [16.2, 7.2], [15.4, 8]], true, { fill: '#B8342A', 'stroke-width': .2 });
+        return g;
+      },
+      back: backPanel, side: F => sideBox(F, .5),
+    });
+    // 神龕屋簷
+    c.B(9, .1, 10, 4, 24.1, .8, MN, { sw: .4, front: F => fl(F, 9.2, .4, 18.8, .4, { stroke: G, 'stroke-width': .3 }) });
+    x3(c, 9, .1, 10, 4, 24.9, 2, (cx, Pp, flat) => flat ? '' : p3(Pp, [[9.2, 2, 24.9], [18.8, 2, 24.9], [16, 2, 26.6], [12, 2, 26.6]], { fill: G, 'stroke-width': .3 }) + Cc(...Pp(14, 2, 27), .45, '#D8402E', { 'stroke-width': .2 }));
+    // 祖先牌位
+    c.B(20.4, .8, 2.6, 1.2, 14.5, 6.4, '#5E2620', { sw: .35, front: F => fr(F, 20.7, 22.7, .5, 5.6, '#8A2E26', { stroke: G, 'stroke-width': .25 }) + [4.6, 3.8, 3, 2.2, 1.4].map(z => fl(F, 21.5, z, 21.9, z, { stroke: G, 'stroke-width': .22 })).join(''), back: backPanel });
+    c.B(20, .6, 3.4, 1.6, 20.9, .7, G, { sw: .25 });
+    // 香爐、神明燈、花瓶、供品（頂桌上）
+    x3(c, 3, 1, 22, 4.6, 14.5, 9, (cx, Pp, flat) => {
+      if (flat) return Cc(...Pp(14, 4.4, 0), 1, '#9A7A4A', { 'stroke-width': .2 }) + [5, 23].map(u => Cc(...Pp(u, 3, 0), .8, '#D8402E', { 'stroke-width': .2 })).join('');
+      const z = 14.5, it = [
+        [depth(Pp, 14, 4.4), incense(Pp, 14, 4.4, z, '#9A7A4A')],
+        [depth(Pp, 5.4, 3), redLamp(Pp, 5.4, 3, z)], [depth(Pp, 7.6, 3.6), lathe(Pp, 7.6, 3.6, [[.4, z], [.7, z + 1.2], [.35, z + 2.8], [.6, z + 3.4]], '#F4F2EE', { bands: [[z + 1.4, BL, .25]], open: true }) + [[-.6, 4.6, '#E06A5A'], [.4, 4.9, '#F2C14E'], [0, 5.4, '#E06A5A']].map(([d, h, col]) => { const q = Pp(7.6 + d, 3.6, z + h); return Ln(...Pp(7.6, 3.6, z + 3.2), q[0], q[1], { stroke: '#6E8F4E', 'stroke-width': .15 }) + Cc(q[0], q[1], .45, col, { 'stroke-width': .15 }); }).join('')],

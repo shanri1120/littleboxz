@@ -1,0 +1,74 @@
+function bPilSnap(F){if(!F||!(FURN[F.k]||{}).pil||F.k==='blanket')return false;const L=bL(),LL=Object.assign({},L,{_furn:bF()}),S=pilSup(F,LL);if(!S)return false;const k=(FURN[S.k]&&FURN[S.k].base)||S.k,sp=(FURN[k]||{}).sp;
+  if(PIL_NOBK.test(k)||pilSeatH(S,-1)<0)return false;const fd=dzFd(S,LL),bed=sp==='sleep',o=Math.min(bed?5:4,Math.max(0,((fd==='s'||fd==='n'?S.h-F.h:S.w-F.w))/2)),cl=(v,a,b)=>b<a?(a+b)/2:Math.min(b,Math.max(a,v));
+  if(fd==='s'||fd==='n'){F.x=cl(F.x,S.x+2,S.x+S.w-F.w-2);F.y=fd==='s'?S.y+o:S.y+S.h-F.h-o;}else{F.y=cl(F.y,S.y+2,S.y+S.h-F.h-2);F.x=fd==='e'?S.x+o:S.x+S.w-F.w-o;}return true;}
+// 方向鍵：整步放不下時，停在最遠放得下的地方（貼齊旁邊的家具或牆）
+function bNudge(F,dx,dy){const ox=F.x,oy=F.y,ok0=!checkPlace(F);F.x=ox+dx*5;F.y=oy+dy*5;if(!ok0||!checkPlace(F))return;
+  const ax=dx?'x':'y',o=ax==='x'?ox:oy,sg=dx||dy,c=bEdgeC(F,ax).filter(v=>(v-o)*sg>0&&(v-o)*sg<5).sort((a,b)=>(b-a)*sg),n=[];for(let i=4;i>0;i--)n.push(o+sg*i);
+  for(const v of c.concat(n)){F[ax]=v;if(!checkPlace(F))return;}F.x=ox;F.y=oy;}
+/* 畫面 */
+/* ---------- 佈置：房間與門窗（階段 4） ---------- */
+function bU(){return userLay(B.id);}
+/* 第一百九十六輪：還在用範本（沒有自己的複製）時，要改外觀先自動複製一份，接著在複製上改；從遊戲進來的換成小盒子用這份 */
+function bOwn(){let u=bU();if(u||!isTpl(B.id))return u;if(B.from!=='game'&&tplCanEd(B.id))return tplEdit(B.id);const old=B.id,nm=LAYOUTS[old].name,nid=copyLayout(old,{name:nm+'（自訂）'});
+  if(B.from==='game'&&cfg&&plHome()&&cfg.layout===old)cfg.layout=nid;
+  if(B.from==='game'&&cfg&&!plHome()){const p=plOf(PL_VIEW);if(p&&p.lay===old)p.lay=nid;}
+  B.id=nid;furnOf(nid);if(B.mode!=='furn')ensureGeo();B.orig=bState();delete PLAN[old];
+  {const t=$('#bldTitle');if(t)t.innerHTML=t.innerHTML.replace(/[^>]*$/,' '+esc(LAYOUTS[nid].name));}
+  toast('範本不可直接修改，已複製為「'+LAYOUTS[nid].name+'」');return bU();}
+function bG(){const u=bU();return u&&u.geo||null;}
+function ensureGeo(){const u=bU();if(u&&!u.geo){u.geo=geoFrom(B.id);if(tplCanEd(B.id))TPL_G0[B.id]=JSON.stringify(u.geo);regLayouts();}return bG();}
+// 第二百三十三輪：抽屜打開時的快照（家具、格局、風格＋房屋外觀），抽屜的「取消」還原用
+function bSnapAll(){const u=bU();return JSON.stringify({b:bState(),e:bExtSt()});}
+function bExtSt(){const u=bU();if(!u)return null;const o={};LAY_XK.forEach(k=>{o[k]=u[k];});return JSON.parse(JSON.stringify(o));}
+function bExtBack(e){const u=bU();if(!u||!e)return;LAY_XK.forEach(k=>{if(e[k]===undefined)delete u[k];else u[k]=JSON.parse(JSON.stringify(e[k]));});regLayouts();delete PLAN[B.id];}
+// 回到進來之前：範本整筆換回（原本沒改過＝內建），其他內景還原家具、格局、風格、外觀
+function bChanged(){return bState()!==B.orig||JSON.stringify(bExtSt())!==JSON.stringify(B.origE);}
+function bOrigBack(){if(tplCanEd(B.id)){tplBack(B.id,B.tpl0);furnOf(B.id);delete PLAN[B.id];}else{bRestore(B.orig);bExtBack(B.origE);}}
+function bSnapBack(js){const s=JSON.parse(js),u=bU();if(!u)return;bPush();bRestore(s.b);bExtBack(s.e);regLayouts();delete PLAN[B.id];}
+function bState(){const u=bU();return JSON.stringify({f:bF(),g:u&&u.geo||null,s:u&&u.style||null});}
+function bRestore(js){const s=JSON.parse(js),u=bU();if(!u)return;u.furn=s.f;if(s.g)u.geo=s.g;else delete u.geo;if('s' in s){if(s.s)u.style=s.s;else delete u.style;}regLayouts();delete PLAN[B.id];}
+function bRoom(){return bL().rooms.find(r=>r.id===B.rsel)||null;}
+function checkRoom(r){const L=bL();
+  if(r.w<30||r.h<30)return '房間至少須為 3 × 3 格';
+  {const n=flN(L),x0=flX(L,flOf(L,r.x+r.w/2)),fw=n>1?flW(L):L.W,ox=r.x<x0+10||r.x+r.w>x0+fw-10;if(ox||r.y<10||r.y+r.h>L.H-10)return n>1&&ox?'超出此樓層的畫布':'超出畫布，請先加大畫布';}
+  const o=L.rooms.find(q=>q!==r&&overlap(r,q));if(o)return '和「'+o.n+'」重疊';return null;}
+const OPEN_T={d:'doors',w:'windows',p:'parts'};
+function bOpen(key){if(!key)return null;const [t,id]=key.split(':'),g=bG();if(!g)return null;const o=(g[OPEN_T[t]]||[]).find(x=>x.id===id);return o?{t,o}:null;}
+function dKind(d){return d.entry?'entry':d.open?'open':d.slide?'slide':d.gl?'glass':'door';}
+const DOOR_KINDS=[['door','一般門'],['glass','玻璃門'],['slide','推拉門（玻璃）'],['open','開放門洞'],['entry','出入口']];
+const OPEN_SIZES={door:[['窄門',28],['一般門',32],['寬門',40]],glass:[['窄門',28],['一般門',32],['寬門',40]],slide:[['兩片',60],['三片',90],['落地',120]],open:[['門洞',40],['大門洞',80]],entry:[['單扇',34],['雙扇',60]],w:[['小窗',30],['一般窗',50],['大窗',80]]};
+function wallLines(){const W=wallSet(bL()),o=[];W.walls.concat(W.fences,W.rails).forEach(([x1,y1,x2,y2])=>{const hz=y1===y2;o.push({hz,c:hz?y1:x1,lo:Math.min(hz?x1:y1,hz?x2:y2),hi:Math.max(hz?x1:y1,hz?x2:y2)});});return o;}
+function oSpan(o){const hz=o.d==='h';return {hz,c:hz?o.y:o.x,a:hz?o.x:o.y,b:(hz?o.x:o.y)+o.len};}
+function onWall(o,ls){const s=oSpan(o);return (ls||wallLines()).some(l=>l.hz===s.hz&&Math.abs(l.c-s.c)<1&&s.a>=l.lo-1&&s.b<=l.hi+1);}
+function checkOpen(t,o,ls){const L=bL();
+  if(t==='p'){const s=oSpan(o),n=flN(L),x0=flX(L,flOf(L,s.hz?(s.a+s.b)/2:s.c)),x1=x0+(n>1?flW(L):L.W);if(s.hz?(s.a<x0||s.b>x1||s.c<0||s.c>L.H):(s.c<x0||s.c>x1||s.a<0||s.b>L.H))return '超出畫布';return null;}
+  if(!onWall(o,ls))return '須放在牆上';
+  const g=bG(),s=oSpan(o),hit=g.doors.concat(g.windows).find(q=>q!==o&&q.d===o.d&&Math.abs(oSpan(q).c-s.c)<1&&oSpan(q).a<s.b-1&&oSpan(q).b>s.a+1);
+  if(hit)return '與其他'+(g.windows.includes(hit)?'窗戶':'門')+'重疊';return null;}
+function snapOpen(o,p,ls){ls=ls||wallLines();let best=null,bd=1e9;
+  ls.forEach(l=>{if(l.hi-l.lo<o.len-.5)return;const al=l.hz?p.x:p.y,pp=l.hz?p.y:p.x,st=clamp(snap(al-o.len/2),l.lo,l.hi-o.len),d=Math.abs(pp-l.c)+Math.max(0,l.lo-al,al-l.hi);if(d<bd){bd=d;best={l,st};}});
+  if(best){o.d=best.l.hz?'h':'v';if(best.l.hz){o.x=best.st;o.y=best.l.c;}else{o.x=best.l.c;o.y=best.st;}}return !!best;}
+function placeOpen(t,o,cx,cy){
+  if(t==='p'){o.d='h';o.x=Math.round((cx-o.len/2)/GRID)*GRID;o.y=Math.round(cy/GRID)*GRID;return true;}
+  const ls=wallLines(),c=[];ls.forEach(l=>{for(let st=l.lo;st<=l.hi-o.len+.1;st+=5)c.push([l,st]);});
+  c.sort((A,B2)=>{const f=([l,st])=>l.hz?Math.hypot(st+o.len/2-cx,l.c-cy):Math.hypot(l.c-cx,st+o.len/2-cy);return f(A)-f(B2);});
+  for(const [l,st] of c){o.d=l.hz?'h':'v';if(l.hz){o.x=st;o.y=l.c;}else{o.x=l.c;o.y=st;}if(!checkOpen(t,o,ls))return true;}
+  return false;}
+// 門窗跟著房間：在房間邊上的門窗
+function edgeOpens(r){const g=bG(),out=[];if(!g)return out;
+  ['doors','windows'].forEach(k=>g[k].forEach(o=>{const s=oSpan(o);let e=null;
+    if(s.hz&&s.a>=r.x-1&&s.b<=r.x+r.w+1){if(Math.abs(s.c-r.y)<1)e='n';else if(Math.abs(s.c-r.y-r.h)<1)e='s';}
+    if(!s.hz&&s.a>=r.y-1&&s.b<=r.y+r.h+1){if(Math.abs(s.c-r.x)<1)e='w';else if(Math.abs(s.c-r.x-r.w)<1)e='e';}
+    if(e)out.push({o,e});}));return out;}
+function dropStray(){const g=bG();if(!g)return 0;const ls=wallLines();let n=0;
+  ['doors','windows'].forEach(k=>{const keep=g[k].filter(o=>onWall(o,ls));n+=g[k].length-keep.length;g[k].splice(0,g[k].length,...keep);});return n;}
+function roomSpanAt(o){// 開放門洞「整面打通」：兩側房間共用的那一段邊
+  const s=oSpan(o),m=(s.a+s.b)/2,L=bL(),at=sd=>L.rooms.find(r=>{const x=s.hz?m:s.c+sd*5,y=s.hz?s.c+sd*5:m;return x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h;});
+  const rs=[at(-1),at(1)].filter(Boolean);if(!rs.length)return null;
+  const lo=Math.max(...rs.map(r=>s.hz?r.x:r.y)),hi=Math.min(...rs.map(r=>s.hz?r.x+r.w:r.y+r.h));return hi-lo>=10?[lo,hi]:null;}
+// 畫布上沒有房間的格子，拆成幾塊矩形（一列一列往下併）
+function fillPub(g,fl){const U=GRID,nx=Math.floor(g.W/U),ny=Math.floor(g.H/U),used=[],out=[],ox=((fl||1)-1)*(g.W+FGAP);
+  for(let j=0;j<ny;j++){used[j]=[];for(let i=0;i<nx;i++){const x=ox+i*U+U/2,y=j*U+U/2;used[j][i]=g.rooms.some(r=>x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h);}}
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(used[j][i])continue;let w=0;while(i+w<nx&&!used[j][i+w])w++;let h=1;
+    while(j+h<ny){let ok=true;for(let k=0;k<w;k++)if(used[j+h][i+k]){ok=false;break;}if(!ok)break;h++;}
+    for(let jj=j;jj<j+h;jj++)for(let k=0;k<w;k++)used[jj][i+k]=true;out.push({x:ox+i*U,y:j*U,w:w*U,h:h*U});}

@@ -1,0 +1,81 @@
+  slots: [
+    { k: 'tile', n: '牆磚', mod: '#E6E6E3', nord: '#F4F2EE', eu: '#FFFFFF', med: '#FFFFFF' },
+    { k: 'frame', n: '框與五金', mod: '#2E2E2C', nord: '#C8CCCF', eu: '#C9A86A', med: '#C9A86A' },
+    { k: 'base', n: '地盤', mod: '#F4F2EE', nord: '#D9BE96', eu: '#FAF8F3', med: '#3A6EA5' },
+    { k: 'glass', n: '玻璃', mod: '#D6E7EF', nord: '#D6E7EF', eu: '#E6F0F2', med: '#D6E7EF' },
+  ],
+  noteM: '轉角淋浴間：後牆、左牆貼大片灰白磚，右側與正面是黑框玻璃（正面中間一扇推門、長把手）；後牆上方方形頂噴、下方手持花灑與溫控把手，牆上嵌一格放洗髮精。地盤有排水溝。北歐配色＝白磚原木地盤、銀框。點位＝洗澡（站在中間）；有人洗澡時頂噴出水（舊版的水線動畫照用）。',
+  noteE: '白色地鐵磚（地中海＝牆腳一排藍花磚、藍地盤）＋金色細框玻璃，正面推門上緣是弧形；圓形金色頂噴、牆上一個小拱形壁龕放香皂。點位同現代。',
+  spots: [[11, 15, 0, '洗澡（站）']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, FR = P('frame'), TL = P('tile');
+    const tiles = (F, a1, a2, h) => { let g = ''; const sz = eu ? 1.6 : 3.2, sw = eu ? 3.2 : 3.2; for (let z = sz; z < h; z += sz) g += fl(F, a1, z, a2, z, { 'stroke-opacity': .25, 'stroke-width': .25 }); let r = 0; for (let z = 0; z < h; z += sz, r++) for (let a = a1 + (eu ? (r % 2 ? sw / 2 : 0) : 0) + sw; a < a2; a += sw) g += fl(F, a, z, a, Math.min(h, z + sz), { 'stroke-opacity': .25, 'stroke-width': .25 }); if (c.pal.med) for (let a = a1 + 1.6; a < a2; a += 3.2) g += fr(F, a - 1.4, a + 1.4, .2, 2.8, '#3A6EA5', { 'stroke-width': .2 }) + fc(F, a, 1.5, .7, '#FFFFFF', { stroke: 'none' }); return g; };
+    if (!c.flat && c.dir !== 'n') c.B(0, 0, 22, .8, 0, 30, 'tile', { noShadow: true, front: F => tiles(F, 0, 22, 30) + (eu ? fr(F, 15, 18.6, 12, 16, dk(TL, .92), { rx: 1.6 }) + fc(F, 16.8, 12.6, .7, '#E9C4C0', { 'stroke-width': .2 }) : fr(F, 14.6, 19.4, 12, 14.6, dk(TL, .9)) + [15.4, 16.6, 17.8].map((a, i) => fr(F, a, a + .9, 12, 13.8 - i * .3, ['#9FB6C9', '#FFFFFF', '#E9A99B'][i], { 'stroke-width': .2 })).join('')), back: F => '' });
+    if (!c.flat && c.dir !== 'e') c.B(0, .8, .8, 27.2, 0, 30, 'tile', { noShadow: true, side: F => tiles(F, F.along[0], F.along[1], 30), front: F => '' });
+    c.B(.8, .8, 21.2, 27.2, 0, 1.2, 'base', { shadow: true, topDeco: () => R(9, 12.8, 4, 1, '#8A8A86', { 'stroke-width': .2 }) + [9.6, 10.4, 11.2, 12, 12.8].map(u => Ln(u, 13, u, 13.6, { 'stroke-width': .15 })).join('') });
+    // 五金
+    c.B(10.4, .8, .6, .6, 1.2, 26, 'frame', { sw: .25, noShadow: true });
+    if (!eu) { c.B(10.7, .8, .4, 4.6, 26.6, .4, 'frame', { sw: .25 }); c.B(8.2, 3.4, 5.4, 4.4, 26.2, .5, 'frame', { sw: .3, topDeco: () => { let g = ''; for (let u = 9; u < 13; u += .9) for (let v = 4.1; v < 7.6; v += .9) g += Cc(u, v, .12, '#8A8A86', { stroke: 'none' }); return g; } }); }
+    else { c.B(10.7, .8, .4, 3.6, 26.6, .4, 'frame', { sw: .25 }); c.C(10.9, 5.4, 2.6, 26, .5, 'frame', { sw: .3 }); }
+    c.B(9.8, .8, 2.2, .8, 12, 2.4, 'frame', { sw: .25, rx: .3 }); c.B(12.4, .9, .9, .6, 14, 4, 'frame', { sw: .25, rx: .3 });
+    c.X(8, 2, 6, 8, 1, 25, (cx, M, p) => { if (cx.flat) return { svg: '', box: null }; const q = M.P(10.9, eu ? 5.4 : 5.6), x = q[0], y = q[1] * K - 25.6; let s = ''; for (let i = -2; i <= 2; i++) s += Ln(x + i * .9, y + .6, x + i * 1.3, y + 9 + Math.abs(i), { stroke: '#8FC6E0', 'stroke-width': .35, 'stroke-dasharray': '1.2 1.4', 'stroke-opacity': .7 }); return { svg: s, box: [x - 3, y, x + 3, y + 11] }; });
+    // 玻璃：右側＋正面
+    const glassF = (F, a1, a2, door) => { let g = fr(F, a1, a2, 1.2, 27, P('glass'), { 'fill-opacity': .3, stroke: 'none' }); g += fl(F, a1 + 1.4, 18, a1 + 4.4, 23.4, { stroke: '#FFFFFF', 'stroke-width': .6 }) + fl(F, a1 + 2.4, 16.6, a1 + 3.6, 18.8, { stroke: '#FFFFFF', 'stroke-width': .4 }); g += fr(F, a1, a2, 1.2, 27, 'none', { stroke: FR, 'stroke-width': .7 }); if (door) { const m = door; g += fl(F, m, 1.2, m, 27, { stroke: FR, 'stroke-width': .6 }) + vbar(F, m - 1.2, 11, 17, FR); if (eu) g += fq(F, [[a1, 24], [(a1 + a2) / 2, 27.6], [a2, 24]], false, { stroke: FR, 'stroke-width': .5 }); } return g; };
+    c.B(.8, 27.6, 21.2, .4, 0, 27, 'glass', { hide: true, front: F => glassF(F, .8, 22, 12), back: F => glassF(F, .8, 22, 12) });
+    c.B(21.6, .8, .4, 26.8, 0, 27, 'glass', { hide: true, side: F => glassF(F, F.along[0], F.along[1], 0) });
+    c.B(.8, 27.6, 21.2, .4, 27, .5, 'frame', { sw: .3 }); c.B(21.6, .8, .4, 27.2, 27, .5, 'frame', { sw: .3 });
+  }
+});
+
+/* ---------- 馬桶 ---------- */
+pair({
+  key: 'toilet2', oldKey: 'toilet', old: '馬桶（toilet）', name: '馬桶', cat: CAT, lw: 11, lh: 14, h: 15, hE: 30, place: '地面・靠牆・浴室',
+  slots: [
+    { k: 'body', n: '瓷身', mod: '#FFFFFF', nord: '#FFFFFF', eu: '#FFFFFF', med: '#FFFFFF' },
+    { k: 'seat', n: '馬桶蓋', mod: '#FFFFFF', nord: '#D9BE96', eu: '#A8784F', med: '#3A6EA5' },
+    { k: 'acc', n: '按鈕拉鏈', mod: '#C8CCCF', nord: '#C8CCCF', eu: '#C9A86A', med: '#C9A86A' },
+  ],
+  noteM: '單體馬桶：圓潤水箱上一顆雙段沖水鈕，坐圈與蓋子分開畫、蓋子掀起；旁邊牆上掛一卷衛生紙。點位＝如廁（坐，面朝前方）。',
+  noteE: '高水箱馬桶：木水箱掛在牆上高處、金色水管與拉鏈把手，木頭馬桶蓋（地中海＝藍蓋）。點位同現代。',
+  spots: [[5.5, 9, 5, '如廁（坐）']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, A = P('acc');
+    c.C(5.5, 9, 2.6, 0, 3, 'body', { shadow: true });
+    c.C(5.5, 8.8, 3.9, 3, 1.4, 'body', { top: false });
+    c.C(5.5, 8.8, 4.8, 4.4, 1.6, 'body', { topDeco: () => El(5.5, 8.8, 3.4, 3.8, dk(P('body'), .88)) });
+    function El(cu, cv, ru, rv, col) { return Pth('M' + ell(cu, cv, ru, rv, 24).map(q => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z', { fill: col, 'stroke-width': .35 }) + Pth('M' + ell(cu, cv + .6, ru * .6, rv * .55, 18).map(q => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z', { fill: '#CFE3EC', 'stroke-width': .2 }); }
+    c.C(5.5, 8.8, 4.7, 6, .5, 'seat', { topDeco: () => Pth('M' + ell(5.5, 8.8, 3.3, 3.7, 24).map(q => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z', { fill: dk(P('body'), .88), 'stroke-width': .3 }) + Pth('M' + ell(5.5, 9.4, 2, 2.1, 18).map(q => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z', { fill: '#CFE3EC', 'stroke-width': .2 }) });
+    if (!eu) {
+      c.B(1, 0, 9, 4, 3, 9.6, 'body', { rx: 1.2, front: F => fl(F, 1.6, 8.6, 9.4, 8.6, { 'stroke-opacity': .25 }) });
+      c.B(.8, -.1, 9.4, 4.2, 12.6, .9, 'body', { rx: 1.4, topDeco: () => Cc(5.5, 2, .9, A, { 'stroke-width': .25 }) + Ln(4.6, 2, 6.4, 2, { 'stroke-width': .2 }) });
+      c.B(1.2, 3.8, 8.6, .8, 6.5, 8, 'seat', { rx: 2.8, front: F => fl(F, 2.4, 7, 8.6, 7, { 'stroke-opacity': .2 }) });
+      c.C(11.6, 2, 1.2, 9, 2.2, '#FFFFFF', { sw: .3, noShadow: true }); c.B(10.8, .2, 1.6, .4, 10.4, .4, 'acc', { sw: .2 });
+    } else {
+      c.B(2.6, 0, 5.8, 3.4, 3, 3.6, 'body', { rx: .6 });
+      c.B(1, 0, 9, 3.6, 24, 4.6, 'seat', { rx: .4, front: F => panel(F, 1.6, 9.4, .6, 4) + fl(F, 1, 4.2, 10, 4.2, { stroke: A, 'stroke-width': .35 }), side: F => fl(F, F.along[0], 4.2, F.along[1], 4.2, { stroke: A, 'stroke-width': .35 }) });
+      c.B(.6, -.2, 9.8, 4, 28.6, .7, 'seat', {});
+      c.B(5.1, .8, .8, .8, 6.6, 17.4, 'acc', { sw: .3, noShadow: true });
+      c.B(9.2, 2.6, .3, .3, 15, 9, 'acc', { sw: .15, noShadow: true }); c.C(9.35, 2.75, .45, 13.6, 1.6, 'acc', { sw: .25, noShadow: true });
+      c.B(1.2, 3.6, 8.6, .8, 6.5, 7.6, 'seat', { rx: 2.6 });
+    }
+  }
+});
+
+/* ---------- 洗手台 ---------- */
+pair({
+  key: 'basin2', oldKey: 'basin', old: '洗手台（basin）', name: '洗手台', cat: CAT, lw: 14, lh: 10, h: 17, place: '地面・靠牆・浴室',
+  slots: [
+    { k: 'body', n: '櫃身', mod: '#C9A27A', nord: '#D9BE96', eu: '#FFFFFF', med: '#FFFFFF' },
+    { k: 'top', n: '檯面', mod: '#F4F2EE', nord: '#F4F2EE', eu: '#FFFFFF', med: '#FFFFFF' },
+    { k: 'tap', n: '龍頭', mod: '#3E3E3C', nord: '#C8CCCF', eu: '#C9A86A', med: '#C9A86A' },
+    { k: 'acc', n: '小物', mod: '#9FB6C9', nord: '#A9B7A0', eu: '#E9C4C0', med: '#3A6EA5' },
+  ],
+  noteM: '懸空浴室櫃：木紋兩抽、白色檯面上一個圓形碗盆、牆出式黑色龍頭；檯面放漱口杯（兩支牙刷）、洗手乳、一小盆綠植，櫃側掛一條毛巾。鏡子另放（掛鏡、鏡子那兩件）。點位＝洗手、刷牙、洗臉（正面站）。',
+  noteE: '立柱洗手台：一整塊白瓷，弧形台盆坐在一根有凹槽的立柱上，金色十字雙把龍頭；台上一塊香皂與玫瑰香氛瓶，旁邊金色毛巾環。點位同現代。',
+  spots: [[7, 13, 0, '洗手、刷牙、洗臉（正面站）']],
+  draw(c) {
+    const P = c.col, eu = c.pal.eu, T_ = P('tap');
+    if (!eu) {
+      c.B(.4, .4, 13.2, 9.2, 4, 6.8, 'body', { shadow: true, front: F => fr(F, .4, 13.6, 3.6, 6.4, 'none') + fr(F, .4, 13.6, .4, 3.2, 'none') + bar(F, 5.6, 8.4, 5.6, T_) + bar(F, 5.6, 8.4, 2.4, T_) + planks(F, .4, 13.6, .4, 6.4, 9, { 'stroke-opacity': .15 }), side: F => sideBox(F, .4) });
+      c.B(0, 0, 14, 10, 10.8, .8, 'top', {});
+      c.C(7, 5, 3.2, 11.6, 1.8, '#FFFFFF', { sw: .4, topDeco: () => Cc(7, 5, 2.5, '#E9EEF0', { 'stroke-width': .3 }) + Cc(7, 5.4, .35, '#8A8A86', { 'stroke-width': .2 }) });

@@ -1,0 +1,97 @@
+const URG_ACT={hunger:['eat','cook','snack'],energy:['sleep','nap'],hygiene:['shower']};
+const URG_SAY={hunger:['我先去吃點東西','肚子好餓，晚點再聊','餓扁了，我去找吃的'],energy:['我好睏，先去躺一下','撐不住了，先去睡'],hygiene:['我先去洗個澡','身上黏黏的，我去洗一下']};
+const URG_MID={hunger:'肚子餓了，先去找吃的',energy:'睏得撐不住，先去休息',hygiene:'覺得該洗澡了，先去洗'};
+const URG_LOG={hunger:'餓得受不了，先去找吃的',energy:'睏得撐不住，先去休息',hygiene:'覺得自己該洗澡了，先去洗'};
+function urgTh(c,k){const T=TR(c),pt=ptOg(c);let t=25;
+  if(k==='hunger'){if(T.glut>=65||pt.includes('吃貨'))t=30;else if(T.glut<=35)t=20;}
+  else if(k==='hygiene'){if(pt.includes('潔癖'))t=30;else if(pt.includes('邋遢'))t=20;}
+  else if(k==='energy'){if(pt.includes('夜貓子')||T.night>=70)t=20;}
+  return t;}
+function urgNeed(c,slack){const L=live[c.id];if(!L)return null;let best=null,bv=1e9;for(const k in URG_ACT){const d=L.n[k]-(urgTh(c,k)-(slack||0));if(d<0&&d<bv){bv=d;best=k;}}return best;}
+// 第二百九十一輪（A5：浴室有人、或剛吃完飯 30 分內不洗澡時，想洗澡的人每 5 分鐘就放下手上的事、又洗不到，彈琴寫歌拍照一兩分鐘就換一件）：洗不了的時候不為了洗澡中斷
+function bathAllBusy(c){const bs=lay().rooms.filter(r=>r.t==='bath');return bs.length>0&&bs.every(r=>Object.keys(live).some(id=>id!==c.id&&live[id]&&live[id].room===r.id));}
+function urgFree(c,o){return !urgNeed(o)||relLevel(c.id,o.id)>=2;}
+const RH_ACTS=new Set(['tv','game','phone','read','balcony','stretch','idle','custom','stroll','pet','nap']);
+function rhKey(o){return o.a==='custom'?'c:'+String((o.hob&&o.hob.name)||o.name||''):o.a;}
+const OWNCARE_RE=/花圃|花叢|澆花|種菜|菜園|盆栽|修剪|除草|拔草|曬被|整理院子|掃落葉/;
+function chooseAct(c,only,pre){
+  if(!plHome())return plAct(c,only); // 第630輪：在公共地塊，做那個地塊的事（07d）
+  const L=live[c.id],T=TR(c),n=L.n,h=hourF(),u=k=>(100-n[k])/100;
+  /* 第498輪（她 12-21 01:58）：送禮走到一半，要先送完才去睡或做別的；對方還醒著就重新走過去（20 分鐘內） */
+  if(!only&&L.pca&&L.pca.k==='gift'&&sim.t-L.pca.t<=20){const og=charById(L.pca.b),LO=og&&live[og.id];if(LO&&awake(og.id)&&LO.act!=='walk'&&canEnter(c,LO.room)){goAct(c,{a:'follow',room:LO.room,target:og.id,ca:1});return true;}}
+  const night=inSleep(c,h);
+  const C=[];
+  const add=(a,s,ex)=>{ if(s>0) C.push(Object.assign({a,s:s+Math.random()*.35},ex||{})); };
+  const waitD=delivMine(c);
+  if(night&&n.energy<88) add('sleep',waitD?.2:3); // 第八十五輪：等外送的人先不睡
+  if(night&&n.hunger<40&&n.energy<88) add('snack',1.6+u('hunger')); // 第七十八輪：睡前肚子餓先吃點東西
+  if(n.energy<14) add(night?'sleep':'nap',2.6);
+  if(!night&&n.energy<35) add('nap',u('energy')*.9);
+  const MM=myMeal(c,h),mw=MM&&MM.w,sw=snackWin(h),mwDone=!MM;
+  // 自己習慣的時間前後：做飯提早 45 分鐘開始想，吃飯提早 20 分鐘
+  const rpC=MM?clamp((h-(MM.t-.75))/.4,0,1):0,rpE=MM?clamp((h-(MM.t-.35))/.35,0,1):0;
+  const cooking=Object.values(live).some(x=>x.act==='cook'||(x.go&&x.go.a==='cook'))||gdCook(c); // 有人說好這一餐由他煮，其他人先不煮
+  const mealOK=house.meal&&house.meal.left>0&&L.ate!==house.meal.id&&!(house.meal.for&&house.meal.for!==c.id)&&!(waitD&&!house.meal.deliv)&&!(sinceT(L.lastMeal)<150&&n.hunger>=50&&!(L.eatNext!=null&&sim.t-L.eatNext<5))&&!(house.meal.w&&(ateW(c,house.meal.w)||house.meal.w!=='d'&&ateW(c,'br'))&&n.hunger>=50); // 這一餐已經吃過，就不再吃第二次（真的餓了例外）
+  const lateM=MM&&h>=MM.t?.8:0;
+  if(mealOK&&L.eatNext!=null&&sim.t-L.eatNext>=0&&sim.t-L.eatNext<5&&n.hunger<95) add('eat',3); // 自己煮的飯，煮好就吃
+  if(mealOK&&n.hunger<88) add('eat',(1.3+u('hunger')*1.5)*(MM&&mealFits(house.meal.w,mw)?.4+rpE*.6:1)+(MM&&mealFits(house.meal.w,mw)?lateM:0));
+  if(mealOK&&MM&&mealFits(house.meal.w,mw)&&n.hunger<92) add('eat',.6*rpE);
+  // 第八十五輪：正餐只在自己的飯點、而且來得及在時段裡煮好時才煮；不是飯點只在真的餓、很久沒吃時「煮點東西吃」（不算哪一餐）
+  const cookOK=!!(MM&&cookFits(MM.w,h));
+  if(!(mealOK&&MM&&mealFits(house.meal.w,mw))&&!cooking&&!waitD){
+    if(L.jangT!=null&&sim.t-L.jangT<20) add('cook',3.5); // 第一百六十三輪：剛去醬缸台取了醬，接著做飯
+    if(cookOK&&n.hunger<90) add('cook',(1.1+T.dil/100*.8+u('hunger')+(likesK(c,'下廚')?.4:0))*rpC+lateM);
+    if(cookOK&&rpC<.3) add('cook',u('hunger')*(.3+T.dil/100)*.25+needWant(n,'hunger',40)*.5);
+    else if(!MM&&n.hunger<45&&sinceT(L.lastMeal)>150&&sinceT(L.lastEat)>60) add('cook',u('hunger')*(.3+T.dil/100)*.25+needWant(n,'hunger',40)*.2);}
+  {let sm=(h>=22||h<4)?(ng(c,'wake')?0:1.6):1;if(sw==='t'&&n.hunger<75)sm*=1.5;if(MM&&cookOK&&rpC>0||cooking||house.meal)sm*=.2;
+   add('snack',(u('hunger')*(.25+T.glut/100)*(1.2-T.dil/100)+needWant(n,'hunger',50)*.6)*sm);}
+  add('shower',(Math.pow(u('hygiene'),2)*2.4+needWant(n,'hygiene',50)*.9)*((h>=20||h<1)?1.7:1));
+  if(!night) add('nap',needWant(n,'energy',40)*.7);
+  if(stRest(c)) add('nap',1.1,{rest:1,lab:'躺著休養',why:'身體不舒服，躺下休息',dur:ri(60,120)}); // 第537輪：病得較重時休養（回自己睡的地方躺著；沒床躺沙發）
+  const fu=u('fun');
+  add('tv',fu*(.35+T.out/200)); add('game',fu*.55); add('phone',fu*(.25+(100-T.dil)/150)); add('read',fu*(.25+(100-T.out)/200));
+  const J=wkOf(c);
+  if(wkOn(c,h)) add('work',((J?.55:.2)+T.dil/100*(J?.8:.7)-u('energy')*.3)*(MM&&rpC>0?.3:1)); else if(J) add('work',.04);const PTS=ptSoon(c,60);if(J&&jwWait(c)||PTS)C.forEach(o=>{if(o.a==='work'||PTS&&(o.a==='cook'||o.a==='nap'))o.s*=.05;else if(o.target)o.s*=.3;}); // 第648輪：等一下要出門上班，先不在家開工
+  // 第一百七十八輪（她 12-18：一天到晚在打掃）：打掃要「家裡有一陣子沒打掃」才會想做——全屋兩次打掃至少隔 12 小時、同一個人至少隔 24 小時、有人正在打掃（或正要去）時別人不會再加入；隔越久越想做（最多 ×2）
+  {const cl=Object.values(live),lastAny=cl.reduce((m,x)=>Math.max(m,x.lastClean==null?-1e9:x.lastClean),-1e9),busy=cl.some(x=>x.act==='clean'||(x.go&&x.go.a==='clean'));
+   const gap=lastAny<-1e8?1440:sim.t-lastAny;
+   if(!busy&&gap>=720&&!(L.lastClean!=null&&sim.t-L.lastClean<1440)) add('clean',T.dil/100*.4*Math.min(2,Math.max(1,gap/1440)));}
+  if(ldCount()<simV('gd.ld'))add('laundry',T.dil/100*.18); // 全戶每天晾衣服的次數上限（05b）
+  slfActs(c,add);hwActs(c,add);
+  add('balcony',.12+(100-T.out)/300+((h>=21||h<3)?.3:0));
+  add('stretch',.12); add('idle',.14);
+  if(pubOK()) add('stroll',.16+T.out/350+fu*.3);
+  if(!(L.wc&&sim.t-L.wc<L.wcGap)) add('toilet',.35+(sim.t-(L.wc||0)>480?.3:0)+(L.tw!=null&&sim.t-L.tw<30&&!bathAllBusy(c)?3:0));
+  if(cfg.pets.length&&petFor(c)) add('pet',(.15+fu*.4)*memSeek(c));
+  if(cfg.pets.some(p=>!(p.fav||[]).includes('tank'))&&house.petcare!==petcareSlot()&&hourF()>=7&&hourF()<22&&hasFurn(['petbowl','litter'])) add('petcare',.3+T.dil/200);
+  // 第537輪：真的覺得冷／熱（寒冷、炎熱第 1 階以上）才常去取暖、乘涼；不冷不熱時只偶爾為了舒服去坐一下
+  if(cold()&&devHas(true)){const q=moodTier(c,'cold');add('warmup',q?.35+q*.3:.03+(15-cfg.temp)*.006);}
+  if(hot()&&devHas(false)){const q=moodTier(c,'hot');add('cooloff',q?.35+q*.3:.03+(cfg.temp-28)*.01);}
+  {const jn=joinCands(c);if(jn.length){const jg=jn.filter(x=>groupN(x.U.id)>0),j=pickA(jg.length&&Math.random()<.7?jg:jn),gb=groupN(j.U.id)?1.8:1;add('with',(.12+u('social')*.6+fu*.2)*clamp(.6+(j.avg-30)/100,.3,1.4)*mannerJoin(c,j.U)*gb,{join:j});}}
+  if(cfg.chars.length>1){
+    cfg.chars.forEach(o=>{if(o.id===c.id||!live[o.id])return;const r=cfg.rel[relKey(c.id,o.id)];if(!r||!r.mk)return;if(sim.t>r.mk.t+(r.mk.k||600)){delete r.mk;return;}
+      if(sim.t<r.mk.t||!awake(o.id)||ENEMY.has(r.st)||ng(o,'clung')||['shower','toilet','walk','stroll'].includes(live[o.id].act))return;add('follow',(1+u('social')*.6)*clamp(1.3-T.tsun/100,.4,1.3)*(r.mk.lv===3?8:1),{target:o.id,mk:1});});
+    if((careK(c)||sickNear(c))&&!(L.careT!=null&&sim.t-L.careT>=0&&sim.t-L.careT<90)){const ct=careTarget(c);if(ct&&(careK(c)||ct.k==='sick'))add('follow',(.5+ct.w)*(isActor(c.id,ct.o.id,'互相照顧')?1.4:1),{target:ct.o.id,care:ct.k});}
+  }
+  const bf=bestFriend(c); if(bf) add('follow',Math.max(T.cling,isActor(c.id,bf.id,'黏人')?85:0)/100*(afWarm(rel(c.id,bf.id),c,bf,1)?(.45+u('social')*1.2)*1.5:.25+u('social')*1.4),{target:bf.id}); // 第一百四十三輪（B5）：戀人不只是寂寞時才黏（底數 .45、再 ×1.5）
+  const HX={h,MM,ready:!!(mealOK&&MM&&mealFits(house.meal.w,mw)),cooking,rpE,rpC,lateM};
+  hobbies(c).forEach(hb=>{const hm=hobMul(c,hb,HX);if(!hm)return;if(!scnEnvOK(hb.name))return; /* 第一百七十三輪：名字有時段、天氣字眼的，時間天氣對了才做 */const lz=LAZY_RE.test(hb.name);if(lz&&!(L.wokeT!=null&&sim.t-L.wokeT>=0&&sim.t-L.wokeT<120))return;const hcl=hobCls(hb),tm=MEALISH.has(hcl)||hcl==='late'||hcl==='morn'?1:hb.tm==='night'?((h>=20||h<3)?2:.25):hb.tm==='day'?((h>=8&&h<17)?1.5:.1):1;let tg=null;if(hb.tgt){if(cfg.chars.length<2)return;tg=pickTarget(c,hb.name);if(!tg)return;}add('custom',(.3+fu*.45+T.dil/300)*tm*(lz?2:1)*(hb.w||1)*hm*(tg?.6+u('social')*.8:1),tg?{name:hb.name,hob:hb,target:tg.id}:{name:hb.name,hob:hb});});
+  C.forEach(o=>{o.s*=prefMul(c,o.a);});
+  // 第一百四十三輪（B4）：休閒類（看電視、陽台、發呆、自己的興趣…）上兩件剛做過的，這次 ×0.55（需求、吃、睡、上班不算）
+  if(L.rh&&L.rh.length)C.forEach(o=>{if(!RH_ACTS.has(o.a)||o.a==='custom'&&(o.target||MEALISH.has(hobCls(o.hob))||EAT_CLS.has(hobCls(o.hob))))return;if(L.rh.includes(rhKey(o)))o.s*=.55;});
+  // 第八十六輪：吃完飯 30 分鐘內先休息一下：動的事（打掃、洗衣、洗澡、運動、練習）、上班先不做；坐著的事多一點
+  // 第一百四十三輪（她 12-17）：現在還沒有出門上班，吃完飯一樣先休息再去工作（第一百二十一輪的「上班不用等」改回來；以後做了外出上班才改成吃完直接去）
+  // 第八十七輪：拿掉 !night（晚睡的人早上剛起床吃完，也算在「睡覺時段」裡，以前就漏掉了）
+  if(sinceT(L.ateEnd)<30){C.forEach(o=>{const nm=o.a==='custom'?String((o.hob&&o.hob.name)||o.name||''):'';
+      if(['clean','laundry','shower','cook','stretch','work'].includes(o.a)||o.a==='custom'&&POSTMEAL_RE.test(nm))o.pm=1; // 第八十七輪：飯後 30 分內不打掃、洗衣、洗澡、運動（以前只是很少）；第一百四十三輪：上班也等
+      else if(['idle','tv','phone','read','balcony','pet','game','with','follow','nap'].includes(o.a)||o.a==='custom')o.s*=1.3;});
+    add('idle',.8,{lab:'吃飽了坐著休息',why:'剛吃飽，休息一下'});}
+  if(MM&&rpC>.5)C.forEach(o=>{if(['tv','game','read'].includes(o.a)||o.a==='custom'&&!o.target&&!MEALISH.has(hobCls(o.hob))&&!EAT_CLS.has(hobCls(o.hob)))o.s*=.5;}); // 快到自己吃飯的時間，不太會開始長的休閒
+  // 決定房間＋人氣加成
+  C.forEach(o=>{
+    if(o.slf){if(!canEnter(c,o.room)){o.s=-1;return;}}
+    else if(o.a==='follow'){o.room=live[o.target].room;if(!canEnter(c,o.room)&&!(o.care==='sick'&&sickRoomOK(c,charById(o.target)))){o.s=-1;return;}}
+    else if(o.a==='with'){o.room=live[o.join.U.id].room;}
+    else if(o.a==='custom'&&o.target){o.room=live[o.target].room;if(!canEnter(c,o.room)){o.s=-1;return;}}
+    else if(o.rest){const p=sleepSlot(c);if(!p||!rmOK(p.room)||!canEnter(c,p.room)||taken(p.x,p.y,c.id)){o.s=-1;return;}o.room=p.room;o.spot={x:p.x,y:p.y,k:p.bk||'sleep'};o.tg=['sleep'];}
+    else if(o.a==='sleep'){o.room=sleepSlot(c).room;}

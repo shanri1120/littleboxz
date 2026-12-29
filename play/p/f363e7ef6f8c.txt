@@ -1,0 +1,80 @@
+  draw(c) {
+    const P = c.col, eu = !!c.pal.eu;
+    if (FENCEX[c.pal.st]) { FENCEX[c.pal.st](c, P); return; }
+    if (!eu) { [0, 19.4, 38.8].forEach(u => c.B(u, .4, 1.2, 1.6, 0, 12.4, 'post', { sw: .5 })); for (let i = 0; i < 6; i++) c.B(0, .7, 40, 1, 1.6 + i * 1.9, 1.3, 'board', { sw: .45, front: F => fl(F, F.along[0], .65, F.along[1], .65, { stroke: lt(P('board')), 'stroke-width': .3 }) }); return; }
+    [3, 9].forEach(z => c.B(0, 1.4, 40, .9, z, 1.1, 'post', { face: lt(lt(P('post'))), sw: .45 }));
+    for (let u = .3; u < 40; u += 2.5) c.B(u, .2, 1.6, 1.2, 0, 11, 'board', { hide: true, sw: .5, front: F => { const a = F.along[0], b = F.along[1], m = (a + b) / 2; return fp(F, [[a, 0], [b, 0], [b, 10], [m, 11.6], [a, 10]], P('board'), { 'stroke-width': .5 }); }, back: F => { const a = F.along[0], b = F.along[1], m = (a + b) / 2; return fp(F, [[a, 0], [b, 0], [b, 10], [m, 11.6], [a, 10]], lt(P('board')), { 'stroke-width': .5 }); }, side: F => fr(F, F.along[0], F.along[1], 0, 10.6, lt(P('board')), { 'stroke-width': .5 }) });
+  }
+};
+ITEMS.gatepost = {
+  key: 'gatepost', lw: 7, lh: 7, h: 22,
+  slots: [{ k: 'body', mod: '#C9C8C4', eu: '#D8D0C2' }, { k: 'cap', mod: '#3A3C3F', eu: '#EAE4D8' }, { k: 'plate', mod: '#3A3C3F', eu: '#3E5B4B' }],
+  draw(c) {
+    const P = c.col, eu = !!c.pal.eu;
+    if (!eu) {
+      c.B(0, 0, 7, 7, 0, 18, 'body', { front: F => { const a = F.along[0], b = F.along[1]; return fr(F, a + 1.4, b - 1.4, 11, 14.4, P('plate'), { rx: .2 }) + fl(F, a + 2.2, 12.7, b - 2.2, 12.7, { stroke: W, 'stroke-width': .6 }) + fr(F, a + 1.6, b - 1.6, 6.4, 7.2, '#2E3033', { stroke: 'none' }) + fl(F, a, 2, b, 2, { 'stroke-opacity': .2 }) + fr(F, a + .4, b - .4, 16.6, 17.2, '#FFE9A8', { stroke: 'none' }); }, side: F => fl(F, F.along[0], 2, F.along[1], 2, { 'stroke-opacity': .2 }) + fr(F, F.along[0] + .4, F.along[1] - .4, 16.6, 17.2, '#FFE9A8', { stroke: 'none' }) });
+      c.B(-.4, -.4, 7.8, 7.8, 18, 1.2, 'cap');
+      return;
+    }
+    c.B(-.4, -.4, 7.8, 7.8, 0, 2, 'cap');
+    c.B(0, 0, 7, 7, 2, 15, 'body', { front: F => { const a = F.along[0], b = F.along[1]; let g = ''; [3.6, 7.6, 11.6].forEach(z => g += fl(F, a, z, b, z, { 'stroke-opacity': .35 })); [[0, 3.6], [3.6, 7.6], [7.6, 11.6], [11.6, 15]].forEach(([z0, z1], i) => g += fl(F, (a + b) / 2 + (i % 2 ? -1.5 : 1.5), z0, (a + b) / 2 + (i % 2 ? -1.5 : 1.5), z1, { 'stroke-opacity': .35 })); return g + fr(F, a + 1.2, b - 1.2, 8.4, 11, P('plate'), { rx: .4 }) + fl(F, a + 2, 9.7, b - 2, 9.7, { stroke: '#E9CF83', 'stroke-width': .6 }); }, side: F => { let g = ''; [3.6, 7.6, 11.6].forEach(z => g += fl(F, F.along[0], z, F.along[1], z, { 'stroke-opacity': .3 })); return g; } });
+    c.B(-.8, -.8, 8.6, 8.6, 17, 1.4, 'cap'); c.B(.6, .6, 5.8, 5.8, 18.4, .8, 'cap');
+    c.C(3.5, 3.5, 1, 19.2, 1, '#2F3134', { sw: .4 }); c.S(3.5, 3.5, 2.2, 20.2, '#FFF1C4', { on: true, sw: .5 });
+  }
+};
+function modGate(F, P) { const a = F.along[0], b = F.along[1]; let g = fr(F, a, b, .8, 14.4, 'none', { stroke: P('metal'), 'stroke-width': 1.2 }); for (let i = 0; i < 7; i++) g += fr(F, a + .8, b - .8, 1.8 + i * 1.75, 2.9 + i * 1.75, P('wood'), { 'stroke-width': .35 }); return g + fr(F, a, b, .8, 14.4, 'none', { 'stroke-width': .5 }); }
+function euGate(F, P) {
+  const a = F.along[0], b = F.along[1], m = (a + b) / 2, mc = P('metal'); let g = '';
+  [[a, m], [m, b]].forEach(([p, q], k) => {
+    const lo = Math.min(p, q), hi = Math.max(p, q);
+    g += fl(F, p, .6, q, .6, { stroke: mc, 'stroke-width': .9 }) + fl(F, p, 5, q, 5, { stroke: mc, 'stroke-width': .7 });
+    const top = x => 12 + 3 * Math.sin(Math.PI * ((k ? (x - m) / (b - m) : (x - a) / (m - a)) * .5 + (k ? .5 : 0)));
+    for (let x = lo; x <= hi + .01; x += 1.25) { const zt = top(x); g += fl(F, x, .6, x, zt, { stroke: mc, 'stroke-width': x === lo || Math.abs(x - hi) < .1 ? 1 : .5 }) + fp(F, [[x - .45, zt], [x, zt + 1.3], [x + .45, zt]], mc, { stroke: 'none' }); }
+    let d = ''; for (let i = 0; i <= 20; i++) { const x = lo + (hi - lo) * i / 20; d += (i ? 'L' : 'M') + f(F.fx(x)) + ' ' + f(F.fz(top(x) - 1.4)); } g += Pth(d, { stroke: mc, 'stroke-width': .8 });
+    const cx = (lo + hi) / 2; g += fc(F, cx, 2.8, 1.1, 'none', { stroke: P('wood'), 'stroke-width': .7 });
+  });
+  return g;
+}
+ITEMS.gate = {
+  key: 'gate', lw: 30, lh: 3, h: 18,
+  slots: [{ k: 'metal', mod: '#3A3C3F', eu: '#2F3134' }, { k: 'wood', mod: '#B88A63', eu: '#C9A24A' }],
+  draw(c) {
+    const P = c.col, eu = !!c.pal.eu;
+    c.B(0, .9, 30, 1.2, 0, .3, '#9A9A96', { sw: .4, noShadow: true });
+    if (!eu) {
+      c.B(0, .8, 30, 1.4, .8, 14.4, 'metal', { hide: true, shadow: true, front: F => modGate(F, P), back: F => modGate(F, P), side: F => fr(F, F.along[0], F.along[1], 0, 14.4, P('metal'), { 'stroke-width': .5 }) });
+      [[2], [27]].forEach(([u]) => c.C(u, 1.5, .9, 0, .8, '#2F3134', { sw: .4 }));
+      return;
+    }
+    c.B(0, 1, 30, 1, 0, 16, 'metal', { hide: true, shadow: true, front: F => euGate(F, P), back: F => euGate(F, P), side: F => fr(F, F.along[0], F.along[1], 0, 12, P('metal'), { 'stroke-width': .5 }) });
+  }
+};
+
+/* ============ 風格與顏色 ============ */
+// 第152輪各風格的預設色（沒寫的退回 mod／eu 欄）
+const COLS = {
+  wall: { wall: { m1: '#BDBCB7', m2: '#F7F7F5', m3: '#55575B', ven: '#F8F5EF' }, base: { m1: '#8A8985', m2: '#2E3033', m3: '#3A3B3E', ven: '#E6E0D4' }, trim: { m1: '#2E3033', m2: '#2E3033', m3: '#1F2022', ven: '#E6E0D4' }, pipe: { m1: '#2E3033', m2: '#D9DADB', m3: '#1F2022', ven: '#B9B2A6' } },
+  eave: { roof: { m1: '#B3B5B8', m2: '#E2E3E4', m3: '#6B6D70', ven: '#CF8B6A' }, fascia: { m1: '#BDBCB7', m2: '#F7F7F5', m3: '#55575B', ven: '#F8F5EF' }, trim: { m1: '#2E3033', m2: '#2E3033', m3: '#1F2022', ven: '#8A6046' }, gutter: { m1: '#2E3033', m2: '#D9DADB', m3: '#1F2022', ven: '#B9B2A6' }, gravel: { m1: '#C9C8C4', m2: '#D9D9D6', m3: '#8E8F8C', ven: '#DCD5C8' } },
+  steps: { step: { m1: '#B9B8B4', m2: '#EDEDEB', m3: '#6B6D70', ven: '#E6E0D4' }, edge: { m1: '#2E3033', m2: '#2E3033', m3: '#1F2022', ven: '#E6E0D4' }, plant: { ven: '#6E9460' } },
+  fence: { board: { m1: '#5A4F47', m2: '#2E3033', m3: '#1F2022', ven: '#F2EEE6' }, post: { m1: '#1F2022', m2: '#F7F7F5', m3: '#55575B', ven: '#EAE5DA' } },
+  gate: { metal: { m1: '#1F2022', m2: '#2E3033', m3: '#1F2022' }, wood: { m1: '#3B3A38', m2: '#2E3033', m3: '#55575B' } },
+  gatepost: { body: { m1: '#BDBCB7', m2: '#F7F7F5', m3: '#55575B' }, cap: { m1: '#2E3033', m2: '#2E3033', m3: '#1F2022' }, plate: { m1: '#2E3033', m2: '#2E3033', m3: '#C9A24A' } }
+};
+// 第167輪：第二頁（純白歐式 wh、威尼斯兩層 vw／一樓 vg、韓式王宮 kr、中式王府 cn、北歐 m4、日式 m5、中世紀 m6）、第三頁（地中海 md、公寓 ap、玻璃屋 m7、農舍 m8）
+(() => { const B = '#2E3033', add = (g, k, o) => { COLS[g] = COLS[g] || {}; COLS[g][k] = Object.assign(COLS[g][k] || {}, o); };
+  const T = {
+    wall: { wall: { wh: '#FAF8F4', vw: '#FBF9F5', vg: '#F6F3EE', kr: '#F4F1EA', cn: '#9A9B98', m4: '#2F3032', m5: '#F3F1EC', m6: '#F5F3EE', md: '#FBFAF6', ap: '#F7F7F5', m7: '#D3E3EC', m8: '#F7F6F2' },
+      base: { wh: '#EEEBE5', vw: '#EFEBE4', vg: '#EFEBE4', kr: '#CFCAC0', cn: '#E6E3DC', m4: '#BDBCB7', m5: '#3A3836', m6: '#C9BBA6', md: '#C9D4DE', ap: '#2A2B2D', m7: '#E9E2D2', m8: '#BDBCB7' },
+      trim: { wh: '#FFFFFF', vw: '#FFFFFF', vg: '#FFFFFF', kr: '#8E3F31', cn: '#B03A2E', m4: '#D2B48C', m5: '#B98B5E', m6: '#4A4038', md: '#4F7FAE', ap: B, m7: B, m8: B },
+      pipe: { wh: '#E6E3DE', vw: '#E6E3DE', vg: '#E6E3DE', kr: '#4F8F7E', cn: '#2F5C9A', m4: '#2A2B2D', m5: '#2A2B2D', m6: '#2F7F86', md: '#E6E3DE', ap: '#B9BAB7', m7: B, m8: B } },
+    eave: { roof: { wh: '#DCDEDF', vw: '#DFE0E0', vg: '#DFE0E0', kr: '#6E7276', cn: '#7C8185', m4: '#3B3D40', m5: '#8E9399', m6: '#DEDAD2', md: '#F4F2EC', ap: '#C9C9C6', m7: '#E9E8E4', m8: '#3B3D40' },
+      fascia: { wh: '#FFFFFF', vw: '#FFFFFF', vg: '#FFFFFF', kr: '#4F8F7E', cn: '#2F5C9A', m4: '#2A2B2D', m5: '#C9A77C', m6: '#FFFFFF', md: '#FFFFFF', ap: '#2A2B2D', m7: '#FFFFFF', m8: B },
+      trim: { wh: '#FFFFFF', vw: '#FFFFFF', vg: '#FFFFFF', kr: '#F4F1EA', cn: '#5E6266', m4: '#2A2B2D', m5: '#2A2B2D', m6: '#C9A77C', md: '#FFFFFF', ap: '#2A2B2D', m7: '#FFFFFF', m8: B },
+      gutter: { wh: '#E6E3DE', vw: '#E6E3DE', vg: '#E6E3DE', kr: '#6E7276', cn: '#4F8A64', m4: '#2A2B2D', m5: '#8A7A5A', m6: '#FFFFFF', md: '#E6E3DE', ap: '#2A2B2D', m7: '#FFFFFF', m8: B },
+      gravel: { wh: '#EDEBE6', vw: '#E6E0D4', vg: '#E6E0D4', kr: '#DAD5CB', cn: '#CFCFCA', m4: '#C9C7C1', m5: '#ECEAE4', m6: '#E9E4DA', md: '#E6DFD2', ap: '#D9D9D6', m7: '#E9E2D2', m8: '#DAD8D2' } },
+    steps: { step: { wh: '#F4F2EE', vw: '#E6E0D4', vg: '#E6E0D4', kr: '#DAD5CB', cn: '#ECEAE4', m4: '#BDBCB7', m5: '#ECEAE4', m6: '#E9E4DA', md: '#EFE9DE', ap: '#D9D9D6', m7: '#E9E2D2', m8: '#C9C8C4' },
+      edge: { wh: '#FFFFFF', vw: '#FFFFFF', vg: '#FFFFFF', kr: '#C9C3B7', cn: '#FFFFFF', m4: '#2A2B2D', m5: '#3A3836', m6: '#4A4038', md: '#4F7FAE', ap: B, m7: B, m8: B }, plant: { wh: '#5F8456', md: '#6E9460' } },
+    fence: { board: { wh: '#DEDAD2', vw: '#F2EEE6', vg: '#F2EEE6', kr: '#CFCAC0', cn: '#A7A8A5', m4: '#2F3032', m5: '#C9B27E', m6: '#F5F3EE', md: '#FBFAF6', m7: '#7E9E6F', m8: '#FFFFFF' },
+      post: { wh: '#FAF8F4', vw: '#EAE5DA', vg: '#EAE5DA', kr: '#E7DED0', cn: '#CFCAC0', m4: '#2A2B2D', m5: '#4A3F33', m6: '#E3DED4', md: '#4F7FAE', m7: '#E9E2D2', m8: '#FFFFFF' },
+      tip: { wh: '#C9A24A', kr: '#6E7276', cn: '#7C8185' } },
+    gate: { metal: { wh: '#D3CFC6', m4: '#2A2B2D', m5: '#2A2B2D', m6: '#FFFFFF', md: '#4F7FAE', m7: B, m8: '#FFFFFF' }, wood: { wh: '#E4D3A0', m4: '#C9A77C', m5: '#B98B5E', m6: '#E3A96B', md: '#6F95BD', m7: '#C9A77C', m8: '#FFFFFF' },

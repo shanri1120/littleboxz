@@ -1,0 +1,72 @@
+  else{const d=((JW_OUT0[row[13]]||[])[k==='om'?0:1]||[]).join('\n');if(!v||v===d)delete O[k];else O[k]=v;}
+  if(!Object.keys(O).length){if(row.length>13)row[12]=null;else delete row[12];}}
+/* ---------- 畫面 ---------- */
+const houseEl=$('#house');
+let toks={};
+let DCL={};
+// 第八十五輪：浴室有人在洗澡、上廁所時，通往那間的門畫成關著
+function doorRooms(L,d){const hz=d.d==='h',m=(hz?d.x:d.y)+d.len/2,a=[];[-6,6].forEach(o=>{const r=roomAt(L,hz?m:d.x+o,hz?d.y+o:m);if(r)a.push(r.id);});return a;}
+function doorSync(){const pl=houseEl.querySelector('.plan');if(!pl)return;const L=lay(),busy=new Set();
+  for(const id in live){const X=live[id];if((X.act==='shower'||X.act==='toilet')&&!walking(X)){const r=roomById(X.room);if(r&&r.t==='bath')busy.add(r.id);}}
+  (L.doors||[]).forEach(d=>{if(d.open)return;const k=String(d.id||(d.x+'_'+d.y)),on=doorRooms(L,d).some(id=>busy.has(id));if(!!DCL[k]===on)return;DCL[k]=on;
+    pl.querySelectorAll('[data-door="'+CSS.escape(k)+'"]').forEach(g=>g.classList.toggle('shut',on));});}
+// 第469輪（效能）：把不會動的部分烤成一張圖（.bkimg）墊在底下；原本的 SVG 疊在上面，只留會變的部分（燈、門、床簾、煙、外觀狀態、電視畫面、文字），其餘拿掉
+// 開關燈、開門那些 *Sync 照舊改同一份 SVG，不用動。整張重畫（drawHouse）時重烤；縮放後解析度不夠才重烤（先留舊圖，烤好再換）
+// 圖層由下而上：天空（svg.bksky，天空在最底、會隨時段換）→ 烤圖 → 疊圖
+// 範圍做法見 BK.occ：疊圖裁到範圍裡、烤圖在範圍裡挖空（挖空比範圍內縮一點，邊上兩層畫的是同一個畫面，接縫看不出來）
+// 畫布用一般記憶體（cvCpu）：讓手機的顯示晶片畫這麼多線條，忙碌時會畫壞（家具變成橫條、色塊），烤成圖片後就一直留在畫面上
+const BK={DYN:'.lglow,.lunlit,.bcurt,.dzsmk,.fst1,.dzwf,.zmd,.dzfl,[data-door],.tvpic,[data-rl],text',gen:0,tm:0,
+  px(w,h){const d=window.devicePixelRatio||1;return Math.max(.5,Math.min(d,Math.sqrt(1.4e7/Math.max(1,w*h)),8000/Math.max(1,w,h)));},
+  // 範圍：每個會變元素（含門關著的樣子）的外框。範圍裡的東西全部（不管先畫後畫）都留在疊圖（.bkx），烤圖在範圍裡挖空——範圍內由疊圖完整重畫，不會重疊兩次、遮擋也照原樣
+  // getBoundingClientRect 不含線寬、濾鏡（例：粗線畫的牆、陰影模糊）：照 stroke-width（往上找）與有沒有 filter 把外框放大
+  occ(sv){const sky=sv.querySelector('.d3skyall'),dyn=[...sv.querySelectorAll(BK.DYN)].filter(e=>!e.closest('defs')&&!(sky&&sky.contains(e)));sv._bkR=[];sv._bkH=[];
+    const top=dyn.filter(e=>!dyn.some(o=>o!==e&&o.contains(e))),BB=new Map(),m0=sv.getScreenCTM();if(!m0)return;const k=Math.hypot(m0.a,m0.b)||1;
+    const swOf=e=>{let v=e.getAttribute('stroke-width');if(v==null){const st=e.getAttribute('style');if(st){const q=/stroke-width\s*:\s*([\d.]+)/.exec(st);if(q)v=q[1];}}return v==null?null:parseFloat(v);};
+    const swUp=e=>{for(let n=e;n&&n!==sv;n=n.parentElement){const v=swOf(n);if(v!=null&&!isNaN(v))return v;}return 1;};
+    const fx=e=>e.hasAttribute('filter')||(e.getAttribute('style')||'').includes('filter');
+    const bb=(e,sw)=>{if(BB.has(e))return BB.get(e);let b=null;try{const r=e.getBoundingClientRect();if(r.width>0||r.height>0){const p=(sw==null?swUp(e):sw)*k/2+(fx(e)?8:0)+2;b=[r.left-p,r.top-p,r.right+p,r.bottom+p];}}catch(_){}BB.set(e,b);return b;},un=(a,b)=>!a?b:!b?a:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
+    const R0=new Map();top.forEach(e=>R0.set(e,bb(e)));BB.clear();
+    // 門：關著（.dcl）的樣子平常 display:none，量的時候暫時切成關著
+    const ds=[...sv.querySelectorAll('[data-door]')],sh=ds.map(d=>d.classList.contains('shut'));ds.forEach(d=>d.classList.toggle('shut',true));
+    top.forEach(e=>{if(e.matches('[data-door]')||e.querySelector('[data-door]'))R0.set(e,un(R0.get(e),bb(e)));});ds.forEach((d,i)=>d.classList.toggle('shut',sh[i]));BB.clear();
+    const RG=[];R0.forEach(r=>{if(r)RG.push([...r]);});if(!RG.length)return;
+    // 疊在一起或相鄰的範圍併成一塊，併完各塊互不相碰；每塊裡的靜態圖形之後各自做成圖片（BK.atlas）
+    for(let go=true;go;){go=false;for(let i=0;i<RG.length;i++)for(let j=RG.length-1;j>i;j--){const a=RG[i],b=RG[j];if(a[0]-6<b[2]&&a[2]+6>b[0]&&a[1]-6<b[3]&&a[3]+6>b[1]){RG[i]=un(a,b);RG.splice(j,1);go=true;}}}
+    const ov=(b,r)=>b[0]<r[2]&&b[2]>r[0]&&b[1]<r[3]&&b[3]>r[1],leaf=c=>!c.children.length||c.tagName==='svg'||c.tagName==='text';
+    // 群組的外框也放大到「裡面最粗的線」不好算：群組一律多放 6px，葉子照自己的線寬
+    const walk=(el,rs,sw)=>{for(const c of el.children){const tg=c.tagName;if(tg==='defs'||tg==='title'||tg==='desc'||tg==='clipPath'||tg==='mask'||c===sky||c.matches(BK.DYN))continue;
+      const s0=swOf(c),s1=s0!=null&&!isNaN(s0)?s0:sw,lf=leaf(c);let b=bb(c,lf?s1:s1+12/k);if(!b)continue;const hit=rs.filter(r=>ov(b,r));if(!hit.length)continue;if(lf){c.classList.add('bkx');c.setAttribute('data-bkc',hit.map(r=>r[4]).join(' '));}else walk(c,hit,s1);}};
+    // 標的時候範圍再放大 3px：裁切邊上那一排像素，範圍外的東西也有一點點畫進來（反鋸齒），要一起在疊圖裡
+    walk(sv,RG.map((r,i)=>[r[0]-3,r[1]-3,r[2]+3,r[3]+3,i]),1);
+    // 仍要即時畫的單位（data-bku＝所在的塊）：會變的元素本身；外層有裁切、透明度等效果時，連同那一層整組留著
+    top.forEach(e=>{const r=R0.get(e);if(!r)return;let u=e;for(let n=e.parentElement;n&&n!==sv;n=n.parentElement)if(BK.hard(n))u=n;
+      const s=new Set((u.getAttribute('data-bku')||'').split(' ').filter(Boolean));RG.forEach((q,i)=>{if(ov(r,q))s.add(String(i));});if(u!==e)u.querySelectorAll('[data-bkc]').forEach(x=>x.getAttribute('data-bkc').split(' ').forEach(v=>s.add(v)));if(u.hasAttribute('data-bkc'))u.getAttribute('data-bkc').split(' ').forEach(v=>s.add(v));u.setAttribute('data-bku',[...s].join(' '));});
+    const S=sv.getBoundingClientRect();if(!S.width||!S.height)return;const iv=m0.inverse(),pt=(x,y)=>{const q=new DOMPoint(x,y).matrixTransform(iv);return [q.x,q.y];};
+    // 裁切（SVG 座標）與挖空（佔整張圖的比例）
+    sv._bkR=RG.map(r=>{const a=pt(r[0],r[1]),b=pt(r[2],r[3]);return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])];});
+    sv._bkH=RG.map(r=>[(r[0]-S.left)/S.width,(r[1]-S.top)/S.height,(r[2]-S.left)/S.width,(r[3]-S.top)/S.height]);},
+  // 每畫一段就讓出主執行緒；手指正在拖動、縮放時先停著，放開再繼續
+  async turn(){do{await new Promise(r=>setTimeout(r,document.querySelector('#hwrap.gest')?80:8));}while(document.querySelector('#hwrap.gest'));},
+  /* 背景畫：createImageBitmap 讓瀏覽器在背景執行緒把向量圖畫成點陣，主程式只要貼上，縮放放開後才不會停頓好幾秒。
+     把線條圖（原尺寸 W0×H0）放大 q 倍、位移 dx、dy，畫到 x 的 W×H；一次最多約三百萬點，手指在動時先停。做不成回傳 false，由呼叫的地方照舊分段畫。
+     取圖範圍與輸出大小只收整數，直接四捨五入會差半點、和疊在上面的圖形對不齊，所以由 fit 在四周多取幾點，找出倍率與位移都吻合的整數組合（誤差約百分之幾點） */
+  fit(L,q,o){let B=null;for(let m=0;m<200;m++)for(let n=0;n<200;n++){const S=L+m+n,D=Math.round(S*q),f=m*D/S-o,g=f-Math.round(f),e=Math.max(Math.abs(g),Math.abs(g+L*(D/S-q)));if(!B||e<B.e-1e-9){B={m,S,D,sh:Math.round(f),e};if(e<.01)return B;}}return B;},
+  /* 線條圖載入時的寬高：取 1.618 倍附近的質數（向量圖，大小不影響清晰度與速度）。倍率若是 1、1.5 這種整齊的數，整數組合湊不出零點幾的位移 */
+  odd(W,H){const P=n=>{for(;;n++){let i=2;while(i*i<=n&&n%i)i++;if(i*i>n)return n;}};return [P(Math.ceil(W*1.618)),P(Math.ceil(H*1.618))];},
+  async bg(x,im,W0,H0,q,dx,dy,W,H,ok){if(!await BK.bgOk())return false;
+    try{const X=BK.fit(W0,q,dx),st=Math.max(256,Math.ceil(3e6/W));for(let y=0;y<H;y+=st){const y1=Math.min(H,y+st),a=Math.max(0,Math.floor((y-dy)/q)-2),b=Math.min(H0,Math.ceil((y1-dy)/q)+2),t=dy+a*q,Y=BK.fit(b-a,q,t-Math.floor(t));
+        const bm=await createImageBitmap(im,-X.m,a-Y.m,X.S,Y.S,{resizeWidth:X.D,resizeHeight:Y.D,resizeQuality:'high'});if(!ok()){bm.close();return true;}
+        x.save();x.beginPath();x.rect(0,y,W,y1-y);x.clip();x.drawImage(bm,-X.sh,Math.floor(t)-Y.sh);x.restore();bm.close();await BK.turn();if(!ok())return true;}return true;}
+    catch(e){console.warn('bk bg',e);BK._bg=Promise.resolve(false);x.clearRect(0,0,W,H);return false;}},
+  /* 只試一次：用小圖確認這個瀏覽器能放大向量圖、也能取超出邊界的範圍，而且畫出來是清楚的 */
+  bgOk(){return BK._bg||(BK._bg=(async()=>{try{const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect x="2" y="2" width="3" height="4" fill="#f00"/></svg>');await i.decode();const b=await createImageBitmap(i,-2,-1,12,10,{resizeWidth:48,resizeHeight:40,resizeQuality:'high'}),c=document.createElement('canvas');c.width=48;c.height=40;const x=cvCpu(c);x.drawImage(b,0,0);b.close();const D=x.getImageData(0,0,48,40).data,at=(u,v)=>D[(v*48+u)*4+3];
+    return at(16,12)===255&&at(27,27)===255&&at(15,12)===0&&at(28,27)===0&&at(16,11)===0&&at(16,28)===0;}catch(e){return false;}})());},
+  /* 烤圖哪裡是透空的（縮成四分之一），給 10d 的 scfMask 用：趁畫布還在時先算好，不必事後把整張圖片重新解碼 */
+  alpha(cv){try{const w=Math.ceil(cv.width/4),h=Math.ceil(cv.height/4),x=BK.small(w,h);x.imageSmoothingQuality='medium';x.drawImage(cv,0,0,w,h);return BK.holes(x,w,h);}catch(e){return null;}},
+  // 能在背景畫時，直接由線條圖畫一張小的，比縮小整張大圖快
+  async alphaV(im,W0,H0,q,dx,dy,W,H,ok){if(!await BK.bgOk())return null;try{const w=Math.ceil(W/4),h=Math.ceil(H/4),x=BK.small(w,h);return await BK.bg(x,im,W0,H0,q/4,dx/4,dy/4,w,h,ok)&&ok()?BK.holes(x,w,h):null;}catch(e){return null;}},
+  small(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return cvCpu(c);},
+  holes(x,w,h){const D=x.getImageData(0,0,w,h).data,m=new Uint8Array(w*h);for(let i=0;i<w*h;i++)m[i]=D[i*4+3]<252?1:0;return {w,h,m};},
+  hard:n=>n.tagName==='svg'||n.classList.contains('bkx')||['opacity','filter','clip-path','mask'].some(a=>n.hasAttribute(a))||/opacity|filter|clip|mask|blend|transform/.test(n.getAttribute('style')||''),
+  // 靜態圖片（第738輪第三批）：疊圖裡不會變的圖形，大房子有數千個，留著會在走動、拖動、縮放時反覆重畫。依前後順序切成一段一段（以會變的單位分隔），全部畫進同一張圖，再放回原本的前後位置
+  // 每段的外框對齊烤圖的像素格，四周多 2px 以上，位置與大小都取 4 的倍數（縮小顯示時，瀏覽器用的縮圖格子才會和烤圖一致，邊界不會錯開）；邊界由 #bkcp 裁切。回傳 {u:圖片網址,W,H,P:[{k:第幾個單位,af:放在它後面,x,y,w,h（烤圖像素）,ax,ay}]}；做不成回傳 null，照舊用圖形

@@ -1,0 +1,83 @@
+  if(!ms.length) h+=uiEmpty('尚無收錄事件');
+  let d=null;
+  ms.forEach(m=>{const dd=Math.floor(m.t/1440)+1;if(dd!==d){d=dd;h+='<div class="tl" style="font-weight:600">'+itDN(dd)+'</div>';}
+    const dots=(m.ids||[]).map(id=>{const c=charById(id);return c?avHTML(c,18):'';}).join('')+(m.pets||[]).map(id=>{const p=cfg.pets.find(x=>x.id===id);return p?petAvHTML(p,18):'';}).join('');
+    h+='<div class="card mm"><div class="mmt"><span class="tm">'+hhmm(m.t)+'</span>'+dots+(m.auto?'<span class="stp" style="color:#E87FA8;border-color:#E87FA8">自動</span>':'')+'<span class="mmb"><button class="btn sm" data-mm="note:'+m.id+'">'+(m.note?'改註記':'註記')+'</button><button class="btn sm" data-mm="del:'+m.id+'">移除</button></span></div><div class="mmx">'+esc(m.text)+'</div>'+(m.note?'<div class="mmn">'+esc(m.note)+'</div>':'')+'</div>';});
+  if(ms.length) h+='<button class="btn wide" data-mm="copy" style="background:var(--accent);color:#fff;border-color:var(--accent)">複製全部文字</button>';
+  $('#memoIn').innerHTML=h;
+}
+$('#memoIn').addEventListener('click',e=>{
+  const t=e.target.closest('[data-mm]'); if(!t) return; const a=t.dataset.mm;
+  if(a==='close'){closeSheets();return;}
+  if(a==='copy'){copyText(memoText());return;}
+  if(a.startsWith('note:')){const id=a.slice(5),m=(cfg.memo||[]).find(x=>x.id===id);if(!m)return;if(NX_ON){n8MemoEd(m);return;}
+    kgTxtPop({t:'註記',sub:m.text,v:m.note||'',ph:'加一句註記',save:v=>{m.note=v;if(!v)delete m.note;save();const sc=$('#flog').scrollTop;renderMemo();$('#flog').scrollTop=sc;}});return;}
+  if(a.startsWith('del:')&&t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='確定移除？';t.classList.add('danger');setTimeout(()=>{if(t.isConnected){t.dataset.arm='';t.textContent='移除';t.classList.remove('danger');}},3000);return;}
+  if(a.startsWith('del:')){const id=a.slice(4);rmMemo(id);const st=logEl.querySelector('.star[data-eid="'+id+'"]');if(st){st.textContent='☆';st.classList.remove('on');}renderMemo();save();}
+});
+$('#memoIn').addEventListener('change',e=>{if(e.target.dataset.mm==='auto'){cfg.autoMemo=e.target.checked;save();}});
+$('#memoIn').addEventListener('input',e=>{const id=e.target.dataset.mnote;if(!id)return;const m=(cfg.memo||[]).find(x=>x.id===id);if(m){m.note=e.target.value;save();}});
+$('#openMemo').onclick=()=>openMemo();
+/* ---------- 側邊欄：人物關係、回憶錄 ---------- */
+function sideSync(){const r=$('#relv').style.display==='block',m=$('#memo').style.display==='block',v=$('#ev').style.display==='block',st=$('#sideTabs');
+  const other=(mask.style.display==='block'&&!(r||m||v))||[...document.querySelectorAll('.sheet:not(.side)')].some(x=>x.style.display==='block');
+  st.style.display=view==='game'&&!other?'flex':'none';st.classList.toggle('open',r||m||v);st.querySelector('[data-side="ev"]').classList.toggle('on',v);
+  st.querySelector('[data-side="rel"]').classList.toggle('on',r);st.querySelector('[data-side="memo"]').classList.toggle('on',m);}
+$('#sideTabs').onclick=e=>{const b=e.target.closest('[data-side]');if(!b)return;const k=b.dataset.side;
+  const r=$('#relv').style.display==='block',m=$('#memo').style.display==='block',v=$('#ev').style.display==='block';
+  if((k==='rel'&&r)||(k==='memo'&&m)||(k==='ev'&&v)){closeSheets();sideSync();return;}
+  closeSheets();if(k==='rel')$('#openRel').click();else if(k==='memo')$('#openMemo').click();else $('#openEv').click();sideSync();};
+setInterval(sideSync,400);
+try{const mo=new MutationObserver(()=>sideSync());document.querySelectorAll('.sheet,#mask').forEach(x=>mo.observe(x,{attributes:true,attributeFilter:['style']}));}catch(e){}
+
+
+/* ---------- 日曆、天氣、節日 ---------- */
+const WX={sun:{n:'晴',e:'☀️'},cloud:{n:'多雲',e:'⛅'},rain:{n:'下雨',e:'🌧️'},storm:{n:'雷雨',e:'⛈️'},snow:{n:'下雪',e:'🌨️'}};
+const SEASON_WX={spring:[['sun',.35],['cloud',.35],['rain',.3]],summer:[['sun',.5],['cloud',.2],['rain',.15],['storm',.15]],autumn:[['sun',.45],['cloud',.35],['rain',.2]],winter:[['sun',.3],['cloud',.4],['rain',.22],['snow',.08]]};
+const SEASON_T={spring:[18,26],summer:[28,35],autumn:[18,27],winter:[8,17]};
+const SEASON_N={spring:'春',summer:'夏',autumn:'秋',winter:'冬'};
+const LUNAR={'2026':{cny:'02-17',dw:'06-19',qx:'08-19',zq:'09-25'},'2027':{cny:'02-06',dw:'06-09',qx:'08-08',zq:'09-15'},'2028':{cny:'01-26',dw:'05-28',qx:'08-26',zq:'10-03'},'2029':{cny:'02-13',dw:'06-16',qx:'08-16',zq:'09-22'},'2030':{cny:'02-03',dw:'06-05',qx:'08-05',zq:'09-12'}};
+const HOLI_DEF={
+ '現代節日':[
+  {n:'元旦',e:'🎉',d:'01-01',k:'ev',rm:'living',at:'12:00',ev:['大家睡到中午才起床，邊吃早午餐邊說今年要一起做的事']},
+  {n:'情人節',e:'💝',d:'02-14',k:'love',rm:'',at:'20:00',ev:[]},
+  {n:'白色情人節',e:'🤍',d:'03-14',k:'love',rm:'',at:'20:00',ev:[]},
+  {n:'愚人節',e:'🤡',d:'04-01',k:'ev',rm:'living',at:'19:00',ev:['有人整了大家一整天，晚上被全員聯手報復','大家輪流說了一句謊話，看誰會上當']},
+  {n:'萬聖節',e:'🎃',d:'10-31',k:'ev',rm:'living',at:'19:00',ev:['有人偷偷換上了奇怪的裝扮嚇人','大家關了燈，輪流講鬼故事']},
+  {n:'聖誕節',e:'🎄',d:'12-25',k:'ev',rm:'living',at:'19:00',ev:['大家圍著小聖誕樹交換禮物']},
+  {n:'跨年夜',e:'🎆',d:'12-31',k:'ev',rm:'living',at:'23:59',ev:['大家擠在一起倒數：三、二、一——新年快樂！']}],
+ '華人傳統':[
+  {n:'春節',e:'🧧',d:'農曆01-01',k:'ev',rm:'dining',at:'19:00',ev:['大家圍在一起吃年菜、互相拜年發紅包']},
+  {n:'元宵節',e:'🏮',d:'農曆01-15',k:'ev',rm:'living',at:'19:00',ev:['大家一起吃湯圓、猜燈謎，猜錯的要洗碗']},
+  {n:'端午節',e:'🐉',d:'農曆05-05',k:'ev',rm:'kitchen',at:'15:00',ev:['大家一起包粽子，形狀一個比一個奇怪']},
+  {n:'七夕',e:'🌌',d:'農曆07-07',k:'love',rm:'',at:'20:00',ev:[]},
+  {n:'中秋節',e:'🥮',d:'農曆08-15',k:'ev',rm:'balcony',at:'19:00',ev:['大家在陽台賞月、烤肉、分月餅']},
+  {n:'重陽節',e:'🌼',d:'農曆09-09',k:'ev',rm:'living',at:'16:00',ev:['大家泡了菊花茶，說好要去爬山，最後誰都沒出門']},
+  {n:'冬至',e:'🍡',d:'12-22',k:'ev',rm:'kitchen',at:'19:00',ev:['大家一起搓湯圓，有人偷偷把湯圓搓成奇怪的形狀']}],
+ '古風':[
+  {n:'花朝節',e:'🌸',d:'農曆02-12',k:'ev',rm:'balcony',at:'10:00',ev:['大家替花木繫上彩綢，祝花神生辰']},
+  {n:'上巳節',e:'🌊',d:'農曆03-03',k:'ev',rm:'balcony',at:'14:00',ev:['大家踏青到水邊，玩起了曲水流觴']},
+  {n:'乞巧節',e:'🧵',d:'農曆07-07',k:'love',rm:'',at:'20:00',ev:['{A}在月下穿針乞巧，{B}在一旁看得出神','{A}悄悄把一枚繡好的香囊塞給{B}']},
+  {n:'臘八',e:'🥣',d:'農曆12-08',k:'ev',rm:'kitchen',at:'08:00',ev:['一早就熬好了臘八粥，大家捧著碗暖手']}],
+ '日系':[
+  {n:'女兒節',e:'🎎',d:'03-03',k:'ev',rm:'living',at:'15:00',ev:['大家擺出雛人形，一起吃菱餅和散壽司']},
+  {n:'兒童節（日）',e:'🎏',d:'05-05',k:'ev',rm:'balcony',at:'10:00',ev:['陽台掛起了鯉魚旗，大家吃著柏餅']},
+  {n:'七夕祭',e:'🎋',d:'07-07',k:'ev',rm:'balcony',at:'19:00',ev:['大家在短冊上寫下願望，掛到竹枝上']},
+  {n:'夏日祭',e:'🎆',d:'08-15',k:'ev',rm:'balcony',at:'19:30',ev:['大家換上浴衣，在陽台看遠處的煙火']},
+  {n:'大晦日',e:'🍜',d:'12-31',k:'ev',rm:'dining',at:'22:00',ev:['大家一起吃跨年蕎麥麵，聽遠方的除夜之鐘']}],
+ '西幻':[
+  {n:'仲夏夜祭',e:'🧚',d:'06-21',k:'ev',rm:'balcony',at:'21:00',ev:['大家點起篝火，傳說今晚能看見精靈']},
+  {n:'豐收祭',e:'🌾',d:'09-23',k:'ev',rm:'dining',at:'18:00',ev:['桌上擺滿麵包和蘋果酒，大家舉杯感謝今年的收成']},
+  {n:'亡靈之夜',e:'🕯️',d:'10-31',k:'ev',rm:'living',at:'21:00',ev:['大家點起蠟燭，替遠方的亡魂留了一盞燈']},
+  {n:'冬至祭',e:'❄️',d:'12-21',k:'ev',rm:'living',at:'19:00',ev:['最長的夜晚，大家守著爐火說故事到天亮']}],
+ '校園':[
+  {n:'開學日',e:'🎒',d:'09-01',k:'ev',rm:'living',at:'07:00',ev:['一早就兵荒馬亂，有人找不到制服、有人忘了帶課本']},
+  {n:'期末考',e:'📚',d:'06-20',k:'ev',rm:'living',at:'21:00',ev:['大家擠在客廳一起熬夜讀書，誰都不准先睡']},
+  {n:'畢業典禮',e:'🎓',d:'06-30',k:'ev',rm:'living',at:'19:00',ev:['大家互相簽了畢業紀念冊，有人偷偷紅了眼眶']}]
+};
+const HOLI_ON_DEF=['現代節日','華人傳統'];
+const HOLI_DATA=JSON.parse(JSON.stringify(HOLI_DEF));
+const HOLI_KIND={ev:'全員一起過',love:'情侶事件',show:'只顯示'};
+const HOLI_RM={living:'客廳',dining:'餐廳',kitchen:'廚房',balcony:'陽台'};
+let lunarFmt=null;
+function lunarMD(D){try{if(!lunarFmt)lunarFmt=new Intl.DateTimeFormat('en-u-ca-chinese',{timeZone:'UTC',month:'numeric',day:'numeric'});

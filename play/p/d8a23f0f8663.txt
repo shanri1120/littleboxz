@@ -1,0 +1,115 @@
+  if(a==='stroll')return '外出散步';if(a==='pet')return '陪伴寵物';if(a==='petcare')return '寵物用餐時間';
+  if(a==='warmup')return '體感寒冷';if(a==='cooloff')return '體感炎熱';
+  return '無特定原因';}
+// 說的話要跟現在的狀態對得上：正在吃、剛吃完不說「好餓」；剛煮完不說「今天不想煮了」；快做完了不說「再一下就好」
+const CONT_RE=/再.{0,4}(就好|一下|一次|一局|一組|一會兒|一曲|一盞|一杯|片刻|一遍|一頁|幾頁|一集|五分鐘)|明天再|還沒結束|等一下再|還早呢/;
+const HUNG_RE=/好餓|肚子.{0,2}餓|餓了|決定吃什麼|吃什麼好|煮什麼|想吃|吃點什麼/;
+function lineBad(c,t,o){if(o&&o.ctx)return false;const L=live[c&&c.id];if(!L)return false;const s=String(t);
+  if(HUNG_RE.test(s)){const st=L.act==='eat'&&sim.t-(L.st||0)<=2&&/好餓|餓了/.test(s);if(!st&&(L.act==='eat'||L.act==='snack'||EAT_CLS.has(L.hk)&&L.hk!=='deliv'||sinceT(L.lastMeal)<120))return true;}
+  if(/不想煮/.test(s)&&(sinceT(L.lastCook)<240||house.meal&&house.meal.left>0))return true;
+  if(CONT_RE.test(s)&&L.until!=null&&L.act!=='sleep'&&L.until-sim.t<8)return true;
+  if(/還沒到|還沒來/.test(s)&&/外送|外賣/.test(s)&&!(house.deliv&&house.deliv.by===c.id&&sim.t-house.deliv.t0>=20))return true;
+  {const h=hourF();if(/平安度過|一天又過去|今天辛苦了|今天就到這裡|晚安/.test(s)&&h>=5&&h<18)return true;if(/早安|早上好|早啊/.test(s)&&(h>=11||h<4))return true;}
+  return false;}
+// 外送：點了 30～45 分鐘後送到；點的人有空（不在洗澡、上廁所、走路）才去拿，拿了就吃
+function delivMinute(){const D=house.deliv;if(!D)return;
+  if(sim.t<D.at){if(!D.sd&&sim.t-D.t0>=20&&Math.random()<.04){const c=charById(D.by);if(c&&live[c.id]&&awake(c.id)&&!walking(live[c.id])){D.sd=1;talk(c,pickA(['外送怎麼還沒到……','外送到哪裡了啊','肚子好餓，外送快來吧']));}}return;}
+  const c=charById(D.by),L=c&&live[c.id];
+  if(!c||!L){house.deliv=null;return;}
+  if(!awake(c.id)){if(sim.t-D.at>60){house.deliv=null;}return;}
+  if(walking(L)||['shower','toilet'].includes(L.act))return;
+  house.deliv=null;PKR=L.room;
+  house.meal={id:uid(),by:c.id,left:1,for:c.id,until:sim.t+120,w:D.w&&mealNow(D.w)?D.w:null,deliv:1};
+  log(envT('deliv_arrive',c,c,null,'叮咚——{A}點的外送到了'),[c.id],'sp');
+  L.eatNext=sim.t;if(endAct(c)!==true){if(!chooseAct(c,o=>o.a==='eat'))chooseAct(c);}PKR=null;}
+
+// 需求還沒到很低，但已經掉到一半左右：慢慢想去處理（0～1）
+function needWant(n,k,th){return clamp((th-n[k])/30,0,1);}
+/* 第八十三輪：「一場」的活動（看電影、看劇、聽音樂會…）至少 60～120 分鐘，不會因為玩夠了就停 */
+const SHOW_RE=/電影|看劇|追劇|影集|音樂會|演唱會|看表演|看戲|聽戲|話劇|舞台劇|歌劇|音樂劇|球賽|看比賽/;
+function needMul(){const v=cfg&&cfg.needMul;return v==null||v===''?1:clamp(+v||0,0,5);}
+function tickChar(c){
+  let DS=null;
+  const L=live[c.id],T=TR(c),n=L.n,A=ACTS[L.act]||ACTS.idle;
+  const sleeping=L.act==='sleep'||L.act==='nap';
+  const NM=needMul();
+  // 第八十輪：需求掉快一點（她說下降太慢）：大約比原本快兩成
+  n.hunger-=.08*(.7+T.glut/100*.6)*NM*(L.act==='cook'?.3:sleeping?.4:1);
+  if(!sleeping) n.energy-=.06*NM*atEnergy(c)*fxMul(c,'en');
+  n.social-=.05*(.5+T.out/100)*NM;
+  n.hygiene-=.04*NM;
+  n.fun-=.055*NM;
+  if(L.trip&&L.act==='walk'){NEEDS.forEach(([k])=>n[k]=clamp(n[k],0,100));return;} // 第630輪：往返地塊途中（抵達、到家由 plMinute 處理）
+  if(walking(L)){NEEDS.forEach(([k])=>n[k]=clamp(n[k],0,100));if(sim.t>=L.until)goArrive(c,L);return;}
+  if(L.skP&&!L.skP.done&&L.skP.at!=null&&sim.t<L.until)try{skPlanMinute(c);}catch(e){}
+  for(const k in A.eff) n[k]+=A.eff[k]*(A.eff[k]>0&&L.effMul?L.effMul:1);
+  if(L.feed)n.hunger+=L.feed;
+  NEEDS.forEach(([k])=>n[k]=clamp(n[k],0,100));
+  if(L.wkb&&wkTick(L))return; // 第800輪：被吵醒說完話，繼續睡
+  let done=sim.t>=L.until;
+  if(L.act==='sleep'){ done=sim.t>=(L.minUntil||0)&&(!inSleep(c,hourF())&&n.energy>55 || (n.energy>=100&&!inSleep(c,hourF()))); }
+  if(L.act==='follow'&&L.target&&(!awake(L.target)||live[L.target].room!==L.room)) done=true;
+  if(L.act==='custom'&&L.target&&(!live[L.target]||!awake(L.target)||live[L.target].room!==L.room)) done=true;
+  if(L.act==='custom'&&L.coa&&L.target&&!done){if(!coOn(L))done=true;}else if(L.act==='custom'&&L.coa&&coOn(L)&&live[L.target].room===L.room&&awake(L.target)){done=false;L.until=sim.t+2;} // 陪著做：對方做多久就陪多久
+  if(L.act==='with'&&(!L.target||!live[L.target]||!awake(L.target)||live[L.target].room!==L.room||live[L.target].act!==L.wAct)) done=true;
+  if(L.act==='eat'&&n.hunger>=98&&sim.t-(L.st||0)>=(L.eatMin||(L.back==='standeat'?15:30))) done=true;
+  {const el=sim.t-(L.st||0);
+   if(L.act==='nap'&&n.energy>=98&&el>=15) done=true;
+   if(FUN_ACTS.has(L.act)&&!L.show&&!(L.act==='custom'&&L.target)&&!(L.gm&&L.gm===L.st)&&n.fun>=100&&el>=(['tv','game','read'].includes(L.act)?30:25)&&!actLiked(c,L)) done=true;}
+  if(L.act==='shower'&&n.hygiene>=100&&sim.t-(L.st||0)>=15) done=true;
+  if(!done&&!(sim.t-(L.urgT??-99)<5&&sim.t>=(L.urgT??-99))){const uk=urgNeed(c,5);
+    if(uk&&!(uk==='hygiene'&&(bathAllBusy(c)||sinceT(L.ateEnd)<30))&&!URG_ACT[uk].includes(L.act)&&!['toilet','walk','stroll','petwalk'].includes(L.act)&&!(['work','eat','cook'].includes(L.act)&&n[uk]>=10)&&!(sleeping&&n[uk]>=8)){
+      const tg=L.target&&charById(L.target);
+      if(!(tg&&relLevel(c.id,tg.id)>=2&&sim.t-(L.st||0)<8)){L.urgT=sim.t;if(tg&&tg.id!==c.id&&live[tg.id]&&live[tg.id].room===L.room)talk(c,pickA(URG_SAY[uk]));
+        const el0=sim.t-(L.st||0),mid=el0>=10&&!['idle','follow'].includes(L.act)?(L.show?'看到一半':tg?'聊到一半':'做到一半'):'';
+        log(c.name+(mid?mid+URG_MID[uk]:URG_LOG[uk]),[c.id]);done=true;}}}
+  // 第八十四輪：到了自己習慣吃飯的時間，正在做休閒的事（不含上班、正事）就慢慢停下來去吃；看一場的要很餓才停
+  if(!done&&!sleeping&&DROP_ACTS.has(L.act)&&!(L.act==='custom'&&L.target)&&settled(L)&&n.hunger<90){const MM=myMeal(c),hf=hourF();
+    if(MM&&hf>=MM.t){const ready=house.meal&&house.meal.left>0&&L.ate!==house.meal.id&&mealFits(house.meal.w,MM.w);let p=(ready?.08:.04)*(L.act==='work'?.6*(1-satF(c,'exe')):1)*(1+Math.min(2,(hf-MM.t)*2));if(L.show&&n.hunger>50)p=0;
+      if(Math.random()<p){done=true;L.mealGo={w:MM.w,lg:sim.t-(L.st||0)>=10&&L.act!=='idle'&&Math.random()<.5,show:L.show};}}}
+  // 第647輪：做到一半有人睡了，會出聲的興趣再 10 分鐘內收尾；工作換成安靜的事（jdT 到時會重新挑）
+  if(!done&&!L.ca&&!L.qtS&&(L.act==='custom'||L.act==='work')&&!walking(L)&&qtLoud(L.act==='work'?L.jd||L.label:L.custom)&&qtOn(c)){L.qtS=1;if(L.act==='custom')L.until=Math.min(L.until,sim.t+10);else L.jdT=Math.min(L.jdT||Infinity,sim.t+10);}
+  // 第八十五輪：說了「去吃／去準備」就直接去吃或煮，不再重新抽（以前會說完去上廁所）；沒得吃也沒得煮就不說
+  if(done){if(endAct(c)!==true){const mg=L.mealGo;L.mealGo=null;
+    if(mg){const ok=chooseAct(c,o=>o.a==='eat'||o.a==='cook'||o.a==='custom'&&MEALISH.has(hobCls(o.hob)),ch=>{const k=ch.a==='custom'?hobCls(ch.hob):'';
+        ch.why='到了自己習慣吃'+mealWord(mg.w)+'的時間';
+        if(mg.lg&&k!=='deliv')log(c.name+'看時間差不多了，'+(mg.show?'先按了暫停，':'')+('去'+(ch.a==='eat'||k==='meal'||k==='mealx'?'吃':'準備')+mealWord(mg.w)),[c.id]);});
+      if(!ok)chooseAct(c);}
+    else if(!qRun(c)&&!gdNext(c,1))chooseAct(c);}}
+  else if(!sleeping&&Math.random()<.0035&&(MONO_ON||L.act==='eat')&&!postMeal(L)){
+    if(L.act==='eat')talk(c,say(c,'eat'));else monoSay(c);
+  }
+  // 第三百零三輪（A5 時長失真：韓諾亞「錄人聲」從 01:34 錄到 05:52；以前每分鐘 2% 悄悄換，日誌看不出換過）：上班時一件事做 35～70 分就換下一件（不換回剛做完的那件），換的時候記一則「開始○○」（有動作就用動作那句）
+  else if(L.act==='work'&&wkJ(c,L)&&!L.jt&&!L.jw&&!walking(L)&&sim.t>=(L.jdT||0)&&L.until-sim.t>=15){const J=wkJ(c,L),ds=jobDsOk(c,J).map(D=>D.n).filter(n=>n&&n!==L.jd&&n!==L.jd0);L.jdT=sim.t+ri(35,70);
+    if(ds.length){const n=pickA(ds);L.jd0=L.jd;L.label=L.jd=n;L.jE=null;L.sfxd=0;const l0=cfg.logs[cfg.logs.length-1];log(c.name+'開始'+n,[c.id]);const l1=cfg.logs[cfg.logs.length-1];if(l1&&l1!==l0)L.lid=l1.id;startFlavor(c);}}
+  else if(L.act==='work'&&Math.random()<.015){const P=poolPick(actPools(c),1),sx=P.sx,tx=P.tx;
+    if(tx.length&&Math.random()<.35) talk(c,wkJ(c,L)?pickA(tx):fill(pickA(tx),c)); else actSfx(c,pickA(sx));}
+  else if(!sleeping&&!L.endF&&L.act!=='work'&&L.act!=='sleep'&&(L.act==='custom'&&L.hobPs||DACT_ACT[L.act])&&psNearEnd(L)&&(DS=actPools(c))&&(DS.sets||[]).some(x=>x&&x.when==='end')){L.endF=1;// 第一百四十九輪：快結束時，有寫「快結束」的事件就冒一次
+    if(Math.random()<.6){const P=poolPick(Object.assign({},DS,{sets:DS.sets.filter(x=>x.when==='end'),pre:null}),'end');DS=null;midFlavor(c,P,.55);}DS=null;}
+  else if(L.act==='custom'&&(L.hobL||L.hobS)&&Math.random()<.015){const P=poolPick(actPools(c),psNearEnd(L)?'end':1);midFlavor(c,P,.55);}
+  else if(!sleeping&&!(L.mqH>=sim.t)&&L.act!=='work'&&L.act!=='sleep'&&DACT_ACT[L.act]&&!postMeal(L)&&(DS=actPools(c))&&(DS.sx.length||DS.tx.length)&&Math.random()<.01){const P=poolPick(DS,psNearEnd(L)?'end':1);DS=null;midFlavor(c,P,.4);}
+  else if(L.act==='shower'&&(likesK(c,'邊洗澡邊唱歌')||likes(c,'唱歌'))&&Math.random()<.02) actSfx(c,'♪～啦啦啦');
+  else if(!sleeping&&Math.random()<.0012){const sl=soloLines(c);if(sl.length){const t=fill(pickA(sl),c);log(t,[c.id],'sp');}}
+  if(!done&&wanderOK(L)&&sim.t>=(L.mvT||0))wanderStep(c,L);
+  if(L.act==='sleep'&&false&&!ng(c,'wake')&&hourF()>=2&&hourF()<4&&Math.random()<.003&&L.nw!==day()){
+    L.nw=day();const k=roomsOfType('kitchen')[0];
+    if(k){startAct(c,{a:'snack',room:k.id});L.label='半夜起來喝水';L.until=sim.t+8;log(c.name+'半夜爬起來喝水',[c.id]);}
+  }
+}
+const NEAR_D=52, MOBILE_ACTS=new Set(['idle','phone','stretch','balcony','clean','laundry','pet']);
+function nearPair(a,b){
+  const La=live[a.id],Lb=live[b.id];
+  if(Math.hypot(La.x-Lb.x,La.y-Lb.y)<=NEAR_D) return true;
+  const mob=X=>awake(X.id)&&MOBILE_ACTS.has(live[X.id].act)&&!live[X.id].target&&!live[X.id].fix;
+  const cs=[a,b].filter(mob); if(!cs.length) return false;
+  const M=pickA(cs),O=M===a?b:a,LM=live[M.id],LO=live[O.id],r=roomById(LO.room); if(!r||r.t==='pub') return false; // 第一百七十九輪：公共地很大，不在旁邊就不算在一起（以前會把人瞬移過去）
+  const sg=Math.random()<.5?-1:1;
+  LM.x=clamp(LO.x+sg*rnd(17,23),r.x+10,r.x+r.w-10); LM.y=clamp(LO.y+rnd(-6,6),r.y+12,r.y+r.h-8);
+  return true;
+}
+// 第一百四十三輪（B4、B5）：兩人正待在一起（一個跟著另一個、或被指揮陪著）
+// 第二百九十一輪（B1 行為衝突：對方在煮飯卻「幫他拍照」「教他玩小遊戲」）：手上有事的人只聊天，不演兩人一起做的事
+const HB_RE=/寫歌|編曲|作曲|混音|錄|練琴|彈|文件|上班|畫畫|寫作|切菜|炒|煮|做(早|午|晚)?餐|做飯/;
+function handsBusy(L){return !!L&&(['cook','work','toilet','clean','laundry','shower'].includes(L.act)||L.act==='custom'&&(['cook','bake'].includes(L.hk)||HB_RE.test(L.label||'')));}
+function togPair(La,Lb,a,b){return (La.act==='follow'||La.act==='custom'&&La.ca)&&La.target===b.id||(Lb.act==='follow'||Lb.act==='custom'&&Lb.ca)&&Lb.target===a.id;}
+function interactions(){

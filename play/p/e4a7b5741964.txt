@@ -1,0 +1,47 @@
+  if(k==='chat'){DV.app='chat';DV.ch=null;dvDraw();return true;}
+  if(k==='talk'){DV.app='chat';DV.ch=null;chOpen(chOne(c.id,v).id);return true;}
+  if(k==='who'||k==='tag'||k==='aud'||k==='font'||k==='stk'){S.sh=k;rd();return true;}
+  if(k==='fans'||k==='fols'){S.sh=k+':'+v;rd();return true;}
+  if(k==='stkx'){S.sst='';S.sh='';rd();return true;}
+  if(k==='rcx'){S.rc=null;rd();return true;}
+  if(k==='send'){fdSubmit(c);return true;}
+  if(k==='smenu'){S.sh='sm:'+S.st[S.si];rd();return true;}
+  if(k==='sview'||k==='shl'){S.sh=(k==='shl'?'hs:':'sv:')+S.st[S.si];rd();return true;}
+  if(k==='slk'){const s=fdL('fds').find(y=>y.id===S.st[S.si]);if(s){if(fdTg(s,'lk',me))fdEv({to:s.w,k:'sre',w:me,p:s.id,x:'heart_plain'});save();rd();}return true;}
+  if(k==='sto'){push('card',{sm:1,wd:{bg:'sc:dusk',x:'',ft:''},dr:{w:c.id,tg:[]}});return true;}
+  if(k==='sed'){const s=fdL('fds').find(y=>y.id===v);S.sh='';if(s)push('card',{sm:1,sid:s.id,sst:s.st||'',slc:s.lc||'',wd:Object.assign({bg:'',x:'',ft:''},s.wd),dr:{w:s.w,tg:[],d:chDs(s.t),tm:hhmm(s.t),t0:s.t}});return true;}
+  if(k==='edp'){const N=cfg.fdn&&cfg.fdn[c.id]||{};push('edp',{dr:Object.assign({ac:'',bi:'',cv:''},c.fdc||{},{f:N.f,g:N.g,av:chCav(c),n:cpG(c).n})});return true;}
+  if(k==='avgame'||k==='avdef'){S.dr.av=k==='avdef'&&c.cav||'';rd();return true;}
+  if(k==='num'){dvaForm('粉絲數、追蹤數',[{k:'a',l:'自訂',ty:'on',v:S.dr.f!=null?1:0},{k:'f',l:'粉絲',ty:'num',v:S.dr.f!=null?S.dr.f:fdFans(c.id).length,if:V=>V.a},{k:'g',l:'追蹤中',ty:'num',v:S.dr.g!=null?S.dr.g:fdFol(c.id).length,if:V=>V.a}],V=>{const n=q=>V.a?Math.max(0,Math.round(+q||0)):null;S.dr.f=n(V.f);S.dr.g=n(V.g);});return true;}
+  if(k==='hl'){if(v==='new')fdHlEd(c.id,null);else{const s=fdL('fds').find(y=>y.id===S.st[S.si]);if(s)fdHlEd(s.w,null,s.id);}return true;}
+  if(k==='loc'){const st=S.v==='card';dvaForm('地點',[{k:'l',l:'地點',ty:'text',v:st?S.slc||'':S.dr.lc}],V=>{const q=String(V.l||'').trim();if(st)S.slc=q;else S.dr.lc=q;});return true;}
+  if(k==='snap'){if(S.dr.wd){toast('已使用文字卡');return true;}if(S.dr.pi.length>=9){toast('照片上限 9 張');return true;}sxSnap(u=>{if(!DV||DV.fd!==S)return;S.dr.pi.push(phPicAdd(u));rd();});return true;}
+  if(k==='snapc'){sxSnap(u=>{if(!DV||DV.fd!==S)return;S.wd.bg=phPicAdd(u);rd();},302/584);return true;}
+  if(k==='card'){if(S.dr.pi.length){toast('已加入照片');return true;}S.wd=S.dr.wd?Object.assign({},S.dr.wd):{bg:'sc:dusk',x:'',ft:''};S.sm=0;S.v='card';dvDraw();return true;}
+  if(k==='wdx'){S.dr.wd=null;rd();return true;}
+  if(k==='ped'){const p=fdBy(v);if(p)push('new',{dr:fdBlank(c,p)});return true;}
+  if(k==='pnum'){const p=fdBy(v);S.sh='';rd();if(p)dvaForm('喜歡數、轉發數',[{k:'a',l:'喜歡',ty:'num',v:fdN(p.lk,p.ln)},{k:'b',l:'轉發',ty:'num',v:fdN(p.rp,p.rn)}],V=>{p.ln=Math.max(0,Math.round(+V.a||0)-(p.lk||[]).length);p.rn=Math.max(0,Math.round(+V.b||0)-(p.rp||[]).length);});return true;}
+  if(k==='pdel'){const p=fdBy(v);S.sh='';rd();if(p)dvAsk('刪除貼文','貼文與全部留言刪除，無法復原。',()=>{fdDel(p);if(DV.fd.v==='post'){const B=(DV.fd.bk||[]).slice(),b=B.pop();DV.fd=Object.assign({bk:B},b||{v:'home'});}});return true;}
+  if(k==='sdel'){S.sh='';rd();dvAsk('刪除限時動態','無法復原。',()=>{cfg.fds=fdL('fds').filter(s=>s.id!==v);for(const i in cfg.fdh||{})cfg.fdh[i].forEach(h=>h.s=h.s.filter(q=>q!==v));cfg.fde=fdL('fde').filter(q=>q.p!==v);phPicGC();save();S.st=S.st.filter(q=>q!==v);});return true;}
+  if(k==='cancel'){if(S.v==='card'&&!S.sm){S.v='new';dvDraw();return true;}back();phPicGC();return true;}
+  if(k==='ok'){const R=S.dr;
+    if(S.v==='card'){const W={bg:S.wd.bg||'',x:String(S.wd.x||'').trim(),ft:S.wd.ft||''};
+      if(!S.sm){if(!W.x){toast('文字為空');return true;}R.wd=W;S.v='new';dvDraw();return true;}
+      /* 編輯已發布的限時動態：觀看、喜歡、留言不動；舊留言以文字與時間對應，更改前先補上代號。更換身分時移出原角色的精選 */
+      if(S.sid){const s=fdL('fds').find(y=>y.id===S.sid);if(s){const ts=DV_ED?chTs(R.d,R.tm):R.t0;if(ts==null){toast('請設定日期與時間');return true;}fdRepL(s,s.w).forEach(m=>m.si=s.id);if(R.w!==s.w){((cfg.fdh||{})[s.w]||[]).forEach(h=>h.s=h.s.filter(q=>q!==s.id));s.w=R.w;}s.t=Math.min(ts,sim.t);s.wd=W;if(S.sst)s.st=S.sst;else delete s.st;if(S.slc)s.lc=S.slc;else delete s.lc;phPicGC();save();}back();return true;}
+      const s={id:'s'+uid()+uid(),w:R.w,wd:W,t:sim.t,sn:[],lk:[]};if(S.sst)s.st=S.sst;if(S.slc)s.lc=S.slc;const keep=new Set(Object.values(cfg.fdh||{}).flat().flatMap(h=>h.s));cfg.fds=fdL('fds').filter(y=>fdAlive(y)||keep.has(y.id)).concat(s);phPicGC();save();toast('已發布');DV.fd={v:'home',nf:S.nf};dvDraw();return true;}
+    if(S.v==='edp'){const o={ac:String(R.ac||'').trim(),bi:String(R.bi||'').trim(),cv:R.cv||''};for(const q in o)if(!o[q])delete o[q];if(Object.keys(o).length)c.fdc=o;else delete c.fdc;chIdSet(c,R.av,R.n);cfg.fdn=cfg.fdn||{};if(R.f!=null)cfg.fdn[c.id]={f:R.f,g:R.g};else delete cfg.fdn[c.id];phPicGC();save();back();return true;}
+    if(S.v==='new'){const x0=String(R.x||'').trim(),pi=R.pi.filter(phPic);if(!x0&&!pi.length&&!R.wd){toast('內容、照片、文字卡至少需要一項');return true;}const ts=DV_ED?chTs(R.d,R.tm):R.t0;if(ts==null){toast('請設定日期與時間');return true;}
+      const old=R.id&&fdBy(R.id),p=old||{id:'p'+uid()+uid(),lk:[],rp:[],sv:[]},t0=new Set(old&&old.tg||[]);p.w=R.w;p.x=x0;p.t=Math.min(ts,sim.t);p.sc=R.sc;['pi','wd','lc','tg'].forEach(q=>delete p[q]);if(R.wd)p.wd=R.wd;else if(pi.length)p.pi=pi;if(R.lc)p.lc=R.lc;if(R.tg.length)p.tg=R.tg.slice();if(!old)fdL('fdp').push(p);R.tg.filter(i=>!t0.has(i)).forEach(i=>fdEv({to:i,k:'tag',w:p.w,p:p.id}));phPicGC();save();if(!old){toast('已發布');DV.fd={v:'home',nf:S.nf};dvDraw();}else back();return true;}}
+  return true;}
+/* 留言修改（分享版只有刪除） */
+function fdCmEd(k){if(!k)return;const del=()=>{const D=new Set([k.id]);fdL('fdk').forEach(q=>{if(q.r===k.id)D.add(q.id);});cfg.fdk=fdL('fdk').filter(q=>!D.has(q.id));save();};
+  if(!DV_ED){dvAsk('刪除留言','回覆一併刪除，無法復原。',del);return;}
+  dvaForm('修改留言',[{k:'w',l:'身分',ty:'sel',v:k.w,o:cfg.chars.map(c=>[c.id,fdAc(c)])},{k:'x',l:'內容',ty:'text',v:k.x},{k:'n',l:'喜歡',ty:'num',v:fdN(k.lk,k.ln)}].concat(dvaTm(k.t)),V=>{const x=String(V.x||'').trim();if(!x&&!k.st){toast('內容為空');return false;}k.w=V.w;k.x=x;k.ln=Math.max(0,Math.round(+V.n||0)-(k.lk||[]).length);const t=chTs(V.d,V.tm);if(t!=null)k.t=Math.min(t,sim.t);},del);}
+/* 精選：名稱與圖示 */
+const FD_HE=['sparkle','coffee','noodle','nightview','books','paw','flowers','gamepad','headphones','moon','candle','happy'].filter(k=>ICON_IMG[k]);
+function fdHlEd(i,h,sid){dvaForm(h?'修改精選':'新增精選',[{k:'n',l:'名稱',ty:'text',v:h?h.n:''},{k:'e',l:'圖示',ty:'ico',v:h?h.e:FD_HE[0],o:FD_HE}],V=>{const n=String(V.n||'').trim();if(!n){toast('名稱為空');return false;}cfg.fdh=cfg.fdh||{};const L=cfg.fdh[i]=cfg.fdh[i]||[];if(h){h.n=n;h.e=V.e;}else L.push({id:'g'+uid(),n,e:V.e,s:sid?[sid]:[]});if(!sid&&!h)toast('於限時動態右上角選單收進精選');},h&&(()=>{cfg.fdh[i]=cfg.fdh[i].filter(q=>q!==h);}));}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-fdwx')&&DV&&DV.fd&&DV.fd.wd)DV.fd.wd.x=t.value;});
+document.addEventListener('scroll',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('crs'))return;const m=t.parentElement.querySelector('em');if(m)m.textContent=(Math.round(t.scrollLeft/t.clientWidth)+1)+'/'+t.parentElement.dataset.n;},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.fdfl||!DV||!DV.fd)return;const f=t.files&&t.files[0],k=t.dataset.fdfl,S=DV.fd;t.value='';if(!f)return;const ok=()=>DV&&DV.fd===S,rd=()=>{DV.keep=1;dvDraw();},cr=(asp,out,fn,ti)=>loadSrc(f,src=>openCrop(src,null,false,u=>{if(ok()){fn(phPicAdd(u));rd();}},{asp,out,q:.88,t:ti,h:'拖曳移動位置，以滑桿或兩指縮放。',top:1}),2000);
+  if(k==='av'){loadSrc(f,src=>openCrop(src,null,true,u=>{if(ok()&&S.dr){S.dr.av=u;rd();}},{asp:1,out:[240,240],q:.88,t:'調整大頭貼',h:'拖曳移動位置，以滑桿或兩指縮放。',top:1}),900);return;}

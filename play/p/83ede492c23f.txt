@@ -1,0 +1,89 @@
+    if(Array.isArray(v))v.forEach((it,i)=>one(it,i));else if(typeof v==='object')Object.keys(v).forEach((k,i)=>one(v[k],i,/^[a-z_0-9]+$/i.test(k)?null:k));else one(v,0,c.n);});
+  try{const C=pevD().cats;PEV_CATS.forEach(([k,n])=>(C[k]||[]).forEach(T=>{const g=pevGrpOf(k),ss=[];lxsWalk(T,ss,0);
+    L.push({path:(g==='dlg'?'成套對話':g==='oth'?'其他事件':'兩人互動')+' › '+(PEV_CN[k]||n),nm:T.n||'',ss,go:{t:'pev',k,id:T.id,g}});}));}catch(e){console.warn(e);}
+  return LXS_IDX=L;}
+function lxsHTML(q){const Q=q.toLowerCase(),hits=[];
+  lxsIndex().forEach(x=>{const nmHit=String(x.nm).toLowerCase().includes(Q);let n=0,first=null;x.ss.forEach(s=>{if(s.toLowerCase().includes(Q)){n++;if(!first&&s!==x.nm)first=s;}});if(nmHit||n)hits.push({x,n,first,nmHit});});
+  hits.sort((a,b)=>(b.nmHit-a.nmHit));LXS_RES=hits.slice(0,150);
+  if(!hits.length)return '<div class="lxsn">無符合項目</div>';
+  const mk=s=>{const i=s.toLowerCase().indexOf(Q);if(i<0)return esc(s.length>40?s.slice(0,40)+'…':s);const a=Math.max(0,i-14),b=Math.min(s.length,i+Q.length+22);
+    return (a>0?'…':'')+esc(s.slice(a,i))+'<mark>'+esc(s.slice(i,i+Q.length))+'</mark>'+esc(s.slice(i+Q.length,b))+(b<s.length?'…':'');};
+  return '<div class="lxsn">'+hits.length+' 項'+(hits.length>150?'（顯示前 150 項）':'')+'</div><div class="lxsl">'+LXS_RES.map((h,i)=>'<button type="button" class="lxsr" data-lxs="'+i+'"><small>'+esc(h.x.path)+'</small><b>'+mk(String(h.x.nm||'-'))+'</b>'+(h.first?'<span>'+mk(h.first)+(h.n>1?'<em>共 '+h.n+' 處</em>':'')+'</span>':'')+'</button>').join('')+'</div>';}
+function lxsGo(i){const h=LXS_RES[+i];if(!h)return;const g=h.x.go,q=hmQ.trim();lexBackTo=null;LEX_FOCUS=null;
+  if(g.t==='pev'){lexCur='__pev';PVN.grp=g.g;PVN.cat=g.k;PVN.tid=g.id;PVN.arm=null;}else{lexCur=g.k;if(g.interest)LEX_FOCUS={k:g.k,i:g.i};}
+  showView('lex');renderLex();window.scrollTo(0,0);setTimeout(()=>lxsFocus(q),60);}
+// 找到頁面上第一個有這幾個字的輸入框或文字：展開外層、捲過去、標一下
+function lxsFocus(q){const root=$('#lexIn');if(!root||!q)return;const Q=q.toLowerCase();let el=[...root.querySelectorAll('input[type=text],input:not([type]),textarea')].find(x=>String(x.value).toLowerCase().includes(Q));
+  if(!el){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){if(n.nodeValue.toLowerCase().includes(Q)&&!n.parentElement.closest('option,script,style')){el=n.parentElement;break;}}}
+  if(!el)return;for(let p=el;p&&p!==root;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+  el.scrollIntoView({block:'center'});el.classList.add('lxhit');setTimeout(()=>el.classList.remove('lxhit'),2200);
+  if(el.tagName==='TEXTAREA'||el.tagName==='INPUT'){const i=String(el.value).toLowerCase().indexOf(Q);try{el.focus({preventScroll:true});el.setSelectionRange(i,i+q.length);}catch(e){}}}
+/* 小盒子的風格、子風格、架空、代表色（新建與設定共用） */
+/* 第475輪（她 12-20 20:40）：風格、代表色改成「收合按鈕」（標籤＋目前值，跟內景小視窗同一種）；點了才展開選項，狀態只記在這次開啟。
+   展開用顯示切換，不重畫（新建、小盒子設定、設定頁三處共用） */
+const GPF={};
+function gpFb(k,lab,val){return '<div class="cef bfr"><label>'+lab+'</label><button type="button" class="btn sm ceb'+(GPF[k]?' on':'')+'" data-gpfb="'+k+'">'+val+'</button></div>';}
+/* 第481輪：收合按鈕的選單，點選單以外的地方就收起；同一個 .gpbox 一次只開一個 */
+function gpCloseAll(keep){Object.keys(GPF).forEach(k=>{if(k!==keep&&GPF[k]){GPF[k]=false;document.querySelectorAll('[data-gpfp="'+k+'"]').forEach(p=>p.style.display='none');document.querySelectorAll('[data-gpfb="'+k+'"]').forEach(b=>b.classList.remove('on'));}});}
+document.addEventListener('click',e=>{if(!e.target.closest||uxSpare(e))return;if(e.target.closest('[data-gpfp],[data-gpfb]'))return;gpCloseAll();},true);
+document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('[data-gpfb]');if(!h)return;gpCloseAll(h.dataset.gpfb);e.preventDefault();e.stopPropagation();const k=h.dataset.gpfb,box=h.closest('.gpbox'),pop=box&&box.querySelector('[data-gpfp="'+k+'"]');if(!pop)return;const op=pop.style.display==='none';GPF[k]=op;pop.style.display=op?'':'none';h.classList.toggle('on',op);},true);
+function genPickHTML(o,pre,parts){const g=GENRES.find(x=>x.k===o.gen)||GENRES[0];
+  const sw=c=>'<span style="display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #2b2b2b;vertical-align:-2px;background:'+esc(c)+'"></span>';
+  const gl=o.gen?[GEN_N[o.gen]||g.n,o.gsub||'',o.fic?'架空':''].filter(Boolean).join('・'):'-';
+  const gB=gpFb('gen','風格',esc(gl)),cB=gpFb('col','代表色',o.col?sw(o.col):'隨機');let h='<div class="bfpop lyfb" data-gpfp="gen"'+(GPF.gen?'':' style="display:none"')+'><div class="cmdg">'+genList(o.gen).map(x=>'<span class="chip'+(o.gen===x.k?' sel':'')+'" data-'+pre+'gen="'+x.k+'">'+x.n+'</span>').join('')+'</div>';
+  if(g.subs.length)h+='<div class="tl" style="margin-top:8px">子風格</div><div class="cmdg">'+g.subs.map(s=>'<span class="chip'+(o.gsub===s?' sel':'')+'" data-'+pre+'gsub="'+esc(s)+'">'+esc(s)+'</span>').join('')+'</div>';
+  h+='<div class="cmdg" style="margin-top:8px"><span class="chip'+(o.fic?' sel':'')+'" data-'+pre+'fic>架空</span></div></div>';const gP=h;
+  h='<div class="bfpop lyfb" data-gpfp="col"'+(GPF.col?'':' style="display:none"')+'>'+cpuHTML(pre+'boxcol','',o.col,{def:true,defN:'隨機'})+'</div>';
+  const cP=h;
+  if(parts)return {gB,cB,gP,cP};
+  return '<div class="gpbox"><div class="lyfold">'+gB+cB+'</div>'+gP+cP+'</div>';}
+/* 第476輪（她 12-20）：選了風格就自動關掉其他大類。新建小盒子＝背景跟著切到同風格的預設；既有小盒子＝只改大類開關，細項與子包的設定保留 */
+const GEN_BG={modern:'p_modern',cn:'p_cn',xian:'p_cn',wuxia:'p_cn',kr:'p_kr',eu:'p_eu',fan:'p_eu',sf:'p_sf'};
+const GEN_KEEP={modern:['modern'],cn:['cn'],xian:['cn'],wuxia:['cn'],kr:['kr'],eu:['eu'],fan:['eu'],sf:['sf']};
+function genPackOff(gen,cur){const keep=GEN_KEEP[gen];if(!keep)return cur||[];const tops=packKids(null).map(p=>p.id);
+  return (cur||[]).filter(id=>!tops.includes(id)).concat(tops.filter(id=>!keep.includes(id)));}
+// 第480輪（她 12-20 21:28）：新建小盒子選風格時，內景跟著換成該風格的預設範本；目前選的內景已是同風格就不換。既有小盒子改風格不動內景
+const GEN_LAY={modern:'apt',cn:'court',xian:'dongfu_xian',kr:'hanok_kr',eu:'manor',fan:'manor',sf:'apt'};
+const GEN_LST={modern:'modern',cn:'anc',xian:'anc',kr:'kr',eu:'eu',fan:'eu',sf:'modern'};
+function genLayFor(o){const want=GEN_LST[o.gen],id=GEN_LAY[o.gen];if(!want||!id||!LAYOUTS[id]||tplOff(id))return;/* 修真與華夏的範本同屬古風，互換時也要換（淺淺 12-26 選定修真預設為修士洞府）；自己做的內景照舊不動 */const c=o.layout,x=/_xian$/.test(c);if(lst(LAYOUTS[c])===want&&(want!=='anc'||!TPL_IDS.includes(c)||x===(o.gen==='xian')))return;o.layout=id;}
+function genPickClick(t,o,pre){const d=t.dataset;
+  if(t.closest('[data-cpu="'+pre+'boxcol"]'))return cpuClick(t,{apply:(id,v)=>{o.col=v||'';},redraw:()=>{}});
+  if(d[pre+'gen']!==undefined){if(o.gen!==d[pre+'gen']){o.gen=d[pre+'gen'];o.gsub='';if(pre==='nh'){o.bg=GEN_BG[o.gen]||o.bg;o.creg='';o.lt='';genLayFor(o);}else o.packOff=genPackOff(o.gen,o.packOff);}if(!(GENRES.find(x=>x.k===o.gen)||{subs:[]}).subs.length)GPF.gen=false;return true;}
+  if(d[pre+'gsub']!==undefined){o.gsub=o.gsub===d[pre+'gsub']?'':d[pre+'gsub'];return true;}
+  if(d[pre+'fic']!==undefined){o.fic=!o.fic;return true;}
+  return false;}
+// 小盒子代表色用共用色盤（cpuHTML）：滑桿、色碼拖動時只就地更新並存檔，不重畫
+function genPickInput(t,o,pre,after){if(!t.closest||!t.closest('[data-cpu="'+pre+'boxcol"]'))return false;
+  return cpuInput(t,{apply:()=>{},redraw:()=>{},live:(id,v)=>{o.col=v;const sp=t.closest('.gpbox')&&t.closest('.gpbox').querySelector('[data-gpfb="col"] span');if(sp)sp.style.background=v;if(after)after();}});}
+const RT_NAME={pub:'公共地',hall:'通用空間',living:'客廳',kitchen:'廚房',dining:'餐廳',bed:'臥室',bath:'浴室',study:'書房',balcony:'陽台'};
+/* ---------- 地圖縮放（雙指、放大鏡拉桿；佈置頁與小盒子共用） ---------- */
+// 第470輪：最大倍率 4→6（她 12-20：拉到最大還是有點小）
+const ZMAX=6;
+function zoomTo(Z,z,cx,cy){const w=Z.wrap();z=clamp(Math.round(z*100)/100,Z===GZOOM?nxZmin():1,ZMAX);if(!w){Z.set(z);return;}
+  if(NX_ON&&Z===GZOOM)nxZoom(z,cx,cy);else if(NX_ON&&Z===BZOOM)n9Zoom(z,cx,cy);else{
+  const r=w.getBoundingClientRect();if(cx==null){cx=r.left+r.width/2;cy=r.top+Math.min(r.height,window.innerHeight-r.top)/2;}
+  const ax=cx-r.left,ay=cy-r.top,rx=(w.scrollLeft+ax)/w.scrollWidth,ry=(w.scrollTop+ay)/w.scrollHeight;
+  Z.set(z);w.scrollLeft=rx*w.scrollWidth-ax;w.scrollTop=ry*w.scrollHeight-ay;}
+  const zp=$('#zpop');if(zp&&zp.style.display!=='none'&&zp._Z===Z){$('#zrange').value=Math.round(z*100);$('#zval').textContent=Math.round(z*100)+'%';zfitLb(Z);}}
+/* 「全圖」鍵：遊戲內已是全圖（100%）時改為「鋪滿」，按下回到鋪滿畫面（淺淺 12-24 選定） */
+function zfitCov(Z){return NX_ON&&Z===GZOOM&&view==='game'&&Z.get()<=1.001&&NXG.cov>1.001;}
+function zfitLb(Z){$('#zfit').textContent=zfitCov(Z)?'鋪滿':'全圖';}
+// 一指拖空白處＝捲動地圖（地圖捲到底就捲整頁），兩指＝縮放
+function gestSet(box,on){box.classList.toggle('gest',!!on);if(box.id==='hwrap'&&typeof WXFX!=='undefined')WXFX.hold(on);}
+function attachZoom(box,Z,opt){opt=opt||{};const P=new Map();let pinch=null,pan=null;Z.last=0;
+  const inW=t=>{const w=Z.wrap();return w&&w.contains(t);};
+  box.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||!inW(e.target))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(Z.pvWarm)Z.pvWarm(true);
+    if(P.size===2){const [a,b]=[...P.values()];if(opt.onStart)opt.onStart();pan=null;pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:Z.get()};e.stopPropagation();e.preventDefault();return;}
+    if(P.size===1)pan={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};},true);
+  box.addEventListener('pointermove',e=>{const q=P.get(e.pointerId);if(!q)return;q.x=e.clientX;q.y=e.clientY;
+    if(pinch&&P.size>=2){const [a,b]=[...P.values()];{const zz=pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;if(Z.pvMove){gestSet(box,1);Z.pvMove(zz,mx,my);}else zoomTo(Z,zz,mx,my);}e.stopPropagation();e.preventDefault();return;}
+    if(!pan||pan.id!==e.pointerId||Z.busy())return;const dx=e.clientX-pan.x,dy=e.clientY-pan.y;
+    if(!pan.moved&&Math.abs(dx)+Math.abs(dy)<7)return;pan.moved=true;gestSet(box,1);pan.x=e.clientX;pan.y=e.clientY;
+    const w=Z.wrap();if(!w)return;const l0=w.scrollLeft,t0=w.scrollTop;w.scrollLeft-=dx;w.scrollTop-=dy;
+    const ry=dy+(w.scrollTop-t0);if(Math.abs(ry)>=1)window.scrollBy(0,-ry);e.preventDefault();},true);
+  const up=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(!P.size&&Z.pvWarm)Z.pvWarm(false);
+    if(pinch&&P.size<2){pinch=null;Z.last=Date.now();if(Z.pvEnd)Z.pvEnd();gestSet(box,0);if(opt.onEnd)opt.onEnd();}
+    if(pan&&pan.id===e.pointerId){if(pan.moved)Z.last=Date.now();pan=null;if(!pinch)gestSet(box,0);}};
+  box.addEventListener('pointerup',up,true);box.addEventListener('pointercancel',up,true);
+  box.addEventListener('click',e=>{if(Date.now()-Z.last<350&&inW(e.target)){e.stopPropagation();e.preventDefault();}},true);
+  box.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey)||!inW(e.target))return;e.preventDefault();zoomTo(Z,Z.get()*(e.deltaY<0?1.1:1/1.1),e.clientX,e.clientY);},{passive:false});}

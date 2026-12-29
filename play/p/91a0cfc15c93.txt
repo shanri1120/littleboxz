@@ -1,0 +1,81 @@
+    } else bolts = [];
+  }
+
+  function loop(ts) {
+    raf = 0; if (!kind || document.hidden || held) return;
+    if (last && ts / 1000 - last < .01) { raf = requestAnimationFrame(loop); return; }  // 每秒最多約 60 格
+    const T = ts / 1000, dt = Math.min(.05, last ? T - last : 0); last = T;
+    frame(dt, T); raf = requestAnimationFrame(loop);
+  }
+  let held = false;
+  function start() {
+    if (raf) cancelAnimationFrame(raf); raf = 0; last = 0;
+    if (held) return;
+    if (!cx) return; cx.clearRect(0, 0, W, H);
+    if (!kind) return;
+    if (RM.matches) { frame(0, 0); return; }            // 減少動態：一張靜止畫面
+    nextBolt = performance.now() / 1000 + rnd(1.5, 4);
+    raf = requestAnimationFrame(loop);
+  }
+
+  return {
+    mount(el) {
+      if (ro) ro.disconnect(); if (raf) cancelAnimationFrame(raf); raf = 0;
+      const first = !host; host = el; cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+      el.appendChild(cv); cx = cv.getContext('2d');
+      ro = new ResizeObserver(() => { resize(); start(); }); ro.observe(el);
+      if (first) { document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); }); loadFlakes(); }
+      resize(); start();
+    },
+    set(k, l) { k = k === 'rain' || k === 'storm' || k === 'snow' ? k : ''; l = Math.min(4, Math.max(1, l | 0 || 2)); if (k === kind && l === lv) return; kind = k; lv = l; if (cx) size(); seed(); start(); },
+    get kind() { return kind; },
+    /* 效能：拖曳、縮放地圖時暫停（畫面停在最後一格），放手再動 */
+    hold(on) { on = !!on; if (on === held) return; held = on; if (on) { if (raf) cancelAnimationFrame(raf); raf = 0; } else start(); },
+    /* 打雷事件：大閃電＋淡紫暈開；減少動態時不閃 */
+    bolt(strong) { if (RM.matches || !cx) return; bolts.push(makeBolt(!!strong)); size(); if (!raf && kind) start(); else if (!kind) { const once = ts => { const T = ts / 1000, dt = Math.min(.05, last ? T - last : 0); last = T; cx.clearRect(0, 0, W, H); bolts.forEach(b => { b.age += dt; drawBolt(b); }); bolts = bolts.filter(b => b.age < .8); if (bolts.length) requestAnimationFrame(once); else { cx.clearRect(0, 0, W, H); size(); } }; last = 0; requestAnimationFrame(once); } }
+  };
+})();
+
+/* ---------- 第401輪：地圖天空照天氣卡上方列畫（KGW_SLOT／KGW_WX，同一組橢圓），柔邊雲 ---------- */
+// 天氣只把時段色往天氣色調靠 WX_MIX，透明度維持時段的（她 12-20：特殊天氣不能把時段整個蓋掉）
+const WX_MIX=.45;
+function kgwWx(E,wx){const W=KGW_WX[wx];if(W)E.forEach((e,j)=>{e[4]=kgwMix(e[4],W[j][0],WX_MIX);});return E;}
+function skyHour(){return sim?Math.floor((((sim.t%1440)+1440)%1440)/5)*5/60:12;}
+// 天空範圍：x 0～W、y -D3_TOP～D3.T（上方列 360×46 拉過來）；天空比上方列大，底色用主色淡化鋪滿、橢圓拉高
+function d3SkyInner(W){let E;try{E=kgwWx(kgwAt(skyHour()),curWx());}catch(e){return {base:'#E3EDF6',el:''};}const y0=-60,sx=W/360,sy=(D3.T-y0)/46;
+  return {base:kgwMix(E[0][4],'#ffffff',.55),el:E.map(e=>'<ellipse cx="'+(e[0]*sx).toFixed(1)+'" cy="'+(y0+e[1]*sy).toFixed(1)+'" rx="'+(e[2]*sx*1.15).toFixed(1)+'" ry="'+(e[3]*sy*1.7).toFixed(1)+'" fill="'+e[4]+'" opacity="'+e[5].toFixed(2)+'"/>').join('')};}
+// 柔邊雲（無輪廓：白＋淡紫＋大模糊）；晴兩三朵、多雲連成雲帶、雪幾朵、雨天不出（CSS 依 #house[data-wx] 切換）
+function d3SoftCl(cx,cy,s,o){const b=[[-20,4,15,10],[-4,-6,18,14],[16,-2,15,11],[2,7,26,9]],f=v=>v.toFixed(1),e=b.map(([x,y,rx,ry])=>'<ellipse cx="'+f(cx+x*s)+'" cy="'+f(cy+y*s)+'" rx="'+f(rx*s)+'" ry="'+f(ry*s)+'"/>').join('');
+  return '<g opacity="'+o+'"><g fill="#FFFFFF" opacity=".9">'+e+'</g><g fill="#C8C0E6" opacity=".3">'+e+'</g><ellipse cx="'+f(cx-4*s)+'" cy="'+f(cy+8*s)+'" rx="'+f(24*s)+'" ry="'+f(6*s)+'" fill="#AFCBE3" opacity=".3"/></g>';}
+function d3SkyClouds(W){let band='';const n=Math.max(6,Math.round(W/26));for(let i=0;i<n;i++){const x=6+i*(W-12)/(n-1);band+=d3SoftCl(x,i%2?10:20,.42+(i%3)*.08,.85);if(i%4===1)band+=d3SoftCl(x+12,32,.36,.7);}
+  const few=d3SoftCl(W*.17,12,.5,.6)+d3SoftCl(W*.25,22,.4,.5)+d3SoftCl(W*.75,14,.45,.5);
+  let snow='';[.12,.2,.28,.66,.74,.82].forEach((p,i)=>{snow+=d3SoftCl(W*p,i%2?20:12,.45+(i%2)*.08,.7);});
+  return '<g class="cl-sun">'+few+'</g><g class="cl-cloud">'+band+'</g><g class="cl-snow">'+snow+'</g>';}
+let skyKey='';
+function skySync(force){if(!houseEl)return;const wx=curWx(),h=skyHour(),k=h+'|'+wx;houseEl.dataset.wx=wx;houseEl.classList.toggle('sknight',h>=19||h<5);
+  if(k===skyKey&&!force)return;skyKey=k;
+  houseEl.querySelectorAll('.d3skyall').forEach(g=>{const r=d3SkyInner(+g.dataset.w||600),b=g.querySelector('.d3sky'),w=g.querySelector('.d3skyw');if(b)b.setAttribute('fill',r.base);if(w)w.innerHTML=r.el;});}
+/* ---------- 光影（第708輪：畫面最上層一次套用，不畫進房屋、傢俱） ----------
+   規格：Arts 專案交接/規格/最終畫風規格-細線淡彩日照.md 第二、三節（淺淺 12-23 定案）；先出固定日、夜兩版，第710輪加上隨時刻移動（她 12-24）。
+   日間：室內冷色 → 日照與葉影（有投影處不加）。夜間（19 時至 5 時，同介面夜間）：日照全關，深藍加燈光。投影改色、紙紋日夜皆有。
+   隨時刻移動：照 Arts 專案交接/給程式/光影隨時間.md 與樣張 太陽.js、繪製.js。影子由 build3 記下的形狀（plan3q）依時刻重算；每 5 遊戲分鐘一次，現實至少隔 LT_GAP 毫秒。關閉「lt.mv」＝固定日夜兩版。
+   作法：圖層放在 .plan 內（房屋之上、角色與文字之下），畫成低解析度畫布，以混合模式疊上；房屋重畫、開關燈時才重算，平時不耗效能。
+   月光（淺淺 12-24 選「淡月光」）：日落到日出（ltNow 的 moon），與日照同一套窗格、方向，由淺入深；停電的晴夜照常，雨雪夜沒有。
+   無日照（淺淺 12-24 選窗邊柔光、貼地柔影，並加白天點燈）：雨雪、停電時代替原本的 #night 灰幕。點燈只改畫面，亮不亮照 lampSync，停電不亮。
+   數值登記於 05b 的 SIMN.lt（規則頁編輯）；窗光的位置與形狀照設計稿 場景底.js。NX_ON 關閉時不套用，恢復原本的夜幕。 */
+Object.assign(SIMN,{lt:{n:'光影',s:'日照、葉影、投影、夜間燈光',hq:'simlt',g:[
+  ['共用',[['lt.on','啟用','b',1],['lt.sh','投影濃度','n',66,0,100,'%'],['lt.shc','投影顏色','c','#7580AB'],['lt.pp','紙紋','n',3.3,0,20,'%'],['lt.gr','顆粒','n',6.8,0,20,'%']]],
+  ['日間',[['lt.cl','室內冷色濃度','n',34,0,100,'%'],['lt.clc','室內冷色','c','#B4BEDA'],['lt.up','日照提亮','n',10,0,50,'%'],['lt.ad','日照加亮','n',3.5,0,30,'%'],['lt.suc','日照顏色','c','#FFFAEE'],['lt.lf','葉影濃度','n',80,0,100,'%'],['lt.gs','草地日照','n',35,0,100,'%'],['lt.len','窗光長度','n',48,0,200,'']]],
+  ['夜間',[['lt.n1','夜色（上）','c','#5C6A9E'],['lt.n2','夜色（下）','c','#46548A'],['lt.la','燈光濃度','n',88,0,100,'%'],['lt.lac','燈光顏色','c','#FFE3B4'],['lt.lo','燈光外圈濃度','n',10,0,100,'%'],['lt.loc','燈光外圈顏色','c','#FFC97E'],['lt.rm','亮燈房間的基本亮度','n',65,0,100,'%'],['lt.r1','室內燈光範圍','n',160,5,400,''],['lt.sf','燈光邊緣漸淡的距離','n',75,1,300,''],['lt.r2','室外燈光範圍','n',40,5,300,''],['lt.r3','靈火、靈石的燈光範圍','n',34,5,300,''],['lt.r3c','靈火、靈石的燈光顏色','c','#DDF1FF']]],
+  ['月光',[['lt.mn','月光濃度','n',150,0,300,'%'],['lt.mnc','月光顏色','c','#CDDFFF'],['lt.mnl','窗光長度（與日間相比）','n',150,0,300,'%'],['lt.mnf','葉影濃度','n',55,0,100,'%'],['lt.mnd','朝下的玻璃門，月光濃度','n',50,0,100,'%'],['lt.mnr','亮燈房間，月光減弱','n',65,0,100,'%']]],
+  ['無日照（雨雪、停電）',[['lt.df','啟用','b',1],['lt.dam','整體色調','c','#F0F3FA'],['lt.dcl','室內冷色濃度','n',30,0,100,'%'],['lt.dsk','窗邊柔光顏色','c','#FBFBF8'],['lt.dup','窗邊柔光濃度','n',20,0,100,'%'],['lt.dln','窗邊柔光範圍','n',96,10,300,''],['lt.dns','夜間窗邊柔光顏色','c','#A9BEEA'],['lt.dnm','夜間窗邊柔光濃度','n',27,0,100,'%'],['lt.dao','貼地柔影濃度','n',60,0,100,'%'],['lt.dl','白天點燈','b',1],['lt.dlr','白天點燈，燈光範圍','n',70,5,300,''],['lt.dlb','白天點燈，亮燈房間的基本亮度','n',34,0,100,'%'],['lt.dlc','白天點燈，未受燈光處的顏色','c','#D3DAEA'],['lt.dbc','停電，室內顏色','c','#76819F'],['lt.dbl','停電，室內顏色濃度','n',90,0,100,'%']]],
+  ['隨時刻移動',[['lt.mv','啟用','b',1],['lt.rs','日出','n',5.5,3,10,'時'],['lt.st','日落','n',18.75,14,22,'時'],['lt.sl','影子長度','n',100,0,300,'%'],['lt.k1','清晨日照','c','#FFE0C4'],['lt.k2','上午日照','c','#FFF0D6'],['lt.k3','下午日照','c','#FFF1D2'],['lt.k4','傍晚日照','c','#FFDDB0'],['lt.k5','日落日照','c','#FFC9A2'],['lt.a1','清晨色調','c','#F1ECF3'],['lt.a4','傍晚色調','c','#FBF0EC'],['lt.a5','日落色調','c','#F0DFE6'],['lt.stp','更新間隔','n',5,1,60,'分']]]]}});
+/* 時刻表（樣張 太陽.js 的 KEY）：[分鐘, 整體乘色, 日照乘色, 日照濃度, 影子濃度, 夜色]；鍵名的顏色取自設定。日出 330、日落 1125 為基準，設定改動時整段跟著伸縮 */
+const LT_GAP=2500,LT_KEY=[[0,'#FFFFFF','#C9D6F5',.30,.30,1],[285,'#FFFFFF','#C9D6F5',.24,.24,1],[330,'#E4E2F2','#FFD9CC',0,0,.55],[375,'lt.a1','lt.k1',.62,.40,.12],[450,'#FAF8FA','lt.k2',.90,.58,0],[570,'#FFFFFF','lt.suc',1,.66,0],[840,'#FFFFFF','lt.suc',1,.66,0],[960,'#FFFCF8','lt.k3',.96,.62,0],[1050,'lt.a4','lt.k4',.84,.52,.04],[1100,'lt.a5','lt.k5',.55,.34,.22],[1125,'#E6D8E6','#FFC4A8',0,0,.42],[1200,'#FFFFFF','#C9D6F5',.16,.20,.95],[1440,'#FFFFFF','#C9D6F5',.30,.30,1]];
+const LT={key:'',lk:'',leaf:null,tile:null,gn:null,tk:'',gen:0,n:0,at:-1e9,fc:null,wk:undefined,use:new Map()};
+const ltOn=()=>NX_ON&&D3V&&!!simV('lt.on'),ltNight=()=>{const h=hourF();return h>=19||h<5;};
+const ltRGB=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+/* 目前時刻的光：dir 影子方向（[1,1]＝原本位移）、lit 日照乘色、lk 日照濃度、sk 影子濃度倍率、nt 夜色、am 整體乘色 */
+function ltNow(t0){if(!simV('lt.mv')){const n=ltNight();return {k:'f'+n,mv:0,moon:0,dir:[1,1],lit:ltRGB(simV('lt.suc')),lk:n?0:1,sk:1,nt:n?1:0,am:[255,255,255]};}
+  const st=simV('lt.stp'),q=t0==null?Math.floor(sim.t/st)*st:t0,m=((q%1440)+1440)%1440,A=simV('lt.rs')*60,B=simV('lt.st')*60,day=m>=A&&m<=B,u=day?(m-A)/(B-A):((m-B+1440)%1440)/(1440-B+A),t=day?330+u*795:(1125+u*645)%1440,p=day?u:.12+.66*u;
+  let i=0;while(LT_KEY[i+1][0]<t)i++;const a=LT_KEY[i],b=LT_KEY[i+1],k=(t-a[0])/(b[0]-a[0]),c=v=>ltRGB(v[0]==='#'?v:simV(v)),mix=j=>{if(typeof a[j]==='number')return a[j]+(b[j]-a[j])*k;const y=c(b[j]);return c(a[j]).map((v,n)=>v+(y[n]-v)*k);};

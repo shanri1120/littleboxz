@@ -1,0 +1,61 @@
+  if(D.ok){
+    const yx=LY.x,yy=LY.y,ysk=LY.sk,lb='陪'+c.name;
+    logMute++;try{startAct(tc,{a:'custom',room:LY.room,target:c.id,name:lb,ca:1,lab:lb,quiet:1});}finally{logMute--;}
+    LY.x=yx;LY.y=yy;LY.sk=ysk||'floor';LY.why=thing&&thing.length<=14?'放下「'+thing+'」來陪'+c.name:'陪'+c.name;
+    const d=ri(25,45);LX.until=Math.max(LX.until,sim.t+d);LX.minUntil=LX.until;LY.until=LX.until;LY.minUntil=LY.until;
+    LX.chain={o:tc.id,n:ri(1,3),next:sim.t+ri(6,12)};
+    if(alone)log(tc.name+'不再一個人待著，抬起頭讓'+c.name+'坐過來',[tc.id,c.id]);else if(thing)log(tc.name+'停下'+thing+'，轉過來陪'+c.name,[tc.id,c.id]);
+    bump(c.id,tc.id,rnd(.3,.9),rom?rnd(0,.6):0);bump(tc.id,c.id,rnd(.2,.6),0);return;}
+  const th=thing&&/^(陽台|客廳|廚房|書房|房間|臥室|庭院|院子|沙發|窗邊|床上)/.test(thing)?'在'+thing:thing; // 第三百零三輪（D1：「還想繼續陽台吹風」「正忙著忙正事」）
+  const t=alone?tc.name+'說想一個人靜一靜，'+c.name+'只好先走開':thing&&busy?tc.name+(/^(忙|在)/.test(th)?'正':'正忙著')+th+'，要'+c.name+'等一下':thing?tc.name+'還想繼續'+th+'，要'+c.name+'等一下':tc.name+'有點累，揮揮手要'+c.name+'晚點再來';
+  (LX.rej=LX.rej||{})[tc.id]=sim.t; // 第三百零三輪（A5：都銀虎被說等一下，十幾分鐘內又跑去黏同一個人、再被拒，一來一回好幾次）：被拒絕後 1.5 小時內不再去找同一個人
+  log(t,[tc.id,c.id]);LX.until=Math.min(LX.until,sim.t+(alone?ri(1,3):ri(5,10)));LX.minUntil=0;LX.chain=null;
+  LX.hobL=null;LX.hobS=null;LX.hobPs=null;LX.hobPre=null;LX.label=alone?'走開':'在'+tc.name+'旁邊等';LX.emo=null; // 被拒絕了：不再照那件事說話（以前標籤還是「和○○閒聊」，接著又說「還有好多話想說」）
+  if(alone)bump(c.id,tc.id,-rnd(0,.3),0);}
+function approachTalk(c,tc,hasOwn,rp){
+  // 同一對人 30 分鐘內只打一次招呼（黏人的一方跟著換房間會重新開始，以前每次都讓對方再回一句）
+  const AL=live[c.id];if(AL){AL.atk=AL.atk||{};const lt=AL.atk[tc.id];if(lt!=null&&sim.t-lt>=0&&sim.t-lt<30)return;AL.atk[tc.id]=sim.t;}
+  // 第一百七十九輪（她 12-18：回應永遠那兩句，應該每個事件自己接）：沒有自己的句子時改播一段成套對話（開口和回話是同一套），不再「搭話＋通用回應」各抽各的
+  if(!hasOwn){if(Math.random()<.6){const r=rel(c.id,tc.id);if(r&&!ENEMY.has(r.st)){JL_LAST=null;playConvo(convo(c,tc,r));}}return;}
+  if(rp&&rp.length&&Math.random()<.75){const rr=fill(pickA(rp),tc,{t:c}); if(rr){const T=live[tc.id],C=live[c.id];if(T&&C&&awake(tc.id)&&T.room===C.room&&!['shower','toilet'].includes(T.act))talk(tc,rr,{ctx:'對'+c.name+'說'});}}
+}
+/* ---------- 行動時長（第二十三輪，第 15 項） ----------
+   durMul：喜好、性格調整做多久；FUN_ACTS：玩夠了（fun 滿）就停，喜歡的除外；
+   arriveCheck：有人走進房間，喜歡他／黏他的人可能放下手邊的事湊過去。 */
+const FUN_ACTS=new Set(['tv','game','phone','read','balcony','stretch','idle','pet','custom','stroll']);
+const DROP_ACTS=new Set(['tv','game','phone','read','balcony','stretch','idle','custom','clean','laundry','work','pet']);
+// 第八十四輪：剛開始做（15 分鐘內）的事、看一場的，不會被一起做、全員事件、有人進來拉走（發呆隨時可以）
+function settled(L){return !!L&&!L.show&&!walking(L)&&!(L.act==='custom'&&EAT_CLS.has(L.hk))&&(L.act==='idle'||sim.t-(L.st||0)>=15);} // 第一百二十二輪：正走去做某件事的人、正在吃東西的人（吃泡麵這類習慣）都不算閒著——以前說「去吃晚餐」走到一半會被進房間的人拉去黏著；吃泡麵吃到一半被拉去幫忙做飯
+function likedAct(c,a){return cLikes(c).some(n=>{const e=INT_MAP[n];return e&&e.a&&e.a.includes(a)&&intOn(n);});}
+function dislikedAct(c,a){return (c.dislikes||[]).some(n=>{const e=INT_MAP[n];return e&&e.a&&e.a.includes(a)&&intOn(n);});}
+function actLiked(c,L){return L.act==='custom'?!!L.lk:likedAct(c,L.act);}
+function durMul(c,ch){const a=ch.a,pt=ptOg(c),dil=TR(c).dil/100;let m=1;
+  if(a==='custom'){if(ch.hob&&ch.hob.lk)m*=1.25;}else{if(likedAct(c,a))m*=1.3;if(dislikedAct(c,a))m*=.6;}
+  if(['work','clean','laundry','cook'].includes(a))m*=.8+dil*.45;
+  if(a==='nap')m*=1.3-dil*.5;
+  if(['tv','game','phone'].includes(a))m*=1.15-dil*.3;
+  if((pt.includes('好奇寶寶')||pt.includes('天然呆')||pt.includes('遲鈍'))&&FUN_ACTS.has(a))m*=.7;
+  if(pt.includes('完美主義')&&['clean','work','cook'].includes(a))m*=1.25;
+  if(pt.includes('不愛出門')&&['tv','game','phone','read'].includes(a))m*=1.2;
+  return clamp(m,.4,2);}
+function arriveCheck(c,r){const Lc=live[c.id];if(cfg.chars.length<2||!Lc||['toilet','shower','sleep','nap','walk','stroll'].includes(Lc.act))return;
+  cfg.chars.forEach(Y=>{const LY=live[Y.id];if(Y.id===c.id||!LY||LY.room!==r.id||hhStr(c.id,Y.id)||!awake(Y.id)||!DROP_ACTS.has(LY.act)||!settled(LY)||(LY.act==='custom'&&LY.target)||sim.t<(LY.cool||0)||ng(c,'clung'))return;
+    if(Lc.target===Y.id||aprOf(c.id)||aprOf(Y.id))return; // 第二百八十八輪：他本來就是來找 Y 的（或兩人之一剛走去找人），Y 不用再「看到他進來湊過去」
+    const rr=rel(Y.id,c.id);if(rr&&ENEMY.has(rr.st))return;
+    const a=Math.max(aff(Y.id,c.id),ROMANTIC.has(rr.st)?feel(Y.id,c.id).l+20:0),cl=clingOK(Y,c.id)?TR(Y).cling:0;let p=isActor(Y.id,c.id,'黏人')?.35:a>60?Math.min(.35,(a-60)/40*.22):0;if(!p)return;
+    p*=.7+cl/200;if(LY.act==='work')p*=.3*(1-satF(Y,'exe'));if(actLiked(Y,LY))p*=.6;if(sim.t-(LY.st||0)<5)p*=.5;
+    // 第二百九十一輪（B：同一分鐘「跑去陽台黏著他」又「看到他進來湊過去」）：這次只記「看到他進來湊過去」，不另記走過去、搭話
+    if(Math.random()<p){const was=LY.label;startAct(Y,{a:'follow',target:c.id,room:r.id,arr:1});const thing=was&&!/休息|發呆|坐著|躺著|走|待著|晃|等|陪/.test(was)?String(was).replace(/^(正在|在)/,''):'手邊的事';log(Y.name+'看到'+c.name+'進來，放下'+thing+'湊了過去',[Y.id,c.id]);}});}
+function endAct(c){
+  const L=live[c.id];
+  cndDoneMark(c,L); // 第三百零八輪：條件「剛做完」
+  if(L.act==='eat'||L.act==='custom'&&(L.hk==='meal'||L.hk==='mealx'&&L.feed>2))L.ateEnd=sim.t; // 第八十六輪：飯後先休息
+  atGrow(c,L);
+  if(L.act==='read'||(L.act==='custom'&&/看書|閱讀/.test(L.custom||'')))try{bwReadEnd(c);}catch(e){console.warn(e);} // 第586輪：看完持有的書，依風格影響心情
+  let cgH=-1;if(L.act==='custom'){if(L.custom&&!L.target){cgH=skFire(c,L.custom,0);mkDone(c,L.custom,cgH<0?null:cgH);}}else if(L.act==='work'){if(L.label)jobEnd(c,L);}else if(ACTS[L.act]&&L.act!=='cook')skFire(c,ACTS[L.act].n,0);
+  if(L.act==='walk'){log(c.name+L.label.replace('帶','和').replace('去散步','散步回來了'),[c.id],'',{pets:L.walkPet?[L.walkPet]:[]});const r=roomsOfType('living')[0]||lay().rooms[0];L.room=r.id;const q=spotIn(r);L.x=q.x;L.y=q.y;}
+  // 第八十五輪：順序＝做好了 → （大家一起吃就）分菜 → 說「小心燙」→ 煮得怎麼樣；餐名只在那一餐的時段裡用。煮來吃的習慣（炒青菜…）做好也算一份飯
+  if(L.act==='cook'||L.act==='custom'&&L.hk==='cook'&&L.cw&&!(house.meal&&house.meal.left>0)){const wasCook=L.act==='cook',w=L.cw&&mealNow(L.cw)?L.cw:null;
+    house.meal={id:uid(),by:c.id,left:cfg.chars.length,until:sim.t+120,w:L.cw||null};if(L.cw)house.mw=day()+L.cw;L.lastCook=sim.t;
+    // 第二百八十八輪（A1 時序倒置）：煮的過程（切到手指、把菜切得整齊）記在「做好了」前面；以前排在後面，讀起來像做好了才開始切菜
+    const cg=wasCook?skFire(c,ACTS.cook.n,0):cgH>=0?cgH:-1; // 第647輪：炒青菜這類「煮來吃的興趣」也看煮得怎麼樣（以前燒焦了仍接「香味飄滿」、吃的人仍滿足）

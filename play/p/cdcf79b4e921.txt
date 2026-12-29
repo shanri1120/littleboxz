@@ -1,0 +1,145 @@
+function layId(){if(PL_CUR===PL_HOME)return cfg.layout;const p=((cfg.world||{}).plots||[]).find(q=>q.id===PL_CUR);if(p&&p.use==='home'){const h=hhPlot(p.id),l=h&&hhLay(h);if(LAYOUTS[l])return l;}return p&&LAYOUTS[p.lay]?p.lay:cfg.layout;}
+/* 有沒有小盒子的地塊用到這個內景（住宅、公共地塊都算） */
+function plLayUsed(h,id){return h.layout===id||hhLays(h).includes(id)||!!(h.world&&Array.isArray(h.world.plots)&&h.world.plots.some(p=>p&&p.lay===id));}
+
+/* ---------- 情境切換 ---------- */
+function plCtx(id){if(id===PL_CUR)return {live,plive,house};return PLC[id]||(PLC[id]={live:{},plive:{},house:{meal:null},mot:[]});}
+function plUse(id){if(id===PL_CUR)return;PLC[PL_CUR]={live,plive,house,mot:MOT};const C=plCtx(id);PL_CUR=id;live=C.live;plive=C.plive;house=C.house;MOT=C.mot||[];PKR=null;}
+function plDo(id,f){const v=PL_CUR;plUse(id);try{return f();}finally{plUse(v);}}
+/* 本尊：角色真正在做的事（在哪個地塊都拿得到） */
+function plReal(id){const C=plCtx(PL_AT[id]||hhHome(id));return C.live[id]||null;}
+function plAway(L){return !!(L&&(L.stub||L.trip));}
+/* 兩人不在同一個地塊（或有人在途中）：兩人之間約好的後續不觸發 */
+function plAway2(a,b){const A=plWhere(a),B=plWhere(b);return !A.pid||!B.pid||A.pid!==B.pid||A.pid!==PL_CUR;}
+/* 角色目前所在：{pid,go}；pid＝地塊，途中為 null */
+function plWhere(id){const L=plReal(id),T=L&&L.trip,H=hhHome(id);if(!T)return {pid:H};if(T.st==='job')return {pid:null,to:H,job:1};return T.st==='at'?{pid:T.to}:{pid:null,to:T.st==='back'?H:T.to,back:T.st==='back'};}
+function plWhereN(id){const w=plWhere(id);return w.pid?plN(w.pid):w.job?ptLab(plReal(id).trip):w.back?'返回住宅途中':'前往'+plN(w.to)+'途中';}
+function plStub(id,real){const S=Object.create(real),lk=(k,f)=>Object.defineProperty(S,k,{get:f,set(){},enumerable:false,configurable:true});
+  lk('stub',()=>1);lk('act',()=>'walk');lk('room',()=>'__out_'+id);lk('label',()=>{const w=plWhere(id);return w.pid?'在'+plN(w.pid):plWhereN(id);});
+  lk('until',()=>1e12);lk('x',()=>-999);lk('y',()=>-999);['go','target','pca','chain','emo','sk','walkPet'].forEach(k=>lk(k,()=>null));return S;}
+/* 途中的人若被其他流程改成別的動作（換內景、離開佈置），還原成途中；地塊內景改過、所在房間不在了就移到入口 */
+function plFix(){plList().forEach(p=>plDo(p.id,()=>{for(const id in live){const L=live[id],T=L.trip;if(L.stub||!T)continue;
+    if(T.st!=='at'){if(L.act!=='walk'||L.until<1e8){L.act='walk';L.until=1e9;L.go=null;L.target=null;L.room='__out_'+id;L.label=T.st==='job'?ptLab(T):T.st==='back'?'返回住宅途中':'前往'+plN(T.to)+'途中';}}
+    else if(p.use!=='home'&&!roomById(L.room)){const q=plGateSpot(0);L.room=q.room;L.x=q.x;L.y=q.y;L.act='idle';L.go=null;L.target=null;L.label='四處看看';L.until=sim.t;}}}));}
+function plSync(){if(!cfg)return;const has=new Set(HH_ALL.map(c=>c.id));
+  for(const id in PL_AT)if(!has.has(id)||!plOf(PL_AT[id]))delete PL_AT[id];
+  plList().forEach(p=>{const C=plCtx(p.id);for(const id in C.live)if(!has.has(id))delete C.live[id];
+    HH_ALL.forEach(c=>{if((PL_AT[c.id]||hhHome(c.id))===p.id){return;}const R=plReal(c.id);if(R)C.live[c.id]=plStub(c.id,R);});
+    if(p.use!=='home'){for(const k in C.plive)if(!HH_PALL.some(q=>q.id===k))delete C.plive[k];HH_PALL.forEach(q=>{if(!C.plive[q.id])C.plive[q.id]={room:'__out_'+q.id,x:-999,y:-999,out:1e12,noHome:1,next:1e12,night:-1};});}});plFix();}
+/* 角色換地塊：本尊搬過去，其他地塊改放替身 */
+function plMove(id,pid){const R=plReal(id);if(!R)return;const H=hhHome(id);delete plCtx(PL_AT[id]||H).live[id];if(pid===H)delete PL_AT[id];else PL_AT[id]=pid;plCtx(pid).live[id]=R;plSync();
+  const t=toks[id];if(t){t._p=null;delete TRN[id];}}
+
+/* ---------- 存檔、讀檔 ---------- */
+/* 存檔裡只放本尊；住宅的 live 照舊（舊版讀得懂），其他地塊放 sim.pl */
+function plReals(o){const r={};for(const id in o)if(!o[id].stub)r[id]=o[id];return r;}
+function plSimOut(S){const pl={};plPubs().forEach(p=>{const C=plCtx(p.id),R=plReals(C.live);if(Object.keys(R).length)pl[p.id]={lay:p.lay,live:JSON.parse(JSON.stringify(R)),house:{rep:C.house.rep||{}}};});
+  if(Object.keys(pl).length)S.pl=pl;if(PL_PD){S.goD=PL_PD;if(Object.keys(PL_PLAN).length)S.goPlan=PL_PLAN;}return S;}
+function plReset(){hhReset();PLC={};PL_CUR=PL_VIEW=PL_HOME;PL_AT={};PL_PLAN={};PL_PD=0;MOT=[];}
+/* 進小盒子：住宅的 live 讀好之後呼叫。內景換過、地塊刪掉、資料不完整的，人放回住宅 */
+function plEnter(S){PLC={};PL_CUR=PL_VIEW=PL_HOME;PL_AT={};MOT=[];plWorld();
+  PL_PD=S.goD||0;PL_PLAN=JSON.parse(JSON.stringify(S.goPlan||{}));hhSimIn();
+  const pl=S.pl||{};for(const pid in pl){const p=plOf(pid),D=pl[pid];if(!p||p.use==='home'||!D||D.lay!==p.lay||!D.live)continue;
+    const C=plCtx(pid),L=LAYOUTS[p.lay];for(const id in D.live){const R=D.live[id];if(!HH_ALL.some(c=>c.id===id)||!R||!R.n||!R.trip||!L.rooms.some(r=>r.id===R.room))continue;
+      C.live[id]=JSON.parse(JSON.stringify(R));delete plCtx(hhHome(id)).live[id];PL_AT[id]=pid;}
+    if(D.house&&D.house.rep)C.house.rep=Object.assign({},D.house.rep);}
+  // 途中的人：目的地還在才照舊走，不在就當作在家
+  hhEach(()=>{for(const id in live){const T=live[id].trip;if(T&&(!T.at||T.st==='at'||!plOf(T.to))){delete live[id].trip;live[id].act='idle';live[id].room='';live[id].until=sim.t;}}});}
+
+/* ---------- 每分鐘 ---------- */
+function plMinute(){const W=plWorld();hhEach(()=>jwMinute());if(!plPubs().length&&!HH_ALL.some(c=>(plReal(c.id)||{}).trip))return;
+  plPubs().forEach(p=>{if(!HH_ALL.some(c=>PL_AT[c.id]===p.id))return;plDo(p.id,()=>plAll(()=>plTick(p)));}); // 第632輪：公共地塊不分家戶
+  hhEach(()=>{cfg.chars.forEach(c=>{const L=live[c.id],T=L&&!L.stub&&L.trip;if(T&&sim.t>=T.at)T.st==='go'?plArrive(c,T):T.st==='job'?jwBack(c,T):plBack(c,T);});
+    plPlan(W);});}
+function plTick(p){const cs=cfg.chars.filter(c=>PL_AT[c.id]===p.id),err=e=>{if(!window._plErr){window._plErr=1;console.error(e);}};
+  // 該回家的先走（同行的人一起）
+  cs.forEach(c=>{const L=live[c.id];if(L.stub)return;const w=plLeaveWhy(c,L,p);if(w)plLeave(c,w);});
+  cfg.chars.forEach(c=>{const L=live[c.id];if(L.stub)return;if(L.inRm!==L.room){L.inRm=L.room;L.inT=sim.t;}
+    PKR=L.room;tickChar(c);moodTick(c);try{stTick(c);}catch(e){err(e);}});
+  interactions();try{motMinute();caMinute();fuMinute();}catch(e){err(e);}PKR=null;}
+
+/* ---------- 外出：安排、出發、抵達、回家 ---------- */
+function plHoli(t){const w=ymd(t).w;return w===0||w===6||holidaysOf(t).length>0;}
+/* 每天早上替每個人抽一次：今天要不要出門、大約幾點、去哪裡。頻率關閉或沒有公共地塊時完全不抽（亂數不變） */
+/* 第794輪（淺淺 12-28）：角色也會自己去店面、超商、練習室；教室、辦公室是上課、上班的地方，平常不去（指定前往不受限） */
+const PL_SELF=['wk_shop','wk_studio','wk_cvs'],PL_SELF_K=['跳舞','彈琴','彈吉他','唱歌'];
+function plSelf(p){return !PL_USE[p.use].cmd||PL_SELF.some(k=>jwLayIs(p.lay,k));}
+/* 今天去哪裡：練習室多半是喜歡唱歌、跳舞、樂器的人去。還沒啟用的建築也算，選中才啟用 */
+function plDest(c,pubs){const C=pubs.concat(wmMore().filter(m=>PL_SELF.includes(WM_USE[m.pn][1])).map(m=>({id:m.id,lay:WM_USE[m.pn][1]}))),p=wPick(C,q=>jwLayIs(q.lay,'wk_studio')?PL_SELF_K.some(k=>likesK(c,k))?1.6:.25:1);if(!/^bld:/.test(p.id))return p.id;const n=wmPlotFor(p.id.slice(4));return (n||pickA(pubs)).id;}
+function plPlan(W){const pubs=plPubs().filter(plSelf);if(W.go==='off'||!pubs.length||!cfg.chars.length)return;const h=hourF(),d=day();
+  if(PL_PD!==d&&h>=7){PL_PD=d;PL_PLAN={};const q=simV('pl.'+W.go+(plHoli(sim.t)?'.h':'.d'))/100,o0=simV('pl.o0')/100,o1=simV('pl.o1')/100,w=simV('pl.win');
+    cfg.chars.forEach(c=>{const T=TR(c),m=(o0+T.out/100*(o1-o0))*(hasTrait(c,'不愛出門')||hasTrait(c,'宅')?simV('pl.nh')/100:1);if(Math.random()>=q*m)return;
+      PL_PLAN[c.id]={t:(d-1)*1440+Math.round(rnd(w[0],Math.max(w[0],w[1]-1.5))*60),to:plDest(c,pubs)};
+      // 第632輪：四成的機會與其他家戶今天要出門的人同時段、同地塊，不同家戶才容易碰面
+      if(HH_C){const O=[];hhList().forEach(x=>{if(x.id===HH_CUR)return;const M=(HH_RT[x.id]||{}).plan||{};for(const k in M)if(M[k].t>sim.t&&pubs.some(p=>p.id===M[k].to))O.push(M[k]);});if(O.length&&Math.random()<.4){const q2=pickA(O);PL_PLAN[c.id]={t:Math.max(sim.t,q2.t+ri(-20,30)),to:q2.to};}}});}
+  for(const id in PL_PLAN){const P=PL_PLAN[id];if(sim.t<P.t)continue;const c=charById(id);if(!c||!plOf(P.to)||h>=simV('pl.win')[1]||sim.t>P.t+240){delete PL_PLAN[id];continue;}
+    if((sim.t-P.t)%5||!plCan(c,P.to))continue;delete PL_PLAN[id];plGo([c].concat(plMates(c,P.to)),P.to);}}
+/* 只在自己家裡說得通的句子，在公共地塊不用 */
+const PL_NOTHERE=/拿進來|家裡|回房|房間|房門|客廳|臥室|浴室|玄關|陽台|鞋子放|拖鞋|睡衣|棉被|被子|被窩|枕頭|床|沙發|洗衣|晾衣|收衣服|冰箱|做飯|煮飯|洗碗|水槽|鍋|整間屋子|遙控器|打掃|吸塵|拖地|洗澡|浴缸|暖桌|電視|外送|包裹|快遞|宵夜|泡腳|毯子|抱枕|靠墊|懶骨頭|暖氣|冷氣|水龍頭|關燈|檯燈|文件|我的筆|喝完湯|吐司|倒了杯水|杯子是誰的/;
+/* 往返的記錄：不受場景條件、重複句的限制 */
+function plLog(t,cs){SCN_OFF++;try{log(t,cs.map(c=>c.id),'',{go:1});}finally{SCN_OFF--;}}
+/* 家裡要留人，只限玩家正在觀看這一戶的住宅時；觀看別的地塊（例如跟著角色出門）就不留（淺淺 12-24，清查第 12 項）。
+   上班（07f）、玩家指定前往不受限；之後做赴約一類的事件，出發時同樣不要看 plCap、plStayOK。 */
+function plSeen(){return PL_VIEW===PL_HOME;}
+/* 自己想出門時，同時外出的人數上限；獨居不受限 */
+function plCap(){const n=cfg.chars.length;return n<=1||!plSeen()?n:Math.max(0,Math.min(n-simV('pl.keep'),Math.floor(n*simV('pl.cap')/100)));}
+/* 再走一個人，家裡還留得夠嗎（帶寵物散步用） */
+function plStayOK(){const n=cfg.chars.length;return n<=1||!plSeen()||n-plOutN()-1>=simV('pl.keep');}
+function plOutN(){return cfg.chars.filter(c=>plAway(live[c.id])||(live[c.id]||{}).act==='walk').length;}
+function plWxOK(p){const w=curWx();if(w==='storm')return false;return !plUseOf(p).out||!wet()&&cfg.temp>=5&&cfg.temp<=35;}
+/* 現在走得開嗎：醒著、手上是能放下的事、需求夠、不在飯點前後、不在上班時間、沒生病 */
+function plCan(c,to,mate){const L=live[c.id];if(!L||plAway(L)||!awake(c.id)||walking(L)||!DROP_ACTS.has(L.act)||L.act==='work'||L.act==='custom'&&L.target||L.show||L.pca||L.chain||Array.isArray(L.q)&&L.q.length||Array.isArray(L.gd)&&L.gd.some(q=>q.k!=='wake'))return false; // 答應了要做的事還沒做，不出門
+  if(!mate&&!settled(L)||EAT_CLS.has(L.hk)&&L.act==='custom')return false;if(cfg.chars.some(o=>live[o.id]&&live[o.id].target===c.id))return false;
+  const n=L.n,h=hourF();if(inSleep(c,h)||n.hunger<50||n.energy<45||n.hygiene<30||urgNeed(c,-5)||moodTier(c,'sick')>=1||stRest(c))return false;
+  if(house.deliv||L.gm&&L.gm===L.st||house.meal&&house.meal.left>0&&L.ate!==house.meal.id&&n.hunger<85)return false;
+  const J=wkOf(c);if(J&&!plHoli(sim.t)&&workHours(J,h)||ptSoon(c,180))return false;
+  const M=myMeal(c,h);if(M&&h>=M.t-.75)return false;if(!plWxOK(to))return false;
+  return plOutN()<plCap();}
+/* 同行：感情好的人，走得開才一起 */
+function plMates(c,to){const room=plCap()-plOutN()-1;if(room<1||Math.random()*100>=simV('pl.mt'))return [];
+  const o=cfg.chars.filter(x=>x.id!==c.id&&!ENEMY.has(rel(c.id,x.id).st)&&(aff(c.id,x.id)+aff(x.id,c.id))/2>=simV('pl.mf')&&!ng(x,'clung')&&plReal(x.id).goD!==day()&&plCan(x,to,1)).sort((a,b)=>aff(c.id,b.id)-aff(c.id,a.id))[0];return o?[o]:[];}
+function plNames(cs){return cs.map(c=>c.name).join(cs.length===2?'和':'、');}
+/* 範圍取亂數（分） */
+function plRi(k){const r=simV(k);return ri(Math.round(r[0]),Math.round(r[1]));}
+/* 第769輪：單程路程照地圖道路長度計算，往返公共地塊、上下班、由一個地塊轉往另一個都用這裡。
+   plWayN(a,b)＝步行的平均分鐘（不抽亂數，算出發時間用）；地塊沒有地圖位置、或兩地之間沒有相連的路時回傳 null。plMinN(a,b)＝這一趟實際的分鐘（加上每趟增減）。
+   沒開過地圖的存檔、剛換世界時，地塊還沒有這個世界的位置，先由 wmFix 補上 */
+function plWayN(a,b){let A=plOf(a),B=plOf(b);if(!A||!B||a===b)return null;const w=wmW();if(A.wm!==w||B.wm!==w)wmFix();
+  const R=wmRoute(a,b);if(!R||R.some(l=>l.p.length<3))return null;return Math.max(simV('pl.wmin'),R.reduce((n,l)=>n+l.n,0)/simV('pl.wk'));}
+function plMinN(a,b){const m=plWayN(a,b);if(m==null)return plRi('pl.way');const j=simV('pl.wj')/100;return Math.max(1,Math.round(simV('pl.wmin')),Math.round(m*(1+(Math.random()*2-1)*j)));}
+/* 出發：人先離開住宅，走「途中」一小段時間 */
+function plGo(cs,to,cmd){const g=cs[0].id+'@'+sim.t,at=sim.t+plMinN(hhHome(cs[0].id),to);
+  plLog(plNames(cs)+(cs.length>1?'一起出門':'出門')+'，前往'+plN(to),cs); // 先記再離開（場景條件看的是還在家的樣子）
+  cs.forEach(c=>{const L=live[c.id];L.goD=day();try{devLeave(c,L.room,'leave');}catch(e){}cndDoneMark(c,L);
+    plOnWay(c,L,{to,st:'go',at,g,cmd:cmd?1:0},'前往'+plN(to)+'途中');L.why=cmd?'你指揮的':plHoli(sim.t)?'放假，想出門走走':'想出門走走';delete PL_PLAN[c.id];});}
+function plOnWay(c,L,T,lab){if(T&&T.st!=='back'){jvMark(c,'out');if(plHome())phPets(c,'out');}L.trip=T;L.act='walk';L.go=null;L.label=lab;L.emo='🚶';L.room='__out_'+c.id;L.st=sim.t;L.until=1e9;L.target=null;L.custom=null;L.hobL=null;L.hobS=null;L.hobPs=null;L.hk=null;L.feed=0;L.effMul=null;L.jt=null;L.skP=null;L.mv=0;L.run=0;L.fix=0;L.show=0;L.ca=0;L.walkPet=null;L.lid=null;}
+/* 入口：公共地面裡最靠下緣（臨街）的點位 */
+function plGateSpot(k){const S=plan().spots.filter(p=>p.room&&p.k==='pub').sort((a,b)=>b.y-a.y||a.x-b.x),A=S.length?S:plan().spots.filter(p=>p.room);if(!A.length){const r=lay().rooms[0];return {room:r.id,x:r.x+r.w/2,y:r.y+r.h/2};}
+  const f=A.filter(p=>!taken(p.x,p.y));return (f.length?f:A)[Math.min(k||0,(f.length?f:A).length-1)];}
+function plArrive(c,T){if(!plOf(T.to)){plHomeNow(c);return;}
+  const cs=cfg.chars.filter(o=>{const L=live[o.id];return L&&!L.stub&&L.trip&&L.trip.g===T.g&&L.trip.st==='go';}),stay=plRi('pl.stay');
+  cs.forEach(o=>plMove(o.id,T.to));
+  plDo(T.to,()=>{cs.forEach((o,i)=>{const L=live[o.id],p=plGateSpot(i);L.trip.st='at';{const J=wkOf(o);L.trip.wk0=J&&workHours(J,hourF())?1:0;}L.trip.end=sim.t+stay;jwArrive(o,L);delete L.trip.at;L.room=p.room;L.x=p.x;L.y=p.y;L.act='idle';L.label='剛到'+plN(T.to);L.emo=null;L.sk='floor';L.st=sim.t;L.until=sim.t+1;L.cool=Math.max(L.cool||0,sim.t+3);});
+    plLog(plNames(cs)+'抵達'+plN(T.to),cs);});if(cs.length>1&&!T.wk){memInit();memGroup('out',cs.map(o=>o.id),{地點:plN(T.to)});}}
+/* 回家的原因（沒有就回傳空字串）。手上的事做完才走；天氣、身體需求例外 */
+function plLeaveWhy(c,L,p){const T=L.trip,h=hourF(),U=PL_USE[p.use];if(!T)return 'end';if(T.pt)return ptLeaveWhy(c,L);if(T.wk)return jwLeaveWhy(c,L);
+if(U.out&&(T.cmd?curWx()==='storm':wet()))return 'rain';
+  const u=urgNeed(c,-3);if(u)return u;if(inSleep(c,h)&&(!T.cmd||L.n.energy<40)||!T.cmd&&(h>=simV('pl.late')||h<6))return 'late';
+  if(sim.t>=T.end+25||sim.t>=T.end&&sim.t>=L.until&&!walking(L))return 'end';
+  if(!T.cmd){const J=wkOf(c);if(J&&!plHoli(sim.t)&&J.sch&&workHours(J,h)&&T.wk0===0)return 'work';const M=myMeal(c,h);if(M&&h>=M.t&&L.n.hunger<(U.out?60:45))return 'meal';}
+  return '';}
+const PL_LV={end:'{A}離開{P}，準備回家',rain:'天氣變差，{A}提早離開{P}',hunger:'{A}肚子餓了，離開{P}回家',energy:'{A}覺得累了，離開{P}回家',hygiene:'{A}想回家梳洗，離開了{P}',late:'時間不早了，{A}離開{P}回家',work:'{A}看時間差不多，離開{P}回家準備工作',meal:'{A}看時間差不多，離開{P}回家吃飯',cmd:'{A}離開{P}，返回住宅',wkend:'{A}下班了，離開{P}回家'};
+/* 其中一人要回去時，同行的人陪他一起 */
+const PL_LV2={hunger:'{A}肚子餓了，和{G}一起離開{P}回家',energy:'{A}覺得累了，和{G}一起離開{P}回家',hygiene:'{A}想回家梳洗，和{G}一起離開{P}',work:'{A}要回家準備工作，和{G}一起離開{P}',meal:'{A}和{G}看時間差不多，離開{P}回家吃飯'};
+/* 離開：同行的人一起走；本尊搬回住宅情境，走「途中」 */
+function plLeave(c,why){const L0=live[c.id],T0=L0.trip||{};if(T0.pt&&T0.st==='at')ptPay(c,T0.pt);const pid=PL_CUR,cs=cfg.chars.filter(o=>o.id===c.id||PL_AT[o.id]===pid&&live[o.id].trip&&T0.g&&live[o.id].trip.g===T0.g);
+  cs.sort((a,b)=>(a.id===c.id?0:1)-(b.id===c.id?0:1));
+  plLog((cs.length>1&&PL_LV2[why]?PL_LV2[why].replace('{A}',c.name).replace('{G}',plNames(cs.slice(1))):PL_LV[why].replace('{A}',plNames(cs))).replace('{P}',plN(pid)),cs);
+  const at=sim.t+plMinN(pid,hhHome(c.id));cs.forEach(o=>{const L=live[o.id];if(L.act==='work'&&L.label&&sim.t-(L.st||0)>=15&&!walking(L))try{jobEnd(o,L);}catch(e){console.warn(e);}cndDoneMark(o,L);plOnWay(o,L,{to:pid,st:'back',at,g:T0.g||'',cmd:T0.cmd},'返回住宅途中');L.why='回家';});
+  cs.forEach(o=>plMove(o.id,hhHome(o.id)));}
+function plHomeNow(c){const L=live[c.id];delete L.trip;const r=roomsOfType('living')[0]||lay().rooms.find(x=>x.t!=='pub')||lay().rooms[0],f=okSpots(c,plan().spots.filter(p=>p.room===r.id&&p.k==='floor')),q=f.length?pickA(f):spotIn(r);/* 站在空的地方，不站進家具裡 */L.room=r.id;L.x=q.x;L.y=q.y;L.act='idle';L.label='剛回到家';L.emo=null;L.sk='floor';L.st=sim.t;L.until=sim.t+1;const t=toks[c.id];if(t){t._p=null;delete TRN[c.id];}jvMark(c,'home');L.mqB=sim.t;/* 剛回到家的時刻，往事重提（12d）用 */}
+function plBack(c,T){const cs=cfg.chars.filter(o=>{const L=live[o.id];return o.id===c.id||L&&!L.stub&&L.trip&&L.trip.st==='back'&&L.trip.g===T.g&&L.trip.at===T.at;});
+  cs.forEach(plHomeNow);plLog(plNames(cs)+'回到家了',cs);cs.forEach(c=>phPets(c,'home'));}
+
+/* ---------- 地塊裡的活動（代替 chooseAct 的居家活動表） ---------- */
+/* c＝誰要做；來上班的人休息時不做來訪的人的事（by） */

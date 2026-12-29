@@ -1,0 +1,90 @@
+function goodFieldX(i,it,kind,key){
+  if(kind==='gcs')return goodCsHTML(i,it);
+  if(kind==='gcx')return goodCxHTML(i,it);
+  if(kind==='gef')return goodEfHTML(i,it);
+  if(key==='sl')return gW(it,'wear').length?'':'<!---->'; // 可放的格：配戴時生效的分類才有
+  if(kind==='gds')return '<div class="row rowv"><label>效果說明'+hqBtn('gd_ds')+'</label><div class="gdsw"><select data-gb="'+i+':dsa"><option value="0"'+(it.dsa?'':' selected')+'>自訂</option><option value="1"'+(it.dsa?' selected':'')+'>自動帶出</option></select>'+
+    (it.dsa?'<input type="text" readonly class="gdsro" data-gdsv="'+i+'" value="'+esc(itFxTxt(it))+'" placeholder="無">':'<input type="text" data-gf="'+i+':ds" value="'+esc(it.ds||'')+'" placeholder="無">')+'</div></div>';
+  if(kind==='gpr')return goodPrHTML(i,it,key);
+  if(kind==='gcy')return goodCyHTML(i,it);
+  if(kind==='gbg')return goodBgHTML(i,it);
+  if(kind==='gdd')return '<div class="row rowv"><label>描述</label><textarea data-gf="'+i+':d" rows="2" placeholder="無">'+esc(it.d||'')+'</textarea></div>';
+  return '';}
+function goodLayHTML(GP){const used=new Set(),one=k=>{used.add(k);const x=GP[k];return x&&x!=='<!---->'?x:'';};
+  let h=GOOD_LAY.map(r=>{const a=r.map(one).filter(Boolean);return !a.length?'':a.length>1?'<div class="gdp">'+a.join('')+'</div>':a[0];}).join('');
+  Object.keys(GP).forEach(k=>{if(!used.has(k)&&GP[k]!=='<!---->')h+=GP[k];});return h;}
+/* 效果欄改了：即時更新提示與自動帶出的效果說明 */
+function goodFxLive(i,it){const gl=document.querySelector('[data-glm="'+i+'"]');if(gl)gl.innerHTML=glCardHTML(i,it);gCs(it).forEach(k=>{const w=document.querySelector('[data-gfxw="'+i+':'+k+'"]');if(w)w.innerHTML=goodFxWarn(gEf(it,k),gCat(k).w);});const a=document.querySelector('[data-gdsv="'+i+'"]');if(a)a.value=itFxTxt(it);}
+function goodReopen(i){const sc=window.scrollY;renderLex();const d=document.querySelector('.lxd[data-lpid="'+i+'"]');if(d)d.open=true;window.scrollTo(0,sc);}
+function gqSrc(){try{return spCondSrc('');}catch(e){return AT_K.map(([k,n])=>['at:'+k,'主屬性．'+n]);}}
+function gqName(a){const f=gqSrc().find(x=>x[0]===a);return f?f[1].replace(/^[^．]*．/,''):a;}
+function gqStages(a){if(!/^sg:/.test(a))return null;const D=spDefs().find(x=>x.k===a.slice(3));return D?spStg(D).map(s=>s.n):[];}
+function gqTxt(q){const S=gqStages(q.a),op=(SP_OPS.find(x=>x[0]===q.op)||SP_OPS[0])[1];return gqName(q.a)+' '+op+' '+(S?(S[+q.v||0]||'-'):(q.v==null?0:q.v));}
+function goodCondFold(i,it,kind){const k='gd'+i+'_c'+kind,L=kind==='a'?(it.sha||[]):(it.shk||[]),lab=kind==='a'?'上架條件・屬性':'上架條件・技能';
+  const sum=L.length?esc(L.map(q=>kind==='a'?gqTxt(q):((skOf(q.k)||{}).n||q.k)+' ≥ '+(+q.min||0)).join('、')):'不限';
+  let body=L.map((q,m)=>{let r='';
+    if(kind==='a'){const S=gqStages(q.a);r='<select data-gqf="'+i+':a:'+m+':a">'+gqSrc().map(([v,n])=>'<option value="'+esc(v)+'"'+(q.a===v?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'+
+      '<select data-gqf="'+i+':a:'+m+':op" class="gqop">'+SP_OPS.map(([v,n])=>'<option value="'+v+'"'+((q.op||'>=')===v?' selected':'')+'>'+n+'</option>').join('')+'</select>'+
+      (S?'<select data-gqf="'+i+':a:'+m+':v">'+S.map((n,j)=>'<option value="'+j+'"'+((+q.v||0)===j?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>':'<input type="number" data-gqf="'+i+':a:'+m+':v" value="'+esc(String(q.v==null?0:q.v))+'">');}
+    else r='<select data-gqf="'+i+':k:'+m+':k">'+SKILLS.map(s=>'<option value="'+esc(skKey(s))+'"'+(q.k===skKey(s)?' selected':'')+'>'+esc(s.n)+'</option>').join('')+'</select><span class="gqop">≥</span><input type="number" data-gqf="'+i+':k:'+m+':min" value="'+(+q.min||0)+'">';
+    return '<div class="gqrow">'+r+'<button type="button" class="btn sm" data-gqx="'+i+':'+kind+':'+m+'">刪除</button></div>';}).join('');
+  body+='<button type="button" class="btn sm" data-gqn="'+i+':'+kind+'">＋ 條件</button>';
+  return '<div class="gpbox lxgf">'+gpFb(k,lab,sum)+'<div class="bfpop lyfb" data-gpfp="'+k+'"'+(GPF[k]?'':' style="display:none"')+'>'+body+'</div></div>';}
+function goodCondEdit(v,d,add){const [i,kind,m]=String(d).split(':'),it=v[+i];if(!it)return;const f=kind==='a'?'sha':'shk';it[f]=it[f]||[];
+  if(add)it[f].push(kind==='a'?{a:(gqSrc()[0]||['at:body'])[0],op:'>=',v:0}:{k:skKey(SKILLS[0]),min:100});else it[f].splice(+m,1);if(!it[f].length)delete it[f];GPF['gd'+i+'_c'+kind]=true;}
+function goodCondSet(v,d,val){const [i,kind,m,fl]=String(d).split(':'),it=v[+i],L=it&&it[kind==='a'?'sha':'shk'],q=L&&L[+m];if(!q)return;
+  if(fl==='a'){q.a=val;q.v=0;}else if(fl==='op')q.op=val;else if(fl==='k')q.k=val;else q[fl]=+val||0;GPF['gd'+i+'_c'+kind]=true;}
+function goodShopChar(g,c){if(!c)return true;try{if((g.shi||[]).length&&!g.shi.some(n=>likes(c,n)))return false;
+  if((g.sha||[]).some(q=>!spCondOk(c,q)))return false;if((g.shk||[]).some(q=>{const s=skOf(q.k);return s&&skPeek(c,s)<(+q.min||0);}))return false;}catch(e){}return true;}
+
+/* ---------- 第537輪：吃藥（她 12-21 13:33：要有藥才能吃；物品裡點「使用」、操控「日常 → 吃藥」兩種）----------
+   品質越高，健康線退得越多、生病剩下的時間縮得越多；沒有不舒服不能吃。生病的人醒著、手上有藥，會自己吃（約 8 小時一次）。 */
+const MED_FX=[15,20,30,40,55,70],MED_CUT=[.2,.3,.4,.5,.6,.7];
+const MED_IC={mod:'med_mo3',anc:'med_cn1',kr:'med_kr1',eu:'med_eu1',xian:'med_xian2'};
+function isMed(d){return gW(d,'med').length>0;}
+function medIc(cls){return itIc(MED_IC[itSt()]||'med_mo3',cls)||icE('💊','吃藥',cls);}
+/* auto＝角色自己拿的：會改變關係、需先詢問的藥不拿 */
+function medHeld(c,auto){return invGroups(c,'all').map(g=>({g,d:goodBy(g.i)})).filter(x=>isMed(x.d)&&!(auto&&glV(x.d,'rla')&&itFxAll(gFx(x.d,'med')).some(y=>y.t==='rl'))&&!(gCx(x.d)&&itLk(c,x.d.k))).sort((a,b)=>gQ(b.d)-gQ(a.d)||b.g.n-a.g.n);}
+function medNeed(c){const L=stL(c),md=mdOf(c);return (md.sick||0)>=1||!!(L&&L.sickB);}
+function medWhy(c){const L=live[c.id];if(!L)return '-';if(!awake(c.id))return c.name+'睡著了';if(L.act==='walk')return c.name+'外出中';if(!medNeed(c))return '目前無身體不適';return '';}
+// 吃藥：by＝餵藥的人（照顧時拿自己的藥給對方）；auto＝自己覺得不舒服去吃
+function medTake(c,id,o){o=o||{};const d=goodBy(id),L=live[c.id],own=o.by||c;if(!d||!L||invCnt(own,id)<1||gCx(d)&&itLk(own,id))return false;const w=medWhy(c);if(w){if(!o.auto&&!o.by)toast(w);return false;}
+  const mk=gW(d,'med').includes(o.k)?o.k:gW(d,'med')[0],vb=(gCat(mk)||{}).v||'吃了',gv=o.by?o.by.id:glGiver(c,id);if(gCx(d))invSetCnt(own,id,invCnt(own,id)-1);const q=gQ(d);stAdd(c,'sick',-MED_FX[q]);if(L.sickU&&L.sickU>sim.t)L.sickU=sim.t+Math.round((L.sickU-sim.t)*(1-MED_CUT[q]));L.medT=sim.t;
+  if(o.by)log(o.by.name+'拿了'+d.n+'給'+c.name+'吃',[o.by.id,c.id],'');else log(c.name+(o.auto?'覺得不舒服，':'')+vb+d.n,[c.id],'');
+  itGiver=gv;try{itFxApply(c,d,mk,o.auto||o.by);}catch(e){console.warn(e);}finally{itGiver=null;} // 第544輪：藥另寫的效果
+  try{bubble(c.id,'💊');}catch(e){}return true;}
+function medAuto(c){const L=live[c.id];if(!L||!awake(c.id)||L.act==='walk'||walking(L)||L.go)return;if(moodTier(c,'sick')<1||L.medT!=null&&sim.t-L.medT<480)return;if(Math.random()>.03)return;
+  const M=medHeld(c,1);if(M.length)medTake(c,M[0].d.k,{auto:1});}
+/* ---------- 第772輪：物品效果的使用上限（淺淺 12-27 定：預設只限好感〔每件每日 1 次、只對贈予者〕，改變關係前先詢問，其餘不限；要限制的物品另設） ----------
+   預設值在 SIMN.gl（設定庫「物品」），個別物品另設存在物品的 lm={鍵:值}（沒寫＝照預設，0＝不限）。
+   次數：以「這件物品 × 這個角色」計，記在 cfg.itl[角色][物品]＝{at,st 累計；d 日,sp,sk,gf,mn 當日}。舊存檔沒有＝從 0 起算，不需轉換。
+     at 永久屬性、st 永久副屬性（累計）；sp 特殊屬性（含階段類）、sk 熟練、gf 好感、mn 金錢（每日）。實際生效一次計一次。
+     物品自己寫了「每日 N 次」的，當作這四種的個別設定，不再套每日預設。
+   合計：fx 加成（±%）、cl 冷熱（最低倍率）、bp 購物價格（最低倍率）。另設的物品單獨計算，不併入合計。
+   md 配戴時心情每次最多；im 免疫最長小時；gfw、rlw 好感與關係只對贈予者；rla 改變關係前先詢問。 */
+SIMN.gl={two:1,n:'物品效果的使用上限',s:'次數、對象、合計上限',hq:'simgl',g:[
+  ['每件物品、每個角色的累計次數',[['gl.at','永久屬性','n',0,0,9999,'次'],['gl.st','永久副屬性','n',0,0,9999,'次']]],
+  ['每件物品、每個角色的每日次數',[['gl.sp','特殊屬性','n',0,0,999,'次'],['gl.sk','熟練','n',0,0,999,'次'],['gl.gf','好感','n',1,0,999,'次'],['gl.mn','金錢','n',0,0,999,'次']]],
+  ['好感與關係',[['gl.gfw','好感只對贈予者','b',1],['gl.rlw','關係只對贈予者','b',0],['gl.rla','改變關係前詢問','b',1]]],
+  ['數值',[['gl.md','配戴時心情每次','n',0,0,100,'點'],['gl.fx','加成合計','n',0,0,1000,'%'],['gl.cl','冷熱合計最低','n',0,0,1,'倍'],['gl.bp','購物價格最低','n',0,0,1,'倍'],['gl.im','免疫最長','n',0,0,9999,'小時']]]]};
+HQ_TXT.simgl=['物品效果的使用上限','所有物品共用的預設上限，0＝不限。個別物品可於物品卡的「使用上限」另設。<br><br>累計次數、每日次數：每件物品對每個角色分開計算，達到上限後該項效果不再生效，其他效果照常。效果欄寫有「每日 N 次」的物品，以該次數為準。<br><br>只對贈予者：好感、關係的效果只作用於使用者與贈送此物品的角色；並非受贈的物品，此效果不生效。<br><br>加成合計：配戴中與使用中的物品合計，每種加成最多增減此比例。冷熱、購物價格：同時生效的倍率相乘後，不低於此倍率。另設上限的物品單獨計算，不併入合計。'];
+/* 鍵、名稱（物品卡）、單位、選項（是／否類）、何時列出 */
+const GL_F=[['at','永久屬性','次'],['st','永久副屬性','次'],['sp','特殊屬性・每日','次'],['sk','熟練・每日','次'],['gf','好感・每日','次'],['mn','金錢・每日','次'],
+  ['gfw','好感對象','',['不限','贈予者']],['rlw','關係對象','',['不限','贈予者']],['rla','改變關係前','',['不詢問','詢問']],
+  ['md','配戴時心情每次','點'],['fx','加成','%'],['cl','冷熱最低','倍'],['bp','購物價格最低','倍'],['im','免疫最長','小時']];
+const GL_DAY=['sp','sk','gf','mn'];
+function glOk(k,v){return v==null||v===''?undefined:simOk(simK()['gl.'+k],v);}
+/* 物品自己另設的值；沒有＝undefined */
+function glOwn(d,k){return d&&d.lm?glOk(k,d.lm[k]):undefined;}
+function glV(d,k){const v=glOwn(d,k);return v===undefined?simV('gl.'+k):v;}
+function glFix(o){const R={};if(o&&typeof o==='object')GL_F.forEach(([k])=>{const v=glOk(k,o[k]);if(v!==undefined)R[k]=v;});return Object.keys(R).length?R:null;}
+/* 這一項效果算哪一種次數；du＝有持續時間（屬性到期即還原，不計） */
+function glKey(x,du){if(x.t==='at')return du?'':AT_K.some(a=>a[1]===x.n)||x.n==='智力'||x.n==='智慧'?'at':'st';return x.t==='sg'?'sp':GL_DAY.includes(x.t)?x.t:'';}
+function glNm(x){return x.t==='gf'?'好感':x.t==='mn'?'金錢':x.n;}
+function glN(c,d,k){const e=((cfg.itl||{})[c.id]||{})[d.k];return !e||GL_DAY.includes(k)&&e.d!==Math.floor(sim.t/1440)?0:+e[k]||0;}
+function glAdd(c,d,k){const M=cfg.itl=cfg.itl||{},B=M[c.id]=M[c.id]||{},e=B[d.k]=B[d.k]||{};if(GL_DAY.includes(k)){const D=Math.floor(sim.t/1440);if(e.d!==D){GL_DAY.forEach(q=>delete e[q]);e.d=D;}}e[k]=(+e[k]||0)+1;}
+/* A＝同一欄的全部效果（看有沒有寫「每日 N 次」） */
+function glFull(c,d,k,A){if(!k)return false;const o=glOwn(d,k);if(o===undefined&&GL_DAY.includes(k)&&A.some(x=>x.t==='lim'))return false;const m=o===undefined?simV('gl.'+k):o;return m>0&&glN(c,d,k)>=m;}
+/* 不消耗的物品：會生效的項目全部達到上限時不能使用 */
+function glAll(c,d,k){const E=gEf(d,k),A=itFxAll(E.fx),du=itDu(E),L=A.filter(x=>x.t!=='lim'&&x.t!=='tol');return L.length>0&&L.every(x=>glFull(c,d,glKey(x,du),A));}
+function glToast(d,O){const T=['',''];O.forEach(([k,n])=>{const i=GL_DAY.includes(k)?1:0;if(!T[i].split('、').includes(n))T[i]+=(T[i]?'、':'')+n;});

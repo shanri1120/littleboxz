@@ -1,0 +1,85 @@
+  return !!e.go;}
+/* 這則牽涉到誰：記錄的對象，加上句子裡寫到名字的人（「開始捉弄○○」「對○○說」） */
+const LWHO=new WeakMap();
+function logWho(en){const k=en.text+'\u0001'+(en.ctx||''),o=LWHO.get(en);if(o&&o.k===k)return o.w;const w=[...new Set((en.ids||[]).concat(en.pets||[],cfg?(HH_C?HH_ALL:cfg.chars).concat(cfg.pets||[]).filter(x=>x.name&&x.name.length>1&&k.includes(x.name)).map(x=>x.id):[]))];LWHO.set(en,{k,w});return w;}
+/* 第739輪（記錄順序）：這則之後還沒有牽涉同一個人的其他記錄，才可以把話接在它下面；已經有了就另記一則，回話不會跑到原因前面 */
+function logTail(en){const L=(cfg&&cfg.logs)||[],W=logWho(en);for(let i=L.length-1;i>=0;i--){const e=L[i];if(e===en)return true;if(e.kind!=='cmd'&&e.kind!=='day'&&logWho(e).some(x=>W.includes(x)))return false;}return true;}
+/* 這個人牽涉的事還在等人走到 */
+function logHeld(id){if(!LOGW.size||!cfg)return false;return cfg.logs.slice(-60).some(e=>{const q=LOGW.get(e.id);return !!q&&!q.go&&logWho(e).includes(id)&&logBusy(e);});}
+/* 每次檢查：從最早的一則開始，可以出現的就出現，遇到還在等的就停。存檔裡的順序就是發生順序，不搬動。
+   等過的時間改成走到的那一刻，但不晚於下一則、不跨日，所以時間也一定照順序 */
+function logWTick(){if(logWT)return;logWT=requestAnimationFrame(()=>{logWT=0;if(!LOGW.size)return;const L=(cfg&&cfg.logs)||[],M=new Map(),out=[];
+  for(let i=L.length-1;i>=0&&M.size<LOGW.size;i--)if(LOGW.has(L[i].id))M.set(L[i].id,i);
+  [...LOGW.keys()].forEach(id=>{if(!M.has(id))LOGW.delete(id);});
+  let stop=false;LOGW.forEach((e,id)=>{if(!logReady(L[M.get(id)],e))stop=true;if(!stop)out.push(id);});
+  out.forEach(id=>{const i=M.get(id),en=L[i],nx=L[i+1],e=LOGW.get(id);if(e.tm>en.t)en.t=Math.max(en.t,Math.min(e.tm,nx?nx.t:e.tm,Math.floor(en.t/1440)*1440+1439));LOGW.delete(id);renderLogEntry(en);});
+  if(LOGW.size&&!gHeld())setTimeout(logWTick,120);});}
+function renderLogEntry(en){
+  const text=en.text,ids=en.ids,kind=en.kind;
+  if(en.id&&LOGW.has(en.id)) return;
+  if(kind==='cmd'||!plLogOK(en)) return;
+  if(logDay!=null&&Math.floor(en.t/1440)!==logDay) return;
+  const d=document.createElement('div'); d.className='le'+(kind?' '+kind:'')+(kind==='sp'?' c-'+logCat(en):'');
+  const all=(ids||[]).concat(en.pets||[]);
+  d.dataset.ids=all.join(',');d.dataset.c=(ids||[]).join(',');d.dataset.p=(en.pets||[]).join(',');
+  if(kind==='day'){d.textContent=itTxD(text);}
+  else{
+    if(!en.id) en.id='e'+uid();
+    const st=isMemo(en);
+    d.innerHTML='<span class="tm">'+hhmm(en.t)+'</span><span class="lt">'+ltHTML(en)+'</span>'+(kind==='cmd'?'':'<button class="star'+(st?' on':'')+'" data-eid="'+en.id+'">'+(st?'★':'☆')+'</button>');
+  }
+  if(kind!=='day'&&!logPass(ids||[],en.pets||[])) d.classList.add('hide');
+  if(kind!=='day'&&logHL(ids||[])) d.classList.add('hl');
+  logEl.insertBefore(d,logEl.firstChild);if(NX_ON)nxLogIn(en);
+  while(logEl.children.length>250) logEl.lastChild.remove();
+}
+function drawFilters(){
+  const f=$('#filters');
+  f.innerHTML='<span class="chip'+(filter?'':' on')+'" data-f="">全部</span>'+mapChars().map(c=>'<span class="chip'+(filter===c.id?' on':'')+'" data-f="'+c.id+'">'+esc(c.name)+'</span>').join('')+cfg.pets.map(p=>'<span class="chip'+(filter===p.id?' on':'')+'" data-f="'+p.id+'">'+petIc(p.icon)+' '+esc(p.name)+'</span>').join('')+(cfg.pets.length>1?'<span class="chip'+(filter==='__pets'?' on':'')+'" data-f="__pets"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="10" r="1.8"/><circle cx="10.5" cy="6.5" r="1.8"/><circle cx="14.5" cy="6.5" r="1.8"/><circle cx="18" cy="10" r="1.8"/><path d="M12 11.5C9 11.5 7 15.5 8 17.5C9 19.5 11 18.5 12 18.5C13 18.5 15 19.5 16 17.5C17 15.5 15 11.5 12 11.5Z"/></svg></i> 所有寵物</span>':'');
+}
+$('#filters').onclick=e=>{
+  const f=e.target.dataset&&e.target.dataset.f; if(f===undefined) return;
+  filter=f; if(selId){selOnly=filter===selId;const cb=$('#ccard [data-cc="only"]');if(cb)cb.checked=selOnly;} drawFilters(); applyLogFilter();
+};
+/* 日誌列出所有地塊的事件，不標地塊名稱（淺淺 12-24：不顯示） */
+function plLogOK(en){return plLogAll||en.kind==='day'||!!en.wd||(en.pl||'home')===PL_VIEW;}
+function logPass(cids,pids){if(!filter)return true;if(filter==='__pets')return !cids.length&&pids.length>0;return cids.includes(filter)||pids.includes(filter);}
+function logHL(cids){return !!selId&&!selOnly&&filter!==selId&&cids.includes(selId);}
+function applyLogFilter(){[...logEl.children].forEach(d=>{ if(d.classList.contains('day')) return; const cs=(d.dataset.c||'').split(',').filter(Boolean); d.classList.toggle('hide',!logPass(cs,(d.dataset.p||'').split(',').filter(Boolean))); d.classList.toggle('hl',logHL(cs)); });}
+
+/* ---------- 角色資訊 ---------- */
+let infoId=null;
+const mask=$('#mask');
+function openSheet(id){mask.style.display='block';const e=$(id);e.classList.remove('n9sv');if(e.classList.contains('lcat')){e.classList.remove('lcat');e.style.top='';}e.style.display='block';}
+function closeSheets(){mask.style.display='none';['#info','#set','#ev','#relv','#pair','#chared','#newh','#hedit','#data','#jobp','#colp','#crop','#peted','#pinfo','#memo','#lexs','#flog','#clist','#pdet','#mpr','#clog','#lays','#ftxs','#fdxd','#tutl','#rep','#nxu'].forEach(id=>{const el=$(id);if(el)el.style.display='none';});infoId=null;kgOnClose();}
+mask.onclick=()=>{ if($('#set').style.display==='block') closeSettings(); else closeSheets(); };
+
+/* ---------- 角色小卡（地圖下方）、操控、角色資料 ---------- */
+let selId=null, selOnly=false, profTab='basic', pfBSub='at', pfSSub='sk', relV='ring';
+/* 第482輪：選取／取消選取時頭像黑框立刻換（原本要等下一次畫地圖才換） */
+function selRefresh(){Object.keys(toks).forEach(k=>{const t=toks[k];if(t&&t.classList)t.classList.toggle('sel',k===selId||k===selPet);});}
+function selectChar(id){{const L0=live[id],LY=lay();if(L0&&flN(LY)>1){const t=toks[id],f=flOf(LY,t&&t._p?t._p.x:L0.x);if(f!==VF){VF=f;drawHouse();}}}if(selId===id){return;}selId=id;selPet=null;kgRow='char';selOnly=false;selRefresh();buildCard();applyLogFilter();}
+/* 第一百二十四輪：詳細資料頁的加成（只算屬性、副屬性、設定，不算當下心情狀態） */
+function pfFxRow(n,src,t,v,txt){return '<div class="kfr"><span class="kfl"><span>'+n+'</span><small>來自：'+src+'</small></span><b class="'+(t?fxCls(t,v):'efn')+'">'+(txt!=null?txt:fxFmt(t,v))+'</b></div>';}
+function pfAtFxHTML(c){const K=clamp((atP(c,'know')-50)/5,-10,10),D=satDefs();let h=
+  pfFxRow(LB('skg'),'智慧 '+atN(c,'iq'),'skg',atIqMul(c))+pfFxRow(LB('skw'),'學識 '+atN(c,'know'),'skw',K)+
+  pfFxRow(LB('chm'),'魅力 '+atN(c,'charm'),'chm',atChM(c))+pfFxRow(LB('bk'),'情商 '+atN(c,'eq'),'bk',atBk(c,c))+pfFxRow(LB('en'),'體魄 '+atN(c,'body'),'en',atEnergy(c));
+  if(D.some(x=>x.k==='phys'))h+=pfFxRow(LB('phys'),'體質 '+satV(c,'phys'),'skg',satBodyMul(c));
+  if(D.some(x=>x.k==='luck'))h+=pfFxRow(LB('luck'),'幸運 '+satV(c,'luck'),'sk',skLuckP(c));
+  {const nm=k=>(D.find(x=>x.k===k)||{}).n,ok=k=>D.some(x=>x.k===k&&x.t==='num');
+    if(ok('cre'))h+=pfFxRow(LB('cre1'),nm('cre')+' '+satV(c,'cre'),'sk',satF(c,'cre')*100);
+    if(ok('exe'))h+=pfFxRow(LB('exe1'),nm('exe')+' '+satV(c,'exe'),'sk',satF(c,'exe')*100);
+    if(ok('dec'))h+=pfFxRow(LB('dec'),nm('dec')+' '+satV(c,'dec'),'sk',satF(c,'dec')*100,satF(c,'dec')?fxFmt('sk',-satF(c,'dec')*100):'0%');}
+  return '<div class="pffx">'+h+'</div>';}
+/* 技能對職業的加成（第一百二十四輪，我定的）：職業會練到的技能（上班時做的事），平均每一階讓上班成功率 +2%（未習 0、極致 +10%）；上班時跟學識的加成疊加 */
+function skJobRel(c){let J=null;try{J=wkOf(c);}catch(e){}if(!J)return [];return SKILLS.filter(s=>skRelJob(c,s));}
+function skJobBonus(c){const L=skJobRel(c);if(!L.length)return 0;return Math.round(L.reduce((a,s)=>a+skStage(skPeek(c,s)),0)/L.length*2*10)/10;}
+function pfSkFxHTML(c){const S=skSet(),m=Math.round(S.mul*skMulOf(c)*100)/100,K=clamp((atP(c,'know')-50)/5,-10,10),J=wkOf(c),L=skJobRel(c),jb=skJobBonus(c);let h=
+  pfFxRow(LB('skg'),'智慧 '+atN(c,'iq'),'skg',atIqMul(c))+(Math.abs(m-1)>.005?pfFxRow(LB('skg'),'成長倍率設定','skg',m):'')+
+  pfFxRow(LB('skw'),'學識 '+atN(c,'know'),'skw',K)+pfFxRow('技能成功率（運氣）',(satDefs().some(x=>x.k==='luck')?'幸運 '+satV(c,'luck'):'個人運氣')+(S.luck?'、小盒子運氣 '+sgn(S.luck)+'%':''),'sk',skLuckOf(c));
+  h+=J?pfFxRow('上班成功率（技能對職業）',L.length?esc(L.map(s=>skName(s)+' '+skStageN(skPeek(c,s))).join('、')):jobOf(c)?'此職業無對應的技能':'此定位無對應的技能','skw',jb):pfFxRow('上班成功率（技能對職業）','沒有職業',null,0,'—');
+  return '<div class="pffx">'+h+'</div>';}
+function pfLikeHTML(o){const pk=(t,a,k)=>'<div class="lpk '+k+'"><div class="lpkh"><span>'+t+'</span><span class="num">'+a.length+'</span></div><div class="lpbd">'+(a.length?a.map(n=>'<span class="lpl ro"><span>'+esc(intNm(n))+'</span></span>').join(''):'<span class="hint">無</span>')+'</div></div>';
+  return '<div class="lpks" style="margin-top:8px">'+pk('喜歡',o.lk,'lk')+pk('不喜歡',o.dk,'dk')+'</div>';}
+function profileHTML(c){
+  const J=jobOf(c),T0=trOf(c),bed=roomById(bedOf(c).id),others=hhKnown(c.id);

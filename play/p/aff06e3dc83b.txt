@@ -1,0 +1,84 @@
+      if(e<.5){ex=(j%2?1:-1);ey=.5;e=Math.hypot(ex,ey);}const k=(m-e)/e,wa=a.pet!==b.pet?(a.anc!==b.anc?(a.anc?0:1):a.pet?1:0):/* 第739輪：窩裡、座位上的寵物不被站著的人推開，由人讓開 */a.anc===b.anc?.5:a.anc?0:1;
+      a.dx-=ex*k*wa;a.dy-=ey*k*wa;b.dx+=ex*k*(1-wa);b.dy+=ey*k*(1-wa);mv=1;}
+    if(!mv)break;}
+  N.forEach(n=>{const on=Math.abs(n.dx)+Math.abs(n.dy)>.6,x=on?Math.round(n.dx)+'px':'',y=on?Math.round(n.dy)+'px':'';if(n.t.style.getPropertyValue('--dx')!==x){if(x)n.t.style.setProperty('--dx',x);else n.t.style.removeProperty('--dx');}if(n.t.style.getPropertyValue('--dy')!==y){if(y)n.t.style.setProperty('--dy',y);else n.t.style.removeProperty('--dy');}});}
+function togglePub(){const m=ioNext(ioG(),ioFullG());cfg.ioSet=1;cfg.pubHide=m==='in';cfg.extFull=m==='full';if(!cfg.pubHide)delete cfg.pubHide;if(!cfg.extFull)delete cfg.extFull;save();drawHouse();render();const cb=document.querySelector('[data-pubv]');if(cb)cb.checked=!cfg.pubHide;}
+let GZ=1;
+// 第三百二十三輪：頭像與氣泡跟著放大——185% 以下維持原尺寸，超過照比例放大（--tz）
+function tzv(){return Math.max(1,GZ/(NX_ON?Math.max(1.85,NXG.cov*1.05):1.85));}/* 新外觀：鋪滿畫面時維持原尺寸 */
+// --tz 只給頭像用，寫在獨立的一條樣式裡；設在 #house 上的話，每次縮放整間房子數千個圖形都要跟著重算樣式
+let TZS=null;function tzSet(){const v=tzv().toFixed(3);if(!TZS){TZS=document.createElement('style');document.head.appendChild(TZS);}if(TZS._v!==v){TZS._v=v;TZS.textContent='#house .tok{--tz:'+v+'}';}}
+function applyGZ(){houseEl.style.width=GZ*100+'%';if(typeof BK!=='undefined')BK.zoomed();tzSet();houseEl.style.paddingTop=(Number(houseEl.dataset.ar)||1.15)*GZ*100+'%';const w=$('#hwrap');if(w)w.classList.toggle('zoomed',GZ>1.001);const b=$('#gzb');if(b)b.textContent=GZ>1.001?'🔍 '+Math.round(GZ*100)+'%':'🔍';kgFit();}
+const GZOOM={wrap:()=>$('#hwrap'),get:()=>GZ,set:z=>{GZ=z;applyGZ();render();},busy:()=>false,
+  // 第N輪（效能）：兩指縮放中只用 CSS 放大鏡預覽（不重排版、不重畫整張 SVG），手放開才真的縮放一次
+  // 手指一碰到就先把地圖升成獨立圖層（實測預覽每格 90→34ms）；全部手指離開再還原
+  pvWarm(on){if(this._pv)return;houseEl.style.willChange=on?'transform':'';const y=$('#hyd');if(y)y.style.willChange=houseEl.style.willChange;},
+  pvMove(z,cx,cy){const w=$('#hwrap');if(!w)return;z=clamp(z,nxZmin(),ZMAX);let P=this._pv;if(!P){const r=houseEl.getBoundingClientRect();P=this._pv={z0:GZ,cx0:cx,cy0:cy,ox:cx-r.left,oy:cy-r.top};houseEl.style.transformOrigin=P.ox+'px '+P.oy+'px';}
+    P.z=z;P.cx=cx;P.cy=cy;houseEl.style.transform='translate('+(cx-P.cx0)+'px,'+(cy-P.cy0)+'px) scale('+(z/P.z0)+')';ydPv(P,houseEl.style.transform);},
+  pvEnd(){const P=this._pv;this._pv=null;if(!P)return;houseEl.style.transform='';houseEl.style.transformOrigin='';ydPv(null);if(NX_ON&&NXG.auto&&Math.abs(P.z/P.z0-1)<.08)P.z=P.z0;/* 鋪滿時兩指碰到或拖動，大小幾乎沒變：不算縮放 */zoomTo(this,P.z,P.cx0,P.cy0);const w=$('#hwrap');if(w){w.scrollLeft-=P.cx-P.cx0;w.scrollTop-=P.cy-P.cy0;}}};
+function houseSz(){const h=$('#house');return h?[h.clientWidth,h.clientHeight]:[0,0];}
+// 第六十八輪：頭像不要被地圖邊緣切掉（名牌被切到沒關係）
+function tokLT(t,D,HS,r){r*=tzv();let x=px(D.x),y=py(D.y)-pyLift(D);if(HS[0]>0&&HS[1]>0){const mx=r/HS[0]*100,my=r/HS[1]*100;x=clamp(x,mx,100-mx);y=clamp(y,my,100-my);}t.style.left=x+'%';t.style.top=y+'%';}
+/* 第739輪（淺淺 12-24：還沒走到，頭上的圖示就先出現）：這件事走到了沒。
+   一般活動＝頭像停在位置上；散步、打掃、跑步這類邊走邊做的＝進到那個房間就算開始，之後走動照樣顯示。
+   還沒走到時（class noar）頭上的圖示隱藏、內容也先不換（以前會先閃一下新圖示），睡著的樣子也等躺下才出現 */
+const ARR=new Map();
+function tokKey(id){const L=live[id];return L?L.act+'|'+L.st:'';}
+function tokBefore(id,peek){const L=live[id],t=toks[id];if(!L||!t||view!=='game')return false;if(L.go)return tokBusy(id);const k=tokKey(id);if(ARR.get(id)===k)return false;
+  if(tokBusy(id)){if(!(L.mv||L.run||L.act==='stroll')||!t._p)return true;const r=roomAt(lay(),t._p.x,t._p.y);if(!r||r.id!==L.room)return true;}
+  if(!peek)ARR.set(id,k);return false;}
+function tokArr(id,t,all){const L=live[id],P=L?null:plive[id];if(!L&&!P)return;const no=L?!!L.go||tokBefore(id):!!TRN[id],was=t.classList.contains('noar');t.classList.toggle('noar',no);if(no||!all&&!was)return;
+  t.classList.toggle('zz',L?L.act==='sleep'||L.act==='nap':!!P.sleep);if(L)setAc(t.querySelector('.ac'),L.emo||actEmo(L.act),L.emo&&L.emoNE===L.emo?L.emoN:'');else setAc(t.querySelector('.ac'),P.sleep?'💤':'');}
+/* 對話、音效、記錄最多等多久：還在走去做這件事的路上等到走到（途中改去別處也繼續等），上限 30 秒；其他 12 秒 */
+function tokMax(id){return tokBefore(id,1)?30000:12000;}
+function render(){
+  gSync();posFix();
+  const HS=houseSz(),LL=lay(),MF=flN(LL)>1;
+  mapChars().forEach(c=>{
+    const t=toks[c.id],L=live[c.id]; if(!t||!L) return;
+    const D=tokPos(c.id,t,L.x,L.y),hid=L.act==='walk'||pubHid(L.room)||(MF&&flOf(LL,D.x)!==VF);
+    tokLT(t,D,HS,14); t.style.opacity=hid?'0':''; t.style.pointerEvents=hid?'none':''; fitTok(t,D.x,D.y,HS[0],HS[1]);
+    t.classList.toggle('anc',!hid&&!TRN[c.id]&&(L.act==='sleep'||L.act==='nap'||TOK_ANC.has(L.sk)));t.classList.toggle('sel',c.id===selId);t.classList.toggle('mvok',!!(L.mv||L.run||['stroll','walk'].includes(L.act)||MOT.some(m=>m.id===c.id)));tokArr(c.id,t,1);
+  });
+  houseEl.classList.toggle('nocnm',cfg.nmC===false);houseEl.classList.toggle('pnm',!!cfg.nmP);
+  // 寵物和人待在一起時，往旁邊挪一點、疊在上面，不然會被人的頭像蓋住
+  const nearN={};
+  cfg.pets.forEach(p=>{const t=toks[p.id],P=plive[p.id];if(!t||!P)return;t.classList.toggle('sel',p.id===selPet);const D=tokPos(p.id,t,P.x,P.y),ph=P.out||P.noHome||(MF&&flOf(LL,D.x)!==VF)||(ioG()==='full'&&extIndoor(roomAt(LL,P.x,P.y)));tokLT(t,D,HS,(parseFloat(t.style.width)||24)/2);t.style.opacity=ph?'0':'';t.style.pointerEvents=ph?'none':'';fitTok(t,D.x,D.y,HS[0],HS[1]);t.classList.toggle('anc',!ph&&!TRN[p.id]&&PZ.has(p.id));tokArr(p.id,t,1);
+});
+  const h=hourF();
+  let o=0; if(h>=19&&h<21) o=(h-19)/2*.28; else if(h>=21||h<5) o=.28; else if(h>=5&&h<7) o=(7-h)/2*.28;
+  if(wet()) o=Math.max(o,.12);
+  if(house.blackout&&sim.t<house.blackout) o=.5;
+  if(MF)flCounts();
+  doorSync();{const ng=ltSync(lampSync()),ne=$('#night');if(ng||LT.el&&ltOn()&&!wet()&&!(house.blackout&&sim.t<house.blackout))o=0;if(ne)ne.style.opacity=o.toFixed(2);YD.n=o;ydSync();}bedSync();smokeSync();stSync();ssnSync();tvSync();
+  const W=WX[curWx()];
+  $('#clock').textContent=dateLabel()+' '+W.e+' '+hhmm(sim.t);kgTime(W);
+  const ht=$('#htitle'); if(ht){ht.textContent=cfg.name+'・'+itDN(day())+'・'+SEASON_N[seasonOf(ymd(sim.t).m)]+'・'+W.n+' '+cfg.temp+'°'+(holidaysOf(sim.t).length?'・'+holidaysOf(sim.t).map(h=>h.e+h.n).join(' '):'');}
+  // 第401輪：天氣動畫（07c WXFX，雷雨＝下雨＋閃電）、天空跟著時段與天氣（skySync）
+  {const w=curWx();WXFX.set(w==='rain'||w==='storm'||w==='snow'?w:'',2);skySync();}
+  if(DV)dvCover();tokSep(HS);plTools();
+  if(infoId) fillInfo();
+  if(selId) fillCard();
+  if(petInfoId&&$('#pinfo').style.display==='block'&&sim.t%10===0) buildPetInfo();
+}
+function bubble(id,text,n,k){if(text&&String(text).indexOf('《結果:')>=0)text=raStrip(text);if(text&&String(text).indexOf('⟪t:')>=0)text=pevTok(text,charById(id),null);
+  const t=toks[id]; if(!t||PL_CUR!==PL_VIEW) return; // 第632輪：別的地塊、別的家戶說的話不冒泡泡
+  /* 第570輪（她 12-22）：還在走向目的地時不冒氣泡，頭像走到了才冒（同記錄 logBusy 的判斷；最多等 12 秒） */
+  /* 第739輪：先等這一輪模擬算完再判斷（快速時一次算十分鐘，說完話才改位置的會漏掉）。k＝說話當時在做的事：說完就去做別的事的，當場說 */
+  if(!(typeof n==='number'&&n>1e3)){const q=tokBusy(id)||logHeld(id)?'':tokKey(id);queueMicrotask(()=>bubble(id,text,gNow(),q));return;}
+  if(gHeld()||!(k&&k!==tokKey(id))&&(tokBusy(id)||logHeld(id))&&gNow()-n<tokMax(id)){setTimeout(()=>bubble(id,text,n),120);return;}
+  const old=t.querySelector('.bub'); if(old) old.remove();
+  const b=document.createElement('div'); b.className='bub'; {const h=icOnly(text);if(h!=null){b.innerHTML=h;b.classList.add('icb');}else b.textContent=text;}
+  if(NX_ON)houseEl.querySelectorAll('.bub').forEach(x=>x.classList.add('old'));
+  t.appendChild(b); t.classList.add('talking');
+  if(live[id]){const HS=houseSz();fitTok(t,live[id].x,live[id].y,HS[0],HS[1]);}
+  setTimeout(()=>{b.remove(); if(!t.querySelector('.bub')) t.classList.remove('talking');},3400);
+}
+function talk(c,t,o){if(!t||!cfg)return;t=pevTok(t,c,null).replace(/\{A\}|\{我\}/g,c.name);if(lineBad(c,t,o))return;if(scnWhy('「'+t+'」',[c.id]))return; /* 第一百七十三輪：跟現場對不上不說（不冒氣泡、不記） */bubble(c.id,t);{const m=o&&o.ctx&&String(o.ctx).match(/^對(.+?)說$/),Y=m&&cfg.chars.find(x=>x.name===m[1]);goAfter(c,t,'','',Y);dayqMark(t,[c.id],Y&&Y.id);}
+  const L=live[c.id], en=logEntryOf(L);
+  // 同一個人 10 分鐘內說同一句話：只冒氣泡，不再記一次
+  // 第二百九十一輪（A5：做一件事兩小時裡同一句「來，再一次」記了五次）：同一個人 2 小時內說過的同一句只冒氣泡，不再記
+  {const M=house.saidM&&house.saidM.t===sim.t?house.saidM:(house.saidM={t:sim.t,s:{}});if(M.s[t]&&M.s[t]!==c.id)return;M.s[t]=c.id;} // 同一分鐘兩個人說一模一樣的話（下雪時兩人都說「好漂亮……」）：第二個人只冒氣泡
+  if(L){const S=L.saidT||(L.saidT={}),t0=S[t];if(t0!=null&&sim.t-t0>=0&&sim.t-t0<120)return;S[t]=sim.t;L.lsay={t,at:sim.t};const ks=Object.keys(S);if(ks.length>60)ks.forEach(q=>{if(sim.t-S[q]>=120)delete S[q];});}
+  if(!(o&&o.ctx)&&en&&!en.kind&&(en.ids||[]).includes(c.id)&&!(en.pets&&en.pets.length)&&sim.t-L.st<=3&&(en.say||[]).length<3&&logTail(en)&&ngOK(t,[c.id])){
+    (en.say=en.say||[]).push(t); refreshLogEntry(en); return;}

@@ -1,0 +1,166 @@
+      const q = r * .3; g += Cc(cu, cv, q, mix(G, .55), { stroke: G, 'stroke-width': .3 }) + Pth('M' + f(cu) + ' ' + f(cv - q) + 'a' + f(q / 2) + ' ' + f(q / 2) + ' 0 0 1 0 ' + f(q) + 'a' + f(q / 2) + ' ' + f(q / 2) + ' 0 0 0 0 ' + f(q) + 'a' + f(q) + ' ' + f(q) + ' 0 0 1 0 ' + f(-2 * q) + 'Z', { fill: dk(G, .75), stroke: 'none', 'fill-opacity': .7 });
+      return g; } });
+    scene(c, 0, 0, W, H, .8, 6.5, S => {
+      const G = P('main'), Sn = P('stone');
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * 6.283 + Math.PI / 8, u = cu + Math.cos(a) * (r - 1.6), v = cv + Math.sin(a) * (r - 1.6);
+        let g = S.cyl(u, v, .9, 0, 2.2, Sn) ;
+        const t = S.p(u, v, 2.2);
+        if (S.flat) g += Cc(t[0], t[1], .55, G, { 'stroke-width': .2 });
+        else if (st === 'kr') g += E(t[0], t[1] - .2, 1.1, .45, Sn, { 'stroke-width': .25 }) + Cc(t[0], t[1] - 1.1, .65, mix(G, .3), { 'stroke-width': .25 }) + Cc(t[0], t[1] - 1.1, 1.6, G, { stroke: 'none', 'fill-opacity': .18 });
+        else g += Pth('M' + f(t[0] - .55) + ' ' + f(t[1] - .2) + 'V' + f(t[1] - 1.8) + 'L' + f(t[0]) + ' ' + f(t[1] - 2.8) + 'L' + f(t[0] + .55) + ' ' + f(t[1] - 1.8) + 'V' + f(t[1] - .2) + 'L' + f(t[0]) + ' ' + f(t[1] + .2) + 'Z', { fill: mix(G, .35), 'stroke-width': .25 }) + Ln(t[0], t[1] + .2, t[0], t[1] - 2.8, { stroke: '#FFFFFF', 'stroke-width': .15, 'stroke-opacity': .7 }) + Cc(t[0], t[1] - 1.4, 1.8, G, { stroke: 'none', 'fill-opacity': .16 });
+        S.add(S.d(u, v), g);
+      }
+      const p = S.p(cu, cv, 0); S.add(S.d(cu, cv), E(p[0], p[1], r * .22, r * .22 * K, '#D8E8DA', { 'stroke-width': .3, 'fill-opacity': .9 }) + E(p[0], p[1], r * .14, r * .14 * K, 'none', { stroke: G, 'stroke-width': .25 }));
+    });
+  }
+});
+
+module.exports = { A };
+
+};
+// 第361輪：平鋪地面 12 件：一件設計圖畫四個風格（c.pal.st），遊戲裡拆成每個風格一件（RDW 一格一件）；草地、野花叢＝自然景觀，四格共用一件、另一色可切
+{const FL_N = { mod: '一般', eu: '歐風', anc: '華夏', kr: '朝鮮' }, FL_I = { mod: 0, eu: 1, anc: 2, kr: 3 }, ALT = { grass2: '秋', wildbed2: '夏末' };
+ require('flat').A.forEach(it0 => {
+  const nat = it0.styles.includes('alt');
+  const mk = (s, k, idx) => { const it = Object.assign({}, it0, { key: 'r_' + k, main: s, rd: 1, rd2: 'flat', flatIdx: idx, vary: { min: [4, 3] }, vs: 2, styles: nat ? ['mod', 'alt'] : [s], csOpt: nat ? [['', '一般'], ['alt', ALT[it0.key] || '另一色']] : [['', FL_N[s]]] }); ITEMS.push(it); };
+  if (nat) mk('mod', it0.key, [0, 1, 2, 3]);
+  else it0.styles.forEach(s => mk(s, it0.key + (s === 'mod' ? '' : s === 'anc' ? 'cn' : s), [FL_I[s]]));
+ });
+ RD_PATS = require('pats');}
+// 排程C1（12-20）：新家具古風第一批（design-scripts/家具設計圖腳本-新家具古風第一批.js 的 b21.js 原樣；oldKey＝遊戲家具種類＝設計圖 key）
+__F['b21'] = (module, exports) => {
+// 新家具・古風第一批（2026-12-20）：冰鑑、算盤錢櫃、紡車、石磨、琵琶、編鐘（中國、韓國＋宮廷配色）；搗衣石（只有韓國）
+const { R, Cc, E, Pth, Ln, el, lt, dk, f, getK } = require('./engine');
+const { x3, pd, poly } = require('./kit');
+const { rod, depth, hullOf } = require('./helpers');
+const { pairA, C7, ePt, ell, farc, prism } = require('./h7');
+const GD = '#C9A86A', ZHU = '#A63A2C', IRON = '#3E3C3A', L0 = '#2B2B2B', BRASS = '#C9A86A', BRZ = '#6E8A6A', STONE = '#B9B4AA', STK = '#9C9890';
+const CA = '起居雅玩', CB = '樂器';
+const paint = items => items.map((x, i) => [x[0], i, x[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).join('');
+const p3 = (Pp, pts, o) => poly(pts.map(q => Pp(q[0], q[1], q[2])), o);
+const onlyK = b => { pairA(b); C7.pop(); };
+// 方盒（可上寬下窄）：平面 u0..u1、v0..v1，z0..z1，頂面外擴 ex
+function boxT(Pp, u0, v0, u1, v1, z0, z1, col, o) {
+  o = o || {}; const ex = o.ex || 0, b = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], t = [[u0 - ex, v0 - ex], [u1 + ex, v0 - ex], [u1 + ex, v1 + ex], [u0 - ex, v1 + ex]];
+  const B = b.map(p => Pp(p[0], p[1], z0)), T = t.map(p => Pp(p[0], p[1], z1)), cy = B.reduce((s, q) => s + q[1], 0) / 4; let g = '';
+  const fc = []; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; fc.push([(B[i][1] + B[j][1]) / 2, i, j]); }
+  fc.sort((a, c) => a[0] - c[0]).forEach(([my, i, j]) => { if (my < cy - .01) return; const dx = B[j][0] - B[i][0], col2 = dk(col, Math.abs(dx) < .3 ? .86 : dx > 0 ? .95 : .8); g += poly([B[i], B[j], T[j], T[i]], { fill: col2, 'stroke-width': o.sw || .4 }); if (o.face) g += o.face(i, B[i], B[j], T[i], T[j]); });
+  if (o.top !== false) g += poly(T, { fill: o.topC || lt(col), 'stroke-width': o.sw || .4 });
+  return g;
+}
+// 直立圓柱（螢幕畫）
+function cylS(Pp, u, v, z0, z1, r, col, o) {
+  o = o || {}; const K = getK(), a = Pp(u, v, z0), b = Pp(u, v, z1), ry = r * K;
+  let g = Pth('M' + f(a[0] - r) + ' ' + f(b[1]) + 'L' + f(a[0] - r) + ' ' + f(a[1]) + 'A' + f(r) + ' ' + f(ry) + ' 0 0 0 ' + f(a[0] + r) + ' ' + f(a[1]) + 'L' + f(a[0] + r) + ' ' + f(b[1]) + 'Z', { fill: o.face || dk(col, .9), 'stroke-width': o.sw || .4 });
+  if (o.top !== false) g += E(b[0], b[1], r, ry, o.top || lt(col), { 'stroke-width': o.sw || .4 });
+  return g;
+}
+// 立著的圓（輪子）：軸沿 u（axis='u'）或 v；回傳點
+const wheelPts = (Pp, u, v, z, r, axis, n) => { const o = []; n = n || 28; for (let i = 0; i <= n; i++) { const a = i / n * 6.2832; o.push(axis === 'u' ? Pp(u, v + Math.cos(a) * r, z + Math.sin(a) * r) : Pp(u + Math.cos(a) * r, v, z + Math.sin(a) * r)); } return o; };
+const ring = (pts, col, w) => Pth(pd(pts, false), { 'stroke-width': w + .5 }) + Pth(pd(pts, false), { stroke: col, 'stroke-width': w });
+const leg = (Pp, u, v, z0, z1, col, w) => rod([Pp(u, v, z0), Pp(u, v, z1)], col, w || .7);
+const mist = (q, s, op) => Pth('M' + f(q[0]) + ' ' + f(q[1]) + 'c' + f(s) + ' ' + f(-s * .6) + ' ' + f(-s * .4) + ' ' + f(-s * 1.2) + ' ' + f(s * .3) + ' ' + f(-s * 1.8), { stroke: '#CFE3EC', 'stroke-width': .45, 'stroke-opacity': op || .9 });
+
+/* ---------- 冰鑑 ---------- */
+pairA({
+  key: 'bingjian', name: '冰鑑', cat: CA, lw: 10, lh: 10, h: 10, hK: 9, place: '地面・廳堂、書房、臥房（夏天）', kind: '家具（冰箱・古風）',
+  slots: [{ k: 'main', n: '木箱', cn: '#6E3B2A', cnp: ZHU }, { k: 'acc', n: '銅件', cn: BRASS, cnp: '#E0C27A' }],
+  slotsK: [{ k: 'main', n: '木箱', kr: '#9A7650', krp: '#5E3B2A' }, { k: 'acc', n: '鐵件', kr: IRON, krp: BRASS }],
+  noteC: '冰鑑（古代冰箱）：上寬下窄的紅木方箱，外面一道道銅箍，四條矮腳立在托座上；箱蓋分兩半，一半掀開露出裡面的冰塊與一只銅缶（冰酒、冰瓜果），另一半蓋上鏤空錢紋透氣孔；兩側銅提環，蓋縫冒出一縷寒氣。宮廷配色＝朱漆金箍。點位＝取東西（站在前面）。',
+  noteK: '韓國木冰櫃（얼음궤）：松木方櫃、四角包黑鐵片、正面一片圓形鎖片，裡面鋪稻草保冷；蓋子掀起一角，看得到稻草裡埋著的冰塊和一只白瓷壺；四條短腳。宮廷配色＝深色木、黃銅包角。點位＝取東西。',
+  spots: [[5, 11.6, 0, '取東西（站在前面）']],
+  draw(c) {
+    const P = c.col, MN = P('main'), AC = P('acc'), kr = c.pal.kr;
+    c.B(.8, .8, 8.4, 8.4, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+    x3(c, 0, 0, 10, 10, 0, 14, (cx, Pp, flat) => {
+      if (flat) return p3(Pp, [[.4, .4, 0], [9.6, .4, 0], [9.6, 9.6, 0], [.4, 9.6, 0]], { fill: MN, 'stroke-width': .4 }) + p3(Pp, [[1, 1, 0], [9, 1, 0], [9, 5, 0], [1, 5, 0]], { fill: '#DCEBF2', 'stroke-width': .3 }) + p3(Pp, [[.4, 5, 0], [9.6, 5, 0]], { stroke: AC, 'stroke-width': .5 });
+      const it = [], d0 = depth(Pp, 5, 5);
+      const z0 = kr ? 1.4 : 1.8, z1 = kr ? 7.8 : 8.6, ex = kr ? 0 : .5, u0 = 1, u1 = 9;
+      // 腳＋托座
+      if (!kr) it.push([d0 - 1, boxT(Pp, .4, .4, 9.6, 9.6, 0, .8, dk(MN, .85))]);
+      [[u0 + .3, u0 + .3], [u1 - .3, u0 + .3], [u0 + .3, u1 - .3], [u1 - .3, u1 - .3]].forEach(([u, v]) => it.push([depth(Pp, u, v) - .5, leg(Pp, u, v, kr ? 0 : .8, z0, dk(MN, .8), .8)]));
+      // 箱身＋箍
+      it.push([d0, boxT(Pp, u0, u0, u1, u1, z0, z1, MN, { ex, top: false, face: (i, b0, b1, t0, t1) => { let s = ''; const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        if (!kr) [.18, .5, .82].forEach(t => { const a = lerp(b0, t0, t), b = lerp(b1, t1, t); s += Ln(a[0], a[1], b[0], b[1], { stroke: L0, 'stroke-width': .75 }) + Ln(a[0], a[1], b[0], b[1], { stroke: AC, 'stroke-width': .45 }); });
+        else { [[0, .08], [.92, 1]].forEach(([s0, s1]) => { s += poly([lerp(b0, b1, s0), lerp(b0, b1, s1), lerp(t0, t1, s1), lerp(t0, t1, s0)], { fill: AC, 'stroke-width': .2 }); }); const m = lerp(lerp(b0, b1, .5), lerp(t0, t1, .5), .6); if (i === 2) s += Cc(m[0], m[1], .9, AC, { 'stroke-width': .25 }); }
+        const m = lerp(lerp(b0, b1, .5), lerp(t0, t1, .5), .66); if (!kr && i === 2) s += E(m[0], m[1] + .3, .8, .9, 'none', { stroke: AC, 'stroke-width': .35 }); return s; } })]);
+      // 箱口：裡面冰塊
+      const zt = z1, T = [[u0 - ex + .5, u0 - ex + .5], [u1 + ex - .5, u0 - ex + .5], [u1 + ex - .5, u1 + ex - .5], [u0 - ex + .5, u1 + ex - .5]];
+      let top = p3(Pp, [[u0 - ex, u0 - ex, zt], [u1 + ex, u0 - ex, zt], [u1 + ex, u1 + ex, zt], [u0 - ex, u1 + ex, zt]], { fill: lt(MN), 'stroke-width': .4 }) + p3(Pp, T.map(p => [p[0], p[1], zt]), { fill: kr ? '#C9B07A' : '#3A2A22', 'stroke-width': .3 });
+      // 冰塊（後半）
+      const ice = (u, v, s) => boxT(Pp, u, v, u + s, v + s * .8, zt - .6, zt + .4, '#DCEBF2', { topC: '#F4FAFC', sw: .25 });
+      top += ice(2, 2.2, 1.8) + ice(4.4, 1.8, 1.6) + ice(6.6, 2.6, 1.5);
+      if (!kr) top += cylS(Pp, 6.6, 3.6, zt - .4, zt + 1.6, 1.1, AC, { top: dk(AC, .7) });
+      else { for (let i = 0; i < 7; i++) top += Ln(...Pp(1.8 + i * 1.1, 1.6, zt + .1), ...Pp(2.4 + i * 1.1, 4.2, zt + .1), { stroke: dk('#C9B07A', .75), 'stroke-width': .15 }); top += cylS(Pp, 4.2, 3, zt - .2, zt + 1.4, .7, '#F1EFE6', { top: '#DCDAD2' }); }
+      // 蓋：前半蓋上（中）／整塊斜掀（韓）
+      if (!kr) { const lid = [[u0 - ex, 5, zt], [u1 + ex, 5, zt], [u1 + ex, u1 + ex, zt], [u0 - ex, u1 + ex, zt]]; top += boxT(Pp, u0 - ex, 5, u1 + ex, u1 + ex, zt, zt + .6, MN, { topC: lt(MN), sw: .35 });
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const q = Pp(2.2 + i * 2.8, 6.4 + j * 1.8, zt + .6); top += E(q[0], q[1], .55, .45, dk(MN, .45), { 'stroke-width': .2 }) + E(q[0], q[1], .25, .2, lt(MN), { stroke: 'none' }); }
+        top += Cc(...Pp(5, 7.1, zt + .6), .5, AC, { 'stroke-width': .2 });
+        const hz = (z1 + z0) / 2 + 1.6; [u0 - ex, u1 + ex].forEach(u => { const q = Pp(u, 5, hz); top += E(q[0], q[1] + .6, .5, .7, 'none', { stroke: L0, 'stroke-width': .55 }) + E(q[0], q[1] + .6, .5, .7, 'none', { stroke: AC, 'stroke-width': .3 }); });
+        top += mist(Pp(3, 4.8, zt + .8), 1.2) + mist(Pp(6.4, 4.6, zt + 1.6), 1.4, .7); }
+      else { top += p3(Pp, [[u0, u1, zt], [u1, u1, zt], [u1, u1 - 2.2, zt + 3.6], [u0, u1 - 2.2, zt + 3.6]].map(q => q), { fill: dk(MN, .9), 'stroke-width': .35 });
+        top += p3(Pp, [[u0, u1 - 3.6, zt + 4.6], [u1, u1 - 3.6, zt + 4.6], [u1, u1 - 2.2, zt + 3.6], [u0, u1 - 2.2, zt + 3.6]], { fill: MN, 'stroke-width': .35 });
+        top += mist(Pp(3.4, 4, zt + .6), 1.1, .7); }
+      it.push([d0 + .1, top]);
+      return paint(it);
+    }, true);
+  }
+});
+
+/* ---------- 算盤＋錢櫃 ---------- */
+pairA({
+  key: 'qiangui', name: '錢櫃', cat: CA, lw: 14, lh: 8, h: 6, hK: 6, place: '地面・帳房、店鋪櫃台後、書房', kind: '家具（算帳・理財）',
+  slots: [{ k: 'main', n: '木櫃', cn: '#5E3B2A', cnp: ZHU }, { k: 'acc', n: '銅件', cn: BRASS, cnp: '#E0C27A' }],
+  slotsK: [{ k: 'main', n: '木櫃', kr: '#7A5236', krp: '#3B2A20' }, { k: 'acc', n: '鐵件', kr: IRON, krp: BRASS }],
+  noteC: '錢櫃（銀櫃）：矮長的深色硬木櫃，四角包銅、正面一把大銅鎖，櫃蓋中間開一道投錢的長縫；蓋上擺一把烏木算盤（梁上兩珠、梁下五珠），旁邊一小串銅錢、一本藍皮帳簿。宮廷配色＝朱漆金件。點位＝算帳（坐在前面）。',
+  noteK: '韓國錢櫃（돈궤）：厚松木櫃、正面滿滿的黑鐵片與鉚釘、一片大圓形鎖片和長方形鐵鎖，上蓋向前掀；蓋上一把韓國算盤（주판，梁上一珠、梁下五珠）、一串葉錢（상평통보）、一本黃色線裝帳冊。宮廷配色＝黑漆、黃銅件。點位＝算帳（坐在前面）。',
+  spots: [[7, 9.8, 0, '算帳（坐在前面）']],
+  draw(c) {
+    const P = c.col, MN = P('main'), AC = P('acc'), kr = c.pal.kr;
+    c.B(.6, .6, 12.8, 6.8, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+    x3(c, 0, 0, 14, 8, 0, 10, (cx, Pp, flat) => {
+      const zt = kr ? 5 : 4.6;
+      if (flat) return p3(Pp, [[.6, .6, 0], [13.4, .6, 0], [13.4, 7.4, 0], [.6, 7.4, 0]], { fill: MN, 'stroke-width': .4 }) + p3(Pp, [[2, 2.4, 0], [8, 2.4, 0], [8, 5, 0], [2, 5, 0]], { fill: '#2B2522', 'stroke-width': .3 });
+      let g = boxT(Pp, .6, .6, 13.4, 7.4, kr ? 0 : .8, zt, MN, { topC: lt(MN), face: (i, b0, b1, t0, t1) => { const L = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; let s = '';
+        [[0, .07], [.93, 1]].forEach(([s0, s1]) => { s += poly([L(b0, b1, s0), L(b0, b1, s1), L(L(b0, b1, s1), L(t0, t1, s1), .25), L(L(b0, b1, s0), L(t0, t1, s0), .25)], { fill: AC, 'stroke-width': .2 }) + poly([L(t0, t1, s0), L(t0, t1, s1), L(L(b0, b1, s1), L(t0, t1, s1), .75), L(L(b0, b1, s0), L(t0, t1, s0), .75)], { fill: AC, 'stroke-width': .2 }); });
+        if (i === 2) { const m = L(L(b0, b1, .5), L(t0, t1, .5), .55); s += kr ? Cc(m[0], m[1], 1.5, AC, { 'stroke-width': .25 }) + R(m[0] - .7, m[1] - .3, 1.4, 1.6, dk(AC, .7), { 'stroke-width': .2 }) + [.2, .35, .65, .8].map(t => Cc(...L(L(b0, b1, t), L(t0, t1, t), .85), .18, AC, { stroke: 'none' })).join('') : R(m[0] - 1.1, m[1] - .6, 2.2, 1.4, AC, { 'stroke-width': .25, rx: .3 }) + Pth('M' + f(m[0] - .6) + ' ' + f(m[1] - .6) + 'q.6 -1.2 1.2 0', { stroke: AC, 'stroke-width': .35 }); }
+        return s; } });
+      if (!kr) [[1, 1], [13, 1], [1, 7], [13, 7]].forEach(([u, v]) => { if (depth(Pp, u, v) > depth(Pp, 7, 4)) g += leg(Pp, u, v, 0, .8, dk(MN, .8), .9); });
+      // 投錢縫
+      g += p3(Pp, [[9.4, 3.6, zt], [12, 3.6, zt], [12, 4.2, zt], [9.4, 4.2, zt]], { fill: '#1E1C1A', 'stroke-width': .2 });
+      // 算盤
+      const ab = (u0, v0, u1, v1) => { let s = boxT(Pp, u0, v0, u1, v1, zt, zt + .6, '#2B2522', { topC: '#3A3230', sw: .3 }); const zz = zt + .65, bm = v0 + (v1 - v0) * (kr ? .3 : .34);
+        s += p3(Pp, [[u0 + .3, bm, zz], [u1 - .3, bm, zz]], { stroke: '#B08A62', 'stroke-width': .35 });
+        const n = 9; for (let i = 0; i < n; i++) { const u = u0 + .6 + (u1 - u0 - 1.2) * i / (n - 1); s += p3(Pp, [[u, v0 + .3, zz], [u, v1 - .3, zz]], { stroke: '#8A6A46', 'stroke-width': .12 });
+          const up = kr ? 1 : 2, dn = 5, sh = (i * 7) % 3; for (let k = 0; k < up; k++) { const q = Pp(u, v0 + .7 + k * .55 + (sh === 0 ? .4 : 0), zz); s += E(q[0], q[1], .32, .2, '#8A4A2E', { 'stroke-width': .1 }); }
+          for (let k = 0; k < dn; k++) { const q = Pp(u, v1 - .55 - k * .5 - (k < sh ? .6 : 0), zz); s += E(q[0], q[1], .32, .2, '#8A4A2E', { 'stroke-width': .1 }); } }
+        return s; };
+      g += ab(1.4, 1.6, 8.6, 5.6);
+      // 銅錢串、帳簿
+      for (let k = 0; k < 6; k++) { const q = Pp(10 + k * .45, 5.8 + (k % 2) * .1, zt + .1); g += E(q[0], q[1], .42, .3, kr ? '#9A8A5A' : '#B08A42', { 'stroke-width': .15 }) + R(q[0] - .1, q[1] - .07, .2, .14, dk(MN, .5), { stroke: 'none' }); }
+      g += boxT(Pp, 9.4, 1, 12.8, 3.2, zt, zt + .5, kr ? '#D9B85A' : '#3E5A86', { topC: kr ? '#E6C76A' : '#4A6A98', sw: .3 }) + p3(Pp, [[9.7, 1, zt + .5], [9.7, 3.2, zt + .5]], { stroke: kr ? '#A8323A' : '#F1EFE6', 'stroke-width': .2 });
+      return g;
+    }, true);
+  }
+});
+
+/* ---------- 紡車 ---------- */
+pairA({
+  key: 'fangche', name: '紡車', cat: CA, lw: 20, lh: 9, h: 13, place: '地面・織房、臥房一角、廊下', kind: '家具（紡紗）',
+  slots: [{ k: 'main', n: '木架', cn: '#9C7650', cnp: ZHU }, { k: 'thread', n: '紗', cn: '#EFE8D8', cnp: '#E9D6A8' }],
+  slotsK: [{ k: 'main', n: '木架', kr: '#A8865E', krp: '#6E5238' }, { k: 'thread', n: '紗', kr: '#F4F1EA', krp: '#F4F1EA' }],
+  noteC: '手搖紡車：長方木座，右端立兩根柱子架起一個大繩輪（竹條交叉編成、外圈一道繩），輪軸上一根搖柄；左端一個小錠子（細長紗錠，上面已繞一團白紗），一條細繩從大輪繞到錠子；地上一團棉條，前面一張小矮凳。宮廷配色＝朱漆、淡金紗。點位＝紡紗（坐小凳）。',
+  noteK: '韓國紡車（물레）：低木座上兩根立柱撐起一個八角繩輪（兩片木輻條交錯、輻條間用繩子穿成輪圈），輪軸伸出一根搖柄；左端一個小架子插著細鐵錠（가락），錠上繞著白棉紗；地上一只柳條小籃裝著棉花。坐在地上紡（沒有凳子）。宮廷配色＝深色木。點位＝紡紗（坐在地上）。',
+  spots: [[9, 10.2, 0, '紡紗（坐小凳）']], spotsK: [[9, 10, 0, '紡紗（坐在地上）']],
+  draw(c) {
+    const P = c.col, WD = P('main'), TH = P('thread'), kr = c.pal.kr;
+    c.B(.6, 1, 18.8, 7, 0, .01, 'none', { sw: .001, top: false, shadow: true, hide: true });
+    x3(c, 0, 0, 20, 9, 0, 14, (cx, Pp, flat) => {
+      const wu = 15, wz = kr ? 6.2 : 7.2, wr = kr ? 4.8 : 5.2;
+      if (flat) return p3(Pp, [[1, 3.6, 0], [19, 3.6, 0], [19, 5.4, 0], [1, 5.4, 0]], { fill: WD, 'stroke-width': .35 }) + p3(Pp, [[wu - .4, 4.5 - wr, 0], [wu + .4, 4.5 - wr, 0], [wu + .4, 4.5 + wr, 0], [wu - .4, 4.5 + wr, 0]], { fill: dk(WD, .8), 'stroke-width': .3 }) + Cc(...Pp(3.6, 4.5, 0), .7, TH, { 'stroke-width': .2 });
+      const it = [], R2 = (a, b, w, col, d) => it.push([d != null ? d : depth(Pp, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2), rod([Pp(...a), Pp(...b)], col || WD, w)]);
+      // 底座兩根長木＋橫檔
+      R2([1, 3.4, .4], [19, 3.4, .4], 1); R2([1, 5.6, .4], [19, 5.6, .4], 1); R2([2, 3.4, .5], [2, 5.6, .5], .8); R2([18.4, 3.4, .5], [18.4, 5.6, .5], .8);
+      // 輪架兩柱
+      [3.2, 5.8].forEach(v => R2([wu, v, .4], [wu, v, wz + .4], .8, WD));

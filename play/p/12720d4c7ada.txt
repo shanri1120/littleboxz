@@ -1,0 +1,73 @@
+  const px=LX.x,py=LX.y;
+  startAct(X,{a:'custom',room:LY.room,target:Y.id,name:labX,ca:1,lab:labX,quiet:1});
+  const sg=px<=LY.x?-1:1;LX.x=clamp(LY.x+sg*rnd(13,18),rm.x+10,rm.x+rm.w-10);LX.y=clamp(LY.y+rnd(-6,6),rm.y+12,rm.y+rm.h-8);LX.sk='floor';
+  LX.emo=it.e||null;LX.until=sim.t+(yFree||!bAw?d:Math.min(d,20));LX.minUntil=LX.until;
+  if(yFree&&it.k!=='call'){const yx=LY.x,yy=LY.y,ysk=LY.sk,lb=String(CA_LB2[it.k]||'跟{A}待在一起').replace(/\{A\}/g,X.name);
+    const was=LY.act!=='idle'&&!(LY.act==='custom'&&LY.ca)?String(LY.label||'').replace(/^(在|正在)/,''):'';
+    startAct(Y,{a:'custom',room:LY.room,target:X.id,name:lb,ca:1,lab:lb,quiet:1});LY.x=yx;LY.y=yy;LY.sk=ysk||'floor';LY.emo=it.e||null;LY.until=LX.until;LY.minUntil=LY.until;
+    if(was&&was.length<=14)LY.why='放下「'+was+'」來陪'+X.name;
+    // 第一百四十三輪（B2）：兩人會接著互動好幾件（每 8～14 分鐘一件，2～4 件），不是一件就沒了
+    if(bAw&&it.k!=='call')LX.chain={o:Y.id,n:ri(2,4),next:sim.t+ri(8,14)};}
+  else if(it.k==='call'&&yFree)LX.chain={o:Y.id,n:ri(2,4),next:sim.t+ri(8,14)};
+  return true;}
+// 一起待著時接著發生的事：兩人互動（友好、戀愛…）或聊天，輪流起頭；最近發生過的少抽
+function caChainTick(X){const LX=live[X.id],C=LX&&LX.chain;if(!C)return;const Y=charById(C.o),LY=Y&&live[Y.id];
+  if(!LY||!(LX.act==='custom'&&LX.target===Y.id)||LX.room!==LY.room||!awake(X.id)||!awake(Y.id)||walking(LX)||walking(LY)){delete LX.chain;return;}
+  if(sim.t<C.next)return;
+  const r=rel(X.id,Y.id),[A,B]=C.n%2?[Y,X]:[X,Y],kind=stKind(r.st);let ok=false;PKR=LX.room;
+  if(kind!=='enemy'&&Math.random()<.6){const PC=pevAutoCands(A,B,r,kind);if(PC.length){const rk=rcnK(A,B,'pev'),p=pevWPick(rcnW(PC,rk));rcnPush(rk,p.T.id);ok=pevAutoPlay(A,B,r,p,kind)!==false;}}
+  if(!ok){JL_LAST=null;playConvo(convo(A,B,r));const warm=r.romance&&(ROMANTIC.has(r.st)||r.st==='單戀');bump(A.id,B.id,rnd(.5,1.5),warm?rnd(0,1.2):0);bump(B.id,A.id,rnd(.4,1.2),warm?rnd(0,1.2):0);}
+  LX.n.social=clamp(LX.n.social+10,0,100);LY.n.social=clamp(LY.n.social+10,0,100);
+  C.n--;if(C.n<=0){delete LX.chain;return;}C.next=sim.t+ri(8,14);
+  const u=Math.max(LX.until,C.next+6);LX.until=LX.minUntil=u;if(LY.act==='custom'&&LY.ca&&LY.target===X.id){LY.until=Math.max(LY.until,u);LY.minUntil=LY.until;}}
+function caMenu(A,B){const r=rel(A.id,B.id),out={};CA.forEach(it=>{if(!CA_G[it.g])return;try{if(caShow(A,B,it,r))(out[it.g]=out[it.g]||[]).push(it);}catch(e){}});return out;}
+// 開始：他走過去，走到了才做（叫對方過來的話是對方走過來）
+function caQuietWake(c){const L=live[c.id];if(!L||awake(c.id))return;L.act='idle';L.label=actName('idle');L.emo=null;L.sk='floor';L.until=sim.t+5;L.minUntil=0;L.fix=0;}
+function caGo(A,B,it){const LA=live[A.id],LB=live[B.id];if(!LA||!LB)return false;
+  if(LB.act==='walk'){toast(B.name+'出門了');return false;}if(LA.act==='walk'){toast(A.name+'出門了');return false;}
+  if(it.k==='call'){caQuietWake(A);if(walking(LA)){LA.go=null;LA.act='idle';}goAct(B,{a:'follow',room:LA.room,target:A.id,ca:1});LB.pca={k:it.k,a:A.id,t:sim.t};if(!walking(LB))caTick(B);return true;}
+  if(awake(B.id))goAct(A,{a:'follow',room:LB.room,target:B.id,ca:1});
+  else goAct(A,{a:'custom',room:LB.room,name:caLab(it,B),ca:1});
+  LA.pca={k:it.k,b:B.id,t:sim.t};if(!walking(LA))caTick(A);return true;}
+function caTick(c){const L=live[c.id];if(!L||!L.pca)return;if(walking(L)){if(sim.t-L.pca.t>20)delete L.pca;return;}
+  const P=L.pca;delete L.pca;if(sim.t-P.t>20)return;if(P.k==='gift'){const o=charById(P.b);if(o)giftDeliver(c,o,P.g);return;}const it=caItem(P.k);if(!it)return;
+  const A=charById(P.a||c.id),B=charById(P.a?c.id:P.b);if(!A||!B||A===B)return;caFire(A,B,it);}
+function caMinute(){if(!cfg)return;cfg.chars.forEach(c=>{if(live[c.id]&&live[c.id].pca)caTick(c);if(live[c.id]&&live[c.id].chain)caChainTick(c);});}
+let CASUB=null,SCN_CALL=0; // SCN_CALL：正在播「請他過來」（對方剛走到身邊），不套用「已經在旁邊」
+function caPool(it){const p=(it.ev||[]).filter(x=>String(x||'').trim());return CASUB?p.map(s=>String(s).replace(/\{技\}/g,CASUB.技||'').replace(/\{事\}/g,CASUB.事||'')):p;}
+function caLine(A,B,pool,kind,noRx){let ox=null;for(let i=0;i<6;i++){ox=evFill(pickA(pool),A,B);if(ox.t&&ngOK(ox.t,[A.id,B.id]))break;ox=null;}
+  if(!ox)return null;if(noRx){ox.rx=noRx;}logEv(ox,[A.id,B.id],kind,A,B);return ox;}
+function caFx(A,B,r,it,recep){let df=caRng(it.df),dl=caRng(it.dl);
+  if(it.g!=='lv'){const warm=r.romance&&(ROMANTIC.has(r.st)||r.st==='單戀'||effD(r,A.id).l>=30);if(!warm&&dl>0)dl=0;}
+  if(it.g==='lv'&&!recep&&!ROMANTIC.has(r.st)){bump(A.id,B.id,df*.5,dl*.5);bump(B.id,A.id,Math.min(df,0),-rnd(0,1));return;}
+  const [fa,fb]=it.g==='neg'?[.5,1]:it.g==='slp'?[1,.5]:[1,.8];
+  bump(A.id,B.id,df*fa,dl*fa);bump(B.id,A.id,df*fb,dl*fb);}
+// 關係直接換階段（告白、求婚、分手）：跟自動升級一樣播「關係升級」事件、記一行、AI 拿實際的事當情境
+function caRelTo(A,B,to,uk){const r=rel(A.id,B.id),old=r.st;r.st=to;r.since=sim.t;r.sv=null;delete r.who;
+  let evt='';try{evt=upPlay(uk,A,B,to);}catch(e){evt='';}
+  const msg=to==='情侶'?'💞 '+A.name+'和'+B.name+'在一起了！':to==='訂婚'?'💍 '+A.name+'和'+B.name+'訂婚了':(to==='前任'||to==='離異')?'💔 '+A.name+'和'+B.name+'分開了（'+to+'）':'🔄 '+A.name+'和'+B.name+'的關係從「'+old+'」變成了「'+to+'」';
+  log(msg,[A.id,B.id],'sp rel',{big:true});ntRel(msg,old,to,A,B);
+  aiMoment(A,B,(evt?'剛剛發生的事：'+evt+'。':'')+'兩人的關係因此從「'+old+'」變成「'+to+'」，兩個人都清楚這件事，不要寫成有人事後才發現');}
+function caBoth(A,B,a,lab){[[A,B],[B,A]].forEach(([X,Y])=>{try{forceAct(X,a,null,{lab:lab.replace(/\{B\}/g,Y.name)});}catch(e){}});}
+const CA_FN={
+  prank(A,B,r){return caPrankOK(A,B,r)?{}:{skip:1};},
+  chat:(A,B,r,it)=>{const P=caPool(it);if(P.length&&Math.random()<.4)return null;
+    if(aiOn()&&!aiBusy&&Math.random()<aiChance())aiScene(A,B,'').then(ok=>{if(!ok&&live[A.id]&&live[B.id])playConvo(convo(A,B,r));});else playConvo(convo(A,B,r));return {noLine:1};},
+  bicker:(A,B,r)=>{const bk=bickerConvo(A,B,r);const lv=bkLv(A,B,r,bk.lv);log(A.name+'和'+B.name+'為了「'+bk.topic+'」'+bkW(lv),[A.id,B.id],'bk');playConvo(bk.lines,'bk');if(bk.after)bk.after();
+    const df=bkDf(lv,((r.tags||[]).includes('鬥嘴')||likesK(A,'打打鬧鬧')||likesK(B,'打打鬧鬧'))&&!ENEMY.has(r.st));bump(A.id,B.id,df,0);bump(B.id,A.id,df,0);live[A.id].n.fun=clamp(live[A.id].n.fun+5,0,100);afterBicker(A,B,r,lv);return {noLine:1,noFx:1};},
+  ask:(A,B)=>{const sk=caSkill(A,B);if(!sk)return {skip:1};CASUB={技:skName(sk),k:skKey(sk),v:skPeek(A,sk)};
+    try{const k=skKey(sk),bx=skBox(A),mx=skSet().over?100000:1000;bx[k]=clamp(skVal(A,sk)+ri(10,20),0,mx);}catch(e){}return null;},
+  join:(A,B,r,it)=>{const LB=live[B.id],nm=caDoing(LB);CASUB={事:nm};const LA=live[A.id];
+    startAct(A,{a:'custom',room:LB.room,target:B.id,name:'一起'+nm,ca:1,lab:'跟'+B.name+'一起'+nm});LA.emo=it.e;return {keep:1};},
+  meal:(A,B)=>{caBoth(A,B,'snack','跟{B}一起吃東西');return {keep:1};},
+  play:(A,B)=>{caBoth(A,B,'game','跟{B}一起打電動');return {keep:1};},
+  cook2:(A,B)=>{ /* 第800輪：爐台通常只有一個，乙到旁邊一起忙，甲做完就結束 */
+    if(forceAct(A,'cook',null,{lab:'跟'+B.name+'一起做飯'}))raCo(A,B,'cook','你指揮的',{name:'一起做飯',lab:'跟'+A.name+'一起做飯',sk:['dish','cook','fridge']});return {keep:1};},
+  movie:(A,B)=>{caBoth(A,B,'tv','跟{B}一起看電影');return {keep:1};},
+  care:(A,B)=>{const L=live[B.id];let k0=null,v0=1e9;NEEDS.forEach(([k])=>{if(L.n[k]<v0){v0=L.n[k];k0=k;}});if(k0)L.n[k0]=clamp(L.n[k0]+15,0,100);delete L.sad;return null;},
+  sorry:(A,B,r)=>{delete live[B.id].sad;if(r){mqMk(A,B);delete r.bkT;delete r.mk;delete r.ck;}return null;},
+  makeup:(A,B,r)=>{ntMk(A,B,r);memMk(A,B);delete live[A.id].sad;delete live[B.id].sad;delete r.mk;delete r.ck;delete r.bkT;return null;},
+  call:(A,B,r,it)=>{const LB=live[B.id];LB.label='在'+A.name+'旁邊';LB.emo=null;LB.until=sim.t+ri(15,25);return {keep:1};},
+  confess:(A,B,r,it)=>{const v=relVals(r,A.id,B.id),dB=effD(r,B.id),m=modeOf(r);mdFire('confessGo',A,B,'要跟'+B.name+'告白');
+    if(m!=='fixed'&&m!=='down'&&dB.l>=45-atEqTh(A)&&v.F>=30){caRelTo(A,B,'情侶','confess');bump(A.id,B.id,0,rnd(1,2));bump(B.id,A.id,0,rnd(1,2));return {noLine:1,noFx:1};}
+    caSay(A,B,it,'sp');r.lrj=sim.t;bump(B.id,A.id,rnd(0,1),0);mdFire('confessNo',A,B,'告白被'+B.name+'拒絕');notice('love',A.name+'向'+B.name+'告白，未被接受',A.id);return {noLine:1,noFx:1};},

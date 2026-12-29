@@ -1,0 +1,87 @@
+// 一句裡的台詞（⟪s⟫ 後面，第一百四十九輪 A5）：沒有自己格式的那幾類（相處、全員、節日）台詞放在記錄的下一行、冒氣泡
+function lnPlain(t){return String(t==null?'':t).replace(/《[^《》]*》/g,'').replace(/⟪s⟫/g,'，').replace(/\{X\}/g,'大家');}
+// 開場一樣的句子把〔反應〕併回一句（搬家時拆開的會變回原本那句）
+function pevXMerge(L){const out=[],at={};L.forEach(x=>{const m=x.match(/^([\s\S]*?)〔([^〔〕]*)〕((?:《[^《》]*》)*)$/);if(!m){out.push(x);return;}const k=m[1]+'\u0001'+m[3];
+  if(at[k]==null){at[k]=out.length;out.push({h:m[1],r:slash(m[2]),t:m[3]});}else{const o=out[at[k]];slash(m[2]).forEach(y=>{if(!o.r.includes(y))o.r.push(y);});}});
+  return out.map(o=>typeof o==='string'?o:o.h+'〔'+o.r.join('／')+'〕'+o.t);}
+function pevXCompile(){if(!LEXC||!PEV_XBOOT)return;PEV_TT=[];PEV_CC.length=0;PEV_RAL.length=0;const C=pevD().cats;
+  PEV_XC.concat([['slp']]).forEach(([cat])=>pevXLex(cat).forEach(c=>{const ph=pevXPh(c.k),L=[];(cat==='slp'?PEV_CATS.flatMap(([k])=>C[k]||[]):(C[cat]||[])).filter(T=>T.lk===c.k&&T.ao!==false).forEach(T=>(T.sh||[]).forEach(E=>{try{L.push(...pevXLines(T,E,ph));}catch(e){}}));
+    try{lexSet(c,pevXMerge(L));}catch(e){}}));try{pevSCompileAll();}catch(e){console.warn(e);}
+  PCAX={};PET_BEGS.clear();PET_BEGE.clear();try{(C.pet||[]).forEach(T=>{const sil=T.ao===false&&!(T.cmd||[]).length;if(sil)return;if(T.lk==='pet_貪吃'||T.lk==='pet_normal'&&(T.cmd||[]).includes('beg')){const L=[];(T.sh||[]).forEach(E=>{try{const l=pevXLines(T,E,pevXPh(T.lk));L.push(...l);if(T.ao!==false&&String((E.c||{}).db)==='eat')l.forEach(x=>PET_BEGE.add(x));}catch(e){}});pevXMerge(L).forEach(x=>PET_BEGS.add(x));}if(!Array.isArray(T.cmd)||!T.cmd.length)return;const m=String(T.lk).match(/^(pet|psolo)_(.+)$/);if(!m)return;const ph=pevXPh(T.lk),Ls=[];
+    (T.sh||[]).forEach(E=>{try{Ls.push(...pevXLines(T,E,ph));}catch(e){}});T.cmd.forEach(k=>{const X=PCAX[k]=PCAX[k]||{};(X[m[2]]=X[m[2]]||[]).push(...Ls);});});}catch(e){}}
+// 分語氣的格：播的時候照說話的人對對方的語氣挑
+function pevTok(s,A,B){s=String(s);if(s.indexOf('⟪t:')<0)return s;return s.replace(/⟪t:(\d+)⟫/g,(m,i)=>{const t=PEV_TT[+i];if(!t)return '';const X=(t.w==='B'?B:A)||A||B,Y=X===A?B:A;let tk='plain';
+  try{if(X&&Y&&X!==Y&&X.id&&Y.id)tk=pevToneOf(X,Y,rel(X.id,Y.id));else if(X&&X.tone)tk=X.tone;}catch(e){}const L=pevToned(t.by,tk).filter(x=>String(x||'').trim());return L.length?pickA(L):'';});}
+
+/* ---- 第一百一十八輪：成套對話（日常、戀人、拌嘴）搬進同一格式 ----
+   一段對話＝一個事件：台詞一（A）開場、台詞二（B）分語氣回話、台詞三（A）收尾（機率、看對方語氣）。
+   日常對話的「情境」變成事的條件（cx）。舊的四語氣：溫和→平靜（沒寫的語氣都退回它，跟以前退回溫和一樣）、嘴硬→嘴硬、熱情→熱情、冷淡→淡然。 */
+const PEV_DTM={soft:'plain',tsun:'tsun',pep:'warm',cool:'flat'};
+function pevDlgFromOld(d,cat){const tg=ctParse(d.a),E={g:[]},c={};
+  if(tg)['tm','rm','st','ta','tb'].forEach(k=>{if(tg[k]&&tg[k].length)c[k]=tg[k].slice();});
+  if(Object.keys(c).length)E.c=c;if(cat==='bk'&&d.t)E.lb=d.t;
+  E.g.push({w:'A',a:[],s:[ctStrip(d.a)]});
+  const by={};Object.keys(PEV_DTM).forEach(k=>{const a=((d.r||{})[k]||[]).filter(Boolean);if(a.length)by[PEV_DTM[k]]=a.slice();});
+  E.g.push(Object.keys(by).length?{w:'B',a:[],s:[],stn:by}:{w:'B',a:[],s:['嗯。']});
+  const fb={};Object.keys(PEV_DTM).forEach(k=>{const a=((d.fr||{})[k]||[]).filter(Boolean);if(a.length)fb[PEV_DTM[k]]=a.slice();});
+  const f=(d.f||[]).filter(Boolean);
+  if(Object.keys(fb).length){if(f.length)Object.keys(by).forEach(t=>{if(!fb[t])fb[t]=f.slice();});E.g.push({w:'A',a:[],s:[],stn:fb,tw:'o',o:cat==='bk'?60:65});}
+  else if(f.length)E.g.push({w:'A',a:[],s:f.slice(),o:40});
+  return E;}
+// 第一百一十九輪（她 12-15）：「今天晚餐想吃什麼？」吃到一半問很怪 → 吃飯時的這類對話改成「晚餐前」＋每人每天一次
+const DIN_Q=/(晚餐|晚飯).{0,4}(想吃|吃什麼|煮什麼)/;
+function pevFixDin(C){const L=C&&C.dl;if(!Array.isArray(L))return;L.slice().forEach(T=>{const cx=(T.c||{}).cx||[];if(!cx.includes('eat'))return;
+  const isQ=E=>{const g=(E.g||[])[0];return !!g&&(g.s||[]).some(x=>DIN_Q.test(x));};const hit=(T.sh||[]).filter(isQ);if(!hit.length)return;
+  if(hit.length===(T.sh||[]).length&&!Object.keys(T.st||{}).length){T.c.cx=['predin'];T.c.d1=1;return;}
+  T.sh=T.sh.filter(E=>!isQ(E));const N=JSON.parse(JSON.stringify(T));N.id='dl_'+uid();N.c=Object.assign({},T.c,{cx:['predin'],d1:1});N.sh=hit;N.st={};L.splice(L.indexOf(T)+1,0,N);});}
+function pevMigrateDlg(src){const o=pevMigrateDlg0(src);pevFixDin(o);return o;}
+// 第一百一十九輪（她 12-15）：友好類加「為對方添衣」玩家選項（原本只有戀愛類的披外套）；「幫忙、借東西」裡披外套那句搬過來
+const COVER_RE=/外套披在有點冷的/;
+function pevAddCover(C){const L=C&&C.fr;if(!Array.isArray(L)||L.some(T=>T.id==='ca_cover'||T.n==='為對方添衣'))return;
+  const ev=(a,b,bs)=>({lb:'幫{B}添衣',g:[{w:'A',a:[a],s:[]},{w:'B',a:b?[b]:[],s:bs?[bs]:[]}]});
+  const T={id:'ca_cover',n:'為對方添衣',e:'O232',menu:true,c:{},fx:{df:'+1～2.5',dl:'0'},st:{},sh:[
+    ev('{A}看{B}好像有點冷，拿了件外套給{B}披上','','謝啦。'),
+    ev('{A}把自己的外套脫下來遞給{B}','{B}愣了一下，還是接過來穿上了',''),
+    ev('{A}從櫃子裡拿了條毯子，蓋在{B}腿上','','剛好有點冷。'),
+    ev('{A}提醒{B}多穿一件，順手把外套遞了過去','','好啦好啦。'),
+    ev('{A}把圍巾丟給{B}：「圍著，別著涼。」','{B}乖乖把圍巾圍上',''),
+    ev('{A}幫{B}把滑下來的外套重新披好','','謝謝。')]};
+  L.forEach(X=>{if(X.id==='ca_cover')return;const mv=(X.sh||[]).filter(E=>(E.g||[]).some(g=>(g.a||[]).some(x=>COVER_RE.test(x))));if(!mv.length)return;
+    X.sh=X.sh.filter(E=>!mv.includes(E));mv.forEach(E=>{E.lb=E.lb||'幫{B}添衣';T.sh.push(E);});});
+  const i=L.findIndex(X=>X.k==='praise');L.splice(i>=0?i+1:L.length,0,T);}
+function pevMigrateDlg0(src){const out={dl:[],ld:[],bk:[]};
+  if(src==='def'&&MY_DB&&MY_DB.pev&&MY_DB.pev.cats&&Array.isArray(MY_DB.pev.cats.dl)){['dl','ld','bk'].forEach(k=>out[k]=JSON.parse(JSON.stringify(MY_DB.pev.cats[k]||[])));return out;}
+  const cOf=k=>(LEXC||[]).find(x=>x.k===k);
+  const get=k=>{if(src==='def'){const v=LEX_DEF[k];return v?JSON.parse(JSON.stringify(v)):[];}const c=cOf(k);return c?JSON.parse(JSON.stringify(lexGet(c))):[];};
+  const ctxN={};DCTX.forEach(([k,n])=>ctxN[k]=n);
+  [['dialogs','dl'],['love_d','ld'],['bicker','bk']].forEach(([k,cat])=>{const v=get(k),c=cOf(k),L=out[cat],byKey={};if(!Array.isArray(v))return;
+    v.forEach(d=>{if(!d||!d.a)return;let nm='其他';try{if(c)nm=dlgGrp(c,d)||'其他';}catch(e){}
+      const cx=cat==='dl'&&d.c&&d.c!=='any'?d.c:'',key=cx+'|'+nm;let T=byKey[key];
+      if(!T){const n=nm;
+        T={id:cat+'_'+uid(),n,e:PEV_ICON[cat],menu:false,c:cx?{cx:[cx]}:{},fx:{df:'0',dl:'0'},sh:[],st:{}};L.push(T);byKey[key]=T;}
+      T.sh.push(pevDlgFromOld(d,cat));});});
+  return out;}
+// 第一百一十九輪：事的條件「每人每天一次」（c.d1）：同一個人（開口的 A）今天做過這件事就不再抽
+function pevD1OK(T,A,B){if(!T||!T.c)return true;const c=T.c;if(c.d1&&(cfg.pevD1||{})[T.id+'|'+A.id]===day())return false;
+  if(B&&c.p1&&(cfg.pevP1||{})[T.id+'|'+A.id+'|'+B.id]===day())return false;
+  if(B&&c.o1){const r=cfg.rel&&cfg.rel[relKey(A.id,B.id)];if(r&&r.o1&&r.o1[T.id+'|'+A.id])return false;}return true;}
+// 第一百八十四輪：每對每天一次（p1）、只發生一次（o1，記在兩人的關係上）
+// 第647輪：次數條件（每人每天一次、每對每天一次、只發生一次）寫在單一事件或對話上也有效；事件沒有編號，用內容產生代號（改字後重新計算）。玩家指定的互動只受「只發生一次」限制，與寫在事上時相同
+function pevE1T(T,E){const c=E&&E.c;if(!c||!(c.d1||c.p1||c.o1||c.fm))return null;const s=JSON.stringify((E.g||[]).map(g=>[g.w,g.a,g.s,g.at,g.stn]));let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return {id:T.id+'#'+h.toString(36),c};}
+function pevE1OK(T,E,A,B){const t=pevE1T(T,E);if(!t)return true;return pevD1OK(CND_SRC==='cmd'?{id:t.id,c:{o1:t.c.o1}}:t,A,B);}
+function pevD1Mark(T,A,B,E){if(E)pevD1Mark(pevE1T(T,E),A,B);if(!T||!T.c||!cfg)return;const c=T.c;if(c.d1)(cfg.pevD1=cfg.pevD1||{})[T.id+'|'+A.id]=day();
+  if(B&&c.p1)(cfg.pevP1=cfg.pevP1||{})[T.id+'|'+A.id+'|'+B.id]=day();
+  if(B&&c.o1){const r=cfg.rel&&cfg.rel[relKey(A.id,B.id)];if(r)(r.o1=r.o1||{})[T.id+'|'+A.id]=1;}
+  if(B&&c.fm)pevFmUse(A,B);}
+// 第633輪：處不來的兩人不閒聊，只用寫給該階段的內容（階段分頁裡的，或條件寫了該階段的）
+function pevEnemyOK(T,E,r){return (((T.st||{})[r.st])||[]).includes(E)||[E.c,T.c].some(c=>c&&(c.st||[]).some(s=>ENEMY.has(s)));}
+function pevDlgCands(cat,A,B,r,filt){const out=[],en=cat!=='bk'&&r&&ENEMY.has(r.st);(pevD().cats[cat]||[]).forEach(T=>{if(filt&&!filt(T))return;if(!pevD1OK(T,A,B))return;if(!pevCond(T.c,A,B,r,{noTgt:1,af:AF_FREE.has(cat)}))return;
+  pevCands(T,cat,A,B,r).forEach(x=>{if(!en||pevEnemyOK(T,x.E,r))out.push({T,E:x.E,w:x.w,stg:x.stg});});});return out;}
+// 一段對話播成 [{X,k:'a'|'s',t}]。o.tB＝回話的人（B）的語氣另外指定（拌嘴）；o.ownA／o.ownB＝角色自己寫的拌嘴句（各 50% 換掉開場、回嘴）；o.replyB(開場句)＝角色自己寫的回應（有就換掉回話，之後不收尾）
+function pevTalk(E,A,B,r,o){o=o||{};const out=[],lt={};let fa=0,fb=0,stop=false,lastA='';
+  const tk=(X,Y)=>X===B&&o.tB?o.tB:pevToneOf(X,Y,r);
+  const F=(x,X,Y)=>fill(pevSub(String(x)).replace(/\{A\}/g,A.name).replace(/\{B\}/g,B.name),X,{t:Y});
+  (E.g||[]).forEach((g,gi)=>{if(stop)return;if(!cndGPlay(g,{A,B,r}))return;if(g.o!=null&&+g.o<100&&Math.random()*100>=+g.o)return;
+    const X=g.w==='B'?B:A,Y=X===A?B:A;
+    const cl=pevCellT(g,X,Y,tk,lt),a=cl[0];let s=cl[1],done=false;
+    if(a)out.push({X,k:'a',t:fill2(pevSub(a),A,B)});

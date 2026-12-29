@@ -1,0 +1,97 @@
+  drawGrown(S, gr, T, { cu: 11, cv: 11, cz: 24, rz: 7, rx: 10, cols, k: 2, rmin: 1.15, rmax: 1.75, jit: 1.2, sq: .8, n: 9,
+    deco: alt ? null : (x, y, r, R1, t) => t > -.1 && R1() < .7 ? blossom(x - r * .2 + (R1() - .5) * r, y - r * .25 + (R1() - .5) * r * .6, .48, '#FFFFFF', P('f2')) : '' });
+});
+
+D.maple = c => scene(c, 0, 0, 20, 20, 0, 38, S => {
+  const P = S.P, alt = P('st') === 'alt', cols = [P('l1'), P('l2'), P('l3')], T = P('trunk');
+  S.add(-99, shadow(S, 10, 10, 9.6, 6.2) + (alt || S.cx.pal._nofall ? '' : litter(S, 10, 10, 9, 7, 24, 9, (x, y, i, R1) => star5(x, y, .6, cols[i % 3], R1() * 3))));
+  const top = [10.1, 10, 12];
+  S.add(-50, branch(S, [[10, 10, 0], [9.6, 10, 5], [10.3, 10, 9], top], 2.8, 2, T));
+  const gr = grow({ seed: 23, depth: 3, spread: .8, lenK: .68, elT: .6, three: .3, midTip: 1, nodeTip: 1, bend: .22,
+    starts: ring(4, .6).map((a, i) => ({ p: top, az: a, el: .8 + (i % 2) * .2, len: 4.6, w: 1.4 })).concat([{ p: top, az: 2, el: 1.4, len: 6, w: 1.3 }]) });
+  drawGrown(S, gr, T, { cu: 10, cv: 10, cz: 23, rz: 8, rx: 9, cols, k: 2, rmin: 1.3, rmax: 1.95, jit: 1.2, n: 9,
+    pick: alt ? null : (t, nz) => t > .25 ? cols[2] : t > -.25 ? cols[1] : cols[0],
+    deco: (x, y, r, R1, t) => t > 0 && R1() < .5 ? star5(x + (R1() - .5) * r * 1.4, y + (R1() - .5) * r, .55, mix(alt ? cols[2] : cols[2], .2), R1() * 3) : '' });
+});
+
+D.ginkgo = c => scene(c, 0, 0, 18, 18, 0, 42, S => {
+  const P = S.P, alt = P('st') === 'alt', cols = [P('l1'), P('l2'), P('l3')], T = P('trunk');
+  S.add(-99, shadow(S, 9, 9, 8.4, 5.4) + (alt || S.cx.pal._nofall ? '' : litter(S, 9, 9, 8.6, 7, 60, 3, (x, y, i, R1) => fan(x, y, .7, i % 3 ? P('l2') : P('l1'), -Math.PI / 2 + (R1() - .5) * 2))));
+  S.add(-50, branch(S, [[9, 9, 0], [9, 9, 12], [9.1, 9, 24], [9, 9, 36]], 2.6, .8, T));
+  const starts = [12, 15, 18, 21, 24, 27, 30].map((z, i) => ({ p: [9, 9, z], az: i * 2.4 + .4, el: .45 + i * .05, len: 5 - i * .4, w: 1.1 - i * .07, d: i > 4 ? 1 : 2 }));
+  starts.push({ p: [9, 9, 33], az: 0, el: 1.45, len: 4, w: .6, d: 1 });
+  const gr = grow({ seed: 31, depth: 2, spread: .7, lenK: .7, elT: .75, three: .3, midTip: 1, nodeTip: 1, bend: .2, starts });
+  drawGrown(S, gr, T, { cu: 9, cv: 9, cz: 26, rz: 12, rx: 7, cols, k: 3, rmin: 1.25, rmax: 1.85, jit: 1.2, n: 9, sq: .88,
+    deco: (x, y, r, R1, t) => R1() < .5 ? fan(x + (R1() - .5) * r * 1.4, y + (R1() - .5) * r, .55, mix(cols[2], .2), -Math.PI / 2 + (R1() - .5) * 1.5) : '' });
+});
+
+// 矮梅林：五株低矮老梅
+function plumMini(S, u, v, sc, seed, P) {
+  const T = P('trunk'), R1 = rng(seed);
+  const h = 5 * sc, lean = (R1() - .5) * 2;
+  const top = [u + lean, v + (R1() - .5), h];
+  S.add(S.flat ? -40 : S.d(u, v) - .2, branch(S, [[u, v, 0], [u - lean * .4, v, h * .35], [u + lean * .6, v, h * .7], top], 2 * sc, 1.3 * sc, T) + (() => { let s = ''; scr(S, curve(S, [[u, v, 0], [u - lean * .4, v, h * .35], [u + lean * .6, v, h * .7], top])).forEach((q, k) => { if (k % 5 === 2) s += E(q[0] + .3, q[1], .4 * sc, .22 * sc, mix(T, .25), { stroke: 'none' }); }); return s; })());
+  const gr = grow({ seed: seed + 5, depth: 2, spread: .95, lenK: .62, elT: .3, three: .4, bend: .55,
+    starts: ring(3, R1() * 6).map((a, i) => ({ p: top, az: a, el: .6 + (i % 2) * .35, len: 4.4 * sc, w: 1.1 * sc })) });
+  gr.segs.forEach(sg => { const m = sg.ctl[1]; S.add(S.flat ? m[2] - 40 : S.d(m[0], m[1]) - .3 + m[2] * .002, branch(S, sg.ctl, sg.w0, Math.max(.15, sg.w1), T, { shade: sg.w0 > .9, sw: Math.min(.4, .12 + sg.w0 * .3) })); });
+  // 細枝與花
+  const R2 = rng(seed + 9);
+  gr.segs.forEach(sg => {
+    const pts = curve(S, sg.ctl, 4);
+    pts.forEach((q, k) => {
+      if (k < 1 || (k + sg.d) % 3 || (S.cx && S.cx.pal && S.cx.pal._nofl)) return;
+      const p = S.p(q[0], q[1], q[2]); let g = '';
+      const n = sg.d === 0 ? 2 : 1, A = { f1: [], f2: [], core: [], dot: [], bud: [] };
+      for (let j = 0; j < n; j++) { const dx = (R2() - .5) * 1.5, dy = (R2() - .5) * 1.1, x = p[0] + dx, y = p[1] + dy; if (R2() < .8) { const r = (.7 + R2() * .25) * Math.min(1, sc), arr = R2() < .65 ? A.f1 : A.f2; arr.push([x, y, r * .78]); A.core.push([x, y, r * .26]); } else A.bud.push([x, y, .32]); }
+      const g1 = v => String(Math.round(v * 10) / 10), cp = arr => arr.map(([x, y, r]) => { const R = g1(r); return 'M' + g1(x - r) + ' ' + g1(y) + 'a' + R + ' ' + R + ' 0 1 0 ' + g1(2 * r) + ' 0a' + R + ' ' + R + ' 0 1 0 ' + g1(-2 * r) + ' 0'; }).join('');
+      if (A.f1.length) g += Pth(cp(A.f1), { fill: P('f1'), stroke: mix(P('f1'), -.3), 'stroke-width': .12 });
+      if (A.f2.length) g += Pth(cp(A.f2), { fill: P('f2'), stroke: mix(P('f2'), -.3), 'stroke-width': .12 });
+      if (A.core.length) g += Pth(cp(A.core), { fill: '#E8B84A', stroke: 'none' });
+      if (A.bud.length) g += Pth(cp(A.bud), { fill: mix(P('f1'), -.25), stroke: L, 'stroke-width': .13 });
+      S.g(p[0] - 2, p[1] - 2); S.g(p[0] + 2, p[1] + 2);
+      S.add(S.flat ? q[2] : S.d(q[0], q[1]) + q[2] * .002 + .05, g);
+    });
+  });
+}
+const rock = (S, u, v, r, seed, col) => { const p = S.p(u, v, 0); S.g(p[0] - r * 1.2, p[1] - r); S.g(p[0] + r * 1.2, p[1] + r * .4); const top = S.flat ? p[1] : p[1] - r * .45; return Pth(blobD(p[0], top, r, .62, seed, 8, .15), { fill: col, stroke: L, 'stroke-width': .4 }) + Pth(blobD(p[0] - r * .2, top - r * .18, r * .55, .5, seed + 2, 7, .15), { fill: mix(col, .25), stroke: 'none' }) + Pth('M' + f(p[0] - r * .4) + ' ' + f(top + r * .1) + 'q' + f(r * .3) + ' -' + f(r * .25) + ' ' + f(r * .6) + ' -' + f(r * .05), { stroke: mix(col, -.35), 'stroke-width': .25, fill: 'none' }); };
+
+const PLUMGROVE = {
+  key: 'plumgrove', name: '矮梅林', cat: '開花與落葉樹', place: '地面・庭院・古風宅邸・園林・山坡', lw: 30, lh: 20, h: 16, kind: '家具', main: 'anc', noShadow: true,
+  slots: [{ k: 'trunk', n: '枝幹', anc: '#3A2A22', alt: '#3E2E26' }, { k: 'f1', n: '花', anc: '#D8455E', alt: '#FFFFFF' }, { k: 'f2', n: '花二', anc: '#F29AAE', alt: '#F4E4E8' }, { k: 'rock', n: '山石', anc: '#9A9890', alt: '#A4A29A' }],
+  styles: ['anc', 'alt'],
+  note: '古風庭院、園林的一小片矮梅林：五株低矮的老梅高低錯落，枝幹蒼勁曲折、開滿紅梅，林間兩塊山石，地上落了一層梅瓣。點位＝站 2（林間「賞梅」「折梅」，接桌上瓶花・梅瓶）、坐 1（山石上）。季節軸＝冬（1～2 月開花，其他月份只剩枝、之後做）。另一色＝白梅。',
+  draw(c) {
+    scene(c, 0, 0, 30, 20, 0, 16, S => {
+      const P = S.P;
+      const trees = [[7, 6, 1.25, 3], [17, 4.6, 1.05, 13], [25, 8.4, 1.35, 23], [10.6, 14.6, 1, 33], [21.4, 15.2, 1.15, 43]];
+      let gnd = '';
+      { const p = S.p(15, 10, 0); S.g(p[0] - 16, p[1] - 11); S.g(p[0] + 16, p[1] + 11); gnd += Pth(blobD(p[0], p[1], 15, S.flat ? .66 : .6, 4, 12, .1), { fill: '#DDE0D6', stroke: 'none' }); }
+      if (!S.cx.pal._nofl) gnd += litter(S, 15, 10, 14, 9, 70, 51, (x, y, i, R1) => leafE(x, y, .4, .24, i % 3 ? P('f1') : P('f2'), R1() * 180));
+      S.add(-99, gnd);
+      [[15, 10.6, 2.8, 61], [4.4, 14, 2, 71], [27, 15.6, 1.6, 81]].forEach(([u, v, r, s]) => S.add(S.flat ? -60 : S.d(u, v), rock(S, u, v, r, s, P('rock'))));
+      trees.forEach(([u, v, sc, sd]) => plumMini(S, u, v, sc, sd, P));
+    });
+  }
+};
+
+/* ---------- 第320輪：樹冠照輪廓填滿（有形狀、留縫、看得到枝） ---------- */
+function envPts(o) {
+  const R1 = rng(o.seed), out = []; let g = 0;
+  while (out.length < o.n && g++ < 8000) {
+    let x = R1() * 2 - 1, y = R1() * 2 - 1, z = R1() * 2 - 1; const m = Math.hypot(x, y, z); if (m > 1) continue;
+    const az = Math.atan2(y, x), lobe = 1 + (o.lobe || .12) * Math.sin(az * (o.lobes || 5) + o.seed) + (o.lobe || .12) * .6 * Math.sin(z * 3 + az * 2);
+    if (m > lobe) continue;
+    if (o.cut != null && z < o.cut) continue;
+    if (o.hollow && m < o.hollow && z < .2) continue;
+    const zz = o.zf ? o.zf(z) : z;
+    out.push({ u: o.cu + x * o.rx, v: o.cv + y * o.rx, z: o.cz + zz * o.rz, r: o.rmin + R1() * (o.rmax - o.rmin), nz: z, s: Math.floor(R1() * 9000) });
+  }
+  return out;
+}
+function drawMix(S, segs, pts, T, o) {
+  const c0 = S.d(o.cu, o.cv), cx0 = S.p(o.cu, o.cv, 0)[0], R1 = rng(o.seed2 || 5);
+  segs.forEach(sg => { const m = sg.ctl[1]; S.add(S.flat ? m[2] - 50 : S.d(m[0], m[1]) - .4 + m[2] * .002, branch(S, sg.ctl, sg.w0, Math.max(.18, sg.w1), T, { shade: sg.w0 > .9, sw: Math.min(.42, .14 + sg.w0 * .3) })); });
+  pts.forEach(c => {
+    const p = S.p(c.u, c.v, c.z); S.g(p[0] - c.r * 1.3, p[1] - c.r * 1.3); S.g(p[0] + c.r * 1.3, p[1] + c.r * 1.3);
+    const fr = S.flat ? 0 : (S.d(c.u, c.v) - c0) / o.rx, sx = S.flat ? 0 : (p[0] - cx0) / o.rx;
+    const t = c.nz * .55 + fr * .25 - sx * .35 + (o.bias || 0);

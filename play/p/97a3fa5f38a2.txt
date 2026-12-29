@@ -1,0 +1,79 @@
+      if(!cat)rdErr(r.no,r.t,'前方須先有「## 分類」');cat.rows.push(r);});});
+  out.parts.forEach(p=>{if(p.c.pending){const base=LEXC.find(x=>x.type===p.c.type);p.v=rdCatValue(Object.assign({},base,{n:p.c.n,k:'__new'}),p.rows);}else p.v=rdCatValue(p.c,p.rows);});
+  return out;}
+function rdCount(P){return (P.pev?Object.keys(pevMdParse(P.pev)).length:0)+(P.pevx?Object.keys(pevXMdParse(P.pevx)).length:0)+(P.pevd?Object.keys(pevMdParse(P.pevd,'dlg')).length:0)+(P.jobs?jobMdParse(P.jobs).length:0)+(P.lineMd?lineMdParse(P.lineMd).length:0)+(P.mood?moodMdParse(P.mood).ops.length:0)+(P.tone?toneMdParse(P.tone).ops.length:0)+(P.sat?satMdParse(P.sat).ops.length:0)+(P.atx?atxMdParse(P.atx).ops.length:0)+P.parts.length;}
+function rdApply(P){let n=0;
+  if(P.jobs)n+=jobMdImport(P.jobs);if(P.lineMd)n+=lineMdImport(P.lineMd);
+  if(P.pev){n+=pevMdApply(pevMdParse(P.pev));}
+  if(P.pevd){n+=pevMdApply(pevMdParse(P.pevd,'dlg'));}
+  if(P.pevx){n+=pevMdApply(pevXMdParse(P.pevx));}
+  if(P.mood){const q=moodMdParse(P.mood).ops;moodMdApply(q);n+=q.length;}
+  if(P.tone){const q=toneMdParse(P.tone).ops;toneMdApply(q);n+=q.length;}
+  if(P.sat){const q=satMdParse(P.sat).ops;satMdApply(q);n+=q.length;}
+  if(P.atx){const q=atxMdParse(P.atx).ops;atxMdApply(q);n+=q.length;}
+  const touched=new Set();
+  P.parts.forEach(p=>{let c=p.c;if(c.pending)c=ensureCat(c.type,c.n,c.g);if(!c)return;const v=p.v;
+    if(c.type==='line'){lexSet(c,v.lines||[]);store.lex=store.lex||{};store.lex.__grp=store.lex.__grp||{};
+      if(v.grouped){store.lex.__grp[c.k]=v.map;if(!lxgRules(c.k))store.lex.__grp[c.k].__on=1;}else if(v.map)delete store.lex.__grp[c.k];}
+    else{let nv=v.val;if(STRUCT.includes(c.type)){const old={};LEXC.filter(x=>x.type===c.type).forEach(x=>lexGet(x).forEach(it=>{const nm=itemName(it);if(nm&&!old[nm])old[nm]=it;}));nv.forEach(it=>{const o=old[itemName(it)];if(o)keepSpec(c.type,o,it);});}
+      lexSet(c,nv);}
+    lexSave(c);touched.add(c);n++;});
+  touched.forEach(c=>{try{afterStruct(c);}catch(e){}});LEXC=lexCats();
+  // 導入的是舊格式的兩人事件／操控動作／成套對話（例如舊的整理版）→ 那幾類的新格式從剛導入的內容重新搬一次
+  {const tk=new Set([...touched].map(c=>c.k));if([...tk].some(k=>PEV_OLD.has(k))&&store.pev&&store.pev.cats){const m=pevMigrate('run'),D=pevD();
+    if(['dialogs','love_d','bicker'].some(k=>tk.has(k)))[['dialogs','dl'],['love_d','ld'],['bicker','bk']].forEach(([k,c])=>{if(tk.has(k))D.cats[c]=m.cats[c];});
+    if(['ctrl','ca_no','ev_love','ev_friend','ev_enemy'].some(k=>tk.has(k)))['fr','lv','neg'].forEach(c=>D.cats[c]=m.cats[c]);}
+   // 第一百二十七輪：舊格式的關係升級、相處、寵物事件…→ 只把導入的那幾區重新搬進其他事件
+   const xc=[...new Set([...tk].map(pevXCatOf).filter(Boolean))];if(xc.length){const m=pevXMigrate('old',xc),D=pevD();xc.forEach(cat=>{D.cats[cat]=(D.cats[cat]||[]).filter(T=>!tk.has(T.lk)).concat((m[cat]||[]).filter(T=>tk.has(T.lk)));});pevXCompile();}}
+  save();return n;}
+// 自動認格式：備份檔（JSON）、舊的文字檔（════）、好讀版
+function rdKind(t){t=String(t||'').replace(/^﻿/,'').trim();if(/^\{/.test(t)){try{const d=JSON.parse(t);if(d&&d.type==='khlex')return 'json';}catch(e){}return 'bad';}
+  if(/^\s*═+\s*.+?\s*═+\s*$/m.test(t))return 'old';if(rdLooks(t))return 'rd';return 'bad';}
+// 一鍵貼上（單一分類）也認好讀版：有「###」「####」標題或「- 」開頭的句子
+function rdPasteCat(c,txt){if(c.type==='job'){const t=String(txt||''),cats=jobMdParse(/^\s*##\s/m.test(t)?t:'# 職業\n## '+c.n+'\n'+t);return {val:[].concat(...cats.map(x=>x[1]))};}
+  const rows=String(txt||'').split(/\r?\n/).map((t,no)=>({t:t.replace(/\s+$/,''),no})).filter(r=>r.t.trim()&&!/^\s*>/.test(r.t)&&!/^\s*##?\s/.test(r.t));return rdCatValue(c,rows);}
+function rdPasteLooks(c,txt){const t=String(txt||'');if(c.type==='job')return /^\s*####\s/m.test(t);
+  if(c.type==='line')return /^\s*###\s/m.test(t)||/^\s*-\s/m.test(t);
+  if(c.type==='tones')return /^\s*###\s/m.test(t);
+  return /^\s*#{3,5}\s/m.test(t);}
+
+/* ---- 第一百二十七輪（C 輪第二批）：有自己設定的事件類（全員事件、家具事件、黏著照顧和好、桌遊、技能、日常活動、節日）
+   設定（家具、時機、風格…）照舊在原本的卡片上改；句子那幾格換成新的事件格式，存在那一筆的 pv（pvh＝上次轉出的句子，跟現在的句子不一樣就重搬，例如用舊的好讀版導入、AI 寫的）。
+   one＝遊戲只會整句抽（不拆步驟、不接反應）：一個事件＝一格句子，好幾句抽一句；條件寫成【】。 */
+const PEV_STY={interest:{f:['@iact','g0','g1','g2','g3','g4']},ptag:{f:['ev','@act','@mono'],ab:1,vf:{mono:'@mono',al:'@act',as:null,rp:null}},furnev:{f:['ev'],ab:1},game:{f:['lg']},skill:{f:['g0','g1','g2','g3','g4']},rtx:{f:['lg'],one:1},grp:{f:['st','ed','@gtx'],one:1,vf:{tx:'@gtx'}},dact:{f:['st','@dact'],one:1,vf:{sf:'@dact',tx:null}},holi:{f:['ev'],one:1}};
+// 第一百二十八輪：生活習慣、性格、興趣、喜惡「自己會去做的事」的碎念、音效、被找的人回應，也是事件格式（虛擬欄位，存在 pv，轉回原本的三格）
+const PEV_VF={'@act':{n:'行動',src:h=>({a:h.as||[],s:h.al||[],r:h.rp||[]}),set:(h,o)=>{h.as=o.a;h.al=o.s;h.rp=o.r;}},
+  '@mono':{n:'自言自語',src:h=>({s:h.mono||[]}),set:(h,o)=>{h.mono=o.s;}},
+  '@gtx':{n:'全員台詞',lab:'台詞（每次選用數句，由參加者說出）',who:{A:'起頭的人',B:'另一個人',X:'任一方'},src:h=>({tx:h.tx||[]}),set:(h,o)=>{h.tx=o.tx;}},
+  '@dact':{n:'開始時',lab:'開始時（動作＝音效、台詞＝說話內容；開始時出現一次，進行中偶爾出現）',src:h=>({a:h.sf||[],s:h.tx||[]}),set:(h,o)=>{h.sf=o.a;h.tx=o.s;}},
+  '@iact':{n:'活動',src:h=>({a:h.sf||[],s:h.l||[],r:h.rp||[]}),set:(h,o)=>{h.sf=o.a;h.l=o.s;if(o.r.length||h.rp)h.rp=o.r;}}};
+function pevHost(c,it){return c.type==='interest'&&Array.isArray(it)?(it[1]=it[1]&&typeof it[1]==='object'?it[1]:{}):it;}
+function pevVMig(key,h){const o=PEV_VF[key].src(h),G=[];if(key==='@gtx'){const B={A:[],B:[],X:[]};(o.tx||[]).forEach(x=>{const m=String(x).match(/^\s*([AB])[：:]\s*/);if(m)B[m[1]].push(String(x).slice(m[0].length));else B.X.push(x);});['X','A','B'].forEach(w=>{if(B[w].length)G.push({w,a:[],s:B[w]});});return G.length?[{g:G}]:[];}if((o.a||[]).length||(o.s||[]).length)G.push({w:'A',a:[],f:(o.a||[]).slice(),s:(o.s||[]).slice()});if((o.r||[]).length)G.push({w:'B',a:[],s:o.r.slice()});return G.length?[{g:G}]:[];}
+/* 自言自語播的時候只看句首標籤，所以完整條件也記進標籤（c:編號）；其他欄位播的時候直接看事件的條件 */
+function pevVTag(key,q,E){const t=ctMake(q.tm,q.rm,q.st,q.ta,q.tb,q.ac,q.sy);return key==='@mono'?pevCcTag(t,Object.assign({},q,{ac:null}),E):t;}
+function pevVCompile(key,h,evs){const o={a:[],s:[],r:[],tx:[]},add=(arr,x)=>{if(x&&!arr.includes(x))arr.push(x);};pevVSets(key,h,evs);
+  if(key==='@gtx'){(evs||[]).forEach(E=>(E.g||[]).forEach(g=>{const W=g.w==='A'||g.w==='B'?g.w:'X';const L=g.stn?['⟪t:'+(PEV_TT.push({w:W==='B'?'B':'A',by:g.stn})-1)+'⟫']:(g.s||[]).concat(g.a||[]).map(x=>String(x).trim()).filter(Boolean);L.forEach(x=>add(o.tx,(W==='X'?'':W+'：')+x));}));PEV_VF[key].set(h,o);return;}
+  (evs||[]).forEach(E=>{const q=E.c||{},tag=pevVTag(key,q,E);(E.g||[]).forEach(g=>{const W=g.w==='B'?'B':'A';
+    const cell=(arr,by)=>by?['⟪t:'+(PEV_TT.push({w:W,by})-1)+'⟫']:(arr||[]).map(x=>String(x).trim()).filter(Boolean);
+    if(W==='A'){(g.f||[]).map(x=>String(x).trim()).filter(Boolean).forEach(x=>add(o.a,tag+x));cell(g.s,g.stn).forEach(x=>add(o.s,tag+x));}else{cell(g.s,g.stn).forEach(x=>add(o.r,tag+x));}});});
+  PEV_VF[key].set(h,o);}
+// 第一百二十八輪（她 12-15 16:15：要配套）：一個事件＝一套（名字、條件、一組一組）。遊戲抽的時候先抽一個事件、再照組出，不再各抽各的
+function pevVCell(arr,by,w){return by?['⟪t:'+(PEV_TT.push({w:w==='B'?'B':'A',by})-1)+'⟫']:(arr||[]).map(x=>String(x).trim()).filter(Boolean);}
+function pevVSets(key,h,evs){const out=[];(evs||[]).forEach(E=>{const q=E.c||{},tag=pevVTag(key,q,E),n=E.lb||'';
+    if(key==='@gtx'){const g=(E.g||[]).map(x=>({w:x.w==='A'||x.w==='B'?x.w:'X',x:pevVCell(x.s,x.stn,x.w).concat(pevVCell(x.a,x.at,x.w))})).filter(x=>x.x.length);if(g.length)out.push({n,tag,g});return;}
+    if(key==='@mono'){(E.g||[]).forEach(x=>{const t=pevVCell(x.s,x.stn,'A').concat(pevVCell(x.a,x.at,'A'));if(t.length)out.push({n,tag,s:[],t});});return;}
+    const r=[];(E.g||[]).forEach(x=>{if(x.w==='B')r.push(...pevVCell(x.s,x.stn,'B'));});
+    /* 第808輪（淺淺 12-29：戳腰之後對方沒有反應）：有寫被找的人的事件是一整段，第一組當開頭，其餘照順序接在同一則（nx），不拆開各抽各的 */
+    const G=E.g||[],i0=G.findIndex(x=>x.w!=='B'),two=i0>=0&&G.some((x,i)=>i>i0&&x.w==='B'),nx=two?G.slice(i0+1).map(x=>({w:x.w==='B'?'B':'A',c:x.c&&Object.keys(x.c).length?x.c:null,a:pevVCell(x.a,x.at,x.w),t:pevVCell(x.s,x.stn,x.w)})).filter(x=>x.a.length||x.t.length):[];
+    (E.g||[]).forEach((x,xi)=>{if(x.w==='B'||two&&xi!==i0)return;const s=(x.f||[]).map(v=>String(v).trim()).filter(Boolean),t=pevVCell(x.s,x.stn,'A'),d=pevVCell(x.a,x.at,'A');if(s.length||t.length||d.length){const o={n,tag,s,t,r,d};if(nx.length)o.nx=nx;if(E.when)o.when=E.when;if(E.c&&Object.keys(E.c).length)o.c=E.c;{const gc=(E.g||[]).filter(g=>g&&g.c&&g.o==null&&Object.keys(g.c).length).map(g=>g.c);if(gc.length)o.gc=gc;}if(E.mood)o.mood=E.mood;if(E.aff)o.aff=E.aff;out.push(o);}});});
+  h.ps=h.ps||{};h.ps[key]=out;}
+// 抽一套：條件（時段、地點…）對得上的事件裡抽
+function pevPsOk(x,A,B){if(A&&x.gc&&!x.gc.every(c=>{try{return jobCondOk(c,A,null,B||null);}catch(e){return true;}}))return false;if(A&&x.c){try{return jobCondOk(x.c,A,null,B||null);}catch(e){return true;}}if(!x.tag)return true;try{return ctOK(ctParse(x.tag));}catch(e){return true;}}
+function pevPsPick(sets,A,B){const ok=(sets||[]).filter(x=>pevPsOk(x,A,B));return ok.length?ok[Math.floor(Math.random()*ok.length)]:null;}
+// 第一百四十九輪（A1）：事件的時機——開始時（st）、做到一半（mid）、快結束（end）；沒寫＝不限（開始、做到一半都能用，跟以前一樣）
+const PS_WHEN=[['','不限'],['st','開始時'],['mid','進行中'],['end','即將結束']];
+function psNearEnd(L){if(!L||L.until==null||L.st==null)return false;const tot=L.until-L.st,left=L.until-sim.t;return left>=0&&left<=Math.max(5,tot*.2);}
+/* 動作寫的是做到一半才會有的樣子（吃到冒汗、喝了幾口後臉紅），沒標時機也當成「做到一半」，不在開始時播 */
+const PS_MID=/冒汗|滿頭大汗|[吃喝]了幾口|[吃喝做看寫玩]到一半|越[吃喝]越|慢慢紅起來/;
+function psWhen(sets,ph){if(sets&&sets.some(x=>x&&!x.when&&(x.d||[]).some(t=>PS_MID.test(t))))sets=sets.map(x=>x&&!x.when&&(x.d||[]).some(t=>PS_MID.test(t))?Object.assign({},x,{when:'mid',im:1}):x);if(!sets||!sets.some(x=>x&&x.when))return sets;if(ph==='end'){const e=sets.filter(x=>!x.when||x.when==='end');if(e.some(x=>x.when==='end'))return e;ph='mid';}return sets.filter(x=>!x.when||x.when===ph);}
+// D-c：事（那一項）的條件、預設效果

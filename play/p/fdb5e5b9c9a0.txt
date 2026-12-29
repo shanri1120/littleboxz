@@ -1,0 +1,54 @@
+  if(x=t.closest('[data-shl]')){const k=x.dataset.shl;if(k==='reset'){if(x.dataset.arm!=='1'){x.dataset.arm='1';x.textContent='再按一次：還原為內建商店';setTimeout(()=>{x.dataset.arm='';x.textContent='↺ 還原預設';},3000);return;}delete store.lex.shops;save();renderShopLex();toast('已還原預設');}}},true);
+$('#lexHB').addEventListener('click',e=>{if(lexCur!=='__shop')return;const b=e.target.closest('[data-shl="new"]');if(b){e.stopImmediatePropagation();shEdPop(null);}},true);
+/* ---------- 第794輪：店面現場購物 ----------
+   角色在店面時，圓環「休閒」與店內的陳列、收銀傢俱有「購物」，開啟物品面板的商店（15l），付款後當場放進物品，不成立訂單。
+   列出的商店：設定庫「商店」勾選營業地點「實體店面」（store）的；一間都沒勾時，列出這個風格網購或送貨上門的全部商店。價格與網購相同。 */
+SHLOC.store='實體店面';
+const SH_SITE_K=['cvcounter','cvcooler','cvchill','cvshelf','cvshelfb','cvice','register','wkglasscase','wkdisptable','wkwallshelf','clothesrack','goodsshelf','wkpromocart'];
+/* 每間店面固定一家店（p.sh＝商店代號，'*'＝全部商店）；沒選過的照地圖上店面的順序取預設，不在地圖上的列出全部 */
+const SH_SITE_DEF=['wear','flower','mart'];
+function shSiteCand(){const st=itSt(),L=shopAll().filter(s=>s.n&&shStyOk(s,st)&&goodShopOk(s)),S=L.filter(s=>(s.loc||[]).includes('store'));return S.length?S:L.filter(s=>(s.loc||[]).includes(shCh(st)));}
+function shSlotK(at){const i=wmSlots(0).concat(wmSlots(1)).filter(s=>s.k==='pub'&&s.n==='店面').findIndex(s=>s.i===at),k=SH_SITE_DEF[i];return k&&shSiteCand().some(s=>s.k===k)?k:'';}
+function shSiteOf(p){if(p&&p.use==='cvs')return shSiteCand().some(s=>s.k==='mart')?'mart':'*';/* 超商賣生活市集的商品 */if(!p||p.use!=='work'||!jwLayIs(p.lay,'wk_shop'))return '';if(p.sh==='*')return '*';return p.sh&&shSiteCand().some(s=>s.k===p.sh)?p.sh:shSlotK(p.at)||'*';}
+/* 名稱還是店名或「店面」（沒有另外取名） */
+function shSiteNm(p){const s=shopBy(shSiteOf(p)),b=p.n.replace(/ \d+$/,'');return b==='店面'||!!s&&b===s.n;}
+function shSitePick(p){kgPickPop({t:'商店',sub:p.n,v:shSiteOf(p),opts:[['*','全部商店']].concat(shSiteCand().map(s=>[s.k,s.n])),save:v=>{const f=shSiteNm(p);p.sh=v;if(f){const b=v==='*'?'店面':shopBy(v).n;let n=b,j=2;while(plWorld().plots.some(q=>q!==p&&q.n===n))n=b+' '+j++;p.n=n;}plAfter(p.id);}});}
+/* 角色正在店面裡（抵達後、不在途中） */
+function shSiteOK(c){const w=c&&plWhere(c.id),p=w&&w.pid&&plOf(w.pid);return !!(p&&(p.use==='cvs'||p.use==='work'&&jwLayIs(p.lay,'wk_shop')));}
+/* 目前開著的是現場購物（手機、本本的商店不算） */
+function shSite(){return !!(typeof IT!=='undefined'&&IT.mode==='shop'&&kgCC==='it'&&!dvShopOn()&&shSiteOK(charById(selId)));}
+{const o=shopsHere;shopsHere=function(){if(!shSite())return o();const L=shSiteCand(),k=shSiteOf(plOf(plWhere(selId).pid));return k&&k!=='*'?L.filter(s=>s.k===k):L;};}
+/* 只有一家店：直接進商品頁 */
+{const o=itOpen;itOpen=function(id,mode){o(id,mode);if(mode==='shop'&&shSite()){const L=shopsHere();if(L.length===1){IT.sv='store';IT.sk=L[0].k;itDraw();}}};}
+{const o=shDdTxt;shDdTxt=function(n){return shSite()?'現場選購':o(n);};}
+{const o=shHead;shHead=function(c,t,back){if(!shSite())return o(c,t,back);if(back&&shopsHere().length<2)back=0;
+  return '<div class="ith">'+(back?'<button type="button" class="shib bk" data-sh="back" aria-label="返回">'+SHI.left+'</button>':'')+'<span class="itti">'+(back?'':'<i class="ui itti">'+WMI.shop+'</i>')+'<b>'+esc(back?t:plN(plWhere(c.id).pid))+'</b></span><span class="itsp"></span>'+hqBtn('shsite')+'<button class="btn sm" data-it="x">關閉</button></div>';};}
+HQ_TXT.shsite=['現場購物','角色在店面或超商時可直接選購，付款後物品立即放進角色的物品，不需等待送達。價格與其他購買方式相同，費用由此角色的錢包扣除。'+(DV_ED?'<br><br>列出的商店由設定庫「商店」的營業地點「實體店面」決定；皆未勾選時，列出此風格的全部商店。各店面的商店於「地塊設定」選擇。':'')];
+/* 付款：成功傳回金額 */
+function shSitePay(c,sk,d,n){const s=shopBy(sk),t=shPrice(c,d,n);if(!s||t>walGet(c)){notice('money','餘額不足，無法結帳',c.id,{log:c.name+'的餘額不足，沒能結帳'});return null;}
+  walSet(c,walGet(c)-t,'購物・'+s.n);invAdd(c,d.k,n,'buy');plDo(plWhere(c.id).pid,()=>plLog(c.name+'在'+plN(PL_CUR)+'買了'+shItemsTxt([[d.k,n]])+'（-'+moneyTxt(t)+'）',[c]));bubble(c.id,'🛍️');save();return t;}
+{const o=shBuyPop;shBuyPop=function(c,sk,id){if(!shSite())return o(c,sk,id);const d=goodBy(id),s=shopBy(sk);if(!d||!s)return;const el=itPopEl();let n=1;
+  const draw=()=>{const w=walGet(c),t=shPrice(c,d,n),ok=t<=w;el.innerHTML='<div class="skpbox ipbox">'+itPopHead(d)+itRows([['分類',itCat(d)],['持有',String(invCnt(c,d.k))],
+      ['數量','<span class="ipstep"><button type="button" data-ip="-"'+(n<=1?' disabled':'')+'>−</button><b>'+n+'</b><button type="button" data-ip="+"'+(n>=99?' disabled':'')+'>＋</button></span>'],
+      ['合計',moneyHTML(t)],[walN(c),ok?moneyHTML(w-t):'<b class="ipno">不足</b>']].concat(itDescR(d)))+itUse(d)+'<div class="skpbtn"><button class="btn" data-ip="x">取消</button><button class="btn ai" data-ip="ok"'+(ok?'':' disabled')+'>購買</button></div></div>';};
+  ITP={on:k=>{if(k==='x'){itPopClose();return;}if(k==='-'){n=Math.max(1,n-1);draw();return;}if(k==='+'){n=Math.min(99,n+1);draw();return;}
+    if(k==='ok'){if(!shSiteOK(c)){itPopClose();itClose();toast(c.name+'已離開');return;}if(shSitePay(c,s.k,d,n)==null)return;IT.bought[s.k+'|'+d.k]=(IT.bought[s.k+'|'+d.k]||0)+n;itPopClose();toast('已購買');itDraw();render();}}};
+  draw();el.style.display='flex';};}
+/* 圓環的「購物」：排在這個地塊的事的最前面 */
+function shSiteIt(c,fid){const F=fid&&furnById(fid);return c&&!hhOut(c.id)&&shSiteOK(c)&&(!fid||F&&SH_SITE_K.some(k=>F.k===k||sameFn(F.k,k)))?[{ic:WMI.shop,n:'購物',it:'shop',noq:1}]:[];}
+{const o=rgCats;rgCats=function(c){const r=o(c);if(!plHome())r.leis=shSiteIt(c).concat(r.leis);return r;};}
+{const o=rgFurnActs;rgFurnActs=function(c,fid){const r=o(c,fid);return plHome()?r:shSiteIt(c,fid).concat(r);};}
+/* ---------- 新手教學（1221-4，依設計稿 1220/新手教學 各章草案第三版；第635輪依現況全面改寫） ----------
+   章：{id 進度代號（固定，不隨順序改）, t 章名, home 在首頁走, opt 選修, bld 會進佈置畫面, need 至少幾位角色, s:[步]}。第 N 章、第幾步由程式編號，增刪步驟不必改號。
+   步：{h 標題, ty 類型, tg 目標, p 說明, it 標號清單, prep 進入前的準備, done 完成條件, then 點選後接著講的畫面, sp／spx 亮框範圍, on 不成立時略過此步, dev 僅開發版有這一步, see 把選取的角色留在畫面內, im 示意圖代號, need 至少幾位角色（不足改用示意圖）}。
+   類型：next＝下一步（純說明）、click＝點目標（點了才進下一步）、multi＝標號（框整組＋編號，按下一步）。p、it、標號文字可為函式（依風格、設定變動時）。
+   標號：[元素（選擇器或函式，null＝只列文字）,'名稱：說明',編號位置 'c'角 'l'左 'in'內 'b'下]。
+   進度存在 store.tut：{st:{代號:'done'|'skip'}, off:1, go:1}（off＝首頁橫幅已關閉；go＝已按過「開始」，首頁橫幅都不再出現）。舊存檔沒有此欄＝全部未看。
+   規則：功能改版時同步改對應的步驟，並用 design-scripts/新手教學示意圖擷取.py 重產示意圖。 */
+const TUT_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9L12 4.8L21.5 9L12 13.2Z"/><path d="M6.5 11V15.6C9.2 18.1 14.8 18.1 17.5 15.6V11M21.5 9V14.5"/></svg>';
+if(typeof KGI==='object'&&!KGI.tut)KGI.tut=TUT_IC;
+/* 翻看（15f2，僅開發版）：設為 {nb:0|1} 時，條件一律視為成立，文字照玩家看到的內容；教學進行中一律是 null */
+let TUT_PV=null;
+const tutQ=s=>document.querySelector(s);
+const tutVis=e=>{if(!e||e.style&&e.style.opacity==='0')return false;/* 不在目前畫面的角色＝透明 */const r=e.getBoundingClientRect();return r.width>0&&r.height>0;};
+/* 畫面上的原文：介面編輯器改過用語時（15i，文字節點的 __uo），仍以原文找按鈕 */

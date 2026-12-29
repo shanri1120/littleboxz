@@ -1,0 +1,117 @@
+      cup(S, 12.6, 3.6, .45, .4, cupO).forEach(([d, s2]) => S.add(d, s2));
+      cup(S, 13.4, 8.4, .45, -.5, cupO).forEach(([d, s2]) => S.add(d, s2));
+      // 奶盅
+      const jug = lathe(S, 9.4, 9.2, [[.45, .7], [.7, .95], [1.6, 1.05], [2.3, .8], [2.6, .9]], CH, { top: 'open', inside: '#FBF6EA', rim: G });
+      S.add(S.d(9.4, 9.2), jug.body + (S.flat ? '' : loop3(S, arcPts(9.4, 9.2, 1, Math.PI * .8, .9, 1.5, 1.2, 8), CH, .32)));
+      // 糖罐
+      const su = lathe(S, 9.6, 2.6, [[.45, .75], [.7, 1.1], [1.6, 1.2], [2.1, 1]], CH, { top: 'none', bands: [[1.9, G, .3]] });
+      const sl = lathe(S, 9.6, 2.6, [[2.05, 1.1], [2.35, .95], [2.6, .4]], CH, { top: 'closed', gloss: false });
+      S.add(S.d(9.6, 2.6), su.body + sl.body + (S.flat ? '' : Cc(...S.p(9.6, 2.6, 2.85), .28, G, { 'stroke-width': .2 })));
+      // 小茶匙
+      if (!S.flat) S.add(S.d(15.2, 6) + .5, S.rod([[14.2, 6.8, .5], [16, 5.6, .5]], '#C8CCCF', .25) + E(...S.p(16.1, 5.5, .5), .35, .22, '#C8CCCF', { 'stroke-width': .15 }));
+    });
+  }
+});
+
+add({
+  key: 'teagongfu', name: '茶具・功夫茶盤', cat: C2, place: '桌面・茶桌・案几', lw: 18, lh: 11, h: 7, kind: '桌面擺設', main: 'anc',
+  slots: [{ k: 'tray', n: '茶盤', anc: '#6B4A36', rich: '#3E2A22' }, { k: 'pot', n: '壺', anc: '#8A4E36', rich: '#5A3A30' }, { k: 'cups', n: '杯', anc: '#F4F1E8', rich: '#E9E1C8' }, { k: 'glass', n: '公道杯', anc: '#E8F0EE', rich: '#E8F0EE' }],
+  styles: ['anc', 'rich'], note: '功夫茶盤：長方木茶盤（盤面一條條排水木條），上面一把紫砂小壺、一只玻璃公道杯（裝著茶湯）、四只白瓷品茗杯排成一列，旁邊一個茶葉罐、一隻小茶寵蟾蜍。古風廳堂、茶室、現代茶桌都可放。取代遊戲現有「茶具」的古風外觀。點位＝無；可接「泡茶」「品茶」（坐在茶桌旁，兩人以上可觸發「對坐品茶」事件，先問）。富戶版為黑檀茶盤＋朱泥壺。',
+  draw(c) {
+    c.B(.5, .5, 17, 10, 0, .01, 'none', { hide: true, shadow: true, top: false });
+    scene(c, 0, 0, 18, 11, 0, 1, S => {
+      const P = S.P, TR = P('tray');
+      S.add(-50, slabRect(S, .5, .5, 17.5, 10.5, 0, 1.1, TR, () => { let g = ''; for (let u = 1.6; u < 17; u += 1.05) g += S.line([[u, 1.3, 1.11], [u, 9.7, 1.11]], { stroke: dk(TR, .7), 'stroke-width': .2 }); return g + S.poly([[1.2, 1.2, 1.11], [16.8, 1.2, 1.11], [16.8, 9.8, 1.11], [1.2, 9.8, 1.11]], 'none', { stroke: dk(TR, .65), 'stroke-width': .25 }); }));
+      const pot = teapot(S, 5, 5.2, 1.1, -.2, { col: P('pot'), body: [[0, 1.4], [.25, 1.9], [.9, 2.3], [1.6, 2.2], [2.1, 1.6]], lid: [[2.05, 1.65], [2.3, 1.45], [2.55, .9]], bo: { bands: [[1.9, dk(P('pot'), .8), .3]], shade: .12 }, spout: [1.8, .8, 1.5, 1.3], spW: .8, spW1: .45, handle: [.6, 2, 2, 3], hw: .55, knob: (S, u, v) => { const [x, y] = S.p(u, v, 1.1 + 2.75); return Cc(x, y, .35, P('pot'), { 'stroke-width': .2 }); } });
+      pot.parts.forEach(([d, s2]) => S.add(d, s2));
+      // 公道杯（玻璃＋茶湯）
+      const tea = lathe(S, 10.2, 3.4, [[1.15, .9], [2.5, 1], [2.55, .98]], '#C98A4B', { top: 'closed', lid: '#D9A060', gloss: false, shade: .05 });
+      const gl = lathe(S, 10.2, 3.4, [[1.1, .95], [3.4, 1.1], [3.6, 1.3]], P('glass'), { top: 'open', alpha: .35, inside: '#FFFFFF', rim: '#FFFFFF', shade: .02 });
+      S.add(S.d(10.2, 3.4), tea.body + gl.body + (S.flat ? '' : loop3(S, arcPts(10.2, 3.4, 1.6, Math.PI, 1, 1.7, 1.6, 8), P('glass'), .35) + taper(S, [11.1, 3.4, 3.4], [11.6, 3.4, 3.6], [11.9, 3.4, 3.7], .5, .25, P('glass'))));
+      // 四只品茗杯
+      [[9.4, 7.8], [11.3, 7.8], [13.2, 7.8], [15.1, 7.8]].forEach(([u, v]) => cup(S, u, v, 1.1, 0, { col: P('cups'), prof: [[0, .35], [.15, .42], [.7, .72], [.95, .78]], tea: '#C98A4B', handle: false, co: { shade: .05 } }).forEach(([d, s2]) => S.add(d, s2)));
+      // 茶葉罐
+      const can = lathe(S, 14.6, 3.2, [[1.1, 1.1], [3.4, 1.1]], '#5F7F6A', { top: 'none', bands: [[1.4, '#C9A24A', .3], [3.1, '#C9A24A', .3]], deco: (x, y0) => S.flat ? '' : el('text', { x, y: y0 - 2, 'font-size': 1.2, fill: '#F2E8D2', 'text-anchor': 'middle', 'font-family': "'Cactus Classical Serif', serif" }, '茶') });
+      const cl = lathe(S, 14.6, 3.2, [[3.35, 1.15], [3.8, 1.15], [3.85, 1]], '#4E6A58', { top: 'closed', gloss: false });
+      S.add(S.d(14.6, 3.2), can.body + cl.body);
+      // 茶寵蟾蜍
+      if (!S.flat) { const [x, y] = S.p(2.4, 8.6, 1.1); S.add(S.d(2.4, 8.6), soft('M' + f(x - 1) + ' ' + f(y) + 'Q' + f(x - 1.1) + ' ' + f(y - 1.3) + ' ' + f(x) + ' ' + f(y - 1.35) + 'Q' + f(x + 1.1) + ' ' + f(y - 1.3) + ' ' + f(x + 1) + ' ' + f(y) + 'Z', x, y - .6, .9, '#8A5A3C', { hl: false }) + Cc(x - .45, y - 1.2, .22, '#8A5A3C', { 'stroke-width': .15 }) + Cc(x + .45, y - 1.2, .22, '#8A5A3C', { 'stroke-width': .15 }) + Cc(x - .45, y - 1.22, .08, L, { stroke: 'none' }) + Cc(x + .45, y - 1.22, .08, L, { stroke: 'none' }) + Pth('M' + f(x - .3) + ' ' + f(y - .7) + 'q.3 .2 .6 0', { 'stroke-width': .15 })); S.g(x - 1.2, y - 1.6); }
+    });
+  }
+});
+
+add({
+  key: 'teaglass', name: '茶具・玻璃壺', cat: C2, place: '桌面・茶几・書桌', lw: 14, lh: 12, h: 9, kind: '桌面擺設', main: 'mod',
+  slots: [{ k: 'tray', n: '木托盤', mod: '#B89270', nord: '#E2CDAE' }, { k: 'glass', n: '玻璃', mod: '#E6EEF0', nord: '#EEF2F0' }, { k: 'tea', n: '茶湯', mod: '#C98A4B', nord: '#D9B25A' }, { k: 'lid', n: '壺蓋', mod: '#6B4A36', nord: '#D9BE96' }],
+  styles: ['mod', 'nord'], note: '圓木托盤上一把耐熱玻璃壺（看得到裡面的茶湯與濾網），兩只雙層玻璃杯、一小碟餅乾。客廳茶几、書桌、窗邊都能放。現代「茶具」外觀（同一個功能）。點位＝無；可接「泡茶」「喝茶」。北歐版為淺木托盤、花草茶（金黃）。',
+  draw(c) {
+    shadowDisc(c, 7, 6, 5.4);
+    scene(c, 0, 0, 14, 12, 0, 1, S => {
+      const P = S.P, GL = P('glass'), TE = P('tea');
+      const tr = lathe(S, 7, 6, [[0, 5.6], [.5, 5.9], [.7, 5.95]], P('tray'), { top: 'open', inside: lt(P('tray')), rim: P('tray'), gloss: false, shade: .06 });
+      S.add(-50, tr.body); if (!S.flat) S.add(50, tr.front);
+      // 玻璃壺
+      const z0 = .55, cu = 5.4, cv = 5.4, d0 = S.d(cu, cv);
+      const tea = lathe(S, cu, cv, [[z0 + .15, 1.5], [z0 + 1.2, 2.05], [z0 + 2.6, 2.05]], TE, { top: 'closed', lid: lt(TE), gloss: false, shade: .06 });
+      const filt = lathe(S, cu, cv, [[z0 + 2, .55], [z0 + 4.3, .7]], '#D8DCDF', { top: 'none', gloss: false, alpha: .7, deco: (x, y0) => { let g = ''; for (let z = z0 + 2.2; z < z0 + 4.2; z += .35) g += Ln(x - .6, y0 - z, x + .6, y0 - z, { stroke: '#9AA0A5', 'stroke-width': .1 }); return g; } });
+      const glb = lathe(S, cu, cv, [[z0, 1.6], [z0 + 1.3, 2.3], [z0 + 3, 2.25], [z0 + 4.2, 1.6], [z0 + 4.5, 1.55]], GL, { top: 'open', alpha: .32, inside: '#FFFFFF', rim: '#FFFFFF', shade: .03 });
+      const lid = lathe(S, cu, cv, [[z0 + 4.45, 1.6], [z0 + 4.8, 1.45], [z0 + 5.1, .4]], P('lid'), { top: 'closed', gloss: false });
+      const spT = [cu + 3.8, cv - .2, z0 + 4.3], hdl = arcPts(cu, cv, z0 + 1.1, Math.PI, 2.1, 3.2, 3, 12);
+      S.add(d0, tea.body + filt.body + glb.body + lid.body + (S.flat ? '' : Cc(...S.p(cu, cv, z0 + 5.3), .35, P('lid'), { 'stroke-width': .2 })));
+      if (!S.flat) { const sp = taper(S, [cu + 2, cv, z0 + 2.6], [cu + 3.2, cv - .1, z0 + 3.2], spT, .9, .45, GL); S.add(S.d(spT[0], spT[1]) < d0 - .3 ? d0 - .5 : d0 + .3, sp.replace('fill="' + GL + '"', 'fill="' + GL + '" fill-opacity=".6"')); S.add(S.d(hdl[6][0], hdl[6][1]) < d0 - .3 ? d0 - .5 : d0 + .3, loop3(S, hdl, GL, .55)); }
+      // 兩只雙層玻璃杯
+      [[10.2, 3.6], [10.6, 8.3]].forEach(([u, v]) => { const t2 = lathe(S, u, v, [[z0 + .35, .7], [z0 + 1.6, .85]], TE, { top: 'closed', lid: lt(TE), gloss: false }); const g2 = lathe(S, u, v, [[z0, .9], [z0 + .3, .98], [z0 + 2.6, 1.15]], GL, { top: 'open', alpha: .3, inside: '#FFFFFF', rim: '#FFFFFF', shade: .02 }); S.add(S.d(u, v), t2.body + g2.body); });
+      // 餅乾碟
+      const pl = lathe(S, 4.6, 9.6, [[z0, .8], [z0 + .2, 1.6], [z0 + .35, 1.8]], '#F4F2EE', { top: 'open', inside: '#F7F5F0', rim: '#F4F2EE', gloss: false, shade: .04 });
+      let ck = pl.body; if (!S.flat) [[-.5, -.2], [.55, .1], [0, .5]].forEach(([du, dv], i) => { const [x, y] = S.p(4.6 + du, 9.6 + dv, z0 + .5 + i * .1); ck += Pth(ellD(x, y, .75, .55), { fill: '#D9AE72', 'stroke-width': .2 }) + [[-.3, -.1], [.2, .1], [0, -.25]].map(([a, b]) => Cc(x + a, y + b, .09, '#6B4A32', { stroke: 'none' })).join(''); });
+      S.add(S.d(4.6, 9.6), ck);
+    });
+  }
+});
+
+/* ======================== 瓶花 ======================== */
+const smooth3 = seg => { const out = [seg[0]]; for (let i = 1; i < seg.length; i++) { const a = seg[i - 1], b = seg[i]; out.push([a[0] + (b[0] - a[0]) * .5 + (i % 2 ? .25 : -.25), a[1] + (b[1] - a[1]) * .5, a[2] + (b[2] - a[2]) * .5], b); } return out; };
+const q3 = (a, b, lift, n) => { const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.max(a[2], b[2]) + (lift || 0)], out = []; for (let i = 0; i <= (n || 10); i++) { const t = i / (n || 10); out.push([0, 1, 2].map(k => (1 - t) * (1 - t) * a[k] + 2 * t * (1 - t) * c[k] + t * t * b[k])); } return out; };
+const stem = (S, a, b, lift, col, w) => S.flat ? '' : S.line(q3(a, b, lift), { stroke: col || '#6F8A5A', 'stroke-width': w || .25 });
+// 花頭：[種類, du, dv, z, 大小, 顏色, 額外]
+function blooms(S, cu, cv, mouthZ, heads, base, stemCol) {
+  const m = [cu, cv, mouthZ];
+  heads.forEach(h => { const [t, du, dv, z, s, col, ex] = h, b = [cu + du, cv + dv, z], [x, y] = S.p(...b); S.g(x - s * 1.4, y - s * 1.4); S.g(x + s * 1.4, y + s * 1.4);
+    if (t !== 'leafy' && t !== 'euc' && t !== 'dots') S.add(base - 1 + S.d(cu + du, cv + dv) * .001, stem(S, [m[0] + du * .15, m[1] + dv * .15, m[2] - .6], b, ex && ex.lift != null ? ex.lift : 1.2, stemCol));
+    let g = '';
+    if (t === 'leafy') g += stem(S, [m[0], m[1], m[2] - .4], b, ex.lift, '#5E7A4A', .3) + (() => { let l = ''; q3([m[0], m[1], m[2]], b, ex.lift, 6).slice(1).forEach((q, i) => { const [lx, ly] = S.p(...q); l += leaf(lx, ly, s, s * .4, (i % 2 ? -30 : 210) + (ex.rot || 0), i % 2 ? col : dk(col, .88)); }); return l; })();
+    else if (t === 'tulip') g += FL.tulip(x, y, s, col, ex && ex.tilt);
+    else if (t === 'daisy') g += FL.daisy(x, y, s, col, ex && ex.core);
+    else if (t === 'dots') { g = stem(S, [m[0], m[1], m[2] - .5], b, .8, '#8A9A7A', .15); for (let i = 0; i < 11; i++) { const a = i * 2.39, r = s * Math.sqrt(i / 11); g += Ln(x, y + s * .9, x + Math.cos(a) * r, y + Math.sin(a) * r * .8, { stroke: '#8A9A7A', 'stroke-width': .08 }) + Cc(x + Math.cos(a) * r, y + Math.sin(a) * r * .8, .24, col, { stroke: '#B9B4A6', 'stroke-width': .08 }); } }
+    else if (t === 'euc') g = FL.euc(S, q3([m[0], m[1], m[2] - .3], b, ex.lift, 7), col);
+    else g += FL[t](x, y, s, col);
+    S.add(base + S.d(cu + du, cv + dv) * .01 + z * .001 + (ex && ex.dz || 0), g); });
+}
+add({
+  key: 'vaseeuc', name: '瓶花・尤加利', cat: C3, place: '桌面・櫃面・窗台', lw: 7, lh: 7, h: 17, kind: '桌面擺設', main: 'mod',
+  slots: [{ k: 'vase', n: '花瓶', mod: '#F2F0EB', nord: '#E6DDCC' }, { k: 'leaf', n: '葉', mod: '#9DB0A0', nord: '#A9B79A' }, { k: 'bloom', n: '花', mod: '#FBF8F1', nord: '#F2E3C8' }],
+  styles: ['mod', 'nord'], note: '霧面白陶圓肚瓶，插幾枝灰綠的尤加利（圓葉兩兩對生、自然往外彎），夾三朵白色小雛菊與一簇滿天星。取代遊戲現有「瓶花」的現代外觀（同一個功能，花瓶與花分開可改色）。點位＝無；接已有「插花」「換花」活動（花瓶條件）。北歐版為米色粗陶點點釉＋奶油色花。',
+  draw(c) {
+    shadowDisc(c, 3.5, 3.5, 2.2);
+    scene(c, -3, -3, 13, 13, 0, 1, S => {
+      const P = S.P, VS = P('vase'), d0 = S.d(3.5, 3.5), nord = S.cx.pal.st === 'nord';
+      const sp = (x, y0) => nord ? [[-.9, 1.2], [.6, 2.1], [-.3, 3.3], [1.1, 3.9], [-1.4, 2.8], [.2, 1.1], [1.6, 1.8]].map(([a, b]) => Cc(x + a, y0 - b, .09, '#8A7A62', { stroke: 'none' })).join('') : '';
+      const b = lathe(S, 3.5, 3.5, [[0, 1.3], [.4, 1.9], [1.8, 2.45], [3.3, 2.15], [4.4, 1.15], [4.9, .8]], VS, { top: 'none', deco: sp, shade: .06 });
+      const n = lathe(S, 3.5, 3.5, [[4.8, .78], [5.4, .8], [5.7, 1.05]], VS, { top: 'open', inside: '#6E6A62', gloss: false });
+      S.add(d0 - 10, b.body + n.body);
+      const L1 = P('leaf'), B1 = P('bloom');
+      blooms(S, 3.5, 3.5, 5.7, [
+        ['euc', -3.6, -.4, 9.2, 0, L1, { lift: 2.8 }], ['euc', 3.4, -.6, 10.4, 0, L1, { lift: 3.2 }], ['euc', -.6, -1.6, 14.2, 0, L1, { lift: 2.2 }], ['euc', 1.6, 1.4, 11.6, 0, dk(L1, .95), { lift: 2 }],
+        ['dots', 1.4, -1.2, 13, 1.2, B1], ['dots', -1.8, -.6, 11.4, 1, B1],
+        ['daisy', .2, .8, 9.6, 1.1, B1], ['daisy', -1.3, 1, 8.6, .95, B1], ['daisy', 1.5, .2, 10.2, .95, B1],
+      ], d0 - 5);
+    }, S => { const [x, y] = S.p(3.5, 3.5, 0); S.add(0, E(x, y, 2.45, 2.45 * K, S.P('vase'), { 'stroke-width': .35 }) + [[-1.8, -.6], [1.6, -.8], [0, -1.4], [1, 1], [-1.2, 1.1]].map(([a, b2]) => Cc(x + a, y + b2, .7, S.P('leaf'), { 'stroke-width': .15 })).join('') + [[.3, .5], [-.8, .6], [1.2, -.2]].map(([a, b2]) => FL.daisy(x + a, y + b2, .8, S.P('bloom'))).join('')); });
+  }
+});
+
+add({
+  key: 'vaserose', name: '瓶花・玫瑰', cat: C3, place: '桌面・餐桌中央・櫃面', lw: 8, lh: 8, h: 15, kind: '桌面擺設', main: 'eu',
+  slots: [{ k: 'vase', n: '花器', eu: '#F7F4EE', med: '#3A6EA5' }, { k: 'gold', n: '描金', eu: '#C9A86A', med: '#F4F1EA' }, { k: 'rose', n: '玫瑰', eu: '#E9AFAE', med: '#F4F1EA' }, { k: 'rose2', n: '副花', eu: '#F3E3C8', med: '#B9A6D6' }],
+  styles: ['eu', 'med'], note: '白瓷高腳花器（圓足、外撇口、描金邊），插成半圓的一大把玫瑰：粉玫瑰、奶油色玫瑰、一朵牡丹，深綠葉襯底，一條常春藤從口緣垂下來。餐桌中央、玄關桌、鋼琴上。取代遊戲現有「瓶花」的歐風外觀。點位＝無；接「插花」「換花」。地中海版為藍釉陶罐＋白玫瑰與薰衣草。',
+  draw(c) {
+    shadowDisc(c, 4, 4, 2.2);

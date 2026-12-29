@@ -1,0 +1,69 @@
+      if(!id&&!F.owner)return;
+      const lid=rgOwnLay(),G=furnOf(lid).find(x=>x.id===fid);if(!G)return;bOwnSet(G,id,lid);sleepSlot.k=null;save();render();draw();}};
+  draw();el.style.display='flex';}
+HQ_TXT.rgown=['專屬者','指定後，他人通常不使用此家具；床優先給專屬者睡，有兩個睡位的床可指定兩人，各佔一位。選「無」則依房間歸屬。點選即生效。'];
+function rgDeskOf(F){const P=plan(),x=F.x+F.w/2,y=F.y+F.h/2,D=P.furn.filter(d=>d&&d.id!==F.id&&P.spots.some(p=>p.f===d.id&&p.k==='desk')),on=D.find(d=>x>=d.x-2&&x<=d.x+d.w+2&&y>=d.y-2&&y<=d.y+d.h+2);if(on)return on;
+  const rm=furnRoom(F);return D.filter(d=>furnRoom(d)===rm).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y))[0]||null;}
+/* 第537輪：冷暖家具開關鈕（選不選角色都能點；玩家開關不記日誌） */
+function rgShIt(F){return {ic:icImg('organizer','ice'),n:'書架',shelf:F.id,noq:1};}
+function rgPwIt(F){const on=!!(cfg.pw&&cfg.pw[F.id]),u=devUsable(F),e=devWarm(F)?'🔥':'❄️';return {ic:icE(e,devName(F)),n:on?'關閉':'開啟',pw:F.id,noq:1,dim:!u&&!on,hl:on};}
+function rgAcIt(F){return {ic:icE('🌡️','溫度'),n:'溫度 '+acT(F)+'°',act:F.id,noq:1};}
+/* 「創作…」接在對應的興趣後面（畫畫後面＝畫畫的創作；之後寫作、寫日記同理） */
+function rgFreeAfter(c,its,fid){const FR=typeof freeFor==='function'?freeFor(c):[];if(!FR.length)return its;const out=[];its.forEach(it=>{out.push(it);const nm=it.qn||'';const F=FR.find(F=>F.is&&F.is(nm));if(F)out.push({ic:icE(F.e,'自由創作'),n:'創作…',bd:'技',free:F,fid,noq:1});});return out;}
+/* ---------- 畫圈 ---------- */
+function rgEl(){let el=$('#rgm');if(el)return el;el=document.createElement('div');el.id='rgm';el.innerHTML='<div class="rgmask"></div><div class="rggh"></div><div class="rgwrap"></div>';document.body.appendChild(el);
+  el.querySelector('.rgmask').addEventListener('click',()=>rgClose());rgBind(el.querySelector('.rgwrap'));return el;}
+function rgOpen(who,lv,anchor){RG={who,stack:[lv||{t:'root'}],pg:0,rk:0,anchor};RG.c0=rgCenter();rgDraw('open');}
+/* 第558輪（她 12-21）：第一圈中央的頭像再點一次＝收起圓環並打開該角色（寵物）的資訊卡 */
+function rgOpenCard(W){if(!W)return;if(W.t==='c'&&charById(W.id)&&live[W.id]){if(selId!==W.id)selectChar(W.id);kgCC='exp';kgPanels();if(NX_ON)mapFocus(W.id);}else if(W.t==='p'&&cfg.pets.some(x=>x.id===W.id))openPetInfo(W.id);}
+/* 圓環開著時，角色名字會被中央頭像外的圈蓋住：移到圈的下方，關閉後復原 */
+function rgNm(){document.querySelectorAll('#house .nm[data-rgnm]').forEach(e=>{e.style.translate='';delete e.dataset.rgnm;});if(!RG)return;
+  const t=toks[RG.who.id],e=t&&t.querySelector('.nm'),q=e&&e.offsetHeight?e.getBoundingClientRect():null;if(!q)return;
+  const R=document.querySelector('#rgm .rgc.av')?33:24,d=RG.cy+R-q.top;if(d<=0||q.bottom<RG.cy-R||q.right<RG.cx-R||q.left>RG.cx+R)return;
+  e.dataset.rgnm=1;e.style.translate='0 '+(d*e.offsetHeight/q.height).toFixed(1)+'px';}
+function rgClose(){const was=RG;RG=null;rgNm();const el=$('#rgm');if(el&&was)rgOutFx(el);document.documentElement.classList.remove('rgopen');}
+function rgCenter(){RG.half=null;if(NX_ON){const H=rgHalf();if(H){RG.half=H.d;RG.fr=H.fr;return H.c;}}const A=RG.anchor,el=A&&A.isConnected?(A.querySelector('.ic')||A):null;let r=el?el.getBoundingClientRect():null;
+  let cx=r?r.left+r.width/2:innerWidth/2,cy=r?r.top+r.height/2:innerHeight/2;if(Array.isArray(A)){cx=A[0];cy=A[1];}
+  let M=102;try{const D0=rgLevel(RG.stack[RG.stack.length-1]);M=102+Math.round(RG_R*Math.max(1,(D0.max||RG_MAX)/RG_MAX))-RG_R;}catch(e){}
+  const hd=$('#game header'),top=(hd?hd.getBoundingClientRect().bottom:0)+M+40,bot=innerHeight-M-72;
+  return [clamp(cx,M+30,innerWidth-M-30),clamp(cy,top,Math.max(top,bot))];}
+function rgDraw(fx,d0){if(!RG)return;const el=rgEl();rgStop(el);const w=el.querySelector('.rgwrap'),lv=RG.stack[RG.stack.length-1],D=rgLevel(lv),its=D.items||[];
+  const HF=RG.half!=null,MX=HF?RG_HMAX:D.max||RG_MAX,np=Math.max(1,Math.ceil(its.length/MX));RG.pg=clamp(RG.pg,0,np-1);const pg=its.slice(RG.pg*MX,RG.pg*MX+MX),n=pg.length;
+  const [cx,cy]=RG.c0||rgCenter(),step=HF?45:n>=5||np>1?360/Math.max(n,np>1?MX:n):45;const R=HF?RG_R:Math.round(RG_R*Math.max(1,(D.max||RG_MAX)/RG_MAX)),A0=!HF?-90:np<2&&n<5?RG.half-(n-1)/2*45:RG.half-90;RG.R=R;RG.a0=A0;RG.cx=cx;RG.cy=cy;RG.step=step;RG.full=!HF&&np<2&&n*step>=359;if(!RG.full)RG.rk=0;RG.np=np;const rot=RG.rk*step;RG.D=D;RG.its=pg;
+  const who=RG.who,me=who.t==='c'?charById(who.id):cfg.pets.find(x=>x.id===who.id);
+  let h='<div class="rghit" style="left:'+(cx-R-30)+'px;top:'+(cy-R-30)+'px;width:'+(R*2+60)+'px;height:'+(R*2+60)+'px"></div><div class="rgtrack'+(HF?' hf':'')+'" style="left:'+(cx-R)+'px;top:'+(cy-R)+'px;width:'+(R*2)+'px;height:'+(R*2)+'px">'+(HF?rgArc(RG.half):'')+'</div>';if(HF)h=rgFrame(RG.fr)+h;
+  pg.forEach((it,i)=>{const a=(A0+i*step+rot)*Math.PI/180,X=cx+R*Math.cos(a),Y=cy+R*Math.sin(a);
+    h+='<button type="button" class="rgb'+(it.big?' big':'')+(it.dim?' dim':'')+(it.cur?' cur':'')+(it.hl?' hl':'')+(it.soon?' soon':'')+'" data-rgi="'+(it.gi!=null?it.gi:i)+'" data-rgn="'+i+'" style="left:'+(X-28)+'px;top:'+(Y-20)+'px"><span class="bx">'+it.ic+(it.bd?'<i class="bd'+(it.bd==='技'?' k':'')+'">'+it.bd+'</i>':'')+'</span><span class="lb">'+esc(it.n)+'</span>'+(it.qi!=null?'<i class="rgx" data-rgx="'+it.qi+'" aria-label="移除">✕</i>':it.cur&&it.cx?'<i class="rgx" data-rgcx aria-label="取消">✕</i>':'')+'</button>';});
+  if(!n)h+='<div class="rgnote" style="left:'+(cx-60)+'px;top:'+(cy-R-12)+'px">'+esc(D.note||'無')+'</div>';
+  else if(D.note)h+='<div class="rgnote" style="left:'+(cx-60)+'px;top:'+(cy+R+34)+'px">'+esc(D.note)+'</div>';
+  const cen=D.cen||(RG.stack.length>1?'back':'close');
+  h+='<button type="button" class="rgc'+(cen==='av'?' av':'')+'" data-rgc="'+cen+'" style="left:'+(cx-22)+'px;top:'+(cy-22)+'px" aria-label="'+(cen==='av'?(who.t==='c'?'開啟角色卡':'開啟寵物卡'):cen==='back'?'返回':'關閉')+'">'+(cen==='av'&&me?(who.t==='c'?avHTML(me,40):petAvHTML(me,40)):cen==='back'?'返回':'✕')+'</button>';
+  const foot=[];if(np>1)foot.push(HF?rgHDots(np):'<button type="button" class="rgdots" data-rgpg aria-label="下一頁"><b>'+Array.from({length:np},(_,i)=>'<i class="'+(i===RG.pg?'on':'')+'"></i>').join('')+'</b><span>'+(RG.pg+1)+' / '+np+'</span></button>');
+  if(D.q&&rgQ(who).length)foot.push('<button type="button" class="rgpill" data-rgclr>清空</button>');
+  if(foot.length)h+=(HF?'<div class="rgfoot hf" style="left:'+(cx-Math.cos(RG.half*Math.PI/180)*40)+'px;top:'+(cy-Math.sin(RG.half*Math.PI/180)*40)+'px">':'<div class="rgfoot" style="left:'+(cx-90)+'px;top:'+(cy+R+44)+'px">')+foot.join('')+'</div>';
+  const old=fx&&fx!=='open'?rgGhost(el):[];w.innerHTML=h;rgBtns(w).forEach((b,i)=>{b._p={a:A0+i*step+rot,R,cx,cy,dim:b.classList.contains('dim')?.45:1};});el.style.display='block';document.documentElement.classList.add('rgopen');rgNm();if(fx)rgInFx(el,fx,old,d0||0);}
+/* ---------- 第593輪（她 12-22 14:16）：圓環開合、拖動轉動、翻頁動畫 ----------
+   位置照舊用 left/top 定好，動畫只加 transform；舊的那圈移到 .rggh（不接受點擊）播完就清。 */
+/* 開合、翻頁先把每一格的樣子算好，一次交給瀏覽器播（rgPlay），主程式忙的時候也不會停頓；拖動與放開仍逐格算（rgTween）。
+   rgKey 給每個元件一個替身，姿勢函式照常寫 style，記下來就是動畫的各格。 */
+let RGL=[];const rgNoAn=()=>{RGL.forEach(a=>a.cancel());RGL=[];};
+const rgKey=x=>({el:x,_p:x._p,style:{},F:[]});
+function rgPlay(ms,K,fn,done){cancelAnimationFrame(RGA);rgNoAn();fxHold(ms+80);const N=Math.max(2,Math.round(ms/1e3*60));
+  for(let i=0;i<=N;i++){fn(i/N);K.forEach(k=>{const f={};if('transform' in k.style)f.transform=k.style.transform||'none';if('opacity' in k.style)f.opacity=k.style.opacity===''?(k._p?k._p.dim:1):Math.max(0,+k.style.opacity);k.F.push(f);});}
+  const me=RGL=K.filter(k=>Object.keys(k.F[0]).length).map(k=>k.el.animate(k.F,{duration:ms,fill:'both'}));const end=()=>{if(RGL!==me)return;clearTimeout(tm);RGA=0;done();rgNoAn();},tm=setTimeout(end,ms+1500);
+  RGA=-1;/* 播放中 */if(me.length)me[0].onfinish=end;else end();}
+/* 底色全透明時不必淡入，否則整個畫面白白重新混色 */
+const rgMaskOn=m=>{if(!m.animate)return false;const c=getComputedStyle(m);return c.backgroundColor!=='rgba(0, 0, 0, 0)'||c.backgroundImage!=='none';};
+let RGA=0;const rgBtns=w=>[...w.querySelectorAll('.rgb')],rgOE=t=>1-Math.pow(1-t,3),rgOB=t=>1+2.1*Math.pow(t-1,3)+1.1*Math.pow(t-1,2);
+function rgStop(el){cancelAnimationFrame(RGA);RGA=0;rgNoAn();el.classList.remove('rgout','rgan');const g=el.querySelector('.rggh');if(g)g.innerHTML='';const m=el.querySelector('.rgmask');if(m&&m.getAnimations)m.getAnimations().forEach(a=>a.cancel());}
+function rgTween(ms,fn,done){cancelAnimationFrame(RGA);rgNoAn();const t0=performance.now(),f=()=>{const p=clamp((performance.now()-t0)/ms,0,1);fn(p);if(p<1)RGA=requestAnimationFrame(f);else{RGA=0;if(done)done();}};f();}
+/* 一顆按鈕：轉 rot 度、半徑乘 k、透明度 op、大小 s */
+function rgPose(b,rot,k,op,s){const P=b._p;if(!P)return;const D=Math.PI/180,x=P.R*(k*Math.cos((P.a+rot)*D)-Math.cos(P.a*D)),y=P.R*(k*Math.sin((P.a+rot)*D)-Math.sin(P.a*D));
+  b.style.transform='translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px)'+(s!=null&&s!==1?' scale('+s.toFixed(3)+')':'');b.style.opacity=op>=1?'':String((clamp(op,0,1)*P.dim).toFixed(3));}
+function rgRest(el){el.classList.remove('rgan');el.querySelectorAll('.rgwrap>*').forEach(b=>{b.style.transform='';b.style.opacity='';});el.querySelector('.rggh').innerHTML='';}
+function rgGhost(el,all){const g=el.querySelector('.rggh'),w=el.querySelector('.rgwrap'),L=all?[...w.children]:rgBtns(w);L.forEach(n=>{[...n.attributes].forEach(a=>{if(a.name.startsWith('data-rg'))n.removeAttribute(a.name);});g.appendChild(n);});return L;}
+function rgInFx(el,fx,old0,d){if(FX_RM){rgRest(el);return;}el.classList.add('rgan');const w=el.querySelector('.rgwrap'),k1=x=>x&&rgKey(x),B=rgBtns(w).map(rgKey),old=old0.map(rgKey),n=B.length,tr=k1(w.querySelector('.rgtrack')),ce=k1(w.querySelector('.rgc')),oth=[...w.querySelectorAll('.rgfoot,.rgnote')].map(rgKey);
+  if(fx==='flip'){const g=d<0?-1:1;rgPlay(300,[...B,...old],p=>{const e=rgOE(p);old.forEach(b=>rgPose(b,d+g*62*e,1,1-p*1.7));B.forEach(b=>rgPose(b,-g*62*(1-e),1,p*1.5));},()=>rgRest(el));return;}
+  const back=fx==='back',ST=back?0:16,T=(back?210:230)+ST*Math.max(0,n-1);
+  if(fx==='open'){const m=el.querySelector('.rgmask');if(rgMaskOn(m))m.animate([{opacity:0},{opacity:1}],{duration:200});}
+  rgPlay(T,[...B,...old,tr,ce,...oth].filter(Boolean),p=>{B.forEach((b,i)=>{const t=clamp((p*T-i*ST)/(T-ST*Math.max(0,n-1)),0,1);if(back){const e=rgOE(t);rgPose(b,0,1+.3*(1-e),t*1.4);}else{const e=rgOB(t);rgPose(b,-46*(1-rgOE(t)),e,t*1.8,.5+.5*rgOE(t));}});
