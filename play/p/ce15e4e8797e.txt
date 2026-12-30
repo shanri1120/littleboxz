@@ -1,0 +1,90 @@
+function nxAvSync(){const el=$('#nxAv');if(!el||!NXG.pp||!cfg)return;
+  el.querySelectorAll('[data-ccpick]').forEach(b=>{const id=b.dataset.ccpick;b.classList.toggle('off',nxAway(id));b.classList.toggle('on',id===selId);});
+  el.querySelectorAll('[data-pcpick]').forEach(b=>{const P=plive[b.dataset.pcpick];b.classList.toggle('off',!!P&&!!(P.out||P.noHome));b.classList.toggle('on',b.dataset.pcpick===selPet);});
+  const w=$('#nxWh');if(w){if(!nxAway(w.dataset.id))nxWhX();else{const t=nxWhTx(w.dataset.id),s=w.querySelector('span');if(s.textContent!==t)s.textContent=t;}}}
+function nxAvClick(e){if(e.target.closest('[data-nxav]')){NXG.pp=false;nxWhX();nxAvs();return;}
+  const b=e.target.closest('[data-ccpick]');nxWhX();kgCCClick(e);if(b){nxAvSync();if(wmFollow(b.dataset.ccpick))return;/* 途中：打開地圖跟著走 */if(nxAway(b.dataset.ccpick))nxWh(b.dataset.ccpick);}}
+function nxWhTx(id){const w=plWhere(id),R=plReal(id);return w.pid?nowPl(plN(w.pid),R&&(R.go?'走動中':R.label),'','・'):String(plWhereN(id)).replace(/^[（(]|[）)]$/g,'');}
+function nxWh(id){const el=nxMk('button','nxWh','',KGI.lot+'<span>'+esc(nxWhTx(id))+'</span>');el.dataset.id=id;$('#game').appendChild(el);nxWhPos();
+  el.onclick=()=>{const w=plWhere(id);nxWhX();if(w.pid&&w.pid!==PL_VIEW){plView(w.pid);mapFocus(id);}};}
+function nxWhPos(){const el=$('#nxWh'),b=el&&document.querySelector('#nxAv [data-ccpick="'+el.dataset.id+'"]');if(!el)return;if(!b){el.remove();return;}const r=b.getBoundingClientRect();const lf=r.left+r.width/2<innerWidth/2;el.style.right=lf?'':innerWidth-r.left+8+'px';el.style.left=lf?r.right+8+'px':'';el.style.top=r.top+r.height/2+'px';}
+function nxWhX(){const e=$('#nxWh');if(e)e.remove();}
+document.addEventListener('pointerdown',e=>{if(!uxSpare(e)&&e.target.closest&&!e.target.closest('#nxWh,#nxAv'))nxWhX();},true);
+/* ---- 狀態列的需求 ---- */
+/* 收合時的順序：飽足、精力、清潔、社交、娛樂（淺淺 12-26 指定，展開後照 NEEDS） */
+const NX_ND=['hunger','energy','hygiene','social','fun'];
+function nxNeeds(){return '<div class="nxnd">'+NX_ND.map(k=>NEEDS.find(x=>x[0]===k)).map(([k,n])=>'<span><small>'+n+'</small><b data-cnum="'+k+'"></b><span class="need"><span class="tr"><i data-cneed="'+k+'"></i></span></span></span>').join('')+'</div>';}
+/* ---- 樓層：平時收合，展開列出樓層（含在場角色）；顯示範圍另有按鈕（nxIo） ---- */
+function nxPubBtn(p,ic,fl){p.innerHTML=(fl?'<i class="gflb">'+esc(fl)+'</i>':KGI[ic])+KGI.right;}
+function nxFlStrip(){const L=lay(),n=flN(L),st=$('#flstrip');if(n<2){st.style.display='none';return;}
+  const who={};mapChars().forEach(c=>{const t=toks[c.id],Lv=live[c.id];if(!Lv||Lv.act==='walk')return;const f=flOf(L,t&&t._p?t._p.x:Lv.x);(who[f]=who[f]||[]).push(c);});
+  st.innerHTML=Array.from({length:n},(_,i)=>n-i).map(f=>{const P=who[f]||[];return '<button class="pubtg'+(f===VF?' on':'')+'" data-kgvf="'+f+'">'+esc(flNm(L,f))+'<span class="nxfa">'+P.slice(0,3).map(c=>avHTML(c,18)).join('')+(P.length>3?'<small>＋'+(P.length-3)+'</small>':'')+'</span></button>';}).join('')+'<button class="nxfx" aria-label="收合">'+KGI.left+'</button>';
+  st.style.display='flex';const r=$('#gPub').getBoundingClientRect();st.style.left='12px';st.style.right='';st.style.top=Math.max(8,Math.min(r.top,innerHeight-st.offsetHeight-10))+'px';}
+/* ---- 有面板、選單時收起記錄與狀態列，看得到後面的場景 ---- */
+function nxCover(){const m=$('#gmenu'),nav=m.style.display!=='none'&&m._btn&&$('#nxNav').contains(m._btn),ev=$('#ev').style.display==='block',/* 全屋事件只佔中間一塊，其餘介面照常顯示；角色、寵物清單在功能列上方，也照常顯示 */cl=$('#clist').style.display==='block',sh=mask.style.display==='block'&&!NXU.ed&&!ev&&!cl||!!$('#lexv.utfw:not(.fold)'),/* 介面編輯器的編輯視窗不用 mask；收合時恢復，才看得到畫面 */pn=!!kgCC&&(kgCC==='exp'||kgCC==='cmd'||kgCC==='it');
+  const R=document.documentElement.classList;R.toggle('nxev',ev);R.toggle('nxcov',!!(nav||sh||pn));R.toggle('nxpan',!!(sh||pn));nxSeen();nxpAsk();/* 視窗開著時記錄高度可能改變，關閉後角色列重新找位置 */}
+/* ---- 小地圖：觀看住宅以外的地塊時顯示目前看到的範圍，點選移動畫面 ---- */
+function nxMini(){const el=$('#nxMini');if(!el)return;const on=!!cfg&&view==='game'&&PL_VIEW!==PL_HOME;el.style.display=on?'':'none';if(!on){el.innerHTML='';return;}
+  const im=houseEl.querySelector('.plan .bkimg'),ar=Number(houseEl.dataset.ar)||1,k=im&&im.src||'';el.style.width=Math.round(ar>1?72/ar:88)+'px';el.style.height=Math.round(ar>1?72:88*ar)+'px';
+  if(el.dataset.k!==k||!el.firstChild){el.dataset.k=k;el.innerHTML='<b></b><i></i>';if(k){const g=new Image();g.alt='';g.src=k;el.prepend(g);}}nxMiniTone(el);nxMiniBox();}
+/* 小地圖的明暗跟著場景：有日照或月光時用屋外的色調（ltOutY，同院子），雨雪、停電時用 #night 的灰暗；白天不蓋，透空處才不會變白 */
+function nxMiniTone(el){const b=el.querySelector('b');if(!b)return;const C=ltOutY(),ne=$('#night'),n=ne?Number(ne.style.opacity)||0:0,q=c=>'rgb('+c.map(v=>Math.round(255*clamp(v,0,1))).join()+')',
+  bg=n>0?'rgba(24,32,74,'+n.toFixed(2)+')':C&&Math.min(...C.up,...C.dn)<.99?'linear-gradient('+q(C.up)+','+q(C.dn)+')':'',s=bg+'|'+(n>0);if(b.dataset.s===s)return;b.dataset.s=s;b.style.background=bg;b.style.mixBlendMode=n>0?'normal':'multiply';}
+function nxMiniBox(){const el=$('#nxMini'),i=el&&el.querySelector('i');if(!i||el.style.display==='none')return;const h=houseEl.getBoundingClientRect(),v=$('#hwrap').getBoundingClientRect(),f=(a,b,s)=>clamp((a-b)/s,0,1)*100;
+  const l=f(v.left,h.left,h.width),t=f(v.top,h.top,h.height);i.style.left=l+'%';i.style.top=t+'%';i.style.width=f(v.right,h.left,h.width)-l+'%';i.style.height=f(v.bottom,h.top,h.height)-t+'%';}
+/* ---- 全螢幕（主畫面右側最上方的圖示鈕；第718輪由縮放小窗移出，第729輪由左側移到右側，第736輪排到最上，皆為淺淺要求）：按了才進入，不支援或已由主畫面開啟時不顯示 ---- */
+function nxFsOn(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+function nxFsOk(){const D=document;return !!(D.fullscreenEnabled||D.webkitFullscreenEnabled)&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone);}
+function nxFsReq(){const E=document.documentElement;try{const r=(E.requestFullscreen||E.webkitRequestFullscreen).call(E,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+/* 進出全螢幕後畫面高度改變：已開啟的選單、縮放小窗照新位置重開 */
+function nxFsRepos(){const m=$('#gmenu'),z=$('#zpop');if(m._btn&&m.style.display!=='none'){const b=m._btn,it=m._items,t=m.classList.contains('tight');kgMenuClose();kgMenu(b,it,t);}
+  if(z.style.display!=='none'){const Z=z._Z;z.style.display='none';if(Z===GZOOM)openZoomPop($('#gzb2'),Z);}}
+function nxFsInit(R){const D=document,b=nxMk('button','nxFs','gb');R.appendChild(b);
+  const ic=()=>{b.innerHTML=nxFsOn()?KGI.fsx:KGI.fs;b.setAttribute('aria-label',nxFsOn()?'結束全螢幕':'全螢幕');};
+  if(!nxFsOk())b.style.display='none';ic();
+  b.onclick=()=>{if(nxFsOn()){try{const r=(D.exitFullscreen||D.webkitExitFullscreen).call(D);if(r&&r.catch)r.catch(()=>{});}catch(e){}}else nxFsReq();};
+  ['fullscreenchange','webkitfullscreenchange'].forEach(n=>D.addEventListener(n,()=>{ic();setTimeout(nxFsRepos,200);}));}
+/* ---- 屋內／屋外：點一下換下一種顯示範圍，圖示＝目前的顯示範圍 ---- */
+function nxIoSync(){const b=$('#nxIo');if(!b)return;const on=hasIO();b.style.display=on?'':'none';if(!on)return;const m=ioG(),ic=m==='out'?'tree':m==='full'?'roof':'home';
+  if(b.dataset.ic!==ic){b.dataset.ic=ic;b.innerHTML=KGI[ic];b.setAttribute('aria-label',IO_N[m]);}}
+/* ---- 角色詳細資料「興趣技能」：個人成長倍率、全部技能（原「資訊 › 技能」） ---- */
+function nxSkHTML(c){const AD=(cfg.skAdj&&cfg.skAdj[c.id])||{},R=SKILLS.filter(s=>skOn(s)&&!(skPeek(c,s)>0||AD[skKey(s)]));
+  return '<div class="nxskp">'+skPersonRows(c,'psk')+'</div>'+skCardsHTML(c)+(R.length?'<details class="nxskr"><summary>其他技能（'+R.length+'）</summary>'+skGrid(R.map(s=>skCell(s,0,'data-skv="'+esc(skKey(s))+'"')))+'</details>':'');}
+/* ---- 改名的用語：她對舊名稱設定過的用語（lbl2）轉到新名稱，舊的保留 ---- */
+const NX_REN=[['換內景','更換內景'],['教學','指南'],['叫法','稱呼'],['住在','住處'],['從分類挑','依分類選取'],['被寵物打擾','受寵物打擾'],['被別人黏著','他人過度親近'],['半夜醒來','夜間醒來'],
+  ['複製這個角色的檔案','複製角色檔案'],['刪除這個角色','刪除角色'],['＋ 建立新角色並搬進來','＋ 建立角色並遷入'],['＋ 建立新寵物並帶進來','＋ 建立寵物並遷入'],['移出這個小盒子','移出小盒子'],['刪除這隻寵物（從寵物檔案刪除）','刪除寵物'],['叫聲（用預設）','叫聲（預設）'],['最親近的人','親近'],
+  ['自己打','自訂'],['收進回憶錄','收錄至回憶錄'],['找…','尋找'],['這段關係','關係設定'],['怎麼相處','相處方式'],['可以發展戀情','可發展戀情'],['所有人的關係會不會變','全體關係變化'],['編輯關係、一鍵設定','編輯與一鍵設定']];
+function nxLbl(){const m=store&&store.lbl2;if(!m)return;const L=NX_REN.filter(([a,b])=>m[a]&&m[b]==null);if(L.length)store.lbl2=Object.assign({},m,Object.fromEntries(L.map(([a,b])=>[b,m[a]])));}
+/* 每次重畫時同步 */
+function nxSync(){if(!NX_ON)return;nxuApply();nxSeen();nxAvSync();const el=$('#nxMini');if(PL_VIEW!==PL_HOME||el&&el.style.display!=='none')nxMini();}
+if(NX_ON)nxInit();
+/* ---------- 角色列展開的位置（第736輪；樣式在 css/15「角色列」） ----------
+   右側的按鈕用介面編輯器移動過，或照原本排法會碰到其他東西時：按鈕全部留在收合時的位置，角色列改為浮動，自行找空位（類別 nxfl）。
+   沒有移動過、也不會碰到時，維持原本的排法。角色列本身移動過（#nxAv 的 translate）＝希望的位置，仍會避開按鈕。
+   新增會浮在主畫面上的元件時，加進 NXP_OB。放不下全部角色時，清單可捲動。 */
+const NXP_OB='#nxL>*,#nxR>:not(#nxPp,#nxAv),#gtime,#nxGr,#nxMini,#plTag',NXP={g:7,m:8,full:4,on:0};/* g 與其他元件的間隔、m 與畫面邊緣的距離、full 至少看得到幾位才算放得下 */
+function nxpTr(e){const t=getComputedStyle(e).translate;if(!t||t==='none')return [0,0];const v=t.split(' ').map(parseFloat);return [v[0]||0,v[1]||0];}
+function nxpBox(e){if(!e)return null;const s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden')return null;const r=e.getBoundingClientRect();return r.width&&r.height?r:null;}
+const nxpHit=(a,b,g)=>a.left<b.right+g&&a.right>b.left-g&&a.top<b.bottom+g&&a.bottom>b.top-g;
+function nxAvPos(){const el=$('#nxAv'),R=$('#nxR'),pp=$('#nxPp');if(!el||!R||!pp)return;const H=document.documentElement,st=el.style,sc=el.querySelector('.ccall');
+  if(!NXG.pp||view!=='game'||!sc||H.classList.contains('nxpan')){if(!NXG.pp)H.classList.remove('nxfl');return;}
+  const y=sc.scrollTop,arrow=l=>{const b=el.querySelector('.nxk'),d=l?'left':'right';if(b&&b.dataset.d!==d){b.dataset.d=d;b.innerHTML=KGI[d];}};
+  /* 原本的排法 */
+  H.classList.remove('nxfl');st.left=st.top='';st.removeProperty('--nxah');pp.style.display='none';
+  const ob=()=>[...document.querySelectorAll(NXP_OB)].map(nxpBox).filter(Boolean),dk=$('#gdock').getBoundingClientRect().top,r0=el.getBoundingClientRect(),mv=[...R.children].some(e=>nxpTr(e).some(v=>v));
+  const low=[...R.children].map(nxpBox).filter(Boolean).every(r=>r.bottom<=dk-1);
+  if(!mv&&low&&!ob().some(o=>nxpHit(r0,o,-1))){H.style.removeProperty('--nxkr');arrow(0);sc.scrollTop=y;return;}
+  /* 浮動：角色鈕留著位子（看不見），其他按鈕因此不移動 */
+  H.classList.add('nxfl');pp.style.display='';st.left=st.top='0px';st.setProperty('--nxah','none');
+  const t=nxpTr(el),P=pp.getBoundingClientRect(),q=nxpTr(pp),own=t[0]||t[1],k=el.offsetWidth?el.getBoundingClientRect().width/el.offsetWidth:1,base=el.getBoundingClientRect(),
+    ax=own?P.left-q[0]+t[0]:P.left,ay=own?P.top-q[1]+t[1]:P.top,w=base.width,full=base.height,list=sc.getBoundingClientRect().height,ch=full-list,n=sc.children.length||1,one=list/n,
+    O=ob(),vw=innerWidth,top=NXP.m,bot=dk-NXP.m,pad=4*k,lim=(a,b,v)=>Math.max(a,Math.min(b,v)),X0=lim(NXP.m,vw-NXP.m-w,ax),dir=X0+w/2>vw/2?-1:1;
+  let best=null;for(let i=0;i<12;i++){const x=X0+dir*i*(w+NXP.g+1)/2;if(x<NXP.m||x>vw-NXP.m-w)break;
+    /* 這一直排的空檔 */
+    const B=O.filter(o=>o.left<x+w+pad+1&&o.right>x-pad-1).sort((a,b)=>a.top-b.top),V=[];let c=top;B.forEach(o=>{if(o.top-NXP.g>c)V.push([c,o.top-NXP.g]);c=Math.max(c,o.bottom+NXP.g);});if(bot>c)V.push([c,bot]);
+    V.forEach(([a,b])=>{const h=Math.min(full,b-a),see=(h-ch)/one;if(see<1)return;const yy=lim(a,b-h,ay),s=Math.min(see,n,NXP.full)*100+Math.min(see,n)*4-Math.abs(x-X0)*.8-Math.abs(yy-ay)*.4;if(!best||s>best.s)best={s,x,y:yy,h};});}
+  if(!best){const h=Math.min(full,Math.max(ch+one,bot-top));best={x:X0,y:lim(top,Math.max(top,bot-h),ay),h};}/* 記錄拉到最高、完全沒有空檔 */
+  st.left=(best.x-base.left)+'px';st.top=(best.y-base.top)+'px';st.setProperty('--nxah',Math.floor((best.h-ch)/k)+'px');
+  const lf=best.x+w/2<vw/2;arrow(lf);H.style.setProperty('--nxkr',lf?'0px':Math.round(vw-best.x+8)+'px');sc.scrollTop=y;nxWhPos();}
+/* 記錄高度、按鈕增減、畫面大小或介面編輯器的設定改變時重新找位置；一格畫面最多一次 */
+function nxpAsk(){if(NXP.on||!NXG.pp)return;NXP.on=1;requestAnimationFrame(()=>{NXP.on=0;nxAvPos();});}

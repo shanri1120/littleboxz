@@ -1,0 +1,75 @@
+  if(!nw&&el._h===html)return;el._h=html;el.dataset.k=sk;el.className='nxi t-'+th+(bc?' igtint':'');el.style.setProperty('--a','var(--nx-tx)');el.style.display='block';document.documentElement.classList.add('igon');
+  const kb=el.querySelector('.air'),kg=el.querySelector('.bagi'),ts=el.querySelector('.i3tab'),tl=ts?ts.scrollLeft:0;el.innerHTML=html;
+  const m=el.querySelector('.air');if(m){if(kb&&kb.dataset.pk===th)m.replaceWith(kb);else m.src=IG_AIR[th];}
+  {const g=el.querySelector('.bagi'),cs=igCols(c,bk);if(kg&&kg.src&&kg.dataset.th===bk){g.src=kg.src;g.dataset.ck=kg.dataset.ck||'';g.classList.add('ok');}g.dataset.th=bk;const d0=el.querySelector('.dc.bc');if(d0)g.style.height=Math.max(120,Math.min(300,d0.offsetTop-66))+'px';g.addEventListener('load',igPads);igBag(bk,cs,1);
+    el._st=null;igStat(bk,cs).then(S=>{if(el.querySelector('.bagi')===g){el._st=S;igPads();}}).catch(e=>console.warn('ig',e));}
+  const tb=el.querySelector('.i3tab'),on=tb&&tb.querySelector('.on');if(tb){tb.scrollLeft=tl;if(on&&(on.offsetLeft<tb.scrollLeft||on.offsetLeft+on.offsetWidth>tb.scrollLeft+tb.clientWidth))tb.scrollLeft=on.offsetLeft-60;}
+  const iv=el.querySelector('.iv');if(iv){let q=0;iv.addEventListener('scroll',()=>{if(!q)q=requestAnimationFrame(()=>{q=0;igPads();});},{passive:true});iv.scrollTop=sy;const s=iv.querySelector('.sel'),dc=el.querySelector('.dc');if(dc){const ov=iv.offsetTop+iv.offsetHeight-dc.offsetTop;if(ov>0)iv.firstChild.style.paddingBottom=ov+16+'px';if(s){const lim=dc.offsetTop-iv.offsetTop-s.offsetHeight-6;if(s.offsetTop-iv.scrollTop>lim)iv.scrollTop=s.offsetTop-lim;}}}
+  if(nw){$('#hwrap').style.setProperty('--c2b',Math.round(innerHeight-el.firstChild.getBoundingClientRect().top+innerHeight*.12)+'px');mapFocus(c.id);setTimeout(()=>{if(kgCC==='it'&&selId===c.id)mapFocus(c.id);},260);if(el.animate&&!FX_RM)el.firstChild.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:180});}}
+/* ---------- 新外觀：角色、寵物、記錄與回憶錄（第四批；樣式在 css/23，規格：Arts 專案交接/給程式/全畫面介面.md 第四批） ----------
+   關閉 NX_ON 時使用原本的畫面。原本的函式只在開頭轉到這裡，資料與操作（data-*）沿用原本的處理。關係頁在 15u5。 */
+const n8S=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
+const N8_PEN=n8S('<path d="M5 19L6 15L16 5L19 8L9 18Z"/>'),N8_PIC=n8S('<path d="M5 18.5V6.5H19V18.5ZM5 15.5L9.5 11L13 14.5L15 12.5L19 16.5M15.5 9.2V9.3"/>');
+const N8_HT='<path d="M12 19.5C5 14.5 3.6 11.4 3.6 8.8A4.3 4.3 0 0 1 12 7.2A4.3 4.3 0 0 1 20.4 8.8C20.4 11.4 19 14.5 12 19.5Z"/>';
+/* 喜好圖示：[種類 like|dis, 名稱, 是否選中, 屬性]；選中時再點一次即取消 */
+function n8Lk(L){return '<div class="n8lk">'+L.map(([k,n,on,at])=>'<button type="button" class="'+k+(on?' on':'')+'" '+at+' aria-label="'+n+'" aria-pressed="'+!!on+'">'+n8S(N8_HT+(k==='dis'?'<path d="M12 7.2L10 10.6L13.6 12.6L11.6 16"/>':''))+'</button>').join('')+'</div>';}
+/* 頭像小視窗：以預覽圓圖直接選樣式 */
+function n8Av(L){return '<div class="n8av">'+L.map(([at,n,on,pv,id])=>'<button type="button" '+at+(on?' class="on"':'')+'><span'+(on&&id?' id="'+id+'"':'')+'>'+(pv||'<i class="n8up">'+N8_PIC+'</i>')+'</span>'+n+'</button>').join('')+'</div>';}
+function n8Pick(at,has,crop){return '<div class="avpimg"><label class="btn sm">選擇圖片<input type="file" accept="image/*" '+at+' hidden></label>'+(has?'<button class="btn sm" '+crop+'>調整大小和位置</button>':'')+'</div>';}
+
+/* ---- 角色、寵物清單：同一個小視窗，上方切換；一列兩張橫式圖卡，名字在頭像右邊（淺淺 12-30：不要直式、不要一行一個），點選看資料，右上鉛筆編輯。視窗在功能列上方，時間卡與兩側按鈕照常顯示（nxCover、css/23） ---- */
+let n8T='char';
+function n8PetNow(p,P){const r=roomById(P.room);return P.noHome?'家中無'+tankWhere(p):P.out?'散步中':'在'+(r?rName(r):'')+(P.sleep?'睡覺':'走動');}
+function n8List(t){n8T=t;n8ListDraw();openSheet('#clist');const n=$('#nxNav');if(n)$('#clist').style.setProperty('--n8b',Math.max(10,Math.round(innerHeight-n.getBoundingClientRect().top)+8)+'px');}
+function n8ListR(){if($('#clist').style.display==='block'&&cfg)n8ListDraw();}
+function n8ListDraw(){const pet=n8T==='pet',L=pet?cfg.pets.map(p=>[p.id,petAvHTML(p,38),p.name,'',kindName(p)]):cfg.chars.map(c=>[c.id,avHTML(c,38),c.name,ttl(c),wkTx(c)]);
+  $('#clistIn').innerHTML='<div class="shead"><div class="n8tt">'+[['char','角色'],['pet','寵物']].map(([k,n])=>'<button type="button" data-cl="t:'+k+'"'+(n8T===k?' class="on"':'')+'>'+n+'</button>').join('')+'</div><span class="shbtn"><button class="btn" data-cl="m">管理</button><button class="btn" data-cl="x">返回</button></span></div>'+
+    '<div class="n8ls">'+(L.map(([id,av,n,tt,sub])=>'<div class="n8r"><button type="button" class="n8rm" data-cl="'+id+'">'+av+'<span><b>'+esc(n)+'</b>'+(tt||sub?'<small>'+(tt?'<em>'+esc(tt)+'</em>'+(sub?'・':''):'')+esc(sub)+'</small>':'')+'</span></button><button type="button" class="n8pen" data-cl="e:'+id+'" aria-label="編輯'+esc(n)+'">'+N8_PEN+'</button></div>').join(''))+'<button type="button" class="n8nw" data-cl="new">'+hmIc('plus')+'<span>新增'+(pet?'寵物':'角色')+'</span></button></div>';}
+function n8ListGo(k){const pet=n8T==='pet';
+  if(k.startsWith('t:')){n8T=k.slice(2);n8ListDraw();return;}
+  if(k.startsWith('e:')){pet?openPetEd(k.slice(2)):openCharEd(k.slice(2));return;}
+  if(k==='new'){pet?edAddP():edAddC();n8ListDraw();return;}
+  closeSheets();if(k==='m'){pet?kgSet('pets','管理寵物'):kgSet('chars','管理角色');return;}
+  if(pet){openPetInfo(k);return;}profTab='basic';openInfo(k);}
+
+/* ---- 編輯角色：頭像、代表色與標籤、職業 ---- */
+function n8AvPop(c){const m=c.avMode,pv=k=>avHTML(Object.assign({},c,{avMode:k}),54);
+  return '<div class="skpbox avpbox n8b">'+n8Av([['data-avm2="text"','文字',m==='text',pv('text'),'avpPrev'],['data-avm2="emoji"','圖案',m==='emoji',pv('emoji'),'avpPrev'],['data-avm2="img"','圖片',m==='img',c.img?pv('img'):'','avpPrev']])+
+    (m==='text'?'<div class="n8ac"><label>文字<input type="text" maxlength="2" data-ak="icon" value="'+esc(c.icon||'')+'"></label><label>底色<button type="button" class="n8dot" data-avcol style="background:'+esc(c.color||COL_NONE)+'" aria-label="底色"></button></label></div>':'')+
+    (m==='emoji'?'<div class="n8emo">'+['🐰','🦊','🐱','🐶','🐻','🐼','🐯','🦁','🐺','🦄','🐉','🐦‍⬛','🌸','🌙','⭐','🔥','💎','🎀','🍓','🎧','🗡️','🪷'].map(e=>'<button type="button" class="'+(c.emoji===e?'on':'')+'" data-emo2="'+e+'">'+e+'</button>').join('')+'</div><div class="n8ac"><label>自訂<input type="text" data-ak="emoji" value="'+esc(c.emoji||'')+'"></label></div>':'')+
+    (m==='img'?n8Pick('data-avfile2',c.img,'data-avcrop2'):'')+
+    '<div class="skpbtn"><button class="btn" data-avp="x">取消</button><button class="btn ai" data-avp="ok">完成</button></div></div>';}
+HQ_TXT.n8tag=['標籤','修改名稱時，其他使用此標籤的角色與寵物一併更改；與既有標籤同名時合併。'];
+/* 目前顏色所屬的色系（不在色盤內時取最接近的），開啟時直接列出該色系深淺 */
+function n8Fam(v){const h=hx3(v);if(!h)return null;const q=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),a=q(h);let b=null,d=1e9;CPAL.forEach((f,i)=>cpShades(i).forEach(c=>{const e=q(c).reduce((s,z,k)=>s+(z-a[k])**2,0);if(e<d){d=e;b=i;}}));return b;}
+function n8Colp(c){const ft=x=>'<div class="skpbtn n8cf">'+(x||'')+'<button class="btn" data-colp-x="cancel">取消</button><button class="btn ai" data-colp-x="close">完成</button></div>';
+  if(colpTag!=null){const who=colpPet?petOf(colpId):libChar(colpId),has=!!(who&&(who.tags||[]).includes(colpTag));
+    return '<div class="n8cp"><div class="n8ac"><label>標籤名稱<input type="text" data-tagnm value="'+esc(colpTagNm)+'" maxlength="12" aria-label="標籤名稱"></label>'+hqBtn('n8tag')+'</div>'+cpuHTML('tag','顏色',tagColOf(colpTag),{def:true,defN:'去除'})+ft(has?'<button class="btn danger" data-colp-x="rm">移除</button>':'')+'</div>';}
+  return '<div class="n8cp">'+cpuHTML('char','代表色',c.color,{def:true,defN:'去除',defOn:String(c.color||'').toLowerCase()===COL_NONE}).replace('去除</span>','去除</span>'+hqBtn('colp'))+ft()+'</div>';}
+/* 職業：上方目前職業，左欄風格與分類，右側兩欄清單 */
+HQ_TXT.n8job=['職業','職位與級數點選即切換，可升可降；職業事件為各職位共用。'+(tplPub()?'':'<br><br>職業的內容於首頁「設定庫 › 職業」修改，自訂職業亦於該處新增。')+'<br><br>風格清單只列出目前小盒子已開啟的分類，其餘於「首頁 › 小盒子設定 › 背景與設定包」開啟。'];
+HQ_TXT.n8tr=['定位','修行的方向，與職業分開設定，可只選其中一項。未選職業不發薪水。兩項都選時，日常與台詞交替出現。'];
+const n8JobVis=()=>JOBCATS.filter(([k])=>k!=='custom'&&(k===jp.cat||jobCatOn(k)));
+function n8JobSty(){kgPickPop({t:'風格',v:jp.cat,auto:1,opts:n8JobVis(),save:v=>{jp.cat=v;jp.sub='*';renderJob();}});}
+function n8Job(j){const cat=JOBCATS.find(x=>x[0]===jp.cat),tr=jp.m==='t';
+  let h='<div class="shead"><b>'+(tr?'定位</b>'+hqBtn('n8tr'):'職業</b>'+hqBtn('n8job'))+'<span class="shbtn"><button class="btn" data-jb="cancel">取消</button><button class="btn ai" data-jb="close">完成</button></span></div>';
+  if(j){const E=jobEff(jobLive(j)),lv=jobLvHTML(j),acts=String(E.act||'').split('、').map(x=>x.replace(/〔[^〕]*〕/g,'').trim()).filter(Boolean);
+    h+='<div class="card n8jn"><div class="cardhead"><i class="n8ji">'+icE(E.e,jbn(E))+'</i><b>'+esc(E.n||'（未命名）')+'<small>'+[SCH[E.sch],LOCS[E.loc],jobRow(E)&&!tr?esc(jwTxt(jobRow(E))):''].filter(Boolean).join('・')+(jp.gi?'<br>'+jp.gi:'')+'</small></b><button class="btn sm danger" data-jb="clear">清除</button></div>'+
+      (E.d?'<div class="hint">'+esc(E.d)+'</div>':'')+'<div class="n8jg">'+lv+jobUpHTML(j)+(acts.length?'<div class="tl">'+(tr?'日常':'職業事件')+'</div><div class="cmdg">'+acts.map(x=>'<span class="chip ro">'+esc(x)+'</span>').join('')+'</div>':'')+'</div></div>';}
+  if(tr)return h+'<div class="n8jr">'+trRows().map(([k,i,a])=>'<button type="button" class="n8jo'+(j&&jobK(j)===idKey('job',a)?' on':'')+'" data-jpick="'+k+':'+i+'"><i>'+icE(a[4],a[0])+'</i><span>'+esc(a[0])+'</span></button>').join('')+'</div>';
+  let L='',G='';
+  if(jp.cat!=='custom'){const arr=JOBS[jp.cat],curN=j&&jobK(j),on=a=>trRow(a)?false:!a[8]||jobSubOn(jp.cat,a[8])||idKey('job',a)===curN,ss=jobSubs(jp.cat).filter(x=>jobSubOn(jp.cat,x)||arr.some(a=>a[8]===x&&idKey('job',a)===curN)),un=arr.some(a=>!a[8]&&!trRow(a));
+    if(!ss.length||(jp.sub!=='*'&&jp.sub!=='~'&&!ss.includes(jp.sub)))jp.sub='*';
+    L=[['*','全部']].concat(ss.map(s=>[s,s]),ss.length&&un?[['~','未分類']]:[]).map(([k,n])=>'<button type="button" class="n8jc'+(jp.sub===k?' on':'')+'" data-jsub="'+esc(k)+'">'+esc(n)+'</button>').join('');
+    G=arr.map((a,i)=>[a,i]).filter(([a])=>on(a)&&(jp.sub==='*'||(jp.sub==='~'?!a[8]:a[8]===jp.sub))).map(([a,i])=>'<button type="button" class="n8jo'+(curN&&curN===idKey('job',a)?' on':'')+'" data-jpick="'+jp.cat+':'+i+'"><i>'+icE(a[4],a[0])+'</i><span>'+esc(a[0])+'</span></button>').join('');}
+  return h+'<div class="n8jb"><div class="n8jl"><button type="button" class="btn n8sty" data-jsty>'+(jp.cat==='custom'||!cat?'風格':esc(cat[1]))+' ▾</button>'+L+'</div><div class="n8jr">'+G+'</div></div>';}
+
+/* ---- 寵物 ---- */
+HQ_TXT.n8pet=['活動區域','自主跟隨：親近的人出門時一同外出。留在家裡：不跟隨外出，僅由角色帶出。<br><br>寵物不會自行出門，早晚可能由角色帶去散步；個性「愛出門」較常，「不愛出門」很少，且一律僅由角色帶出。<br><br>親近的對象與可活動的房間，只套用於目前的小盒子。選擇種類時，一併套用該種動物的預設習性。'];
+function n8PetEd(p,inH){const cl=inH?charById(p.cling):null,prm=inH?petRoomsOf(p):[];
+  let h='<div class="shead"><b>編輯 '+esc(p.name||'寵物')+'</b><span class="shbtn"><button class="btn" data-pe="cancel">取消</button><button class="btn ai" data-pe="close">完成</button></span></div>'+
+    '<div class="seg cetabs" style="margin-bottom:12px">'+[['basic','基本'],['pers','個性']].map(([v,n])=>'<span data-pet="'+v+'"'+(peTab===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div>';
+  const pk=(v,a)=>'<button type="button" class="btn sm ceb" data-ppk="'+a+'">'+esc(v)+'</button>',f=(l,v,a)=>'<div class="cef"><label>'+l+'</label>'+pk(v,a)+'</div>';
+  if(peTab==='basic'){
+    h+='<div class="card"><div class="cehead"><button type="button" class="ceav" data-pavpop aria-label="換頭像"><span id="pePrev">'+petAvHTML(p,64)+'</span><i class="ced">'+PE_PEN+'</i></button><div class="cehr"><input type="text" class="cenm" data-pf="name" value="'+esc(p.name)+'" placeholder="名字" aria-label="名字"></div></div>'+
+      '<div class="cegrid">'+f('種類',kindName(p),'kind')+f('體型',PSIZE[p.size],'size')+f('作息',PSCH[p.sch],'sch')+(inH?f('親近',cl?cl.name:'無','cling'):'')+

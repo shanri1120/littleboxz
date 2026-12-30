@@ -71,24 +71,4 @@ function kgSet(t,title){if(['lay2','rooms','layout'].includes(t))plView(PL_HOME)
 function boxBuildId(){let id=cfg.layout;if(isTpl(id)){id=copyLayout(id,{name:LAYOUTS[id].name+'（自訂）'});cfg.layout=id;}return id;}
 function kgBoxBuild(){if(!plHome())return plBuild();const id=boxBuildId();closeSettings();openBuild(id,'game');}
 $('#gBld').onclick=e=>kgMenu(e.currentTarget,plBldItems());
-const KG_INFO=[{i:'ppl',n:'角色',f:kgCList},{i:'paw',n:'寵物',f:()=>NX_ON?n8List('pet'):kgSet('pets','寵物')},{i:'heart',n:'關係',f:()=>kgRel()},{i:'star',n:'技能',f:()=>kgSet('skill','技能')},{i:'book',n:'記錄',f:()=>kgFull('log')}];
-let kgReMenu=null;
-$('#gInfo').onclick=e=>kgMenu(e.currentTarget,KG_INFO.filter(x=>!NX_ON||x.i!=='star').map(it=>Object.assign({},it,{f:()=>{kgReMenu=$('#gInfo');it.f();}})));
-$('#gMore').onclick=e=>kgMenu(e.currentTarget,[{i:'bolt',n:'全屋事件',f:()=>openSheet('#ev')}].concat(NX_ON?[{i:'tut',n:'指南',f:()=>tutList()},{i:'rep',n:'問題回報',f:()=>repOpen()},{i:'uiset',n:'介面自訂',f:nxuOpen}].concat(nxuOut()):[]));
-$('#openSet').onclick=e=>kgMenu(e.currentTarget,NX_ON?[{i:'slots',n:'存讀檔',f:()=>kgSet('slots','存讀檔')},{i:'rule',n:'規則',gap:1,f:()=>kgSet('rules','規則')},{i:'music',n:'音樂與音效',f:()=>kgSet('bgm','音樂與音效')},{i:'out',n:'離開小盒子',last:1,f:leaveHouse}]:[{i:'box',n:'小盒子',f:()=>kgSet('save','小盒子')},{i:'rule',n:'規則',f:()=>kgSet('rules','規則')},{i:'music',n:'音樂與音效',f:()=>kgSet('bgm','音樂與音效')},{i:'slots',n:'存讀檔',f:()=>kgSet('slots','存讀檔')},{i:'tut',n:'教學',f:()=>tutList()},{i:'rep',n:'問題回報',f:()=>repOpen()},{i:'out',n:'離開小盒子',last:1,f:leaveHouse}]);
-/* 地圖下的工具鈕 */
-$('#gzb2').onclick=e=>openZoomPop(e.currentTarget,GZOOM);
-KGI.person='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20C5.8 14.2 18.2 14.2 19 20"/></svg>';
-let kgRow='char';
-function kgSwIc(){const b=$('#gSw');if(!b||!cfg)return;if(!cfg.pets.length)kgRow='char';b.style.display=cfg.pets.length?'':'none';const ic=kgRow==='pet'?'person':'paw';
-  if(b.dataset.ic!==ic){b.dataset.ic=ic;b.innerHTML=KGI[ic];b.setAttribute('aria-label',kgRow==='pet'?'切換為角色選擇卡':'切換為寵物選擇卡');}}
-$('#gSw').onclick=()=>{kgRow=kgRow==='pet'?'char':'pet';if(selId)unselectChar();else buildCard();};
-/* 住宅鈕：只有顯示範圍或只有樓層可換時直接換下一個；兩者都有時開清單 */
-$('#gPub').onclick=()=>{if(NX_ON){const s0=$('#flstrip');if(s0.style.display==='flex')s0.style.display='none';else nxFlStrip();return;}const hp=hasIO(),n=flN(lay());if(hp&&n>1){const st=$('#flstrip');if(st.style.display==='flex')st.style.display='none';else kgFlStrip();return;}if(n>1){$('#gFl').click();return;}togglePub();kgTools();};
-function kgIoSet(m){for(let i=0;i<3&&ioG()!==m;i++)togglePub();}
-function kgFlCnt(){const L=lay(),cnt={};mapChars().forEach(c=>{const t=toks[c.id],Lv=live[c.id];if(!Lv||Lv.act==='walk')return;const x=t&&t._p?t._p.x:Lv.x,f=flOf(L,x);cnt[f]=(cnt[f]||0)+1;});return cnt;}
-let kgFlT=null;
-function kgFlStrip(){if(NX_ON)return nxFlStrip();const L=lay(),n=flN(L),st=$('#flstrip');if(n<2){st.style.display='none';return;}const cnt=kgFlCnt();
-  st.innerHTML=Array.from({length:n},(_,i)=>n-i).map(f=>'<button class="pubtg'+(f===VF?' on':'')+'" data-kgvf="'+f+'">'+esc(flNm(L,f))+'<small>'+(cnt[f]||0)+'人</small></button>').join('')+(hasIO()?'<i class="flsp"></i>'+['in','out'].concat(ioFullG()?['full']:[]).map(m=>'<button class="pubtg'+(m===ioG()?' on':'')+'" data-kgio="'+m+'">'+IO_N[m]+'</button>').join(''):'');
-  st.style.display='flex';const r=$('.drow').getBoundingClientRect();st.style.right=Math.max(8,window.innerWidth-r.right)+'px';st.style.top=(r.top-st.offsetHeight-8)+'px';
-  clearTimeout(kgFlT);kgFlT=setTimeout(()=>{st.style.display='none';},5000);}
+const KG_INFO=[{i:'ppl',n:'角色',f:kgCList},{i:'paw',n:'寵物',f:()=>NX_ON?n8List('pet'):kgSet('pets','寵物')},{i:'heart',n:'關係',f:()=>kgRel()},{i:'star',n:'技能',f:()=>kgSet('skill','技能')},{i:'book',n:'記錄',f:()=>kgFull('log'),nv:'log'},{i:'star',n:'回憶錄',f:()=>kgFull('memo'),nv:'memo'}];/* nv：功能列的代號，已在功能列上時這裡不重複列出 */

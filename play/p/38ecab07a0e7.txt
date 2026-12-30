@@ -1,0 +1,80 @@
+let kgReMenu=null;
+$('#gInfo').onclick=e=>kgMenu(e.currentTarget,KG_INFO.filter(x=>x.nv?!NX_ON||!nxuHas(x.nv):!NX_ON||x.i!=='star').map(it=>Object.assign({},it,{f:()=>{kgReMenu=$('#gInfo');it.f();}})));
+$('#gMore').onclick=e=>kgMenu(e.currentTarget,[{i:'bolt',n:'全屋事件',f:()=>openSheet('#ev')}].concat(NX_ON&&typeof mgMenu==='function'?mgMenu():[]).concat(NX_ON?[{i:'tut',n:'指南',f:()=>tutList()},{i:'rep',n:'問題回報',f:()=>repOpen()},{i:'uiset',n:'介面自訂',f:nxuOpen}].concat(nxuOut()):[]));
+$('#openSet').onclick=e=>kgMenu(e.currentTarget,NX_ON?[{i:'slots',n:'存讀檔',f:()=>kgSet('slots','存讀檔')},{i:'rule',n:'規則',gap:1,f:()=>kgSet('rules','規則')},{i:'music',n:'音樂與音效',f:()=>kgSet('bgm','音樂與音效')},{i:'out',n:'離開小盒子',last:1,f:leaveHouse}]:[{i:'box',n:'小盒子',f:()=>kgSet('save','小盒子')},{i:'rule',n:'規則',f:()=>kgSet('rules','規則')},{i:'music',n:'音樂與音效',f:()=>kgSet('bgm','音樂與音效')},{i:'slots',n:'存讀檔',f:()=>kgSet('slots','存讀檔')},{i:'tut',n:'教學',f:()=>tutList()},{i:'rep',n:'問題回報',f:()=>repOpen()},{i:'out',n:'離開小盒子',last:1,f:leaveHouse}]);
+/* 地圖下的工具鈕 */
+$('#gzb2').onclick=e=>openZoomPop(e.currentTarget,GZOOM);
+KGI.person='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20C5.8 14.2 18.2 14.2 19 20"/></svg>';
+let kgRow='char';
+function kgSwIc(){const b=$('#gSw');if(!b||!cfg)return;if(!cfg.pets.length)kgRow='char';b.style.display=cfg.pets.length?'':'none';const ic=kgRow==='pet'?'person':'paw';
+  if(b.dataset.ic!==ic){b.dataset.ic=ic;b.innerHTML=KGI[ic];b.setAttribute('aria-label',kgRow==='pet'?'切換為角色選擇卡':'切換為寵物選擇卡');}}
+$('#gSw').onclick=()=>{kgRow=kgRow==='pet'?'char':'pet';if(selId)unselectChar();else buildCard();};
+/* 住宅鈕：只有顯示範圍或只有樓層可換時直接換下一個；兩者都有時開清單 */
+$('#gPub').onclick=()=>{if(NX_ON){const s0=$('#flstrip');if(s0.style.display==='flex')s0.style.display='none';else nxFlStrip();return;}const hp=hasIO(),n=flN(lay());if(hp&&n>1){const st=$('#flstrip');if(st.style.display==='flex')st.style.display='none';else kgFlStrip();return;}if(n>1){$('#gFl').click();return;}togglePub();kgTools();};
+function kgIoSet(m){for(let i=0;i<3&&ioG()!==m;i++)togglePub();}
+function kgFlCnt(){const L=lay(),cnt={};mapChars().forEach(c=>{const t=toks[c.id],Lv=live[c.id];if(!Lv||Lv.act==='walk')return;const x=t&&t._p?t._p.x:Lv.x,f=flOf(L,x);cnt[f]=(cnt[f]||0)+1;});return cnt;}
+let kgFlT=null;
+function kgFlStrip(){if(NX_ON)return nxFlStrip();const L=lay(),n=flN(L),st=$('#flstrip');if(n<2){st.style.display='none';return;}const cnt=kgFlCnt();
+  st.innerHTML=Array.from({length:n},(_,i)=>n-i).map(f=>'<button class="pubtg'+(f===VF?' on':'')+'" data-kgvf="'+f+'">'+esc(flNm(L,f))+'<small>'+(cnt[f]||0)+'人</small></button>').join('')+(hasIO()?'<i class="flsp"></i>'+['in','out'].concat(ioFullG()?['full']:[]).map(m=>'<button class="pubtg'+(m===ioG()?' on':'')+'" data-kgio="'+m+'">'+IO_N[m]+'</button>').join(''):'');
+  st.style.display='flex';const r=$('.drow').getBoundingClientRect();st.style.right=Math.max(8,window.innerWidth-r.right)+'px';st.style.top=(r.top-st.offsetHeight-8)+'px';
+  clearTimeout(kgFlT);kgFlT=setTimeout(()=>{st.style.display='none';},5000);}
+$('#gFl').onclick=()=>{const L=lay(),n=flN(L);if(n<2)return;VF=VF>=n?1:VF+1;drawHouse();render();kgTools();kgFlStrip();};
+$('#flstrip').addEventListener('click',e=>{if(e.target.closest('.nxfx')){$('#flstrip').style.display='none';return;}const q=e.target.closest('[data-kgio]');if(q){kgIoSet(q.dataset.kgio);kgTools();kgFlStrip();return;}const b=e.target.closest('[data-kgvf]');if(!b)return;const f=+b.dataset.kgvf;if(f!==VF){VF=f;drawHouse();render();kgTools();}kgFlStrip();});
+document.addEventListener('pointerdown',e=>{if(uxSpare(e)||e.target.closest('#flstrip,#gFl,#gPub'))return;const st=$('#flstrip');if(st)st.style.display='none';},true);
+houseEl.addEventListener('click',e=>{if(e.target.closest('.tok'))return;if(kgCC){kgCC='';kgPanels();return;}
+  kgMapTap(e.clientX,e.clientY);});
+function kgMapTap(x,y){
+  /* 第482輪：選取角色後點家具＝那件家具能做的事；沒有選取時點家具沒有反應 */
+  if(selId&&live[selId]&&live[selId].act!=='walk'){const fl=rgFurnAt(x,y)||[],c=charById(selId),hit=fl.find(F=>rgFurnActs(c,F.id).length)||fl.find(F=>rgOwnIt(c,F.id).length); // 第679輪：只有「專屬…」的家具不搶下面有事可做的那件
+    if(hit){rgOpen({t:'c',id:selId},{t:'furn',fid:hit.id},[x,y]);return;}}
+  /* 第537輪：沒有選取角色時，點冷暖家具＝開關；第611輪：書架不論有沒有選取都能開 */
+  {const none=!selId&&!selPet,dv=(rgFurnAt(x,y)||[]).find(F=>bwIsShelf(F)||(none&&isDev(F)));if(dv){rgOpen({t:'f',id:dv.id},{t:'fpw',fid:dv.id},[x,y]);return;}}
+  if(selId||selPet)unselectChar();}
+/* 角色卡 */
+function unselectChar(){selId=null;selPet=null;selOnly=false;kgCC='';selRefresh();if(filter&&cfg&&(HH_C?HH_ALL:cfg.chars).some(c=>c.id===filter)){filter='';drawFilters();}buildCard();applyLogFilter();}
+function kgStat(c,L){if(L.stub||L.trip&&L.trip.st!=='at')return plStat(c);const room=roomById(L.room);if(NX_ON&&L.pca&&L.pca.k==='gift'){const o=charById(L.pca.b),d=goodBy(L.pca.g.i);if(o&&d)return '前往'+o.name+'身邊，贈送'+d.n+(L.pca.g.n>1?' ×'+L.pca.g.n:'');}return nowLab(room,L.label);}
+function buildCard(){
+  const el=$('#ccard');if(!el)return;el.className='ccard';el.style.display='';
+  if(!cfg){el.innerHTML='';return;}
+  const c=selId&&charById(selId),L=selId&&live[selId];
+  if(!c||!L){selId=null;if(!bwOn())kgCC='';
+    if(kgRow==='pet'&&!cfg.pets.length)kgRow='char';if(NX_ON){el.innerHTML='';nxAvs();kgPanels();return;}
+    el.innerHTML=kgRow==='pet'?'<div class="ccall">'+cfg.pets.map(p=>'<button class="ccpick" data-pcpick="'+p.id+'" data-lpid="'+p.id+'" aria-label="'+esc(p.name)+'">'+petAvHTML(p,38)+'</button>').join('')+'</div>':cfg.chars.length?'<div class="ccall">'+cfg.chars.map(o=>'<button class="ccpick" data-ccpick="'+o.id+'" data-lpid="'+o.id+'" aria-label="'+esc(o.name)+'">'+avHTML(o,38)+'</button>').join('')+'</div>':'<div class="ccnone">住宅內尚無角色</div>';
+    kgSwIc();kgPanels();return;}
+  const T=ttl(c);
+  if(NX_ON)nxAvs();el.innerHTML='<span class="ccav">'+avHTML(c,NX_ON?32:38)+'</span><div class="ccinfo">'+(NX_ON?'<div class="ccl">':'')+'<div class="ccn"><b>'+esc(c.name)+'</b><span class="cctt">'+esc(T)+'</span></div><div class="ccnow" id="ccNow"></div>'+(NX_ON?'</div>'+nxNeeds():'')+'</div><span class="ccx" aria-hidden="true">'+KGI.up+'</span>';el.setAttribute('aria-label','頭像：操控'+c.name+'；其他：角色卡');
+  kgPanels();fillCard();}
+function fillCard(){
+  if(!selId)return;const c=charById(selId),L=live[selId];if(!c||!L){unselectChar();return;}
+  plChipSync();const tx=kgStat(c,L),nw=$('#ccNow');if(nw&&nw.textContent!==tx)nw.textContent=tx;const n2=$('#ccNow2');if(n2&&n2.textContent!==tx)n2.textContent=tx;
+  document.querySelectorAll(':is(#ccexp,#ccard) [data-cneed]').forEach(i=>{i.style.width=Math.round(L.n[i.dataset.cneed])+'%';});
+  document.querySelectorAll(':is(#ccexp,#ccard) [data-cnum]').forEach(s=>{const v=String(Math.round(L.n[s.dataset.cnum]));if(s.textContent!==v)s.textContent=v;});
+  {const md=$('#ccMd');if(md){const v=mdLineHTML(c);if(md._v!==v){md._v=v;md.innerHTML=v;}}}
+  {const bf=$('#ccBf');if(bf){const v=bfTilesHTML(c);if(bf._v!==v){bf._v=v;bf.innerHTML=v;}}}
+  if(NX_ON)giftX(L);if(kgCC==='cmd'){const sl=L.act==='sleep'||L.act==='nap';if($('#cmdp')._sl!==sl)kgCmd();}
+}
+// 第八十六輪：點「正在…」那行跳小視窗說原因（不再固定顯示在卡片上）
+function whyPop(anchor){const c=charById(selId),L=live[selId];if(!c||!L)return;let el=$('#whyPop');if(!el){el=document.createElement('div');el.id='whyPop';document.body.appendChild(el);
+    document.addEventListener('pointerdown',e=>{const w=$('#whyPop');if(!uxSpare(e)&&w&&w.style.display!=='none'&&!e.target.closest('#whyPop,[data-cc="why"]'))w.style.display='none';},true);}
+  if(el.style.display==='block'&&el._id===c.id){el.style.display='none';return;}el._id=c.id;
+  const why=!awake(c.id)?'睡眠中':L.why||'無特定原因';el.innerHTML='<div class="wpt">'+esc(kgStat(c,L))+'</div><div class="wpw">'+esc(why)+'</div>';
+  el.style.display='block';const r=anchor.getBoundingClientRect(),w=Math.min(260,innerWidth-24);el.style.width=w+'px';el.style.left=clamp(r.left,12,innerWidth-w-12)+'px';
+  const h=el.offsetHeight;el.style.top=(r.bottom+6+h>innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+'px';}
+let ccSkOpen=false;
+function kgExpSk(c){const AD=(cfg.skAdj&&cfg.skAdj[c.id])||{},has=SKILLS.filter(sk=>skOn(sk)&&(skPeek(c,sk)>0||AD[skKey(sk)])).sort((a,b)=>skPeek(c,b)-skPeek(c,a));
+  return '<details class="cxsk" data-cxsk style="margin:0 0 12px"'+(ccSkOpen?' open':'')+'><summary class="sub" style="cursor:pointer;padding:2px 0">技能（'+has.length+'）</summary>'+(has.length?skGrid(has.map(sk=>{const k=skKey(sk);return skCell(sk,skPeek(c,sk),'data-cskx="'+esc(k)+'"',AD[k]);})):uiEmpty('尚無技能','sm'))+'</details>';}
+{const P=$('#ccexp');if(P)P.addEventListener('toggle',e=>{if(e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-cxsk'))ccSkOpen=e.target.open;},true);}
+function kgExp(){const c=charById(selId),L=live[selId],p=$('#ccexp');if(!c||!L)return;if(NX_ON){kgExp2(c,p);return;}const sc=p.scrollTop;const J=wkOf(c),T=ttl(c);
+  const lg=charLogs(c.id,4);
+  p.innerHTML='<div class="cxh"><button class="cxav" data-cc="ring" aria-label="操控'+esc(c.name)+'">'+avHTML(c,60)+'</button><div class="cxi"><div class="cxn"><b>'+esc(c.name)+'</b></div><div class="cxj">'+[J?esc(J.n):'',T?'<span class="cxtt">'+esc(T)+'</span>':''].filter(Boolean).join('<span class="mdsep">・</span>')+'</div><div class="cxs cxsw" id="ccNow2" data-cc="why" role="button" aria-label="行動原因"></div></div><div class="cxhr cx4 cxt">'+[['prof','資料','詳細資料','card'],['rel','關係','關係','heart'],['dv',cyName(cyOf(c)),cyName(cyOf(c)),'dv'],['items','物品','物品','bag']].map(([k,t,n,i])=>'<button class="gbt" data-cc="'+k+'" aria-label="'+n+'">'+(i==='dv'?window.PH.IC[cyOf(c)&&cyOf(c).cy.t==='nb'?'note':'phone']:KGI[i])+'<span>'+t+'</span></button>').join('')+'</div><button class="ccx" data-cc="col" aria-label="收合">'+KGI.down+'</button></div>'+
+    plRow(c.id)+'<div class="cxneeds nd2">'+NEEDS.map(([k,n])=>'<div class="cxnd" data-ndset="'+k+'"><span class="cxnn">'+n+'</span><div class="need"><div class="tr"><i data-cneed="'+k+'"></i></div></div><b data-cnum="'+k+'"></b></div>').join('')+'</div>'+
+    '<div class="bfsec"><button type="button" class="bfsl" data-cc="bfpop">狀態</button><i></i></div><div class="bfrow" id="ccBf">'+bfTilesHTML(c)+'</div>'+kgTabsHTML(c)+
+    '<div class="cxlog" data-cc="log"><div class="cxlt">最近的日誌</div>'+(lg.length?lg.map(e=>'<div class="cxl"><span class="tm">'+hhmm(e.t)+'</span><span>'+icLead(e.text)+'</span></div>').join(''):uiEmpty('尚無紀錄','sm'))+'</div>';
+  p.scrollTop=sc;fillCard();}
+let kgCL='';
+function kgCmd(){const c=charById(selId),L=live[selId],p=$('#cmdp');if(!c||!L)return;const others=hhNear().filter(o=>o.id!==c.id),sl=L.act==='sleep'||L.act==='nap';p._sl=sl;
+  // 第八十輪：睡著的人選單跟醒著一樣（選了就自己起來去做）；找人先選人、再選做什麼
+  const G=[];
+  G.push(['do','去做',(sl?['<span class="chip" data-cmd="getup">'+icE('🌤️','起床')+' 起床</span>']:[]).concat(cmdActs(c).filter(a=>!(sl&&(a==='sleep'||a==='nap'))).map(a=>'<span class="chip" data-cmd="act:'+a+'">'+(a==='work'&&wkOf(c)?icE(wkOf(c).e,jbn(wkOf(c)))+' '+esc(jobActs(wkOf(c))[0]||'工作'):icE(actEmo(a))+' '+esc(actName(a)))+'</span>')).concat(plHome()?[]:plCmdList().map(x=>'<span class="chip" data-cmd="'+x.cmd+'">'+x.ic+' '+esc(x.n)+'</span>')).concat((plHome()?hobbies(c):[]).map(hb=>'<span class="chip" data-cmd="custom:'+esc(hb.name)+'">'+icE(hb.e,hb.name)+' '+esc(hb.name)+'</span>'))]);
+  G.push(['find','尋找對象',others.map(o=>'<span class="chip" data-cml="p:'+o.id+'">'+icE(live[o.id]&&live[o.id].act==='walk'?'🚶':awake(o.id)?'💬':'💤')+' '+esc(o.name)+'</span>')]);
+  G.push(['pet','找寵物',cfg.pets.filter(q=>plive[q.id]&&!plive[q.id].noHome).map(q=>'<span class="chip" data-cml="pp:'+q.id+'">'+petIc(q.icon)+' '+esc(q.name)+(plive[q.id].out?'（外出中）':plive[q.id].sleep?'（睡眠中）':'')+'</span>')]);
