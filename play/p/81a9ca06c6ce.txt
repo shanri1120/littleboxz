@@ -1,0 +1,67 @@
+  ly.innerHTML=n9Rms().filter(r=>!(hid&&r.t==='pub')).map(r=>{const x=px(r.x),y=py(r.y),w=px(r.x+r.w)-x,h=py(r.y+r.h)-y,W=cfg.chars.filter(c=>{const b=resOf(c).bed;return b?b===r.id:roomOwners(r.id).includes(c.id);});
+    return '<button data-n9r="'+esc(r.id)+'" class="'+(r.id===N9.rm?'on':'')+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"><span>'+esc(rName(r))+W.map(c=>avHTML(c,17)).join('')+'</span></button>';}).join('')+
+    n9Beds().filter(F=>flN(L)<2||flOf(L,F.x+F.w/2)===VF).map(F=>{const x=px(F.x),y=py(F.y),w=px(F.x+F.w)-x,h=py(F.y+F.h)-y,O=n9BedOcc(F);
+      return '<button data-n9b="'+esc(F.id)+'" class="n9bd'+(F.id===N9.bd?' on':'')+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%">'+(O.length?'<i>'+O.map(c=>avHTML(c,17)).join('')+'</i>':'')+'</button>';}).join('');
+  houseEl.appendChild(ly);let f=o.querySelector('.n9fl');if(f)f.remove();
+  if(flN(L)>1){f=nxMk('div','','n9fl',Array.from({length:flN(L)},(_,i)=>flN(L)-i).map(n=>'<button class="btn sm'+(n===VF?' on':'')+'" data-n9f="'+n+'">'+esc(flNm(L,n))+'</button>').join(''));o.appendChild(f);}
+  n9Pop();}
+function n9BedPop(o,p,F){const two=bedSpots(F.id).length>1,os=[F.owner,two&&F.owner2].filter(x=>x&&cfg.chars.some(c=>c.id===x)),full=two?os.length>1:os.length>0,nm=(FURN[viewKind(F,curStyle())]||FURN[F.k]||{}).n||'床',rm=roomById(furnRoom(F));
+  if(!p){p=nxMk('div','','n9rp');o.appendChild(p);}
+  p.innerHTML='<div class="n9rh"><b>'+esc(nm)+'</b><small>'+(rm?esc(rName(rm))+'・':'')+(two?'可指定兩人':'可指定一人')+'</small><button data-n9="rx" aria-label="關閉">'+hmIc('x')+'</button></div>'+
+    '<div class="n9rw"><small>睡這張</small><div><button class="chip'+(os.length?'':' sel')+'" data-n9="sb:">自動</button>'+cfg.chars.map(c=>'<button class="chip'+(os.includes(c.id)?' sel':full&&two?' dis':'')+'" data-n9="sb:'+esc(c.id)+'">'+avHTML(c,18)+esc(c.name)+'</button>').join('')+'</div></div>';
+  n9Pos();}
+function n9Pop(){const o=$('#n9ov');if(!o)return;let p=o.querySelector('.n9rp');if(N9.bd){const F=furnById(N9.bd);if(F){n9BedPop(o,p,F);return;}N9.bd=null;}const r=N9.rm&&roomById(N9.rm);if(!r){if(p)p.remove();return;}
+  const m=(cfg.roomOwn||{})[r.id],auto=!Array.isArray(m),ow=roomOwners(r.id),pub=r.t==='pub',bed=plan().spots.some(s=>s.k==='sleep'&&s.room===r.id),PT=cfg.pets.filter(x=>x.area==='rooms'),ch=(k,n,on)=>'<button class="chip'+(on?' sel':'')+'" data-n9="'+k+'">'+n+'</button>',row=(n,h)=>'<div class="n9rw"><small>'+n+'</small><div>'+h+'</div></div>';
+  if(!p){p=nxMk('div','','n9rp');o.appendChild(p);}
+  p.innerHTML='<div class="n9rh"><b>'+esc(rName(r))+'</b><button data-n9="ren" aria-label="改名">'+KGI.edit+'</button><small>'+(pub?'公共地':ow.length?'屬於 '+ow.map(id=>esc((charById(id)||{}).name||'')).join('、'):'公共空間')+'</small><button data-n9="rx" aria-label="關閉">'+hmIc('x')+'</button></div>'+
+    (bed&&cfg.chars.length?row('床位',cfg.chars.map(c=>ch('bed:'+c.id,avHTML(c,18)+esc(c.name),resOf(c).bed===r.id)).join('')):'')+
+    (pub?'':row('歸屬',ch('own:auto','自動',auto)+ch('own:pub','公共',!auto&&!m.length)+cfg.chars.map(c=>ch('own:'+c.id,esc(c.name),!auto&&m.includes(c.id))).join(''))+(PT.length?row('寵物',PT.map(x=>ch('pet:'+x.id,esc(x.name),petRoomsOf(x).includes(r.id))).join('')):''));
+  n9Pos();}
+function n9Pos(){const p=document.querySelector('#n9ov .n9rp'),b=document.querySelector('#n9rl .on');if(!p||!b)return;const r=b.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight,x=clamp((r.left+r.right)/2-w/2,12,innerWidth-w-12);
+  let y=r.bottom+8;if(y+h>innerHeight-12)y=r.top-h-8>54?r.top-h-8:innerHeight-h-12;p.style.left=x+'px';p.style.top=Math.max(54,y)+'px';}
+$('#hwrap').addEventListener('scroll',()=>{if(N9.md==='rm')n9Pos();},{passive:true});
+{const _k=kgFit;kgFit=function(){const r=_k.apply(this,arguments);if(N9.md==='rm')n9Pos();return r;};
+ const _d=drawHouse;drawHouse=function(){const r=_d.apply(this,arguments);if(N9.md)n9Draws();return r;};
+ const _s=showView;showView=function(v){if(v!=='game')n9Close();return _s.apply(this,arguments);};
+ const _c=closeSheets;closeSheets=function(){const r=_c.apply(this,arguments);if(N9.md&&cfg&&view==='game')n9Draws2();return r;};}
+/* 由「清單」返回：重新顯示名稱與歸屬 */
+function n9Draws2(){const l=$('#n9rl');if(l)l.remove();n9Draws();}
+document.addEventListener('click',e=>{if(!N9.md||!e.target.closest)return;
+  const qb=e.target.closest('[data-n9b]');if(qb){e.stopPropagation();N9.rm=null;N9.bd=N9.bd===qb.dataset.n9b?null:qb.dataset.n9b;n9Draws2();return;}
+  const q=e.target.closest('[data-n9r]');if(q){e.stopPropagation();N9.bd=null;N9.rm=N9.rm===q.dataset.n9r?null:q.dataset.n9r;n9Draws2();return;}
+  const f=e.target.closest('[data-n9f]');if(f){N9.rm=null;VF=+f.dataset.n9f;drawHouse();render();kgTools();return;}
+  const h=e.target.closest('[data-n9h]');if(h){const id=h.dataset.n9h;if(id!==hhBaseId()){hhSwitch(id);n9HhList();}return;}
+  const b=e.target.closest('#n9ov [data-n9]');if(!b)return;const [k,v]=b.dataset.n9.split(/:(.*)/s),r=N9.rm&&roomById(N9.rm);
+  if(k==='ok'||k==='back'){n9Close();return;}
+  if(k==='cx'){n9Undo();n9Close();return;}
+  if(k==='list'){if(N9.md==='rm')kgSet('rooms','房間與床位');else kgSet('hhs','門戶');return;}
+  if(k==='add'){hhAddPop();return;}
+  if(k==='fold'){N9.fold=!N9.fold;n9HhList();return;}
+  if(N9.bd){if(k==='rx'){N9.bd=null;n9Draws2();return;}if(k!=='sb')return;const F0=furnById(N9.bd);if(!F0)return;
+    const two=bedSpots(F0.id).length>1,os=[F0.owner,F0.owner2].filter(x=>x&&cfg.chars.some(c=>c.id===x));
+    if(v&&two&&os.length>1&&!os.includes(v))return;/* 兩位已滿：先點掉一位 */
+    if(!v&&!os.length)return;
+    const l0=cfg.layout,lid=rgOwnLay(),F=furnOf(lid).find(x=>x.id===N9.bd);if(!F)return;if(lid!==l0)N9.lay=lid;
+    const before=[F.owner,F.owner2].filter(Boolean),rid=furnRoom(F);
+    if(!v){F.owner=null;delete F.owner2;}
+    else if(two)bOwnSet(F,v,lid);
+    else{F.owner=os.includes(v)?null:v;delete F.owner2;}
+    const now=[F.owner,F.owner2].filter(Boolean);
+    now.filter(id=>!before.includes(id)).forEach(id=>{n9BedFree(id,F.id,lid);const r0=cfg.residents.find(x=>x.id===id);if(r0)r0.bed=rid;});
+    before.concat(now).forEach(n9Wake);sleepSlot.k=null;
+    save();if(lid!==l0){drawHouse();render();}else n9Draws2();return;}
+  if(!r)return;
+  if(k==='rx')N9.rm=null;
+  if(k==='ren'){kgTxtPop({t:'房間名稱',v:(cfg.roomN||{})[r.id]||'',ph:r.n,max:12,save:x=>{cfg.roomN=cfg.roomN||{};if(!x||x===r.n)delete cfg.roomN[r.id];else cfg.roomN[r.id]=x;if(!Object.keys(cfg.roomN).length)delete cfg.roomN;save();drawHouse();render();}});return;}
+  if(k==='bed'){const nb=resOf(charById(v)).bed===r.id?'':r.id;n9Bed(v,nb);if(n9Beds().some(G=>(G.owner===v||G.owner2===v)&&furnRoom(G)!==nb)){const F=n9Beds().find(G=>(G.owner===v||G.owner2===v)&&furnRoom(G)===nb);n9BedFree(v,F&&F.id);}sleepSlot.k=null;}
+  if(k==='own'){cfg.roomOwn=cfg.roomOwn||{};if(v==='auto')delete cfg.roomOwn[r.id];else if(v==='pub')cfg.roomOwn[r.id]=[];else{const a=Array.isArray(cfg.roomOwn[r.id])?cfg.roomOwn[r.id].slice():[],i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);cfg.roomOwn[r.id]=a;}for(const id in live)live[id].until=Math.min(live[id].until,sim.t+5);}
+  if(k==='pet'){cfg.petRooms=cfg.petRooms||{};const L=(cfg.petRooms[v]||[]).slice(),i=L.indexOf(r.id);if(i>=0)L.splice(i,1);else L.push(r.id);if(L.length)cfg.petRooms[v]=L;else delete cfg.petRooms[v];}
+  save();n9Draws2();},true);
+
+/* 門戶 */
+function n9Hhs(){if(!NX_ON||view!=='game'){kgSet('hhs','門戶');return;}const o=n9Lay('hh','<span class="n9ti">門戶</span>'+n9B('list',KGI.list+'清單')+n9B('add',hmIc('plus')+'新增')+n9B('back','返回'));if(!o)return;
+  const s=nxMk('div','','n9sw');o.prepend(s);n9Swipe(s);n9HhList();}
+function n9Fc(id,z){const A=hhMem(id).map(c=>avHTML(c,z)).concat(hhPets(id).map(p=>petAvHTML(p,z)));return A.length?A.slice(0,3).join('')+(A.length>3?'<small>＋'+(A.length-3)+'</small>':''):'<i>'+KGI.home+'</i>';}
+function n9HhList(){const o=$('#n9ov');if(!o||N9.md!=='hh')return;let l=o.querySelector('.n9hl');const y=l&&l.firstChild?l.firstChild.scrollTop:0,c=hhBaseId();if(!l){l=nxMk('div','','n9hl');o.appendChild(l);}l.classList.toggle('fold',N9.fold);
+  l.innerHTML=N9.fold?'<button data-n9="fold" aria-label="展開"><span>'+n9Fc(c,21)+'</span><b>'+esc(hhN(hhOf(c)))+'</b>'+KGI.down+'</button>':
+    '<div>'+plWorld().hhs.map(h=>'<button data-n9h="'+h.id+'" class="'+(h.id===c?'on':'')+'"><span>'+n9Fc(h.id,18)+'</span><em><b>'+esc(hhN(h))+'</b><small>'+esc(hhAddr(h))+'</small></em></button>').join('')+'</div><button data-n9="fold" class="n9fd" aria-label="收起">'+KGI.up+'</button>';

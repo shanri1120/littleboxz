@@ -1,0 +1,115 @@
+  if(!N9.fold){const q=l.firstChild,a=q.querySelector('.on');q.scrollTop=y;if(a&&(a.offsetTop<q.scrollTop||a.offsetTop+a.offsetHeight>q.scrollTop+q.clientHeight))a.scrollIntoView({block:'nearest'});}}
+/* 左右滑：場景跟著手指移動，旁邊接上另一戶；滑過三成畫面才切換，不足則彈回。上下拖曳＝捲動場景 */
+function n9Nx(h,sd){const e=nxMk('div','','n9nx');e.style.left=sd*100+'%';let s=N9.pv[h.id];if(s==null){try{const id=hhLay(h);s=layPrevSvg(id,flG(LAYOUTS[id]),{in:true,full:'full'}[ioG()]||false).replace('<svg','<svg preserveAspectRatio="xMidYMid slice"');}catch(_){s='';}N9.pv[h.id]=s;}e.innerHTML=s;$('#game').insertBefore(e,$('#n9ov'));return e;}
+function n9Swipe(el){let s=null;const w=$('#hwrap'),wd=()=>innerWidth,mv=dx=>{w.style.transform=dx?'translateX('+dx+'px)':'';for(const k in s.nx)s.nx[k].style.transform='translateX('+dx+'px)';},pill=h=>{const o=$('#n9ov');let p=o.querySelector('.n9pl');if(!h){if(p)p.remove();return;}if(!p){p=nxMk('div','','n9pl');o.appendChild(p);}
+    const t='<span>'+esc(hhN(hhOf(hhBaseId())))+'</span>'+KGI.right+'<b>'+esc(hhN(h))+'</b><small>'+esc(hhAddr(h))+'</small>';if(p._t!==t){p._t=t;p.innerHTML=t;}};
+  const end=()=>{w.style.transition='';w.style.transform='';Object.values(s.nx).forEach(e=>e.remove());pill(null);s=null;};
+  el.addEventListener('pointerdown',e=>{if(s)return;const H=plWorld().hhs,i=H.findIndex(h=>h.id===hhBaseId());s={id:e.pointerId,x:e.clientX,y:e.clientY,ly:e.clientY,ax:'',dx:0,H,i,nx:{},t:e.timeStamp};try{el.setPointerCapture(e.pointerId);}catch(_){}});
+  el.addEventListener('pointermove',e=>{if(!s||s.go||s.id!==e.pointerId)return;const dx=e.clientX-s.x,dy=e.clientY-s.y;if(!s.ax){if(Math.abs(dx)+Math.abs(dy)<8)return;s.ax=Math.abs(dx)>Math.abs(dy)?'x':'y';s.t=e.timeStamp;}
+    if(s.ax==='y'){w.scrollTop-=e.clientY-s.ly;s.ly=e.clientY;return;}
+    const sd=dx<0?1:-1,h=s.H[s.i+sd];s.dx=h?dx:dx*.25;if(h&&!s.nx[sd])s.nx[sd]=n9Nx(h,sd);mv(s.dx);pill(h);});
+  const up=e=>{if(!s||s.go||s.id!==e.pointerId)return;if(s.ax!=='x'){s=null;return;}const sd=s.dx<0?1:-1,h=s.H[s.i+sd],v=Math.abs(s.dx)/Math.max(1,e.timeStamp-s.t),ok=e.type==='pointerup'&&h&&(Math.abs(s.dx)>wd()*.3||Math.abs(s.dx)>50&&v>.6);
+    s.go=1;[w].concat(Object.values(s.nx)).forEach(x=>{x.style.transition='transform .2s ease-out';});mv(ok?-sd*wd():0);if(!ok)w.style.transform='translateX(0)';
+    setTimeout(()=>{if(!s)return;if(ok&&N9.md==='hh'){hhSwitch(h.id);n9HhList();}end();},210);};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);}
+
+/* 移入移出：兩側清單，中間為移出、移入、互換；按「確定」才套用 */
+let XF9=null;
+function n9Xf(id){const H=plWorld().hhs,o=H.find(h=>h.id!==id);if(!o)return;XF9={a:id,b:o.id,sel:new Set(),at:{}};cfg.residents.forEach(r=>{if(HH_ALL.some(c=>c.id===r.id))XF9.at['c:'+r.id]=r.hh;});HH_PALL.forEach(p=>{const r=cfg.petRes.find(x=>x.id===p.id);if(r)XF9.at['p:'+p.id]=r.hh;});
+  let el=$('#n9xf');if(!el){el=nxMk('div','n9xf');document.body.appendChild(el);el.addEventListener('click',n9XfClick);el.addEventListener('change',e=>{if(e.target.matches('select')){XF9.b=e.target.value;[...XF9.sel].forEach(k=>{if(XF9.at[k]!==XF9.a&&XF9.at[k]!==XF9.b)XF9.sel.delete(k);});n9XfDraw();}});}
+  n9XfDraw();el.style.display='flex';}
+function n9XfDraw(){const X=XF9,H=plWorld().hhs,A=(d)=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>',L=id=>Object.keys(X.at).filter(k=>X.at[k]===id),col=(id,hd)=>{const l=L(id);return '<div class="n9xc"><div class="n9xh">'+hd+'<small>'+esc(hhAddr(hhOf(id)))+'</small></div><div class="n9xl">'+(l.length?l.map(k=>{const i=k.slice(2),c=k[0]==='c'?HH_ALL.find(x=>x.id===i):HH_PALL.find(x=>x.id===i);return '<button data-xf="'+esc(k)+'" class="'+(X.sel.has(k)?'on':'')+'">'+(k[0]==='c'?avHTML(c,24):petAvHTML(c,24))+'<span>'+esc(c.name)+'</span></button>';}).join(''):'<small>無成員</small>')+'</div></div>';};
+  const sa=L(X.a).some(k=>X.sel.has(k)),sb=L(X.b).some(k=>X.sel.has(k)),bt=(k,n,d,on)=>'<button class="btn" data-xfm="'+k+'" aria-label="'+n+'"'+(on?'':' disabled')+'>'+A(d)+'</button>',O=H.filter(h=>h.id!==X.a);
+  $('#n9xf').innerHTML='<div class="skpbox"><div class="skpt">移入移出</div><div class="n9xb">'+col(X.a,'<b>'+esc(hhN(hhOf(X.a)))+'</b>')+'<div class="n9xm">'+bt('out','移出','M5 12H19M13.5 6.5L19 12L13.5 17.5',sa)+bt('in','移入','M19 12H5M10.5 6.5L5 12L10.5 17.5',sb)+bt('sw','互換','M4 8.5H19M15.5 5L19 8.5L15.5 12M20 15.5H5M8.5 12L5 15.5L8.5 19',sa&&sb)+'</div>'+
+    col(X.b,O.length>1?'<select>'+O.map(h=>'<option value="'+h.id+'"'+(h.id===X.b?' selected':'')+'>'+esc(hhN(h))+'</option>').join('')+'</select>':'<b>'+esc(hhN(O[0]))+'</b>')+'</div><div class="skpbtn"><button class="btn" data-xfm="x">取消</button><button class="btn ai" data-xfm="ok">確定</button></div></div>';}
+function n9XfClick(e){const X=XF9,q=e.target.closest('[data-xf]'),b=e.target.closest('[data-xfm]');if(e.target.id==='n9xf'){e.target.style.display='none';return;}
+  if(q){const k=q.dataset.xf;if(X.sel.has(k))X.sel.delete(k);else X.sel.add(k);n9XfDraw();return;}if(!b||b.disabled)return;const m=b.dataset.xfm;
+  if(m==='x'){$('#n9xf').style.display='none';return;}
+  if(m==='ok'){$('#n9xf').style.display='none';let n=0;for(const k in X.at){const id=k.slice(2),r=(k[0]==='c'?cfg.residents:cfg.petRes).find(x=>x.id===id);if(!r||r.hh===X.at[k])continue;if(selId===id||selPet===id)unselectChar();if(k[0]==='c')hhMove(id,X.at[k]);else hhMoveP(id,X.at[k]);n++;}if(n)hhAfter();return;}
+  [...X.sel].forEach(k=>{if(X.at[k]===X.a&&m!=='in'){X.at[k]=X.b;X.sel.delete(k);}else if(X.at[k]===X.b&&m!=='out'){X.at[k]=X.a;X.sel.delete(k);}});n9XfDraw();}
+/* ---------- 第561輪：書封花樣（複製自設計稿 1221/手機/bkp.js，原為書封設計稿；商店橫幅用，之後手機桌布、本本封面共用） ----------
+   花樣＝一段 SVG 範本，顏色用代號，執行時依「底色」換成實際顏色。代號：{b}底色 {t1}淡紋 {t2}紋 {dk}深 {pp}紙 {ink}墨 */
+window.BKP=(()=>{
+// ---------- 顏色 ----------
+const hx=h=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));};
+const toh=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('').toUpperCase();
+const mix=(a,b,t)=>{const A=hx(a),B=hx(b);return toh(A.map((v,i)=>v+(B[i]-v)*t));};
+const lum=h=>{const c=hx(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});return .2126*c[0]+.7152*c[1]+.0722*c[2];};
+const ctr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+const INK='#2B2B2B',PAPER='#FFFDF8';
+// 書名自動字色：在「淺字」與「同色系深字」之間取對比高的
+const auto=bg=>{const lt=PAPER,dk=mix(bg,'#1E1E1E',.72);const a=ctr(bg,lt),d=ctr(bg,dk);let c=a>=d?lt:dk;if(Math.max(a,d)<4.5)c=ctr(bg,'#FFFFFF')>ctr(bg,'#1E1E1E')?'#FFFFFF':'#1E1E1E';return c;};
+const tone=b=>{const L=lum(b),light=L>.45;
+  const t1=light?mix(b,INK,.10):mix(b,'#FFFFFF',.17);
+  const t2=light?mix(b,INK,.24):mix(b,'#FFFFFF',.36);
+  const dk=mix(b,'#1E1E1E',.45);
+  const pp=L>.85?'#FFFFFF':PAPER;
+  let ink=mix(b,'#1E1E1E',.6);if(ctr(ink,pp)<4.5)ink=INK;
+  return {b,t1,t2,dk,pp,ink,light};};
+const fill=(s,T)=>s.replace(/\{(b|t1|t2|dk|pp|ink)\}/g,(m,k)=>T[k]);
+const uri=s=>"url('data:image/svg+xml,"+encodeURIComponent(s).replace(/'/g,'%27')+"')";
+const NS='xmlns="http://www.w3.org/2000/svg"';
+const NSS=' vector-effect="non-scaling-stroke"';
+// 共用小圖形（C 版用）
+const LEAF='M0 0Q5 -3.4 10 0Q5 3.4 0 0Z';               // 尖頭葉，長 10
+const VEIN='M0.8 0L9 0';
+const STAR4='M0 -4Q.7 -.7 4 0Q.7 .7 0 4Q-.7 .7 -4 0Q-.7 -.7 0 -4Z';
+const leaf=(x,y,r,s,T)=>'<g transform="translate('+x+' '+y+') rotate('+r+') scale('+s+')"><path d="'+LEAF+'" fill="url(#g)" stroke="{t2}" stroke-width=".9"'+NSS+'/><path d="'+VEIN+'" stroke="{t2}" stroke-width=".7"'+NSS+'/></g>';
+const star=(x,y,s)=>'<path transform="translate('+x+' '+y+') scale('+s+')" d="'+STAR4+'" fill="{t2}"/>';
+const flake=(x,y,s)=>'<g transform="translate('+x+' '+y+') scale('+s+')" stroke="{t2}" stroke-width="1" stroke-linecap="round"'+'>'+[0,60,120].map(r=>'<path transform="rotate('+r+')" d="M0 -5V5M-1.6 -3.6L0 -2.4L1.6 -3.6M-1.6 3.6L0 2.4L1.6 3.6"'+NSS+' fill="none"/>').join('')+'</g>';
+const flower=(x,y,s)=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+[0,72,144,216,288].map(r=>'<ellipse transform="rotate('+r+') translate(0 -2.3)" rx="1.6" ry="2.2" fill="{pp}" stroke="{t2}" stroke-width=".7"'+NSS+'/>').join('')+'<circle r="1" fill="{t2}"/></g>';
+// 水彩漸層：中心淡、邊緣深（畫風規格：.45→.7→.95）
+const GRAD='<defs><radialGradient id="g"><stop offset="0" stop-color="{t2}" stop-opacity=".45"/><stop offset=".75" stop-color="{t2}" stop-opacity=".7"/><stop offset="1" stop-color="{t2}" stop-opacity=".95"/></radialGradient><filter id="w" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>';
+const WASH=(x,y,rx,ry)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="{t1}" opacity=".9" filter="url(#w)"/>';
+
+// ---------- 花樣資料 ----------
+// A 版：滿版底紋（tile 為 12×12 一格重複）；書名＝玩家字色＋底色描邊
+const A=[
+ {k:'stripe',n:'直條',tile:'<rect width="4" height="12" fill="{t1}"/><rect x="7" width="1" height="12" fill="{t1}"/>'},
+ {k:'twill',n:'斜紋',tile:'<path d="M-3 3L3 -3M-3 15L15 -3M9 15L15 9" stroke="{t1}" stroke-width="2.6"/>'},
+ {k:'dot',n:'圓點',tile:'<circle cx="3" cy="3" r="1.6" fill="{t2}"/><circle cx="9" cy="9" r="1.6" fill="{t2}"/>'},
+ {k:'ging',n:'格紋',tile:'<rect width="6" height="12" fill="{t1}" opacity=".75"/><rect width="12" height="6" fill="{t1}" opacity=".75"/>'},
+ {k:'lattice',n:'菱格',tile:'<path d="M6 0L12 6L6 12L0 6Z" fill="none" stroke="{t2}" stroke-width=".9"/><circle cx="6" cy="6" r=".9" fill="{t2}"/>'},
+ {k:'wave',n:'波紋',tile:'<path d="M0 4Q3 1.5 6 4T12 4M0 10Q3 7.5 6 10T12 10" fill="none" stroke="{t2}" stroke-width="1"/>'},
+ {k:'floret',n:'碎花',tile:'<g fill="{t2}"><circle cx="6" cy="4.5" r="1.3"/><circle cx="6" cy="7.5" r="1.3"/><circle cx="4.5" cy="6" r="1.3"/><circle cx="7.5" cy="6" r="1.3"/><circle cx="0" cy="0" r=".8"/><circle cx="12" cy="0" r=".8"/><circle cx="0" cy="12" r=".8"/><circle cx="12" cy="12" r=".8"/></g><circle cx="6" cy="6" r=".8" fill="{t1}"/>'},
+ {k:'starry',n:'星點',tile:'<path transform="translate(4 4) scale(.6)" d="'+STAR4+'" fill="{t2}"/><circle cx="9.5" cy="9.5" r=".8" fill="{t2}"/>'}];
+// B 版：版式（viewBox 72×100，拉伸填滿）；書名位置、字框、字色由花樣決定
+// tt：書名框（% 座標），on：書名壓在什麼上（pp 紙／t2 紋／b 底色），v：直排
+// sp：書脊畫法 band 上下帶／label 紙籤／frame 框線／corner 角飾
+const B=[
+ {k:'label',n:'白框',svg:'<rect x="9" y="30" width="54" height="34" fill="{pp}" stroke="{ink}" stroke-width="1"/><rect x="12" y="33" width="48" height="28" fill="none" stroke="{ink}" stroke-width=".5"/>',tt:{x:17,y:33,w:66,h:28,on:'pp'},sp:'label'},
+ {k:'obi',n:'腰帶',svg:'<rect y="58" width="72" height="24" fill="{t2}"/><rect y="54.6" width="72" height="1.2" fill="{t2}"/><rect y="84.2" width="72" height="1.2" fill="{t2}"/>',tt:{x:6,y:58,w:88,h:24,on:'t2'},sp:'band'},
+ {k:'frame',n:'雙框',svg:'<rect x="5" y="5" width="62" height="90" fill="none" stroke="{t2}" stroke-width="1.8"/><rect x="8.5" y="8.5" width="55" height="83" fill="none" stroke="{t2}" stroke-width=".7"/><path d="M28 46H44" stroke="{t2}" stroke-width="1.2"/>',tt:{x:15,y:14,w:70,h:30,on:'b'},sp:'frame'},
+ {k:'bars',n:'上下欄',svg:'<rect width="72" height="19" fill="{t2}"/><rect y="81" width="72" height="19" fill="{t2}"/><rect y="21.5" width="72" height="1" fill="{t2}"/><rect y="77.5" width="72" height="1" fill="{t2}"/>',tt:{x:8,y:28,w:84,h:44,on:'b'},sp:'band'},
+ {k:'slant',n:'斜切',svg:'<path d="M0 100L72 52V100Z" fill="{t2}"/><path d="M0 91L72 43" stroke="{t1}" stroke-width="1.6"/>',tt:{x:10,y:10,w:80,h:32,on:'b'},sp:'band'},
+ {k:'circle',n:'圓窗',svg:'<circle cx="36" cy="44" r="25" fill="{t1}"/><circle cx="36" cy="44" r="21" fill="{pp}" stroke="{t2}" stroke-width="1.2"/>',tt:{x:24,y:32,w:52,h:24,on:'pp'},sp:'label'},
+ {k:'slip',n:'題簽',svg:'<rect x="9" y="7" width="20" height="60" fill="{pp}" stroke="{ink}" stroke-width=".8"/><rect x="11" y="9" width="16" height="56" fill="none" stroke="{ink}" stroke-width=".4"/>',tt:{x:13,y:9,w:28,h:56,on:'pp',v:1},sp:'label'},
+ {k:'corner',n:'角飾',svg:'<path d="M5 18V5H18M54 5H67V18M67 82V95H54M18 95H5V82" fill="none" stroke="{t2}" stroke-width="2.2"/><g fill="{t2}"><circle cx="10.5" cy="10.5" r="1.8"/><circle cx="61.5" cy="10.5" r="1.8"/><circle cx="61.5" cy="89.5" r="1.8"/><circle cx="10.5" cy="89.5" r="1.8"/></g>',tt:{x:12,y:34,w:76,h:30,on:'b'},sp:'corner'}];
+// C 版：夢幻水彩邊飾（viewBox 72×100，中間留白給書名）；書名位置由花樣決定，字色預設自動、可改
+// end：書脊兩端的小圖（viewBox 30×20），信封左下角也用它
+const C=[
+ {k:'vine',n:'葉蔓',svg:WASH(4,4,16,14)+WASH(68,96,16,14)+'<path d="M-2 22Q10 18 14 8T24 -2" fill="none" stroke="{t2}" stroke-width="1"'+NSS+'/><path d="M74 78Q62 82 58 92T48 102" fill="none" stroke="{t2}" stroke-width="1"'+NSS+'/>'+'LEAVES',tt:{x:10,y:34,w:80,h:32},
+  end:'<path d="M2 14Q12 10 28 12" fill="none" stroke="{t2}" stroke-width="1"'+NSS+'/>'+'ENDLEAF'},
+ {k:'moon',n:'星月',svg:WASH(62,10,16,14)+'<path d="M60 6A9 9 0 1 0 66 22A7 7 0 1 1 60 6Z" fill="url(#g)" stroke="{t2}" stroke-width="1"'+NSS+'/>'+star(12,14,1.2)+star(22,8,.6)+star(9,84,.9)+star(60,88,1.3)+star(48,94,.6)+'<g fill="{t2}"><circle cx="30" cy="16" r=".9"/><circle cx="20" cy="92" r=".9"/><circle cx="66" cy="72" r=".9"/></g>',tt:{x:10,y:36,w:80,h:30},
+  end:star(9,10,1)+star(21,10,.55)+'<circle cx="15" cy="6" r=".8" fill="{t2}"/>'},
+ {k:'hang',n:'垂掛',svg:WASH(36,0,30,10)+'<path d="M0 3Q36 12 72 3" fill="none" stroke="{t2}" stroke-width="1"'+NSS+'/><g fill="none" stroke="{t2}" stroke-width="1.1" stroke-dasharray="0 3" stroke-linecap="round"'+NSS+'><path d="M16 6.5V20"/><path d="M36 7.5V28"/><path d="M56 6.5V17"/></g>'+star(16,24,1)+'<path d="M33 30A4.5 4.5 0 1 0 39 38A3.6 3.6 0 1 1 33 30Z" fill="url(#g)" stroke="{t2}" stroke-width=".9"'+NSS+'/>'+'<path d="M56 18Q59 22 56 25Q53 22 56 18Z" fill="url(#g)" stroke="{t2}" stroke-width=".9"'+NSS+'/>',tt:{x:10,y:48,w:80,h:30},
+  end:'<path d="M0 3Q15 8 30 3" fill="none" stroke="{t2}" stroke-width="1"'+NSS+'/><path d="M15 6V12" stroke="{t2}" stroke-width="1" stroke-dasharray="0 2.5" stroke-linecap="round"'+NSS+'/>'+star(15,15,.7)},
+ {k:'cloud',n:'雲霧',svg:WASH(36,98,40,14)+'<g fill="url(#g)" stroke="{t2}" stroke-width="1"'+NSS+'><path d="M-4 100V88Q4 78 14 84Q20 74 32 80Q40 72 50 80Q60 74 66 84Q74 82 76 88V100Z"/></g><path d="M8 16Q11 10 17 13Q21 8 27 12Q31 11 31 15Z" fill="url(#g)" stroke="{t2}" stroke-width=".9"'+NSS+'/><path d="M50 26Q52 22 56 24Q59 21 63 24Q66 24 66 27Z" fill="url(#g)" stroke="{t2}" stroke-width=".9"'+NSS+'/>',tt:{x:10,y:34,w:80,h:32},
+  end:'<path d="M4 15Q6 9 11 11Q15 6 20 10Q25 9 26 15Z" fill="url(#g)" stroke="{t2}" stroke-width=".9"'+NSS+'/>'},
+ {k:'branch',n:'花枝',svg:WASH(0,100,24,22)+'<path d="M-2 98Q10 84 14 70Q16 62 24 56M14 70Q22 72 28 66M8 86Q18 90 26 86" fill="none" stroke="{t2}" stroke-width="1"'+NSS+'/>'+flower(24,56,1.5)+flower(28,66,1.1)+flower(26,86,1.3)+flower(64,10,1.1)+'<g fill="{t2}"><circle cx="56" cy="8" r=".9"/><circle cx="68" cy="18" r=".9"/></g>',tt:{x:30,y:20,w:64,h:30},
+  end:'<path d="M3 15Q12 9 27 11" fill="none" stroke="{t2}" stroke-width="1"'+NSS+'/>'+flower(10,11,1)+flower(21,10,.8)},
+ {k:'ripple',n:'水波',svg:'<path d="M0 82Q9 77 18 82T36 82T54 82T72 82V100H0Z" fill="{t1}"/><path d="M0 90Q9 85 18 90T36 90T54 90T72 90V100H0Z" fill="url(#g)"/><path d="M0 82Q9 77 18 82T36 82T54 82T72 82M0 90Q9 85 18 90T36 90T54 90T72 90" fill="none" stroke="{t2}" stroke-width="1"'+NSS+'/><path d="M8 14Q13 10 18 14M50 20Q55 16 60 20M54 10Q57 7.5 60 10" fill="none" stroke="{t2}" stroke-width="1"'+NSS+'/>',tt:{x:10,y:34,w:80,h:32},
+  end:'<path d="M0 12Q5 8 10 12T20 12T30 12M0 17Q5 13 10 17T20 17T30 17" fill="none" stroke="{t2}" stroke-width="1"'+NSS+'/>'},
+ {k:'snow',n:'雪花',svg:WASH(66,6,14,12)+WASH(6,94,14,12)+flake(60,12,1.5)+flake(68,28,.8)+flake(12,86,1.5)+flake(26,93,.8)+flake(10,10,.7)+'<g fill="{t2}"><circle cx="46" cy="8" r=".8"/><circle cx="64" cy="88" r=".8"/><circle cx="4" cy="70" r=".8"/></g>',tt:{x:10,y:36,w:80,h:30},
+  end:flake(9,10,.8)+flake(21,10,.5)},
+ {k:'web',n:'捕夢網',svg:WASH(36,100,28,16)+'<g fill="none" stroke="{t2}"'+NSS+'><circle cx="36" cy="100" r="22" stroke-width="1.2"'+NSS+'/><path d="M36 100L36 78M36 100L20.4 84.4M36 100L51.6 84.4M36 100L14 100M36 100L58 100" stroke-width=".7"'+NSS+'/><path d="M36 88L27.5 91.5L24 100M36 88L44.5 91.5L48 100" stroke-width=".7"'+NSS+'/></g><g fill="none" stroke="{t2}" stroke-width="1.1" stroke-dasharray="0 3" stroke-linecap="round"'+NSS+'><path d="M58 0V12"/><path d="M14 0V18"/></g>'+leaf(14,18,90,1,null)+leaf(58,12,90,.8,null),tt:{x:10,y:36,w:80,h:30},
+  end:'<path d="M5 20A10 10 0 0 1 25 20" fill="none" stroke="{t2}" stroke-width="1"'+NSS+'/><path d="M15 20V10M15 20L8 13M15 20L22 13" stroke="{t2}" stroke-width=".7"'+NSS+'/>'}];
+// 葉蔓的葉子（放在藤上）
+C[0].svg=C[0].svg.replace('LEAVES',leaf(4,20,-20,1.1)+leaf(12,10,-70,1)+leaf(18,4,-30,.9)+leaf(68,80,160,1.1)+leaf(60,90,110,1)+leaf(54,96,150,.9));
+C[0].end=C[0].end.replace('ENDLEAF',leaf(8,13,-30,.9)+leaf(18,11,20,.8));
+// 古風（華夏）
+const cloudC=(x,y,s)=>'<g transform="translate('+x+' '+y+') scale('+s+')"><path d="M-9 4A4 4 0 0 1 -5 -2A5 5 0 0 1 4 -4A4.5 4.5 0 0 1 10 2A3 3 0 0 1 9 6H-8A2.5 2.5 0 0 1 -9 4Z" fill="url(#g)" stroke="{t2}" stroke-width="1"'+NSS+'/><path d="M-2 2A2.4 2.4 0 1 1 1 -.5A1.2 1.2 0 1 1 -.5 1M5 3A1.8 1.8 0 1 1 7 1" fill="none" stroke="{t2}" stroke-width=".8"'+NSS+'/></g>';
+const plumF=(x,y,s)=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+[0,72,144,216,288].map(r=>'<circle transform="rotate('+r+') translate(0 -2.1)" r="1.7" fill="{pp}" stroke="{t2}" stroke-width=".7"'+NSS+'/>').join('')+'<circle r=".8" fill="{dk}"/></g>';
+const SCAL=(y0,dir)=>{let d='M0 '+y0;for(let x=0;x<72;x+=6)d+='Q'+(x+3)+' '+(y0+dir*6)+' '+(x+6)+' '+y0;return d;};
+const G=[
+ {k:'thread',n:'線裝',svg:'<path d="M10 0V100" stroke="{t2}" stroke-width="1"/><g stroke="{pp}" stroke-width="1.3"><path d="M10 9H0M10 35H0M10 65H0M10 91H0"/></g><g fill="{dk}"><circle cx="10" cy="9" r="1.3"/><circle cx="10" cy="35" r="1.3"/><circle cx="10" cy="65" r="1.3"/><circle cx="10" cy="91" r="1.3"/></g>',
