@@ -1,0 +1,67 @@
+const SV_P={svc:{n:SV_NM,e:0,i:'l01',x:396,y:981,w:68},bank:{n:BK_NM,e:0,i:'l02',x:837,y:1102,w:68},cvs:{n:CV_NM,e:1,i:'el01',x:350,y:967,w:72}};
+Object.assign(WM_DATA.m.A,{[SV_NM]:{a:[200,262],s:[400,304],bw:320},[BK_NM]:{a:[200,300],s:[400,342],bw:320},[CV_NM]:{a:[200,237],s:[400,279],bw:320}});
+const SV_O={},wmSlots0=wmSlots;
+/* 每一棟在地圖上的位置 {svc:[東側?,代號]…}；沒有空地就沒有那一棟 */
+function svAts(){const P=cfg&&cfg.world&&cfg.world.plots,o={};if(!Array.isArray(P))return o;const L=[0,1].map(e=>wmSlots0(e,'m').filter(s=>s.k==='lot')),T=new Set(P.filter(p=>p.wm==='m'&&p.at).map(p=>(p.map===WM_E?1:0)+'|'+p.at)),K=Object.keys(SV_P);
+  K.forEach(u=>{const p=P.find(p=>p.use===u&&p.wm==='m'&&p.at&&L[p.map===WM_E?1:0].some(s=>s.i===p.at));if(p)o[u]=[p.map===WM_E?1:0,p.at];});
+  K.forEach(u=>{if(o[u])return;const q=SV_P[u],free=(e,i)=>L[e].some(s=>s.i===i)&&!T.has(e+'|'+i),R=(e,i)=>{T.add(e+'|'+i);o[u]=[e,i];};if(free(q.e,q.i)){R(q.e,q.i);return;}
+    for(const e of [q.e,1-q.e]){const s=L[e].find(s=>free(e,s.i)&&!K.some(k=>k!==u&&!o[k]&&SV_P[k].e===e&&SV_P[k].i===s.i));if(s){R(e,s.i);return;}}});return o;}
+function svAt(u){return wmW()==='m'&&svAts()[u||'svc']||null;}
+/* 手機「銀行」App 只在地圖上有銀行時出現 */
+function bkHere(){try{return !!cfg&&!!svAt('bank');}catch(e){return false;}}
+wmSlots=function(e,w){const S=wmSlots0(e,w);if((w||wmW())!=='m')return S;const A=svAts(),M={};e=e?1:0;for(const u in A)if(A[u][0]===e)M[A[u][1]]=u;
+  return S.map(s=>{const u=s.k==='lot'&&M[s.i];if(!u)return s;const q=SV_P[u],a=WM_DATA.m.A[q.n],d=WM_DATA.m[e?'E':'S'].find(z=>z.i===s.i),own=q.e===e&&q.i===s.i&&d&&d.x===s.x&&d.y===s.y,w=q.w*(s.z||1),k=u+s.i;
+    return SV_O[k]=Object.assign(SV_O[k]||{},{i:s.i,n:q.n,k:'pub',b:q.n,x:own?q.x:s.x,y:own?q.y:s.y,w,h:w*(a.a[1]-20)/a.bw});});};
+/* 角色正在哪一種建築裡（不在就回傳空字串）；k 有給就比對 */
+function svIn(c){const w=c&&plWhere(c.id),p=w&&w.pid&&plOf(w.pid);return p&&SV_P[p.use]?p.use:'';}
+/* ---- 帳戶 ---- */
+function bkOf(c){const B=cfg&&cfg.bank;return B&&B[c.id]||null;}
+function bkIn(c){const B=bkOf(c);return B?Math.min(B.b,walGet(c)):0;}
+function bkCash(c){return walGet(c)-bkIn(c);}
+function bkRec(c,k,d){const B=bkOf(c);B.h.unshift({t:sim.t,k,d,b:B.b});if(B.h.length>60)B.h.length=60;}
+function bkMove(c,k,d){const B=bkOf(c);if(!B||!d)return;B.b=bkIn(c)+d;bkRec(c,k,d);}
+function bkNew(c){if(bkOf(c))return;ecGive(c);(cfg.bank=cfg.bank||{})[c.id]={b:0,o:sim.t,h:[]};}
+/* 花費超過錢包：不足的由帳戶扣 */
+{const o=walSet;walSet=function(c,v,why){o(c,v,why);const B=bkOf(c);if(!B)return;const w=walGet(c);if(B.b>w){const d=w-B.b;B.b=w;bkRec(c,why||'其他',d);}};}
+/* ---- 轉帳、借款、還款（淺淺 12-30 談定：轉帳在銀行、超商提款機、手機；借款只在銀行窗口；手機另可還款）----
+   轉帳：帳戶轉到對方的帳戶，對方要認識（hhKnown）且有帳戶，不收手續費。
+   借款：只有小額，不收利息。滿 18 歲、有帳戶、有固定薪水（學生的生活費不算）才能借；上限＝每月薪水 × py.loan，減去還沒還的。借到的錢存入帳戶。B.l＝還沒還的借款。
+   還款：每週薪水入帳時，從那筆薪水扣 py.back%（bkPay，接在 payOne 之後）；也可以從帳戶提前還。只從入帳的錢扣，不會欠成負數，沒有逾期與罰款。
+   大額借款（買房、買車）跟著買房買車一起做。角色不會自己轉帳或借款，只有玩家下令。 */
+function bkOut(c,k,d){bkMove(c,k,-d);walSet(c,walGet(c)-d,k);}
+function bkSend(c,o,d){d=Math.min(d,bkIn(c));if(!o||o.id===c.id||!bkOf(o)||d<=0)return 0;bkOut(c,'轉帳・'+o.name,d);const k='轉帳・'+c.name;walSet(o,walGet(o)+d,k);bkMove(o,k,d);smsPay(o,c.name+' 轉入',d);return d;}
+/* 固定薪水（每月）：學生的生活費、私庫以外 */
+function bkInc(c){const Q=jobPg(c);return Q&&Q.P.tk!=='stu'&&Q.P.tk!=='priv'&&Q.pay>0?Q.pay:0;}
+function bkAge(c){let a=null;try{a=ageNow(c);}catch(e){}return a;}
+function bkLim(c){const a=bkAge(c),B=bkOf(c);return !B||a!=null&&a<18?0:Math.max(0,Math.floor((bkInc(c)*simV('py.loan')-(B.l||0))/100)*100);}
+function bkLend(c,d){d=Math.min(d,bkLim(c));if(d<=0)return 0;const B=bkOf(c);B.l=(B.l||0)+d;walSet(c,walGet(c)+d,'借款');bkMove(c,'借款',d);return d;}
+function bkDone(c){const B=bkOf(c);if(B&&B.l<=0){delete B.l;svLog([c],'還清了銀行借款');}}
+function bkBack(c,d){const B=bkOf(c);d=Math.min(d,B&&B.l||0,bkIn(c));if(d<=0)return 0;bkOut(c,'還款',d);B.l-=d;bkDone(c);return d;}
+/* 薪水入帳後扣還：從這筆薪水（在錢包裡）扣 */
+function bkPay(c,a){const B=bkOf(c);if(!B||!B.l||a<=0)return;const d=Math.min(Math.ceil(a*simV('py.back')/100),B.l,bkCash(c));if(d<=0)return;walSet(c,walGet(c)-d,'還款');B.l-=d;
+  smsPay(c,'薪水已扣還借款 '+moneyTxtL(d)+(B.l>0?'，尚欠 '+moneyTxtL(B.l):''),-d);bkDone(c);}
+{const o=payOne;payOne=function(c){const w=walGet(c);const r=o.apply(this,arguments);try{bkPay(c,walGet(c)-w);}catch(e){console.error(e);}return r;};}
+/* ---- 銀行窗口、超商提款機、手機「銀行」：src＝bank｜cvs｜app ---- */
+const BK_Q=[['四分之一',.25],['一半',.5],['全部',1]],BK_N={in:'存款',out:'提款',send:'轉帳',lend:'借款',back:'還款'},BK_AT={bank:['in','out','send','lend','back'],cvs:['in','out','send'],app:['send','back']};
+function bkWhy(c,m,o){const B=bkOf(c);if(m==='send')return !o?'沒有可轉帳的對象。':!bkOf(o)?'對方沒有帳戶，無法轉帳。':'';
+  if(m==='lend'){if(bkLim(c))return '';const a=bkAge(c);return a!=null&&a<18?'未滿 18 歲，無法借款。':!bkInc(c)?'沒有固定收入，無法借款。':'已達借款上限。';}
+  if(m==='back')return B&&B.l?'':'目前沒有借款。';return '';}
+function svBank(id,src){const c=charById(id),u=src==='app'?'app':svIn(c);if(u!=='bank'&&u!=='cvs'&&u!=='app')return;if(u==='app'&&!bkOf(c))return;const el=itPopEl(),M=BK_AT[u],O=hhKnown(c.id);
+  let m=src==='app'?'send':M[0],q=1,to=((O.find(o=>bkOf(o))||O[0])||{}).id;
+  const base=()=>m==='in'?bkCash(c):m==='lend'?bkLim(c):m==='back'?Math.min(bkOf(c).l||0,bkIn(c)):bkIn(c),amt=()=>{const v=base()*BK_Q[q][1];return m==='lend'?Math.floor(v/100)*100:Math.floor(v);},
+    ch=(k,on,n)=>'<button type="button" class="chip'+(on?' sel':'')+'" data-ip="'+k+'" aria-pressed="'+!!on+'">'+n+'</button>',
+    draw=()=>{const B=bkOf(c),o=O.find(x=>x.id===to),n=B?bkWhy(c,m,o):'',a=B&&!n?amt():0,ttl=u==='app'?'銀行':u==='cvs'?'提款機':'銀行窗口';
+      el.innerHTML='<div class="skpbox ipbox svp"><div class="iph">'+avHTML(c,28)+'<b>'+esc(c.name)+'・'+ttl+'</b><span class="itsp"></span>'+hqBtn('bank')+'</div>'+itRows([['錢包',moneyHTML(bkCash(c))]].concat(B?[['帳戶',moneyHTML(bkIn(c))]]:[],B&&B.l?[['借款',moneyHTML(B.l)]]:[]))+
+      (B?'<div class="svg3 svgm" style="--n:'+M.length+'">'+M.map(k=>ch(k,m===k,BK_N[k])).join('')+'</div>'+(m==='send'&&O.length?'<div class="svto">'+O.map(x=>ch('t|'+x.id,to===x.id,avHTML(x,20)+'<span>'+esc(x.name)+'</span>')).join('')+'</div>':'')+
+        (n?'<p class="svt">'+n+'</p>':'<div class="svg3">'+BK_Q.map(([t],i)=>ch('q'+i,q===i,t)).join('')+'</div>'+itRows([['金額',moneyHTML(a)]]))+
+        (B.h.length&&u!=='app'?'<div class="svh">'+B.h.slice(0,3).map(r=>'<div><small>'+itMD(ymd(r.t))+'</small><span>'+esc(r.k)+'</span><b>'+(r.d<0?'−':'＋')+' '+moneyHTML(Math.abs(r.d))+'</b></div>').join('')+'</div>':''):'<p class="svt">'+(u==='cvs'?'尚未開戶，請先前往銀行辦理。':'尚未開戶。開戶後可存款與提款。')+'</p>')+
+      '<div class="skpbtn"><button type="button" class="btn" data-ip="x">關閉</button>'+(!B&&u==='cvs'?'':'<button type="button" class="btn ai" data-ip="ok"'+(B&&!a?' disabled':'')+'>'+(!B?'開戶':BK_N[m])+'</button>')+'</div></div>';};
+  ITP={on:k=>{if(k==='x'){itPopClose();return;}if(BK_N[k]&&M.includes(k))m=k;else if(k.slice(0,2)==='t|')to=k.slice(2);else if(k[0]==='q')q=+k[1];
+    else if(k==='ok'){if(u!=='app'&&svIn(c)!==u){itPopClose();toast(c.name+'已離開'+PL_USE[u].n);return;}if(!bkOf(c)){if(u!=='bank')return;bkNew(c);svLog([c],'在'+BK_NM+'開戶');}
+      else{const o=O.find(x=>x.id===to),a=bkWhy(c,m,o)?0:amt(),t=moneyTxtL(a);if(!a)return;
+        if(m==='send'){if(bkSend(c,o,a))svLog([c],'轉帳 '+t+'給'+o.name);}else if(m==='lend'){if(bkLend(c,a))svLog([c],'向銀行借款 '+t);}else if(m==='back'){bkBack(c,a);}
+        else{bkMove(c,m==='in'?'存款':'提款',m==='in'?a:-a);svLog([c],(m==='in'?'存入 ':'提領 ')+t);}}
+      save();render();if(u==='app'&&typeof DV!=='undefined'&&DV){DV.keep=1;dvDraw();}}draw();}};draw();el.style.display='flex';}
+function svLog(C,t){plDo(plWhere(C[0].id).pid||PL_HOME,()=>plAll(()=>plLog(plNames(C)+t,C)));}
+/* ---------- 市民中心：新增門戶、搬出門戶、結婚登記、離婚登記 ---------- */
+const SV_M=[['add','新增門戶'],['out','搬出門戶'],['wed','結婚登記'],['wdb','預約典禮'],['div','離婚登記']],SV_MATE={wed:['訂婚'],div:['結婚','恩愛']};

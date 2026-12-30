@@ -5343,6 +5343,10 @@ html.n9m.kg #game :is(header,#gdock,#nxMini,#nxWh,#plTag){visibility:hidden!impo
 #n9rl button{all:unset;position:absolute;box-sizing:border-box;cursor:pointer;pointer-events:auto;border-radius:8px;display:grid;place-items:center}
 #n9rl button.on{box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.95),inset 0 0 0 3.5px rgba(60,66,84,.55),0 0 0 1px rgba(60,66,84,.55)}
 #n9rl button>span{display:flex;align-items:center;gap:3px;height:22px;padding:0 7px;font-size:12.5px;white-space:nowrap;color:var(--nx-tx);background:var(--nx-box);border-radius:6px}#n9rl button.on>span{background:var(--nx-on),var(--nx-box)}
+/* 點床指定：床的範圍虛線框，選中同房間外框；睡這張床的人頭像在框內上緣 */
+#n9rl button.n9bd{outline:1.5px dashed rgba(255,255,255,.95);outline-offset:-2px;border-radius:6px;place-items:start center}#n9rl button.n9bd.on{outline:0}
+#n9rl button.n9bd>i{display:flex;gap:2px;margin-top:3px;padding:2px 3px;border-radius:6px;background:var(--nx-box);font-style:normal}
+#n9ov .n9rw .chip.dis{opacity:.4}
 #n9ov .n9rp{position:fixed;z-index:4;pointer-events:auto;box-sizing:border-box;width:max-content;min-width:200px;max-width:min(320px,calc(100vw - 24px));padding:5px 11px 9px;background:var(--nx-box);border:.5px solid var(--nx-line);border-radius:8px;box-shadow:var(--nx-shp);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #n9ov .n9rh{display:flex;align-items:center;gap:6px;height:32px}#n9ov .n9rh b{font-size:15px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#n9ov .n9rh small{font-size:12px;color:var(--nx-tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #n9ov .n9rh button{all:unset;cursor:pointer;display:grid;place-items:center;width:26px;height:28px;flex:none;color:var(--nx-tx2)}#n9ov .n9rh button:last-child{margin-left:auto;margin-right:-5px}
@@ -53536,8 +53540,10 @@ HQ_TXT.newh=()=>['風格與代表色',noHoli('風格為必選，首頁依風格�
 HQ_TXT.hstart=()=>['開始日期',noHoli('第 1 天的日期，影響季節、天氣、節日與生日。')];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.11.0',APP_DATE='2026.12.30';
+const APP_VER='v0.250.11.2',APP_DATE='2026.12.30';
 const CHANGELOG=[
+  ['v0.250.11.2','2026.12.30','市民中心新增「預約典禮」：已結婚但還沒辦婚禮的兩人可以補辦'],
+  ['v0.250.11.1','2026.12.30','「房間與床位」可直接點床，指定睡這張床的角色；「門戶」改由左上地圖鍵進入。'],
   ['v0.250.11.0','2026.12.30','新增婚禮：結婚登記後可選擇場地、日期與賓客；新增白色禮拜堂、花園草地兩個婚禮場景'],
   ['v0.250.10.1','2026.12.30','「記錄」與「回憶錄」移到下方功能列，「小遊戲」也可加入功能列；角色與寵物清單改為圖卡'],
   ['v0.250.10.0','2026.12.30','新增更多工作事件；銀行可以轉帳與借款，手機新增銀行 App；「更多」新增小遊戲'],
@@ -60268,7 +60274,7 @@ function plLays(p){return Object.entries(LAYOUTS).filter(([id,l])=>l.rooms.lengt
 function plLayPick(pid){const p=plOf(pid);if(!p)return;kgPickPop({t:'內景',sub:p.n,v:p.lay,opts:plLays(p).map(([id,l])=>[id,l.name]),save:v=>{if(p.use==='work'&&(p.n.startsWith(PL_USE.work.n)||jwWorks().some(([,l])=>l.name===p.n)||shSiteNm(p)))p.n=LAYOUTS[v].name;/* 沒另外取名的工作場所跟著內景叫 */if(v===p.lay){plAfter(pid);return;}p.lay=v;delete PLAN[v];plAfter(pid);}});}
 /* 地塊內景或清單改過：人的位置重排、畫面重畫 */
 function plAfter(pid){plSync();if(PL_VIEW===pid)VF=flG(lay());drawHouse();drawFilters();plTools();save();if($('#set').style.display==='block')renderEd();}
-function plBldItems(){return plHome()?[{i:'sofa',n:'自由佈置',f:kgBoxBuild},{i:'plan',n:'更換內景',f:()=>kgSet('lay2','更換內景')},{i:'door',n:'房間與床位',f:n9Rooms},{i:'ppl',n:'門戶',f:n9Hhs}].concat(NX_ON?[]:[{i:'lot',n:'地塊',f:()=>kgSet('plots','地塊')}])/* 在家中不列地塊，由地圖鍵的「設定」進入 */:
+function plBldItems(){return plHome()?[{i:'sofa',n:'自由佈置',f:kgBoxBuild},{i:'plan',n:'更換內景',f:()=>kgSet('lay2','更換內景')},{i:'door',n:'房間與床位',f:n9Rooms}]/* 淺淺 12-30：門戶從佈置選單拿掉，由左上地圖鍵進入 */.concat(NX_ON?[]:[{i:'lot',n:'地塊',f:()=>kgSet('plots','地塊')}])/* 在家中不列地塊，由地圖鍵的「設定」進入 */:
   [{i:'sofa',n:'自由佈置',f:plBuild},{i:'plan',n:'更換內景',f:()=>plLayPick(PL_VIEW)},{i:'lot',n:'地塊',f:()=>kgSet('plots','地塊')}];}
 /* 設定頁「地塊」 */
 function plEdHTML(){const W=plWorld();
@@ -62664,7 +62670,7 @@ function svBank(id,src){const c=charById(id),u=src==='app'?'app':svIn(c);if(u!==
       save();render();if(u==='app'&&typeof DV!=='undefined'&&DV){DV.keep=1;dvDraw();}}draw();}};draw();el.style.display='flex';}
 function svLog(C,t){plDo(plWhere(C[0].id).pid||PL_HOME,()=>plAll(()=>plLog(plNames(C)+t,C)));}
 /* ---------- 市民中心：新增門戶、搬出門戶、結婚登記、離婚登記 ---------- */
-const SV_M=[['add','新增門戶'],['out','搬出門戶'],['wed','結婚登記'],['div','離婚登記']],SV_MATE={wed:['訂婚'],div:['結婚','恩愛']};
+const SV_M=[['add','新增門戶'],['out','搬出門戶'],['wed','結婚登記'],['wdb','預約典禮'],['div','離婚登記']],SV_MATE={wed:['訂婚'],div:['結婚','恩愛']};
 /* 可以一起登記的對象 */
 function svMates(c,k){return HH_ALL.filter(o=>o.id!==c.id&&SV_MATE[k].includes((cfg.rel[relKey(c.id,o.id)]||{}).st));}
 /* 關係變化的設定不允許時不能登記（與圓環的求婚、分手相同） */
@@ -62679,11 +62685,13 @@ function svOpen(id){const c=HH_ALL.find(x=>x.id===id);if(svIn(c)!=='svc')return;
       if(k==='wed'||k==='div'){const M=svMates(c,k);if(!M.some(o=>o.id===mt))mt=(M.find(here)||M[0]||{}).id||'';const o=M.find(o=>o.id===mt);
         b=M.length?'<div class="svg2">'+M.map(o=>ch('m|'+o.id,mt===o.id,avHTML(o,20)+'<span>'+esc(o.name)+'<small>'+(here(o)?'已到場':svPd(id,o.id)?'等待到場':'未到場')+'</small></span>')).join('')+'</div>':'';
         const n=o&&svModeNo(c,o,k);b+='<p class="svt">'+(!M.length?(k==='wed'?'無已訂婚的對象。':'無已結婚的對象。'):n?'關係變化的設定不允許辦理。':here(o)?'兩人皆已到場，可以登記。':'登記需兩人到場。')+'</p>';no=!o||n||!here(o)&&!!svPd(id,o.id);if(o&&!here(o))ok='通知到場';}
-      el.innerHTML='<div class="skpbox ipbox svp"><div class="iph">'+avHTML(c,28)+'<b>'+esc(c.name)+'・'+SV_NM+'</b><span class="itsp"></span>'+hqBtn('svc')+'</div><div class="svg2">'+SV_M.map(([a,n])=>ch('k|'+a,k===a,n)).join('')+'</div><div class="svb">'+b+'</div><div class="skpbtn"><button type="button" class="btn" data-ip="x">關閉</button><button type="button" class="btn ai" data-ip="ok"'+(no?' disabled':'')+'>'+ok+'</button></div></div>';};
+      if(k==='wdb'){const M=wdBk(c);if(!M.some(o=>o.id===mt))mt=(M[0]||{}).id||'';b=M.length>1?'<div class="svg2">'+M.map(o=>ch('m|'+o.id,mt===o.id,avHTML(o,20)+'<span>'+esc(o.name)+'</span>')).join('')+'</div>':'';ok='預約';no=!mt;}
+      el.innerHTML='<div class="skpbox ipbox svp"><div class="iph">'+avHTML(c,28)+'<b>'+esc(c.name)+'・'+SV_NM+'</b><span class="itsp"></span>'+hqBtn('svc')+'</div><div class="svg2">'+SV_M.filter(([a])=>a!=='wdb'||wdBk(c).length).map(([a,n])=>ch('k|'+a,k===a,n)).join('')+'</div><div class="svb">'+b+'</div><div class="skpbtn"><button type="button" class="btn" data-ip="x">關閉</button><button type="button" class="btn ai" data-ip="ok"'+(no?' disabled':'')+'>'+ok+'</button></div></div>';};
   ITP={on:x=>{if(x==='x'){itPopClose();return;}const [a,v]=x.split('|');if(a==='k')k=v;else if(a==='t')to=v;else if(a==='m')mt=v;else if(a==='w')W=W.includes(v)?W.filter(y=>y!==v):W.concat(v);
     else if(a==='ok'){if(svIn(c)!=='svc'){itPopClose();toast(c.name+'已離開'+SV_NM);return;}
       if(k==='add'){itPopClose();svNew(h=>{svLog([c],'在'+SV_NM+'新增了'+hhN(h));hhAfter();toast('已新增「'+hhN(h)+'」');});return;}
       if(k==='out'){const L=W.slice();itPopClose();if(to==='new')svNew(h=>svMove(L,h.id));else svMove(L,to);return;}
+      if(k==='wdb'){const o=wdBk(c).find(o=>o.id===mt);itPopClose();if(o)wdNew(c,o,1);return;}
       const o=svMates(c,k).find(o=>o.id===mt);if(!o)return;if(here(o)){itPopClose();svReg(k,c,o);return;}
       svAdd(k,id,o.id,1);svCall(o,pid);toast('已通知'+o.name);}
     draw();}};draw();el.style.display='flex';}
@@ -62771,10 +62779,14 @@ function wdGuests(w){const C=wdCand(w);return Array.isArray(w.g)?w.g.map(id=>HH_
 function wdVs(w){return WD_V.map(x=>x[0]).filter(v=>!!wdPlot(w,v));}
 function wdOK(A,B){try{return !!svAt('svc')&&wdVs({a:A.id,b:B.id}).length>0;}catch(e){return false;}}
 /* 登記完成：記下婚禮，跳出安排的小視窗 */
-function wdNew(A,B){const w={id:'w'+uid(),a:A.id,b:B.id,g:null,st:0};{const V=wdVs(w);w.v=V.includes('park')?'park':V[0];}w.d=wdDays(w,day()+simV('wd.gap'),1)[0];(cfg.wd=cfg.wd||[]).push(w);
+/* 補辦（市民中心「預約典禮」）：已結婚或恩愛、沒辦過、也沒排定婚禮的兩人。辦過＝關係記 wdd，或回憶錄有兩人的婚禮（v0.267.0 辦的沒有 wdd） */
+function wdPair(a,b){return wdList().find(w=>w.a===a&&w.b===b||w.a===b&&w.b===a)||null;}
+function wdHeld(a,b){const r=cfg.rel[relKey(a,b)];return !!(r&&r.wdd)||(cfg.memo||[]).some(m=>(m.ids||[]).includes(a)&&(m.ids||[]).includes(b)&&/在.+(舉行|補辦)婚禮/.test(m.text||''));}
+function wdBk(c){if(!c)return [];return HH_ALL.filter(o=>o.id!==c.id&&['結婚','恩愛'].includes((cfg.rel[relKey(c.id,o.id)]||{}).st)&&!wdPair(c.id,o.id)&&!wdHeld(c.id,o.id)&&wdOK(c,o));}
+function wdNew(A,B,bu){const w={id:'w'+uid(),a:A.id,b:B.id,g:null,st:0};if(bu)w.bu=1;{const V=wdVs(w);w.v=V.includes('park')?'park':V[0];}w.d=wdDays(w,day()+simV('wd.gap'),1)[0];(cfg.wd=cfg.wd||[]).push(w);
   if(!ITP&&typeof view!=='undefined'&&view==='game')try{wdPop(w.id);}catch(e){console.error(e);}if(!wdShown(w))wdLogDate(w);save();return w;}
 function wdShown(w){return !!ITP&&ITP.wd===w.id;}
-function wdLogDate(w){w.lg=1;const [A,B]=wdC(w);plLog(wdNm(w)+'將於'+wdMD(w.d)+'在'+wdVN(w)+'舉行婚禮。',[A,B]);}
+function wdLogDate(w){w.lg=1;const [A,B]=wdC(w);plLog(wdNm(w)+'將於'+wdMD(w.d)+'在'+wdVN(w)+(w.bu?'補辦':'舉行')+'婚禮。',[A,B]);}
 function wdLogEnd(w,t){const [A,B]=wdC(w);plLog(wdNm(w)+t,[A,B]);}
 /* ---- 安排的小視窗：場地、日期、賓客，或不舉行 ---- */
 function wdPop(id){const w=wdOf(id);if(!w)return;const el=itPopEl(),[A,B]=wdC(w),D=wdDays(w,day()+1,6);let v=w.v,d=D.includes(w.d)?w.d:D[0],g=w.g?w.g.slice():null;
@@ -62788,7 +62800,7 @@ function wdPop(id){const w=wdOf(id);if(!w)return;const el=itPopEl(),[A,B]=wdC(w)
         '<div class="skpbtn"><button type="button" class="btn" data-ip="no">不舉行</button><button type="button" class="btn ai" data-ip="ok">確定</button></div></div>';};
   ITP={wd:w.id,on:x=>{const [a,y]=x.split('|');if(a==='v'){v=y;if(v==='home'&&g)g=g.filter(id=>hhIdOf(id)===hhIdOf(w.a));}else if(a==='d')d=+y;
     else if(a==='g'){const S=G().S;g=S.includes(y)?S.filter(z=>z!==y):S.length<simV('wd.max')?S.concat(y):S;}
-    else if(a==='no'){itPopClose();if(wdOf(w.id)){wdDrop(w);wdLogEnd(w,'的婚禮已取消。');save();render();}return;}
+    else if(a==='no'){itPopClose();if(wdOf(w.id)){wdDrop(w);if(w.bu&&!w.lg){save();return;}wdLogEnd(w,'的婚禮已取消。');save();render();}return;}
     else if(a==='ok'){itPopClose();if(!wdOf(w.id)||w.st)return;w.v=v;w.d=d;if(g)w.g=g;wdLogDate(w);save();render();return;}draw();}};
   draw();el.style.display='flex';}
 HQ_TXT.wd=['婚禮安排','選擇婚禮的場地、日期與賓客。未調整時依自動安排舉行。<br><br>公園、花園草地遇雨時順延。選擇家中時，賓客限同一門戶的角色。'];
@@ -62840,15 +62852,15 @@ function wdRite(w,A,B,G){const {r,c,g,seat}=wdStage(w),S=[{x:c.x-9,y:c.y},{x:c.x
   [A,B].forEach((x,i)=>{const L=live[x.id];if(!L||L.stub)return;goAct(x,{a:'custom',name:'舉行婚禮',hob:wdHob('舉行婚禮','💒'),room:r.id,spot:{x:S[i].x,y:S[i].y,k:'floor'},spotOK:1,ca:1,dur,lab:'舉行婚禮',pla:'舉行婚禮',why:'舉行婚禮'});});
   G.forEach((x,i)=>{const L=live[x.id],p=T[i];if(!L||L.stub||!p)return;const n=Math.random()<.35?'拍照':'觀禮';goAct(x,{a:'custom',name:n,hob:wdHob(n,n==='拍照'?'📷':'👏'),room:p.room||r.id,spot:{x:p.x,y:p.y,k:p.k||'floor'},spotOK:1,ca:1,dur,lab:n,pla:n,why:'參加婚禮'});});
   const rl=rel(A.id,B.id),X=charById(upWho(rl,A.id,B.id))||A,Y=X===A?B:A;try{upPlay('wed',X,Y,'結婚');}catch(e){console.error(e);}
-  const t=wdNm(w)+'在'+wdVN(w)+'舉行婚禮'+(G.length?'，'+plNames(G)+'前來觀禮。':'。');plLog(t,[A,B].concat(G));
+  const t=wdNm(w)+'在'+wdVN(w)+(w.bu?'補辦':'舉行')+'婚禮'+(G.length?'，'+plNames(G)+'前來觀禮。':'。');plLog(t,[A,B].concat(G));
   try{memInit();memPut({k:'rel',g:3,ids:[A.id,B.id].concat(G.map(x=>x.id)),hh:memHome([A.id,B.id]),text:t});}catch(e){console.error(e);}
-  w.st=2;w.te=sim.t+dur+(w.v==='home'?0:simV('wd.fe'));save();}
+  if(rl)rl.wdd=1;w.st=2;w.te=sim.t+dur+(w.v==='home'?0:simV('wd.fe'));save();}
 /* 市民中心的說明：加婚禮一句 */
-{const o=HQ_TXT.svc;HQ_TXT.svc=[o[0],o[1].replace('<br><br>角色決定','<br><br>完成結婚登記後，可選擇婚禮的場地、日期與賓客，婚禮於數日內舉行。<br><br>角色決定')];}
+{const o=HQ_TXT.svc;HQ_TXT.svc=[o[0],o[1].replace('<br><br>角色決定','<br><br>完成結婚登記後，可選擇婚禮的場地、日期與賓客，婚禮於數日內舉行。已結婚但未舉行婚禮的兩人，可在市民中心預約典禮。<br><br>角色決定')];}
 /* 登記結婚：有婚禮時先不播「結婚」事件 */
-{const o=evSet;evSet=function(a,b,hit,nq){return o(a,b,hit,nq||!!WD_NQ&&hit&&hit.to==='結婚');};}
+{const o=evSet;evSet=function(a,b,hit,nq){const r=o(a,b,hit,nq||!!WD_NQ&&hit&&hit.to==='結婚');try{const q=cfg.rel[relKey(a,b)];if(q&&q.wdd&&!['結婚','恩愛'].includes(q.st))delete q.wdd;}catch(e){}return r;};}
 {const o=svReg;svReg=function(k,A,B){if(k!=='wed'||!wdOK(A,B))return o.apply(this,arguments);let r;WD_NQ=1;try{r=o.apply(this,arguments);}finally{WD_NQ=0;}try{if(['結婚','恩愛'].includes(rel(A.id,B.id).st))wdNew(A,B);}catch(e){console.error(e);}return r;};}
-/* 婚禮安排的小視窗沿用市民中心的樣式（.svp），開著時不擋其他人的登記 */
+/* 預約典禮的小視窗沿用市民中心的樣式（.svp），開著時不擋其他人的登記 */
 {const o=itOpenSv;itOpenSv=function(){return o()&&!document.querySelector('#itpop .wdp');};}
 /* ---- 場景式場地（白色禮拜堂、花園草地，Arts 設計稿/1230，淺淺 12-30 同意）：只在婚禮時用，不列入常駐公共地 ----
    出發時建一個暫時的地塊「婚禮會場」（p.wd，沒有地圖位置，地塊列看得到），婚禮結束、沒有人在裡面或在途中後移除。內景標 wd:1 的不出現在地塊的內景選項。 */
@@ -63568,28 +63580,41 @@ function n9Save(){const I=(k,ic,n,c)=>'<button class="'+(c||'')+'" data-bsv="'+k
 /* ---- 場景上的操作層：房間與床位（rm）、門戶（hh） ---- */
 function n9Lay(md,bar){if(view!=='game')return null;n9Close();try{rgClose();}catch(e){}kgMenuClose();if(selId||selPet)unselectChar();plView(PL_HOME);
   const el=nxMk('div','n9ov','md-'+md,'<div class="n9bar">'+bar+'</div>');$('#game').appendChild(el);N9.md=md;document.documentElement.classList.add('n9m','n9'+md);return el;}
-function n9Close(){const o=$('#n9ov');if(!N9.md)return;const md=N9.md;N9.md='';N9.rm=null;N9.pv={};if(o)o.remove();document.querySelectorAll('.n9nx').forEach(e=>e.remove());$('#hwrap').style.transform='';document.documentElement.classList.remove('n9m','n9rm','n9hh');
+function n9Close(){const o=$('#n9ov');if(!N9.md)return;const md=N9.md;N9.md='';N9.rm=null;N9.bd=null;N9.pv={};if(o)o.remove();document.querySelectorAll('.n9nx').forEach(e=>e.remove());$('#hwrap').style.transform='';document.documentElement.classList.remove('n9m','n9rm','n9hh');
   if(md==='rm'){const P=N9.pub;N9.pub=null;N9.snap=null;if(P&&cfg===P.cfg){for(const k of ['ioSet','pubHide','extFull'])if(P[k]===undefined)delete cfg[k];else cfg[k]=P[k];}if(cfg&&view==='game'){drawHouse();render();save();}}}
 const n9B=(k,n,c)=>'<button class="btn sm'+(c||'')+'" data-n9="'+k+'">'+n+'</button>';
 
 /* 房間與床位 */
-HQ_TXT.n9rm=['房間與床位','點選房間後設定名稱、床位與歸屬；「清單」列出全部房間。<br><br>床位：各角色於此小盒子的床位，未指定時自動分配。<br><br>歸屬：「自動」：臥室屬於睡在該處的角色，其他房間為公共空間。進入他人的房間：伴侶、知己、家人可直接進入；好友、曖昧或好感較高者，須主人在房內且清醒；其他人不可進入。<br><br>寵物：活動區域為「指定房間」的寵物，於「寵物」列選擇可活動的房間（皆不選＝不限）。<br><br>名稱：僅更改此小盒子內的名稱，內景與其他小盒子不變。清空即恢復原名。'];
+HQ_TXT.n9rm=['房間與床位','點選房間後設定名稱、床位與歸屬；點選床，指定睡這張床的角色；「清單」列出全部房間。<br><br>床位：各角色於此小盒子的床位，未指定時自動分配。<br><br>床：單人床指定一人，雙人床可指定兩人；與圓環的「專屬…」相同。選「自動」則依房間床位分配。<br><br>歸屬：「自動」：臥室屬於睡在該處的角色，其他房間為公共空間。進入他人的房間：伴侶、知己、家人可直接進入；好友、曖昧或好感較高者，須主人在房內且清醒；其他人不可進入。<br><br>寵物：活動區域為「指定房間」的寵物，於「寵物」列選擇可活動的房間（皆不選＝不限）。<br><br>名稱：僅更改此小盒子內的名稱，內景與其他小盒子不變。清空即恢復原名。'];
 const N9K=['roomOwn','roomN','petRooms'];
 function n9Rooms(){if(!NX_ON||view!=='game'){kgSet('rooms','房間與床位');return;}if(!n9Lay('rm','<span class="n9ti">房間與床位'+hqBtn('n9rm')+'</span>'+n9B('list',KGI.list+'清單')+n9B('cx','取消')+n9B('ok','完成',' pri')))return;
-  N9.snap=JSON.stringify([N9K.map(k=>cfg[k]||null),cfg.residents.map(r=>[r.id,r.bed||''])]);N9.lay=cfg.layout;
+  N9.snap=JSON.stringify([N9K.map(k=>cfg[k]||null),cfg.residents.map(r=>[r.id,r.bed||'']),n9Beds().map(F=>[F.id,F.owner||null,F.owner2||null])]);N9.bd=null;N9.lay=cfg.layout;
   N9.pub={cfg,ioSet:cfg.ioSet,pubHide:cfg.pubHide,extFull:cfg.extFull};if(ioG()==='full'){cfg.ioSet=1;delete cfg.extFull;delete cfg.pubHide;}/* 完整顯示時屋頂蓋住房間：操作期間改為看得到房間，離開後還原 */
   drawHouse();render();}
-function n9Undo(){const s=N9.snap&&JSON.parse(N9.snap);if(!s||cfg.layout!==N9.lay)return;N9K.forEach((k,i)=>{if(s[0][i])cfg[k]=s[0][i];else delete cfg[k];});s[1].forEach(([id,b])=>{const r=cfg.residents.find(x=>x.id===id);if(r&&(r.bed||'')!==b)n9Bed(id,b);});applyCfg();}
+function n9Undo(){const s=N9.snap&&JSON.parse(N9.snap);if(!s||cfg.layout!==N9.lay)return;N9K.forEach((k,i)=>{if(s[0][i])cfg[k]=s[0][i];else delete cfg[k];});s[1].forEach(([id,b])=>{const r=cfg.residents.find(x=>x.id===id);if(r&&(r.bed||'')!==b)n9Bed(id,b);});(s[2]||[]).forEach(([f,a,b])=>{const F=furnOf(layId()).find(x=>x.id===f);if(!F)return;F.owner=a;if(b)F.owner2=b;else delete F.owner2;});sleepSlot.k=null;applyCfg();}
 function n9Bed(id,rid){const r=cfg.residents.find(x=>x.id===id);if(!r)return;r.bed=rid;if(live[id]){live[id].until=sim.t;if(live[id].act==='sleep')live[id].act='idle';}}
 const n9Rms=()=>{const L=lay();return L.rooms.filter(r=>flN(L)<2||flOf(L,r.x+r.w/2)===VF);};
+/* 點床指定（淺淺 12-30「不能點床是怎麼分」）：床＝有睡覺點位、不在公共地的家具。指定的資料就是家具的專屬者（owner、owner2），與圓環「專屬…」、自由佈置「專屬者」相同；
+   指定某人睡某張床時，他的房間床位一併改為該房間，並取消他在其他床的指定；房間「床位」取消或改到別間時，也取消他在別間床的指定。 */
+const n9Beds=()=>{const P=plan();return P.furn.filter(F=>F&&P.spots.some(q=>q.f===F.id&&q.k==='sleep')&&(roomById(furnRoom(F))||{}).t!=='pub');};
+function n9BedOcc(F){const s=bedSpots(F.id);return cfg.chars.filter(c=>{if(typeof hhOut==='function'&&hhOut(c.id))return false;const p=sleepSlot(c);return p&&s.some(q=>q===p||q.x===p.x&&q.y===p.y);});}
+function n9BedFree(id,keep,lid){furnOf(lid||layId()).forEach(G=>{if(G.id===keep||(!G.owner&&!G.owner2))return;if(G.owner2===id)delete G.owner2;if(G.owner===id){if(G.owner2){G.owner=G.owner2;delete G.owner2;}else G.owner=null;}});}
+function n9Wake(id){if(live[id]){live[id].until=sim.t;if(live[id].act==='sleep')live[id].act='idle';}}
 /* 場景重畫後補上房間名牌與點選範圍 */
 function n9Draws(){if(N9.md==='hh'){n9HhList();return;}if(N9.md!=='rm')return;const o=$('#n9ov'),L=lay(),hid=ioG()==='in',ly=nxMk('div','n9rl');if(N9.rm&&!roomById(N9.rm))N9.rm=null;
   ly.innerHTML=n9Rms().filter(r=>!(hid&&r.t==='pub')).map(r=>{const x=px(r.x),y=py(r.y),w=px(r.x+r.w)-x,h=py(r.y+r.h)-y,W=cfg.chars.filter(c=>{const b=resOf(c).bed;return b?b===r.id:roomOwners(r.id).includes(c.id);});
-    return '<button data-n9r="'+esc(r.id)+'" class="'+(r.id===N9.rm?'on':'')+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"><span>'+esc(rName(r))+W.map(c=>avHTML(c,17)).join('')+'</span></button>';}).join('');
+    return '<button data-n9r="'+esc(r.id)+'" class="'+(r.id===N9.rm?'on':'')+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"><span>'+esc(rName(r))+W.map(c=>avHTML(c,17)).join('')+'</span></button>';}).join('')+
+    n9Beds().filter(F=>flN(L)<2||flOf(L,F.x+F.w/2)===VF).map(F=>{const x=px(F.x),y=py(F.y),w=px(F.x+F.w)-x,h=py(F.y+F.h)-y,O=n9BedOcc(F);
+      return '<button data-n9b="'+esc(F.id)+'" class="n9bd'+(F.id===N9.bd?' on':'')+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%">'+(O.length?'<i>'+O.map(c=>avHTML(c,17)).join('')+'</i>':'')+'</button>';}).join('');
   houseEl.appendChild(ly);let f=o.querySelector('.n9fl');if(f)f.remove();
   if(flN(L)>1){f=nxMk('div','','n9fl',Array.from({length:flN(L)},(_,i)=>flN(L)-i).map(n=>'<button class="btn sm'+(n===VF?' on':'')+'" data-n9f="'+n+'">'+esc(flNm(L,n))+'</button>').join(''));o.appendChild(f);}
   n9Pop();}
-function n9Pop(){const o=$('#n9ov');if(!o)return;let p=o.querySelector('.n9rp');const r=N9.rm&&roomById(N9.rm);if(!r){if(p)p.remove();return;}
+function n9BedPop(o,p,F){const two=bedSpots(F.id).length>1,os=[F.owner,two&&F.owner2].filter(x=>x&&cfg.chars.some(c=>c.id===x)),full=two?os.length>1:os.length>0,nm=(FURN[viewKind(F,curStyle())]||FURN[F.k]||{}).n||'床',rm=roomById(furnRoom(F));
+  if(!p){p=nxMk('div','','n9rp');o.appendChild(p);}
+  p.innerHTML='<div class="n9rh"><b>'+esc(nm)+'</b><small>'+(rm?esc(rName(rm))+'・':'')+(two?'可指定兩人':'可指定一人')+'</small><button data-n9="rx" aria-label="關閉">'+hmIc('x')+'</button></div>'+
+    '<div class="n9rw"><small>睡這張</small><div><button class="chip'+(os.length?'':' sel')+'" data-n9="sb:">自動</button>'+cfg.chars.map(c=>'<button class="chip'+(os.includes(c.id)?' sel':full&&two?' dis':'')+'" data-n9="sb:'+esc(c.id)+'">'+avHTML(c,18)+esc(c.name)+'</button>').join('')+'</div></div>';
+  n9Pos();}
+function n9Pop(){const o=$('#n9ov');if(!o)return;let p=o.querySelector('.n9rp');if(N9.bd){const F=furnById(N9.bd);if(F){n9BedPop(o,p,F);return;}N9.bd=null;}const r=N9.rm&&roomById(N9.rm);if(!r){if(p)p.remove();return;}
   const m=(cfg.roomOwn||{})[r.id],auto=!Array.isArray(m),ow=roomOwners(r.id),pub=r.t==='pub',bed=plan().spots.some(s=>s.k==='sleep'&&s.room===r.id),PT=cfg.pets.filter(x=>x.area==='rooms'),ch=(k,n,on)=>'<button class="chip'+(on?' sel':'')+'" data-n9="'+k+'">'+n+'</button>',row=(n,h)=>'<div class="n9rw"><small>'+n+'</small><div>'+h+'</div></div>';
   if(!p){p=nxMk('div','','n9rp');o.appendChild(p);}
   p.innerHTML='<div class="n9rh"><b>'+esc(rName(r))+'</b><button data-n9="ren" aria-label="改名">'+KGI.edit+'</button><small>'+(pub?'公共地':ow.length?'屬於 '+ow.map(id=>esc((charById(id)||{}).name||'')).join('、'):'公共空間')+'</small><button data-n9="rx" aria-label="關閉">'+hmIc('x')+'</button></div>'+
@@ -63606,7 +63631,8 @@ $('#hwrap').addEventListener('scroll',()=>{if(N9.md==='rm')n9Pos();},{passive:tr
 /* 由「清單」返回：重新顯示名稱與歸屬 */
 function n9Draws2(){const l=$('#n9rl');if(l)l.remove();n9Draws();}
 document.addEventListener('click',e=>{if(!N9.md||!e.target.closest)return;
-  const q=e.target.closest('[data-n9r]');if(q){e.stopPropagation();N9.rm=N9.rm===q.dataset.n9r?null:q.dataset.n9r;n9Draws2();return;}
+  const qb=e.target.closest('[data-n9b]');if(qb){e.stopPropagation();N9.rm=null;N9.bd=N9.bd===qb.dataset.n9b?null:qb.dataset.n9b;n9Draws2();return;}
+  const q=e.target.closest('[data-n9r]');if(q){e.stopPropagation();N9.bd=null;N9.rm=N9.rm===q.dataset.n9r?null:q.dataset.n9r;n9Draws2();return;}
   const f=e.target.closest('[data-n9f]');if(f){N9.rm=null;VF=+f.dataset.n9f;drawHouse();render();kgTools();return;}
   const h=e.target.closest('[data-n9h]');if(h){const id=h.dataset.n9h;if(id!==hhBaseId()){hhSwitch(id);n9HhList();}return;}
   const b=e.target.closest('#n9ov [data-n9]');if(!b)return;const [k,v]=b.dataset.n9.split(/:(.*)/s),r=N9.rm&&roomById(N9.rm);
@@ -63615,10 +63641,23 @@ document.addEventListener('click',e=>{if(!N9.md||!e.target.closest)return;
   if(k==='list'){if(N9.md==='rm')kgSet('rooms','房間與床位');else kgSet('hhs','門戶');return;}
   if(k==='add'){hhAddPop();return;}
   if(k==='fold'){N9.fold=!N9.fold;n9HhList();return;}
+  if(N9.bd){if(k==='rx'){N9.bd=null;n9Draws2();return;}if(k!=='sb')return;const F0=furnById(N9.bd);if(!F0)return;
+    const two=bedSpots(F0.id).length>1,os=[F0.owner,F0.owner2].filter(x=>x&&cfg.chars.some(c=>c.id===x));
+    if(v&&two&&os.length>1&&!os.includes(v))return;/* 兩位已滿：先點掉一位 */
+    if(!v&&!os.length)return;
+    const l0=cfg.layout,lid=rgOwnLay(),F=furnOf(lid).find(x=>x.id===N9.bd);if(!F)return;if(lid!==l0)N9.lay=lid;
+    const before=[F.owner,F.owner2].filter(Boolean),rid=furnRoom(F);
+    if(!v){F.owner=null;delete F.owner2;}
+    else if(two)bOwnSet(F,v,lid);
+    else{F.owner=os.includes(v)?null:v;delete F.owner2;}
+    const now=[F.owner,F.owner2].filter(Boolean);
+    now.filter(id=>!before.includes(id)).forEach(id=>{n9BedFree(id,F.id,lid);const r0=cfg.residents.find(x=>x.id===id);if(r0)r0.bed=rid;});
+    before.concat(now).forEach(n9Wake);sleepSlot.k=null;
+    save();if(lid!==l0){drawHouse();render();}else n9Draws2();return;}
   if(!r)return;
   if(k==='rx')N9.rm=null;
   if(k==='ren'){kgTxtPop({t:'房間名稱',v:(cfg.roomN||{})[r.id]||'',ph:r.n,max:12,save:x=>{cfg.roomN=cfg.roomN||{};if(!x||x===r.n)delete cfg.roomN[r.id];else cfg.roomN[r.id]=x;if(!Object.keys(cfg.roomN).length)delete cfg.roomN;save();drawHouse();render();}});return;}
-  if(k==='bed')n9Bed(v,resOf(charById(v)).bed===r.id?'':r.id);
+  if(k==='bed'){const nb=resOf(charById(v)).bed===r.id?'':r.id;n9Bed(v,nb);if(n9Beds().some(G=>(G.owner===v||G.owner2===v)&&furnRoom(G)!==nb)){const F=n9Beds().find(G=>(G.owner===v||G.owner2===v)&&furnRoom(G)===nb);n9BedFree(v,F&&F.id);}sleepSlot.k=null;}
   if(k==='own'){cfg.roomOwn=cfg.roomOwn||{};if(v==='auto')delete cfg.roomOwn[r.id];else if(v==='pub')cfg.roomOwn[r.id]=[];else{const a=Array.isArray(cfg.roomOwn[r.id])?cfg.roomOwn[r.id].slice():[],i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);cfg.roomOwn[r.id]=a;}for(const id in live)live[id].until=Math.min(live[id].until,sim.t+5);}
   if(k==='pet'){cfg.petRooms=cfg.petRooms||{};const L=(cfg.petRooms[v]||[]).slice(),i=L.indexOf(r.id);if(i>=0)L.splice(i,1);else L.push(r.id);if(L.length)cfg.petRooms[v]=L;else delete cfg.petRooms[v];}
   save();n9Draws2();},true);
@@ -64632,14 +64671,14 @@ const TUT=[
   {h:'自主生活',prep:()=>{tutMap();tutSee();},tg:'#hwrap',p:'角色依需求、性格、喜好、職業與作息自行行動，彼此聊天、相處。你可以隨時介入：指定任何人做任何事、安排行程、約人互動，或改動擺設與規則，影響他們的生活。'},
   {h:'時間卡',ty:'click',tg:'#gtime',p:'時間卡顯示時刻、日期與天氣，底色隨時段與天氣變化。點選時間卡，開啟速度選項。',prep:()=>tutMap(),done:()=>tutVis(tutQ('#spdpop'))},
   {h:'速度',prep:()=>{const sp=tutQ('#spdpop');if(sp&&sp.style.display==='none')kgSpd();},sp:'#spdpop',it:[['#spdpop [data-s="0"]','暫停：停止時間；暫停中仍可佈置與查看資料，下達的指令於繼續後執行。'],['#spdpop [data-s="1"]','倍速：0.75 倍最慢，適合細看日誌；三倍最快，用於快速推進日期。'],['#gSkip','夜間快轉：全員入睡時，直接跳到第一位角色醒來。']]},
-  {h:'功能按鈕',prep:()=>tutMap(),it:()=>[['#gPause','暫停或繼續：不必開啟速度選項。'],['#gBld','佈置：家具、內景、房間與門戶。'],['#gInfo','資訊：角色、寵物與關係。'],['#nv_log','記錄：開啟生活日誌。'],['#nv_memo','回憶錄：長期保存的回憶。'],['#gMore','更多：全屋事件、指南、問題回報與介面自訂。'],['#openSet','設定：存讀檔、規則與音樂。'],['#nxFs','全螢幕：進入或結束全螢幕。']].filter(x=>x[0]!=='#nxFs'||TUT_PV||nxFsOk())},
+  {h:'功能按鈕',prep:()=>tutMap(),it:()=>[['#gPause','暫停或繼續：不必開啟速度選項。'],['#gBld','佈置：家具、內景、房間與床位。'],['#gInfo','資訊：角色、寵物與關係。'],['#nv_log','記錄：開啟生活日誌。'],['#nv_memo','回憶錄：長期保存的回憶。'],['#gMore','更多：全屋事件、指南、問題回報與介面自訂。'],['#openSet','設定：存讀檔、規則與音樂。'],['#nxFs','全螢幕：進入或結束全螢幕。']].filter(x=>x[0]!=='#nxFs'||TUT_PV||nxFsOk())},
   {need:()=>tutNeed(1),im:'row',h:'角色列',prep:()=>{tutMap();try{if(selId)unselectChar();selPet=null;kgRow='char';buildCard();if(NX_ON){NXG.pp=true;nxAvs();}}catch(e){}},it:()=>[[()=>tutQ(NX_ON?'#nxAv .ccall':'#ccard .ccall'),'角色列：點選右側的角色鈕展開，列出此小盒子的所有角色，外出者變暗。點選頭像，畫面移到該角色並選取；前往其他地塊途中的角色，會開啟世界地圖並跟隨。長按後拖曳可調整順序。','c'],['#gSw','切換：角色列與寵物列互換。','c']].filter(x=>x[0]!=='#gSw'||TUT_PV||cfg&&cfg.pets.length)},
   {h:'縮放',ty:'click',tg:'#gzb2',p:'地圖可用兩指縮放、拖曳移動。點選放大鏡。',prep:()=>tutMap(),done:()=>tutVis(tutQ('#zpop')),
    then:{p:'',sp:'#zpop',prep:()=>{const z=tutQ('#zpop');if(z&&z.style.display==='none')tutQ('#gzb2').click();},it:()=>[['#zfit','全圖：回到顯示整張地圖的大小。'+(NX_ON?'已是全圖時改為「鋪滿」，放大至鋪滿畫面。':''),'c'],['#znm','名牌：分別開關房間、角色、寵物的名牌。','c']].concat(TUT_PV||tutVis(tutQ('#nxFs'))?[['#nxFs','全螢幕：隱藏瀏覽器的網址列；再次點選即結束。','c']]:[])}},
   {h:'世界地圖',on:()=>TUT_PV||tutVis(tutQ('#gPl')),ty:'click',tg:'#gPl',p:'小盒子除了住宅，另有公園、咖啡廳等地塊，都在地圖上。點選地圖鈕。',prep:()=>tutMap(),done:()=>tutMenuOn('#gPl'),
    then:{p:'',sp:'#gmenu',prep:()=>tutMenu('#gPl'),it:[[()=>tutMi('門戶'),'門戶：成員與各自的住宅。','l'],[()=>tutMi('地圖'),'地圖：查看各地塊與角色位置，並切換觀看的地塊。','l'],[()=>tutMi('設定'),'設定：外出頻率、出門上班、地塊的名稱與內景。','l']]}},
   {h:'佈置',ty:'click',tg:'#gBld',p:'點選「佈置」。',prep:()=>tutMap(),done:()=>tutMenuOn('#gBld'),
-   then:{p:'',sp:'#gmenu',prep:()=>tutMenu('#gBld'),it:[[()=>tutMi('自由佈置'),'自由佈置：擺放、移動、旋轉、刪除家具，更改配色、房間與外觀。','l'],[()=>tutMi('更換內景'),'更換內景：整個更換房屋格局與家具。','l'],[()=>tutMi('房間與床位'),'房間與床位：指定每位角色的床位、房間歸屬與房間名稱。','l'],[()=>tutMi('門戶'),'門戶：成員與各自的住宅。','l']]}},
+   then:{p:'',sp:'#gmenu',prep:()=>tutMenu('#gBld'),it:[[()=>tutMi('自由佈置'),'自由佈置：擺放、移動、旋轉、刪除家具，更改配色、房間與外觀。','l'],[()=>tutMi('更換內景'),'更換內景：整個更換房屋格局與家具。','l'],[()=>tutMi('房間與床位'),'房間與床位：點選房間或床，指定床位、房間歸屬與房間名稱。','l']]}},
   {h:'設定',ty:'click',tg:'#openSet',p:'點選「設定」。',prep:()=>tutMap(),done:()=>tutMenuOn('#openSet'),
    then:{p:'',sp:'#gmenu',prep:()=>tutMenu('#openSet'),it:[[()=>tutMi('存讀檔'),'存讀檔：五格存檔、一格自動備份，以及檔案的導出與導入。','l'],[()=>tutMi('規則'),'規則：開始日期、關係變化、吃醋、技能、需求速度、稱呼與通知。','l'],[()=>tutMi('音樂與音效'),'音樂與音效：背景音樂與按鈕音效。','l'],[()=>tutMi('離開小盒子'),'離開小盒子：回到首頁，進度自動保存。','l']]}},
   {h:'生活日誌',p:'下方為生活日誌，保留最近 7 天。',prep:()=>{tutMap();kgLog(true);},it:()=>[[()=>tutQ('#log .le:not(.day)'),'紀錄：時間、人物與發生的事。','c'],[()=>tutQ('#log .le .star'),'收藏：點選☆，收錄至回憶錄，不隨日誌過期刪除。','c'],['#filters','篩選：只列出選定的類別或人物。','c'],NX_ON?['#nxGr','拉條：拖曳調整記錄的高度，往下收成一行，往上拉到頂端開啟完整記錄。完整記錄亦可由「資訊 › 記錄」開啟，依日期分頁，可自行新增或修改。','c']:['#glFull','完整記錄：全螢幕檢視，依日期分頁，可自行新增或修改。','c']]}]},
@@ -64682,7 +64721,7 @@ const TUT=[
    then:{p:'',prep:()=>tutWm(),it:[['#wmap .abar','篩選與新增：依類別顯示地塊；「新增」於空地或空屋設立地塊。','c'],['#wmap [data-wm="theme"]','地圖主題：更換地圖的外觀與世界（現代、古風、歐風、奇幻、修真）。','c'],['#wmap [data-wm="here"]','定位：回到目前觀看的地塊。','c'],['#wmap .wmnr','相鄰地圖：前往另一張地圖。地圖可拖曳、兩指縮放。','c']]}},
   {h:'地塊資訊',on:tutHasPl,ty:'click',tg:'#wmap [data-wm="view"]',p:()=>'點選地塊，顯示在場角色與可用操作：「前往」指定角色前往，鉛筆編輯地塊。此處以「'+tutPub().n+'」為例，點選「觀看」。再點一次已選取的地塊，亦可直接進入。',prep:()=>tutWm(tutPub().id),done:()=>!plHome()},
   {h:'公共地塊',on:tutHasPl,wait:600,prep:()=>{tutMap();if(plHome()&&tutPub())plView(tutPub().id);},it:[['#plTag','地塊名稱：目前觀看的地塊與在場人數。'],['#gPl','地圖鈕：由「地圖」切換至其他地塊或返回住宅。','c'],[null,'運作：未觀看的地塊照常運作，事件記入日誌。角色依外出頻率自行前往，兩人以上時家中至少留一人。']],sp:'#hwrap'},
-  {h:'市民中心',on:tutSvOn('svc'),prep:()=>tutWmSv('svc'),p:'現代地圖的市民中心、銀行、超商與店面，點選後即可觀看或前往。角色抵達後，圓環的「休閒」列出該處的服務，亦可點選櫃檯等傢俱。',it:[['#wmap .ash','市民中心：新增門戶、搬出門戶，辦理結婚與離婚登記。登記需兩人到場；角色自行決定結婚或離婚時，會一起前往登記。完成結婚登記後，可選擇婚禮的場地、日期與賓客。','c']]},
+  {h:'市民中心',on:tutSvOn('svc'),prep:()=>tutWmSv('svc'),p:'現代地圖的市民中心、銀行、超商與店面，點選後即可觀看或前往。角色抵達後，圓環的「休閒」列出該處的服務，亦可點選櫃檯等傢俱。',it:[['#wmap .ash','市民中心：新增門戶、搬出門戶，辦理結婚與離婚登記。登記需兩人到場；角色自行決定結婚或離婚時，會一起前往登記。完成結婚登記後，可選擇婚禮的場地、日期與賓客；已結婚但未舉行婚禮的兩人，可在此預約典禮。','c']]},
   {h:'銀行',on:tutSvOn('bank'),prep:()=>tutWmSv('bank'),it:[['#wmap .ash','銀行：開戶、存款、提款。帳戶與錢包分開計算，付款先使用錢包，不足的部分由帳戶支付。','c']]},
   {h:'超商與店面',on:tutSvOn('cvs'),prep:()=>tutWmSv('cvs'),it:[['#wmap .ash','超商：現場購物，付款後立即取得物品；已開戶者可於提款機存款與提款。','c'],[null,'店面：同樣可現場購物，每間店面固定為一家店，可於「地塊設定」的「商店」更換。']]},
   {h:'地圖上的角色',prep:()=>{if(!plHome())plView(PL_HOME);tutWm();const c=cfg.chars[0];if(c)wmAct('who:'+c.id);},it:[['#wmap .ash','選取角色：點選地圖上的頭像。角色在地塊時，再點選目的地即可指定前往；途中則顯示路線與進度，畫面跟隨角色移動；拖曳地圖停止跟隨，再點選頭像恢復。跟隨期間以一倍速進行，抵達後恢復原速。','c']]},
@@ -64917,7 +64956,7 @@ const TUT_IMG={"row": "data:image/webp;base64,UklGRjIWAABXRUJQVlA4ICYWAADQYwCdAS
    只在開發版出現（LEX_REF 的 dev）；分享版沒有入口，也不帶 tut/。改教學或畫面後重跑 tools/tut_shot.py。 */
 const TUT_DIR='tut/';
 /* 步驟 → 畫面圖。鍵＝章代號|步驟標題，後接 |b＝點選後的畫面、|n＝隨身道具為手札時。由 tools/tut_shot.py 改寫，勿手改 */
-const TUT_PIC={"1|歡迎":"1-1-4879b20e.webp","1|主選單":"1-2-8c4555b0.webp","1|先建角色":"1-3-6594e893.webp","1|角色卡":"1-4-102614a7.webp","1|套裝":"1-5-379ed9f0.webp","1|名字與稱號":"1-6-cd21709f.webp","1|屬性與性格":"1-7-34046f72.webp","1|其他分頁":"1-8-83aa4279.webp","1|其他分頁|b":"1-8b-37071153.webp","1|關閉檔案":"1-9-3c36f7a7.webp","1|寵物":"1-10-5a88f67c.webp","1|寵物|b":"1-10b-edfe9fb1.webp","1|內景":"1-11-c802ba12.webp","1|內景|b":"1-11b-e4be2c03.webp","1|小盒子":"1-12-fab3a79f.webp","1|新小盒子":"1-13-8d7409a0.webp","1|基本設定":"1-14-5e5322c7.webp","1|選擇內景":"1-15-bcb88992.webp","1|門戶與寵物":"1-16-b22ed942.webp","1|開始建立":"1-17-c1ed1fd4.webp","2|哈囉":"2-1-402a4ad6.webp","2|住宅顯示":"2-2-3dcbdd3e.webp","2|住宅顯示|b":"2-2b-54099150.webp","2|自主生活":"2-3-49a0b9e5.webp","2|時間卡":"2-4-b60dd675.webp","2|速度":"2-5-31f313d8.webp","2|功能按鈕":"2-6-a42b5a23.webp","2|角色列":"2-7-88016e93.webp","2|縮放":"2-8-6aaa66f3.webp","2|縮放|b":"2-8b-19b44699.webp","2|世界地圖":"2-9-8da2631a.webp","2|世界地圖|b":"2-9b-2223ad74.webp","2|佈置":"2-10-6eff7ec7.webp","2|佈置|b":"2-10b-eda9435e.webp","2|設定":"2-11-3e854c57.webp","2|設定|b":"2-11b-5abe6f0e.webp","2|生活日誌":"2-12-4e139825.webp","3|選取角色":"3-1-c70379c7.webp","3|開啟圓環":"3-2-5a7f0af2.webp","3|操作圓環":"3-3-33363120.webp","3|執行與排程":"3-4-a04584a1.webp","3|對人與寵物":"3-5-435a2a21.webp","3|點選家具":"3-6-176fa6af.webp","3|角色小卡":"3-7-15a334ce.webp","3|角色卡：上半":"3-8-63c220ac.webp","3|角色卡：下半":"3-9-4fca99d9.webp","3|資料":"3-10-54fcd982.webp","3|職業與稱號":"3-11-09c879ef.webp","3|關係":"3-12-62499ee9.webp","3|關係頁":"3-13-bd8823e8.webp","3|關係卡":"3-14-22424cd9.webp","3|兩人關係頁":"3-15-ed0b49b8.webp","3|共同回憶":"3-16-c2bc00b0.webp","3|共同回憶|b":"3-16b-218f35f0.webp","3|教學結束":"3-17-2deded93.webp","4|開啟物品頁":"4-1-f45694df.webp","4|物品頁":"4-2-fc7ee5ba.webp","4|裝備與更換":"4-3-7a4d5c8b.webp","4|購物":"4-4-669fdfd1.webp","4|開啟商店":"4-5-c15611e4.webp","4|商店":"4-6-67730515.webp","4|訂單與購物車":"4-7-26dba882.webp","4|送禮":"4-8-5caf7c27.webp","4|結束":"4-9-c37abc61.webp","5|開啟裝備頁":"5-1-daed1cd7.webp","5|裝備頁":"5-2-56a75ec6.webp","5|放入與卸下":"5-3-05579bfc.webp","5|屬性與加成":"5-4-582478ba.webp","6|資訊":"6-1-68d39e25.webp","6|資訊|b":"6-1b-ab46d84a.webp","6|記錄":"6-2-9b730a79.webp","6|記錄|b":"6-2b-ad0856cb.webp","6|回憶錄":"6-3-e53fe4a4.webp","6|回憶錄|b":"6-3b-ed9e9554.webp","6|全屋事件":"6-4-188ea6a3.webp","6|全屋事件|b":"6-4b-45ef268c.webp","6|規則":"6-5-f6df2b8e.webp","6|存讀檔":"6-6-b8762a86.webp","6|問題回報":"6-7-f133493a.webp","6|重看教學":"6-8-d295c23e.webp","7|進入自由佈置":"7-1-64307146.webp","7|編輯項目":"7-2-ee3e3b61.webp","7|新增家具":"7-3-7254c2b9.webp","7|新增家具|b":"7-3b-46e051e7.webp","7|工具列":"7-4-51ced9ae.webp","7|檢視方式":"7-5-9b359579.webp","7|保存":"7-6-895cd162.webp","7|保存|b":"7-6b-19ada468.webp","7|退出":"7-7-cccd4eee.webp","7|更換內景":"7-8-cd163245.webp","7|更換內景|b":"7-8b-fd3d37c7.webp","7|房間與床位":"7-9-b5d1785d.webp","7|房間與床位|b":"7-9b-6b3158ac.webp","8|地塊選單":"8-1-caa5b2e1.webp","8|開啟地圖":"8-2-ef1aca35.webp","8|開啟地圖|b":"8-2b-6a11776a.webp","8|地塊資訊":"8-3-f8f65b55.webp","8|公共地塊":"8-4-d2c2d729.webp","8|市民中心":"8-5-6bc32cee.webp","8|銀行":"8-6-69f045d2.webp","8|超商與店面":"8-7-f728aa28.webp","8|地圖上的角色":"8-8-c958789f.webp","8|新增地塊":"8-9-c85e49f7.webp","8|編輯地圖":"8-10-c7756b62.webp","8|指派前往":"8-11-79955e25.webp","8|地塊設定":"8-12-a35ce35d.webp","8|門戶":"8-13-23339715.webp","9|開啟隨身道具":"9-1-0a49e5e8.webp","9|主畫面":"9-2-52a220f0.webp","9|其他功能":"9-3-8ef06d2e.webp","9|兼職":"9-4-358574ed.webp","9|兼職|b":"9-4b-43ab8a0e.webp","9|自行安排":"9-5-989938b6.webp","9|通訊":"9-6-2eb29495.webp","9|通訊|b":"9-6b-2865e0f3.webp","9|社群":"9-7-13b22fea.webp","9|社群|b":"9-7b-f13d08b2.webp","9|手機外觀":"9-8-731523dc.webp","9|手機外觀|b":"9-8b-ff7c71ca.webp","9|結束":"9-9-0be6c6bb.webp","10|作品分類":"10-1-15465911.webp","10|寫作與書架":"10-2-bb482b38.webp","10|書架":"10-3-e6753fcb.webp","10|書架|b":"10-3b-9e15cc9c.webp","10|由角色創作":"10-4-2230bf65.webp","4|開啟物品頁|n":"4-1n-bc0762a6.webp","4|物品頁|n":"4-2n-d56410f2.webp","4|裝備與更換|n":"4-3n-ff1ff249.webp","4|購物|n":"4-4n-871b1c94.webp","4|開啟商店|n":"4-5n-9f0fd6cc.webp","4|商店|n":"4-6n-5df6b1e9.webp","4|送禮|n":"4-7n-5a1ebcdd.webp","4|結束|n":"4-8n-91c322f3.webp","9|開啟隨身道具|n":"9-1n-6f5bc0ea.webp","9|目錄|n":"9-2n-c989e8ff.webp","9|書信|n":"9-3n-8c3dd07f.webp","9|書信|b|n":"9-3bn-09ec2ff0.webp","9|外觀|n":"9-4n-c31e3892.webp","9|外觀|b|n":"9-4bn-8433fbda.webp","9|結束|n":"9-5n-f64bb08b.webp"};
+const TUT_PIC={"1|歡迎":"1-1-4879b20e.webp","1|主選單":"1-2-8c4555b0.webp","1|先建角色":"1-3-6594e893.webp","1|角色卡":"1-4-102614a7.webp","1|套裝":"1-5-379ed9f0.webp","1|名字與稱號":"1-6-cd21709f.webp","1|屬性與性格":"1-7-34046f72.webp","1|其他分頁":"1-8-83aa4279.webp","1|其他分頁|b":"1-8b-37071153.webp","1|關閉檔案":"1-9-3c36f7a7.webp","1|寵物":"1-10-5a88f67c.webp","1|寵物|b":"1-10b-edfe9fb1.webp","1|內景":"1-11-c802ba12.webp","1|內景|b":"1-11b-e4be2c03.webp","1|小盒子":"1-12-fab3a79f.webp","1|新小盒子":"1-13-8d7409a0.webp","1|基本設定":"1-14-5e5322c7.webp","1|選擇內景":"1-15-bcb88992.webp","1|門戶與寵物":"1-16-b22ed942.webp","1|開始建立":"1-17-c1ed1fd4.webp","3|選取角色":"3-1-c70379c7.webp","3|開啟圓環":"3-2-5a7f0af2.webp","3|操作圓環":"3-3-33363120.webp","3|執行與排程":"3-4-a04584a1.webp","3|對人與寵物":"3-5-435a2a21.webp","3|點選家具":"3-6-176fa6af.webp","3|角色小卡":"3-7-15a334ce.webp","3|角色卡：上半":"3-8-63c220ac.webp","3|角色卡：下半":"3-9-4fca99d9.webp","3|資料":"3-10-54fcd982.webp","3|職業與稱號":"3-11-09c879ef.webp","3|關係":"3-12-62499ee9.webp","3|關係頁":"3-13-bd8823e8.webp","3|關係卡":"3-14-22424cd9.webp","3|兩人關係頁":"3-15-ed0b49b8.webp","3|共同回憶":"3-16-c2bc00b0.webp","3|共同回憶|b":"3-16b-218f35f0.webp","3|教學結束":"3-17-2deded93.webp","4|開啟物品頁":"4-1-f45694df.webp","4|物品頁":"4-2-fc7ee5ba.webp","4|裝備與更換":"4-3-7a4d5c8b.webp","4|購物":"4-4-669fdfd1.webp","4|開啟商店":"4-5-c15611e4.webp","4|商店":"4-6-67730515.webp","4|訂單與購物車":"4-7-26dba882.webp","4|送禮":"4-8-5caf7c27.webp","4|結束":"4-9-c37abc61.webp","5|開啟裝備頁":"5-1-daed1cd7.webp","5|裝備頁":"5-2-56a75ec6.webp","5|放入與卸下":"5-3-05579bfc.webp","5|屬性與加成":"5-4-582478ba.webp","6|資訊":"6-1-68d39e25.webp","6|資訊|b":"6-1b-ab46d84a.webp","6|記錄":"6-2-9b730a79.webp","6|記錄|b":"6-2b-ad0856cb.webp","6|回憶錄":"6-3-e53fe4a4.webp","6|回憶錄|b":"6-3b-ed9e9554.webp","6|全屋事件":"6-4-188ea6a3.webp","6|全屋事件|b":"6-4b-45ef268c.webp","6|規則":"6-5-f6df2b8e.webp","6|存讀檔":"6-6-b8762a86.webp","6|問題回報":"6-7-f133493a.webp","6|重看教學":"6-8-d295c23e.webp","9|開啟隨身道具":"9-1-0a49e5e8.webp","9|主畫面":"9-2-52a220f0.webp","9|其他功能":"9-3-8ef06d2e.webp","9|兼職":"9-4-358574ed.webp","9|兼職|b":"9-4b-43ab8a0e.webp","9|自行安排":"9-5-989938b6.webp","9|通訊":"9-6-2eb29495.webp","9|通訊|b":"9-6b-2865e0f3.webp","9|社群":"9-7-13b22fea.webp","9|社群|b":"9-7b-f13d08b2.webp","9|手機外觀":"9-8-731523dc.webp","9|手機外觀|b":"9-8b-ff7c71ca.webp","9|結束":"9-9-0be6c6bb.webp","10|作品分類":"10-1-15465911.webp","10|寫作與書架":"10-2-bb482b38.webp","10|書架":"10-3-e6753fcb.webp","10|書架|b":"10-3b-9e15cc9c.webp","10|由角色創作":"10-4-2230bf65.webp","4|開啟物品頁|n":"4-1n-bc0762a6.webp","4|物品頁|n":"4-2n-d56410f2.webp","4|裝備與更換|n":"4-3n-ff1ff249.webp","4|購物|n":"4-4n-871b1c94.webp","4|開啟商店|n":"4-5n-9f0fd6cc.webp","4|商店|n":"4-6n-5df6b1e9.webp","4|送禮|n":"4-7n-5a1ebcdd.webp","4|結束|n":"4-8n-91c322f3.webp","9|開啟隨身道具|n":"9-1n-6f5bc0ea.webp","9|目錄|n":"9-2n-c989e8ff.webp","9|書信|n":"9-3n-8c3dd07f.webp","9|書信|b|n":"9-3bn-09ec2ff0.webp","9|外觀|n":"9-4n-c31e3892.webp","9|外觀|b|n":"9-4bn-8433fbda.webp","9|結束|n":"9-5n-f64bb08b.webp","2|哈囉":"2-1-e2df6728.webp","2|住宅顯示":"2-2-37d8aadf.webp","2|住宅顯示|b":"2-2b-1144124f.webp","2|自主生活":"2-3-cf9e21d2.webp","2|時間卡":"2-4-5c9deff2.webp","2|速度":"2-5-2adb5f8d.webp","2|功能按鈕":"2-6-9ae93f7c.webp","2|角色列":"2-7-5ac4edfe.webp","2|縮放":"2-8-aa625a55.webp","2|縮放|b":"2-8b-af4b1cc1.webp","2|世界地圖":"2-9-98fa281b.webp","2|世界地圖|b":"2-9b-eca145a7.webp","2|佈置":"2-10-074b9197.webp","2|佈置|b":"2-10b-07cf22e1.webp","2|設定":"2-11-be176be0.webp","2|設定|b":"2-11b-afb15420.webp","2|生活日誌":"2-12-78f0c5fd.webp","7|進入自由佈置":"7-1-919ad288.webp","7|編輯項目":"7-2-fa86c7cb.webp","7|新增家具":"7-3-84ef151f.webp","7|新增家具|b":"7-3b-92e30b92.webp","7|工具列":"7-4-4ed150bb.webp","7|檢視方式":"7-5-9654c383.webp","7|保存":"7-6-04f041ba.webp","7|保存|b":"7-6b-3405e6e1.webp","7|退出":"7-7-638c3ae0.webp","7|更換內景":"7-8-9fa6bba8.webp","7|更換內景|b":"7-8b-2b7050d7.webp","7|房間與床位":"7-9-02c7d862.webp","7|房間與床位|b":"7-9b-29c2caa2.webp","8|地塊選單":"8-1-89ed9544.webp","8|開啟地圖":"8-2-b3211398.webp","8|開啟地圖|b":"8-2b-6a11776a.webp","8|地塊資訊":"8-3-f8f65b55.webp","8|公共地塊":"8-4-0b5d9a4d.webp","8|市民中心":"8-5-6bc32cee.webp","8|銀行":"8-6-69f045d2.webp","8|超商與店面":"8-7-f728aa28.webp","8|地圖上的角色":"8-8-f7bca908.webp","8|新增地塊":"8-9-c85e49f7.webp","8|編輯地圖":"8-10-c7756b62.webp","8|指派前往":"8-11-29e64437.webp","8|地塊設定":"8-12-57c12f26.webp","8|門戶":"8-13-d635df84.webp"};
 const TXV={i:0,nb:0};
 HQ_TXT.txv=['新手教學','逐章列出新手教學每一步的文字與畫面，內容為玩家看到的版本；修改教學後，文字即時更新。<br><br>畫面：教學進行到該步時的樣子，亮起處與編號和文字相符。點選圖片可放大或縮小。<br><br>點選後：該步驟須點選亮起處，點選後接著顯示的說明。<br><br>示意圖：小盒子內角色不足時，該步驟改以示意圖說明。<br><br>隨身道具：現代為手機，古風為手札，說明不同的章節可切換。'];
 /* 一章適用的步驟；num＝玩家看到的步號（僅開發版的步驟不編號） */

@@ -1,0 +1,130 @@
+/* 可以一起登記的對象 */
+function svMates(c,k){return HH_ALL.filter(o=>o.id!==c.id&&SV_MATE[k].includes((cfg.rel[relKey(c.id,o.id)]||{}).st));}
+/* 關係變化的設定不允許時不能登記（與圓環的求婚、分手相同） */
+function svModeNo(c,o,k){const m=modeOf(rel(c.id,o.id));return m==='fixed'||m===(k==='wed'?'down':'up');}
+function svOpen(id){const c=HH_ALL.find(x=>x.id===id);if(svIn(c)!=='svc')return;try{rgClose();}catch(e){}const el=itPopEl(),pid=plWhere(id).pid,here=o=>plWhere(o.id).pid===pid;let k='add',to='new',W=[id],mt='';
+  const ch=(d,on,n)=>'<button type="button" class="chip'+(on?' sel':'')+'" data-ip="'+d+'" aria-pressed="'+!!on+'">'+n+'</button>',
+    pp=()=>hhMem(hhIdOf(id)).filter(here),oth=()=>hhList().filter(h=>h.id!==hhIdOf(id)),
+    draw=()=>{let b='',ok='辦理',no=0;
+      if(k==='add')b='<p class="svt">新增一個門戶，並選擇住宅內景。成員可於辦理搬出門戶時遷入。</p>';
+      if(k==='out'){const P=pp(),O=oth();W=W.filter(x=>P.some(c=>c.id===x));if(to!=='new'&&!O.some(h=>h.id===to))to='new';
+        b='<div class="svt">遷出的角色</div><div class="svg2">'+P.map(o=>ch('w|'+o.id,W.includes(o.id),avHTML(o,20)+'<span>'+esc(o.name)+'</span>')).join('')+'</div><div class="svt">遷入的門戶</div><div class="svg2">'+ch('t|new',to==='new','新門戶')+O.map(h=>ch('t|'+h.id,to===h.id,'<span>'+esc(hhN(h))+'</span>')).join('')+'</div>';no=!W.length;}
+      if(k==='wed'||k==='div'){const M=svMates(c,k);if(!M.some(o=>o.id===mt))mt=(M.find(here)||M[0]||{}).id||'';const o=M.find(o=>o.id===mt);
+        b=M.length?'<div class="svg2">'+M.map(o=>ch('m|'+o.id,mt===o.id,avHTML(o,20)+'<span>'+esc(o.name)+'<small>'+(here(o)?'已到場':svPd(id,o.id)?'等待到場':'未到場')+'</small></span>')).join('')+'</div>':'';
+        const n=o&&svModeNo(c,o,k);b+='<p class="svt">'+(!M.length?(k==='wed'?'無已訂婚的對象。':'無已結婚的對象。'):n?'關係變化的設定不允許辦理。':here(o)?'兩人皆已到場，可以登記。':'登記需兩人到場。')+'</p>';no=!o||n||!here(o)&&!!svPd(id,o.id);if(o&&!here(o))ok='通知到場';}
+      if(k==='wdb'){const M=wdBk(c);if(!M.some(o=>o.id===mt))mt=(M[0]||{}).id||'';b=M.length>1?'<div class="svg2">'+M.map(o=>ch('m|'+o.id,mt===o.id,avHTML(o,20)+'<span>'+esc(o.name)+'</span>')).join('')+'</div>':'';ok='預約';no=!mt;}
+      el.innerHTML='<div class="skpbox ipbox svp"><div class="iph">'+avHTML(c,28)+'<b>'+esc(c.name)+'・'+SV_NM+'</b><span class="itsp"></span>'+hqBtn('svc')+'</div><div class="svg2">'+SV_M.filter(([a])=>a!=='wdb'||wdBk(c).length).map(([a,n])=>ch('k|'+a,k===a,n)).join('')+'</div><div class="svb">'+b+'</div><div class="skpbtn"><button type="button" class="btn" data-ip="x">關閉</button><button type="button" class="btn ai" data-ip="ok"'+(no?' disabled':'')+'>'+ok+'</button></div></div>';};
+  ITP={on:x=>{if(x==='x'){itPopClose();return;}const [a,v]=x.split('|');if(a==='k')k=v;else if(a==='t')to=v;else if(a==='m')mt=v;else if(a==='w')W=W.includes(v)?W.filter(y=>y!==v):W.concat(v);
+    else if(a==='ok'){if(svIn(c)!=='svc'){itPopClose();toast(c.name+'已離開'+SV_NM);return;}
+      if(k==='add'){itPopClose();svNew(h=>{svLog([c],'在'+SV_NM+'新增了'+hhN(h));hhAfter();toast('已新增「'+hhN(h)+'」');});return;}
+      if(k==='out'){const L=W.slice();itPopClose();if(to==='new')svNew(h=>svMove(L,h.id));else svMove(L,to);return;}
+      if(k==='wdb'){const o=wdBk(c).find(o=>o.id===mt);itPopClose();if(o)wdNew(c,o,1);return;}
+      const o=svMates(c,k).find(o=>o.id===mt);if(!o)return;if(here(o)){itPopClose();svReg(k,c,o);return;}
+      svAdd(k,id,o.id,1);svCall(o,pid);toast('已通知'+o.name);}
+    draw();}};draw();el.style.display='flex';}
+/* 選內景並新增門戶（同設定頁的「新增門戶」） */
+function svNew(f){kgPickPop({t:'新增門戶',sub:'選擇住宅內景',v:cfg.layout,opts:hhLayOpts(),save:v=>{const h=hhAdd(v);if(h)f(h);}});}
+/* 遷出：人還在市民中心，辦好後照原行程回到新家。原門戶沒有人了就改看新的門戶 */
+function svMove(L,to){const C=L.map(x=>HH_ALL.find(c=>c.id===x)).filter(Boolean),base=hhBaseId();if(!C.length||!hhOf(to))return;if(L.includes(selId))unselectChar();
+  svLog(C,'在'+SV_NM+'辦理遷出，搬往'+hhN(hhOf(to)));C.forEach(c=>hhMove(c.id,to));if(!hhMem(base).length&&hhMem(to).length)hhSwitch(to);hhAfter();toast('已辦理遷出');}
+/* ---- 登記：兩人都到場才成立 ----
+   cfg.svr＝等著登記的人 [{k:wed|div,a,b,p:玩家指定,s:兩人都到場的時間}]。角色自己到了要結婚、離婚的時候（evolve）、玩家指定分手（08 breakup）、在櫃檯通知對方，都記在這裡；
+   每分鐘看一次：白天兩人都走得開就一起出發，到齊後辦理。關係已經改變（例如玩家直接設定）就取消。沒有市民中心的地圖照舊當場成立。 */
+function svPd(a,b){return (cfg.svr||[]).find(q=>q.a===a&&q.b===b||q.a===b&&q.b===a);}
+function svAdd(k,a,b,p){const o=svPd(a,b);if(o){o.k=k;if(p)o.p=1;return;}(cfg.svr=cfg.svr||[]).push({k,a,b,p:p?1:0});}
+function svPend(a,b,to,p){const k=to==='結婚'?'wed':'div',o=svPd(a,b);if(o&&o.k===k)return true;if(!svAt('svc'))return false;const A=charById(a),B=charById(b);if(!A||!B)return false;
+  if(k==='div'){const w=p?a:upWho(rel(a,b),a,b);upPlay('brk',w===a?A:B,w===a?B:A,to);}
+  svAdd(k,a,b,p);log(A.name+'和'+B.name+(k==='wed'?'決定結婚，準備前往'+SV_NM+'登記':'決定離婚，準備前往'+SV_NM+'登記'),[a,b],'sp rel',{big:true});return true;}
+/* 請人前往（在家才動身；在外面的等他回家） */
+function svCall(c,pid){const w=plWhere(c.id);if(w.pid!==hhHome(c.id))return false;return hhDo(hhIdOf(c.id),()=>plDo(PL_HOME,()=>{const L=live[c.id];if(!L||L.act==='walk')return false;if(!awake(c.id)){L.act='idle';L.wokeT=sim.t;}plGo([c],pid,1);L.why='前往登記';return true;}));}
+/* 現在能不能動身：比平常外出（plCan）寬，不看飯點、手上的家事與同時外出人數；上班、用餐、梳洗、睡覺、身體不適、雷雨時不去 */
+function svCan(c,pid){return plWhere(c.id).pid===hhHome(c.id)&&!!hhDo(hhIdOf(c.id),()=>plDo(PL_HOME,()=>{const L=live[c.id],J=wkOf(c),h=hourF();if(!L||plAway(L)||!awake(c.id)||walking(L)||!DROP_ACTS.has(L.act)||L.act==='eat'||EAT_CLS.has(L.hk)&&L.act==='custom'||L.pca||L.chain||L.show)return false;
+  return L.n.hunger>=35&&L.n.energy>=30&&!urgNeed(c,-3)&&moodTier(c,'sick')<1&&!stRest(c)&&!inSleep(c,h)&&!(J&&!plHoli(sim.t)&&(workHours(J,h)||workHours(J,h+1)))&&!ptSoon(c,90)&&curWx()!=='storm';}));}
+function svMinute(){const Q=cfg.svr;if(!Q||!Q.length)return;const h=hourF();
+  Q.slice().forEach(q=>{const A=HH_ALL.find(c=>c.id===q.a),B=HH_ALL.find(c=>c.id===q.b),r=A&&B&&cfg.rel[relKey(q.a,q.b)],drop=()=>{cfg.svr=(cfg.svr||[]).filter(x=>x!==q);if(!cfg.svr.length)delete cfg.svr;};
+    if(!r||!SV_MATE[q.k].includes(r.st)||svModeNo(A,B,q.k)||q.k==='div'&&!q.p&&relVals(r,q.a,q.b).Ln>=35){drop();return;}/* 感情回溫就不離了 */
+    const wa=plWhere(q.a),wb=plWhere(q.b),isS=w=>w.pid&&(plOf(w.pid)||{}).use==='svc';
+    if(isS(wa)&&wa.pid===wb.pid){if(q.s==null)q.s=sim.t;if(sim.t-q.s>=8&&!itOpenSv()){drop();svReg(q.k,A,B);}return;}
+    delete q.s;if(h<8||h>=20||sim.t%5||!svAt('svc'))return;const go=c=>{const p=wmPlotFor(SV_NM);if(p)svCall(c,p.id);};
+    if(isS(wa)||isS(wb)){const o=isS(wa)?B:A,p=isS(wa)?wa.pid:wb.pid;if(svCan(o,p))svCall(o,p);return;}
+    const p=wmPlotFor(SV_NM);if(!p||!svCan(A,p.id)||!svCan(B,p.id))return;
+    if(hhIdOf(q.a)===hhIdOf(q.b))hhDo(hhIdOf(q.a),()=>plDo(PL_HOME,()=>{plGo([A,B],p.id,1);[A,B].forEach(c=>{live[c.id].why='前往登記';});}));else{go(A);go(B);}});}
+function itOpenSv(){return typeof ITP!=='undefined'&&!!ITP&&!!document.querySelector('#itpop .svp');}
+{const o=plMinute;plMinute=function(){o();try{svMinute();}catch(e){if(!window._svErr){window._svErr=1;console.error(e);}}};}
+/* 登記期間等對方到場，不先回家 */
+{const o=plLeaveWhy;plLeaveWhy=function(c,L,p){const w=o(c,L,p);if(w!=='end'||p.use!=='svc'||!cfg.svr)return w;const q=cfg.svr.find(q=>q.a===c.id||q.b===c.id);if(!q)return w;const t=plWhere(q.a===c.id?q.b:q.a);return t.pid===p.id||t.to===p.id&&!t.back||L.trip&&sim.t<L.trip.end+120?'':w;};}
+/* 辦理登記：關係成立，記錄與通知沿用原本的；之後留一會兒就回家。離婚的事件在決定時播過 */
+function svReg(k,A,B){const pid=plWhere(A.id).pid,q=svPd(A.id,B.id),old=rel(A.id,B.id).st;if(q){cfg.svr=cfg.svr.filter(x=>x!==q);if(!cfg.svr.length)delete cfg.svr;}
+  plDo(pid,()=>plAll(()=>{plLog(plNames([A,B])+'在'+SV_NM+'完成'+(k==='wed'?'結婚登記':'離婚登記'),[A,B]);evSet(A.id,B.id,{to:k==='wed'?'結婚':'離異',g:k==='wed'?1:0},k==='div');
+    [A,B].forEach(c=>{const L=live[c.id];if(L&&L.trip)L.trip.end=Math.min(Math.max(L.trip.end||0,sim.t+10),sim.t+25);});}));save();render();return old;}
+/* ---------- 入口：圓環「休閒」與櫃檯、提款機 ---------- */
+function svIt(c,fid){const F=fid&&furnById(fid),u=c&&!hhOut(c.id)?svIn(c):'',on=(...K)=>!fid||F&&K.some(k=>F.k===k||sameFn(F.k,k));if(!u)return [];
+  if(u==='svc')return on('gvcounter')?[{ic:KGI.home,n:SV_NM,it:'svc',noq:1}]:[];
+  return on('bkcounter','bkatm')?[{ic:itIc(itCur()[0][1]),n:u==='bank'?'銀行窗口':'提款機',it:'bank',noq:1}]:[];}
+{const o=rgCats;rgCats=function(c){const r=o(c);if(!plHome())r.leis=svIt(c).concat(r.leis);return r;};}
+{const o=rgFurnActs;rgFurnActs=function(c,fid){const r=o(c,fid);return plHome()?r:svIt(c,fid).concat(r);};}
+{const o=itOpen;itOpen=function(id,mode){if(mode==='svc'){svOpen(id);return;}if(mode==='bank'){svBank(id);return;}return o.apply(this,arguments);};}
+HQ_TXT.svc=[SV_NM,'新增門戶：新增一個門戶並選擇住宅內景。<br><br>搬出門戶：讓在場的角色遷往其他門戶，或遷入新門戶。<br><br>結婚登記：限已訂婚的兩人。離婚登記：限已結婚的兩人。兩人皆須到場，未到場時可通知對方前來。<br><br>角色決定結婚或離婚後，也會自行前往登記。'];
+HQ_TXT.bank=()=>['銀行','角色的錢分為錢包與帳戶。付款時先使用錢包，不足的部分由帳戶扣除。<br><br>薪水與其他收入皆進入錢包，需要時再存入帳戶。<br><br>開戶限於銀行辦理；存款與提款可於銀行或超商的提款機辦理，不列入記帳。<br><br>轉帳：由帳戶轉入對方的帳戶，對方須已開戶。可於銀行、超商的提款機或手機辦理，不收手續費。<br><br>借款：限滿 18 歲、有固定收入的角色，於銀行窗口辦理，上限為 '+simV('py.loan')+' 個月收入，不收利息，借款存入帳戶。每週薪水入帳時自動扣還 '+simV('py.back')+'%，也可由帳戶提前還款。'];/* 數字跟著設定庫 */
+/* ---------- 第821輪：婚禮（淺淺 12-30 談定，方案在專案檔 市民中心發布/公園婚禮-運作方案.md）----------
+   只限有市民中心的地圖（現代）。結婚登記時關係照舊立即變成「結婚」，但不播「結婚」事件（關係升級的 wed），改在婚禮儀式上播。
+   登記後跳小視窗選場地、日期、賓客，也可以不舉行；不動它就照自動安排。場景式場地（白色禮拜堂、花園草地）圖還沒畫好，先開放公園、咖啡廳、家中。
+   cfg.wd＝[{id,a,b,d:第幾天,v:park|cafe|home,g:null＝自動｜[賓客],st:0 等待 1 出發 2 宴席,lg:已記婚期,ta:新人到齊,te:宴席結束,gs:已出發的賓客,pid}]
+   流程：婚期當天 9 時起新人與賓客（像玩家指定前往）出發；新人到齊後等賓客，到齊或 45 分鐘後舉行儀式：播「結婚」事件、賓客觀禮、記一行、收進回憶；宴席 wd.fe 分鐘後一起回家。
+   家中：同一戶才能選，10 時起兩人都在家就舉行，賓客只限同一戶在家的人。公園：婚禮期間在入口步道擺一座花架拱門（只加在 pl_park 的家具清單，不改內景資料），結束收起。
+   由 Claude 定、可改：公園遇雨延到下一個合適的日子（下雪照常；咖啡廳、家中不延）；新人當天到 14 時還走不開就延期；婚禮前關係不再是結婚就取消；關係頁直接改成結婚不辦婚禮；寵物留在家。 */
+SIMN.wd={n:'婚禮',s:'婚期、賓客、宴席',hq:'simwd',g:[
+  ['婚期',[['wd.gap','登記後第幾天起','n',3,1,60,'天']]],
+  ['賓客',[['wd.max','人數上限','n',8,0,40,'位'],['wd.fr','朋友受邀的友情至少','n',30,-100,100,'']]],
+  ['宴席',[['wd.fe','儀式後停留','n',90,10,600,'分']]]]};
+HQ_TXT.simwd=['婚禮','只限有市民中心的地圖。完成結婚登記後，於設定的天數起、兩人皆不需上班的第一天舉行婚禮。<br><br>賓客：兩人的家人，以及與任一位新人為朋友以上、友情達到設定值的角色；不和、討厭、死對頭與前任不受邀。家人優先，其餘依友情高低，至多為設定的人數。'];
+const WD_FAM=['父子','父女','母子','母女','兄弟姐妹','祖孫','家人'],WD_V=[['chapel','白色禮拜堂'],['garden','花園草地'],['park','公園'],['cafe','咖啡廳'],['home','家中']],WD_SC={chapel:'wd_chapel',garden:'wd_garden'},WD_OUT=['park','garden'],WD_ARC_AT=['arbor',206,284,68,22,'s'];
+let WD_NQ=0,WD_ARC=0,WD_ARC_F=null;
+function wdList(){return cfg&&Array.isArray(cfg.wd)?cfg.wd:[];}
+function wdDrop(w){cfg.wd=wdList().filter(x=>x!==w);if(!cfg.wd.length)delete cfg.wd;}
+function wdOf(id){return wdList().find(w=>w.id===id)||null;}
+function wdC(w){return [charById(w.a)||HH_ALL.find(c=>c.id===w.a),charById(w.b)||HH_ALL.find(c=>c.id===w.b)];}
+function wdNm(w){const [A,B]=wdC(w);return A.name+'和'+B.name;}
+function wdT(d){return (d-1)*1440;}
+function wdMD(d){const D=ymd(wdT(d));return D.m+'月'+D.d+'日';}
+function wdSame(w){return hhIdOf(w.a)===hhIdOf(w.b);}
+/* 場地的地塊：公園、咖啡廳要地圖上有（還沒啟用的建築 mk 時才啟用）；家中＝新人的住宅 */
+function wdPlot(w,v,mk){v=v||w.v;if(WD_SC[v])return mk?wdScene(v):'wd:'+v;if(v==='home')return wdSame(w)?hhHome(w.a):null;const n=PL_USE[v].n,p=plList().find(q=>q.use===v&&q.wm===wmW()&&q.at);if(p)return p.id;
+  if(!wmMore().some(m=>m.pn===n))return null;if(!mk)return 'bld:'+n;const q=wmPlotFor(n);return q?q.id:null;}
+function wdVN(w,v){v=v||w.v;return (WD_V.find(x=>x[0]===v)||[0,''])[1];}
+/* 這天有沒有人要上班（假日、沒有工作的照常） */
+function wdBusy(c,d){const J=wkOf(c),t=wdT(d);return !!J&&!plHoli(t)&&J.sch!=='night';}
+function wdDays(w,from,n){const o=[],[A,B]=wdC(w);for(let d=from;o.length<n&&d<from+120;d++)if(!wdBusy(A,d)&&!wdBusy(B,d))o.push(d);return o.length?o:[from];}
+/* 賓客：auto＝依關係自動挑的人選（全部合格的，排好順序）；名單有改過就用改過的 */
+function wdCand(w){const ok=[];HH_ALL.forEach(x=>{if(x.id===w.a||x.id===w.b)return;let fam=0,fr=-999,bad=0;
+    [w.a,w.b].forEach(y=>{const r=cfg.rel[relKey(x.id,y)];if(!r)return;if(ENEMY.has(r.st)||r.st==='前任'||r.st==='離異')bad=1;if((r.ids||[]).some(t=>WD_FAM.includes(t)))fam=1;
+      if(['朋友','好友','知己'].includes(r.st)||(r.ids||[]).some(t=>WD_FAM.includes(t)))fr=Math.max(fr,effD(r,x.id).f);});
+    if(bad||!fam&&fr<simV('wd.fr'))return;ok.push([x,fam,fr]);});
+  return ok.sort((p,q)=>q[1]-p[1]||q[2]-p[2]).map(p=>p[0]).filter(x=>w.v!=='home'||hhIdOf(x.id)===hhIdOf(w.a));}
+function wdGuests(w){const C=wdCand(w);return Array.isArray(w.g)?w.g.map(id=>HH_ALL.find(c=>c.id===id)).filter(Boolean).filter(x=>w.v!=='home'||hhIdOf(x.id)===hhIdOf(w.a)):C.slice(0,simV('wd.max'));}
+/* 能不能辦：有市民中心的地圖，且至少有一處場地 */
+function wdVs(w){return WD_V.map(x=>x[0]).filter(v=>!!wdPlot(w,v));}
+function wdOK(A,B){try{return !!svAt('svc')&&wdVs({a:A.id,b:B.id}).length>0;}catch(e){return false;}}
+/* 登記完成：記下婚禮，跳出安排的小視窗 */
+/* 補辦（市民中心「預約典禮」）：已結婚或恩愛、沒辦過、也沒排定婚禮的兩人。辦過＝關係記 wdd，或回憶錄有兩人的婚禮（v0.267.0 辦的沒有 wdd） */
+function wdPair(a,b){return wdList().find(w=>w.a===a&&w.b===b||w.a===b&&w.b===a)||null;}
+function wdHeld(a,b){const r=cfg.rel[relKey(a,b)];return !!(r&&r.wdd)||(cfg.memo||[]).some(m=>(m.ids||[]).includes(a)&&(m.ids||[]).includes(b)&&/在.+(舉行|補辦)婚禮/.test(m.text||''));}
+function wdBk(c){if(!c)return [];return HH_ALL.filter(o=>o.id!==c.id&&['結婚','恩愛'].includes((cfg.rel[relKey(c.id,o.id)]||{}).st)&&!wdPair(c.id,o.id)&&!wdHeld(c.id,o.id)&&wdOK(c,o));}
+function wdNew(A,B,bu){const w={id:'w'+uid(),a:A.id,b:B.id,g:null,st:0};if(bu)w.bu=1;{const V=wdVs(w);w.v=V.includes('park')?'park':V[0];}w.d=wdDays(w,day()+simV('wd.gap'),1)[0];(cfg.wd=cfg.wd||[]).push(w);
+  if(!ITP&&typeof view!=='undefined'&&view==='game')try{wdPop(w.id);}catch(e){console.error(e);}if(!wdShown(w))wdLogDate(w);save();return w;}
+function wdShown(w){return !!ITP&&ITP.wd===w.id;}
+function wdLogDate(w){w.lg=1;const [A,B]=wdC(w);plLog(wdNm(w)+'將於'+wdMD(w.d)+'在'+wdVN(w)+(w.bu?'補辦':'舉行')+'婚禮。',[A,B]);}
+function wdLogEnd(w,t){const [A,B]=wdC(w);plLog(wdNm(w)+t,[A,B]);}
+/* ---- 安排的小視窗：場地、日期、賓客，或不舉行 ---- */
+function wdPop(id){const w=wdOf(id);if(!w)return;const el=itPopEl(),[A,B]=wdC(w),D=wdDays(w,day()+1,6);let v=w.v,d=D.includes(w.d)?w.d:D[0],g=w.g?w.g.slice():null;
+  const ch=(k,on,n,dis)=>'<button type="button" class="chip'+(on?' sel':'')+'" data-ip="'+k+'" aria-pressed="'+!!on+'"'+(dis?' disabled':'')+'>'+n+'</button>',
+    G=()=>{const t={...w,v,g};return {C:wdCand(t),S:wdGuests(t).map(x=>x.id)};},
+    draw=()=>{const {C,S}=G(),wk='日一二三四五六';
+      el.innerHTML='<div class="skpbox ipbox svp wdp"><div class="iph">'+avHTML(A,28)+avHTML(B,28)+'<b>婚禮安排</b><span class="itsp"></span>'+hqBtn('wd')+'</div>'+
+        '<div class="svt">場地</div><div class="svg3">'+WD_V.map(([k,n])=>ch('v|'+k,v===k,n,!wdPlot(w,k))).join('')+'</div>'+
+        '<div class="svt">日期</div><div class="svg3">'+D.map(x=>{const Y=ymd(wdT(x));return ch('d|'+x,d===x,itMD(Y)+'（'+wk[Y.w]+'）');}).join('')+'</div>'+
+        '<div class="svt">賓客（'+S.length+'／'+simV('wd.max')+'）</div>'+(C.length?'<div class="svto">'+C.map(x=>ch('g|'+x.id,S.includes(x.id),avHTML(x,20)+'<span>'+esc(x.name)+'</span>')).join('')+'</div>':'<p class="svt">無受邀的賓客。</p>')+
+        '<div class="skpbtn"><button type="button" class="btn" data-ip="no">不舉行</button><button type="button" class="btn ai" data-ip="ok">確定</button></div></div>';};
+  ITP={wd:w.id,on:x=>{const [a,y]=x.split('|');if(a==='v'){v=y;if(v==='home'&&g)g=g.filter(id=>hhIdOf(id)===hhIdOf(w.a));}else if(a==='d')d=+y;
+    else if(a==='g'){const S=G().S;g=S.includes(y)?S.filter(z=>z!==y):S.length<simV('wd.max')?S.concat(y):S;}
+    else if(a==='no'){itPopClose();if(wdOf(w.id)){wdDrop(w);if(w.bu&&!w.lg){save();return;}wdLogEnd(w,'的婚禮已取消。');save();render();}return;}
