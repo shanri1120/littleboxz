@@ -1,0 +1,53 @@
+   轉帳、還款開 15z5 的 svBank(id,'app')，同一個小視窗。 */
+/* 原本的記帳樣式（BK_LOOK='n'）才用 n6 外框 */
+Object.defineProperty(N6_APP,'bank',{enumerable:true,configurable:true,get:()=>BK_LOOK==='n'?'n6l n6k':undefined});
+HQ_TXT.cy_bank=()=>['銀行','查看帳戶餘額與存提紀錄，並可轉帳、還款。存款與提款請至銀行或超商的提款機辦理。<br><br>轉帳：由帳戶轉入對方的帳戶，對方須已開戶。<br><br>還款：由帳戶提前償還借款。每週薪水入帳時也會自動扣還 '+simV('py.back')+'%。'];
+const BK_Z={'存款':['存','#7FA38C'],'提款':['提','#B98A94'],'借款':['借','#C29A4E'],'還款':['還','#8C78C8'],'開戶':['開','#7E9DB8']};
+function bkPageN6(c,d){const B=bkOf(c);if(!B)return n6Frame(c,'銀行',uiEmpty('尚未開戶，請先前往銀行辦理','sm'));
+  const V=cyLook(c,d),cs=phWpCss(V,20),H=B.h,days=[...new Set(H.map(r=>n6Day(r.t)))];
+  const z=k=>BK_Z[k]||(k.startsWith('轉帳')?['轉','#5C8ACF']:['支','#B98A94']);
+  const b='<div class="cd'+(phLt(V)?' lt':'')+'" style="'+esc(cs)+'"><small>帳戶餘額</small><b'+n6Lg(bkIn(c),1e10)+'>'+n6Mon(bkIn(c))+'</b><span>'+esc(c.name)+'</span></div><img class="cn" src="'+N6_IMG.coins+'" alt="">'+
+    '<div class="gp"><u class="tp"></u><p><span>錢包<b>'+n6Mon(bkCash(c))+'</b></span><span class="o">借款<b>'+(B.l?n6Mon(B.l):'-')+'</b></span></p><div class="bka"><button type="button" data-bkb="send">轉帳</button><button type="button" data-bkb="back"'+(B.l?'':' disabled')+'>還款</button></div></div>'+
+    (days.map(k=>{const D=ymd(k*1440);return '<div class="rc"><div class="pp"><h4>'+itMD(D)+'<small>星期'+N6_WK[D.w]+'</small></h4>'+H.filter(r=>n6Day(r.t)===k).map(r=>{const m=r.d<0,Z=z(r.k);
+      return '<div class="r"><span class="zz" style="--zc:'+Z[1]+'">'+Z[0]+'</span><span class="w">'+esc(r.k)+'<small>'+hhmm(r.t)+'</small></span><i></i><b class="'+(m?'out':'in')+(Math.abs(r.d)>=1e8?' lg':'')+'">'+(m?'−':'＋')+n6Mon(Math.abs(r.d))+'</b></div>';}).join('')+'</div></div>';}).join('')||uiEmpty('無存提紀錄','sm'));
+  return n6Frame(c,'銀行',b);}
+/* ---- 12-30 重做（淺淺：「哪裡像銀行 App」）：兩個方向待她選。BK_LOOK＝'a' 卡片式｜'b' 總覽式｜'n' 原本的記帳樣式 ----
+   共同：銀行名稱（BK_NM）、帳號（由角色 id 算出，只供顯示）、帳戶餘額、錢包、借款、轉帳與還款兩個快捷鍵、交易明細（每筆附餘額）。 */
+let BK_LOOK='a';
+const BK_IC={send:'<svg viewBox="0 0 24 24"><path d="M4 9H18L14 5M20 15H6L10 19"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M5 12A7 7 0 1 0 7.1 7M7 3V7.2H11.2"/><path d="M12 9V12.5L14.5 14"/></svg>'};
+function bkNo(c){let h=0;for(const ch of String(c.id))h=(h*31+ch.charCodeAt(0))>>>0;const n=String(h%1e8).padStart(8,'0');return '•••• '+n.slice(4);}
+function bkRows(B,k){const D=t=>{const d=ymd(t);return itMD(d)+' '+hhmm(t);};
+  if(!B.h.length)return uiEmpty('無交易明細','sm');let pd=null,h='';
+  B.h.forEach(r=>{const m=r.d<0,Z=BK_Z[r.k]||(r.k.startsWith('轉帳')?['轉','#5C8ACF']:['支','#B98A94']);
+    if(k==='b'){const dy=n6Day(r.t);if(dy!==pd){pd=dy;const d=ymd(r.t);h+='<div class="bdy">'+itMD(d)+'　星期'+N6_WK[d.w]+'</div>';}}
+    h+='<div class="btx"><i style="--zc:'+Z[1]+'">'+Z[0]+'</i><span><b>'+esc(r.k)+'</b><small>'+(k==='b'?hhmm(r.t):D(r.t))+'</small></span><span class="am"><b class="'+(m?'out':'in')+'">'+(m?'−':'+')+itNum(Math.abs(r.d))+'</b><small>餘額 '+itNum(r.b)+'</small></span></div>';});return h;}
+function bkPage(c,d){if(BK_LOOK==='n')return bkPageN6(c,d);const P=window.PH,B=bkOf(c),k=BK_LOOK;
+  const hd='<div class="phah"><button type="button" class="bk" data-dv="home" aria-label="返回">'+P.IC.left+'</button><h3>'+esc(BK_NM)+'</h3>'+hqBtn('cy_bank')+'</div>';
+  if(!B)return '<div class="phap ap2 dvap bkm bk'+k+'" style="top:30px">'+hd+'<div class="phab dvit dvfn">'+uiEmpty('尚未開戶，請先前往銀行辦理','sm')+'</div></div>';
+  const qk='<div class="bqk"><button type="button" data-bkb="send"><i>'+BK_IC.send+'</i><span>轉帳</span></button><button type="button" data-bkb="back"'+(B.l?'':' disabled')+'><i>'+BK_IC.back+'</i><span>還款</span></button></div>';
+  let b;
+  if(k==='a')b='<div class="bcd"><div class="t"><span>活期儲蓄帳戶</span><small>'+bkNo(c)+'</small></div><small>可用餘額</small><b>'+itNum(bkIn(c))+'</b><div class="f"><span>'+esc(c.name)+'</span><span>'+esc(BK_NM)+'</span></div></div>'+qk+
+    '<div class="bsm"><div><small>錢包</small><b>'+itNum(bkCash(c))+'</b></div><div><small>借款餘額</small><b'+(B.l?' class="out"':'')+'>'+(B.l?itNum(B.l):'0')+'</b></div></div><h4 class="bh">交易明細</h4><div class="bls">'+bkRows(B,'a')+'</div>';
+  else b='<div class="bhd"><small>'+esc(c.name)+'　活期儲蓄 '+bkNo(c)+'</small><span>帳戶餘額</span><b>'+itNum(bkIn(c))+'</b></div><div class="bpn">'+qk+'<div class="bsm"><div><small>錢包</small><b>'+itNum(bkCash(c))+'</b></div><div><small>借款餘額</small><b'+(B.l?' class="out"':'')+'>'+(B.l?itNum(B.l):'0')+'</b>'+(B.l?'<u>每週薪水扣還 '+simV('py.back')+'%</u>':'')+'</div></div></div><h4 class="bh">交易明細</h4><div class="bls">'+bkRows(B,'b')+'</div>';
+  return '<div class="phap ap2 dvap bkm bk'+k+'" style="top:30px">'+hd+'<div class="phab dvit dvfn">'+b+'</div></div>';}
+function bkClick(t,c){const x=t.closest('[data-bkb]');if(!x)return false;if(x.disabled)return true;svBank(c.id,'app');if(ITP&&ITP.on)ITP.on(x.dataset.bkb);return true;}
+/* ---------- 第619輪：社群（手機）。畫面照 Arts 設計稿/1222/通訊與社群（F1、F3～F8），樣式＝css/07b-通訊與社群.css ----------
+   角色・社群 c.fdc＝{ac 帳號（空＝顯示名稱）, bi 簡介, cv 封面}；大頭貼同通訊。
+   追蹤：預設依關係判定（FD_FOL_ST 與家人），手動按過的記在 cfg.fdo[角色]＝{對象:1|0}；舊紀錄 cfg.fdf[角色]＝[追蹤的角色] 仍照用；粉絲數、追蹤數手動值 cfg.fdn[角色]＝{f,g}（只有私人版可改）。
+   貼文 cfg.fdp＝[{id, w 作者, x 內容, pi 照片代號[], wd 文字卡{bg 背景, x 文字, ft 字體}, lc 地點, t 遊戲時間, tg 標註[], sc 觀看對象 all|fo|me, lk 喜歡[], ln 額外喜歡數, rp 轉發[], rn 額外轉發數, sv 收藏[]}]
+   留言 cfg.fdk＝[{id, p 貼文, w 作者, r 回覆的留言, x 內容, st 貼圖, t, lk 喜歡[], ln}]
+   限時動態 cfg.fds＝[{id, w, wd 文字卡, st 貼圖, lc 地點, t, sn 看過的角色[], lk 喜歡[]}]，一日後收起；收進精選的保留。精選 cfg.fdh[角色]＝[{id, n 名稱, e 圖示, s 限時動態代號[]}]
+   通知 cfg.fde＝[{id, to 收件角色, k like|cmt|tag|fol|rep|sre 回應限時動態, w 來源角色, p 貼文／限時動態代號, x 內容, t, rd}]
+   發布、喜歡、留言由玩家操作，可切換身分；角色自動發文未實作。
+   DV.fd＝{v 畫面 home|srch|noti|prof|post|new|card|story|edp, id 貼文, pid 角色, as 身分, val 輸入中, rc 回覆的留言, dr 草稿, sh 底部面板, pt 檔案分頁, nf 通知篩選, st 限時動態[代號], si 序號, bk 上一頁[]}；DV.fb＝從通訊進來時的返回處 */
+const fdL=k=>Array.isArray(cfg[k])?cfg[k]:(cfg[k]=[]);
+const fdBy=id=>fdL('fdp').find(p=>p.id===id);
+const fdAc=c=>c.fdc&&c.fdc.ac||chDn(c);
+/* 第683輪（她 12-24）：預設追蹤依關係判定 */
+const FD_FOL_ST=['朋友','好友','知己','單戀','曖昧','情侶','訂婚','結婚','恩愛'];
+function fdFol(i){const f=cfg.fdf&&cfg.fdf[i];if(f)return f.filter(x=>x!==i);const o=cfg.fdo&&cfg.fdo[i]||{};
+  return hhKnown(i).filter(c=>{if(c.id===i)return false;if(o[c.id]!=null)return !!o[c.id];const r=rel(i,c.id);return FD_FOL_ST.includes(r.st)||caKin(r);}).map(c=>c.id);}
+const fdFans=i=>(HH_C?HH_ALL:cfg.chars).filter(c=>c.id!==i&&fdFol(c.id).includes(i)).map(c=>c.id);
+const fdPosts=i=>fdL('fdp').filter(p=>p.w===i).sort((a,b)=>b.t-a.t);
+/* 觀看對象：公開、追蹤者、僅自己 */
+const FD_SC=[['all','公開'],['fo','追蹤者'],['me','僅自己']];

@@ -1,0 +1,69 @@
+const N6_WK='日一二三四五六';
+const n6Now=()=>((sim.t%1440)+1440)%1440,n6Day=t=>Math.floor(t/1440);
+const n6Sl=m=>{m=((m%1440)+1440)%1440;return m>=300&&m<540?'morn':m>=540&&m<990?'day':m>=990&&m<1140?'dusk':'night';};
+/* 狀態列、標題改用白字：鬧鐘的夜空 */
+function n6Dark(){return !!DV&&DV.app==='alarm'&&n6Sl(sim.t)==='night';}
+/* 金額很長時縮小字級（.lg），數字照樣完整 */
+const n6Lg=(v,k)=>v>=k?' class="lg"':'';
+const n6Mon=v=>itSt()==='mod'?itNum(v):moneyHTML(v);/* 現代照設計稿只寫數字，其他風格仍分幣別 */
+/* ---- 牆、桌面 ---- */
+function n6Lt(c){for(let i=0;i<9&&WR.lum(c)<N6_LM;i++)c=WR.mix(c,'#ffffff',.25);return c;}
+function n6Room(c){let w='#F4F2EE',d='#F4F2EE';try{const r=bedOf(c),P=plan().furn||[],D=P.find(x=>x.k==='desk'&&furnRoom(x)===r.id),H=pcHouse(D&&D.id);w=hx3(wallFill(r.wm,r.wc,r.wc2))||w;if(D||P.some(x=>x.k==='desk'))d=hx3(H.d)||d;}catch(e){}return {w:n6Lt(w),d:n6Lt(d)};}
+function n6Svg(u){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 301 584" width="301" height="584" style="isolation:isolate;display:block"><defs>'+WR.DEF+WR.DEF2+'</defs><rect width="301" height="584" fill="#fff"/>'+u+'</svg>';}
+function n6Wall(w){const {P,mix,lum}=WR;return n6Svg(P('M-9 -9H310V593H-9Z',lum(w)>.9?'#E6EBF4':mix(w,'#ffffff',.2),'filter="url(#wrA)" opacity=".85"')+
+  '<g filter="url(#wrB)" opacity=".7"><ellipse cx="250" cy="120" rx="70" ry="60" fill="#ECE8F6"/><ellipse cx="60" cy="420" rx="70" ry="80" fill="#F7EAEF"/></g>'+
+  '<g fill="#fff" opacity=".62" filter="url(#wrA)">'+[[0,0],[74,0],[0,96],[74,96]].map(([x,y])=>'<path d="M'+(150+x+y*-.28)+' '+(60+y+x*.1)+'l66 7l-25 88l-66 -7Z"/>').join('')+'</g>');}
+function n6Desk(d,bare){const {P,mix,lum,pig,ink}=WR,wd=lum(d)<.93,f=n=>Math.round(n*10)/10;let S=17,g='';const r=(a,b)=>{S=S*16807%2147483647;return a+(b-a)*S/2147483647;};
+  let u=P('M-9 -9H310V593H-9Z',wd?mix(pig(d),'#ffffff',.25):'#EAEEF5','filter="url(#wrD)" opacity="'+(wd?.72:.9)+'"');
+  for(let i=0;i<54;i++){const y=r(0,584),x=r(-60,240),l=r(50,200),h=r(.4,2),b=r(-2,2);g+='M'+f(x)+' '+f(y)+'Q'+f(x+l/2)+' '+f(y+b-h)+' '+f(x+l)+' '+f(y+b*.6)+'Q'+f(x+l/2)+' '+f(y+b+h)+' '+f(x)+' '+f(y)+'Z';}
+  u+=P(g,wd?mix(pig(d),'#7A5560',.4):'#A9B4C8','filter="url(#wrA)" opacity=".34"');[148,296,444].forEach(y=>u+='<path d="M0 '+y+'H301" stroke="'+ink(d)+'" stroke-width=".9" opacity=".35"/>');
+  const leaf=(x,y,a,l,c)=>{const w=l*.24,p='M0 0C'+f(-w)+' '+f(-l*.3)+' '+f(-w*.8)+' '+f(-l*.7)+' 0 '+-l+'C'+f(w*.8)+' '+f(-l*.7)+' '+f(w)+' '+f(-l*.3)+' 0 0Z';return '<g transform="translate('+f(x)+' '+f(y)+') rotate('+a+')">'+WR.put(p,c,{lw:.8})+'</g>';};
+  let v='<path d="M0 0Q6 -28 -2 -60" stroke="#7E977F" stroke-width="1.5" fill="none" stroke-linecap="round"/>';for(let i=1;i<4;i++)v+=leaf(i*.6,-i*14,i%2?48:-50,24-i*1.5,i%2?'#8FB79C':'#A9C99A');v+=leaf(-2,-58,-4,20,'#8FB79C');
+  v='<g transform="translate(292 150) rotate(-150)">'+v+'</g>';return n6Svg(bare?u:u+'<g transform="translate(5 6)" opacity=".22" filter="url(#wrC)">'+v+'</g>'+v);}
+function n6Bg(c){const a=DV.app;if(a==='alarm')return '<div class="apbg" style="background-image:url('+N6_IMG['sky_'+n6Sl(sim.t)]+')"></div>';
+  const H=n6Room(c),w=a==='remind',v=w?H.w:H.d,bs=N6_IMG[w?'wall':'desk'],pt=a==='pt';/* 兼職頁的卡片透得出桌面，桌面不放葉子，字才清楚 */if(!pt&&WR.lum(v)>(w?.9:.93))return '<div class="apbg" style="background-image:url('+bs+')"></div>';
+  const key='N6'+(w?'w':pt?'p':'d')+v,R=pcRas(key,w?n6Wall(v):n6Desk(v,pt),301,584,2);/* 有顏色的房間：先放淺色底圖，畫好再換上 */
+  if(!R.u&&R.p)R.p.then(()=>{R.c=null;const e=$('#dvov :is(.n6p,.ptm) .apbg[data-n6="'+key+'"]');if(e&&R.u)e.style.backgroundImage='url('+R.u+')';});
+  return '<div class="apbg" data-n6="'+key+'" style="background-image:url('+(R.u||(pt?'data:,':bs))+')"></div>';}
+/* ---- 外框 ---- */
+function n6Frame(c,title,body){const P=window.PH,E=DV.ed,a=DV.app;
+  return '<div class="phap ap2 dvap n6p '+N6_APP[a]+(n6Dark()?' lt':'')+(E?' ed':'')+'" style="top:30px">'+n6Bg(c)+
+    '<div class="phah"><button type="button" class="bk" data-dv="'+(E?'back':'home')+'" aria-label="返回">'+P.IC.left+'</button><h3>'+esc(title)+(a==='remind'&&!E?'<small>'+itDN(n6Day(sim.t)+1)+'</small>':'')+'</h3>'+hqBtn('cy_'+a)+
+    (E||a==='bank'?'':a==='ledger'?dvaBtn('led'):'<button type="button" class="rb" data-dvb="new" aria-label="新增"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.500V18.500M5.500 12H18.500"/></svg></button>')+'</div><div class="phab dvit dvfn">'+body+'</div></div>';}
+/* ---- 記帳：卡片（底為手機桌布）、近七日收支、每日收據 ---- */
+function n6Led(c,d){const P=window.PH,V=cyLook(c,d),L=ledOf(c),day=n6Day(sim.t),T={};L.forEach((e,i)=>{const k=n6Day(e.t),o=T[k]=T[k]||{i:0,o:0,L:[]};if(e.d>0)o.i+=e.o0?0:e.d;else o.o-=e.d;o.L.push([e,i]);});
+  const W=[6,5,4,3,2,1,0].map(i=>day-i),G=k=>T[k]||{i:0,o:0},mx=Math.max(1,...W.map(k=>Math.max(G(k).i,G(k).o))),days=[...new Set(L.map(e=>n6Day(e.t)))],S=shopAll(),cs=phWpCss(V,20);P.setTs(26);
+  const br=(k,n)=>{const v=G(k)[n];return v?'<i class="'+n+'" style="height:'+Math.max(3,v/mx*100).toFixed(0)+'%"></i>':'';},tt=(k,n)=>{const v=G(k)[n];return '<b>'+(v?n6Mon(v):'-')+'</b>';};
+  return '<div class="cd'+(phLt(V)?' lt':'')+'" style="'+esc(cs)+'"><small>'+walN(c)+'</small><b'+n6Lg(walGet(c),1e10)+'>'+n6Mon(walGet(c))+'</b><span>'+esc(c.name)+'</span></div><img class="cn" src="'+N6_IMG.coins+'" alt="">'+
+    '<div class="gp"><u class="tp"></u><div class="b">'+W.map(k=>'<span'+(k===day?' class="on"':'')+'><s>'+br(k,'i')+br(k,'o')+'</s>'+N6_WK[ymd(k*1440).w]+'</span>').join('')+'</div><p><span>本日收入'+tt(day,'i')+'</span><span class="o">本日支出'+tt(day,'o')+'</span></p></div>'+
+    (days.map(k=>{const D=ymd(k*1440);return '<div class="rc"><div class="pp"><h4>'+itMD(D)+'<small>星期'+N6_WK[D.w]+'</small></h4>'+T[k].L.map(([e,i])=>{const s=S.find(x=>x.n===e.w),m=e.d<0;
+      return '<div class="r" data-ledi="'+i+'"><span class="zz" style="--zc:'+esc(s&&s.c||(m?'#B98A94':'#7FA38C'))+'">'+esc(s?String(s.z||s.n[0]).slice(0,1):m?'支':'收')+'</span><span class="w">'+esc(e.w)+'<small>'+hhmm(e.t)+'</small></span><i></i><b class="'+(m?'out':'in')+(Math.abs(e.d)>=1e8?' lg':'')+'">'+(m?'−':'＋')+n6Mon(Math.abs(e.d))+'</b></div>';}).join('')+'</div></div>';}).join('')||uiEmpty('無收支紀錄','sm'));}
+const n6Tg=r=>'<span class="tg'+(r.on?' on':'')+'" role="button" data-dvtg="'+r.id+'" aria-label="啟用"></span>';
+/* ---- 提醒：牆上的日曆與便條，依日期分組 ---- */
+function n6Rmd(L){const D=ymd(sim.t),day=n6Day(sim.t),nx=L.filter(r=>r.on&&r.clk!=='r'&&r.at>sim.t).sort((a,b)=>a.at-b.at)[0],B=r=>r.clk==='r'?'r':n6Day(r.at||0),by=[...new Set(L.map(B))].sort((a,b)=>a==='r'?1:b==='r'?-1:a-b);let q=0;
+  return '<div class="wl"><div class="cl"><img src="'+N6_IMG.cal+'" alt=""><b>'+D.d+'</b><small>'+D.m+' 月　星期'+N6_WK[D.w]+'</small></div><div class="nx"><u class="tp"></u><small>下一則</small>'+(nx?'<b>'+dvHm(nx.at)+'</b>'+(nx.x?'<span>'+esc(nx.x)+'</span>':''):'<b>無</b>')+'</div></div>'+
+    (by.map(b=>{const E=b==='r'?null:ymd(b*1440);return '<h4>'+(b==='r'?'現實時間':(b===day?'今日':b===day+1?'明日':itMD(E))+'<small>星期'+N6_WK[E.w]+'　'+itDN(b+1)+'</small>')+'</h4>'+
+      L.filter(r=>B(r)===b).map(r=>'<div class="st'+(r.on?'':' off')+'" role="button" data-dvid="'+r.id+'" style="--c:'+N6_RC[q++%N6_RC.length]+'"><b>'+(b==='r'?rmdWhen(r).replace(/・現實時間$/,''):dvHm(r.at))+'</b><span class="x">'+esc(r.x||'-')+'</span>'+n6Tg(r)+'</div>').join('');}).join('')||uiEmpty('無提醒','sm'));}
+/* ---- 鬧鐘：天空的弧線標出一天，黃點為下一則 ---- */
+function n6Arc(L){const now=n6Now(),G=L.filter(r=>r.on&&r.clk!=='r'),df=r=>((r.hm-now+1440)%1440)||1440,nx=G.slice().sort((a,b)=>df(a)-df(b))[0],pt=m=>{const a=Math.PI*(1-m/1440);return [(138+122*Math.cos(a)).toFixed(1),(128-104*Math.sin(a)).toFixed(1)];},
+    dot=(m,r,x)=>{const [a,b]=pt(m);return '<circle cx="'+a+'" cy="'+b+'" r="'+r+'" '+x+'/>';},n=nx?df(nx):0;
+  return '<svg class="arc" viewBox="0 0 276 146" aria-hidden="true"><path d="M16 128A122 104 0 0 1 260 128" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="1 5" stroke-linecap="round"/>'+[360,720,1080].map(m=>dot(m,1.8,'fill="currentColor"')).join('')+
+    G.filter(r=>r!==nx).concat(nx||[]).map(r=>dot(r.hm,r===nx?7:4.5,'fill="'+(r===nx?'#EFD58A':'#fff')+'" stroke="#2B2B2B" stroke-width="1.2"')).join('')+dot(now,12,'fill="#fff" opacity=".4"')+dot(now,6.5,'fill="'+(now>330&&now<1110?'#FBD59A':'#FBEFC9')+'" stroke="#fff" stroke-width="1.5"')+'</svg>'+
+    '<div class="t"><b>'+(nx?dvHm(nx.hm):'無')+'</b>'+(nx?(nx.x?'<span>'+esc(nx.x)+'</span>':'')+'<small>'+Math.floor(n/60)+' 小時 '+n%60+' 分後</small>':'')+'</div>';}
+function n6Alm(L){return '<div class="sk">'+n6Arc(L)+'</div><div class="al">'+(L.map(r=>{const s=n6Sl(r.hm||0);return '<div class="k '+s+(r.on?'':' off')+'" role="button" data-dvid="'+r.id+'"><i style="background-image:url('+N6_IMG['row_'+s]+')"></i><b>'+dvHm(r.hm||0)+'</b><span class="x"><em>'+esc(r.x||'-')+'</em><small>每日'+(r.clk==='r'?'・現實時間':'')+'</small></span>'+n6Tg(r)+'</div>';}).join('')||uiEmpty('無鬧鐘','sm'))+'</div>';}
+/* 開著時跟著時間走：鬧鐘的太陽與倒數每分鐘更新；換日、天空換時段才整頁重畫，編輯中不動 */
+let N6_K='',N6_T=-1;
+setInterval(()=>{if(!DV||!cfg||!N6_APP[DV.app]||DV.ed){N6_K='';return;}const el=$('#dvov .n6p');if(!el)return;const k=[DV.id,DV.app,n6Day(sim.t),n6Sl(sim.t)].join();
+  if(N6_K&&N6_K!==k&&!$('#dvov .phpop')){N6_K=k;DV.keep=1;dvDraw();return;}N6_K=k;if(DV.app!=='alarm'||N6_T===sim.t)return;N6_T=sim.t;const s=el.querySelector('.sk'),c=charById(DV.id);if(s&&c)s.innerHTML=n6Arc(rmdOf(c).filter(r=>r.k==='day'));},500);
+/* ---------- 第591輪建立，第619輪改版（通訊、簡訊、訂單、手機橫幅） ----------
+   通訊畫面照 Arts 設計稿/1222/通訊與社群（C1～C9、M1～M6、S1），樣式＝css/07b-通訊與社群.css，素材＝15p1；訂單照 設計稿/1222/通訊與簡訊（O1～O3）。
+   通訊：玩家手動傳；對話 cfg.cht＝[{id 代號, m 成員[]（只有自己＝與自己的對話）, g 群組名稱（單聊無）, nt 訊息提醒 1/0, t 建立時間, bg 背景（空＝代表色混色、sc:風景、照片代號）, pn 置頂的角色[], an 公告{x}, df 草稿{角色:文字}}]；
+     訊息 cfg.chm＝[{id 代號, h 對話, w 傳送者, x 內容, t 遊戲時間, pi 附件（照片代號，store.phPics）, st 貼圖（圖示鍵名）, q 引用的訊息代號, sq 引用的限時動態文字, re 回應{圖示鍵名:[角色]}, sy 1＝系統提示, rd 已讀成員[]}]，陣列順序＝時間順序。
+     同一段對話，參與者的手機都看得到；對方手機開啟過該對話才算已讀；不寫進生活日誌。
+   角色・通訊 c.cps＝{n 顯示名稱（空＝角色名字）, sg 簽名, cv 封面（空＝代表色）, bs 對話框, fr 頭像框, dv 分隔線, bd 未讀標記, sh 收起的貼圖分類[]}，c.cpo＝已購買的裝扮（15p7）；大頭貼 c.cav＝角色編輯頁設定的共用圖（沒上傳＝遊戲頭像）；cfg.cav[角色]＝該小盒子自己的圖（空字串＝遊戲頭像，沒有紀錄＝用共用圖；第666輪）。一律以 chCav 取得。備註名稱 cfg.cnk[設定者][對方]，只在設定者的手機顯示。
+   簡訊：系統通知 cfg.sms＝[{id, to 收件角色, k ord 訂單|pay 帳務, s 店家, no 訂單編號, x 內容, a 金額, t 遊戲時間, rd 是否已讀}]；同一張訂單只有一則，更新時移到最後。
+   橫幅：只提醒目前選中的角色，手機沒開也會跳；沒選中時收到的，選取該角色時補跳一次（訊息 nb＝已提醒的角色[]、簡訊 nb＝1）；類別開關在 ⚙ › 規則「畫面提醒」。
+   DV.ch＝{v 畫面 fri|list|me|prof|conv|new|set|edit|med|pfe|sty|cfg, tid 對話, pid 查看的角色, as 傳送身分, val 輸入中, rp 回覆的訊息, pop 選身分, pan 貼圖 1|re（回應）|add（附件）, sg 貼圖分類, hold 長按的訊息, sh 截圖第二層, dr 編輯草稿, q 搜尋, so 搜尋開啟, ft 列表篩選, un0 第一則未讀, lim 顯示則數} */
+const CHI=(()=>{const sv=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';return {
+  plus:sv('<path d="M12 6V18M6 12H18"/>'),x:sv('<path d="M7 7L17 17M17 7L7 17"/>'),clk:sv('<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12L15 14"/>'),
+  kb:sv('<rect x="3.500" y="6.500" width="17" height="11" rx="2"/><path d="M7 10H7.100M10.300 10H10.400M13.600 10H13.700M17 10H17.100M8.500 14H15.500"/>')};})();

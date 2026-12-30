@@ -1,0 +1,100 @@
+  store.lex=store.lex||{};const S=store.lex.start=store.lex.start||{},D=S[st]=Object.assign({},S[st]);
+  if(cyIs(it)){if(on)D.cy=it.k;else{delete D.cy;if(cyDefGood(st)===it)D.cy='-';}}
+  else{D.g=(D.g||[]).filter(x=>x[0]!==it.k);if(on)D.g.push([it.k,1]);if(!D.g.length)delete D.g;}
+  if(!Object.keys(D).length)delete S[st];save();}
+function gsTick(it,on){(on?Object.keys(ITSTN).filter(s=>stFits(it,s)):gsSts(it)).forEach(s=>gsPut(it,s,on));}
+/* 取消「發布給玩家」（np）的物品：設定庫照舊；正式版不販售、不可取得，已持有的照常使用（tools/pub_goods.py） */
+function goodHid(g){return !DV_ED&&!!(g&&g.np);}
+/* ---- 新增小盒子 ---- */
+function nhSt(){const l=lst(LAYOUTS[nh.layout]);return l==='anc'&&(nh.gen==='xian'||(nh.gen==='cn'&&nh.gsub==='修仙'))?'xian':l==='anc'||l==='kr'||l==='eu'?l:'mod';}
+function nhOwn(id){return nhOwnG(nh.own&&nh.own[id])||{};}
+/* 新增小盒子時角色的職業（選了套裝＝套裝的職業） */
+function nhJob(id){const lc=libChar(id),si=nh.sets[id],sf=si&&lc&&lc.sets&&si!==lc.sets[0].id?setById(lc,si):null,j=jobPair(sf?sf.f:lc).j;return j&&jobOn(j)?jobEff(jobLive(j)):null;}
+function nhTr(id){if(nhSt()!=='xian')return null;const lc=libChar(id),si=nh.sets[id],sf=si&&lc&&lc.sets&&si!==lc.sets[0].id?setById(lc,si):null;return jobPair(sf?sf.f:lc).t;}
+function nhStartN(){return nh.res.filter(id=>Object.keys(nhOwn(id)).length).length;}
+const HQ_ECO='經濟狀況決定角色開始時持有的金錢，依當時的職位計算。<br>拮据：約半個月的薪水。<br>普通：約兩個月的薪水。<br>寬裕：約半年的薪水。<br>富裕：約兩年的薪水。<br>學生以生活費計算，每月的生活費也依此決定。之後更換職業或升職，不另補發。<br>';
+HQ_TXT.nstart=['初始持有','角色進入小盒子時的經濟狀況、隨身道具與物品，可逐一選擇；未修改的項目依風格預設。之後加入的角色，於加入時選擇經濟狀況。<br><br>'+HQ_ECO+'<br>建立後不可更改。'+(DV_ED?'<br><br>「風格預設」套用於此風格之後建立的所有小盒子，並隨設定庫備份匯出。進行中的小盒子，既有角色的物品不變，之後加入的角色套用新的預設；隨身道具與背包的預設款立即套用到未自行更換的角色。<br>「金錢」直接指定金額，不依經濟狀況計算；按「還原」恢復。':'')];
+function nhStartHTML(){const st=nhSt(),D=stDef(st),CY=GOODS.filter(g=>g&&g.n&&!g.off&&!goodHid(g)&&cyIs(g)&&stFits(g,st));
+  const row=(id,av,nm,own,base)=>{const v=Object.assign({},base,own),cy=stCarry(v,st),k=cy?cy.k:'-',ec=v.ec!=null?v.ec:1,amt=v.m!=null?v.m:ecAmt(id==='*'?null:nhJob(id),ec,id==='*'?null:nhTr(id));
+    return '<div class="nsr"><div class="nsh">'+av+'<b>'+esc(nm)+'</b>'+(id==='*'?edo():'')+(Object.keys(own).length?'<button type="button" class="btn sm" data-nst="r:'+id+'">還原</button>':'')+'</div>'+'<div class="ecl"><span>經濟狀況</span>'+(DV_ED?'':'<b>'+itNum(amt)+'</b>')+'</div>'+ecBtns(null,ec,i=>'data-nst="e:'+id+':'+i+'"')+'<div class="lyfold">'+(DV_ED?'<div class="cef bfr"><label>金錢</label><button type="button" class="btn sm ceb" data-nst="m:'+id+'">'+(id==='*'&&v.m==null?'依經濟狀況':itNum(amt))+'</button></div>':'')+'<div class="cef bfr"><label>物品</label><button type="button" class="btn sm ceb" data-nst="g:'+id+'">'+esc(stGoodsTxt(v.g))+'</button></div></div>'+
+      '<div class="nsc">'+CY.map(g=>'<button type="button" class="o'+(g.k===k?' on':'')+'" data-nst="c:'+id+':'+esc(g.k)+'">'+gIc(g,'ice')+'<span>'+esc(g.n)+'</span></button>').join('')+'<button type="button" class="o'+(k==='-'?' on':'')+'" data-nst="c:'+id+':-"><span class="ice"></span><span>無</span></button></div>'+(id==='*'?bagDefHTML(st):'')+'</div>';};
+  return (DV_ED?row('*','','風格預設・'+ITSTN[st].replace('古風・',''),D,{}):'')+(nh.res.map(libChar).filter(Boolean).map(c=>row(c.id,avHTML(c,20),c.name,nhOwn(c.id),D)).join('')||'<div class="hint" style="margin:0">尚未選擇角色</div>');}
+function nhStartClick(d){if(d.startsWith('b:')){bgDefSet(nhSt(),d.slice(2));GPF.nstart=true;renderNewH();return;}
+  const [k,id,...R]=d.split(':'),v=R.join(':'),st=nhSt(),def=id==='*',cur=Object.assign({},def?{}:stDef(st),def?stDef(st):nhOwn(id));
+  const put=(q,x)=>{if(def){store.lex=store.lex||{};const S=store.lex.start=store.lex.start||{};S[st]=Object.assign({},S[st]);S[st][q]=x;save();}else{nh.own=nh.own||{};nh.own[id]=Object.assign({},nh.own[id]);nh.own[id][q]=x;}GPF.nstart=true;/* 點小視窗會被當成點到外面而收起 */renderNewH();};
+  if(k==='r'){if(def){if(store.lex&&store.lex.start)delete store.lex.start[st];save();}else if(nh.own)delete nh.own[id];renderNewH();return;}
+  if(k==='c'){put('cy',v);return;}
+  if(k==='e'){put('ec',clamp(+v||0,0,3));return;}
+  if(k==='m'){if(!DV_ED)return;const m=cur.m!=null?cur.m:ecAmt(def?null:nhJob(id),cur.ec!=null?cur.ec:1,def?null:nhTr(id));kgNumPop({t:'初始金錢',info:'直接指定金額，不依經濟狀況計算。按「還原」恢復。',v:m,min:0,max:999999999,rmax:Math.max(100000,m),step:100,save:x=>put('m',Math.max(0,Math.round(x)))});return;}
+  if(k==='g')goodPick('初始物品',cur.g,st,L=>put('g',L));}
+/* 選了物品之後才換內景的風格：正式版只留合乎新風格的（淺淺 12-27：初始持有只能選自己風格的物品） */
+function nhOwnG(v){if(DV_ED||!v||!v.g)return v;const st=nhSt();return Object.assign({},v,{g:v.g.filter(x=>{const g=goodBy(x[0]);return g&&stFits(g,st);})});}
+/* ---- 選物品（可複選、含數量）：初始持有、手動訂單共用；正式版只列出目前風格的物品 ---- */
+function goodPick(t,L0,st,cb,back){let L=(L0||[]).filter(x=>goodBy(x[0])).map(x=>[x[0],x[1]]),all=!st,cat='',q='';const el=itPopEl();
+  const pool=()=>GOODS.filter(g=>g&&g.n&&!goodHid(g)&&(all||stFits(g,st))&&(!q||g.n.includes(q)));
+  const list=()=>{const P=pool(),C=gTabs(P);if(!C.some(x=>x[0]===cat))cat=C[0]?C[0][0]:'';return '<div class="cmdg gpc">'+C.map(([k,n])=>'<span class="chip'+(k===cat?' on':'')+'" data-ip="c:'+esc(k)+'">'+esc(n)+'</span>').join('')+'</div><div class="cmdg gpl">'+(P.filter(g=>q||gIn(g,cat)).map(g=>'<span class="chip'+(L.some(x=>x[0]===g.k)?' on':'')+'" data-ip="a:'+esc(g.k)+'">'+gIc(g,'ice')+esc(g.n)+'</span>').join('')||'<small>無符合的物品</small>')+'</div>';};
+  const sel=()=>L.length?L.map(([k,n],i)=>'<div class="gps">'+gIc(goodBy(k),'ice')+'<span>'+esc(goodBy(k).n)+'</span><span class="ipstep"><button type="button" data-ip="-:'+i+'">−</button><b>'+n+'</b><button type="button" data-ip="+:'+i+'">＋</button></span></div>').join(''):'<small>尚未選擇</small>';
+  const draw=()=>{const s0=el.querySelector('.gpl'),y=s0?s0.scrollTop:0;el.innerHTML='<div class="skpbox ipbox gpk"><div class="iph"><b>'+t+'</b><span class="itsp"></span>'+(st&&DV_ED?'<span class="chip'+(all?' on':'')+'" data-ip="all">全部風格</span>':'')+'</div><div class="gpsl">'+sel()+'</div><input type="search" data-gpq placeholder="搜尋物品" value="'+esc(q)+'"><div class="gpb">'+list()+'</div><div class="skpbtn"><button type="button" class="btn" data-ip="x">取消</button><button type="button" class="btn ai" data-ip="ok">確定</button></div></div>';const s1=el.querySelector('.gpl');if(s1)s1.scrollTop=y;};
+  ITP={inp:e=>{if(e.hasAttribute('data-gpq')){q=e.value.trim();el.querySelector('.gpb').innerHTML=list();}},on:k=>{if(k==='x'||k==='ok'){itPopClose();if(k==='ok')cb(L);else if(back)back();return;}
+    if(k==='all'){if(!DV_ED)return;all=!all;draw();return;}const a=k[0],v=k.slice(2);
+    if(a==='c')cat=v;else if(a==='a'){const i=L.findIndex(x=>x[0]===v);if(i>=0)L.splice(i,1);else L.push([v,1]);}else if(a==='+')L[+v][1]=Math.min(99,L[+v][1]+1);else if(a==='-'){if(--L[+v][1]<1)L.splice(+v,1);}draw();}};
+  draw();el.style.display='flex';}
+/* 風格預設的背包（15e4） */
+function bagDefHTML(st){const L=GOODS.filter(g=>g&&g.n&&!g.off&&!goodHid(g)&&bgFits(g,st)),d=bgDefGood(st);return '<div class="nsc">'+L.map(g=>'<button type="button" class="o'+(g===d?' on':'')+'" data-nst="b:'+esc(g.k)+'">'+gIc(g,'ice')+'<span>'+esc(g.n)+'</span></button>').join('')+'</div>';}
+/* ---------- 收入與經濟狀況（第760輪） ----------
+   淺淺 12-25、12-26 定：薪水照現實量級；學生領生活費與獎學金；君王領私庫入帳；起始金錢改為選一次「經濟狀況」。
+   收入類型寫在職業的薪水設定（row[12]、各職位 [10] 的每一項，見 04 jobPosCfg）：
+     tk ''＝薪水、'stu'＝生活費＋獎學金、'priv'＝私庫（固定，不隨級數變）；pn 叫法（空＝依風格 payN，沒填沿用上一職位）；an 生活費的叫法；ad 獎學金每級另加。
+   經濟狀況：cfg.eco={lv:{角色:0～3}, old:{w:{角色:金額}}, od:{角色:套用後的起始金錢}, rc:{角色:1＝已選過}}；在新增小盒子的「初始持有」選（15e2），之後加入的角色在加入時選一次。選定後不可改。
+     起始金錢＝選定當下的每月收入（職位起薪；學生＝生活費；沒有收入＝py.low）× 月數，寫進 cfg.wal，記帳第一筆「原有存款」（君王「私庫原有」；o0＝不算進當日收入）；之後換工作、升職不補發。
+     生活費也依經濟狀況。還沒選的人（old 小盒子裡原有的角色）當作「普通」。
+   舊的小盒子：第一次開啟時把當時的餘額原樣寫進 cfg.wal，數字不變。改照經濟狀況計算的功能寫好未啟用，見 EC_OLD。 */
+const EC_N=['拮据','普通','寬裕','富裕'],PAY_TK={'':'薪水',stu:'生活費與獎學金',priv:'私庫'};
+SIMN.py={n:'收入與起始金錢',s:'經濟狀況、學生的生活費與獎學金、銀行借款',hq:'simpy',g:[
+  ['起始金錢（起薪的幾個月）',EC_N.map((n,i)=>['py.m'+i,n,'n',[.5,2,6,24][i],0,1000,'個月'])],
+  ['無收入的角色',[['py.low','以此計算起始金錢（每月）','n',15000,0,1e15,'']]],
+  ['學生的生活費（每月）',EC_N.map((n,i)=>['py.a'+i,n,'n',[8000,12000,20000,40000][i],0,1e15,''])],
+  ['學生的獎學金（每月）',[0,1000,2000,3000,4500,6000,7500,9000,11000,13000].map((v,i)=>['py.s'+(i+1),'第 '+(i+1)+' 級','n',v,0,1e15,''])],
+  ['銀行借款',[['py.loan','借款上限（幾個月收入）','n',1,0,1000,'個月'],['py.back','每週薪水扣還','n',20,1,100,'%']]]]};
+const r100=n=>Math.round(n/100)*100;
+/* 叫法：私庫、月例、俸祿、獎學金…；沒填＝依風格 */
+function payNm(P,st){return P&&P.pn||payN(st);}
+function payPosOf(c){try{const J=jobOf(c);return J?jobPosOf(J):null;}catch(e){return null;}}
+function ecPriv(c){const P=payPosOf(c);return !!(P&&P.tk==='priv');}
+/* 錢包的名稱 */
+function walN(c){return ecPriv(c)?'私庫':'餘額';}
+/* ---- 經濟狀況 ---- */
+function ecLv(c){const v=cfg&&cfg.eco&&cfg.eco.lv&&cfg.eco.lv[c.id];return v>=0&&v<=3?+v:1;}
+function ecAllow(c){return simV('py.a'+ecLv(c));}
+/* 起始金錢：J＝職業（可為空），lv＝經濟狀況。照每月收入算：薪水＝職位起薪，學生＝該級的生活費，沒有收入＝py.low */
+/* 沒有薪水、靠自己賺的（只有定位、散修）：以委託第 1 級的每月收入計 */
+function ecGig(c){return trGen(cfg)?trOf(c):null;}
+function ecAmt(J,lv,T){let v=0;if(J){try{const P=jobPosOf(J);v=P?P.tk==='stu'?simV('py.a'+lv):jobPayOf(P,1)||0:0;}catch(e){}}
+  return r100((v||(T||J&&jobK(J)==='j162'?simV('gg.m1'):simV('py.low')))*simV('py.m'+lv));}
+/* 還沒給過起始金錢的人 */
+function ecPend(c){return !!(cfg&&cfg.eco&&!(cfg.wal&&cfg.wal[c.id]!=null));}
+/* 給起始金錢（只給一次）；lv 沒給＝照已選的，都沒有＝風格預設或普通 */
+function ecGive(c,lv){if(!ecPend(c))return;const E=cfg.eco,S=stOf(c);E.lv=E.lv||{};if(lv==null)lv=E.lv[c.id]!=null?E.lv[c.id]:S.ec!=null?S.ec:1;E.lv[c.id]=lv;
+  const J=jobOf(c),v=S.m!=null?S.m:ecAmt(J,lv,ecGig(c));(cfg.wal=cfg.wal||{})[c.id]=v;if(v>0)ledAdd(c,v,ecPriv(c)?'私庫原有':'原有存款',v);if(v>0)ledOf(c)[0].o0=1;}
+/* 開啟小盒子時：舊的先照原樣記下餘額；新的把已選好的給出去 */
+function ecInit(){if(!cfg)return;
+  if(!cfg.eco&&!cfg.wal&&!(cfg.logs||[]).length){const L={};HH_ALL.forEach(c=>{const e=stOf(c).ec;L[c.id]=e!=null?e:1;});cfg.eco={lv:L};} // 範例、匯入後第一次開啟：照預設，不逐位詢問
+  if(!cfg.eco){const w={};cfg.wal=cfg.wal||{};HH_ALL.forEach(c=>{if(cfg.wal[c.id]==null)cfg.wal[c.id]=stMoney0(c);w[c.id]=cfg.wal[c.id];});cfg.eco={lv:{},old:{w}};}
+  if(EC_OLD)ecOld();
+  HH_ALL.forEach(c=>{if(cfg.eco.lv[c.id]!=null)ecGive(c);});ecAskSoon();}
+/* 之後加入的角色：編輯畫面都關閉後，逐位選一次。直接關掉＝下次再問；期間有收支時當作「普通」 */
+let ecTm=0;
+function ecAskSoon(){clearTimeout(ecTm);ecTm=setTimeout(ecAsk,120);}
+function ecAsk(){if(!cfg||view!=='game'||!HH_ALL)return;const c=HH_ALL.find(ecPend)||HH_ALL.find(ecOldRe),re=c&&!ecPend(c);if(!c||TUR||ITP||mask.style.display==='block'||document.querySelector('#jobp')&&$('#jobp').style.display==='block')return;
+  const J=jobOf(c),pv=J&&(()=>{try{return jobPosOf(J).tk==='priv';}catch(e){return 0;}})(),el=itPopEl();let k=stOf(c).ec;if(k==null)k=1;
+  const draw=()=>{el.innerHTML='<div class="skpbox ipbox ecp"><div class="iph">'+avHTML(c,28)+'<b>'+esc(c.name)+'・經濟狀況</b><span class="itsp"></span>'+hqBtn('eco')+'</div>'+ecBtns(J,k,i=>'data-ip="k'+i+'"')+'<div class="ipr"><span>'+(pv?'私庫原有':'原有存款')+'</span><span>'+moneyHTML(re?ecOldAmt(c,k):ecAmt(J,k,ecGig(c)))+'</span></div><div class="skpbtn"><button type="button" class="btn ai" data-ip="ok">確定</button></div></div>';};
+  ITP={on:x=>{if(x[0]==='k'){k=+x.slice(1);draw();return;}itPopClose();if(re){ecOldSet(c,k);cfg.eco.rc[c.id]=1;}else ecGive(c,k);save();ecAskSoon();}};draw();el.style.display='flex';}
+/* 四級的選擇鈕 */
+function ecBtns(J,on,at){return '<div class="ecg">'+EC_N.map((n,i)=>'<button type="button" class="chip'+(i===on?' sel':'')+'" '+at(i)+' aria-pressed="'+(i===on)+'">'+n+'</button>').join('')+'</div>';}
+HQ_TXT.eco=['經濟狀況',HQ_ECO+'<br>選定後不可更改。'];
+HQ_TXT.simpy=['收入與起始金錢','起始金錢＝角色加入時的每月收入 × 月數。有薪水的角色以職位起薪計算；學生以該級的生活費計算；無收入的角色以「無收入的角色」的金額計算。<br><br>生活費與獎學金：收入類型為「生活費與獎學金」的職業使用，與薪水同一天入帳，每次為每月金額的 7／30。各職業的叫法、獎學金另加的金額，於該職業的「薪水」修改。<br><br>銀行借款：借款上限以每月薪水計算；每週薪水入帳時，依比例自動扣還借款。<br><br>修改後只影響之後加入的角色與之後的入帳。'];
+{const _c=closeSheets;closeSheets=function(){_c.apply(this,arguments);if(cfg&&cfg.eco&&view==='game')ecAskSoon();};}
+/* ---- 每 7 天入帳（換日時由 jobPayDay 呼叫）---- */
+function payWk(m){return Math.round(m*7/30);}
+function payOne(c){const Q=jobPg(c);if(!Q)return;const P=Q.P,n=payNm(P),put=(a,w,s)=>{walSet(c,walGet(c)+a,w);smsPay(c,s,a);};
+  if(P.tk==='stu'){const K=[[P.an||'生活費',payWk(ecAllow(c))],[n,payWk(Q.pay||0)]].filter(x=>x[1]>0);jwPayK(c);if(!K.length)return;
