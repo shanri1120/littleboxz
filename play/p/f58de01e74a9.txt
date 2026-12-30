@@ -1,0 +1,112 @@
+    (cat==='pet'&&/^pca_/.test(T.lk)?'':'<div class="row"><label>放在</label><select data-ptf="lk">'+pevXLex(cat).filter(c=>!(cat==='pet'&&/^pca_/.test(c.k))).map(c=>'<option value="'+esc(c.k)+'"'+(c.k===T.lk?' selected':'')+'>'+esc(pevXSecN(c))+'</option>').join('')+'</select></div>')+
+    (cat==='pet'?pevPetRows(T):'')+
+    '<div class="tl">條件<span class="sub">　此事的使用時機（空白＝不限）</span></div>'+pevCondHTML(T.c,'T',pevXCK(cat))+'</div>';
+  h+='<div class="lysec"><span>事件</span><i></i><span class="hmnum">'+(T.sh||[]).length+'</span></div>';
+  (T.sh||[]).forEach((E,i)=>h+=pevEvHTML(T,E,'sh|'+i,i));
+  h+='<button class="btn sm" data-pva="addE|sh">＋ 加一個事件</button>';
+  h+='<div class="lexbar" style="margin-top:16px"><button class="btn sm danger" data-pva="delT">'+(PVN.arm==='delT'?'再按一次刪除此事':'刪除此事')+'</button></div>';
+  return h;}
+function pevXEvHTML(T,E,ref,i,cat){const W=pevXWho(T.lk),S=cat==='s'?PEV_STY[String(T.lk).slice(2).replace(/:v.*$/,'')]||{}:null,pet=cat==='pet'||cat==='pca'||!!S;if(S&&S.one&&!/:v:/.test(T.lk))return pevSOneHTML(T,E,ref,i);
+  const hasLb=/^s:(skill|interest)$/.test(T.lk)||/:v:/.test(T.lk);
+  let h='<div class="card pvev"><div class="cardhead">'+(hasLb?'<input type="text" class="pvtitle" data-pef="'+esc(ref+'|lb')+'" value="'+esc(E.lb||'')+'" placeholder="事件'+pevNum(i)+'" aria-label="事件名稱">':'<b style="flex:1">事件'+pevNum(i)+'</b>')+'<button class="btn sm" data-pea="'+esc(ref+'|up')+'">↑</button><button class="btn sm" data-pea="'+esc(ref+'|dn')+'">↓</button><button class="btn sm" data-pea="'+esc(ref+'|dup')+'">複製</button><button class="btn sm danger" data-pea="'+esc(ref+'|del')+'">'+(PVN.arm===ref+'|del'?'再按一次刪除':'刪除')+'</button></div>';
+  if(/^s:(skill|interest)$/.test(T.lk))h+='<div class="hint" style="margin:0 0 6px">標題即事件名稱，可直接修改。「他」的組：執行者；「旁人」的組：旁人的反應，僅於有人在場時使用，未填寫則略過。點選組名切換。</div>';
+  else if(/:v:/.test(T.lk)&&!/@gtx$/.test(T.lk))h+='<div class="hint" style="margin:0 0 6px">標題即事件名稱，可直接修改；執行時顯示為「正在…」。</div>';
+  if(/:v:@(dact|iact|act)$/.test(T.lk)||T.lk==='s:skill'||T.lk==='s:interest')h+='<div class="row"><label>時機'+hqBtn('pswhen')+'</label><select data-pef="'+esc(ref+'|when')+'">'+PS_WHEN.map(([v,n])=>'<option value="'+v+'"'+((E.when||'')===v?' selected':'')+'>'+n+'</option>').join('')+'</select></div>';
+  {const hab=/:v:@(iact|act)$/.test(T.lk);h+='<div class="tl">條件<span class="sub">　'+(hab?'第二步：選選用哪一份內容（空白＝不限；對方＝受邀的人）':'空白＝不限')+'</span></div>'+pevCondHTML(E.c,ref,pevXCK(cat,T.lk));
+  if(hab)h+='<div class="row"><label>效果</label><span class="pvfx" style="display:flex;flex-wrap:wrap;gap:4px 10px;flex:1;min-width:0">'+HAB_FXK.map(([k,n])=>'<span style="white-space:nowrap">'+n+' <input type="text" class="pvn" data-pef="'+esc(ref+'|'+k)+'" value="'+esc(E[k]==null?'':E[k])+'" placeholder="用事的"></span>').join('')+'</span></div>';}
+  (E.g||[]).forEach((g,gi)=>{const hA=(g.a||[]).length||g.at,hS=(g.s||[]).length||g.stn,last=gi===E.g.length-1&&gi>0&&!(hA&&hS);
+    h+='<div class="pvg"><div class="pvgh"><button type="button" class="pvst" data-pga="'+esc(ref+'|'+gi+'|w')+'">'+'第'+pevNum(gi)+'組・'+esc(g.w==='X'?(W.X||W.A):g.w==='B'?W.B:W.A)+'</button>'+(!/:v:@gtx$/.test(T.lk)?pevGcBtn(ref,gi,g):'')+(last&&!/:v:/.test(T.lk)&&!/^s:(skill|interest)$/.test(T.lk)?'<span class="sub" style="font-size:12px">反應</span>':'')+'<span class="pvmv"><button class="btn sm" data-pga="'+esc(ref+'|'+gi+'|up')+'">↑</button><button class="btn sm" data-pga="'+esc(ref+'|'+gi+'|dn')+'">↓</button><button class="xb" data-pga="'+esc(ref+'|'+gi+'|del')+'" aria-label="刪除此組"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></svg></i></button></span></div>'+
+      pevGcHTML(ref,gi,g,pevXCK(cat,T.lk))+(/:v:@gtx$/.test(T.lk)?'':pevCellHTML(ref,gi,'a',g)+pevCellHTML(ref,gi,'f',g))+pevCellHTML(ref,gi,'s',g)+'</div>';});
+  h+='<button class="btn sm" data-pga="'+esc(ref+'|add')+'" style="margin-top:6px">＋ 新增一組（動作＋音效＋台詞）</button>';
+  if(!pet)h+='<div class="tl">之後<span class="sub">　選填，一段時間後接續發生（一行一句，選用一句）</span></div><textarea data-pef="'+esc(ref+'|nx')+'">'+esc((E.nx||[]).join('\n'))+'</textarea>';
+  if(['up','dir','pet','pca'].includes(cat))h+='<div class="row"><label>結果'+hqBtn('pevra')+'</label>'+raHTML(E.ra,'data-pef',ref+'|ra',cat==='pet'||cat==='pca')+'</div>'; // 第566輪
+  return h+'</div>';}
+function pevRe(){if(PVN.sx){lexReKeep();return;}const y=scrollY;renderPevLex();scrollTo(0,y);}
+function pevLexClick(t){const D=pevD(),T=pevT();let x;if(PVN.grp==='wk'&&!PVN.sx&&wkeClick(t,T))return;
+  if((x=t.closest('[data-pcmd]'))&&T){const k=x.dataset.pcmd,a=Array.isArray(T.cmd)?T.cmd:(T.cmd=[]),i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);pevSave();pevRe();return;}
+  if((x=t.closest('[data-pvc]'))){PVN.cat=x.dataset.pvc;PVN.arm=null;renderPevLex();return;}
+  if((x=t.closest('[data-pvt]'))){PVN.tid=x.dataset.pvt;PVN.arm=null;renderPevLex();scrollTo(0,0);return;}
+  if((x=t.closest('[data-pcm]'))&&T){const p=x.dataset.pcm.split('|'),val=p.pop(),key=p.pop(),base=p.join('|'),o=pevObjAt(T,base);if(!o)return;o.c=o.c||{};
+    if(key==='jl'){const q=o.c.jl=o.c.jl||{m:'only',v:[]},a=q.v=q.v||[],i=a.indexOf(val);if(i>=0)a.splice(i,1);else{if(q.m==='min')a.length=0;a.push(val);}pevSave();pevRe();return;}
+    const arr=o.c[key]=Array.isArray(o.c[key])?o.c[key]:[];const i=arr.indexOf(val);if(i>=0)arr.splice(i,1);else arr.push(val);PVN.show.add(base+'|'+key);pevSave();pevRe();return;}
+  if((x=t.closest('[data-pcx]'))&&T){const p=x.dataset.pcx.split('|'),key=p.pop(),o=pevObjAt(T,p.join('|'));if(o&&o.c){delete o.c[key];pevSave();pevRe();}return;}
+  if((x=t.closest('[data-pgt]'))&&T){const p=x.dataset.pgt.split('|'),kind=p.pop(),gi=+p.pop(),E=pevEvAt(T,p.join('|'));const g=E&&E.g[gi];if(!g)return;
+    const ak=kind==='a'?'at':'stn',lk=kind==='a'?'a':'s';
+    if(g[ak]){const all=[];Object.values(g[ak]).forEach(a=>a.forEach(s=>{if(!all.includes(s))all.push(s);}));g[lk]=(g[ak].plain||[]).length?g[ak].plain.slice():all;g[ak]=null;}
+    else{g[ak]={plain:(g[lk]||[]).slice()};g[lk]=[];}pevSave();pevRe();return;}
+  if((x=t.closest('[data-pjr]'))&&T){const p=x.dataset.pjr.split('|'),op=p.pop();
+    if(op==='add'){const E=pevEvAt(T,p.join('|'));if(!E)return;(E.jr=E.jr||[]).push({g:[{w:'A',a:[],s:[]},{w:'B',a:[],s:[]}]});pevSave();pevRe();return;}
+    if(op==='del'){if(PVN.arm!==x.dataset.pjr){PVN.arm=x.dataset.pjr;pevRe();return;}PVN.arm=null;const i=+p.pop();p.pop();const E=pevEvAt(T,p.join('|'));if(!E||!E.jr)return;E.jr.splice(i,1);if(!E.jr.length)delete E.jr;pevSave();pevRe();return;}}
+  if((x=t.closest('[data-pfu]'))&&T){const p=x.dataset.pfu.split('|'),op=p.pop();
+    if(op==='add'){const E=pevEvAt(T,p.join('|'));if(!E)return;(E.fu=E.fu||[]).push({g:[{w:'A',a:[],s:[]},{w:'B',a:[],s:[]}]});pevSave();pevRe();return;}
+    if(op==='del'){if(PVN.arm!==x.dataset.pfu){PVN.arm=x.dataset.pfu;pevRe();return;}PVN.arm=null;const i=+p.pop();p.pop();const E=pevEvAt(T,p.join('|'));if(!E||!E.fu)return;E.fu.splice(i,1);if(!E.fu.length){delete E.fu;delete E.fd;}pevSave();pevRe();return;}}
+  if((x=t.closest('[data-pga]'))&&T){const p=x.dataset.pga.split('|'),op=p.pop();
+    if(op==='add'){const E=pevEvAt(T,p.join('|'));if(!E)return;const last=E.g[E.g.length-1];E.g.push({w:T.lk&&(pevXPh(T.lk).solo||/^s:(skill|interest)$/.test(T.lk))?'A':last?(last.w==='A'?'B':'A'):'A',a:[],s:[]});pevSave();pevRe();return;}
+    const gi=+p.pop(),E=pevEvAt(T,p.join('|'));if(!E||!E.g[gi])return;
+    if(op==='w'){if(T.lk&&pevXPh(T.lk).solo)return;const W=T.lk?pevXWho(T.lk):{};E.g[gi].w=W.X?({A:'B',B:'X',X:'A'}[E.g[gi].w]||'A'):E.g[gi].w==='B'?'A':'B';}
+    else if(op==='o'){if(E.g[gi].o!=null)delete E.g[gi].o;else E.g[gi].o=60;}
+    else if(op==='tw'){if(E.g[gi].tw)delete E.g[gi].tw;else E.g[gi].tw='o';}
+    else if(op==='c'){if(E.g[gi].c)delete E.g[gi].c;else E.g[gi].c={};}
+    else if(op==='del')E.g.splice(gi,1);
+    else if(op==='up'&&gi>0)E.g.splice(gi-1,0,E.g.splice(gi,1)[0]);
+    else if(op==='dn'&&gi<E.g.length-1)E.g.splice(gi+1,0,E.g.splice(gi,1)[0]);
+    pevSave();pevRe();return;}
+  if((x=t.closest('[data-pea]'))&&T){const p=x.dataset.pea.split('|'),op=p.pop(),ref=p.join('|'),i=+p[p.length-1],arr=pevArrAt(T,p.slice(0,-1).join('|')+'|0');
+    if(op==='del'){if(PVN.arm!==x.dataset.pea){PVN.arm=x.dataset.pea;pevRe();return;}PVN.arm=null;arr.splice(i,1);if(p[0]==='st'&&!arr.length)delete T.st[p[1]];pevSave();pevRe();return;}
+    if(op==='dup'){arr.splice(i+1,0,JSON.parse(JSON.stringify(arr[i])));PVN.arm=null;pevSave();pevRe();toast('已複製到下一個');return;}
+    if(op==='dn'){if(i<arr.length-1){const y=arr[i+1];arr[i+1]=arr[i];arr[i]=y;}PVN.arm=null;pevSave();pevRe();return;}
+    if(op==='up'&&i>0){arr.splice(i-1,0,arr.splice(i,1)[0]);pevSave();pevRe();}return;}
+  if((x=t.closest('[data-pva]'))){const p=x.dataset.pva.split('|'),op=p[0];
+    if(op==='addT'&&PVN.grp==='oth'){const xs=pevXLex(PVN.cat),lk=p[1]||(xs[0]||{}).k;if(!lk)return;const ph=pevXPh(lk);const o={id:'u_'+uid(),n:'新的事',e:'',lk,c:{},sh:[{g:ph.solo?[{w:'A',a:[],s:[]}]:[{w:'A',a:[],s:[]},{w:'B',a:[],s:[]}]}],st:{}};D.cats[PVN.cat].push(o);PVN.tid=o.id;pevSave();renderPevLex();scrollTo(0,0);return;}
+    if(op==='addT'){const nm='新的事';const o={id:'u_'+uid(),n:nm,e:PEV_ICON[PVN.cat],menu:!PEV_DLG.has(PVN.cat),c:{},fx:JSON.parse(JSON.stringify(PEV_FX0[PVN.cat])),sh:[{g:[{w:'A',a:[],s:[]},{w:'B',a:[],s:[]}]}],st:{}};D.cats[PVN.cat].push(o);PVN.tid=o.id;pevSave();renderPevLex();scrollTo(0,0);return;}
+    if(op==='addE'&&T&&T.lk==='s:job'){const E={g:[{w:'A',a:[],f:[],s:[]}]},r=+String(p[2]||'r2').slice(1);if(r!==2&&!T.cm)E.rs=r;(T.sh=T.sh||[]).push(E);pevSave();pevRe();return;}
+    if(op==='addE'&&T){const arr=p[1]==='sh'?(T.sh=T.sh||[]):((T.st=T.st||{})[p[2]]=T.st[p[2]]||[]);arr.push({g:T.lk&&pevXPh(T.lk).solo?[{w:'A',a:[],s:[]}]:[{w:'A',a:[],s:[]},{w:'B',a:[],s:[]}]});pevSave();pevRe();return;}
+    if(['reset','remig','delT'].includes(op)||op==='delS'){if(PVN.arm!==x.dataset.pva){PVN.arm=x.dataset.pva;pevRe();return;}PVN.arm=null;
+      if(op==='reset'||op==='remig'){const m=PVN.grp==='oth'?pevXMigrate(op==='reset'?'def':'old',[PVN.cat]):pevMigrate(op==='reset'?'def':'run');if(PVN.grp==='oth'){D.cats[PVN.cat]=m[PVN.cat]||[];if(PVN.cat==='pet')pet146Fix(D.cats,true);pevSave();renderPevLex();toast(op==='reset'?'「'+PEV_CN[PVN.cat]+'」已還原為內建預設':'「'+PEV_CN[PVN.cat]+'」已從舊資料重新搬一次');return;}pevGrpCats(PVN.grp).forEach(([k])=>D.cats[k]=m.cats[k]||[]);pevSave();renderPevLex();toast(op==='reset'?'此區已還原為內建預設':'此區已由舊資料重新轉換');return;}
+      if(op==='delT'&&T){const f=pevFind(T.id);D.cats[f.cat]=D.cats[f.cat].filter(y=>y!==T);PVN.tid=null;pevSave();renderPevLex();toast('已刪除');return;}
+      if(op==='delS'&&T){delete T.st[p[1]];pevSave();pevRe();return;}}
+    return;}
+  if(t.closest('[data-hq]'))return;}
+function pevLexChange(t){const T=pevT(),d=t.dataset,v=t.value;if(PVN.grp==='wk'&&!PVN.sx&&wkeChange(t,T))return;
+  if(d.pvw!=null){const n=Math.max(1,Math.min(20,Math.round(+v||3)));pevD().w=n;pevSave();return;}
+  if(!T)return;
+  if(d.ptf){const k=d.ptf;if(k==='n'){const n=String(v).trim();if(n&&!T.cm)T.n=n;}else if(k==='e')T.e=String(v).trim();else if(k==='mn'){const n=String(v).trim();if(n)T.mn=n;else delete T.mn;}else if(k==='menu')T.menu=v==='1';
+    else if(T.lk==='s:job'&&['tgk','tgv','seek','sk'].includes(k)){if(k==='tgk'){if(v)T.tg={k:v,v:(T.tg&&T.tg.k===v&&T.tg.v)||''};else{delete T.tg;delete T.seek;}}else if(k==='tgv'){T.tg=T.tg||{k:'id'};T.tg.v=String(v).trim();}else if(k==='seek'){if(v==='1')T.seek=1;else delete T.seek;}else{if(v)T.sk=v;else delete T.sk;}pevSave();if(k==='tgk')pevRe();return;}
+    else if(k==='lk'){T.lk=v;}
+    else if(k==='pw'){if(v==='')delete T.w;else T.w=+v;}else if(k==='pf'){const s0=String(v).trim();if(s0)T.pf=s0;else delete T.pf;}else if(k==='pmv'){if(v)T.mv=v;else delete T.mv;}else if(k==='pao'){if(v==='0')T.ao=false;else delete T.ao;}
+    else if(k==='bl')T.bl=+v;
+    else if(k==='jl'||k==='jk'){if(v)T[k]=v;else delete T[k];}
+    else if(k==='cat'){const f=pevFind(T.id),D=pevD();if(f.cat!==v){D.cats[f.cat]=D.cats[f.cat].filter(y=>y!==T);D.cats[v].push(T);PVN.cat=v;}}
+    else if(k.startsWith('fx.')){T.fx=T.fx||{};T.fx[k.slice(3)]=String(v).trim();}
+    pevSave();if(k==='n'||k==='e'||k==='cat'||k==='lk')pevRe();return;}
+  if(d.pef){const q=d.pef.split('|');if(q.length>2&&q[q.length-2]==='ra'){const f=q.pop();q.pop();const E=pevEvAt(T,q.join('|'));if(E){const r=raSet(E.ra,f,v);if(r)E.ra=r;else delete E.ra;pevSave();pevRe();}return;}}
+  if(d.pef){const p=d.pef.split('|'),k=p.pop(),E=pevEvAt(T,p.join('|'));if(!E)return;if(k==='wk'){if(v)E.wk=1;else delete E.wk;pevSave();return;}
+    if(T.lk==='s:job'&&['st','rs','lv','mood','sk','pg','aff'].includes(k)){const s0=String(v).trim();if(k==='rs'){const r=+s0;if(r===2)delete E.rs;else E.rs=r;}else if(k==='st'||k==='lv'){if(s0)E[k]=s0;else delete E[k];}else if(k==='mood'&&s0!==''&&isNaN(+s0.replace(/^＋/,'+'))){if(mdSpecOK(s0))E[k]=s0;else toast('心情的格式無法辨識（例：A 愉快 +5、B 害羞 +8）');}else{if(s0===''||isNaN(+s0.replace(/^＋/,'+')))delete E[k];else E[k]=+s0.replace(/^＋/,'+');}pevSave();if(k==='rs')pevRe();return;}
+    if(/:v:@(iact|act)$/.test(String(T.lk||''))&&(k==='mood'||k==='aff')){const s0=String(v).trim().replace(/^＋/,'+');if(k==='mood'&&s0!==''&&isNaN(+s0)){if(mdSpecOK(s0))E[k]=s0;else toast('心情的格式無法辨識（例：A 愉快 +5、B 害羞 +8）');pevSave();return;}if(s0===''||isNaN(+s0))delete E[k];else E[k]=+s0;pevSave();return;}
+    if(k==='when'){if(v)E.when=v;else delete E.when;pevSave();return;}
+    if(k==='bl'){if(+v>1)E.bl=+v;else delete E.bl;}
+    else if(k==='lb'){const s=String(v).trim();if(s)E.lb=s;else delete E.lb;}
+    else if(k==='nx'){const a=String(v).split('\n').map(x=>x.trim()).filter(Boolean);if(a.length)E.nx=a;else delete E.nx;}
+    else if(k.startsWith('fx.')){E.fx=E.fx||{};const s=String(v).trim();if(s)E.fx[k.slice(3)]=s;else delete E.fx[k.slice(3)];if(!Object.keys(E.fx).length)delete E.fx;}
+    pevSave();return;}
+  if(d.pfd){const p=d.pfd.split('|'),k=p.pop(),E=pevEvAt(T,p.join('|'));if(!E)return;const o=fuD(E);if(k==='w')o.w=v;else if(k==='m')o.m=v===''?FU_M:+v;else o.d[+k]=v===''?FU_D[+k]:+v;E.fd=fuD({fd:o});if(!E.fd.w)delete E.fd.w;pevSave();pevRe();return;}
+  if(d.pjk){const R=pevEvAt(T,d.pjk);if(!R)return;if(v)R.jk=v;else delete R.jk;pevSave();return;}
+  if(d.pgo){const p=d.pgo.split('|'),gi=+p.pop(),E=pevEvAt(T,p.join('|'));const g=E&&E.g[gi];if(!g)return;const n=Math.round(+v);g.o=isNaN(n)?60:Math.max(1,Math.min(100,n));pevSave();return;}
+  if(d.pgl){const p=d.pgl.split('|');let tk=null;if(TONE_L.some(x=>x.k===p[p.length-1])&&isNaN(+p[p.length-1]))tk=p.pop();const kind=p.pop(),gi=+p.pop(),E=pevEvAt(T,p.join('|'));const g=E&&E.g[gi];if(!g)return;
+    const a=String(v).split('\n').map(x=>x.trim()).filter(Boolean);if(tk){(kind==='a'?g.at:g.stn)[tk]=a;}else g[kind]=a;pevSave();return;}
+  if(d.pgtadd){const p=d.pgtadd.split('|'),kind=p.pop(),gi=+p.pop(),E=pevEvAt(T,p.join('|'));const g=E&&E.g[gi];if(!g||!v)return;(kind==='a'?g.at:g.stn)[v]=[];pevSave();pevRe();return;}
+  if(d.pcp){if(!v)return;const p=d.pcp.split('|'),key=p.pop(),base=p.join('|'),o=pevObjAt(T,base);if(!o)return;o.c=o.c||{};const a=o.c[key]=Array.isArray(o.c[key])?o.c[key]:[];if(!a.includes(v))a.push(v);PVN.show.add(base+'|'+key);pevSave();pevRe();return;}
+  if(d.pca!=null){if(!v)return;const o=pevObjAt(T,d.pca);if(!o)return;o.c=o.c||{};const ty=cndTy(v)||(PEV_CKA.find(x=>x[0]===v)||[])[2];
+    o.c[v]=ty==='jl'?{m:'only',v:[]}:ty==='skm'?{k:skKey(SKILLS[0]),min:200}:ty==='num'?0:ty==='multi'||ty==='txt'||ty==='pick'?[]:ty==='tgt'?'awake':ty==='md'?{k:MOOD[0].k,q:1}:ty==='at'?{k:AT_K[0][0],min:400}:ty==='flag'?1:'';
+    if(ty==='multi'||ty==='txt'||ty==='pick')PVN.show.add(d.pca+'|'+v);pevSave();pevRe();return;}
+  if(d.pcv){const p=d.pcv.split('|');let sub=null;const cand=p[p.length-1];if(['k','q','min','max','m'].includes(cand)&&p.length>=3&&['md','mdb','at','atb','skm','skb','jl'].includes(p[p.length-2]))sub=p.pop();
+    const key=p.pop(),o=pevObjAt(T,p.join('|'));if(!o)return;o.c=o.c||{};const ty=cndTy(key)||(PEV_CKA.find(x=>x[0]===key)||[])[2];
+    if(sub==='m'){o.c[key]=o.c[key]||{v:[]};o.c[key].m=v;if(v==='min'&&(o.c[key].v||[]).length>1)o.c[key].v=o.c[key].v.slice(0,1);pevSave();pevRe();return;}
+    if(ty==='num'){o.c[key]=v===''?null:+v;if(o.c[key]==null)delete o.c[key];}
+    else if(ty==='tgt')o.c[key]=v;
+    else if(ty==='txt')o.c[key]=String(v).split(/[、,，\s]+/).filter(Boolean);
+    else if(sub){o.c[key]=o.c[key]||{};if(sub==='k'||sub==='q')o.c[key][sub]=sub==='q'?+v:v;else{if(v==='')delete o.c[key][sub];else o.c[key][sub]=+v;}if((key==='md'||key==='mdb')&&sub==='k'){o.c[key].q=1;pevSave();pevRe();return;}}
+    pevSave();return;}
+  if(d.pvs!=null){if(!v)return;T.st=T.st||{};T.st[v]=[{g:[{w:'A',a:[],s:[]},{w:'B',a:[],s:[]}]}];lxSgOpen.add('pv|'+T.id+'|'+v);pevSave();pevRe();return;}}
+function helpPop(t,txt){let el=$('#hlppop');if(!el){el=document.createElement('div');el.id='hlppop';document.body.appendChild(el);el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-hlpx]'))el.style.display='none';});}
+  el.innerHTML='<div class="skpbox"><div class="skpt">'+esc(t)+'</div><div class="hint" style="margin:8px 0 12px;line-height:1.7">'+txt+'</div><div class="skpbtn"><button class="btn ai" data-hlpx>關閉</button></div></div>';el.style.display='flex';}

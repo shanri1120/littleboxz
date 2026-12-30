@@ -1,0 +1,60 @@
+/* 「在做的事」可以選的：到場後的活動，加上指定職業自己的事 */
+function wkeDos(W){const o=new Set(),J=ks=>ks.forEach(k=>o.add(JWA[k].n)),js=W.js||[];
+  if(W.at==='j')js.forEach(k=>{const f=findJobLib(k),X=f&&jobX(f[1]);((X&&X.ds)||[]).forEach(d=>{if(d.n&&!d.cm)o.add(d.n);});});
+  const at=k=>jwLayIs(W.at,k)||W.at==='j'&&js.some(j=>{const f=findJobLib(j);return f&&jwLayIs(jwCfg(f[1]).wk,k);});if(at('wk_school'))J(['tch','lsn','nte']);if(at('wk_office')){o.add(WKE_PC);J(['mtg','vid','cpy','rcp']);}
+  (W.do||[]).forEach(x=>o.add(x));return [...o];}
+/* 條件：一人的事不列與對方有關的；次數、地點另有欄位 */
+function wkeCK(T){const two=wkeW(T).p===2;return PEV_CK.filter(([k,n])=>!['d1','p1','o1','tgt','rm','fm','px'].includes(k)&&(two||!/\{B\}/.test(n)&&!(CND[k]&&CND[k].sys==='關係')&&!['ag','sid','tna','tog','jt'].includes(k))).concat(['jwea','jwla','jwnr'].concat(two?['jwm0','jwmt']:[]).map(k=>[k,CND[k].n,CND[k].ty]));}
+function wkeListHTML(){const L=pevD().cats.wk;$('#lexTitle').textContent='工作事件';$('#lexSub').textContent=L.length+' 件事';
+  $('#lexHB').innerHTML='<button type="button" class="hmrb dark" data-pva="addT" aria-label="新增一件事"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V19M5 12H19"/></svg></button>';
+  const card=x=>'<button type="button" class="lycard" data-pvt="'+esc(x.id)+'"><span class="lyct"><b>'+(x.e?icE(pevE(x))+' ':'')+esc(x.n)+'</b><small>'+esc(WKE_WH.find(y=>y[0]===(wkeW(x).wh||'work'))[1])+(x.wk.p===2?'・兩人':'')+'・'+pevEvs(x)+' 個事件</small></span></button>',G=new Map([['所有工作',[]]]);
+  L.forEach(x=>{const k=wkeAtN(wkeW(x));if(!G.has(k))G.set(k,[]);G.get(k).push(x);});const rk=k=>k==='所有工作'?0:k.startsWith('地點：')?1:2;
+  let h='<div class="cardhead" style="margin:0 0 8px"><b style="flex:1">依位置</b>'+hqBtn('wke')+'</div>';
+  [...G].sort((a,b)=>rk(a[0])-rk(b[0])).forEach(([k,ts])=>{h+='<div class="lysec"><span>'+esc(k)+'</span><i></i><span class="hmnum">'+ts.length+'</span></div>'+(ts.length?'<div class="hmgrid">'+ts.map(card).join('')+'</div>':'<div class="hint" style="margin:0 0 8px">尚無事件。</div>');});
+  return h+'<div class="card" style="margin-top:14px"><div class="lexbar"><button class="btn sm danger" data-pva="reset">'+(PVN.arm==='reset'?'再按一次：還原成內建預設':'還原預設')+'</button></div></div>';}
+function wkeTHTML(T){const W=wkeW(T),fx=T.fx||{},lim=wkeLimK(T),opt=(L,v)=>L.map(([k,n])=>'<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(n)+'</option>').join(''),row=(n,x)=>'<div class="row"><label>'+n+'</label>'+x+'</div>',sel=(k,L,v)=>'<select data-wke="'+k+'">'+opt(L,v)+'</select>';
+  $('#lexHB').innerHTML='';$('#lexTitle').innerHTML=(T.e?icE(pevE(T))+' ':'')+esc(T.n);$('#lexSub').textContent='工作事件・'+pevEvs(T)+' 個事件';
+  const js=W.js||[],dos=wkeDos(W);
+  let h='<div class="card"><div class="cardhead"><b style="flex:1">這件事</b>'+hqBtn('wkeT')+'</div>'+row('名字','<input type="text" data-ptf="n" value="'+esc(T.n)+'">')+row('圖示','<input type="text" data-ptf="e" value="'+esc(T.e||'')+'" maxlength="4" style="max-width:70px">')+
+    row('位置',sel('at',[['','所有工作'],...jwWorks().map(([id,l])=>[id,'地點：'+l.name]),['j','指定職業']],W.at||''))+
+    (W.at==='j'?'<div class="row rowv"><label>職業</label><div class="cmw">'+js.map(k=>'<span class="chip on" data-wkej="'+esc(k)+'" title="拿掉">'+esc(wkeJobN(k))+'</span>').join('')+'<select class="pvadd" data-wke="js"><option value="">＋ 職業</option>'+wkeRows().filter(r=>!js.includes(r[13]||r[0])).map(r=>'<option value="'+esc(r[13]||r[0])+'">'+esc(r[0])+'</option>').join('')+'</select></div></div>':'')+
+    row('時機',sel('wh',WKE_WH,W.wh||'work'))+(dos.length&&!['arr','lv'].includes(W.wh)?'<div class="row rowv"><label>在做的事</label><div class="cmw">'+dos.map(n=>'<span class="chip'+((W.do||[]).includes(n)?' on':'')+'" data-wked="'+esc(n)+'">'+esc(n)+'</span>').join('')+'</div></div>':'')+
+    row('適用',sel('fit',WKE_FIT,W.fit||''))+row('人數',sel('p',[['1','一人'],['2','兩人']],W.p===2?'2':'1'))+
+    row('次數',sel('lim',W.p===2?WKE_LIM:WKE_LIM.filter(x=>x[0]!=='p1'||lim==='p1'),lim)+(lim==='gap'?' <input type="number" class="pvn" min="2" max="365" data-wke="gap" value="'+W.gap+'" aria-label="隔幾天"> 天':''))+
+    row('發生方式',sel('ask',WKE_ASK,W.ask||''))+(W.ask?row('發生的事','<textarea data-wke="q" rows="2">'+esc(W.q||'')+'</textarea>'):
+    row('效果','<span class="pvfx">'+(W.p===2?'好感 <input type="text" class="pvn" data-ptf="fx.df" value="'+esc(fx.df||'')+'" placeholder="0"> ':'')+'職業進度 <input type="text" class="pvn" data-ptf="fx.pg" value="'+esc(fx.pg||'')+'" placeholder="0"></span>')+row('心情'+hqBtn('mdspec'),'<input type="text" data-ptf="fx.md" value="'+esc(fx.md||'')+'" placeholder="無">'))+wkeAfHTML(T)+
+    row('收進回憶','<input type="text" data-wke="mm" value="'+esc(W.mm||'')+'" placeholder="不收">')+(W.mm||W.ask?row('回憶感受',sel('mf',[['','照「工作上的事」的設定'],...MF],W.mf||'')):'')+
+    '<div class="tl">條件<span class="sub">　這件事能不能發生（空白＝不限）</span></div>'+pevCondHTML(T.c,'T',wkeCK(T))+'</div><div class="lysec"><span>'+(W.ask?'選項':'事件')+'</span><i></i><span class="hmnum">'+(T.sh||[]).length+'</span></div>';
+  (T.sh||[]).forEach((E,i)=>h+=wkeEvHTML(T,E,'sh|'+i,i));
+  return h+'<button class="btn sm" data-pva="addE|sh">＋ 加一個'+(W.ask?'選項':'事件')+'</button><div class="lexbar" style="margin-top:16px"><button class="btn sm danger" data-pva="delT">'+(PVN.arm==='delT'?'再按一次刪掉這件事':'刪掉這件事')+'</button></div>';}
+function wkeEvHTML(T,E,ref,i){return '<div class="card pvev"><div class="cardhead"><b style="flex:1">'+(wkeW(T).ask?'選項':'事件')+pevNum(i)+'</b><button class="btn sm" data-pea="'+esc(ref+'|up')+'">↑</button><button class="btn sm" data-pea="'+esc(ref+'|dn')+'">↓</button><button class="btn sm" data-pea="'+esc(ref+'|dup')+'">複製</button><button class="btn sm danger" data-pea="'+esc(ref+'|del')+'">'+(PVN.arm===ref+'|del'?'再按一次刪除':'刪除')+'</button></div>'+wkeOpHTML(T,E,i)+'<div class="tl">條件<span class="sub">　用哪一份內容（空白＝不限）</span></div>'+pevCondHTML(E.c,ref,wkeCK(T))+pevGrpsHTML(ref,E)+'</div>';}
+/* 一個選項的文字、傾向、效果 */
+function wkeOpHTML(T,E,i){if(!wkeW(T).ask)return '';const fx=E.fx||{},tr=E.tr||[],inp=(k,v,ph,cl)=>'<input type="text"'+(cl?' class="pvn"':'')+' data-wkeo="'+i+'|'+k+'" value="'+esc(v||'')+'" placeholder="'+ph+'">';
+  return '<div class="row"><label>選項</label>'+inp('op',E.op,'必填')+'</div><div class="row rowv"><label>傾向的性格</label><div class="cmw">'+tr.map(k=>'<span class="chip on" data-wket="'+i+'|'+esc(k)+'" title="拿掉">'+esc(idNm('pt',k))+'</span>').join('')+'<select class="pvadd" data-wkeo="'+i+'|tr"><option value="">＋ 性格</option>'+cndTraits().filter(x=>!tr.includes(x[0])).map(x=>'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>').join('')+'</select></div></div>'+
+    '<div class="row"><label>效果</label><span class="pvfx">'+(wkeW(T).p===2?'好感 '+inp('df',fx.df,'0',1)+' ':'')+'職業進度 '+inp('pg',fx.pg,'0',1)+'</span></div><div class="row"><label>心情'+hqBtn('mdspec')+'</label>'+inp('md',fx.md,'無')+'</div>'+
+    '<div class="row"><label>收進回憶</label>'+inp('mm',E.mm,'照這件事的設定')+'</div>'+(E.mm?'<div class="row"><label>回憶感受</label><select data-wkeo="'+i+'|mf">'+[['','照這件事的設定'],...MF].map(([k,n])=>'<option value="'+k+'"'+(k===(E.mf||'')?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>':'')+
+    '<div class="row"><label>選了以後</label><label class="sub"><input type="checkbox" data-wkeo="'+i+'|end"'+(E.end?' checked':'')+'> 這件事不再發生</label></div>';}
+/* 接在哪件事後面 */
+function wkeAfHTML(T){const W=wkeW(T),f=W.af||{},L=wkeAll().filter(x=>x!==T),P=L.find(x=>x.id===f.t),opt=(A,v)=>A.map(([k,n])=>'<option value="'+esc(k)+'"'+(String(k)===String(v)?' selected':'')+'>'+esc(n)+'</option>').join(''),d=f.d||[];
+  let h='<div class="row"><label>接在後面</label><select data-wke="aft">'+opt([['','不用（隨時可能發生）'],...L.map(x=>[x.id,x.n])],P?P.id:'')+'</select></div>';
+  if(!P)return h;const os=wkeW(P).ask?(P.sh||[]).map((E,i)=>[i,'選了「'+(E.op||'選項'+pevNum(i))+'」']):[];
+  if(os.length)h+='<div class="row"><label>前一件</label><select data-wke="afo">'+opt([[-1,'選哪個都可以'],...os],f.o>=0?f.o:-1)+'</select></div>';
+  return h+'<div class="row"><label>相隔</label><input type="number" class="pvn" min="0" max="365" data-wke="afd0" value="'+(d[0]||0)+'" aria-label="至少幾天"> ～ <input type="number" class="pvn" min="0" max="365" data-wke="afd1" value="'+(d[1]||0)+'" aria-label="至多幾天"> 天<span class="sub">　0＝不限</span></div>';}
+function renderWke(T){$('#lexIn').innerHTML=T?wkeTHTML(T):wkeListHTML();}
+const wkeG=T=>wkeW(T).p===2?[{w:'A',a:[],s:[]},{w:'B',a:[],s:[]}]:[{w:'A',a:[],s:[]}];
+/* 點擊：回傳 true＝已處理，其餘交給 pevLexClick */
+function wkeClick(t,T){let x;const C=pevD().cats;
+  if((x=t.closest('[data-wkej]'))&&T){const W=wkeW(T);W.js=(W.js||[]).filter(k=>k!==x.dataset.wkej);pevSave();pevRe();return true;}
+  if((x=t.closest('[data-wket]'))&&T){const [i,k]=x.dataset.wket.split('|'),E=T.sh[+i];E.tr=(E.tr||[]).filter(y=>y!==k);if(!E.tr.length)delete E.tr;pevSave();pevRe();return true;}
+  if((x=t.closest('[data-wked]'))&&T){const W=wkeW(T),k=x.dataset.wked,a=W.do||[];W.do=a.includes(k)?a.filter(y=>y!==k):a.concat(k);if(!W.do.length)delete W.do;pevSave();pevRe();return true;}
+  if(!(x=t.closest('[data-pva]')))return false;const op=x.dataset.pva;
+  if(op==='addT'){const o={id:'u_'+uid(),n:'新的事',e:PEV_ICON.wk,menu:false,c:{d1:1},fx:{},wk:{wh:'work'},sh:[],st:{}};o.sh.push({g:wkeG(o)});C.wk.push(o);PVN.tid=o.id;PVN.arm=null;pevSave();renderPevLex();scrollTo(0,0);return true;}
+  if(op==='addE|sh'&&T){(T.sh=T.sh||[]).push({g:wkeG(T)});pevSave();pevRe();return true;}
+  if(op==='reset'&&PVN.arm==='reset'){PVN.arm=null;C.wk=JSON.parse(JSON.stringify(((MY_DB&&MY_DB.pev||{}).cats||{}).wk||[]));pevSave();renderPevLex();toast('「工作事件」已還原成內建預設');return true;}
+  return false;}
+function wkeChange(t,T){if(t.dataset.wkeo&&T){const [i,k]=t.dataset.wkeo.split('|'),E=T.sh[+i],v=t.value.trim();if(!E)return true;if(k==='op'){if(v)E.op=v;else delete E.op;}else if(k==='tr'){if(v)(E.tr=E.tr||[]).push(v);}else if(k==='end'){if(t.checked)E.end=1;else delete E.end;}else if(k==='mm'||k==='mf'){if(v)E[k]=v;else{delete E[k];if(k==='mm')delete E.mf;}}
+    else{const fx=E.fx=E.fx||{};if(v&&!({md:wkeMdOK,pg:wkePgOK,df:wkeDfOK})[k](v)){toast('效果的寫法看不懂（例：加、減、+2；心情為 A 煩躁 加）');}else if(v)fx[k]=v;else delete fx[k];if(!Object.keys(fx).length)delete E.fx;}pevSave();pevRe();return true;}
+  const k=t.dataset.wke;if(k==null||!T)return false;const W=wkeW(T),v=t.value,c=T.c=T.c||{};
+  if(k==='js'){if(v&&!(W.js||[]).includes(v))(W.js=W.js||[]).push(v);}
+  else if(k==='p'){if(v==='2')W.p=2;else{delete W.p;delete c.p1;}}
+  else if(k==='lim'){['d1','p1','o1'].forEach(x=>delete c[x]);delete W.gap;if(v==='gap')W.gap=3;else if(v)c[v]=1;}

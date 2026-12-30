@@ -1,0 +1,60 @@
+const RV_GOF={dl:'tlk',ld:'tlk',bk:'tlk',up:'tlk',dir:'tlk',pet:'oth',wk:'oth'};
+const RV_CHR=['職業','性格標籤','生活習慣','興趣','喜惡','技能','日常活動'];
+function rvLineCat(c){return c.type==='line'&&(lxgOn(c)||/^gift_/.test(c.k));}
+function rvTabs(){if(RV.tabs)return RV.tabs;const C=pevD().cats,out=[];
+  PEV_CATS.forEach(([k,n])=>{if(k!=='jl'&&(C[k]||[]).length)out.push({k,n,g:RV_GOF[k]||'rel'});});
+  const G=[];(LEXC||[]).forEach(c=>{if(!c.hid&&(PEV_STY[c.type]||c.type==='job'||rvLineCat(c))&&!G.includes(c.g))G.push(c.g);});
+  RV_CHR.filter(g=>G.includes(g)).concat(G.filter(g=>!RV_CHR.includes(g))).forEach(g=>out.push({k:'x:'+g,n:g,g:RV_CHR.includes(g)?'chr':'oth',cs:LEXC.filter(c=>!c.hid&&c.g===g&&(PEV_STY[c.type]||c.type==='job'||rvLineCat(c)))}));
+  return RV.tabs=out;}
+function rvTab(){const T=rvTabs();return T.find(x=>x.k===RV.tab)||T[0];}
+const RV_FN={ev:'事件',lg:'內容',st:'開始時',ed:'結束時'};
+function rvFN(f){return PEV_VF[f]?PEV_VF[f].n:/^g\d$/.test(f)?JOB_RN[+f.slice(1)]:RV_FN[f]||f;}
+// 一項：{key,n,e,sub,parts()}；parts 每次重取，編輯後不會拿到舊的
+function rvEnts(tab){if(RV.ents[tab.k])return RV.ents[tab.k];const out=[],has=ps=>ps.some(p=>rvLists(p.T).some(x=>x[2].some(E=>!rvEmpty(E))));
+  if(!tab.cs){(pevD().cats[tab.k]||[]).forEach(T=>out.push({key:T.id,n:T.n,e:T.e,sub:'',tab,pev:1,parts:()=>{const f=pevFind(T.id);return f?[{T:f.T,lab:''}]:[];}}));return RV.ents[tab.k]=out;}
+  tab.cs.forEach(c=>{const v=lexGet(c);if(!Array.isArray(v))return;const sub=tab.cs.length>1?lexDN(c):'';
+    if(c.type==='line'){(lxgOn(c)?lxgGroups(c,v):[['全部',v.map((_,i)=>i)]]).forEach(([n])=>out.push({key:'l|'+c.k+'|'+n,n:lxgOn(c)?n:lexDN(c),sub,tab,c,parts:()=>{const T=rvLineT(c,n);return T.sh.length?[{T,lab:''}]:[];}}));return;}
+    v.forEach((it,i)=>{const n=itemName(it)||(c.type==='job'?String(it[0]||''):'')||'—',id=IDT[c.type]?idGet(IDT[c.type],it):'';
+      const parts=all=>{const o=[],pre='s|'+c.k+'|'+i+'|';if(c.type==='job'){const X=jobX(lexGet(c)[i]);((X&&X.ds)||[]).forEach((D,j)=>{const f=pevSFind(pre+'d'+j);if(f)o.push({T:f.T,lab:D.n||'共通'});});}
+        else{const h=pevHost(c,lexGet(c)[i]);if(c.type==='interest'&&!(h&&h.h))return o;PEV_STY[c.type].f.forEach(k=>{if(c.type==='interest'&&/^g\d$/.test(k)&&!h.sk)return;const f=pevSFind(pre+k);if(f&&(all||f.T.sh.some(E=>!rvEmpty(E))))o.push({T:f.T,lab:rvFN(k)});});if(o.length===1&&!all)o[0].lab='';}
+        return o;};
+      if(has(parts()))out.push({key:'s|'+c.k+'|'+(id||n),n,sub,tab,c,i,parts});});});
+  return RV.ents[tab.k]=out;}
+function rvEnt(key){return rvEnts(rvTab()).find(e=>e.key===key)||null;}
+function rvPath(e){return e.tab.n+(e.sub?'・'+e.sub:'')+' › '+e.n;}
+// 單句台詞：一組句子包成一件「事」，一句＝一個版本；條件只有標籤能寫的那幾種
+const RV_LCK=['tm','rm','st','sy'];
+function rvLineT(c,gn){const v=lexGet(c)||[],ix=lxgOn(c)?((lxgGroups(c,v).find(x=>x[0]===gn)||[0,[]])[1]):v.map((_,i)=>i);
+  return {id:'l|'+c.k+'|'+gn,n:gn,c:{},st:{},lk:'l',sh:ix.map(i=>{const s=String(v[i]),q=ctParse(s),t=ctStrip(s),E={_i:i,c:{},g:[/「/.test(t)?{w:'A',a:[t],s:[]}:{w:'A',a:[],s:[t]}]};if(q)['tm','rm','st','ta','tb','ac','sy'].forEach(k=>{if(q[k]&&q[k].length)E.c[k]=q[k].slice();});if(q&&q.cx)Object.assign(E.c,JSON.parse(JSON.stringify(q.cx)));return E;})};}
+function rvLineSave(T){const p=T.id.split('|'),c=LEXC.find(x=>x.k===p[1]);if(!c)return;const v=(lexGet(c)||[]).slice(),gn=p.slice(2).join('|'),by=new Map();T.sh.forEach(E=>{if(E._i!=null)by.set(E._i,E);});
+  const was=new Set(T._ix||[]),out=[];v.forEach((s,i)=>{const E=by.get(i);if(!E){if(!was.has(i))out.push(s);return;}
+    const q=E.c||{},tag=ctTag(q,Object.fromEntries(Object.entries(q).filter(([k])=>!['tm','rm','st','ta','tb','ac','sy'].includes(k))));(E.g||[]).forEach(g=>(g.a||[]).concat(g.s||[]).forEach(x=>{x=String(x).trim();if(!x)return;out.push(tag+x);if(lxgOn(c)&&lxgOf(c,x)!==gn)lxgMap(c.k,true)[x]=gn;}));});
+  lexSet(c,out);lexSave(c);}
+// 各來源的寫入、快照、還原
+function rvSave(T){const id=String(T.id);if(id.startsWith('l|')){rvLineSave(T);return;}if(id.startsWith('s|')){const a=PVN.sx,b=PVN.tid;PVN.tid=id;PVN.sx=1;try{pevSave();}finally{PVN.sx=a;PVN.tid=b;}return;}pevSave();}
+function rvSnap(T){const id=String(T.id);if(id.startsWith('l|')){const c=LEXC.find(x=>x.k===id.split('|')[1]);return JSON.stringify(lexGet(c));}return JSON.stringify(T);}
+function rvRestore(id,s){id=String(id);const o=JSON.parse(s);if(id.startsWith('l|')){const c=LEXC.find(x=>x.k===id.split('|')[1]);if(JSON.stringify(lexGet(c))!==s){lexSet(c,o);lexSave(c);}return;}
+  const f=pevFind(id);if(!f)return;const T=f.T;if(JSON.stringify(T)===s)return;
+  if(id.startsWith('s|')&&f.c.type!=='job'){T.sh.splice(0,T.sh.length,...(o.sh||[]));}else{Object.keys(T).forEach(k=>delete T[k]);Object.assign(T,o);}rvSave(T);}
+
+/* ---- 畫面 ---- */
+function rvWho(T,w){const W=T.lk&&T.lk!=='l'?pevXWho(T.lk):{},n=w==='X'?(W.X||'他'):W[w]||w;return n==='A'?(T.lk==='l'?'':'角色甲'):n==='B'?'角色乙':n;}
+function rvName(s,T){const A=T&&rvWho(T,'A')||'角色甲',B=T&&T.lk&&T.lk!=='l'&&rvWho(T,'B')||'角色乙';return esc(String(s||'')).replace(/\{(A|B|C|寵|人|對方|我|技|事|寵物)\}/g,(m,x)=>'<b class="rvn">'+esc({A:A,B:B,C:'第三人',寵:'寵物'}[x]||x)+'</b>');}
+const RV_PN={a:'動作',s:'台詞',f:'音效',lb:'情境'};
+function rvCS(c){return rvCL(c||{},[]).map(x=>rvStrip(x)).join('；');}
+function rvStrip(x){return String(x).replace(/^- /,'').replace(/\{A\}/g,'角色甲').replace(/\{B\}/g,'角色乙');}
+function rvFl(f){return f.length?'<span class="rvfl">'+f.map(x=>esc(x[1])).join('、')+'</span>':'';}
+// 一組（動作＋音效＋台詞）：左欄誰、右欄句子；點句子編輯
+function rvGroupHTML(T,lk,vis,E,gi,ctx){const g=E.g[gi],who=rvWho(T,g.w),acts=rvItems(g,'a'),says=rvItems(g,'s'),fx=rvItems(g,'f'),conds=rvCks([T.c,E.c,g.c]);let h='',first=true;
+  const gt=[rvCS(g.c),g.o!=null?'機率 '+g.o+'%':''].filter(Boolean).join('；'),pan=[];
+  const mk=(kind,it)=>rvReg({T,refs:vis.map(vi=>({lk,vi,gi,kind,tk:it.tk,i:it.i})),kind,tk:it.tk,x:it.x,key:rvLineKey(T,lk,vis[0],gi,kind,it.tk,it.i),fl:rvFlag(it.x,kind,new Set(conds)),gi});
+  const on=n=>RV.ed===RV.L[n].key;
+  const grey=()=>{let s='';if(ctx&&ctx.lb){const n=rvReg({T,refs:vis.map(vi=>({lk,vi,gi:-1,kind:'lb'})),kind:'lb',x:ctx.lb,key:rvLineKey(T,lk,vis[0],-1,'lb','',0),fl:[],gi:-1});if(on(n))pan.push(n);s+=' <span class="rvgy" data-rve="'+n+'">（'+rvName(ctxLab(ctx.lb),T)+'）</span>';}
+    fx.forEach(it=>{const n=mk('f',it);if(on(n))pan.push(n);s+=' <span class="rvgy" data-rve="'+n+'">〈'+rvName(it.x,T)+'〉</span>';});return s;};
+  const row=(n,inner)=>{const o=RV.L[n],lab=first?who:'或',tn=o.tk?rvTnN(o.tk):'';const g0=first?grey():'';const r='<div class="rvr'+(T.lk==='l'?' nk':'')+(on(n)?' on':'')+'" data-rve="'+n+'"><span class="rvk">'+esc(lab)+'</span><p>'+(tn?'<small class="rvtn">'+esc(tn)+'</small>':'')+inner+g0+rvFl(o.fl)+'</p></div>'+(on(n)?rvPanelHTML(n):'')+pan.splice(0).map(rvPanelHTML).join('');first=false;return r;};
+  if(gt)h+='<div class="rvc">'+esc(gt)+'</div>';
+  acts.forEach(it=>{h+=row(mk('a',it),rvName(it.x,T));});if(acts.length)first=true;
+  const hd=acts.length;says.forEach((it,k)=>{if(hd&&k===0){first=false;const n=mk('s',it);const o=RV.L[n],tn=o.tk?rvTnN(o.tk):'';h+='<div class="rvr'+(on(n)?' on':'')+'" data-rve="'+n+'"><span class="rvk"></span><p>'+(tn?'<small class="rvtn">'+esc(tn)+'</small>':'')+'「'+rvName(it.x,T)+'」'+rvFl(o.fl)+'</p></div>'+(on(n)?rvPanelHTML(n):'');return;}h+=row(mk('s',it),'「'+rvName(it.x,T)+'」');});
+  if(!acts.length&&!says.length&&(fx.length||ctx&&ctx.lb)){const s=grey();h+='<div class="rvr"><span class="rvk">'+esc(who)+'</span><p>'+s+'</p></div>'+pan.map(rvPanelHTML).join('');}
+  return h;}
+function rvVerHTML(T,lk,vis,list,from){let h='';const E=list[vis[0]];for(let gi=from;gi<(E.g||[]).length;gi++)h+=rvGroupHTML(T,lk,vis,E,gi,gi===0?{lb:E.lb}:null);return h;}

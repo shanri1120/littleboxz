@@ -1,0 +1,92 @@
+  const M=myMeal(c,h);if(!late&&M&&h>=M.t-.25&&n.hunger<75&&!jwFar(c,D,M,h))return false;
+  return true;} // 上班優先於「家裡要留人」（淺淺 12-24）
+function jwMinute(){if(!jwOn()){cfg.chars.forEach(c=>{if(plReal(c.id)){ptMinute(c);gigMinute(c);}});return;}cfg.chars.forEach(c=>{const R=plReal(c.id);if(!R)return;jwAtt(c,R);const L=live[c.id];if(!L||L.stub)return;
+    if(L.trip){if(L.trip.st==='job')jwMid(c,L);return;}
+    if(ptMinute(c))return;const D=jwDue(c);if(D&&jwReady(c,D))jwGo(c,D);else if(!D)gigMinute(c);});}
+/* 要出門上班的日子，幾點前起床（小時）；不用就回傳 null。早上看今天，中午過後看明天。只給有固定上班時間的早班、日班 */
+const JW_SH={early:7,'95':9};let JWK={};
+function jwWake(c,h){const k=JWK[c.id],am=h<12;if(k&&k.t===sim.t&&k.am===am)return k.v;let v=null;
+  if(jwOn()&&simV('jw.wake')>0){const W=jwOf(c),s=W&&JW_SH[W.J.sch];const P=s&&W.wy==='work'?jwPlots(W):[];if(s&&(W.wy==='out'||P.length)&&(simV('jw.hol')||!plHoli(sim.t+(am?0:1440))))v=s-(simV('jw.wake')+jwLead(c,jwPlace(c,P)))/60+sleepJit(c,'w')/3;}
+  if(simV('jw.wake')>0){const s=ptWake(c,sim.t+(am?0:1440));if(s!=null){const w=s-simV('jw.wake')/60;v=v==null?w:Math.min(v,w);}}// 兼職
+  JWK[c.id]={t:sim.t,am,v};return v;}
+/* 還沒出門、但等一下就要走的人，在家裡不先開工 */
+function jwWait(c){try{return !!(plHome()&&jwDue(c));}catch(e){return false;}}
+
+/* ---------- 出發、途中、回家 ---------- */
+function jwGo(c,D){const L=live[c.id],W=D.W,g=c.id+'@'+sim.t;if(!D.gg&&!D.pt)L.jwD=jwDay(D.W&&D.W.J);try{devLeave(c,L.room,'leave');}catch(e){}
+  if(W.wy==='work'){plLog(c.name+(D.pt?'出門兼職去了':(JW_STU.has(W.J.id)&&jwLayIs(D.p.lay,'wk_school')?'出門上學，前往':'出門上班，前往')+plN(D.p.id)),[c]);cndDoneMark(c,L);plOnWay(c,L,{to:D.p.id,st:'go',at:sim.t+plMinN(hhHome(c.id),D.p.id),g,wk:sim.t,...(D.pt?{pt:D.pt}:{})},'前往'+plN(D.p.id)+'途中');L.why=D.pt?'兼職時間到了':'上班時間到了';delete PL_PLAN[c.id];return;}
+  const G=D.G,r=G?G.m:simV('jw.out'),m=Math.max(10,ri(r[0],r[1])),q=simV('jw.mid'),k=D.gg?0:ri(Math.round(q[0]),Math.round(q[1])),mid=[];for(let i=0;i<k;i++)mid.push(sim.t+Math.round(m*(i+1)/(k+1)));
+  plLog(G&&G.go?G.go.replace(/\{A\}/g,c.name):c.name+'出門工作去了',[c]);cndDoneMark(c,L);plOnWay(c,L,{to:hhHome(c.id),st:'job',at:sim.t+m,g,m,mid,use:[],...(D.gg?{gg:1,gi:G&&G.id}:{}),...(D.pt?{pt:D.pt}:{})},ptLab(D));L.why=D.pt?D.pt.tk?'任務時間到了':'兼職時間到了':'工作需要外出';delete PL_PLAN[c.id];}
+function jwPick(a,used){const b=a.filter(x=>!used.includes(x));return b.length?pickA(b):null;}
+function jwMid(c,L){const T=L.trip;if(!(T.mid||[]).length||sim.t<T.mid[0])return;T.mid.shift();const W=jwOf(c);if(!W)return;const s=jwPick(W.om.length?W.om:jwSplit('jw.om'),T.use=T.use||[]);if(!s)return;T.use.push(s);plLog(s.replace(/\{A\}/g,c.name),[c]);}
+function jwBack(c,T){const W=jwOf(c);const G=gigTrip(T);plHomeNow(c);if(T&&T.pt){ptPay(c,T.pt);phPets(c,'home');return;}plLog(G&&G.bk?G.bk.replace(/\{A\}/g,c.name):c.name+'結束工作，回到家了',[c]);phPets(c,'home');if(T&&T.gg){gigBack(c,T);return;}if(!W)return;jobProg(c,W.J,null,2,null,null);
+  if(Math.random()*100>=simV('jw.say')||!cfg.chars.some(o=>o.id!==c.id&&live[o.id]&&!plAway(live[o.id])&&live[o.id].act!=='walk'&&awake(o.id)))return; // 家裡有醒著的人才說
+  const s=pickA(W.ob.length?W.ob:jwSplit('jw.ob'));if(s){bubble(c.id,s);plLog(c.name+'：「'+s+'」',[c]);}}
+
+/* ---------- 在工作場所 ---------- */
+function jwArrive(c,L){try{L.trip.wx=curWx();}catch(e){}/* 到達時的天氣、時刻：工作事件的條件用（08e） */if(L.trip.pt){L.trip.pt.s=sim.t;L.trip.wk=sim.t;L.trip.end=L.trip.pt.b;L.jwB=1;return;}const T=L.trip,W=jwOf(c);if(!W||W.wy!=='work'||!jwPlots(W).some(p=>p.id===PL_CUR))return;
+  if(!T.wk&&!workHours(W.J,hourF()))return; // 玩家指定前往、正好是上班時間：也算來上班
+  T.wk=sim.t;T.wm=Math.round(hourF()*60);L.jwB=1;const f=simV('jw.free');T.end=jwFree(W.J)?sim.t+ri(f[0],f[1]):1e12;L.jwD=jwDay(W.J);}
+/* 回家的原因：下班時間到、身體不適或體力、清潔不足；肚子餓在這裡吃 */
+function jwLeaveWhy(c,L){const T=L.trip,W=jwOf(c);if(!W)return 'end';const u=urgNeed(c,-3);if(u&&u!=='hunger'&&!(u==='hygiene'&&L.n.hygiene>=8))return PL_LV[u]?u:''; // 稍微想梳洗不早退
+  const on=workHours(W.J,hourF());if(on)T.on=1;/* 提早到的人先待著，等上班時間過了才算下班 */
+  const off=jwFree(W.J)?sim.t>=T.end:!on&&(T.on||sim.t-T.wk>120);if(!off){T.off=0;return '';}T.off=T.off||sim.t;
+  return !walking(L)&&!(L.feed&&L.until>sim.t&&sim.t-T.off<30)?'wkend':'';}
+const JW_SUB=new Set(['office','class','staff','practice','studio','shop','meeting','lobby']);
+const L_PT=c=>live[c.id].trip&&live[c.id].trip.pt?'p':undefined;// 在店面兼職時用兼職的職業
+const jwJ=c=>(L_PT(c)?ptJ(c):wkOf(c))||{};
+const JW_CK=c=>jwJ(c).loc==='kitchen'?[['coffee','prep'],['floor'],['fridge','dish']]:[['floor'],['coffee','prep']];/* 店員在吧台或店內站著做事，不佔客人的座位 */
+function jwSpots(c){const S=plan().spots.filter(p=>{const r=p.room&&roomById(p.room);return r&&!['pub','bath','hall'].includes(r.t)&&JW_SUB.has(r.sub);}),A=S.length?S:plan().spots.filter(p=>{const r=p.room&&roomById(p.room);return r&&!['pub','bath'].includes(r.t);});
+  const t=workTags(c,L_PT(c)),R=JW_RM[jwJ(c).id]||null,q=[t].concat(t.includes('floor')?[]:[['desk']],[['gym','piano','floor'],['desk','eat','seat','sofa']]);if(R){const B=plan().spots.filter(p=>{const r=p.room&&roomById(p.room);return r&&(R.includes(r.sub)||R.includes(r.id));});for(const k of jwPub(layId())?JW_CK(c):q){const s=okSpots(c,B.filter(p=>k.includes(p.k)));if(s.length)return s;}}
+  for(const k of q){const s=okSpots(c,A.filter(p=>k.includes(p.k)));if(s.length)return s;}return [];}
+/* 現在是第幾節：{on 上課中, left 剩幾分, n 節次}；不在上課時間回傳 null，午休的 n 為 -1 */
+function jwBell(){const m=Math.floor(hourF()*60+.001),R=simV('jw.cr').map(x=>x*60),U=simV('jw.cl').map(x=>x*60),a=simV('jw.cn'),b=simV('jw.cb');if(m<R[0]||m>=R[1])return null;
+  if(m>=U[0]&&m<U[1])return {on:0,left:U[1]-m,n:-1};const pm=m>=U[1]&&U[1]>R[0],s=pm?U[1]:R[0],e=pm||U[0]<=R[0]?R[1]:Math.min(R[1],U[0]),i=Math.floor((m-s)/(a+b)),x=(m-s)%(a+b);
+  return {on:x<a?1:0,left:Math.min(e-m,(x<a?a:a+b)-x),n:(pm?100:0)+i};}
+/* 正在上課、開會的人不閒聊（07 的 interactions） */
+function jwaHush(L){return L.act==='work'&&(L.jw==='tch'||L.jw==='lsn'||L.jw==='nte'||L.jw==='mtg');}
+/* 這一件的點位；講課用講桌後面那一點（k 'lect'，別的活動不會用到） */
+function jwaSpots(c,k){const a=JWA[k];return plSpots(c,a).filter(p=>{const r=roomById(p.room);return r&&r.t!=='pub'&&(!a.room||r.sub===a.room);});}
+/* 同一個地方正在做這一件（或正走過去）的角色 */
+function jwaWho(c,k){return cfg.chars.filter(o=>{const L=live[o.id];return o.id!==c.id&&L&&!L.stub&&(L.go?L.go.jw===k:L.act==='work'&&L.jw===k);});}
+function jwaGo(c,k,dur,B,why,end){const s=jwaSpots(c,k);if(!s.length)return false;const L=live[c.id],p=pickA(s),t=pickA(jwSplit(B?'jw.b.'+k:'jw.l.'+k));L.jwB=0;L.jwL=k;
+  goAct(c,{a:'work',jw:k,jd:JWA[k].n,jq:jobOf(c)?'j':'t',room:p.room,spot:{x:p.x,y:p.y,k:p.k},dur:Math.max(5,Math.round(dur)),why:why||'上班時間',...(end?{end}:{}),lids:B?[c.id,B.id]:[c.id],lg:t?t.replace(/\{A\}/g,c.name).replace(/\{B\}/g,B?B.name:''):''});return true;}
+/* 上課：老師、學生照同一個鐘；沒輪到的那一節做職業自己的「事」，到下課為止。回傳 true＝已安排，數字＝自己的「事」最多做幾分 */
+function jwaClass(c,L){const J=wkOf(c)||{},T=JW_TCH.has(J.id),S=JW_STU.has(J.id);if(!T&&!S)return 0;let q=jwBell();if(!q)return 0;
+  if(q.on){if(q.left<8)return 0;const go=k=>hashS(c.id+'|'+k+'|'+day()+'|'+q.n)%100;
+    if(T)return go('t')<simV('jw.ct')&&!jwaWho(c,'tch').length&&jwaGo(c,'tch',q.left,null,'上課了',sim.t+q.left)||Math.max(10,q.left);
+    if(go('s')<simV('jw.cs')){const B=jwaWho(c,'tch')[0],k=!B&&go('n')<40?'nte':'lsn';if(jwaGo(c,k,q.left,B,'上課了',sim.t+q.left))return true;}return Math.max(10,q.left);}
+  if(q.left<3)return 0;const C=[];JWA_BK.filter(a=>S||a.rt==='hall').concat(PL_USE.work.acts).forEach(a=>{if(a.n===L.pla)return;const s=plSpots(c,a);if(s.length)C.push([a,s,a.w]);});if(!C.length||q.n<0&&Math.random()<.4)return Math.max(10,q.left);
+  const [a,s]=wPick(C,x=>x[2]);goAct(c,plActCh(c,a,pickA(s),{dur:q.n<0?Math.min(q.left,ri(15,25)):Math.max(4,q.left),why:q.n<0?'午休':'下課了',...(q.n<0?{}:{end:sim.t+q.left})}));return true;}
+/* 辦公室：開會（同時在上班的人一起；只有一個人就在電話亭視訊）、影印、接待。做完一件先回座位做自己的「事」 */
+function jwaOffice(c,L){const d=day(),J=wkOf(c)||{},M=jwaWho(c,'mtg').filter(o=>live[o.id].go||live[o.id].until-sim.t>=12)[0];
+  if(M&&L.jwM!==d){L.jwM=d;const U=live[M.id];if(jwaGo(c,'mtg',U.go?U.go.dur:U.until-sim.t,M,'要開會了'))return true;}
+  if(L.jwL){L.jwL=null;return false;}
+  if(L.jwM!==d&&Math.random()*100<simV('jw.mt')){const O=cfg.chars.filter(o=>{const U=live[o.id];return o.id!==c.id&&U&&!U.stub&&U.trip&&U.trip.wk&&U.act==='work'&&!U.go&&!U.jw&&U.jwM!==d;}),r=simV('jw.md');
+    if(jwaGo(c,O.length?'mtg':'vid',ri(r[0],r[1]),null,'要開會了')){L.jwM=d;O.forEach(o=>{live[o.id].until=Math.min(live[o.id].until,sim.t+1);});return true;}}
+  if(JW_RCP.has(J.id)&&!jwaWho(c,'rcp').length&&Math.random()*100<simV('jw.rc')){const r=simV('jw.rd');if(jwaGo(c,'rcp',ri(r[0],r[1])))return true;}
+  if(Math.random()*100<simV('jw.cp')&&!jwaWho(c,'cpy').length&&jwaGo(c,'cpy',ri(6,12)))return true;return false;}
+/* 做到一半的音效、台詞（08 的 actPools） */
+function jwaPool(L){return {sx:JWA[L.jw].f,tx:jwSplit('jw.s.'+L.jw)};}
+/* 上班中做什麼：飯點先吃飯，一段工作之後偶爾休息，其餘照職業的「事」 */
+function jwAct(c,L){const n=L.n,h=hourF(),M=myMeal(c,h),A=PL_USE.work.acts;
+  if(M&&h>=M.t&&n.hunger<85||n.hunger<40){const w=M?mealWord(M.w):'點心',s=okSpots(c,plan().spots.filter(p=>p.room&&['eat','seat','sofa'].includes(p.k)&&(roomById(p.room)||{}).t!=='pub')),q=s.length?s:jwSpots(c);
+    if(q.length){if(M)(L.aw=L.aw||{})[M.w]=day();L.jwB=1;const nm='吃'+w;goAct(c,plActCh(c,{n:nm,e:'🍱',d:[20,35],feed:2,lg:['{A}放下手邊的工作，坐下來'+nm]},pickA(q),{why:'在'+plN(PL_CUR)+'，'+(M?'到了'+w+'時間':'肚子餓了')}));return true;}}
+  let cap=0;const pt=L_PT(c);if(pt){}else if(jwLayIs(layId(),'wk_school')){cap=jwaClass(c,L);if(cap===true)return true;}else if(jwLayIs(layId(),'wk_office')&&jwaOffice(c,L))return true;
+  if(!cap&&!L.jwB&&L.pla!=='work'&&Math.random()*100<simV('jw.brk')){const C=[];A.forEach(a=>{const s=plSpots(c,a);if(s.length)C.push([a,s,a.w]);});if(C.length){const [a,s]=wPick(C,x=>x[2]);L.jwB=1;goAct(c,plActCh(c,a,pickA(s),{why:'工作告一段落，休息一下'}));return true;}}
+  const s=jwSpots(c);if(!s.length)return false;const p=pickA(s),d=simV('jw.dur');L.jwB=0;goAct(c,{a:'work',jq:pt||(jobOf(c)?'j':'t'),room:p.room,spot:{x:p.x,y:p.y,k:p.k},dur:cap?Math.min(cap,ri(d[0],d[1])):ri(d[0],d[1]),...(cap&&cap<=d[0]?{end:sim.t+cap}:{}),why:pt?'兼職時間':'上班時間'});return true;}
+
+/* ---------- 出勤 ---------- */
+function jwAtt(c,R){if(!(R.act==='work'&&R.jq!=='p'||R.trip&&R.trip.st==='job'&&!R.trip.gg))return;if(!jobOf(c))return;const M=cfg.jatt=cfg.jatt||{},d=jwDay(wkOf(c)),b=M[c.id]=M[c.id]||{d,m:0,n:0};if(b.d!==d){b.d=d;b.m=0;}b.m++;if(b.m===Math.round(simV('jw.min')))b.n++;}
+/* 發薪時取得比例並歸零 */
+function jwPayK(c){const b=(cfg.jatt||{})[c.id],n=b?b.n:0;if(b)b.n=0;return simV('jw.pay')?{k:Math.min(1,n/simV('jw.days')),n}:{k:1,n:null};}
+
+/* ---------- 設定庫：職業的工作方式 ---------- */
+function jwHTML(i,row){const W=jwCfg(row),B=row[12]&&typeof row[12]==='object'?row[12]:{},ta=(k,lab,v,ph)=>'<div class="row rowv"><label>'+lab+'</label><textarea data-jwf="'+i+':'+k+'" rows="3" placeholder="'+esc(ph)+'">'+esc(v)+'</textarea></div>';
+  let h='<div class="tl hqh" style="margin-top:12px">工作方式'+hqBtn('jway')+'</div><div class="row"><label>工作方式</label><select data-jwf="'+i+':wy">'+Object.entries(JW_WAY).map(([k,n])=>'<option value="'+k+'"'+(k===W.wy?' selected':'')+'>'+n+'</option>').join('')+'</select></div>';
+  if(W.wy==='work')h+='<div class="row"><label>工作場所</label><select data-jwf="'+i+':wk"><option value="">不限</option>'+jwWorks().map(([id,l])=>'<option value="'+esc(id)+'"'+(id===W.wk?' selected':'')+'>'+esc(l.name)+'</option>').join('')+'</select></div>';
+  if(W.wy==='out')h+=ta('om','途中的記錄（一行一句，{A}＝角色）',W.om.join('\n'),'空白＝使用共用句子')+ta('ob','回家時的話（一行一句）',W.ob.join('\n'),'空白＝使用共用句子');
+  return h;}
+function jwSet(row,k,v){const O=row[12]&&typeof row[12]==='object'?row[12]:(row[12]={}),D=JW0[row[13]]||{};v=String(v).trim();
+  if(k==='wy'){if(v===(D.wy||'home'))delete O.wy;else if(JW_WAY[v])O.wy=v;if(v!=='work')delete O.wk;}
+  else if(k==='wk'){if(v===(D.wk||''))delete O.wk;else O.wk=v;}

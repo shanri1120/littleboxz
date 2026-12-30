@@ -1,0 +1,57 @@
+function rvEHead(T,E){const a=[];if(T.lk==='s:job'&&!T.cm)a.push('結果：'+JOB_RN[jobRs(E)]);if(E.lv)a.push('職位：'+E.lv);if(E.bl)a.push(bkLvN(E.bl));if(E.when){const w=PS_WHEN.find(x=>x[0]===E.when);if(w)a.push('時機：'+w[1]);}
+  if(E.op)a.push('選項：'+E.op);const c=rvCS(E.c);if(c)a.push(c);if(E.ra){const t=raText(E.ra);if(t)a.push('結果：'+t);}return a.join('；');}
+function rvPartHTML(T){let h='';rvLists(T).forEach(([lk,stg,list])=>{const by=new Map();list.forEach((E,vi)=>{if(rvEmpty(E))return;const k=T.lk==='l'?vi:rvKey(E)+(E.when||'')+(E.lv||'')+(E.rs==null?'':E.rs);if(!by.has(k))by.set(k,[]);by.get(k).push(vi);});
+    if(stg)h+='<h3>階段：'+esc(stg)+'</h3>';
+    by.forEach(vis=>{const E=list[vis[0]],hd=rvEHead(T,E),ec=hd?'<div class="rvc">'+esc(hd)+'</div>':'';
+      if(vis.length===1){h+='<div class="rvv">'+ec+rvVerHTML(T,lk,vis,list,0)+'</div>';return;}
+      h+='<div class="rvv">'+ec+rvGroupHTML(T,lk,vis,E,0,{lb:E.lb})+'<div class="rvdf"><small>以下 '+vis.length+' 種，每次選用一種</small>'+vis.map(vi=>'<div class="rvdi">'+(rvVerHTML(T,lk,[vi],list,1)||'<div class="rvr"><span class="rvk"></span><p class="sub">（無回應）</p></div>')+'</div>').join('')+'</div></div>';});});return h;}
+function rvEntHTML(e,full){const R=rvD(),done=!!R.done[e.key],mk=R.mk[e.key],ask=R.ask[e.key]||[],cl=done&&!mk&&!RV.opn.has(e.key)&&!full,K=esc(e.key),n0=RV.L.length;let body='',T0=null;
+  if(!cl){const ps=e.parts();T0=e.pev&&ps[0]&&ps[0].T;ps.forEach(p=>{const tc=Object.assign({},T0?p.T.c||{}:T0===null&&p.T.lk==='s:job'?p.T.c||{}:{});RV_LIM.forEach(x=>{if(x[0])delete tc[x[0]];});const t=[p.T.wk?wkeHead(p.T):'',rvCS(tc)].filter(Boolean).join('；'),b=rvPartHTML(p.T);if(!b)return;body+=(p.lab?'<h3>'+esc(p.lab)+'</h3>':'')+(t?'<div class="rvc">'+esc(t)+'</div>':'')+b;});}
+  const L=RV.L.slice(n0);L.forEach(o=>o.ek=e.key);const fl=L.filter(o=>o.fl.length).length;
+  let h='<article class="rvT'+(done?' done':'')+'" data-rvent="'+K+'"><div class="rvh"><h2'+(done?' data-rvopn="'+K+'"':'')+'>'+(e.e?icE(pevE(e))+' ':'')+esc(e.n)+(e.sub?'<small>'+esc(e.sub)+'</small>':'')+'</h2><button type="button" data-rvdone="'+K+'" aria-pressed="'+done+'">通過</button><button type="button" class="m" data-rvmk="'+K+'" aria-pressed="'+!!mk+'">修改</button></div>';
+  if(cl)return {fl:0,h:h+'</article>'};
+  if(mk)h+='<textarea class="rvop" data-rvmx="'+K+'" placeholder="意見" aria-label="'+esc(e.n)+'的意見">'+esc(mk.x||'')+'</textarea>';
+  h+=body;const lk0=T0?rvLimK(T0):'';
+  h+='<div class="rvft">'+(aiNS||ask.length?'<button type="button" data-rvaskop="'+K+'">問 AI'+(ask.length?' '+ask.filter(m=>m.r==='c').length:'')+'</button>':'')+'<button type="button" data-rvadd="'+K+'">新增</button><button type="button" data-rvfull="'+K+'">完整編輯</button>'+(T0?'<select data-rvlim="'+K+'" aria-label="次數限制"'+(lk0?' class="on"':'')+'>'+RV_LIM.map(([k,n])=>'<option value="'+k+'"'+(k===lk0?' selected':'')+'>'+(k?n:'次數不限')+'</option>').join('')+'</select>':'')+'</div>';
+  if(RV.add===e.key)h+=rvAddHTML(e);
+  if(RV.ask===e.key)h+=rvAskHTML(e);else{const p=rvPendHTML(e);if(p)h+='<div class="rvai">'+p+'</div>';}return {fl,h:h+'</article>'};}
+function rvPanelHTML(n){const o=RV.L[n];if(!o)return '';const ct=rvCondTarget(o),op=k=>RV.op.has(k);let h='<div class="rvp" data-rvp="1">';
+  h+=(o.refs.length>1?'<small class="sub">'+o.refs.length+' 種共用，一起修改</small>':'')+'<textarea class="rvta" data-rvtx="1" aria-label="'+RV_PN[o.kind]+'">'+esc(RV.txt)+'</textarea>';
+  const cs=ct?rvCondStr(ct.objs).replace(/\{A\}/g,'角色甲').replace(/\{B\}/g,'角色乙'):'';
+  h+='<div class="rvtg">'+(ct?'<button type="button" data-rvop="c" aria-pressed="'+op('c')+'">條件：'+esc(cs||'不限')+'</button>':'')+'<button type="button" data-rvop="r" aria-pressed="'+op('r')+'">原因'+(RV.rs.size?'：'+esc([...RV.rs].join('、')):'')+'</button></div>';
+  if(ct&&op('c')){h+='<div class="rvcd">'+pevCondHTML(ct.objs[0].c,'rvc',ct.CK,'rc',RV.show)+'</div>';if(rvRaOn(o,ct))h+='<div class="tl">結果'+hqBtn('pevra')+'</div>'+raHTML(ct.objs[0].ra,'data-rvra','rvra',rvRaPet(o));}
+  if(op('r'))h+='<div class="cmw rvrs">'+RV_RS.map(r=>'<span class="chip'+(RV.rs.has(r)?' on':'')+'" data-rvr="'+esc(r)+'">'+esc(r)+'</span>').join('')+'</div><input type="text" class="rvin" data-rvnote="1" value="'+esc(RV.note)+'" placeholder="補充">';
+  return h+'<div class="rvbt"><button type="button" class="btn sm danger" data-rvdel="1">刪除</button><i></i>'+(aiNS?'<button type="button" class="btn sm" data-rvasks="1">問 AI</button>':'')+'<button type="button" class="btn sm" data-rvcancel="1">取消</button><button type="button" class="btn sm ai" data-rvok="1">完成</button></div></div>';}
+// 條件放哪：起頭那一組＝這個版本（E.c）；後面的組＝那一組（g.c，回應層）。情境、音效跟著它所在的那一組
+function rvCondTarget(o){const T=o.T;let CK,cat='';if(T.lk==='l')CK=PEV_CKA.filter(x=>RV_LCK.concat(LN_CX.has(String(T.id).split('|')[1])?MONO_CK:[]).includes(x[0]));else{const f=pevFind(T.id);if(!f)return null;cat=f.cat;if(T.cm)return null;CK=T.lk==='s:job'?JOB_CK2:cat==='s'||PEV_XS.has(cat)?pevXCK(cat,T.lk):PEV_CK;}
+  const objs=o.refs.map(r=>{const E=rvE(T,r);if(!E)return null;const gi=r.gi<0?0:r.gi;return gi===0?E:E.g[gi];}).filter(Boolean);
+  if(!objs.length)return null;if(o.gi>0&&/:v:@gtx$/.test(T.lk||''))return null;objs.forEach(x=>{x.c=x.c||{};});return {objs,lv:(o.gi<=0?'E':'g'),CK:o.gi>0?CK.filter(x=>!['d1','p1','o1','tgt'].includes(x[0])):CK};}
+function rvTidy(T){rvLists(T).forEach(([,,list])=>list.forEach(E=>{(E.g||[]).forEach(g=>{if(g.c&&!Object.keys(g.c).length)delete g.c;});if(E.c&&!Object.keys(E.c).length)delete E.c;}));}
+
+function rvMatch(e,q){if(!q)return true;if((e.n+' '+e.sub).includes(q))return true;return e.parts().some(p=>rvLists(p.T).some(x=>JSON.stringify(x[2]).includes(q)));}
+function rvShown(){const R=rvD(),t=rvTab(),q=RV.q.trim();return rvEnts(t).filter(e=>(!RV.sub||e.sub===RV.sub)&&(RV.flt==='all'||RV.flt==='fl'||(RV.flt==='todo'?!R.done[e.key]&&!R.mk[e.key]:RV.flt==='mk'?!!R.mk[e.key]:(R.ask[e.key]||[]).some(m=>(m.sg||[]).some(s=>!s.ok))))&&rvMatch(e,q));}
+function rvCnt(t){const R=rvD(),L=rvEnts(t);return [L.filter(e=>R.done[e.key]||R.mk[e.key]).length,L.length];}
+function rvHBar(){$('#lexHB').innerHTML=RV.undo.length?'<button type="button" class="hmrb" data-rvh="undo" aria-label="復原上一步"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8H15C17.2 8 19 9.8 19 12S17.2 16 15 16H9M8 8L11 5M8 8L11 11"/></svg></button>':'';}
+function rvBarHTML(){const [d,n]=rvCnt(rvTab()),R=rvD();return '<span>已審 '+d+'／'+n+'<br><small>修改 '+Object.keys(R.mk).length+'・改動 '+R.log.length+'</small></span>'+(RV.busy?'<button type="button" data-rvstop="1">停止</button>':aiNS?'<button type="button" data-rvall="ai">AI 檢查</button>':'')+'<button type="button" data-rvall="ok">其餘通過</button><button type="button" class="d" data-rvall="exp">審核結果</button>';}
+function rvNavHTML(){const t=rvTab(),T=rvTabs(),subs=[...new Set(rvEnts(t).map(e=>e.sub).filter(Boolean))],b=(at,k,on,n,c)=>'<button type="button" data-'+at+'="'+esc(k)+'" aria-pressed="'+!!on+'">'+esc(n)+(c!=null?' <small>'+c+'</small>':'')+'</button>';
+  return '<div class="rvg">'+RV_GRP.map(([k,n])=>b('rvg',k,k===t.g,n)).join('')+'</div><div class="rvs">'+T.filter(x=>x.g===t.g).map(x=>b('rvc',x.k,x===t,x.n,rvCnt(x).join('/'))).join('')+'</div>'+
+    (subs.length>1?'<div class="rvs">'+b('rvsub','',!RV.sub,'全部')+subs.map(s=>b('rvsub',s,s===RV.sub,s)).join('')+'</div>':'')+
+    '<div class="rvs l">'+[['all','全部'],['todo','未審'],['mk','修改'],['fl','自動標記'],['ai','AI 建議']].map(([k,n])=>b('rvf',k,k===RV.flt,n)).join('')+hqBtn('rev')+'</div><input type="search" id="rvS" value="'+esc(RV.q)+'" placeholder="搜尋名稱或句子" aria-label="搜尋">'+(RV.q.trim()?'<div class="rvrp"><input type="text" id="rvRp" placeholder="取代為" aria-label="取代為"><button type="button" data-rvrp="1">取代</button></div>':'');}
+function renderRev(keep){if(!keep){RV.tabs=null;RV.ents={};}const t=rvTab();RV.tab=t.k;RV.L=[];if(RV.sub&&!rvEnts(t).some(e=>e.sub===RV.sub))RV.sub='';
+  $('#lexTitle').textContent='內容審核';$('#lexSub').textContent=t.n;rvHBar();let body='';
+  rvShown().forEach(e=>{const n0=RV.L.length,o=rvEntHTML(e);if(RV.flt==='fl'&&!o.fl){RV.L.length=n0;return;}body+=o.h;});
+  $('#lexIn').innerHTML='<div class="rvpg"><nav class="rvnav">'+rvNavHTML()+'</nav><div id="rvls">'+(body||'<p class="rvno">'+({todo:'此分類已全部審畢',mk:'尚無標記修改的項目',fl:'無自動標記的句子',ai:'尚無 AI 建議'}[RV.flt]||'無')+'</p>')+'</div><div class="rvbar">'+rvBarHTML()+'</div></div>';document.querySelectorAll('.rvs').forEach(r=>{const b=r.querySelector('[aria-pressed=true]');if(b&&b.offsetLeft+b.offsetWidth>r.clientWidth+r.offsetLeft)r.scrollLeft=b.offsetLeft-r.offsetLeft-60;});}
+function rvTileSub(){const R=rvD(),k=new Set(Object.keys(R.done).concat(Object.keys(R.mk)));return '已審 '+k.size+' 項'+(Object.keys(R.mk).length?'・修改 '+Object.keys(R.mk).length:'');}
+function rvArt(key){return [...document.querySelectorAll('[data-rvent]')].find(x=>x.dataset.rvent===key)||null;}
+// 只重畫一項：畫面不跳、長清單不卡
+function rvRe1(key){const el=rvArt(key),e=rvEnt(key);if(!el||!e){rvReAll();return;}RV.L.forEach(o=>{if(o.ek===key)o.key='';});const d=document.createElement('div');d.innerHTML=rvEntHTML(e).h;el.replaceWith(d.firstChild);rvBars();}
+function rvBars(){const b=document.querySelector('.rvbar');if(b)b.innerHTML=rvBarHTML();rvHBar();const t=rvTab(),x=[...document.querySelectorAll('.rvnav [data-rvc]')].find(y=>y.dataset.rvc===t.k);if(x)x.querySelector('small').textContent=rvCnt(t).join('/');}
+function rvReAll(){const y=scrollY;renderRev(1);scrollTo(0,y);}
+function rvRe(){if(RV.aid)rvRe1(RV.aid);else rvReAll();}
+
+/* ---- 編輯 ---- */
+function rvFindLine(key){return key?RV.L.findIndex(o=>o.key===key):-1;}
+function rvOpen(n){const o=RV.L[n];if(!o)return;const key=o.key,ek=o.ek;if(RV.ed)rvCancel();n=rvFindLine(key);const p=RV.L[n];if(!p)return;RV.ed=key;RV.aid=ek;RV.txt=p.x;RV.note='';RV.rs=new Set();RV.op=new Set();RV.show=new Set();RV.snap={id:p.T.id,s:rvSnap(p.T)};if(p.T.lk==='l')p.T._ix=p.T.sh.map(E=>E._i);RV.edo=p;RV.ctx0=rvCtxText(p);
+  const ct=rvCondTarget(p);RV.cb=ct?rvCondStr(ct.objs):'';RV.rb=ct&&rvRaOn(p,ct)?rvRaStr(ct.objs):null;rvPan();
+  const ta=document.querySelector('.rvta');if(ta){ta.focus({preventScroll:true});ta.setSelectionRange(ta.value.length,ta.value.length);const q=ta.closest('.rvp');q.scrollIntoView({block:'nearest'});}}
+function rvEdL(){return RV.L[rvFindLine(RV.ed)]||null;}

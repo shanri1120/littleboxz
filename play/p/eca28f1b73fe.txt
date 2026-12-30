@@ -1,0 +1,53 @@
+HQ_TXT.ce_own=['套裝的興趣喜惡','預設為各套裝共用同一份興趣與喜惡。開啟後，該套裝複製目前內容為獨立的一份，之後僅在該套裝內修改，並隨風格／套裝切換。關閉則回到共用內容，該套裝獨立的內容捨棄。'];
+HQ_TXT.ce_sets=['套裝','同一角色於不同小盒子中可採用不同套裝。各套裝分別設定頭像、代表色、名字、小名、年齡、稱號與職業；性格、喜好及技能預設值為共用。點選套裝即編輯該套內容。各小盒子使用的套裝於小盒子設定「角色」中選擇，未選擇時使用預設套裝。'];
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#chared [data-cset]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const c=libChar(charEdId);if(!c)return;const v=b.dataset.cset;if(v==='tog'){ceSetOpen=!ceSetOpen;renderCharEd();return;}setEnsure(c);
+  if(v==='+'){const cur=setById(c,c.setCur);cur.f=setSnap(c);let n=c.sets.length,id;do{id='s'+uid();}while(c.sets.some(s=>s.id===id));
+    c.sets.push({id,n:'套裝'+n,f:setSnap(c)});setWear(c,id);renderCharEd();return;}
+  if(v==='own'){const cs=setById(c,c.setCur);if(cs.id===c.sets[0].id)return;if(cs.own){delete cs.own;delete cs.f.int;INT_F.forEach(k=>delete c[k]);if(c.intBase)Object.assign(c,JSON.parse(JSON.stringify(c.intBase)));delete c.intBase;}
+    else{cs.own=true;c.intBase=intSnap(c);cs.f.int=intSnap(c);}renderCharEd();return;}
+  if(v==='-'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次刪除';return;}const id=c.setCur;if(id===c.sets[0].id)return;
+    setWear(c,c.sets[0].id);c.sets=c.sets.filter(s=>s.id!==id);(store.houses||[]).forEach(h=>(h.residents||[]).forEach(r=>{if(r.id===c.id&&r.set===id)delete r.set;}));
+    if(c.sets.length<2){delete c.sets;delete c.setCur;}renderCharEd();toast('已刪除套裝');return;}
+  setWear(c,v);renderCharEd();},true);
+document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches('#chared [data-csetn]'))return;const c=libChar(charEdId);if(!c||!c.sets)return;const s=setById(c,c.setCur);s.n=t.value.trim()||s.n;const b=document.querySelector('#chared [data-cset="'+s.id+'"]');if(b)b.textContent=s.n;const t2=document.querySelector('#chared [data-cset="tog"]');if(t2)t2.textContent=s.n+' ▴';});
+/* 小盒子設定「角色」：選這個小盒子用哪一套；換套時職業、稱號改成那一套的 */
+function resSetRow(c){if(!c.sets||c.sets.length<2)return '';const id=setResId(cfg,c.id);
+  return '<div class="row"><label>套裝</label><select data-cres="'+esc(c.id)+'">'+c.sets.map(s=>'<option value="'+esc(s.id)+'"'+(s.id===id?' selected':'')+'>'+esc(s.n)+'</option>').join('')+'</select></div>';}
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-cres]')||!cfg)return;const c=libChar(t.dataset.cres),r=(cfg.residents||[]).find(x=>x.id===t.dataset.cres);if(!c||!r)return;
+  r.set=t.value;/* 第459輪：手動選的（含預設）優先於依風格自動換 */setWearHouse(cfg);
+  jobCopy(r,c);cfg.titles=cfg.titles||{};if(c.title)cfg.titles[c.id]=c.title;else delete cfg.titles[c.id];
+  save();try{syncChars();applyCfg();}catch(er){}renderEd();try{drawHouse();drawFilters();}catch(er){}toast('已換成「'+setById(c,t.value).n+'」：職業、稱號一併改為該套');});
+
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-nset]')||typeof nh==='undefined'||!nh)return;nh.sets=nh.sets||{};nh.sets[t.dataset.nset]=t.value;});
+/* 第471輪：興趣、技能編輯卡的風格欄位說明（pkStyleHTML 在 04） */
+HQ_TXT.pkstyle=['風格','此項目屬於哪些風格（設定包）。可複選，任一風格於小盒子開啟即顯示；選「通用」則所有小盒子皆顯示。與設定包頁為同一份設定，兩處皆可修改。未修改時依原本的分類歸屬（技能未選時視為通用）。僅影響小盒子內的顯示與可用項目，不影響角色已選的資料。'];
+HQ_TXT.pksw=['替換','小盒子的背景屬於此設定包時，原項目改以替換項目顯示與運作（興趣、喜惡）。背景不屬於此設定包時，替換項目反向換回原項目。角色的喜歡、不喜歡只存一份，更換小盒子時自動對應。技能名稱依小盒子背景另有古風名，於設定庫技能項目設定。'];
+HQ_TXT.bak=['備份','導出此小盒子：此小盒子連同角色、寵物、內景與記錄，存成一個檔案；導入後新增為另一個小盒子。<br>導出全部：所有角色、寵物、小盒子、自訂內景與資料庫。<br>從檔案導入：可導入上述兩種檔案、單一角色、單一寵物或資料庫備份。導入前會離開此小盒子；導入全部將取代現有全部內容。<br>全部清除位於首頁「資料」。'];
+HQ_TXT.newh=()=>['風格與代表色',noHoli('風格為必選，首頁依風格分頁；建立後可於首頁「小盒子設定」修改。<br>背景（職業、喜好與習慣、節日）與稱呼習慣隨風格套用。目前的內景不屬於所選風格時，改為該風格的預設內景。')];
+HQ_TXT.hstart=()=>['開始日期',noHoli('第 1 天的日期，影響季節、天氣、節日與生日。')];
+/* ---------- 首頁 ---------- */
+/* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
+const APP_VER='v0.250.9.0',APP_DATE='2026.12.30';
+const CHANGELOG=[
+  ['v0.250.9.0','2026.12.30','新增工作事件：上班、上學時會遇到各種事情，部分由玩家選擇；占卜的牌桌與牌義更新'],
+  ['v0.250.8.0','2026.12.29','新增占卜牌桌，以及洗碗、梳洗、紀念日；本本換用手寫字型；更新版本後開啟較快。'],
+  ['v0.250.7.0','2026.12.29','補上開發版的功能：包裹逾時由同住者代領、再送一次與退款，角色會實際去做答應的事，撐傘與淋濕後換衣，外出上班的條件設定，暫停時下的指令，設定庫的教學頁與介面編輯器的排列。'],
+  ['v0.250.6.107','2026.12.29','介面用語改為書面語，條件名稱與選項一併更新；舊的存檔與導出檔仍可讀取。'],
+  ['v0.250.6.106','2026.12.29','角色找人相處時，對方的反應完整顯示。'],
+  ['v0.250.6.105','2026.12.29','新手教學補上市民中心、銀行、超商、兼職與回憶錄。'],
+  ['v0.250.6.104','2026.12.29','修正思念與用餐記錄，整理狀態說明與角色卡。'],
+  ['v0.250.6.103','2026.12.29','現代的地圖新增市民中心、銀行、超商：可辦理門戶與結婚、離婚登記，開戶存款，現場購物。'],
+  ['v0.250.6.102','2026.12.29','角色遇到相似的事時，會提起以前的事；熟人之間偶爾會惡作劇。'],
+  ['v0.250.6.101','2026.12.29','移除「在他臉上畫畫」；調整「惡作劇」的發生條件。'],
+  ['v0.250.6.100','2026.12.28','戀愛互動多了許多新內容，感情還淺時也有不同的相處。'],
+  ['v0.250.6.99','2026.12.28','回憶錄可依門戶、兩人、角色篩選，新增兩人的共同回憶頁；各種第一次、搬入搬離、生病照顧與寵物的事會自動收錄。'],
+  ['v0.250.6.98','2026.12.28','現代的手機新增「兼職」：可應徵兼職、承接任務，角色也會自行安排。'],
+  ['v0.250.6.97','2026.12.28','現代職業會到工作場所上班上課；白石港的店面、辦公室、教室、練習室可以前往使用。'],
+  ['v0.250.6.96','2026.12.28','朋友之間多了許多新互動，對話接得更自然。'],
+  ['v0.250.6.95','2026.12.28','更新古風床的外觀。'],
+  ['v0.250.6.94','2026.12.28','首頁小盒子卡片重新排列；過長的文字會捲動顯示。'],
+  ['v0.250.6.93','2026.12.28','新增與改寫寵物事件，減少寵物討食的次數。'],
+  ['v0.250.6.92','2026.12.28','通訊新增小舖，可購買與贈送主題、貼圖。'],
+  ['v0.250.6.91','2026.12.28','更新部分傢俱與桌布的外觀。'],
+  ['v0.250.6.90','2026.12.28','手機外觀設定的選中項目、「完成」與其餘按鈕一併改為半透明。'],

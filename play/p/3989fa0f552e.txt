@@ -1,0 +1,109 @@
+   logStart：「開始＋名稱」。名稱本身是一個狀態或節日（過中秋、動不動就餓）時不加「開始」。
+   logThing：「停下＋正在做的事」。名稱開頭的地點拿掉（前院吹風 → 吹風）。 */
+function logStart(n){n=String(n||'');return (/^(過(?!濾|篩|水)|動不動|一直|老是|總是|剛|正在|開始)/.test(n)?'':'開始')+n;}
+function logThing(n){n=String(n||'');const R=[...new Set(lay().rooms.map(r=>rName(r)).concat(CT_RMN.map(x=>x[1]),['庭院','院子','房間','窗邊']))].filter(Boolean).sort((a,b)=>b.length-a.length).find(x=>n.indexOf(x)===0);if(!R)return n;const t=n.slice(R.length).replace(/^(裡|上|外|前|邊)/,'');return t.length>=2?t:n;}
+
+/* ---------- 晾衣服每天的次數（全戶合計） ---------- */
+function ldCount(){const d=day();return cfg.chars.reduce((n,c)=>{const L=live[c.id];return n+(L&&L.ldD&&L.ldD.d===d?L.ldD.n:0);},0);}
+function ldAdd(L){const d=day();L.ldD=L.ldD&&L.ldD.d===d?{d,n:L.ldD.n+1}:{d,n:1};}
+
+/* ---------- 剛發生的事（自言自語、寵物的條件用） ----------
+   jvMark(角色, 代號) 記下時間；30 分鐘內算「剛」。 */
+const JV=[['chat','剛結束聊天'],['praise','剛受稱讚'],['gift','剛收到物品'],['fail','做飯或做事失敗'],['home','剛回到家'],['fall','剛跌倒'],['lose','比賽剛落敗']];
+function jvMark(c,k){const L=c&&(live[c.id]||(typeof plReal==='function'?plReal(c.id):null));if(L)(L.jv=L.jv||{})[k]=sim.t;}
+function jvHas(c,k){const L=cndL({id:c.id});return !!(L&&L.jv&&L.jv[k]!=null&&sim.t>=L.jv[k]&&sim.t-L.jv[k]<=CND_JUST);}
+const JV_FALL=/(?<!差點|險些|會|別|不要|小心|才不會有人)(跌倒|滑倒|絆倒|摔倒|跌坐|摔了一跤|跌了一跤|滑了一跤)/;
+function jvLog(text,ids){if(!ids||!ids.length||!JV_FALL.test(String(text).replace(/「[^」]*」/g,'')))return;const s=String(text),i=s.search(JV_FALL),A=ids.map(charById).filter(Boolean).map(c=>[s.lastIndexOf(c.name,i),c]).filter(x=>x[0]>=0).sort((a,b)=>b[0]-a[0])[0];if(A)jvMark(A[1],'fall');}
+
+/* ---------- 新的條件 ---------- */
+cnd('yd','住處有院子','地點','flag',null,(v,X)=>!cndIsChar(X.A)||cfgYard(),['有院子']);
+function cfgYard(){try{return !!plHome()&&lay().rooms.some(r=>r.yard);}catch(e){return false;}}
+cnd('ckn','有人做飯中','情境','flag',null,(v,X)=>cfg.chars.some(o=>o.id!==X.A.id&&live[o.id]&&!live[o.id].stub&&!walking(live[o.id])&&pevDoing(o)==='cook'),['聞到香味']);
+/* 這一餐是對方煮的：正在吃、或 30 分鐘內吃完的那一頓由對方煮，或對方剛煮好還沒吃 */
+cnd('mby','本餐由對方製作','行動','flag',null,(v,X)=>{if(!X.B||X.B.id===X.A.id)return false;const L=cndL(X.A);if(!L)return false;if(L.act==='eat'||sinceT(L.ateEnd)<=CND_JUST)return L.ateBy===X.B.id;return !!(house.meal&&house.meal.left>0&&!house.meal.deliv&&house.meal.by===X.B.id&&L.ate!==house.meal.id);});
+function cndJobs(){const o=[];JOBCATS.forEach(([k,n])=>{if(k!=='custom')(JOBS[k]||[]).forEach(a=>{if(a&&a[0])o.push([a[13]||a[0],a[0],n]);});});return o;}
+function cndJobIs(Y,v){return !!Y&&cndIsChar(Y)&&[jobOf(Y),trOf(Y)].some(j=>j&&v.some(x=>x===jobK(j)||x===j.bn||x===j.n));}
+cnd('jna','{A} 的職業','職業','pick',cndJobs,(v,X)=>cndJobIs(X.A,v),['他的職業']);
+cnd('jnb','{B} 的職業','職業','pick',cndJobs,(v,X)=>cndJobIs(X.B,v),['對方的職業','對象的職業']);
+cnd('jv','近期個人事件','情境','multi',()=>JV,(v,X)=>!cndIsChar(X.A)||v.some(k=>jvHas(X.A,k)),['A剛發生的事','他剛發生的事','A近期個人事件']);
+/* 寵物：人的動向。事件裡有人就看那個人；沒有就看家裡任何一人 */
+const PH_L=[['home','剛回到家'],['out','剛出門'],['bath','剛洗完澡'],['tel','通話中']],PH_TEL=/講電話|通電話|打電話/;
+function phIs(c,k){const L=plReal(c.id);if(!L)return false;if(k==='tel')return !walking(L)&&PH_TEL.test([L.custom,L.label].join());if(k==='bath')return cndDone(c,[ACTS.shower.n]);return !!(L.jv&&L.jv[k]!=null&&sim.t-L.jv[k]<=CND_JUST);}
+cnd('ph','人的動向','寵物','multi',()=>PH_L,(v,X)=>{const C=cndIsChar(X.B)?[X.B]:cfg.chars;return v.some(k=>C.some(c=>phIs(c,k)));},['人剛做的事']);
+[['yd','住處有院子'],['ckn','有人做飯中'],['mby','本餐由對方製作'],['jna','{A} 的職業'],['jnb','{B} 的職業'],['jv','{A} 近期個人事件']].forEach(([k,n])=>{PEV_CK.push([k,n,CND[k].ty]);PEV_CKA.push([k,n,CND[k].ty]);HAB_CK2.push([k,n.replace('{A} 的','他的').replace('{A} ','他').replace('{B} 的','對方的'),CND[k].ty]);});
+[['yd','住處有院子'],['ckn','有人做飯中'],['jv','近期個人事件']].forEach(([k,n])=>HAB_CK1.push([k,n,CND[k].ty]));
+MONO_CK.push('jv','yd','ckn');
+PET_SCK.push(['ph','人的動向','multi']);
+/* 有人出門、回到家的當下：家裡醒著的寵物，有寫這個條件的句子就播一則；沒有就照平常 */
+function phPets(c,k){if(!cfg||!(cfg.pets||[]).length)return;for(const p of cfg.pets){const P=plive[p.id];if(!P||P.out||P.noHome||P.sleep||petTank(p)||ng(c,'pet'))continue;
+    let pool=(PET_EV[p.cl]||PET_EV.normal).slice();(p.ptags||[]).forEach(t=>{pool=pool.concat(PET_EV[t]||[],PET_SOLO[t]||[]);});pool=pool.concat(PET_SOLO.base);
+    pool=pool.filter(x=>{const q=ctParse(ctStr(x));return !!(q&&(q.cc||[]).some(n=>PEV_CC[n]&&(PEV_CC[n].c.ph||[]).includes(k)));});if(!pool.length)continue;
+    const a=scnPetCt(pevCcFilt(pool,p,c),p);if(!a.length)continue;const t=petEv(pickA(a),p,c);if(!t)continue;
+    if(k==='home'&&live[c.id]&&petRoomOK(p,live[c.id].room)){const L=live[c.id],r=roomById(L.room);if(r){P.room=r.id;P.x=clamp(L.x+rnd(-12,12),r.x+8,r.x+r.w-8);P.y=clamp(L.y+12,r.y+12,r.y+r.h-8);}}
+    P.next=Math.max(P.next||0,sim.t+15);SCN_OFF++;try{log(t,t.includes(c.name)?[c.id]:[],'',{pets:[p.id]});}finally{SCN_OFF--;}return;}}
+
+/* ---------- 痠痛、宿醉自己處理 ----------
+   痠痛：泡溫泉或坐按摩椅（家裡有才會）；宿醉：喝水、喝茶。炎熱、淋濕、疲累、生病原本就會自己處理（06b、15e）。 */
+function slfActs(c,add){const L=live[c.id];
+  if(moodTier(c,'sore')>=1&&sinceT(L.soreT)>=240&&sinceT(L.ateEnd)>=30){const q=moodTier(c,'sore'),h=hourF(),hs=sinceT(L.lastSoak)>=1440&&h>=6&&h<23?okSpots(c,needSpots(['hotspring'],['hotspring'])):[],ms=okSpots(c,needSpots(['massage'],['seat','sofa'])),p=pickA(hs.concat(ms));
+    if(p){const n=hs.includes(p)?'泡溫泉':'按摩';add('custom',.5+q*.5,{name:n,lab:n,slf:'sore',why:'身體痠痛',room:p.room,spot:{x:p.x,y:p.y,k:p.k},dur:ri(20,40),quiet:1});}}
+  if(tmOn(c,'hang')&&sinceT(L.hangT)>=60){const r=roomsOfType('kitchen').concat(roomsOfType('dining')).find(x=>canEnter(c,x.id));if(r){const n=hasFurn(['teaset'])&&Math.random()<.5?'喝茶':'喝水';add('custom',2,{name:n,lab:n,slf:'hang',why:'宿醉，頭昏腦脹',room:r.id,tg:['dish','fridge','cook','eat'],dur:ri(8,12),quiet:1});}}}
+function slfStart(c,ch){const L=live[c.id];if(ch.slf==='sore'){L.soreT=sim.t;if(ch.name==='泡溫泉')L.lastSoak=sim.t;}else if(ch.slf==='hang'){L.hangT=sim.t;if(tmOn(c,'hang')&&L.tm&&L.tm.hang)L.tm.hang.e-=60;}}
+
+/* ---------- 急著上廁所、浴室都有人：在門口等 ----------
+   超過 8 小時沒去算急。站到浴室門外等，空出來就進去；最多等 20 分鐘，一小時內只等一次。 */
+function twWait(c,o){const L=live[c.id];if(sim.t-(L.wc||0)<=480||L.tw!=null&&sim.t-L.tw<60||!bathAllBusy(c))return false;
+  const A=lay(),rm=roomById(o.room)||A.rooms.find(x=>x.t==='bath');for(const d of (A.doors||[])){const ids=doorRooms(A,d);if(!rm||!ids.includes(rm.id))continue;const r=roomById(ids.find(x=>x!==rm.id));if(!r||r.t==='bath'||!canEnter(c,r.id))continue;
+    const hz=d.d==='h',m=(hz?d.x:d.y)+d.len/2,up=hz?r.y+r.h/2<d.y:r.x+r.w/2<d.x,x=hz?m:d.x+(up?-14:14),y=hz?d.y+(up?-14:18):m;
+    const n=rName(rm);Object.assign(o,{a:'idle',room:r.id,spot:{x:clamp(x,r.x+8,r.x+r.w-8),y:clamp(y,r.y+12,r.y+r.h-6),k:'floor'},lab:'在'+n+'門口等',lg:c.name+'急著上廁所，'+n+'有人，只好在門口等',why:n+'有人在用',dur:20,quiet:1,tw:1});o.s+=2;return true;}
+  return false;}
+/* 正在門口等：不說發呆的台詞 */
+function twOn(L){return !!L&&L.act==='idle'&&/門口等$/.test(L.label||'');}
+function twMinute(){cfg.chars.forEach(c=>{const L=live[c.id];if(L&&twOn(L)&&L.tw!=null&&sim.t-L.tw<=20&&!walking(L)&&!bathAllBusy(c)){if(!chooseAct(c,o=>o.a==='toilet'))L.until=sim.t;}});}
+/* 第793輪：兩人互動的事件可選「請教的技能」「相處方式」 */
+[['ask','請教的技能'],['askv','{A} 請教的技能熟練至少'],['mna','{A} 對 {B} 的相處方式'],['mnb','{B} 對 {A} 的相處方式']].forEach(([k,n])=>{PEV_CK.push([k,n,CND[k].ty]);PEV_CKA.push([k,n,CND[k].ty]);});
+/* ---------- 工作事件 ----------
+   在工作場所上班、上學時發生的事（設定庫「工作事件」）。資料與兩人互動同一個格式，存在 store.pev.cats.wk，編輯器、審核、搜尋、資料庫更新共用；
+   不進互動選單，也不參與平常的兩人互動，只由 wkeMinute（07d 的 plTick 每分鐘）與 wkeLeave（離開前）觸發。
+   事 T：wk={at 位置, js 職業代號（at='j'）, wh 時機, do 在做的事, fit 適用, p 人數, gap 隔幾天}
+     at：''＝所有工作、內景 id＝那一種地點、'j'＝指定職業。 wh：見 WKE_WH。 fit：''／'job' 上班的人／'stu' 上學的人。 p：2＝兩人（{B}＝同一間房間裡也來上班、上學的角色）
+     次數：c.d1 每人每天、c.p1 每對每天、c.o1 只發生一次；wk.gap 隔 n 天。上次發生的日子記在 cfg.wke
+     效果只有三種，寫在事上：fx.md 心情（同 mdSpec 寫法，數字可寫「加」「減」）、fx.pg 職業進度、fx.df 好感（兩人時，雙方）
+   選擇：wk.ask='p' 由玩家選擇、'c' 由角色選擇（沒有＝直接發生）。wk.q 發生的事，sh 的每個事件是一個選項：op 選項文字、tr 傾向的性格、fx 這個選項的效果（事上的 fx 不用）
+     問玩家的次數記在 cfg.wka={d 日子, n 當日次數, c:{角色:上次的日子}}；等候中的那件在 WKA，不存檔
+   代入字：{同} 同事／同學、{上} 主管・店長／老師、{班} 上班／上學
+   後續（第817輪）：wk.af={t 前一件的 id, o 前一件選了第幾個選項（沒有＝不論）, d:[至少, 至多] 相隔天數（至多 0＝不限）}＝前一件發生過才會發生。
+     前一件發生時記 cfg.wke['af|前一件|選項或*|人或一對']＝日子；接在後面的那件發生後記 'afu|這件|人或一對'＝用掉的那個日子，同一次只接一回。
+     一人的事看那個人，兩人的事看同一對（前一件是兩人的事時，兩人各自也記一份）。
+     選項寫 end:1＝選了以後，這件事對同一人（兩人的事為同一對）不再發生，記 'x|這件|人或一對'。
+   收進回憶（第817輪）：wk.mm 回憶的句子（{A}{B} 與代入字照用）、wk.mf 感受（MF 的代號，沒寫＝照 SIMN.mf「工作上的事」查表）；
+     由玩家、角色選擇的事，選項也可以各自寫 mm、mf（優先於事上的）。寫入 cfg.memo，種類 k:'work'（12b、12c）。設定庫「回憶的自動收錄」可關閉。 */
+PEV_CATS.push(['wk','工作事件']);PEV_CN.wk='工作事件';PEV_ICON.wk='💼';PEV_FX0.wk={};
+const WKE_WH=[['arr','剛到'],['work','工作中'],['brk','休息時'],['lv','離開前'],['cls','上課中'],['rec','下課時']];
+const WKE_FIT=[['','不限'],['job','上班的人'],['stu','上學的人']],WKE_LIM=[['','不限'],['d1','每人每天一次'],['p1','每對每天一次'],['o1','只發生一次'],['gap','隔幾天']];
+const WKE_ASK=[['','直接發生'],['p','由玩家選擇'],['c','由角色選擇']];
+const WKE_PC='電腦工作'; /* 辦公室裡，沒在開會、影印、接待，坐在桌前的時候 */
+/* 正在講課、聽課、寫筆記、開會、視訊會議、接待或上廁所的人，只會遇到寫了「在做」的事；兩人的事，兩個人都看（第818輪） */
+const WKE_BUSY=new Set(['tch','lsn','nte','mtg','vid','rcp']);
+function wkeBusy(c){const L=live[c.id];return !!L&&(L.act==='work'&&WKE_BUSY.has(L.jw)||L.act==='toilet');}
+
+/* ---------- 判斷 ---------- */
+function wkeW(T){return T.wk||(T.wk={});}
+function wkeAll(){const C=store.pev&&store.pev.cats;return C&&C.wk||[];}
+function wkeStu(c){return JW_STU.has(jobK(wkOf(c)))&&jwLayIs(layId(),'wk_school');}
+/* 來上班、上學，人在工作場所、醒著、沒在走動 */
+function wkeOn(c){const L=live[c.id];return !!(L&&!L.stub&&!L.go&&L.trip&&L.trip.wk&&L.trip.st==='at'&&awake(c.id)&&!walking(L));}
+/* 現在算哪幾種時機（剛到、離開前另外觸發） */
+function wkePh(c){const L=live[c.id],k=jobK(wkOf(c)),q=(JW_STU.has(k)||JW_TCH.has(k))&&jwLayIs(layId(),'wk_school')?jwBell():null;
+  if(L.act==='work')return ['work'].concat(q&&q.on?['cls']:[]);if(L.act==='idle')return [];return ['brk'].concat(q&&!q.on?['rec']:[]);}
+function wkeDoing(c){const L=live[c.id],o=cndDoingName(c);if(L.jd)o.push(L.jd);if(L.act==='work'&&!L.jw&&L.sk==='desk'&&jwLayIs(layId(),'wk_office'))o.push(WKE_PC);return o;}
+function wkeDay(T,id){const M=cfg.wke||{};return M[T.id+'|'+id];}
+function wkeLimOK(T,A,B){const c=T.c||{},d=day(),W=wkeW(T);if(wkeEnded(T,A,B))return false;if(c.d1&&(wkeDay(T,A.id)===d||B&&wkeDay(T,B.id)===d))return false;
+  const t=wkeDay(T,B?relKey(A.id,B.id):A.id);return t==null||!(c.o1||c.p1&&t===d||W.gap>0&&d-t<W.gap);}
+function wkeMark(T,A,B){const M=cfg.wke=cfg.wke||{},d=day();M[T.id+'|'+A.id]=d;if(B){M[T.id+'|'+B.id]=d;M[T.id+'|'+relKey(A.id,B.id)]=d;}}
+/* ---- 後續、不再發生 ---- */
+const wkeWho=(A,B)=>B?relKey(A.id,B.id):A.id;
+function wkeAfOf(T){const f=wkeW(T).af;return f&&f.t?f:null;}
+/* 前一件發生了：i＝選了第幾個選項（直接發生的事為 -1） */
+function wkeAfSet(T,i,A,B){const M=cfg.wke=cfg.wke||{},d=day(),ks=[wkeWho(A,B)].concat(B?[A.id,B.id]:[]);ks.forEach(k=>{M['af|'+T.id+'|*|'+k]=d;if(i>=0)M['af|'+T.id+'|'+i+'|'+k]=d;});}
+/* 接在後面的事：前一件發生過、相隔天數符合、那一次還沒接過 */

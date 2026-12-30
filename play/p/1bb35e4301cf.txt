@@ -1,0 +1,88 @@
+/* 金額拆成各階：[最小階, …, 最大階] 的數量 */
+function curParts(v){const C=itCur(),out=[];v=Math.max(0,Math.round(v||0));for(let i=0;i<C.length;i++){if(i===C.length-1){out.push(v);break;}out.push(v%itStep());v=Math.floor(v/itStep());}return out;}
+/* 完整寫法（小到大，只列非 0；全 0 寫最小階 0） */
+function moneyHTML(v){const C=itCur(),P=curParts(v),h=[];for(let i=0;i<C.length;i++)if(P[i])h.push('<span class="itmn">'+itIc(C[i][1],'itmi')+itNum(P[i])+'</span>');return h.join('')||'<span class="itmn">'+itIc(C[0][1],'itmi')+'0</span>';}
+function moneyTxt(v){const C=itCur(),P=curParts(v),h=[];for(let i=0;i<C.length;i++)if(P[i])h.push(itNum(P[i])+' '+C[i][0]);return h.join(' ')||'0 '+C[0][0];}
+/* 第541輪：大到小的文字寫法（日誌、薪水） */
+function moneyTxtL(v){const C=itCur(),P=curParts(v),h=[];for(let i=C.length-1;i>=0;i--)if(P[i])h.push(itNum(P[i])+' '+C[i][0]);return h.join(' ')||'0 '+C[0][0];}
+/* 卡片上的短寫法：最大的那一階，小數一位 */
+function moneyShort(v){const C=itCur();let i=0;while(i<C.length-1&&v>=Math.pow(itStep(),i+1))i++;const x=v/Math.pow(itStep(),i);return i?itIc(C[i][1],'itmi')+(x>=1e4?numBig(x):String(Math.round(x*10)/10)):itNum(x);}
+/* 很大的數字短寫成萬、億、兆（第 760 輪；只用在窄處） */
+function numBig(x){const U=[[1e12,'兆'],[1e8,'億'],[1e4,'萬']].find(u=>x>=u[0]);return U?itNum(Math.floor(x/U[0]*10)/10)+U[1]:itNum(x);}
+/* 錢包 */
+function walGet(c){const W=cfg&&cfg.wal;return W&&W[c.id]!=null?W[c.id]:cfg&&cfg.eco&&stOf(c).m==null?ecAmt(jobOf(c),ecLv(c),ecGig(c)):stMoney0(c);}/* 還沒給起始金錢（15e2b）＝預計的金額 */
+function walSet(c,v,why){ecGive(c);if(!cfg.wal)cfg.wal={};const b0=walGet(c),b1=Math.max(0,Math.round(v));cfg.wal[c.id]=b1;if(b1!==b0)ledAdd(c,b1-b0,why||'其他',b1);}
+/* 第570輪：記帳——錢包每次增減記一筆（cfg.led[角色]＝[{t 時間, d 增減, w 事由, b 餘額}]，留最近 300 筆） */
+function ledOf(c){cfg.led=cfg.led||{};return cfg.led[c.id]||(cfg.led[c.id]=[]);}
+function ledAdd(c,d,w,b){const L=ledOf(c);L.unshift({t:sim.t,d,w:String(w),b});if(L.length>300)L.length=300;}
+function walPills(c){const C=itCur(),P=curParts(walGet(c));let h='';for(let i=0;i<C.length;i++)h+='<span class="itcp">'+itIc(C[i][1],'itcur')+'<b>'+itNum(P[i])+'</b></span>';
+  return IT_CHEAT?'<button type="button" class="itwal" data-it="wal" aria-label="修改金額">'+h+'</button>':'<span class="itwal">'+h+'</span>';}
+function itWho(c){return '<span class="itwho">'+avHTML(c,22)+'<span>'+esc(c.name)+'</span></span>';}
+/* 物品 */
+function invOf(c){if(!cfg.inv)cfg.inv={};if(!Array.isArray(cfg.inv[c.id]))cfg.inv[c.id]=[];return cfg.inv[c.id];}
+function invAdd(c,id,n,s,f){if(s==='make')mkRecAdd(c,id,n,0);const L=invOf(c);let e=L.find(x=>x.i===id&&x.s===s&&(x.f||'')===(f||''));if(e){e.n+=n;e.t=sim.t;}else{e={i:id,n,s,t:sim.t};if(f)e.f=f;L.push(e);}}
+function invCnt(c,id){return invOf(c).filter(x=>x.i===id).reduce((a,x)=>a+x.n,0);}
+/* 改數量：差額加在「取得」，少了從最早的扣 */
+/* 能不能直接改持有數量：屬於作弊功能，正式版先不開放（淺淺 12-27）；之後要單獨開放，把這一項改掉即可 */
+const IT_CNT=IT_CHEAT;
+/* 扣除的順序（賣出、使用、贈送）：自製、購買、取得先扣，別人送的最後才扣；同一類先扣較早的（淺淺 12-27 同意） */
+function invOrd(a,b){return (a.s==='gift')-(b.s==='gift')||(a.t||0)-(b.t||0);}
+function invSetCnt(c,id,v){const L=invOf(c),now=invCnt(c,id);if(v>now){invAdd(c,id,v-now,'get');return;}let d=now-v;
+  L.filter(x=>x.i===id).sort(invOrd).forEach(x=>{if(d<=0)return;const k=Math.min(d,x.n);x.n-=k;d-=k;});cfg.inv[c.id]=L.filter(x=>x.n>0);}
+function invGroups(c,src){const M={};invOf(c).forEach(x=>{if(!goodBy(x.i)||x.n<=0)return;if(src&&src!=='all'&&x.s!==src)return;const g=M[x.i]||(M[x.i]={i:x.i,n:0,t:0,src:[]});g.n+=x.n;g.t=Math.max(g.t,x.t||0);g.src.push(x);});return Object.values(M);}
+/* 全遊戲的日期都由這裡決定寫法（依小盒子的風格）：itMD＝幾月幾日、itDN＝第幾天（sp＝阿拉伯數字兩側的空格，預設有）、itBday＝生日（月-日）。
+   新增會顯示日期的地方一律用這幾個，不要自己寫 D.m+'/'+D.d。存檔裡已寫好的文字不改，顯示時用 itTxD 換寫法。數量、價格、時刻、期間（3 日後）維持阿拉伯數字 */
+/* 物品、書籍的日期：古風、朝鮮、修真用中文數字（格式同本本 dvCday），其他風格照舊。D＝{m,d} */
+function itCnD(){return ['anc','kr','xian'].includes(itSt());}
+function itCnN(n){if(n<100)return bwNum(n);const U=['','十','百','千'],D='〇一二三四五六七八九',S=String(n);if(S.length>4)return S;let o='',z=0;[...S].forEach((x,i)=>{if(x==='0'){z=1;return;}if(z&&o)o+='〇';z=0;o+=D[+x]+U[S.length-1-i];});return o;}
+function itMD(D){return itCnD()?dvCday(D):D.m+'/'+D.d;}
+function itDN(n,sp){return itCnD()?'第'+itCnN(n)+'天':sp===''?'第'+n+'天':'第 '+n+' 天';}
+function itBday(s){const m=/^(\d+)-(\d+)$/.exec(normBday(s)||'');return m&&itCnD()&&+m[1]>=1&&+m[1]<=12&&+m[2]>=1&&+m[2]<=31?dvCday({m:+m[1],d:+m[2]}):'';}
+function itTxD(s){s=String(s==null?'':s);return itCnD()?s.replace(/第 (\d+) 天/g,(_,n)=>itDN(+n)).replace(/(^|[^\d/ ]) ?(1[0-2]|[1-9])\/(3[01]|[12]\d|[1-9])(?![\d/]) ?/g,(_,a,m,d)=>a+itMD({m:+m,d:+d})):s;}
+/* 持有的數字：能改的是按鈕，兩種都不畫框 */
+function cntHTML(n,at){return IT_CNT?'<button type="button" class="itcn" '+at+'="cnt" aria-label="修改持有數量">'+n+'</button>':'<span class="itcn">'+n+'</span>';}
+/* 來歷：同一種合成一行，寫總數與最近的日期；贈送依贈送的人分開；新的在前。只影響顯示，不改紀錄 */
+function itSrcHTML(L){const M={};L.forEach(x=>{const k=x.s+'|'+(x.s==='gift'?x.f||'':''),g=M[k];if(!g)M[k]=Object.assign({},x);else{g.n+=x.n;g.t=Math.max(g.t||0,x.t||0);}});const A=Object.values(M).sort((a,b)=>b.t-a.t);return A.map(x=>esc(itSrcTxt(x,A.length>1?x.n:0))).join('<br>');}
+function itSrcTxt(x,n){const w=n?' ×'+n:'';const d=itMD(ymd(x.t||0));if(x.s==='gift'){const o=charById(x.f);return (o?o.name:'他人')+'贈'+w+'・'+d;}return (x.s==='buy'?'購買':x.s==='make'?mkSrcN(x.i):'取得')+w+'・'+d;}
+/* ---------- 頁面（#itp） ---------- */
+let IT={mode:'inv',cat:'all',sort:'t',src:'all',bought:{}};
+function itEl(){let p=$('#itp');if(p)return p;p=document.createElement('div');p.className='cpanel';p.id='itp';p.style.display='none';const ex=$('#ccexp');ex.parentElement.insertBefore(p,ex.nextSibling);p.addEventListener('click',itClick);return p;}
+function itOpen(id,mode){if(!id||!charById(id))return;if(selId!==id)selectChar(id);IT.mode=mode||'inv';IT.cat='all';IT.bought={};IT.sv='home';IT.svb='';IT.q='';IT.ot='all';kgCC='it';kgPanels();}
+function itClose(){kgCC='';kgPanels();}
+function itCard(d,attr,right,cls){return '<button type="button" class="itc'+(cls||'')+'" '+attr+'><span class="ii">'+gIc(d)+'</span><span class="itm"><span class="itn">'+esc(d.n)+'</span>'+(cyMd(d)?'<span class="itmd">'+esc(cyMdTxt(d))+'</span>':'')+'<span class="itr">'+itQ(gQ(d))+right+'</span></span></button>';}
+function itDraw(){if(PCD){pcDraw();return;}if(typeof DV!=='undefined'&&DV&&DV.app==='shop'&&kgCC!=='it'){dvSync();return;} // 第568輪：商店開在隨身道具裡
+  const c=charById(selId),p=itEl();if(/^bw/.test(IT.mode)){igHide();bwDraw(p,c);return;}if(!c)return;bwRecover();const sc=p.scrollTop;let h='';
+  if(igOn()){p.innerHTML='';igDraw(c);return;}igHide();/* 物品、取得：打開的包包（15e3） */
+  h=shopViewHTML(c); // 第561輪：商店框架（15l-商店.js）
+  p.innerHTML=h;p.scrollTop=sc;}
+HQ_TXT.itinv=['物品','只列出此角色持有的物品。名稱的顏色代表品質：黑常見、綠良品、藍精品、紫珍品、金極品、紅孤品。右上文字設定排序與來源。<br><br>點選物品開啟詳情'+(IT_CNT?'，持有數量可直接修改':'')+'；依物品可贈送、使用、裝備或閱讀。<br>一件物品可屬於多個分類，會同時列在各分類，各分類的效果分開。標示「消耗品」者使用一次減少一個，其餘使用後保留。<br><br>賣出：以出售價售予商行。書、畫售出後自物品中移除。<br>鎖定：點選名稱旁的鎖形圖示。鎖定的物品無法賣出、贈送'+(IT_CNT?'、消耗或修改數量':'或消耗')+'，解除鎖定後恢復。<br>自主交易：開啟時，角色定期售出少量自製物品；書、畫、鎖定的物品除外。關閉時，僅玩家可賣出。<br>上限：角色自行售出的最高品質。此品質僅偶爾售出一個，更高的品質予以保留；未選擇時，隨丹修、符修的級數提高。<br>數量：少量、適量、大量，保留的自製物品依序遞減。上限與數量由各角色分別設定。'+(IT_CHEAT?'<br>點選金額可修改金額。「取得」為免費取得物品。':'')+'<br>寫作、書架位於分類「作品」，畫作與書都收在此類。'];
+HQ_TXT.itshop=['購物','商品卡右下是價格：無圖示為最小單位，有圖示為較高的一階。點選商品並選擇數量後購買，費用自此角色的錢包扣除。購得的物品歸此角色所有，贈送須另外指揮。商品依小盒子的風格而定。'];
+HQ_TXT.itget=['取得物品','免費加入物品，不扣錢、不記日誌。'];
+HQ_TXT.itwal=['修改金額','左側的＋／－切換增加或扣除（開啟時預設為＋），輸入數量並選擇單位；快速鍵一次增減所示的數量（單位相同）。各階貨幣依進位比例換算，達到時自動進位；比例於「小盒子設定」修改。'];
+function itClick(e){const t=e.target,c=charById(selId);if(!c&&!bwOn())return;let x;
+  if(t.closest('[data-hq],[data-gpfb]'))return;
+  if(bwClick(t,c))return;
+  if(shopClick(e,c))return;
+  if(x=t.closest('[data-it]')){const k=x.dataset.it;
+    if(k==='x'){itClose();return;}
+    if(k==='wal'){walPop(c);return;}}
+  if(x=t.closest('[data-itcat]')){IT.cat=x.dataset.itcat;itDraw();return;}
+}
+/* ---------- 半透明小視窗 ---------- */
+let ITP=null;
+function itPopEl(){let el=$('#itpop');if(el)return el;el=document.createElement('div');el.id='itpop';document.body.appendChild(el);
+  el.addEventListener('click',e=>{if(e.target===el){if(!(ITP&&ITP.keep))itPopClose();return;}if(e.target.closest('[data-hq]'))return;if(ITP&&ITP.cpu&&e.target.closest('[data-cpu]')){cpuClick(e.target,ITP.cpu);return;}const b=e.target.closest('[data-ip]');if(!b||!ITP)return;ITP.on(b.dataset.ip,b);});
+  el.addEventListener('input',e=>{if(ITP&&ITP.cpu&&e.target.closest('[data-cpu]')){cpuInput(e.target,ITP.cpu);return;}if(ITP&&ITP.inp)ITP.inp(e.target);});return el;}
+/* 第574輪（她 12-22）：顏色一律用共用通用色盤，不用瀏覽器原生色彩選擇器。小視窗版：colPop(標題,目前色,變更時呼叫 fn(色),關閉時呼叫 done) */
+function colPop(title,cur,fn,done){const el=itPopEl();let v=cur;const draw=()=>{el.innerHTML='<div class="skpbox ipbox"><div class="iph"><b>'+esc(title)+'</b></div>'+cpuHTML('colpop','',v,{})+'<div class="skpbtn"><button class="btn ai" data-ip="x">完成</button></div></div>';};
+  ITP={on:k=>{if(k==='x'){itPopClose();if(done)done();}},cpu:{apply:(id,x)=>{v=x;fn(x);},redraw:draw,live:(id,x)=>{v=x;fn(x);}}};draw();el.style.display='flex';}
+function itPopClose(){const el=$('#itpop');if(el)el.style.display='none';ITP=null;}
+function itPopHead(d,x){const m=cyMdTxt(d);return '<div class="iph">'+gIc(d,'iphi')+(m?'<span class="iphn"><b>'+esc(d.n)+'</b><small class="itmd">'+esc(m)+'</small></span>':'<b>'+esc(d.n)+'</b>')+itQ(gQ(d))+(x?gCxTag(d):'')+'</div>';}
+function itRows(R){return '<div class="iprows">'+R.map(([k,v])=>'<div class="ipr"><span>'+k+'</span><span>'+v+'</span></div>').join('')+'</div>';}
+function itUse(d){return ((d.l||[]).length?'<div class="ipu"><span>對應喜好</span>'+d.l.map(u=>'<i>'+esc(intNm(u))+'</i>').join('')+'</div>':'');}
+/* 第544輪：描述、效果說明（效果說明放在描述下面；沒有就不顯示） */
+function itDescR(d){const R=[],ds=itDsTxt(d);if(d&&d.d)R.push(['描述',esc(d.d)]);if(ds)R.push(['效果說明',esc(ds)]);return R;}
+function itCat(d){return gCs(d).map(gCatN).map(esc).join('、')||'-';}
+function itView(c,id){let d=goodBy(id),pn=false;if(!d)return;const el=itPopEl();
+  const draw=()=>{d=goodBy(id)||d;const G=invGroups(c,'all').find(g=>g.i===id);if(!G){itPopClose();itDraw();return;}
+    el.innerHTML='<div class="skpbox ipbox">'+itPopHead(d,1)+itRows([['分類',itCat(d)+(d.bk?'・'+esc(bwTy(d.bk.g).n):'')]].concat(d.bk&&!bwInLib(d)?[bwPenRow(id)]:[]).concat(d.au?[['作者',esc(charById(d.au)?charById(d.au).name:d.au)]]:[]).concat([['持有',cntHTML(G.n,'data-ip')],['價格',moneyHTML(gP(d))],

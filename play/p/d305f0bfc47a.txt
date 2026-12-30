@@ -1,0 +1,43 @@
+  else if(k==='q'){if(v.trim())W.q=v.trim();else delete W.q;}
+  else if(k==='gap')W.gap=Math.max(2,Math.min(365,Math.round(+v)||3));
+  else if(k==='aft'){if(v)W.af={t:v};else delete W.af;}
+  else if(k==='afo'&&W.af){if(+v>=0)W.af.o=+v;else delete W.af.o;}
+  else if((k==='afd0'||k==='afd1')&&W.af){const d=W.af.d=W.af.d||[0,0];d[k==='afd0'?0:1]=Math.max(0,Math.min(365,Math.round(+v)||0));if(d[1]&&d[1]<d[0])d[1]=d[0];if(!d[0]&&!d[1])delete W.af.d;}
+  else{if(v)W[k]=v;else delete W[k];if(k==='at'){delete W.do;if(v!=='j')delete W.js;}}
+  pevSave();pevRe();return true;}
+
+/* ---------- 好讀版：# 工作事件 / ### 事：名字（位置、時機…）/ ##### 事件一 ---------- */
+function wkeMdExport(){const L=['# 工作事件','','> 事（### 事：名字）→ 事件（#####）。位置：所有工作／地點：教室／職業：老師、教授。時機：'+WKE_WH.map(x=>x[1]).join('、')+'。','> 適用：上班的人／上學的人（不寫＝不限）。人數：一人／兩人。次數：每人每天一次／每對每天一次／只發生一次／隔 3 天（不寫＝不限）。','> 效果：寫「加」「減」或數字。心情寫「A 煩躁 加」「A 煩躁 +8」，職業進度寫「加」「+2」，好感寫「加」「+1～2」（兩人才有）。代入字 {同}、{上}、{班} 照原樣留著。','> 選擇：決定寫「玩家」或「角色」（不寫＝直接發生），「發生的事」寫一句，每個事件是一個選項，寫「選項：」「傾向：」（性格）與自己的「心情」「職業進度」「好感」，可另寫「收進回憶」「回憶感受」「不再發生：是」。','> 後續：「接在：前一件的名字」，可加「接在的選項：選項文字」「相隔：2～5 天」（只寫一個數字＝至少幾天）。回憶：「收進回憶：句子」「回憶感受：' + MF_L.join('／') + '」。'];
+  pevD().cats.wk.forEach(T=>{const W=wkeW(T),fx=T.fx||{},c=Object.assign({},T.c);['d1','p1','o1'].forEach(k=>delete c[k]);L.push('','### 事：'+T.n);if(T.e)L.push('圖示：'+T.e);
+    L.push('位置：'+wkeAtN(W),'時機：'+WKE_WH.find(x=>x[0]===(W.wh||'work'))[1]);if((W.do||[]).length)L.push('在做：'+W.do.join('、'));if(W.fit)L.push('適用：'+WKE_FIT.find(x=>x[0]===W.fit)[1]);L.push('人數：'+(W.p===2?'兩人':'一人'));if(wkeLimK(T))L.push('次數：'+wkeLimN(T));
+    const fl=fx=>[fx.md?'心情：'+fx.md:'',fx.pg?'職業進度：'+fx.pg:'',fx.df?'好感：'+fx.df:''].filter(Boolean);if(W.ask)L.push('決定：'+(W.ask==='p'?'玩家':'角色'),'發生的事：'+(W.q||''));else L.push(...fl(fx));
+    const af=wkeAfOf(T),P=af&&wkeAll().find(x=>x.id===af.t);if(P){L.push('接在：'+P.n);const E0=af.o>=0&&(P.sh||[])[af.o];if(E0&&E0.op)L.push('接在的選項：'+E0.op);const d=af.d||[];if(d[0]||d[1])L.push('相隔：'+(d[1]?(d[0]||0)+'～'+d[1]:d[0])+' 天');}
+    if(W.mm)L.push('收進回憶：'+W.mm);if(W.mf&&MF_N[W.mf])L.push('回憶感受：'+MF_N[W.mf]);const cl=[];pevCondLines(c,cl);if(cl.length)L.push('條件：',...cl);(T.sh||[]).forEach((E,i)=>{const M=[];pevEvLines(W.ask?Object.assign({},E,{fx:null}):E,i,M,'wk');if(W.ask)M.splice(2,0,'選項：'+(E.op||''),...((E.tr||[]).length?['傾向：'+E.tr.map(k=>idNm('pt',k)).join('、')]:[]),...fl(E.fx||{}),...(E.mm?['收進回憶：'+E.mm]:[]),...(E.mf&&MF_N[E.mf]?['回憶感受：'+MF_N[E.mf]]:[]),...(E.end?['不再發生：是']:[]));L.push(...M);});});
+  return L.join('\n')+'\n';}
+function wkeMdParse(rows){const out=[],old=pevD().cats.wk;let T=null,b=null;const KEY=['圖示','位置','時機','在做','適用','人數','次數','決定','發生的事','心情','職業進度','好感','接在','接在的選項','相隔','收進回憶','回憶感受','條件'],AFQ=[],MFR=n=>{const x=MF.find(y=>y[1]===n);return x&&x[0];},ls=v=>v.split(/[、，,]/).map(x=>x.trim()).filter(Boolean);
+  const FX=[['心情','md',wkeMdOK],['職業進度','pg',wkePgOK],['好感','df',wkeDfOK]];
+  const flushB=()=>{if(b){const X={};if(b.o.wk.ask)b.rows=b.rows.filter(r=>{const m=r.t.match(/^\s*(選項|傾向|心情|職業進度|好感|收進回憶|回憶感受|不再發生)\s*[：:]\s*(.*?)\s*$/);if(!m)return true;X[m[1]]=[m[2],r];return false;});
+    const E=pevBuildEv(b);if(b.o.wk.ask){if(!X['選項']||!X['選項'][0])rdErr(b.no,b.title,'沒有「選項：」');E.op=X['選項'][0];if(X['傾向']&&X['傾向'][0])E.tr=ls(X['傾向'][0]).map(n=>idRd('pt',n,X['傾向'][1].no,X['傾向'][1].t));FX.forEach(([n,k,ok])=>{const x=X[n];if(!x||!x[0])return;if(!ok(x[0]))rdErr(x[1].no,x[1].t,'的寫法看不懂（加、減或數字）');(E.fx=E.fx||{})[k]=x[0];});
+      if(X['收進回憶']&&X['收進回憶'][0])E.mm=X['收進回憶'][0];if(X['回憶感受']&&X['回憶感受'][0]){const k=MFR(X['回憶感受'][0]);if(!k)rdErr(X['回憶感受'][1].no,X['回憶感受'][1].t,'要寫 '+MF_L.join('／'));E.mf=k;}
+      if(X['不再發生']&&/^(是|會)$/.test(X['不再發生'][0]))E.end=1;}
+    if(b.o.wk.p!==2&&E.g.some(g=>g.w==='B'))rdErr(b.no,b.title,'的人數是一人，不能有 B 的內容');b.o.sh.push(E);b=null;}};
+  const flushT=()=>{if(!T)return;const {f}=pevBlock(T.rows),o=T.o,W=o.wk,g=k=>f[k]&&f[k].v!=null?String(f[k].v).trim():'',bad=(k,m)=>rdErr(f[k].no,f[k].t,m),one=(k,L)=>{const x=L.find(y=>y[1]===g(k));if(!x)bad(k,'要寫 '+L.map(y=>y[1]).join('／'));return x[0];};
+    Object.keys(f).forEach(k=>{if(!KEY.includes(k))rdErr(f[k].no!=null?f[k].no:T.no,k,'的欄位「'+k+'」不認得（'+KEY.join('、')+'）');});if(g('圖示'))o.e=g('圖示');
+    const at=g('位置'),m=at.match(/^(地點|職業)\s*[：:]\s*(.+)$/);
+    if(m&&m[1]==='地點'){const x=jwWorks().find(([,l])=>l.name===m[2]);if(!x)bad('位置','的地點不認得（'+jwWorks().map(y=>y[1].name).join('、')+'）');W.at=x[0];}
+    else if(m){W.at='j';W.js=ls(m[2]).map(n=>{const r=wkeRows().find(r=>r[0]===n||r[13]===n);if(!r)bad('位置','的職業「'+n+'」不認得，或沒有工作場所');return r[13]||r[0];});}
+    else if(at&&at!=='所有工作')bad('位置','要寫 所有工作／地點：○○／職業：○○');
+    if(g('時機'))W.wh=one('時機',WKE_WH);if(g('在做'))W.do=ls(g('在做'));if(g('適用')&&g('適用')!=='不限')W.fit=one('適用',WKE_FIT);if(g('人數')&&one('人數',[[1,'一人'],[2,'兩人']])===2)W.p=2;
+    if(g('決定')){W.ask=one('決定',[['p','玩家'],['c','角色']]);if(!g('發生的事'))bad('決定','還要寫「發生的事：」');W.q=g('發生的事');}
+    o.c=f['條件']&&f['條件'].length?pevParseCond(f['條件'],T.no):{};
+    if(g('次數')){const q=g('次數').match(/^隔\s*(\d+)\s*天$/);if(q)W.gap=+q[1];else{const k=one('次數',WKE_LIM.filter(x=>x[0]!=='gap'));if(k)o.c[k]=1;}}
+    if(g('心情')){if(!wkeMdOK(g('心情')))bad('心情','的心情看不懂（例：A 煩躁 加、A 煩躁 +8）');o.fx.md=g('心情');}
+    if(g('職業進度')){if(!wkePgOK(g('職業進度')))bad('職業進度','要寫加、減或數字');o.fx.pg=g('職業進度');}
+    if(g('好感')){if(!wkeDfOK(g('好感')))bad('好感','的數字看不懂');o.fx.df=g('好感');}
+    if(g('收進回憶'))W.mm=g('收進回憶');if(g('回憶感受')){const k=MFR(g('回憶感受'));if(!k)bad('回憶感受','要寫 '+MF_L.join('／'));W.mf=k;}
+    if(g('接在')){const q=g('相隔').match(/^(\d+)\s*(?:[～~]\s*(\d+))?\s*天?$/);if(g('相隔')&&!q)bad('相隔','要寫「2～5 天」或「3 天」');AFQ.push({o,n:g('接在'),op:g('接在的選項'),d:q?[+q[1],q[2]?+q[2]:0]:null,f:f['接在']});}
+    else if(g('接在的選項')||g('相隔'))bad(g('相隔')?'相隔':'接在的選項','前面要先寫「接在：」');T=null;};
+  rows.forEach(r=>{const m=r.t.match(/^\s*(#{2,5})\s+(.*?)\s*$/);if(!m){if(b)b.rows.push(r);else if(T)T.rows.push(r);else rdErr(r.no,r.t,'前面要先有「### 事：名字」');return;}
+    if(m[1].length===2||m[1].length===4)return;flushB();
+    if(m[1].length===3){flushT();const n=m[2].replace(/^事\s*[：:]\s*/,'').trim();if(!n)rdErr(r.no,r.t,'事要有名字');const q=old.find(x=>x.n===n&&!out.some(y=>y.id===x.id)),o={id:q?q.id:'u_'+uid(),n,e:PEV_ICON.wk,menu:false,c:{},fx:{},wk:{},sh:[],st:{}};out.push(o);T={o,rows:[],no:r.no};return;}
+    const o=out[out.length-1];if(!o)rdErr(r.no,r.t,'事件前面要先有「### 事：名字」');flushT();b={o,rows:[],no:r.no,title:m[2]};});
