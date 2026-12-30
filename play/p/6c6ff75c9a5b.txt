@@ -1,0 +1,60 @@
+function wdLater(w,rain){const n=wdDays(w,day()+1,1)[0];w.d=n;w.st=0;delete w.ta;delete w.gs;delete w.pid;wdLogEnd(w,rain?'的婚禮因雨延至'+wdMD(n)+'。':'的婚禮延至'+wdMD(n)+'。');}
+function wdMinute(){const L0=wdList();if(L0.length){const h=hourF(),dd=day();
+  L0.slice().forEach(w=>{const [A,B]=wdC(w);if(!A||!B){wdDrop(w);return;}const r=cfg.rel[relKey(w.a,w.b)];
+    if(!r||!['結婚','恩愛'].includes(r.st)){if(w.st<2){wdDrop(w);wdEnd(w);wdLogEnd(w,'的婚禮已取消。');}return;}
+    if(w.st===0&&!w.lg&&!wdShown(w))wdLogDate(w);
+    if(w.st===0&&w.d<dd||w.st===0&&w.d===dd&&h>=14){wdLater(w);return;}
+    if(w.st===0&&w.d===dd&&!wdPlot(w)){const v=wdVs(w)[0];if(!v){wdDrop(w);wdLogEnd(w,'的婚禮已取消。');return;}w.v=v;}
+    if(w.st===0&&w.d===dd&&h>=8&&WD_OUT.includes(w.v)&&!w.wx){w.wx=1;const x=curWx();if(x==='rain'||x==='storm'){wdLater(w,1);return;}}
+    if(w.st===0&&w.d===dd&&h>=9&&w.v!=='home'&&!(sim.t%5)&&!wdShown(w)){if([A,B].every(c=>wdFree(c)||wdAt(c)&&wdAt(c)!==hhHome(c.id))){w.pid=wdPlot(w,null,1);if(!w.pid)return;w.st=1;w.gs=[];
+      const H=[A,B].filter(c=>wdAt(c)===hhHome(c.id));if(H.length===2&&wdSame(w))wdSend(H,w);else H.forEach(c=>wdSend([c],w));[A,B].filter(c=>!H.includes(c)).forEach(c=>plSend(c.id,w.pid));[A,B].forEach(c=>{const L=plReal(c.id);if(L&&L.trip){L.trip.wd=w.id;L.why='參加婚禮';}});}}
+    if(w.st===0&&w.d===dd&&h>=10&&w.v==='home'&&!(sim.t%5)&&!wdShown(w)&&[A,B].every(c=>wdAt(c)===hhHome(c.id))&&hhDo(hhIdOf(w.a),()=>plDo(PL_HOME,()=>[A,B].every(c=>{const L=live[c.id];return L&&awake(c.id)&&!walking(L)&&L.act!=='walk';})))){w.pid=hhHome(w.a);
+      const G=wdGuests(w).filter(x=>wdAt(x)===hhHome(x.id)&&hhDo(hhIdOf(x.id),()=>plDo(PL_HOME,()=>{const L=live[x.id];return L&&awake(x.id)&&L.act!=='walk'&&moodTier(x,'sick')<1;})));hhDo(hhIdOf(w.a),()=>plDo(PL_HOME,()=>wdRite(w,A,B,G)));return;}
+    if(w.st===1){const G=wdGuests(w);
+      if(!(sim.t%5)&&(w.ta==null||sim.t-w.ta<15)){const by={};G.forEach(x=>{if(w.gs.includes(x.id)||wdBusy(x,dd)||!wdFree(x))return;(by[hhIdOf(x.id)]=by[hhIdOf(x.id)]||[]).push(x);});
+        for(const k in by){wdSend(by[k],w);by[k].forEach(x=>w.gs.push(x.id));}}
+      const on=[A,B].every(c=>wdAt(c)===w.pid);if(on&&w.ta==null)w.ta=sim.t;
+      if(on&&(sim.t-w.ta>=45||sim.t-w.ta>=3&&w.gs.every(id=>{const x=HH_ALL.find(c=>c.id===id);return !x||wdAt(x)===w.pid||!(plReal(id)||{}).trip;})))
+        plDo(w.pid,()=>plAll(()=>wdRite(w,A,B,w.gs.map(id=>HH_ALL.find(c=>c.id===id)).filter(x=>x&&wdAt(x)===w.pid))));
+      else if(w.ta==null&&h>=15){wdEnd(w);wdLater(w);}}
+    if(w.st===2&&sim.t>=w.te){wdDrop(w);wdEnd(w);}});}
+  wdArcSync();}
+/* 結束：還在場的人照一般的「離開，準備回家」走 */
+function wdEnd(w){HH_ALL.forEach(c=>{const L=plReal(c.id),T=L&&L.trip;if(!T||T.wd!==w.id)return;delete T.wd;if(T.st==='at')T.end=Math.min(T.end||sim.t,sim.t);});}
+{const o=plMinute;plMinute=function(){o();try{wdMinute();}catch(e){if(!window._wdErr){window._wdErr=1;console.error(e);}}};}
+/* 婚禮還沒結束就不走；婚禮已結束或取消的照常 */
+{const o=plLeaveWhy;plLeaveWhy=function(c,L,p){const T=L.trip;if(T&&T.wd){const w=wdOf(T.wd);if(w&&w.st>=1&&w.pid===p.id&&curWx()!=='storm')return '';delete T.wd;T.end=Math.min(T.end||sim.t,sim.t);}return o.apply(this,arguments);};}
+/* ---- 儀式 ---- */
+/* 站位：中心點附近、房間內、不在家具裡的空位 */
+function wdSpots(c0,r,n,ex){const P=plan(),o=[],ok=(x,y)=>x>r.x+8&&x<r.x+r.w-8&&y>r.y+10&&y<r.y+r.h-6&&roomAt(lay(),x,y)===r&&!(P.furn||[]).some(G=>!AREA_KINDS.has(G.k)&&!NAV_FREE.has(G.k)&&x>G.x-5&&x<G.x+G.w+5&&y>G.y-3&&y<G.y+G.h+5)&&!o.some(q=>Math.abs(q.x-x)<14&&Math.abs(q.y-y)<12)&&!(ex||[]).some(q=>Math.abs(q.x-x)<14&&Math.abs(q.y-y)<12);
+  for(let row=0;row<6&&o.length<n;row++)for(const k of [0,1,-1,2,-2,3,-3]){const x=c0.x+k*18,y=c0.y+row*20;if(ok(x,y)&&!taken(x,y))o.push({x,y});if(o.length>=n)break;}return o;}
+function wdStage(w){const L=lay();if(WD_SC[w.v]){const c={x:240,y:w.v==='chapel'?84:78},r=roomAt(L,c.x,c.y)||L.rooms[0];return {r,c,g:{x:240,y:c.y+40},seat:1};}if(w.v==='park'&&layId()==='pl_park'){const r=L.rooms.find(q=>q.id==='pk_gate');if(r)return {r,c:{x:WD_ARC_AT[1]+WD_ARC_AT[3]/2,y:WD_ARC_AT[2]+WD_ARC_AT[4]/2+2},g:{x:WD_ARC_AT[1]+WD_ARC_AT[3]/2,y:WD_ARC_AT[2]+WD_ARC_AT[4]+34}};}
+  const R=(w.v==='home'?roomsOfType('living'):[]).concat(L.rooms.filter(q=>q.t!=='wc'&&q.t!=='bath')).sort((a,b)=>w.v==='home'?0:b.w*b.h-a.w*a.h),r=R[0]||L.rooms[0],c={x:r.x+r.w/2,y:r.y+Math.min(r.h/2,40)};return {r,c,g:{x:c.x,y:c.y+26}};}
+function wdHob(n,e){return {name:n,e,r:[],t:[]};}
+function wdRite(w,A,B,G){const {r,c,g,seat}=wdStage(w),S=[{x:c.x-9,y:c.y},{x:c.x+9,y:c.y}],T=seat?wdSeats(c,G.length):wdSpots(g,r,G.length,S),dur=25;
+  [A,B].forEach((x,i)=>{const L=live[x.id];if(!L||L.stub)return;goAct(x,{a:'custom',name:'舉行婚禮',hob:wdHob('舉行婚禮','💒'),room:r.id,spot:{x:S[i].x,y:S[i].y,k:'floor'},spotOK:1,ca:1,dur,lab:'舉行婚禮',pla:'舉行婚禮',why:'舉行婚禮'});});
+  G.forEach((x,i)=>{const L=live[x.id],p=T[i];if(!L||L.stub||!p)return;const n=Math.random()<.35?'拍照':'觀禮';goAct(x,{a:'custom',name:n,hob:wdHob(n,n==='拍照'?'📷':'👏'),room:p.room||r.id,spot:{x:p.x,y:p.y,k:p.k||'floor'},spotOK:1,ca:1,dur,lab:n,pla:n,why:'參加婚禮'});});
+  const rl=rel(A.id,B.id),X=charById(upWho(rl,A.id,B.id))||A,Y=X===A?B:A;try{upPlay('wed',X,Y,'結婚');}catch(e){console.error(e);}
+  const t=wdNm(w)+'在'+wdVN(w)+'舉行婚禮'+(G.length?'，'+plNames(G)+'前來觀禮。':'。');plLog(t,[A,B].concat(G));
+  try{memInit();memPut({k:'rel',g:3,ids:[A.id,B.id].concat(G.map(x=>x.id)),hh:memHome([A.id,B.id]),text:t});}catch(e){console.error(e);}
+  w.st=2;w.te=sim.t+dur+(w.v==='home'?0:simV('wd.fe'));save();}
+/* 市民中心的說明：加婚禮一句 */
+{const o=HQ_TXT.svc;HQ_TXT.svc=[o[0],o[1].replace('<br><br>角色決定','<br><br>完成結婚登記後，可選擇婚禮的場地、日期與賓客，婚禮於數日內舉行。<br><br>角色決定')];}
+/* 登記結婚：有婚禮時先不播「結婚」事件 */
+{const o=evSet;evSet=function(a,b,hit,nq){return o(a,b,hit,nq||!!WD_NQ&&hit&&hit.to==='結婚');};}
+{const o=svReg;svReg=function(k,A,B){if(k!=='wed'||!wdOK(A,B))return o.apply(this,arguments);let r;WD_NQ=1;try{r=o.apply(this,arguments);}finally{WD_NQ=0;}try{if(['結婚','恩愛'].includes(rel(A.id,B.id).st))wdNew(A,B);}catch(e){console.error(e);}return r;};}
+/* 婚禮安排的小視窗沿用市民中心的樣式（.svp），開著時不擋其他人的登記 */
+{const o=itOpenSv;itOpenSv=function(){return o()&&!document.querySelector('#itpop .wdp');};}
+/* ---- 場景式場地（白色禮拜堂、花園草地，Arts 設計稿/1230，淺淺 12-30 同意）：只在婚禮時用，不列入常駐公共地 ----
+   出發時建一個暫時的地塊「婚禮會場」（p.wd，沒有地圖位置，地塊列看得到），婚禮結束、沒有人在裡面或在途中後移除。內景標 wd:1 的不出現在地塊的內景選項。 */
+PL_USE.wdv={n:'婚禮會場',i:'tree',lay:'wd_chapel',cmd:1,acts:[]};
+function wdScene(v){const W=plWorld();let id='p_wdv',i=1;while(W.plots.some(p=>p.id===id))id='p_wdv'+(++i);W.plots.push({id,n:PL_USE.wdv.n,use:'wdv',lay:WD_SC[v],wd:1,wm:wmW(),map:(W.maps[0]||{}).id});plSync();return id;}
+/* 坐位：長椅、觀禮椅上離證婚台近的空位 */
+function wdSeats(c,n){const P=plan();return P.spots.filter(p=>{const F=p.f&&furnById(p.f);return F&&(F.k==='wdpew'||F.k==='wdchair')&&p.room&&!taken(p.x,p.y);}).sort((a,b)=>Math.hypot(a.x-c.x,(a.y-c.y)*1.4)-Math.hypot(b.x-c.x,(b.y-c.y)*1.4)).slice(0,n);}
+function wdSweep(){const W=plWorld();W.plots.filter(p=>p.wd).forEach(p=>{if(wdList().some(w=>w.pid===p.id))return;if(HH_ALL.some(c=>{const x=plWhere(c.id);return x.pid===p.id||x.to===p.id;}))return;
+  if(PL_VIEW===p.id)plView(PL_HOME);W.plots=W.plots.filter(q=>q!==p);delete PLC[p.id];plSync();try{drawFilters();plTools();}catch(e){}});}
+{const o=wdMinute;wdMinute=function(){o();try{wdSweep();}catch(e){console.error(e);}};}
+{const o=plLays;plLays=function(p){return o(p).filter(([id,l])=>!l.wd||p.use==='wdv');};}
+/* 地圖整理位置時不把婚禮會場排上地圖 */
+{const o=wmFix;wmFix=function(){const W=plWorld(),X=W.plots.filter(p=>p.wd);if(!X.length)return o.apply(this,arguments);W.plots=W.plots.filter(p=>!p.wd);try{return o.apply(this,arguments);}finally{const V=plWorld();X.forEach(p=>{if(!V.plots.includes(p))V.plots.push(p);});}};}
+{const o=plWayN;plWayN=function(a,b){const A=plOf(a),B=plOf(b);if(A&&A.wd||B&&B.wd)return null;return o.apply(this,arguments);};}

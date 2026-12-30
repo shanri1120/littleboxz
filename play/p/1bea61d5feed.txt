@@ -1,3 +1,16 @@
+  say=(x,c)=>{const m=String(x).match(/^(.+?)[：:]\s*「([\s\S]*)」$/),w=m&&(I.find(z=>z.name===m[1])||cfg.chars.find(z=>z.name===m[1]));if(w)return q(w,m[2]);const s=String(x).match(/^「([\s\S]*)」$/);return s&&c?q(c,s[1]):ln('<small>'+esc(x)+'</small>');};
+  const cv=convSplit(en);if(cv)return cv.map(([c,t])=>q(c,t)).join('');
+  const sx=en.sfx?' <span class="lsfx">'+esc(sfxFmt(en.sfx))+'</span>':'',m=String(en.text||'').match(/^([^「」：]+?)：「([\s\S]*)」$/),w=m&&I.find(z=>z.name===m[1]);
+  let h=w?(en.ctx?ln(esc(m[1])+' <span class="lctx">'+esc(ctxLab(en.ctx))+'</span>'+sx)+q(w,m[2]):q(w,m[2])+(sx?ln(sx):'')):ln(icLead(en.text)+(en.ctx?' <span class="lctx">（'+esc(en.ctx)+'）</span>':'')+sx);
+  h+=(en.say||[]).map(x=>I[0]?q(I[0],x):ln('<small>「'+esc(x)+'」</small>')).join('')+(en.rx||[]).map(x=>say(x,I.length===1?I[0]:null)).join('');return h;}
+/* ---- 右側角色列：預設收成一鍵；展開為直式頭像，可切換寵物；外出者變暗，點選另顯示地點，途中的人改為打開地圖跟著走（15z2） ---- */
+function nxAvs(){const el=$('#nxAv'),pp=$('#nxPp');if(!el||!cfg)return;const on=NXG.pp;document.documentElement.classList.toggle('nxavo',on);pp.style.display=on?'none':'';el.style.display=on?'':'none';
+  if(!on){const sw0=$('#gSw');if(el.contains(sw0))$('.gtools').prepend(sw0);el.innerHTML='';nxAvPos();return;}
+  if(kgRow==='pet'&&!cfg.pets.length)kgRow='char';const pet=kgRow==='pet',sw=$('#gSw'),sc=el.querySelector('.ccall'),y=sc?sc.scrollTop:0;sw.remove();
+  el.innerHTML='<div class="ccall">'+(pet?cfg.pets.map(p=>'<button class="ccpick" data-pcpick="'+p.id+'" data-lpid="'+p.id+'" aria-label="'+esc(p.name)+'">'+petAvHTML(p,30)+'</button>').join(''):
+    cfg.chars.map(o=>'<button class="ccpick" data-ccpick="'+o.id+'" data-lpid="'+o.id+'" aria-label="'+esc(o.name)+'">'+avHTML(o,30)+'</button>').join(''))+'</div><button class="gb nxk" data-nxav="x" aria-label="收合">'+KGI.right+'</button>';
+  el.prepend(sw);const c2=el.querySelector('.ccall');c2.scrollTop=y;c2.addEventListener('scroll',nxWhPos,{passive:true});kgSwIc();nxAvSync();nxAvPos();}
+function nxAway(id){const w=plWhere(id);return w.pid!==PL_VIEW||!!live[id]&&live[id].act==='walk';}
 function nxAvSync(){const el=$('#nxAv');if(!el||!NXG.pp||!cfg)return;
   el.querySelectorAll('[data-ccpick]').forEach(b=>{const id=b.dataset.ccpick;b.classList.toggle('off',nxAway(id));b.classList.toggle('on',id===selId);});
   el.querySelectorAll('[data-pcpick]').forEach(b=>{const P=plive[b.dataset.pcpick];b.classList.toggle('off',!!P&&!!(P.out||P.noHome));b.classList.toggle('on',b.dataset.pcpick===selPet);});
@@ -21,7 +34,7 @@ function nxFlStrip(){const L=lay(),n=flN(L),st=$('#flstrip');if(n<2){st.style.di
   st.innerHTML=Array.from({length:n},(_,i)=>n-i).map(f=>{const P=who[f]||[];return '<button class="pubtg'+(f===VF?' on':'')+'" data-kgvf="'+f+'">'+esc(flNm(L,f))+'<span class="nxfa">'+P.slice(0,3).map(c=>avHTML(c,18)).join('')+(P.length>3?'<small>＋'+(P.length-3)+'</small>':'')+'</span></button>';}).join('')+'<button class="nxfx" aria-label="收合">'+KGI.left+'</button>';
   st.style.display='flex';const r=$('#gPub').getBoundingClientRect();st.style.left='12px';st.style.right='';st.style.top=Math.max(8,Math.min(r.top,innerHeight-st.offsetHeight-10))+'px';}
 /* ---- 有面板、選單時收起記錄與狀態列，看得到後面的場景 ---- */
-function nxCover(){const m=$('#gmenu'),nav=m.style.display!=='none'&&m._btn&&$('#nxNav').contains(m._btn),ev=$('#ev').style.display==='block',/* 全屋事件只佔中間一塊，其餘介面照常顯示 */sh=mask.style.display==='block'&&!NXU.ed&&!ev||!!$('#lexv.utfw:not(.fold)'),/* 介面編輯器的編輯視窗不用 mask；收合時恢復，才看得到畫面 */pn=!!kgCC&&(kgCC==='exp'||kgCC==='cmd'||kgCC==='it');
+function nxCover(){const m=$('#gmenu'),nav=m.style.display!=='none'&&m._btn&&$('#nxNav').contains(m._btn),ev=$('#ev').style.display==='block',/* 全屋事件只佔中間一塊，其餘介面照常顯示；角色、寵物清單在功能列上方，也照常顯示 */cl=$('#clist').style.display==='block',sh=mask.style.display==='block'&&!NXU.ed&&!ev&&!cl||!!$('#lexv.utfw:not(.fold)'),/* 介面編輯器的編輯視窗不用 mask；收合時恢復，才看得到畫面 */pn=!!kgCC&&(kgCC==='exp'||kgCC==='cmd'||kgCC==='it');
   const R=document.documentElement.classList;R.toggle('nxev',ev);R.toggle('nxcov',!!(nav||sh||pn));R.toggle('nxpan',!!(sh||pn));nxSeen();nxpAsk();/* 視窗開著時記錄高度可能改變，關閉後角色列重新找位置 */}
 /* ---- 小地圖：觀看住宅以外的地塊時顯示目前看到的範圍，點選移動畫面 ---- */
 function nxMini(){const el=$('#nxMini');if(!el)return;const on=!!cfg&&view==='game'&&PL_VIEW!==PL_HOME;el.style.display=on?'':'none';if(!on){el.innerHTML='';return;}

@@ -1,0 +1,76 @@
+/* 禮拜堂的房間是室內，地塊預設的外觀模式會畫出屋頂；婚禮會場一律看室內 */
+['wd_chapel','wd_garden'].forEach(k=>{if(LAYOUTS[k])LAYOUTS[k].ext='none';});
+/* ---------- 新外觀第二批：主畫面版面（樣式在 css/15；規格 Arts 專案交接/給程式/全畫面介面.md 第二批） ----------
+   房屋鋪滿畫面，介面浮在上面：上方時間卡、左側（地圖、縮放、樓層與顯示範圍）、右側（暫停、角色列）、下方（記錄、狀態列、功能列）。
+   元件沿用原有的（代號、操作不變），只換位置；NX_ON 關閉時完全不動，恢復舊版面。
+   暫用值：NXM（記錄高度、角色列上限）；其餘數值在 css/15 開頭。 */
+const NXM={top:58,side:44,log:[0,.3,.57],nav:64};/* top 時間卡下緣、side 左右可多拖的距離、log 記錄三段高度（佔畫面高；第一段＝一行）、nav 功能列佔的高度 */
+const NXG={auto:true,cov:1,m:1,pp:false,seen:null,n:0,vis:true,rb:0,wh:null};
+Object.assign(KGI,{
+  fs:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9V4.5H9M15 4.5H19.5V9M19.5 15V19.5H15M9 19.5H4.5V15"/></svg>',
+  fsx:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5V9H4.5M19.5 9H15V4.5M15 19.5V15H19.5M4.5 15H9V19.5"/></svg>',
+  updn:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9.5L12 4.5L17 9.5M7 14.5L12 19.5L17 14.5"/></svg>'});
+function nxMk(tag,id,cls,html){const e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;if(html)e.innerHTML=html;return e;}
+/* 元件就位（開啟遊戲時一次） */
+function nxInit(){
+  document.documentElement.classList.add('nxm');
+  const bar=$('#game .gbar'),dock=$('#gdock'),drow=dock.querySelector('.drow'),L=nxMk('div','nxL'),R=nxMk('div','nxR'),nav=nxMk('nav','nxNav');
+  $('#gtime').prepend($('#gwash'));
+  $('#gPl').innerHTML=KGI.map;$('#gPl').setAttribute('aria-label','地圖');
+  [$('#gPl'),$('#gzb2'),$('#gPub')].forEach(b=>L.appendChild(b));
+  const io=nxMk('button','nxIo','gb');L.appendChild(io);io.onclick=()=>{$('#flstrip').style.display='none';togglePub();kgTools();};
+  const pp=nxMk('button','nxPp','gb',KGI.ppl);pp.setAttribute('aria-label','角色列');
+  R.append($('#gPause'),pp,nxMk('div','nxAv'));
+  bar.append(L,$('#gtime'),R);
+  [['#gBld','佈置'],['#gInfo','資訊'],['#gMore','更多'],['#openSet','設定']].forEach(([q,n])=>{const b=$(q);b.appendChild(nxMk('span','','',n));nav.appendChild(b);});
+  dock.append($('#glog'),drow,nav);
+  const g=nxMk('button','nxGr','gb',KGI.updn);g.setAttribute('aria-label','調整記錄高度');$('#glog').prepend(g);
+  $('#glog').appendChild(nxMk('span','nxUn'));
+  const mini=nxMk('button','nxMini');mini.setAttribute('aria-label','小地圖');$('#game').appendChild(mini);
+  $('.gtools').style.display='none';
+  pp.onclick=()=>{NXG.pp=true;nxAvs();};
+  $('#nxAv').addEventListener('click',nxAvClick);
+  mini.onclick=e=>{const w=$('#hwrap'),h=houseEl.getBoundingClientRect(),r=mini.getBoundingClientRect(),v=w.getBoundingClientRect();
+    w.scrollLeft+=h.left+(e.clientX-r.left)/r.width*h.width-(v.left+v.width/2);w.scrollTop+=h.top+(e.clientY-r.top)/r.height*h.height-(v.top+nxMidY());};
+  $('#hwrap').addEventListener('scroll',nxMiniBox,{passive:true});
+  nxGrab(g);nxFsInit(R);
+  new MutationObserver(nxCover).observe(mask,{attributes:true,attributeFilter:['style']});
+  new MutationObserver(nxCover).observe($('#gmenu'),{attributes:true,attributeFilter:['style']});
+  nxLogM(1);
+}
+/* ---- 房屋：100%＝整張圖放得進介面之間；進入時放大到鋪滿畫面，可拖曳 ---- */
+function nxFit(){const w=$('#hwrap');if(!w||view!=='game')return;ydWx0();const vw=w.clientWidth||innerWidth,vh=w.clientHeight||innerHeight,ar=Number(houseEl.dataset.ar)||1.15,B=Math.round(vh*NXM.log[1])+NXM.nav,free=vh-NXM.top-B;
+  const wd=Math.max(160,Math.min(vw-16,free/ar));NXG.cov=Math.max(1,Math.min(ZMAX,Math.max(vw/wd,vh/(wd*ar))));
+  const lk=nxZmin()>1;const ct=NXG.auto;if(ct||GZ<nxZmin()){GZ=NXG.cov;NXG.auto=true;}/* 小於下限時補到鋪滿，也算鋪滿，但不移動畫面 */
+  const W=Math.round(wd*GZ),H=Math.round(W*ar),mx=Math.max(lk?0:NXM.side,Math.floor((vw-W)/2)),ex=Math.max(0,Math.floor((free-H)/2)),st=houseEl.style;
+  if(W+2*NXM.side<=vw||W<=vw-2){w.style.setProperty('--nxl',Math.floor((vw-W)/2)+'px');}else w.style.setProperty('--nxl',mx+'px');
+  w.style.setProperty('--nxt',NXM.top+ex+'px');w.style.setProperty('--nxb',B+ex+'px');
+  st.width=W+'px';st.paddingTop=H+'px';tzSet();w.style.width='';w.style.maxHeight='';
+  if(ct){w.scrollLeft=(w.scrollWidth-vw)/2;w.scrollTop=NXM.top+ex;}
+  ydGeo(W,wd,vw,vh,W+2*NXM.side<=vw||W<=vw-2?Math.floor((vw-W)/2):mx,NXM.top+ex);nxMini();}
+/* 住宅的縮放下限＝鋪滿畫面，不露出屋外的院子、街道（淺淺 12-24）；其他地塊與舊版面維持 100% */
+function nxZmin(){return NX_ON&&view==='game'&&PL_VIEW===PL_HOME?NXG.cov:1;}
+/* 記錄與功能列以外、看得到的範圍的中線 */
+function nxMidY(){const g=$('#gdock'),x=kgCC==='exp'?$('#ccexp'):kgCC==='it'?$('#igov .igp'):null;if(x&&x.offsetHeight)return (12+x.getBoundingClientRect().top)/2;/* 角色卡展開時：面板上方的正中 */return (NXM.top+(g?g.getBoundingClientRect().top:innerHeight))/2;}
+/* 移到角色後，房屋上緣盡量貼齊畫面上緣，不在時間卡後方留空白（角色會被時間卡蓋住時除外） */
+function nxNoGap(r0){const w=$('#hwrap'),g=houseEl.getBoundingClientRect().top;if(g<=0||houseEl.offsetHeight<w.clientHeight)return;w.scrollTop+=Math.min(g,Math.max(0,nxMidY()-r0.height/2-NXM.top-50));}
+function nxZoom(z,cx,cy){const w=$('#hwrap'),v=w.getBoundingClientRect();if(cx==null){cx=v.left+v.width/2;cy=nxMidY();}
+  const a=houseEl.getBoundingClientRect(),rx=(cx-a.left)/a.width,ry=(cy-a.top)/a.height;NXG.auto=Math.abs(z-NXG.cov)<.011;/* 縮放的結果就是鋪滿時不算縮放過（放大鏡不亮） */GZOOM.set(z);
+  const b=houseEl.getBoundingClientRect();w.scrollLeft+=b.left+rx*b.width-cx;w.scrollTop+=b.top+ry*b.height-cy;nxMiniBox();kgTools();}
+/* ---- 記錄：一行、預設、拉高；再往上拉＝全覽。拉條可點、可拖 ---- */
+function nxLogM(m){NXG.m=m;const g=$('#gdock');g.dataset.m=m;g.style.setProperty('--nxlg',NXM.log[m]*100+'dvh');g.style.removeProperty('--nxdr');kgLogOpen=m===2;$('#glog').classList.toggle('open',m===2);$('#log').scrollTop=0;nxSeen();}
+function nxGrab(b){let s=null;const LV=()=>[24,innerHeight*NXM.log[1],innerHeight*NXM.log[2]];
+  b.addEventListener('pointerdown',e=>{s={y:e.clientY,h:LV()[NXG.m],mv:0};try{b.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
+  b.addEventListener('pointermove',e=>{if(!s)return;const d=s.y-e.clientY;if(!s.mv&&Math.abs(d)<6)return;s.mv=1;s.v=s.h+d;const g=$('#gdock');g.dataset.m='d';g.style.setProperty('--nxlg',clamp(s.v,24,innerHeight*.8)+'px');});
+  const up=()=>{if(!s)return;const o=s;s=null;b._mv=o.mv;setTimeout(()=>{b._mv=0;},60);if(!o.mv)return;if(o.v>innerHeight*.7){nxLogM(1);kgFull('log');return;}
+    const L=LV();nxLogM(L.reduce((m,x,i)=>Math.abs(x-o.v)<Math.abs(L[m]-o.v)?i:m,0));};
+  b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
+  b.addEventListener('click',()=>{if(!b._mv)nxLogM(NXG.m===1?2:1);});}
+/* 未看：記錄被蓋住、收成一行、往回捲或離開遊戲時新增的事。再看到時在第一則前面畫「以下未看」，下次離開時清除 */
+function nxLogVis(){return view==='game'&&NXG.m>0&&!document.hidden&&!nxOvOn()&&!document.documentElement.classList.contains('nxcov')&&$('#log').scrollTop>-40&&$('#glog').contains($('#log'));}
+function nxNwEl(){logEl.querySelectorAll('.nw').forEach(e=>e.remove());if(!NXG.seen)return;const s=logEl.querySelector('.star[data-eid="'+NXG.seen+'"]'),d=s&&s.closest('.le');if(d)d.after(nxMk('div','','nw','<span>以下未看</span>'));}
+function nxSeen(){if(!NX_ON||!cfg)return;const v=nxLogVis();if(v!==NXG.vis){NXG.vis=v;if(v)nxNwEl();else if($('#log').scrollTop>-40){NXG.seen=null;NXG.n=0;nxNwEl();}}
+  const u=$('#nxUn'),t=NXG.m===0&&NXG.n?'未看 '+NXG.n:'';if(u&&u.textContent!==t)u.textContent=t;}
+function nxLogIn(en){if(NXG.rb||en.kind==='day')return;nxSeen();if(NXG.vis)return;if(!NXG.seen)NXG.seen=en.id;NXG.n++;nxSeen();}
+/* 一則記錄：動作前不放頭像；台詞另起一列，頭像加氣泡 */
+function nxLt(en){const I=(en.ids||[]).map(charById).filter(Boolean),q=(c,t)=>'<div class="nxq">'+(c?avHTML(c,16):'')+'<span>'+esc(t)+'</span></div>',ln=h=>'<div class="nxa">'+h+'</div>',

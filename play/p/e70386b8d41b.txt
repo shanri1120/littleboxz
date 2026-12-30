@@ -1,0 +1,74 @@
+  }
+  function washE(x, y, a, b, c, sd = 1, o = {}) {
+    const k = o.k || 1, lim = (X, Y) => { const u = (X - x) / a, v = (Y - y) / b, q = Math.hypot(u, v); return q > .96 ? [x + u / q * a * .96, y + v / q * b * .96] : [X, Y]; }, L = [], n = a > 14 ? 8 : 4;
+    for (let i = 0; i < n; i++) { const t = i / n * TAU + H(i, sd) * .8, q = .42 + H(sd, i) * .3, r = a * (.46 + H(i, sd + 1) * .2), T = Math.cos(t - .8) > .1 ? (i % 2 ? 2 : 0) : i % 2 ? 1 : 3; L.push([x + Math.cos(t) * a * q, y + Math.sin(t) * b * q, r, r * b / a, T, sd + i]); }
+    const e = Math.min(1, a / 9), D = shd(c, .6), ed = [[2.4, .06], [1.3, .08], [.6, .12]].map(([q, op]) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(a - q * e / 2)}" ry="${f(b - q * e / 2)}" fill="none" stroke="${D}" stroke-width="${f(q * e)}" stroke-opacity="${f(op * k)}"/>`).join('');
+    let W = ''; if (o.wv) for (let v = -b + 1.2; v < b - .8; v += 1.6) { const q = a * Math.sqrt(1 - v * v / b / b) - .8; if (q > 1) W += `M${f(x - q)} ${f(y + v)}H${f(x + q)}`; }
+    return soft(ink(tones(c, k), L), lim) + (W ? dash(W, c) : '') + ed;
+  }
+  const dash = (d, c) => `<path d="${d}" fill="none" stroke="${shd(c, .6)}" stroke-width=".22" stroke-opacity=".17" stroke-dasharray="2.6 1.1 1.2 1.7"/>`;
+  function weave(x, y, w, h, c, sd) { let d = ''; for (let v = 1; v < h - .6; v += 1.6) { const q = H(Math.round(v * 2), sd) * 1.6; d += `M${f(x + .5 + q)} ${f(y + v)}H${f(x + w - .5)}`; } return dash(d, c); }
+  return { rose, anem, bunch, garland, petals, folds, leaves, gyp, H, wash, washE, weave, soft };
+})();
+/* 婚禮擺設 21 件（2026-12-30，未定案）：白色禮拜堂、花園草地共用。畫法用 層次底稿.js（LV）與 花材底稿.js（WF），須先載入。
+   u＝左右、v＝前後（0＝靠牆側）、e＝離地。橫向 1 單位＝2 畫素，高 1 單位＝1 畫素。花色三格（主花、配花、葉）全部可換。 */
+const WS = { f1: { k: 'f1', n: '主花', mod: '#FBF5EC' }, f2: { k: 'f2', n: '配花', mod: '#EBC3BB' }, leaf: { k: 'leaf', n: '葉', mod: '#8AA587' } }, wF3 = [WS.f1, WS.f2, WS.leaf];
+const wFc = c => ({ f1: c.col('f1'), f2: c.col('f2'), leaf: c.col('leaf') }), wAt = (M, u, v, z) => { const t = M.P(u, v); return [t[0], t[1] * K - z]; };
+const wBox = P => { const x = P.map(p => p[0]), y = P.map(p => p[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; };
+const { rc: wR, pa: wP, el2: wE, ln: wL, pg: wG, rec: wRec, pan: wPan, shd: wS, lit: wT, lnC: wC, NV: wN } = LV, wEl = '#C9A96A', wSh = WF.wash, wSe = WF.washE;
+// 方塊與圓柱：頂面、四側都先鋪水彩底（冷暖團色＋沉邊），再畫各自的細節；wv＝布紋、k＝濃淡
+const wSd = q => Math.round(Math.abs(q.x * 3.7 + q.y * 1.9 + q.w)) % 97, wB = (c, u, v, w, h, e, hh, col, o = {}) => {
+  if (col === 'wood' && o.k == null) o = { ...o, k: .45 }; const wd = o.wv, face = fn => F => (F.w * F.h > 14 ? wSh(F.x, F.y, F.w, F.h, F.C, wSd(F), { k: (o.k || 1) * .9, rx: .2 }) : '') + (fn ? fn(F) : '');
+  LV.pb(c, u, v, w, h, e, hh, col, o.hide ? o : { ...o, top: t => (t.w * t.h > 14 ? wSh(t.x + .2, t.y + .2, t.w - .4, t.h - .4, t.C, wSd(t), { k: o.k || 1, wv: wd, rx: o.rx }) : '') + (o.top ? o.top(t) : ''), front: face(o.front), back: face(o.back), left: face(o.left || o.side), right: face(o.right || o.side) });
+};
+const wCy = (c, cu, cv, rp, e, hh, col, o = {}) => LV.cy(c, cu, cv, rp, e, hh, col, { ...o, body: rp > 3 && hh > 3 ? (x, t, y, a, b) => wCyl(x, t, y, a, b, c.col(col), o.k) + (o.body ? o.body(x, t, y, a, b) : '') : o.body, top: (x, y, a, b) => (rp > 2.6 ? wSe(x, y, a - .1, b - .1, c.col(col), Math.round(x) % 50) : '') + (o.top ? o.top(x, y, a, b) : '') });
+// 圓柱身：由亮到暗再到反光，分成許多窄條，看不出交界
+const wCyl = (x, t, y, a, b, C, k = 1) => { let g = ''; const n = 14, E = q => Math.sqrt(Math.max(0, 1 - q * q)); for (let i = 0; i < n; i++) { const q0 = -1 + 2 * i / n, q1 = q0 + 2 / n + .01, m = (q0 + q1) / 2, z = m < -.45 ? .16 + (-.45 - m) * .34 : m < .8 ? .05 + Math.pow((m + .45) / 1.25, 1.5) * .5 : .5 - (m - .8) * .9; g += wP(`M${f(x + a * k * q0)} ${f(t + b * E(q0))}L${f(x + a * k * q0)} ${f(y + b * k * E(q0))}L${f(x + a * k * Math.min(1, q1))} ${f(y + b * k * E(Math.min(1, q1)))}L${f(x + a * k * Math.min(1, q1))} ${f(t + b * E(Math.min(1, q1)))}Z`, wS(m > .1 ? LV.mix(C, '#C9B8D0', .1) : LV.mix(C, '#F3DFC4', .12), z)); } return g; };
+// 自由零件：平面圖不畫細節
+const wX = (c, u, v, w, h, e, hh, fn) => c.X(u, v, w, h, e, hh, (cx, M, p) => { if (cx.flat) return { svg: '', box: null }; const o = fn(cx, (a, b, z) => wAt(M, a, b, z), p); return { svg: LV.wrap(o.svg || o), box: o.box || [p.x, p.y * K - e - hh, p.x + p.W, (p.y + p.H) * K - e] }; });
+const wBunch = (c, u, v, e, rx, ry, sd, o = {}) => wX(c, u - rx / 2, v - .6, rx, 1.2, e, ry * 2, (cx, A) => { const q = A(u, v, e + ry); return { svg: (o.sh ? wE(q[0] + rx * .25, q[1] + ry, rx * .95, ry * .34, wN, { op: .26 }) : '') + WF.bunch(q[0], q[1], rx, ry, wFc(c), sd, o), box: [q[0] - rx * 1.15, q[1] - ry * 1.2, q[0] + rx * 1.15, q[1] + ry * 1.1] }; });
+const wCb = F => wR(F.x, F.y, F.w, F.h, wS(F.C, .1)) + wSh(F.x, F.y, F.w, F.h, F.C, wSd(F), { k: .8, wv: 1 }), wCloth = sd => F => wCb(F) + WF.folds(F.x, F.y, F.w, F.h, F.C, sd);
+// 平面圖的圓（遊戲用它算地面落影）
+const wFt = (c, u, v, r) => c.X(u - r / 2, v - r / 2, r, r, 0, .01, (cx, M) => { if (!cx.flat) return { svg: '', box: null }; const t = M.P(u, v); return { svg: wE(t[0], t[1] * K, r, r * K, '#E8E4DC'), box: [t[0] - r, t[1] * K - r, t[0] + r, t[1] * K + r] }; });
+// 圓桌布：桌面＋垂到地的波浪布襬
+function wRound(c, cu, cv, r, H, col, sd, top) {
+  const u = r / 2; wFt(c, cu, cv, r); wX(c, cu - u, cv - u, 2 * u, 2 * u, 0, H, (cx, A) => {
+    const C = c.col(col), o = A(cu, cv, 0), t = A(cu, cv, H), ry = r * K, R1 = r * 1.07, n = 34, W = []; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n, q = R1 * (1 + .025 * Math.sin(i * 1.55 + sd)); W.push([o[0] + Math.cos(a) * q, o[1] + Math.sin(a) * q * K * .96]); }
+    const body = 'M' + f(t[0] + r) + ' ' + f(t[1]) + 'L' + W.map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'L' + f(t[0] - r) + ' ' + f(t[1]) + 'Z'; let D = '', Wh = '', Lk = '';
+    for (let i = 2; i < n - 1; i += 2) { const a = Math.PI * (i + WF.H(i, sd) * .8) / n, e = a + .055 + WF.H(sd, i) * .05, P = (b, z) => [o[0] + Math.cos(b) * (r + (R1 - r) * z), t[1] + (o[1] - t[1]) * z + Math.sin(b) * ry]; const p0 = P((a + e) / 2, .04 + WF.H(i, 4) * .2), p1 = P(a - .02, 1), p2 = P(e + .02, 1); D += `M${f(p0[0])} ${f(p0[1])}L${f(p1[0])} ${f(p1[1])}L${f(p2[0])} ${f(p2[1])}Z`; const q0 = P(e + .06, .1), q1 = P(e + .08, .95); Wh += `M${f(q0[0])} ${f(q0[1])}L${f(q1[0])} ${f(q1[1])}`; Lk += `M${f(p0[0])} ${f(p0[1])}L${f(p1[0])} ${f(p1[1])}`; }
+    const sh = `M${f(t[0] + r)} ${f(t[1])}L${W.slice(0, 13).map(p => f(p[0]) + ' ' + f(p[1])).join('L')}L${f(t[0] + r * .46)} ${f(t[1] + ry * .88)}Q${f(t[0] + r * .9)} ${f(t[1] + ry * .6)} ${f(t[0] + r)} ${f(t[1])}Z`;
+    return { svg: wP(body, wS(C, .13)) + wP(sh, wS(C, .34), { op: .8 }) + wP(D, wS(C, .34), { op: .75 }) + wL(Wh, '#FFFFFF', .55, .85) + wL(Lk, wC(C), .2, .4) + wP(body, 'none', { l: .36, lc: wC(C) }) + wE(t[0], t[1] + .5, r + .1, ry + .1, wS(C, .3)) + wE(t[0], t[1], r, ry, C, { l: .34 }) + wSe(t[0], t[1], r - .3, ry - .3, C, Math.round(sd * 7), { k: .9, wv: 1 }) + wL(`M${f(t[0] - r * .93)} ${f(t[1] + ry * .1)}Q${f(t[0])} ${f(t[1] - ry * .04)} ${f(t[0] + r * .94)} ${f(t[1] + ry * .06)}M${f(t[0] + r * .08)} ${f(t[1] - ry * .94)}Q${f(t[0] - r * .02)} ${f(t[1])} ${f(t[0] + r * .05)} ${f(t[1] + ry * .95)}`, wS(C, .5), .5, .28) + wL(`M${f(t[0] - r * .93)} ${f(t[1] + ry * .1 + .5)}Q${f(t[0])} ${f(t[1] - ry * .04 + .5)} ${f(t[0] + r * .94)} ${f(t[1] + ry * .06 + .5)}M${f(t[0] + r * .08 + .5)} ${f(t[1] - ry * .94)}Q${f(t[0] - r * .02 + .5)} ${f(t[1])} ${f(t[0] + r * .05 + .5)} ${f(t[1] + ry * .95)}`, '#FFFFFF', .45, .8) + (top ? top(t[0], t[1], r, ry) : ''), box: [o[0] - R1 - 1, t[1] - ry, o[0] + R1 + 1, o[1] + ry * 1.1] };
+  });
+}
+// 竹節椅：fc＝坐的人面向（v+＝1、v-＝-1、u+＝2、u-＝-2）
+function wChair(c, cu, cv, fc, S = 7.2) {
+  const h = S / 2, hz = Math.abs(fc) === 1, s = Math.sign(fc), bar = (u, v, w, d, e, hh, o) => wB(c, u, v, w, d, e, hh, 'chair', { b: .15, l: .3, ...o }), t = .8;
+  c.B(cu - h, cv - h, S, S, 0, 7, 'chair', { hide: true });
+  [[-h, -h], [h - t, -h], [-h, h - t], [h - t, h - t]].forEach(([a, b]) => bar(cu + a, cv + b, t, t, 0, 7));
+  if (hz) [-h, h - t].forEach(b => bar(cu - h + t, cv + b, S - 2 * t, t * .6, 3, .8)); else [-h, h - t].forEach(a => bar(cu + a, cv - h + t, t * .6, S - 2 * t, 3, .8));
+  wB(c, cu - h, cv - h, S, S, 7, 1.1, 'chair', { b: .3, l: .34 });
+  wB(c, cu - h + .5, cv - h + .5, S - 1, S - 1, 8.1, 1.3, 'seat', { rx: 1, b: .5, l: .3, wv: 1, k: 1, top: t => wL(`M${f(t.x + 1)} ${f(t.y + .9)}H${f(t.x + t.w - 1)}V${f(t.y + t.h - .9)}H${f(t.x + 1)}Z`, wS(t.C, .6), .22, .55) });
+  const bk = s > 0 ? -h : h - t, L = S - 2 * t; if (hz) { [-h, h - t].forEach(a => bar(cu + a, cv + bk, t, t, 8.1, 10.4)); bar(cu - h, cv + bk, S, t, 16.6, 1.2); bar(cu - h + t, cv + bk, L, t, 11.2, .8); for (let i = 1; i < 6; i++) bar(cu - h + t + L * i / 6 - .22, cv + bk + .2, .44, .4, 12, 4.6, { b: 0, l: .24 }); }
+  else { [-h, h - t].forEach(b => bar(cu + bk, cv + b, t, t, 8.1, 10.4)); bar(cu + bk, cv - h, t, S, 16.6, 1.2); bar(cu + bk, cv - h + t, t, L, 11.2, .8); for (let i = 1; i < 6; i++) bar(cu + bk + .2, cv - h + t + L * i / 6 - .22, .4, .44, 12, 4.6, { b: 0, l: .24 }); }
+}
+const wGlass = (x, y, h, c, w = 1.1) => wL(`M${f(x)} ${f(y)}V${f(y - h * .5)}`, '#8FA3B0', .3, .9) + wE(x, y, w * .7, w * .32, '#DCE8ED', { l: .18, lc: '#6E8290' }) + wP(`M${f(x - w)} ${f(y - h)}Q${f(x - w)} ${f(y - h * .45)} ${f(x)} ${f(y - h * .42)}Q${f(x + w)} ${f(y - h * .45)} ${f(x + w)} ${f(y - h)}Z`, c, { l: .2, lc: '#6E8290' }) + wE(x, y - h, w, w * .4, wT(c, .5), { l: .18, lc: '#6E8290' }) + wL(`M${f(x - w * .55)} ${f(y - h * .9)}V${f(y - h * .62)}`, '#FFFFFF', .28, .95);
+const wCand = (x, y, w, h) => wR(x - w / 2, y - h, w, h, '#F8F1E2', { l: .22, lc: '#8E8474', rx: .3 }) + wR(x + w * .18, y - h, w * .3, h, wN, { op: .2 }) + wE(x, y - h, w / 2, w * .2, '#FFFBEF', { l: .18, lc: '#8E8474' }) + wL(`M${f(x)} ${f(y - h)}v-.8`, '#5A5148', .25) + wP(`M${f(x)} ${f(y - h - 3)}Q${f(x + .95)} ${f(y - h - 1.3)} ${f(x)} ${f(y - h - .5)}Q${f(x - .95)} ${f(y - h - 1.3)} ${f(x)} ${f(y - h - 3)}Z`, '#FFD58A', { l: .16, lc: '#C98F4A' });
+// 兩枚交扣的戒指
+const wRing = (x, y, r) => [[-r * .55, 0], [r * .55, .1]].map(([a, b]) => wE(x + a, y + b, r, r, 'none', { l: r * .34, lc: '#9A7C45' }) + wE(x + a, y + b, r, r, 'none', { l: r * .17, lc: '#EBD39A' })).join('');
+
+// 拱形牆面的水彩底：沿拱圈鋪石縫與團色；thin＝只補沉邊
+const wHood = (x, yb, w, h, C, sd, thin) => { const R = w / 2, cx = x + R, cy = yb - h + R; const SL = []; let g = '', J = ''; if (thin) return wL(`M${f(x + 1)} ${f(yb)}V${f(cy)}A${f(R - 1)} ${f(R - 1)} 0 0 1 ${f(x + w - 1)} ${f(cy)}V${f(yb)}`, wS(C, .5), 1.4, .12) + wL(`M${f(x + .4)} ${f(yb)}V${f(cy)}A${f(R - .4)} ${f(R - .4)} 0 0 1 ${f(x + w - .4)} ${f(cy)}V${f(yb)}`, wS(C, .6), .7, .16);
+  const at = (a, r) => [cx + Math.cos(a) * r, cy - Math.sin(a) * r]; for (let i = 0; i < 26; i++) { const a = Math.PI * (i + .5) / 26, p = at(a, R - 3.6 - WF.H(i, sd) * 1.2), q = 2 + WF.H(sd, i) * 1.4, t = i % 3; SL.push([p[0], p[1], q * 1.35, q * 1.1, t === 0 ? '#B4BEDC' : t === 1 ? '#EBC9A0' : wS(C, .5), .42]); } g = WF.soft(SL);
+  for (let i = 1; i < 12; i++) { const a = Math.PI * i / 12, p = at(a, R - .5), q = at(a, R - 5.6); J += `M${f(p[0])} ${f(p[1])}L${f(q[0])} ${f(q[1])}`; }
+  return g + wL(J, wS(C, .6), .26, .4) + wL(`M${f(x + .9)} ${f(cy)}A${f(R - .9)} ${f(R - .9)} 0 0 1 ${f(x + w - .9)} ${f(cy)}`, wS(C, .55), 1.4, .14); };
+// 窗外：由上往下的天色、淡雲、遠樹叢
+const wSky = (x, yb, w, h, R, G, Lf, sd) => { const cx = x + w / 2, cy = yb - h + R; let g = `<defs><linearGradient id="wfsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86B4DA"/><stop offset="1" stop-color="#BFDDE8" stop-opacity="0"/></linearGradient></defs><path d="M${f(x + .3)} ${f(cy)}A${f(R - .3)} ${f(R - .3)} 0 0 1 ${f(x + w - .3)} ${f(cy)}V${f(yb - h * .32)}H${f(x + .3)}Z" fill="url(#wfsky)" fill-opacity=".62"/>`; const SL = [];
+  [[-.3, .3, .3], [.28, .42, .34], [-.05, .5, .26]].forEach(([a, b, q], i) => { const X = cx + a * w * .8, Y = yb - h + b * h; [[0, 0, 1], [-.5, .12, .6], [.5, .1, .7]].forEach(([p, z, k]) => { SL.push([X + p * w * q * .5, Y + z * h * .1, w * q * .42 * k, h * .06 * k + .9, '#FFFFFF', .95]); }); }); g += WF.soft(SL);
+  for (let i = 0; i < 26; i++) { const X = x + 1.6 + WF.H(i, sd) * (w - 3.2), Y = yb - 1 - WF.H(sd, i) * h * .22, q = 1.1 + WF.H(i, sd + 2) * 1.6; g += wE(X, Y, Math.min(q * 1.3, X - x - .2, x + w - X - .2), q * .8, i % 2 ? wS(Lf, .2) : wT(Lf, .3), { op: .3 }); } return g; };
+
+addS({
+  key: 'wd_window', name: '拱窗花牆', cat: '婚禮', place: '地面・靠牆', lw: 80, lh: 8, h: 52, kind: '家具',
+  slots: [{ k: 'body', n: '牆面', mod: '#F4F2EE' }, { k: 'glass', n: '窗', mod: '#CFE3EA' }, { k: 'frame', n: '窗框', mod: '#C9A96A' }, ...wF3],
+  styles: ['mod'], note: '三扇並排的落地拱窗，中間最高，柱腳堆滿鮮花。',
+  draw(c) {
+    const BY = [[0, 25, 37, 1], [55, 25, 37, 3], [24, 32, 50, 2]];

@@ -1,0 +1,45 @@
+    wX(c, 2, 4, 20, 4, 0, 58, (cx, A) => { const o = A(12, 6, 0), x = o[0], y = o[1], Bk = c.col('bark'), G = c.col('hedge'), C = wFc(c);
+      const br = (d, w) => wL(d, wC(Bk), w + .6, .95) + wL(d, wS(Bk, .2), w) + wL(d, wT(Bk, .2), w * .35, .8), at = (a, b) => f(x + a) + ' ' + f(y - b);
+      let g = br(`M${at(0, -1)}C${at(-1, 8)} ${at(1.4, 14)} ${at(.4, 24)}`, 3.4) + br(`M${at(.4, 17)}Q${at(-3, 26)} ${at(-10, 32)}`, 1.9) + br(`M${at(.6, 19)}Q${at(5, 27)} ${at(11, 31)}`, 1.9) + br(`M${at(.4, 23)}Q${at(-1, 32)} ${at(2, 42)}`, 1.7) + wL(`M${at(-.8, 3)}V${f(y - 7)}M${at(.7, 6)}V${f(y - 12)}M${at(-.2, 13)}V${f(y - 17)}`, wC(Bk), .3, .6);
+      // 由後往前六團枝葉，各有亮面與暗面
+      [[0, 48, 11, 8], [-11, 40, 10, 7.6], [11, 39, 10.6, 7.8], [-1, 40, 11, 7.4], [-7, 32, 8.4, 5.6], [8, 31, 8.8, 5.8]].forEach(([a, b, rx, ry], k) => { const X = x + a, Y = y - b, A1 = [], B1 = [], P = [], R1 = []; for (let i = 0; i < 40; i++) { const t = i * 2.39996 + k, q = Math.sqrt((i + .5) / 40), px = X + Math.cos(t) * rx * q, py = Y + Math.sin(t) * ry * q, an = Math.atan2(Math.sin(t) * ry, Math.cos(t) * rx) + (WF.H(i, k) - .5) * 1.2, lo = Math.sin(t) * q > .15; (lo ? A1 : B1).push([px, py, an, 3 + WF.H(i, k + 3) * 1.5]); if (i % 2) P.push([X + Math.cos(t + 1) * rx * q * 1.05, Y + Math.sin(t + 1) * ry * q * 1.05]); }
+        for (let i = 0; i < 10; i++) { const t = i * 2.39996 + k * 2, q = Math.sqrt((i + .4) / 10) * .92; R1.push([X + Math.cos(t) * rx * q, Y + Math.sin(t) * ry * q - .6, 1.25 + WF.H(i, k + 8) * .6, i]); }
+        g += wE(X, Y + ry * .1, rx * .92, ry * .9, wS(G, .5)) + wE(X + rx * .15, Y + ry * .35, rx * .7, ry * .55, wS(G, .75), { op: .5 }) + wE(X - rx * .2, Y - ry * .25, rx * .55, ry * .45, wT(G, .15), { op: .45 }) + WF.leaves(A1, wS(G, .32), k) + WF.leaves(B1, G, k + 5) + WF.gyp(P, 1) + R1.map(q => WF.rose(q[0], q[1], q[2], q[3] % 4 ? C.f1 : C.f2, q[3] + k * 10)).join(''); });
+      return { svg: g, box: [x - 24, y - 60, x + 24, y + 2] }; });
+  }
+});
+
+// 白色三角鋼琴：外形、大小、坐位與遊戲現有的三角鋼琴相同（02b2 grandpiano2）
+const WGP = (P => { const O = [P[0], P[1]], n = P.length; for (let i = 1; i < n - 1; i++) { const p0 = P[Math.max(1, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n - 1, i + 2)]; for (let k = 1; k <= 3; k++) { const t = k / 3, a = t * t, b = a * t; O.push([0, 1].map(j => .5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * a + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * b))); } } return O.map(q => [Math.max(0, Math.min(28, q[0])), Math.max(0, q[1])]); })([[0, 19], [28, 19], [28, 18], [27.4, 15.4], [25.6, 13], [22.6, 11.2], [19.6, 9.6], [17.4, 7.4], [15.8, 4.6], [13.8, 2], [10.8, .4], [6.6, 0], [3, .6], [.9, 2.4], [0, 5]]);
+addS({
+  key: 'wd_piano', name: '白色三角鋼琴', cat: '婚禮', place: '地面', lw: 28, lh: 32, h: 30, kind: '家具',
+  slots: [{ k: 'body', n: '琴身', mod: '#F4F0E8' }, { k: 'gold', n: '飾線', mod: '#C9A96A' }, { k: 'bench', n: '琴凳', mod: '#C9D5C6' }, ...wF3],
+  styles: ['mod'], note: '白色烤漆琴身、金色飾線，琴蓋掀開，蓋邊垂一串花；附琴凳。',
+  draw(c) {
+    const B = c.col('body'), G = c.col('gold'), gl = F => wL(`M${f(F.x + 1)} ${f(F.y + 1)}H${f(F.x + F.w - 1)}M${f(F.x + 1)} ${f(F.yb - .8)}H${f(F.x + F.w - 1)}`, G, .45, .95);
+    // 車木腳：金箍、收腳
+    [[2.6, 21], [25.4, 21], [8.3, 3.6]].forEach(([u, v]) => { wCy(c, u, v, 1.5, 0, 1, 'gold'); wCy(c, u, v, 1.9, 1, 8.6, 'body', { k: .62, body: (x, t, y, a, b) => wL(`M${f(x - a * .9)} ${f(t + 1.6)}Q${f(x)} ${f(t + 1.6 + b * 1.6)} ${f(x + a * .9)} ${f(t + 1.6)}`, G, .6, 1) }); });
+    wB(c, 12.2, 20.8, 3.6, 1.2, 0, .8, 'body', { b: .2 }); [13, 14.4].forEach(u => wB(c, u, 21, .6, .6, .8, 8.6, 'body', { b: 0, l: .26 })); [12.8, 14, 15.2].forEach(u => wB(c, u - .25, 22, .5, 1, .6, .3, 'gold', { b: 0, l: .2 }));
+    // 琴身：彎曲側板，隨轉折由亮到暗
+    c.B(0, 0, 28, 19, 9.6, 4.4, 'body', { hide: true });
+    c.X(0, 0, 28, 19, 9.6, 4.6, (cx, M, p) => {
+      if (cx.flat) return { svg: LV.wrap(wG(WGP.map(q => wAt(M, q[0], q[1], 0)), B)), box: wBox(WGP.map(q => wAt(M, q[0], q[1], 0))) };
+      const T = WGP.map(q => wAt(M, q[0], q[1], 14.2)), SG = Math.sign(T.reduce((s0, t, i) => { const z = T[(i + 1) % T.length]; return s0 + t[0] * z[1] - z[0] * t[1]; }, 0)), L0 = WGP.map(q => wAt(M, q[0], q[1], 9.6)), n = T.length; let g = ''; for (let i = 0; i < n; i++) { const j = (i + 1) % n; g += wG([T[i], T[j], L0[j], L0[i]], wS(B, .3), { l: .8, lc: wC(B) }); }
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = T[i], b = T[j], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, m = T.reduce((q, t) => [q[0] + t[0] / n, q[1] + t[1] / n], [0, 0]); if ((b[0] - a[0]) * SG >= 0) continue; const k = Math.max(0, Math.min(1, (mx - p.x) / p.W)); g += wG([a, b, L0[j], L0[i]], wS(LV.mix(B, '#C9B8D0', .1), .12 + k * .36), { l: .3, lc: wS(LV.mix(B, '#C9B8D0', .1), .12 + k * .36), lo: 1 }); g += wL(`M${f(L0[i][0])} ${f(L0[i][1] - 1)}L${f(L0[j][0])} ${f(L0[j][1] - 1)}`, G, .5, .95); }
+      g += wG(T, B, { l: .36 });
+      // 琴腔：暖金鐵骨、弦、音板深淺
+      const mid = [12.6, 9.8], In = WGP.map(([u, v]) => [mid[0] + (u - mid[0]) * .9, 9.5 + (v - 9.5) * .88]), I2 = In.map(q => wAt(M, q[0], q[1], 13.8)), ib = wBox(I2), P = (u, v) => wAt(M, u, v, 13.8), l = (a, b, d, e) => { const q = P(a, b), z = P(d, e); return `M${f(q[0])} ${f(q[1])}L${f(z[0])} ${f(z[1])}`; };
+      g += wG(I2, '#D9BC83', { l: .36 }); let sp = ''; const SP = []; [[6, 6, 5.6, '#B98F55'], [12, 12, 6.2, '#F1DDAE'], [20, 15, 5.4, '#B98F55'], [5, 14, 4.8, '#EBCB90'], [10, 4, 3.6, '#F6E8C4']].forEach(([u, v, q, k]) => { const t = P(u, v); SP.push([t[0], t[1], q * 1.5, q * .95, k, .75]); }); sp = WF.soft(SP);
+      let S1 = '', S2 = '', k0 = 0; for (let u = 1.9; u < 26; u += .72, k0++) { let v0 = 19; for (let i = 0; i < In.length; i++) { const a = In[i], b = In[(i + 1) % In.length]; if ((a[0] - u) * (b[0] - u) <= 0 && a[0] !== b[0]) v0 = Math.min(v0, a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0])); } if (v0 > 16) continue; const d = l(u, 17.4, u, v0 + .9); k0 % 3 ? S1 += d : S2 += d; }
+      g += sp + wL(S1, '#7F683B', .2, .6) + wL(S2, '#FFF6DC', .24, .8) + wL(l(2.6, 13.4, 24, 15) + l(2.4, 7, 14.6, 8.4), '#A5813F', 1.1, .75) + wL(l(2.6, 13.1, 24, 14.7) + l(2.4, 6.7, 14.6, 8.1), '#F3DFAE', .45, .95);
+      return { svg: LV.wrap(g), box: [p.x, p.y * K - 14.4, p.x + p.W, (p.y + p.H) * K - 9.6] }; });
+    // 鍵盤箱、琴鍵
+    [0, 26.4].forEach(u => wB(c, u, 19, 1.6, 4.6, 9.6, 5.4, 'body', { rx: .5, b: .4 }));
+    wB(c, 1.6, 19, 24.8, 4.5, 9.6, 2.7, 'body', { b: .2, front: gl, back: gl });
+    c.X(1.6, 19.3, 24.8, 3.6, 12.3, 1, (cx, M) => { if (cx.flat) return { svg: '', box: null }; const P = (u, v) => wAt(M, u, v, 13), Q = (a, b, d, e) => [P(a, b), P(d, b), P(d, e), P(a, e)]; let g = wG(Q(1.7, 19.4, 26.3, 22.9), wS('#FFFDF6', .4), { l: .3 }) + wG(Q(1.7, 19.4, 26.3, 22.6), '#FFFDF6'), J = '', k = ''; for (let i = 1; i < 26; i++) { const u = 1.7 + i * 24.6 / 26, a = P(u, 19.4), b = P(u, 22.8); J += `M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`; if ([3, 0].includes(i % 7)) continue; k += wG(Q(u - .12, 19.5, u + .42, 21.7), wN, { op: .22 }) + wG(Q(u - .28, 19.4, u + .28, 21.5), '#4A4B57') + wG(Q(u - .2, 19.5, u, 21), '#8C8E9C'); } g += wL(J, '#8E8A86', .2, .75) + k + wG(Q(1.7, 19.3, 26.3, 19.8), wN, { op: .28 }); return { svg: LV.wrap(g), box: wBox(Q(1.6, 19.3, 26.4, 22.9)) }; });
+    // 譜架與琴譜
+    wX(c, 7, 17, 14, 1.4, 14.2, 7.4, (cx, A) => { const p = (u, z) => A(u, 18.2 - (z - 14.4) * .22, z), Q = (a, b, d, e) => [p(a, b), p(d, b), p(d, e), p(a, e)], bk = cx.side === 'back'; let g = wG(Q(7.4, 14.4, 20.6, 21.4), wS(B, bk ? .16 : .08), { l: .36 }); const q = wBox(Q(7.4, 14.4, 20.6, 21.4)); if (q[2] - q[0] > 6) g += wSh(q[0] + .2, q[1] + .2, q[2] - q[0] - .4, q[3] - q[1] - .4, B, 3, { k: 1.1 }); g += wG(Q(8, 15, 20, 20.9), 'none', { l: .3, lc: G }); if (bk) return g; g += wG(Q(9.8, 14.9, 18.8, 19.8), wN, { op: .26 }) + wG(Q(9.5, 15.1, 14, 20.2), '#FFFDF6', { l: .24 }) + wG(Q(14, 15.1, 18.5, 20.2), '#F1EBDE', { l: .24 }); let S = ''; [16.2, 17.2, 18.2, 19.2].forEach(z => [[10, 13.5], [14.5, 18]].forEach(([a, b]) => { const s = p(a, z), t = p(b, z); S += `M${f(s[0])} ${f(s[1])}L${f(t[0])} ${f(t[1])}`; })); return g + wL(S, '#8D93A4', .24, .85); });
+    // 琴蓋：右側撐起
+    wX(c, 0, 0, 28, 16.6, 14.6, 16, (cx, A, p) => {
+      const cs = Math.cos(.56), sn = Math.sin(.56), P = (u, v, z = 0) => A(u * cs, v, 14.6 + u * sn + z), lid = WGP.filter(q => q[1] <= 19).map(([u, v]) => [u, Math.min(v, 18.6)]), L1 = lid.map(q => P(q[0], q[1])), L2 = lid.map(q => P(q[0], q[1], .9)), In = lid.map(([u, v]) => P(12.4 + (u - 12.4) * .9, 9.6 + (v - 9.6) * .87, .9)), a = A(24, 15, 14.2), b = P(24, 15);
+      let g = wL(`M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`, wC(G), 1.1, .95) + wL(`M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`, G, .65) + wG(L1, wS(B, .42), { l: .38 }) + wG(L2, B, { l: .38 });

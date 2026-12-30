@@ -1,0 +1,71 @@
+    pb(c, 2.8, 2.7, 36.4, 1, 2.6, 1, 'leg', { b: .3 });
+    pb(c, .8, .8, 40.4, 5, 9, 1, 'leg', { b: 0, oh: .9 });
+    pb(c, 0, 0, 42, 6.5, 10, 1.8, 'top', { sh: 1, rx: .6, b: .7, l: .46, top: t => LV.wood(t.x, t.y, t.w, t.h, t.C, 4), front: F => vL(`M${f(F.x + 1)} ${f(F.y + 1.1)}H${f(F.x + F.w - 1)}`, '#6A4527', .22, .4), back: 0 });
+    // 內嵌插座
+    [12.4, 28.8].forEach(u => pb(c, u, 4, 3, 1.5, 11.8, .5, '#F1F0EC', { on, rx: .4, b: .2, top: t => [.35, 1.65].map(d => { const r = t.r(u + d, 4.25, 1, 1); return vRec(...r, '#D6D9DA', { d: .35, rx: .3 }) + vR(r[0] + r[2] * .26, r[1] + .5, .3, .7, '#39424D') + vR(r[0] + r[2] * .6, r[1] + .5, .3, .7, '#39424D'); }).join('') }));
+    // 馬克杯、便當、牛奶盒
+    cy(c, 6, 3, 2, 11.8, 3.4, '#D9826B', { k: .92, on, body: (x, t, y, a) => vL(`M${f(x + a)} ${f(t + .9)}q1.7 -.2 1.6 1q-.1 1.2 -1.7 1.1`, '#8E4B3D', 1) + vL(`M${f(x + a)} ${f(t + .9)}q1.7 -.2 1.6 1q-.1 1.2 -1.7 1.1`, '#D9826B', .5), top: (x, t, a, b) => vE(x, t + .15, a * .8, b * .78, '#A95B4A') + vE(x, t + .4, a * .72, b * .6, '#5E3E2C') + vL(`M${f(x - .8)} ${f(t + .4)}q.5 -.4 1.1 -.3`, '#C99C74', .3) });
+    pb(c, 20.4, 1.5, 6, 3.4, 11.8, 1.3, '#4A5260', { on, rx: .7, b: .3, top: t => { const g = (a, b, w, h, k) => vR(...t.r(a, b, w, h), k, { rx: .5 }); return vRec(...t.r(20.8, 1.8, 5.2, 2.7), '#5E6876', { raw: 1, d: .5 }) + g(21, 2, 2.3, 2.3, '#FCFAF4') + vE(...t.P(22.1, 3.1), .6, .5, '#C8574E') + g(23.6, 2, 2.2, 1.05, '#C98F68') + g(23.6, 3.3, 1, 1, '#8FB07A') + g(24.8, 3.3, 1, 1, '#EFC765') + [0, 1, 2].map(i => vL('M' + t.P(23.9 + i * .6, 2.15).map(f).join(' ') + 'L' + t.P(24 + i * .6, 2.85).map(f).join(' '), '#8A5530', .3, .7)).join(''); } });
+    pb(c, 27, 1.7, .5, 2.9, 11.8, .4, '#B4794B', { on, b: 0, l: .22 });
+    pb(c, 35.2, 2.2, 1.9, 1.6, 11.8, 3.8, '#8FB090', { on, rx: .2, front: F => vR(F.x, F.y + F.h * .5, F.w, F.h * .5, '#FBF7EC') + vE(F.x + F.w * .42, F.y + F.h * .48, .8, .6, '#E9F0E4') + vR(F.x + F.w * .8, F.y, F.w * .2, F.h, vN, { op: .25 }), top: t => vR(...t.r(35.2, 2.8, 1.9, .4), '#FBF7EC', { l: .2 }) });
+    cy(c, 36.7, 2.6, .28, 15.6, 2, '#F4F1EA', { });
+  }
+});
+{
+/* 第821輪：婚禮場景擺設（Arts 設計稿/1230/婚禮場景，淺淺 12-30 同意） */
+/* 花材底稿（2026-12-30）：婚禮擺設共用的玫瑰、銀蓮花、尤加利葉、滿天星、花串、垂布。放在 家具.js 之前，須先有 LV（層次底稿）。
+   座標一律為畫面畫素；光自左上。sd＝種子，同一種子每次畫出來都一樣。 */
+const WF = (() => {
+  const { shd, lit, mix, lnC, pa, rc, el2, ln, NV } = LV, H = snH, TAU = 6.28319, LVf = f;
+  const pt = (x, y, a, r) => f(x + Math.cos(a) * r) + ' ' + f(y + Math.sin(a) * r * .92);
+  const pet = (x, y, a, r, w) => `M${f(x)} ${f(y)}C${pt(x, y, a - w, r * .95)} ${pt(x, y, a - w * .5, r * 1.2)} ${pt(x, y, a, r)}C${pt(x, y, a + w * .5, r * 1.2)} ${pt(x, y, a + w, r * .95)} ${f(x)} ${f(y)}Z`;
+  // 玫瑰：外瓣五、內瓣四、花心捲紋；右下的瓣較暗
+  function rose(x, y, r, c, sd) {
+    const a0 = H(sd, 1) * TAU, dkA = a => Math.cos(a - .8) > .25, L = lnC(c), hrt = mix(c, '#E9C9A0', .3); let A = '', B = '', C = '', D = '';
+    for (let i = 0; i < 5; i++) { const a = a0 + i * TAU / 5, d = pet(x, y, a, r, .82); dkA(a) ? B += d : A += d; }
+    for (let i = 0; i < 4; i++) { const a = a0 + .6 + i * TAU / 4, d = pet(x - r * .05, y - r * .06, a, r * .66, .95); dkA(a) ? D += d : C += d; }
+    const lw = f(Math.min(.3, r * .1)), q = r * .32, hx = x - r * .05, hy = y - r * .08;
+    return pa(B, shd(c, .3), { l: lw, lc: L, lo: .7 }) + pa(A, shd(c, .1), { l: lw, lc: L, lo: .7 }) + (r < 1.5 ? el2(hx, hy, q * 1.3, q * 1.1, hrt) : pa(D, shd(c, .16), { l: lw, lc: L, lo: .5 }) + pa(C, lit(c, .35), { l: lw, lc: L, lo: .45 }) + (r > 1.9 ? pa([0, 1, 2].map(i => pet(hx, hy, a0 + 1.1 + i * TAU / 3, r * .46, 1.05)).join(''), mix(lit(c, .2), hrt, .45), { l: lw, lc: L, lo: .5 }) : '') + el2(hx, hy, q * .8, q * .72, shd(hrt, .14)) + ln(`M${f(hx - q * .7)} ${f(hy + q * .1)}Q${f(hx - q * .2)} ${f(hy - q)} ${f(hx + q * .6)} ${f(hy - q * .2)}Q${f(hx + q * .5)} ${f(hy + q * .8)} ${f(hx - q * .2)} ${f(hy + q * .3)}`, L, lw, .75));
+  }
+  // 銀蓮花：六片平展的瓣、深色花心
+  function anem(x, y, r, c, sd) { const a0 = H(sd, 2) * TAU, L = lnC(c); let A = '', B = '', S = ''; for (let i = 0; i < 6; i++) { const a = a0 + i * TAU / 6; i % 2 ? A += pet(x, y, a, r, .62) : B += pet(x, y, a, r * .96, .62); } for (let i = 0; i < 9; i++) { const a = a0 + i * TAU / 9; S += `M${pt(x, y, a, r * .4)}h0`; } return pa(B, shd(c, .24), { l: .24, lc: L, lo: .65 }) + pa(A, shd(c, .04), { l: .24, lc: L, lo: .65 }) + ln(S, '#4A5068', f(r * .13), .9) + el2(x, y, r * .24, r * .22, '#454B63'); }
+  const g1 = n => Math.round(n * 10) / 10, leafD = (x, y, a, l, w) => { const f = l > 1.6 ? g1 : LVf; const X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l * .92, mx = x + Math.cos(a) * l * .5, my = y + Math.sin(a) * l * .46, nx = -Math.sin(a) * w, ny = Math.cos(a) * w; return [`M${f(x)} ${f(y)}Q${f(mx + nx)} ${f(my + ny)} ${f(X)} ${f(Y)}Q${f(mx - nx)} ${f(my - ny)} ${f(x)} ${f(y)}Z`, `M${f(x)} ${f(y)}L${f(x + (X - x) * .8)} ${f(y + (Y - y) * .8)}`]; };
+  // 葉叢：list＝[x,y,角度,長]
+  function leaves(list, c, sd) { const G = ['', '', ''], V = ['']; list.forEach(([x, y, a, l], i) => { const [d, v] = leafD(x, y, a, l, l * (.3 + H(i, sd) * .16)), k = H(i, sd + 3) < .3 ? 0 : Math.cos(a - .8) > .3 ? 1 : 2; G[k] += d; V[0] += v; }); const Cc0 = [shd(c, .5), shd(c, .24), lit(c, .16)]; return G.map((d, i) => d ? pa(d, Cc0[i], { l: .22, lc: lnC(c), lo: .75 }) : '').join('') + ln(V[0], lit(c, .5), .18, .55); }
+  // 滿天星
+  const gyp = (P, r) => { const d = P.map(q => `M${f(q[0])} ${f(q[1])}h0`).join(''); return ln(d, '#8A93A8', f(r + .28), .75) + ln(d, '#FFFDF8', f(r), 1); };
+  const bl = (x, y, r, i, sd, C) => { const k = H(i, sd + 11), c = k < .5 ? C.f1 : k < .84 ? C.f2 : C.f1; return k > .84 ? anem(x, y, r * .95, c, i + sd) : rose(x, y, r, c, i + sd); };
+  // 花團：橢圓範圍內由後往前堆
+  function bunch(x, y, rx, ry, C, sd, o = {}) {
+    const r = o.r || 2.6, n = o.n || Math.max(3, Math.round(rx * ry / (r * r) * .85)), Lf = [], B = [], Y = [], nl = Math.round((rx + ry) / r * 3.2);
+    for (let i = 0; i < nl; i++) { const a = i / nl * TAU + H(i, sd) * .5, q = .62 + H(i, sd + 1) * .25; Lf.push([x + Math.cos(a) * rx * q, y + Math.sin(a) * ry * q, a + (H(sd, i) - .5) * .9, r * (1.5 + H(i, sd + 2) * .9)]); }
+    for (let i = 0; i < n; i++) { const a = i * 2.39996 + sd, q = Math.sqrt((i + .4) / n) * .82; B.push([x + Math.cos(a) * rx * q, y + Math.sin(a) * ry * q, r * (.78 + H(i, sd + 5) * .42), i]); }
+    for (let i = 0; i < n * 2.2; i++) { const a = H(i, sd + 7) * TAU, q = .7 + H(i, sd + 8) * .42; Y.push([x + Math.cos(a) * rx * q, y + Math.sin(a) * ry * q]); }
+    B.sort((a, b) => a[1] - b[1]);
+    const F2 = B.filter((b, i) => i % 3 === 1).map((b, i) => [b[0] + r * .5, b[1] + r * .5, .3 + H(i, sd) * 2.2, r * 1.15]);
+    return leaves(Lf, C.leaf, sd) + el2(x, y + ry * .06, rx * .8, ry * .78, shd(C.leaf, .62)) + leaves(F2, C.leaf, sd + 4) + gyp(Y, r * .3) + B.map(b => bl(b[0], b[1], b[2], b[3], sd, C)).join('');
+  }
+  // 花串：沿折線鋪葉與花。th＝稀疏度 0～1
+  function garland(P, r, C, sd, o = {}) {
+    const st = r * (o.st || 1.3), Q = []; let acc = 0; for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], L0 = Math.hypot(c - a, d - b), an = Math.atan2(d - b, c - a); while (acc < L0) { Q.push([a + (c - a) * acc / L0, b + (d - b) * acc / L0, an]); acc += st; } acc -= L0; }
+    const Lf = [], B = [], Y = [], j = o.j == null ? .7 : o.j; Q.forEach(([x, y, a], i) => { [1, -1, 1].forEach((s, k) => Lf.push([x, y, a + s * (.55 + H(i, sd + k) * .9) + (k === 2 ? 2.2 : 0), r * (1.35 + H(k, i + sd) * .9)])); const X = x + (H(i, sd + 4) - .5) * r * 2 * j, Z = y + (H(sd + 4, i) - .5) * r * 2 * j; if (H(i, sd + 6) < (o.f == null ? .78 : o.f)) B.push([X, Z, r * (.72 + H(i, sd + 5) * .5), i]); Y.push([x + (H(i, 31 + sd) - .5) * r * 3.4, y + (H(i, 37 + sd) - .5) * r * 3.4]); });
+    B.sort((a, b) => a[1] - b[1]); return leaves(Lf, C.leaf, sd) + gyp(Y, r * .3) + B.map(b => bl(b[0], b[1], b[2], b[3], sd, C)).join('');
+  }
+  // 散落花瓣（貼地）
+  const petals = (P, C, sd) => { const G = ['', '']; P.forEach(([x, y], i) => { const a = H(i, sd) * TAU, l = 1.5 + H(sd, i) * 1; G[H(i, sd + 9) < .5 ? 0 : 1] += leafD(x, y, a, l, l * .55)[0]; }); return G.map((d, i) => d ? pa(d, i ? C.f2 : C.f1, { l: .16, lc: lnC(C.f2), lo: .6 }) : '').join(''); };
+  // 布面直摺：從上緣往下散開，一深一淺；下襬有影
+  function folds(x, y, w, h, c, sd, o = {}) { const n = Math.max(3, Math.round(w / (o.g || 5))), q = w / n; let D = '', E2 = '', W = ''; for (let i = 0; i < n; i++) { const a = x + q * (i + .25 + H(i, sd) * .4), s = q * (.22 + H(sd, i) * .2), t = y + h * (H(i, sd + 2) * .22); D += `M${f(a)} ${f(t)}Q${f(a + s * .3)} ${f(y + h * .5)} ${f(a - s * .3)} ${f(y + h)}H${f(a + s * 1.4)}Q${f(a + s)} ${f(y + h * .5)} ${f(a)} ${f(t)}Z`; W += `M${f(a - s * .8)} ${f(t + h * .15)}Q${f(a - s * .6)} ${f(y + h * .6)} ${f(a - s * 1.2)} ${f(y + h - .5)}`; E2 += `M${f(a + s * .1)} ${f(t + h * .3)}Q${f(a + s * .3)} ${f(y + h * .7)} ${f(a)} ${f(y + h)}`; } return pa(D, shd(c, .26), { op: .7 }) + ln(W, '#FFFFFF', .5, .85) + ln(E2, lnC(c), .2, .45) + rc(x, y + h - Math.min(1.2, h * .1), w, Math.min(1.2, h * .1), shd(c, .3), { op: .7 }); }
+  /* 水彩底（2026-12-30 補：不可有整片同色）。wash＝方形面、washE＝橢圓面，疊在底色上：
+     冷、暖、亮、暗四色各數團，中間濃、往外化開（放射漸層）；四邊沉色；wv＝布紋（斷續細線）。都收在面內，不需裁切。
+     漸層寫在各件自己的圖裡，代號由顏色決定，重複也不會互相影響。 */
+  const gr = (c, op) => { const id = 'wfg' + c.slice(1).toLowerCase(); return [id, `<radialGradient id="${id}"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}" stop-opacity=".62"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`]; };
+  // soft：一組柔團 [x,y,rx,ry,顏色,濃度]；lim＝把點拉回面內（不給就畫完整橢圓）
+  function soft(list, lim) { const Df = {}; const g = list.map(([x, y, a, b, c, op, sd]) => { const [id, d] = gr(c); Df[id] = d; let D = ''; if (lim) { const P = []; for (let i = 0; i < 12; i++) { const t = i / 12 * TAU, q = .86 + H(i, sd || 1) * .28; P.push(lim(x + Math.cos(t) * a * q, y + Math.sin(t) * b * q)); } const m = (p, q) => f((p[0] + q[0]) / 2) + ' ' + f((p[1] + q[1]) / 2); D = 'M' + m(P[11], P[0]) + P.map((p, i) => `Q${f(p[0])} ${f(p[1])} ${m(p, P[(i + 1) % 12])}`).join('') + 'Z'; return `<path d="${D}" fill="url(#${id})" fill-opacity="${f(op)}"/>`; } return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(a)}" ry="${f(b)}" fill="url(#${id})" fill-opacity="${f(op)}"/>`; }).join(''); return '<defs>' + Object.values(Df).join('') + '</defs>' + g; }
+  const tones = (c, k) => { const w = LV.lum(c) > 215, dk = LV.lum(c) < 130; return [[shd(c, w ? .5 : .7), (w ? .3 : .42) * k], [mix(c, w ? '#EBC08E' : '#E9B070', .55), (w ? .3 : .34) * k], [mix(c, '#8FA0CC', .6), (w ? .34 : .4) * k], [lit(c, .75), (dk ? .2 : .55) * k]]; };
+  const ink = (T, L) => L.map(([x, y, a, b, t, sd]) => [x, y, a, b, T[t][0], T[t][1], sd]);
+  function wash(x, y, w, h, c, sd = 1, o = {}) {
+    if (w < 3 || h < 2) return ''; const k = o.k || 1, vt = h > w * 1.4, n = Math.max(1, Math.min(9, Math.round((vt ? h / Math.max(w, 9) : w / Math.max(h, 9)) * 1.1))), L = [], m = .3;
+    const put = (X, Y, a, b, t, q) => { const x0 = Math.max(x + m, X - a), x1 = Math.min(x + w - m, X + a), y0 = Math.max(y + m, Y - b), y1 = Math.min(y + h - m, Y + b); if (x1 - x0 > 1 && y1 - y0 > .8) L.push([(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, t, q]); };
+    for (let i = 0; i < n; i++) { const u = (i + .2 + H(i, sd) * .6) / n, z = .3 + H(sd, i) * .5, X = x + w * (vt ? z : u), Y = y + h * (vt ? u : z), ra = vt ? w * .62 : w / n * .75, rb = vt ? h / n * .75 : h * .62; put(X, Y + rb * .3, ra, rb, i % 2 ? 2 : 0, i); put(X + ra * .55, Y - rb * .15, ra * .85, rb * .8, 1, i); put(X - ra * .5, Y - rb * .4, ra * .8, rb * .7, 3, i); }
+    const e = Math.min(1, w / 8, h / 6), D = shd(c, .6), ed = o.ne ? '' : [[2.2, .06], [1.2, .08], [.6, .12]].map(([q, op]) => `<rect x="${f(x + q * e / 2)}" y="${f(y + q * e / 2)}" width="${f(w - q * e)}" height="${f(h - q * e)}" rx="${f(o.rx || .3)}" fill="none" stroke="${D}" stroke-width="${f(q * e)}" stroke-opacity="${f(op * k)}"/>`).join('');
+    return soft(ink(tones(c, k), L)) + (o.wv ? weave(x, y, w, h, c, sd) : '') + ed;

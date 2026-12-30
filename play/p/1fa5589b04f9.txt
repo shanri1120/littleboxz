@@ -1,0 +1,100 @@
+      // 蓋面的冷暖團色、斜向柔光（都收在蓋面內）
+      { const bx = wBox(L2), inn = (X, Y) => { let q = 1; const m = P(12, 11, .9); const ok = (a, b) => { let z = false; for (let i = 0, j = L2.length - 1; i < L2.length; j = i++) if ((L2[i][1] > b) !== (L2[j][1] > b) && a < (L2[j][0] - L2[i][0]) * (b - L2[i][1]) / (L2[j][1] - L2[i][1]) + L2[i][0]) z = !z; return z; }; while (q > .05 && !ok(m[0] + (X - m[0]) * q, m[1] + (Y - m[1]) * q)) q -= .05; return [m[0] + (X - m[0]) * (q - .02), m[1] + (Y - m[1]) * (q - .02)]; };
+        g += WF.soft([[5, 6, 7, 6, '#FFFFFF', .9], [9, 14.5, 9, 5, '#EBC9A0', .5], [15, 9, 6, 7, '#B4BEDC', .5], [21, 15.6, 7, 4, '#B7B6D6', .6], [7, 2.6, 7, 3.4, '#B4BEDC', .42], [13, 16.6, 9, 3, '#E3BFB4', .35]].map(([u, v, ru, rv, k, op], i) => { const t = P(u, v, .9), a = P(u + ru, v, .9), b = P(u, v + rv, .9); return [t[0], t[1], Math.max(Math.abs(a[0] - t[0]), Math.abs(b[0] - t[0])), Math.max(Math.abs(a[1] - t[1]), Math.abs(b[1] - t[1])) * .9, k, op, i]; }), inn); }
+      g += wG([P(3, 6, .9), P(5.4, 5, .9), P(9.4, 17, .9), P(6.4, 17, .9)], '#FFFFFF', { op: .3 }) + wG([P(7, 5, .9), P(7.8, 5, .9), P(12, 17, .9), P(11, 17, .9)], '#FFFFFF', { op: .26 }) + wG(In, 'none', { l: .5, lc: G });
+      return { svg: g, box: wBox(L1.concat(L2, [a])) }; });
+    // 譜架左側、琴身前緣的花
+    wBunch(c, 3.8, 18.6, 14.4, 6, 3.6, 24, { r: 2 }); wBunch(c, 24.4, 18.8, 14.4, 4.6, 2.8, 31, { r: 1.8 });
+    // 琴凳
+    [[8.8, 26.8], [18.6, 26.8], [8.8, 29.8], [18.6, 29.8]].forEach(([u, v]) => wB(c, u, v, .8, .8, 0, 5, 'body', { b: .1, l: .28 }));
+    wB(c, 8.2, 26.3, 11.6, 4.7, 5, 1.2, 'body', { b: .2, front: F => wL(`M${f(F.x + 1)} ${f(F.y + .7)}H${f(F.x + F.w - 1)}`, G, .4, .95) });
+    wB(c, 8.4, 26.5, 11.2, 4.3, 6.2, 1.6, 'bench', { rx: 1.1, b: .5, wv: 1, k: .9, top: t => [.2, .4, .6, .8].map((q, i) => { const x = t.x + t.w * q, y = t.y + t.h * (i % 2 ? .66 : .36); return wE(x + .2, y + .25, .7, .5, wS(t.C, .5), { op: .6 }) + wE(x, y, .45, .36, wT(t.C, .3), { l: .18 }); }).join('') });
+  }
+});
+
+// 整片鋪地的兩件由遊戲用平面模式畫（同地毯），所以不可在 cx.flat 時跳過。
+// 花園草地底圖：遠處淡、近處濃，冷暖綠交錯，草叢三色、小花、遠樹。鋪在最底層，影子由遊戲疊在上面
+addS({
+  key: 'wd_lawn', name: '花園草地底圖', cat: '婚禮', place: '地面・整片', lw: 240, lh: 205, h: 1, kind: '家具', noShadow: true,
+  slots: [{ k: 'grass', n: '草', mod: '#C6DCA2' }, ...wF3], styles: ['mod'], note: '整片草地，人可以走上去。',
+  draw(c) {
+    c.X(0, 0, 240, 205, 0, .01, (cx, M, p) => {
+      const G = c.col('grass'), x = p.x, y = p.y * K, W = p.W, H = p.H * K;
+      const h = WF.H, mx = LV.mix, Fl = [[c.col('f1'), .5], [c.col('f2'), .3], ['#C9BEE2', .2]];
+      let g = `<defs><linearGradient id="wflawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mx(G, '#E8F0DC', .5)}"/><stop offset=".3" stop-color="${G}"/><stop offset="1" stop-color="${mx(G, '#93BE74', .42)}"/></linearGradient></defs>`;
+      // 遠樹兩層，淡而偏藍
+      [['#C3D9CF', 9, 26, .75], ['#A9C9B2', 5.4, 34, .85]].forEach(([k, z, n, op], j) => { let d = ''; for (let i = 0; i < n; i++) { const a = x + W * (i + .5) / n, r = W / n * (.62 + h(i, j + 2) * .35), q = z * (.55 + h(j + 4, i) * .6); d += `<ellipse cx="${f(a)}" cy="${f(y + 1.5)}" rx="${f(r)}" ry="${f(q)}"/>`; } g += `<g fill="${k}" fill-opacity="${op}">${d}</g>`; });
+      g += `<rect x="${f(x)}" y="${f(y)}" width="${f(W)}" height="${f(H)}" fill="url(#wflawn)"/>`;
+      const T = ['#EDEFB4', '#8FBC78', '#A5CFB6', '#F6F4D2', '#7DAE72', '#DCE58F'], L = []; for (let i = 0; i < 46; i++) { const a = 22 + h(i, 3) * 44, b = a * (.3 + h(i, 4) * .22), X = Math.max(x + a, Math.min(x + W - a, x + W * h(i, 1))), Y = Math.max(y + b, Math.min(y + H - b, y + H * h(i, 2))); L.push([X, Y, a, b, T[i % 6], .5]); } g += WF.soft(L);
+      // 四邊草較高、較深
+      g += WF.soft([[x + 13, y + H * .5, 13, H * .5, '#6FA06C', .5], [x + W - 13, y + H * .5, 13, H * .5, '#6FA06C', .5], [x + W / 2, y + H - 9, W / 2, 9, '#6FA06C', .55]]);
+      // 草叢：每叢五到七片，後深前亮
+      const B = [[], [], [], []], bl = (X, Y, l, a, w) => { const tx = X + Math.sin(a) * l, ty = Y - Math.cos(a) * l; return `M${f(X - w)} ${f(Y)}Q${f(X + Math.sin(a) * l * .3 - w * .6)} ${f(Y - l * .6)} ${f(tx)} ${f(ty)}Q${f(X + Math.sin(a) * l * .3 + w * .8)} ${f(Y - l * .5)} ${f(X + w)} ${f(Y)}Z`; };
+      const tuft = (X, Y, s, i) => { const n = 5 + i % 3; for (let k = 0; k < n; k++) { const a = (k / (n - 1) - .5) * 1.5 + (h(i, k) - .5) * .3; B[k % 3 + (k === 1 ? 1 : 0)].push(bl(X + (k - n / 2) * .42 * s, Y + h(k, i) * .5, (2.2 + h(k, i + 5) * 2) * s, a, .3 * s)); } };
+      for (let i = 0; i < 900; i++) { const v = h(i, 12); tuft(x + 2 + ((i * .61803 + h(i, 11) * .06) % 1) * (W - 4), y + 4 + v * (H - 6), .72 + v * .55, i); }
+      for (let i = 0; i < 90; i++) { const e = i % 3, q = h(i, 21); tuft(e === 0 ? x + 1.5 + h(i, 22) * 7 : e === 1 ? x + W - 1.5 - h(i, 22) * 7 : x + q * W, e === 2 ? y + H - .6 - h(i, 23) * 4 : y + 8 + q * (H - 9), 1.15, i + 500); }
+      const S = ['', '', '']; for (let i = 0; i < 3600; i++) { const X = x + 1 + ((i * .61803 + h(i, 31) * .05) % 1) * (W - 2), Y = y + 3 + h(i, 32) * (H - 4), l = 1.3 + h(i, 33) * 1.8; S[i % 3] += `M${f(X)} ${f(Y)}l${f((h(i, 34) - .5) * 1.1)} ${f(-l)}`; }
+      g += wL(S[0], '#7DA868', .4, .6) + wL(S[1], '#F2F5CB', .4, .75) + wL(S[2], '#9CC57F', .5, .75) + [['#6E9C62', .7], ['#8AB572', .85], ['#A9CB85', .9], ['#DDEBAE', .9]].map(([k, op], j) => wP(B[j].join(''), k, { op })).join('');
+      // 小花、三葉草、花瓣：成群，不平均撒
+      let D = '', P = ''; const by = Fl.map(() => ''); for (let q = 0; q < 26; q++) { const X0 = x + 8 + h(q, 41) * (W - 16), Y0 = y + 12 + h(q, 42) * (H - 18), t = h(q, 43) < .5 ? 0 : h(q, 44) < .6 ? 1 : 2; for (let i = 0; i < 4 + q % 4; i++) { const X = X0 + (h(i, q) - .5) * 17, Y = Math.min(y + H - 2, Y0 + (h(q, i + 3) - .5) * 9), r = .55 + h(i, q + 9) * .35; D += `M${f(X + .3)} ${f(Y + .5)}h0`; for (let k = 0; k < 5; k++) { const a = k * 1.2566 + q; by[t] += `M${f(X + Math.cos(a) * r)} ${f(Y + Math.sin(a) * r * .8)}h0`; } P += `M${f(X)} ${f(Y)}h0`; } }
+      g += wL(D, '#5E8A5C', 2.3, .35) + by.map((d, i) => wL(d, wT(Fl[i][0], .25), .95, 1)).join('') + wL(P, '#E9C15E', .7, 1);
+      const Z = []; for (let i = 0; i < 60; i++) Z.push([x + W * .5 + (h(i, 51) - .5) * W * .34, y + H * (.2 + h(i, 52) * .6)]); g += WF.petals(Z, wFc(c), 12);
+      return { svg: LV.wrap(g), box: [x, y - 12, x + W, y + H] }; });
+  }
+});
+
+// 窗光與葉影：鋪在地板上、傢俱下，讓整片地板有明暗
+addS({
+  key: 'wd_light', name: '窗光與葉影', cat: '婚禮', place: '地面・整片', lw: 230, lh: 180, h: 1, kind: '家具', noShadow: true,
+  slots: [{ k: 'sun', n: '日光', mod: '#FFF6DE' }], styles: ['mod'], note: '左側窗照進來的日光與葉影；夜晚不顯示。',
+  draw(c) {
+    c.X(0, 0, 230, 180, 0, .01, (cx, M, p) => {
+      const h = WF.H, C = c.col('sun'), x = p.x, y = p.y * K, W = p.W, H = p.H * K, L = []; let g = '';
+      const T = ['#D8B48C', '#B4BEDC', '#FFFFFF', '#E3C3B4', '#A9B2D2', '#FFF6DC']; for (let i = 0; i < 34; i++) { const a = 26 + h(i, 3) * 40, b = a * (.34 + h(i, 4) * .2), X = Math.max(x + a, Math.min(x + W - a, x + W * h(i, 1))), Y = Math.max(y + b + 28, Math.min(y + H - b, y + H * h(i, 2))); L.push([X, Y, a, b, T[i % 6], i % 6 === 2 || i % 6 === 5 ? .5 : .3]); } g += WF.soft(L);
+      // 兩扇側窗的光：平行四邊形、分成窗格
+      (window.WD_SUN ? [[86, 135], [156, 205]] : []).forEach(([y0, y1], q) => { const X0 = x + 16, n = 4; [0, 1].forEach(r => { for (let i = 0; i < n; i++) { const a = X0 + r * 47, b = a + 43, s = .34, t = y + y0 + (y1 - y0) * i / n + 1, u = y + y0 + (y1 - y0) * (i + 1) / n - 1, k = (X) => (X - X0) * s; g += wG([[a, t + k(a)], [b, t + k(b)], [b, u + k(b)], [a, u + k(a)]], C, { op: .5 - r * .14 }); } });
+        const Lf = []; for (let i = 0; i < 30; i++) { const X = X0 + 12 + h(i, q + 61) * 74, Y = y + y0 + (X - X0) * .34 + 5 + h(i, q + 62) * 40; Lf.push([X, Y, .5 + (h(i, 63) - .5) * 1.6, 3.4 + h(i, 64) * 2.6]); }
+        let d = ''; Lf.forEach(([X, Y, a, l]) => { const nx = -Math.sin(a) * l * .3, ny = Math.cos(a) * l * .3, ex = X + Math.cos(a) * l, ey = Y + Math.sin(a) * l, m = [(X + ex) / 2, (Y + ey) / 2]; d += `M${f(X)} ${f(Y)}Q${f(m[0] + nx)} ${f(m[1] + ny)} ${f(ex)} ${f(ey)}Q${f(m[0] - nx)} ${f(m[1] - ny)} ${f(X)} ${f(Y)}Z`; }); g += wP(d, '#8C86A6', { op: .2 }); });
+      return { svg: LV.wrap(g), box: [x, y, x + W, y + H] }; });
+  }
+});
+}
+const CS_N = { anc: '一般', rich: '富戶', xian: '仙門', fan: '一般', dark: '深色', mod: '一般', eu: '純白', nord: '北歐', med: '地中海', kr: '朝鮮', ghost: '鬼境' };
+A.forEach(it => { if (it.slots.some(s => s.pal)) return; if (it.main === 'xian') csXG(it, 'xian', 'xian', 'ghost'); else if (it.main === 'anc' || it.main === 'kr') csXG(it, it.main, 'xian', 'ghost'); });
+A.forEach(it => { const ss = it.styles || []; if (ss.length > 1 && !(ss.includes('mod') && ss.includes('eu'))) it.csOpt = ss.map(x => [x === it.main ? '' : x, it.main === 'xian' && x === 'anc' ? '凡間' : CS_N[x] || x]); });
+ITEMS.push(...A);
+})();
+/* ---------- 第二百七十三輪：已實裝家具重繪三批（第198、200、202輪設計圖原樣；現代／歐風各一造型，北歐／地中海是可切的配色）。
+   只換 2.5D 與壓平的畫法（RDW 對照：舊種類 → 現代／歐風那一件），點位、尺寸、行為照舊；古風、朝鮮照舊畫法。 ---------- */
+const RD_IT = [];
+let RD_RCH = null, RD_CLOTH = null; // 第405輪：RD_CLOTH＝桌巾花紋（長桌那段定義，圓桌也用） // 第二百八十輪：圓桌的椅子單獨畫（人數 2～8 用）
+(()=>{ // 第一批（第198輪）
+// 第198輪・核心家具重繪用的小工具（照第三批 kit.js，另加幾個這批用的）
+const T = .45, INK = L, W = '#FFFFFF';
+let CID = 0;
+function fr(F, a1, a2, z1, z2, fill, o) { const x1 = F.fx(a1), x2 = F.fx(a2); return R(Math.min(x1, x2), F.fz(z2), Math.abs(x2 - x1), z2 - z1, fill, Object.assign({ 'stroke-width': T }, o || {})); }
+function fl(F, a1, z1, a2, z2, o) { return Ln(F.fx(a1), F.fz(z1), F.fx(a2), F.fz(z2), Object.assign({ 'stroke-width': T }, o || {})); }
+function fc(F, a, z, r, fill, o) { return Cc(F.fx(a), F.fz(z), r, fill, Object.assign({ 'stroke-width': T }, o || {})); }
+const mid = F => (F.along[0] + F.along[1]) / 2;
+const seam = (F, k) => fl(F, F.along[0] + .8, F.H * (k || .5), F.along[1] - .8, F.H * (k || .5), { 'stroke-opacity': .35 });
+const backPanel = F => fl(F, mid(F), .8, mid(F), F.H - .8, { 'stroke-opacity': .3 });
+const sideBox = (F, m) => fr(F, F.along[0] + (m || .8), F.along[1] - (m || .8), .8, F.H - .8, 'none', { 'stroke-opacity': .35 });
+function fp(F, pts, close, o) { return Pth(pts.map((q, i) => (i ? 'L' : 'M') + f(F.fx(q[0])) + ' ' + f(F.fz(q[1]))).join('') + (close ? 'Z' : ''), o); }
+// 曲線（面座標，二次貝茲）：pts＝[[a,z],[ca,cz],[a,z],[ca,cz],[a,z]…]
+function fq(F, pts, close, o) { let d = 'M' + f(F.fx(pts[0][0])) + ' ' + f(F.fz(pts[0][1])); for (let i = 1; i + 1 < pts.length; i += 2) d += 'Q' + f(F.fx(pts[i][0])) + ' ' + f(F.fz(pts[i][1])) + ' ' + f(F.fx(pts[i + 1][0])) + ' ' + f(F.fz(pts[i + 1][1])); return Pth(d + (close ? 'Z' : ''), o); }
+function pull(F, a, z, col, r) { r = r || .55; return fc(F, a, z, r * .6, col, { 'stroke-width': .3 }) + Pth('M' + f(F.fx(a) - r) + ' ' + f(F.fz(z)) + 'q' + f(r) + ' ' + f(r * 2) + ' ' + f(r * 2) + ' 0', { stroke: dk(col, .7), 'stroke-width': .45 }); }
+// 細長把手（橫）
+const bar = (F, a1, a2, z, col) => fl(F, a1, z, a2, z, { stroke: col, 'stroke-width': .75, 'stroke-linecap': 'round' });
+// 細長把手（直）
+const vbar = (F, a, z1, z2, col) => fl(F, a, z1, a, z2, { stroke: col, 'stroke-width': .75, 'stroke-linecap': 'round' });
+const grain = (u1, v1, u2, v2, op) => { let g = ''; const n = Math.max(2, Math.round((v2 - v1) / 1.8)); for (let i = 1; i < n; i++) { const v = v1 + (v2 - v1) * i / n; g += Pth('M' + f(u1 + .6) + ' ' + f(v) + 'q' + f((u2 - u1) * .25) + ' ' + f(-.35) + ' ' + f((u2 - u1) * .5) + ' 0t' + f((u2 - u1) * .5 - 1.2) + ' 0', { 'stroke-width': .25, 'stroke-opacity': op || .28 }); } return g; };
+function planks(F, a1, a2, z1, z2, n, o) { let g = ''; for (let i = 1; i < n; i++) { const a = a1 + (a2 - a1) * i / n; g += fl(F, a, z1, a, z2, Object.assign({ 'stroke-opacity': .4, 'stroke-width': .35 }, o || {})); } return g; }
+function hplanks(F, a1, a2, z1, z2, n, o) { let g = ''; for (let i = 1; i < n; i++) { const z = z1 + (z2 - z1) * i / n; g += fl(F, a1, z, a2, z, Object.assign({ 'stroke-opacity': .4, 'stroke-width': .35 }, o || {})); } return g; }
+function tufts(F, a1, a2, z1, z2, nx, nz, col) { let g = ''; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = a1 + (a2 - a1) * (i + .5 + (j % 2) * .5) / (nx + .5), z = z1 + (z2 - z1) * (j + .5) / nz; g += fc(F, a, z, .22, col, { stroke: 'none' }); } return g; }
+function flower(x, y, r, col, core) { let g = ''; for (let i = 0; i < 5; i++) { const an = -Math.PI / 2 + i * 2 * Math.PI / 5; g += Cc(x + Math.cos(an) * r * .55, y + Math.sin(an) * r * .55, r * .45, col, { 'stroke-width': .18 }); } return g + Cc(x, y, r * .28, core || '#E8C56B', { 'stroke-width': .15 }); }
+function sprof(F, a, z0, pts, fill, o) {
+  const s = Math.sign(F.fx(a + 1) - F.fx(a) || 1), X = d => F.fx(a) + d * s, Y = z => F.fz(z0 + z);
+  const side = (sg, arr) => { let d = ''; for (let i = 1; i < arr.length; i++) { const p0 = arr[i - 1], p1 = arr[i], mx = (p0[0] + p1[0]) / 2, mz = (p0[1] + p1[1]) / 2; d += 'Q' + f(X(sg * p0[0])) + ' ' + f(Y(p0[1])) + ' ' + f(X(sg * mx)) + ' ' + f(Y(mz)); } const l = arr[arr.length - 1]; return d + 'L' + f(X(sg * l[0])) + ' ' + f(Y(l[1])); };
+  let d = 'M' + f(X(-pts[0][0])) + ' ' + f(Y(pts[0][1])) + side(-1, pts);
+  const rv = pts.slice().reverse();
+  d += 'L' + f(X(rv[0][0])) + ' ' + f(Y(rv[0][1])) + side(1, rv) + 'Z';
