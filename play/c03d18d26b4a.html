@@ -6479,7 +6479,25 @@ function aqBuild(){const K={},D={},walk=R=>{for(const r of R){if(r instanceof CS
   const s=document.createElement('style');s.id='aqcss';s.textContent=css;document.head.appendChild(s);}
 aqBuild();
 /* 開始播的時刻對齊到同一組格子（最多差一格） */
-document.addEventListener('animationstart',e=>{const n=e.animationName;if(!AQ[n]||!e.target.getAnimations)return;for(const a of e.target.getAnimations())if(a.animationName===n&&a.startTime!=null){const g=Math.max(AQ[n],AQ_G),t=Math.floor(a.startTime/g)*g;if(Math.abs(t-a.startTime)>.01)a.startTime=t;}},true);
+document.addEventListener('animationstart',e=>{const n=e.animationName;if(!(AQ[n]||AQT[n])||!e.target.getAnimations)return;for(const a of e.target.getAnimations())if(a.animationName===n&&!a._aq){if(!AQT[n]){aqAlign(a);continue;}if(a.startTime!=null)aqOwn(a);else a.ready.then(()=>{if(a.playState!=='idle'&&!a._aq)aqOwn(a);}).catch(()=>{});}},true);
+function aqAlign(a){const n=a.animationName;if(!AQ[n]||a.startTime==null)return;const g=Math.max(AQ[n],AQ_G),t=Math.floor(a.startTime/g)*g;if(Math.abs(t-a.startTime)>.01)a.startTime=t;}
+
+/* ---------- 不在合成層上播的分格動畫：換格才叫瀏覽器重算（第824輪） ----------
+   上面 AQ 那些只動 transform、opacity，由瀏覽器的合成層播，不佔主執行緒，照舊交給 css。
+   噴泉水流（dzwf）動的是 stroke-dashoffset，css 本身是 steps(22)（每格 50 毫秒），但瀏覽器仍配合螢幕每秒重算樣式、重畫房屋疊圖 60～120 次，城堡這類有噴泉的房子放著不動也一直忙。
+   改法：這種動畫一開始就交給計時器（暫停住，到了換格的時刻才把時間撥到那一格），每一格的樣子與原本相同，瀏覽器只在換格時重畫。
+   暫停與否仍照 css（烤圖前、拖動中的 --pz…），同一張圖讀一次。被 css 換掉或移除的動畫會自動放掉。AQT＝動畫名稱與每格毫秒數；window.__aqOff=1（載入前設定）可停用比較。 */
+const AQT={dzwf:50},AQL=new Set();let AQTM=0;
+function aqOwn(a){if(window.__aqOff||a._aq||!AQT[a.animationName])return;const ct=a.currentTime;if(ct==null)return;const e=a.effect&&a.effect.target,r=e?aqCss(e,a.animationName):null;if(r==null)return;a._aq=1;const g=AQT[a.animationName],st=Math.round((performance.now()-ct)/g)*g;/* 起點對齊同一組格子（最多差半格），所有水流同一刻換格 */a._st=st;a._pt=performance.now()-st;a._run=r;a._k=-1;
+  try{a.pause();a.currentTime=a._pt;}catch(e){a._aq=0;return;}AQL.add(a);aqArm(0);}
+function aqCss(e,n){const c=getComputedStyle(e),N=c.animationName.split(', '),P=c.animationPlayState.split(', '),i=N.indexOf(n);if(i<0)return null;return (P[i%P.length]||'running')!=='paused';}
+function aqArm(w){if(AQTM||!AQL.size||document.hidden)return;AQTM=setTimeout(aqTick,w);}
+function aqTick(){AQTM=0;const now=performance.now(),L=[...AQL],G=new Map(),S=L.map(a=>{const e=a.effect&&a.effect.target;if(a.playState==='idle'||!e||!e.isConnected){AQL.delete(a);return null;}
+    /* 同一張圖、同一個動畫的暫停條件相同（css 都寫在圖或更外層），只讀第一個 */const gk=(e.ownerSVGElement||e.parentNode),m=G.get(gk)||new Map();G.set(gk,m);let r=m.get(a.animationName);if(r===undefined){r=now-(a._ck||0)<200&&a._cr!=null?a._cr:aqCss(e,a.animationName);m.set(a.animationName,r);}if(r==null)AQL.delete(a);else if(now-(a._ck||0)>=200){a._ck=now;a._cr=r;}return r;});/* 暫停與否每 0.2 秒讀一次就好，每格都讀會多一次樣式重算 */
+  let w=120;L.forEach((a,i)=>{const r=S[i];if(r==null)return;if(r!==a._run){if(r)a._st=now-a._pt;else a._pt=now-a._st;a._run=r;}if(!r)return;
+    const g=AQT[a.animationName],ct=now-a._st,k=Math.floor(ct/g);if(k!==a._k){a._k=k;a.currentTime=ct;}w=Math.min(w,g-(ct-k*g)+1);});
+  aqArm(Math.max(4,w));}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)aqArm(0);});
 /* ---------- 寵物圖示（自畫細線水彩，128px WebP）----------
    本檔由 Arts 倉 design-scripts/寵物圖示-細線水彩/寵物圖示腳本-勿刪.py game 產生，不要手改。
    PET_AV_IMG＝頭貼、PET_BODY_IMG＝全身；鍵＝emoji（去掉 FE0F）。對不到的照舊顯示 emoji。
@@ -7172,13 +7190,21 @@ const FURN_N0={};for(const k in FURN)FURN_N0[k]=FURN[k].n;
 function furnv(){store.furnv=store.furnv||{};const V=store.furnv;V.of=V.of||{};V.fn=V.fn||{};V.names=V.names||{};return V;}
 function fvRaw(){return (store&&store.furnv)||{};}
 function fnOf(k){const V=fvRaw();return (V.of&&V.of[k])||FN_OF_DEF[k]||k;}
-function fnMembers(fn){return Object.keys(FURN).filter(k=>fnOf(k)===fn);}
+/* 第824輪（性能）：同一段程式裡反覆查「某功能有哪些家具」時，只掃一次全部家具（畫一棟房子會查上千次）。
+   只在同一段程式內有效（下一個微任務就作廢）；改過家具設定（fvChanged）、增減自訂家具（applyFurnX）、store.furnv 換了也作廢，結果與每次重掃相同。
+   開場載入完成（__khReady）前不用：載入途中各檔還在陸續加入家具。 */
+let FN_MC=null;
+function fnMC(){const V=fvRaw();let C=FN_MC;if(C&&(C.V!==V||C.of!==V.of||C.fn!==V.fn))C=null;
+  if(!C){C={V,of:V.of,fn:V.fn,m:null,v:new Map()};if(window.__khReady===1){FN_MC=C;queueMicrotask(()=>{if(FN_MC===C)FN_MC=null;});}}return C;}
+function fnMembers0(fn){const C=fnMC();if(!C.m){C.m=new Map();for(const k of Object.keys(FURN)){const f=fnOf(k);let a=C.m.get(f);if(!a)C.m.set(f,a=[]);a.push(k);}}return C.m.get(fn)||[];}
+function fnMembers(fn){return fnMembers0(fn).slice();}
 function fnList(){return [...new Set(Object.keys(FURN).map(fnOf))];}
 function fnName(fn){const V=fvRaw();return (V.fn&&V.fn[fn]&&V.fn[fn].n)||FN_N_DEF[fn]||(FURN[fn]||{}).n||fn;}
-function fnVariant(fn,st){const V=fvRaw(),vv=V.fn&&V.fn[fn]&&V.fn[fn].v,ex=vv&&(vv[st]||(st==='kr'&&vv.anc));if(ex&&FURN[ex]&&fnOf(ex)===fn)return ex;
+function fnVariant(fn,st){const C=fnMC(),ck=fn+'|'+st+'|'+(typeof STYV==='undefined'?'':STYV+'|'+STYB.join());if(C.v.has(ck))return C.v.get(ck);const r=fnVariant0(fn,st);C.v.set(ck,r);return r;}
+function fnVariant0(fn,st){const V=fvRaw(),vv=V.fn&&V.fn[fn]&&V.fn[fn].v,ex=vv&&(vv[st]||(st==='kr'&&vv.anc));if(ex&&FURN[ex]&&fnOf(ex)===fn)return ex;
   // 第一百六十輪：外觀子項（FN_ALT）排在後面，只有那個風格沒有一般品項時才用
   // 第一百六十三輪：朝鮮沒有的樣子退回古風（中式）
-  const m=fnMembers(fn),na=m.filter(k=>!FN_ALT.has(k)),ss=(st==='kr'?['kr','anc']:[st]).concat(st===STYV?STYB:[]),pick=l=>{for(const s of ss){const k=l.find(k=>stArr(k).includes(s));if(k)return k;}return null;};
+  const m=fnMembers0(fn),na=m.filter(k=>!FN_ALT.has(k)),ss=(st==='kr'?['kr','anc']:[st]).concat(st===STYV?STYB:[]),pick=l=>{for(const s of ss){const k=l.find(k=>stArr(k).includes(s));if(k)return k;}return null;};
   // 第二百七十三輪：不限風格的外觀子項（冷藏展示櫃、小冰箱…）不自動頂替（以前歐風的冰箱會變成冷藏展示櫃）
   return pick(na)||na.find(k=>!stArr(k).length)||pick(m)||null;}
 // 第336輪（她 12-19：古風、朝鮮各有馬車跟轎子）：範本直接擺的外觀子項（轎子這類），本身有這個風格就照自己畫，不換成同功能的一般品項
@@ -7286,7 +7312,7 @@ function fxClick(t){
     const V=furnv();delete V.add[k];delete V.names[k];if(V.desc)delete V.desc[k];delete V.of[k];for(const x in V.of)if(V.of[x]===k)delete V.of[x];delete V.fn[k];
     for(const f in V.fn){const vv=V.fn[f].v;if(vv)for(const st in vv)if(vv[st]===k)delete vv[st];}fvSel=null;fxOpen=null;fvChanged();renderFurnV();toast('已刪除');return true;}
   return false;}
-function fvChanged(){applyFurnNames();Object.keys(PLAN).forEach(k=>delete PLAN[k]);save();}
+function fvChanged(){FN_MC=null;applyFurnNames();Object.keys(PLAN).forEach(k=>delete PLAN[k]);save();}
 function fvClick(t){if(t.closest('.ftxbar')){fvF=fvF||ftxNew();if(ftxBarClick(t,fvF))renderFurnV();return true;}
   {const e=t.closest('[data-ftxed]');if(e){ftxEdit(e.dataset.ftxed,renderFurnV);return true;}}
   if(t.closest('[data-ftxmng]')){ftxManage(renderFurnV);return true;}
@@ -7759,7 +7785,9 @@ function stOk(k,st){const a=stArr(k);return !a.length||a.includes(st)||(st==='kr
 function stLabel(k){const a=stArr(k);return a.length&&a.length<Object.keys(STYLE_N).length?a.map(x=>STYLE_N[x]||x).join('、'):'';}
 function isCustomK(k){return !!FURN[k]&&!FURN0[k];}
 function fxNorm(D){if(Array.isArray(D.style)&&!D.style.length)delete D.style;if(Array.isArray(D.ground)&&!D.ground.length)delete D.ground;['surf','sp','spn','on'].forEach(x=>{if(!D[x])delete D[x];});}
-function applyFurnX(){const V=fvRaw(),ed=V.ed||{},ad=V.add||{};
+/* 第824輪：增減、改動家具定義的前後都讓 fnMC 的暫存作廢 */
+function applyFurnX(){FN_MC=null;try{return applyFurnX0();}finally{FN_MC=null;}}
+function applyFurnX0(){const V=fvRaw(),ed=V.ed||{},ad=V.add||{};
   for(const k in FURN)if(!FURN0[k]){delete FURN[k];delete FURN_DEF[k];delete FURN_N0[k];}
   AREA_KINDS.clear();AREA0.forEach(k=>AREA_KINDS.add(k));DECO_KINDS.clear();DECO0.forEach(k=>DECO_KINDS.add(k));
   for(const k in FURN0){const D=FURN[k],n=D.n;for(const x in D)delete D[x];Object.assign(D,JSON.parse(JSON.stringify(FURN0[k])));D.n=n;FURN_DEF[k]=FURN_DEF0[k];const e=ed[k];
@@ -36073,6 +36101,11 @@ return {layer,region,zOf,plan,own,FLAT};
    設計圖底稿：Arts 倉 設計稿/1222/（現代與歐風房屋正面、現代與歐風房屋零件、修真房屋-日照硬邊影）。
    這支只有「怎麼畫零件」；怎麼照房子大小組成一棟、怎麼接進遊戲在 02h。改長相改這裡。
    各段是獨立小模組（def 名稱），用 require 互相取用；第一次用到才執行。 */
+/* 第824輪：新外觀的內部編號（xnu 重複用的牆段、xng 漸層、xnc／xncw 裁切）照計數器編，每畫一次都不同；佈置頁只換有變的段落（11a bpPatch）時會以為整段變了。
+   這裡記下每個編號是「什麼內容的第幾個」（同一棟房子、同一次 extParts 之內依出現順序數），11a 的 bpXn 用它把新的編號換回上一張圖的編號。只用來比對，不影響畫法。 */
+const XNR={k:new Map(),o:new Map()};
+function xnrNew(){XNR.o=new Map();if(XNR.k.size>40000){let n=XNR.k.size/2;for(const k of XNR.k.keys()){XNR.k.delete(k);if(--n<=0)break;}}}
+function xnrSet(id,key){const n=(XNR.o.get(key)||0)+1;XNR.o.set(key,n);XNR.k.set(id,key+'#'+n);return id;}
 const XN=(()=>{const DF={},MD={},require=n=>{n=n.replace(/^.*\//,'');if(!MD[n]){const m={exports:{}};MD[n]=m;DF[n](m,require);}return MD[n].exports;},def=(n,f)=>{DF[n]=f;};
 /* ===== mat ===== */
 def('mat',(module,require)=>{
@@ -36135,9 +36168,9 @@ const shr=(x,y,w,h,o=.16)=>poly([[x,y],[x+w,y],[x+w,y+h],[x+Math.min(h,w*.2),y+h
 const defs=[],gmap=new Map(); let gid=0;
 // grad＝平塗：半透明疊層取消；白牆取最亮、其餘取中間色。gradK＝玻璃、水、圓柱、圓錐專用漸層
 const grad=(st)=>{if(st.some(s=>s[2]!=null))return 'none';const b=st.map(s=>s[1]).sort((p,q)=>lum(q)-lum(p));return lum(b[0])>.88?b[0]:mix(b[0],b[b.length-1],.42)};
-const gradK=(stops,dir='v',id)=>{const gk=dir+JSON.stringify(stops);if(gmap.has(gk))return gmap.get(gk);id='xng'+(++gid);gmap.set(gk,`url(#${id})`);const d=dir==='v'?'x1="0" y1="0" x2="0" y2="1"':dir==='h'?'x1="0" y1="0" x2="1" y2="0"':'x1="0" y1="0" x2="1" y2="1"';defs.push(`<linearGradient id="${id}" ${d}>${stops.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}"${a!=null?` stop-opacity="${a}"`:''}/>`).join('')}</linearGradient>`);return `url(#${id})`};
-const glow=(x,y,rx,ry,c,o)=>{o*=.6;const gk='r'+c+f(o);let id=gmap.get(gk);if(!id){id='xng'+(++gid);gmap.set(gk,id);defs.push(`<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="${o}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`)}return el(x,y,rx,ry,`url(#${id})`,0)};
-const clip=(shape,inner)=>{const id='xnc'+(++gid);defs.push(`<clipPath id="${id}">${shape}</clipPath>`);return `<g clip-path="url(#${id})">${inner}</g>`};
+const gradK=(stops,dir='v',id)=>{const gk=dir+JSON.stringify(stops);if(gmap.has(gk))return gmap.get(gk);id=xnrSet('xng'+(++gid),'g'+gk);gmap.set(gk,`url(#${id})`);const d=dir==='v'?'x1="0" y1="0" x2="0" y2="1"':dir==='h'?'x1="0" y1="0" x2="1" y2="0"':'x1="0" y1="0" x2="1" y2="1"';defs.push(`<linearGradient id="${id}" ${d}>${stops.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}"${a!=null?` stop-opacity="${a}"`:''}/>`).join('')}</linearGradient>`);return `url(#${id})`};
+const glow=(x,y,rx,ry,c,o)=>{o*=.6;const gk='r'+c+f(o);let id=gmap.get(gk);if(!id){id=xnrSet('xng'+(++gid),'g'+gk);gmap.set(gk,id);defs.push(`<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="${o}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`)}return el(x,y,rx,ry,`url(#${id})`,0)};
+const clip=(shape,inner)=>{const id=xnrSet('xnc'+(++gid),'c'+shape);defs.push(`<clipPath id="${id}">${shape}</clipPath>`);return `<g clip-path="url(#${id})">${inner}</g>`};
 const hx=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)), mix=(a,b,t)=>'#'+hx(a).map((x,i)=>Math.round(x+(hx(b)[i]-x)*t).toString(16).padStart(2,'0')).join('');
 // 植栽：先用整團外輪廓，再鋪三層葉
 function foliage(bl,n,pal,s,fl){let g='';bl.forEach(b=>g+=el(b[0],b[1],b[2],b[3],pal[0],.75,'#34443C'));bl.forEach(b=>g+=el(b[0],b[1],b[2],b[3],pal[0],0));
@@ -37122,7 +37155,7 @@ const STONE = { key: 'celingshi', no: 'F2-1', name: '測靈石・純晶石', lw:
       fc2.filter(q => area(q) < -.05 && q.length === 4).forEach(q => { s += Ln(q[0][0], q[0][1], q[3][0], q[3][1], { stroke: '#FFFFFF', 'stroke-width': .2, 'stroke-opacity': .3 }); });
       if (main) { // 晶體內部：純晶石＝折光面；暈染＝五色由下往上互相滲開
         const I = (t, w) => { const y0 = (A[0][1] + A[3][1]) / 2, y1 = T[1], cx = (A[0][0] + A[3][0]) / 2; return [cx + (T[0] - cx) * t + w * r, y0 + (y1 - y0) * t]; }, vp = vis.map(q => d2(q, 1)).join('');
-        if (this.wash) { const id = 'xncw' + (K._cw = (K._cw || 0) + 1); s += '<clipPath id="' + id + '"><path d="' + vp + '"/></clipPath><g clip-path="url(#' + id + ')">' + [[.1, -.45, 2.6, 4.2, 4], [.27, .5, 2.6, 4.6, 0], [.45, -.5, 2.7, 4.8, 1], [.62, .45, 2.6, 4.6, 2], [.82, -.1, 2.7, 4.6, 3]].map(([t, w, a, b2, c]) => { const q = I(t, w); return E(q[0], q[1], a, b2, 'url(#xmw' + (dark ? 'g' : 'x') + c + ')', { stroke: 'none' }); }).join('') + [[.2, -.1, 1.3, 3], [.52, .1, 1.2, 3.4]].map(([t, w, a, b2]) => { const q = I(t, w); return E(q[0], q[1], a, b2, 'url(#xmwl)', { stroke: 'none' }); }).join('') + '</g>'; }
+        if (this.wash) { const id = xnrSet('xncw' + (K._cw = (K._cw || 0) + 1), 'w' + vp); s += '<clipPath id="' + id + '"><path d="' + vp + '"/></clipPath><g clip-path="url(#' + id + ')">' + [[.1, -.45, 2.6, 4.2, 4], [.27, .5, 2.6, 4.6, 0], [.45, -.5, 2.7, 4.8, 1], [.62, .45, 2.6, 4.6, 2], [.82, -.1, 2.7, 4.6, 3]].map(([t, w, a, b2, c]) => { const q = I(t, w); return E(q[0], q[1], a, b2, 'url(#xmw' + (dark ? 'g' : 'x') + c + ')', { stroke: 'none' }); }).join('') + [[.2, -.1, 1.3, 3], [.52, .1, 1.2, 3.4]].map(([t, w, a, b2]) => { const q = I(t, w); return E(q[0], q[1], a, b2, 'url(#xmwl)', { stroke: 'none' }); }).join('') + '</g>'; }
         else s += [[[.06, -.1], [.3, -.62], [.42, .1], [.2, .3], .3], [[.4, .15], [.62, -.4], [.74, .2], [.56, .55], .24], [[.2, .35], [.36, .15], [.5, .6], [.3, .7], .16], [[.62, -.35], [.78, -.2], [.72, .15], .3]].map(p => { const o = p[p.length - 1]; return Poly(p.slice(0, -1).map(x => I(...x)), '#FFFFFF', { stroke: 'none', 'fill-opacity': o * .8 }); }).join('') + (q => E(q[0], q[1], 1.9, 3.4, 'url(#xmwl)', { stroke: 'none' }))(I(.18, 0));
       }
       // 稜線：亮邊；外輪廓：深線
@@ -37259,8 +37292,8 @@ const shift=(du,dv,fn)=>{const V=Q().VW,a=V.ou,b=V.ov;V.ou=a-du;V.ov=b-dv;try{re
 const seed=n=>Q().setSeed(Math.max(1,Math.abs(Math.round(n))%99991+7));
 /* ===== 重複使用：同樣的一段圍牆只定義一次 ===== */
 let USE=new Map(),UN=0,DF=0;
-function begin(){USE=new Map();DF=0;}
-function reuse(key,fn){let id=USE.get(key),d='';if(!id){id='xnu'+(++UN);USE.set(key,id);d='<defs><g id="'+id+'">'+fn()+'</g></defs>';}return [d,id];}
+function begin(){USE=new Map();DF=0;xnrNew();}
+function reuse(key,fn){let id=USE.get(key),d='';if(!id){id=xnrSet('xnu'+(++UN),'u'+key);USE.set(key,id);d='<defs><g id="'+id+'">'+fn()+'</g></defs>';}return [d,id];}
 const defsX=()=>{if(DF)return '';DF=1;return XN('engine').DEFS;};
 /* ===== 單件 ===== */
 function item(st,k,d,len,sd){if(isX(st)){const I=XN('items12'),it=I.EXT.find(x=>x.key===k+'_xm');return Object.assign({},it,len?{len,lw:len}:{});}
@@ -47455,7 +47488,7 @@ function ltWake(){if(LTC.tm){LTC.wk=1;ltWait(0);}}
 const ltGap0=()=>Math.max(30,Math.min(200,LTG.avg*3)),ltSlow=()=>SCF.on&&!scfFast(),ltGap=()=>Math.max(ltGap0(),ltSlow()?scfGap():0);
 function ltFrame(n){const X=LT.el,C=LTC;C.raf=0;if(!X||!X.box.isConnected||!ltOn()||!ltgOk()||view!=='game'||document.hidden)return;if(fxLeft()&&X.S&&!C.j&&!C.tn){fxLater(ltGo);return;}/* 開合動畫中先不重算；光移動極慢，看不出差別 */const gap=C.wk?ltGap0():ltGap(),lim=Math.max(90,gap*1.3),li0=Math.max(90,ltGap0()*1.3)/* 天氣、停電的過渡一次最多走這麼多，剛開始時不會因為等得久而跳一大步 */;if(n-C.last<gap-4&&X.S){ltWait(gap-(n-C.last));return;}C.wk=0;
   C.v+=C.go?n-C.rl:Math.min(n-C.rl,lim);C.go=0;C.rl=n;const S=ltAt(C.v),w=X.sun?1:0;const dw=ltDead()?1:0;if(C.sun===null)C.sun=w;if(C.dd===null||C.sun===1&&w)C.dd=dw;const dt=Math.min(li0,n-C.last),go_=(a,b)=>b>a?Math.min(b,a+dt/1200):Math.max(b,a-dt/1200);C.last=n;C.sun=go_(C.sun,w);C.dd=go_(C.dd,dw);const u=ltEase(C.sun),zu=X.zk!=null&&n-X.zt<830,zc=S.nt>0&&(S.moon||u<1)&&X.zk!=null&&X.zk!==[...X.on||[]].sort().join(),
-    k=[S.dir[0]*45,S.dir[1]*45,S.lk*u*S.f*90,S.sk*S.f*60,S.nt*120,u*60,C.dd*60,S.moon*9,...S.lit.map(v=>v/3),...S.am.map(v=>v/3)],q=X.k,go=!q||zu||zc||X.ld!==(X.furn?2:1)||X.gk!==X.dk||k.some((v,i)=>Math.abs(v-q[i])>.22);S.u=u;
+    k=[S.dir[0]*45,S.dir[1]*45,S.lk*u*S.f*90,S.sk*S.f*60,S.nt*120,u*60,C.dd*60,S.moon*9,...S.lit.map(v=>v/3),...S.am.map(v=>v/3)],q=X.k,cov=typeof wmCov==='function'&&wmCov()&&!!X.S,go=!cov&&(!q||zu||zc||X.ld!==(X.furn?2:1)||X.gk!==X.dk||k.some((v,i)=>Math.abs(v-q[i])>.22));if(cov)X.k=null;/* 第824輪：世界地圖整個蓋住房屋時（wmCov）照常走時間、只是不畫；關閉後下一格一定畫（X.k 清空），wmClose 會叫醒 */S.u=u;
   if(go){X.k=k;X.S=S;const am=S.am.map((v,i)=>Math.round(ltAm(S)[i]+(v-ltAm(S)[i])*u));/* 整體色調直接乘進影子那一張，少混一層；.ltt 只有 07g 的做法使用 */ltgDraw(X,S,u,S.f,am);{const b=X.box.children[0];b.classList.remove('on');b.style.backgroundColor='rgb('+am.join()+')';/* 退回 07g 的做法時由此接續（ltToneNow） */}X.nt=S.nt;ltNtPaint(X,n);if(X.old&&!X.fw)ltHeir(X);const e=S.nt>=.4;if(e!==X.yn){X.yn=e;ydSync();}ydLight();}
   if(C.t<C.b-1e-6&&!ltHeld()||C.j||C.tn||C.sun!==w||C.dd!==dw||zu||zc)ltWait(ltGap()-(performance.now()-n));}
 /* 每次更新畫面時由 ltSync 呼叫；已在走就不重複 */
@@ -48305,7 +48338,7 @@ if(LN&&LN.defs){const defs=LN.defs,IMG=new Map(),Q=2;/* Q＝小圖的倍率：�
      3 站進傢俱裡：那件傢俱有空的座位就坐下；沒有、或正在走動的，移到同一間房最近的空地。
    只改 L.x、L.y、L.sk，不寫新的存檔欄位，不用亂數。位置沒變就不重算（PFX）。寵物見 posFixPet。 */
 const PFX=new WeakMap(),PF_SIT=new Set(['sofa','seat','eat','desk']);
-function pfSolid(P){return P._sol||(P._sol=(P.furn||[]).filter(F=>typeof F.x==='number'&&F.w>=6&&F.h>=6&&!AREA_KINDS.has(F.k)&&!DECO_KINDS.has(F.k)&&!OVH_KINDS.has(F.k)&&!NAV_FREE.has(F.k)&&!NAV_BRIDGE.has(F.k)&&F.k!=='pond').map(F=>{const q=solidR(F);let z=0;try{z=D3V?clamp(d3H(F)/D3.K,0,14):0;}catch(e){}return {id:F.id,x0:q.x,y0:q.y-z,x1:q.x+q.w,y1:q.y+q.h};/* z：傢俱有高度，畫面上頂面往北抬；站在正後方看起來就像踩在上面，所以一起算 */}));}
+function pfSolid(P){return P._sol||(P._sol=(P.furn||[]).filter(F=>typeof F.x==='number'&&F.w>=6&&F.h>=6&&!AREA_KINDS.has(F.k)&&!DECO_KINDS.has(F.k)&&!OVH_KINDS.has(F.k)&&!NAV_FREE.has(F.k)&&!NAV_BRIDGE.has(F.k)&&F.k!=='pond').map(F=>{const q=solidR(F);let z=0;try{z=D3V?clamp(d3H(F)/D3.K,0,14):0;}catch(e){}return {id:F.id,x0:q.x,y0:q.y-z,yb:q.y,x1:q.x+q.w,y1:q.y+q.h};/* z：傢俱有高度，畫面上頂面往北抬；站在正後方看起來就像踩在上面，所以一起算 */}));}
 function pfIn(S,x,y,a,n){return S.find(q=>x>q.x0-a&&x<q.x1+a&&y>q.y0-(n==null?a:n)&&y<q.y1+a);}
 /* 最近的空地：由近到遠一圈一圈找。先找頭像完全不蓋到傢俱的（頭像半徑約 9，北側另加名牌），附近沒有再放寬 */
 function pfFree(S,r,x,y,id){for(const [a,n,m] of [[9,16,45],[4,8,60],[1,1,90]])for(let d=3;d<=m;d+=3)for(let i=0;i<24;i++){const g=i*Math.PI/12,u=Math.round((x+Math.sin(g)*d)*10)/10,v=Math.round((y+Math.cos(g)*d)*10)/10;
@@ -48328,11 +48361,19 @@ const PZ=new Map(),PZ_H={petbed:7,petcave:5,petsofa:5,cattower:15,birdcage:30,aq
   PZ_TOP=Object.assign({},...'table roundtable stonetable desk tvstand tv tvcab counter island kotatsu chesstable pooltable pingpong foosball grandpiano register wkdisptable wkglasscase wkschooldesk wklectern wkkeyboard puzzletable kidstable workbench alchemy secretary baxian huaan yuan soban fuzhuo guildtable tavernbar ovaltable'.split(' ').map(k=>({[k]:1})),...'cabinet wardrobe shelf fridge washer dryer nightstand shoerack sideboard winecab safe piano tvwall walkin wkfilecab wkcubbies broomcab kidshelf goodsshelf gameshelf bogu ichungjang curio cupboard chest5 dishcab yujian qiangui mungap banadaji gyeongdae seoan xiangji jiantai toybin consoletbl bathcab patioset wkreception'.split(' ').map(k=>({[k]:2})),{ctable:9,sink:20,dresser:18,altar:22,shuan:25,wkteamdesk:22});
 function pzTopK(F){return PZ_TOP[d3Kind(F)]||(/(桌|櫃|几|案)$/.test((FURN[F.k]||{}).n||'')?2:0);}
 function pzTop(F){const m=pzTopK(F);if(!m)return 0;const L=lay(),sv=(plan().p3||{}).sv;return m===2&&rdFullH(F,sv,L)||rdTopH(F,sv,L)||(m>2?m:d3H(F));}
+/* 寵物站的是哪一件（2027-01-01，淺淺：一房一廳的貓沒對準電視櫃）：電視、熱水壺這類擺在別的傢俱上的，和底下那件重疊。
+   以前取清單裡第一件符合的，順序一換（佈置頁搬過電視櫃）就會算成站在電視上，抬到電視的高度，浮在櫃面上方。
+   重疊時一律站底下那件（不是擺在別件上的）。流理台裡嵌著水槽、爐灶，中島邊上的吧台椅這類同一層互相重疊的，取範圍最大的那件
+   （流理台、中島；內建內景原本清單裡就是它在前，維持原本的樣子），同樣大小再照編號，不看清單順序。只有一件時照舊。
+   高的傢俱畫面上頂面往北抬，範圍會伸進北邊隔壁；真正站在哪件的底面上的優先（鋼琴不會搶走隔壁浴室櫃上的寵物）。 */
+function pfPet(P,x,y){const S=pfSolid(P).filter(q=>x>q.x0+1&&x<q.x1-1&&y>q.y0+1&&y<q.y1-1);if(S.length<2)return S[0]||null;
+  const R=S.filter(q=>y>q.yb+1);if(R.length===1)return R[0];const FL=P.furn||[],f=q=>FL.find(g=>g.id===q.id),B=(R.length?R:S).filter(q=>{const G=f(q);return G&&fTier(G,FL)===1;}),C=B.length?B:(R.length?R:S).slice(),a=q=>(q.x1-q.x0)*(q.y1-q.y0);
+  return C.sort((u,v)=>a(v)-a(u)||(String(u.id)<String(v.id)?-1:1))[0];}
 function posFixPet(p,Q,P,r){const set=(x,y,z)=>{Q.x=x;Q.y=y;if(z)PZ.set(p.id,{x,y,z});},hz=F=>{const k=PZ_H[F.k]?F.k:Object.keys(PZ_H).find(q=>sameFn(F.k,q));if(k!=='aquarium'&&k!=='birdcage')return PZ_H[k]||0;let i=null;try{i=DZ_IT[rdPick(k,P.p3.sv,F)];}catch(e){}return i&&i.h?Math.round((P.p3.sv==='kr'&&i.hK||i.h)*(k==='birdcage'?PZ_R.cage:i.h>=17?PZ_R.tank:PZ_R.jar)):PZ_H[k];},/* 魚缸、鳥籠各風格、各尺寸高矮不同，照設計圖的高度算 */
     N=(P.furn||[]).find(F=>hz(F)&&Q.x>F.x-1&&Q.x<F.x+F.w+1&&Q.y>F.y-1&&Q.y<F.y+F.h+1);
   if(N){if(sameFn(N.k,'aquarium')){set(Q.x,Q.y,hz(N));return;}const cx=N.x+N.w/2,cy=N.y+N.h/2,two=cfg.pets.some(q=>{const O=plive[q.id];return q.id!==p.id&&O&&!O.out&&PZ.has(q.id)&&Math.abs(O.x-cx)<1&&Math.abs(O.y-cy)<1;});set(two?cx+7:cx,cy,hz(N));return;}
   if(petTank(p))return;
-  const F=pfIn(pfSolid(P),Q.x,Q.y,-1);if(!F)return;
+  const F=pfPet(P,Q.x,Q.y);if(!F)return;
   const S=P.spots.filter(q=>q.f===F.id&&(PF_SIT.has(q.k)||q.k==='sleep')).sort((a,b)=>Math.hypot(a.x-Q.x,a.y-Q.y)-Math.hypot(b.x-Q.x,b.y-Q.y)),busy=q=>taken(q.x,q.y,null)||cfg.pets.some(o=>{const O=plive[o.id];return o.id!==p.id&&O&&!O.out&&Math.abs(O.x-q.x)<6&&Math.abs(O.y-q.y)<6;}),nr=S.filter(q=>S[0].k==='sofa'||S[0].k==='sleep'||Math.hypot(q.x-Q.x,q.y-Q.y)<13||!pzTopK(P.furn.find(g=>g.id===F.id))),f=nr.find(q=>!busy(q));
   if(f){set(f.x,f.y,f.z||0);return;}
   if(S.length&&/^(sofa|sleep)$/.test(S[0].k)){const q=S[0],G=P.furn.find(g=>g.id===F.id);set(clamp(q.x+(Q.x<q.x?-9:9),G.x+4,G.x+G.w-4),clamp(q.y+8,G.y+4,G.y+G.h-4),q.z||0);return;}
@@ -53540,8 +53581,10 @@ HQ_TXT.newh=()=>['風格與代表色',noHoli('風格為必選，首頁依風格�
 HQ_TXT.hstart=()=>['開始日期',noHoli('第 1 天的日期，影響季節、天氣、節日與生日。')];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.11.1',APP_DATE='2026.12.30';
+const APP_VER='v0.250.11.3',APP_DATE='2027.01.02';
 const CHANGELOG=[
+  ['v0.250.11.3','2027.01.02','改善佈置頁拖動傢俱與世界地圖的流暢度；修正寵物停在電視櫃上沒對準的問題。'],
+  ['v0.250.11.2','2026.12.30','市民中心新增「預約典禮」：已結婚但還沒辦婚禮的兩人可以補辦'],
   ['v0.250.11.1','2026.12.30','「房間與床位」可直接點床，指定睡這張床的角色；「門戶」改由左上地圖鍵進入。'],
   ['v0.250.11.0','2026.12.30','新增婚禮：結婚登記後可選擇場地、日期與賓客；新增白色禮拜堂、花園草地兩個婚禮場景'],
   ['v0.250.10.1','2026.12.30','「記錄」與「回憶錄」移到下方功能列，「小遊戲」也可加入功能列；角色與寵物清單改為圖卡'],
@@ -54197,11 +54240,11 @@ function scfPaper(G){const E=['ltpp','ltpq'].map(id=>$('#'+id));if(!E[0]||!E[1])
 /* 光影、天色、紙紋有變時呼叫。平時照遊戲時間合併重畫：三倍速每 0.2 秒、一倍速每 0.6 秒一次，每次光影移動的距離相同；跳時間、天氣轉換、開關燈的淡入淡出每格都畫 */
 const SCF_IDLE=1100,scfGap=()=>speed>0?Math.max(200,600/speed):200,scfFast=()=>LTC.j||LTC.tn||LT.el&&LT.el.nf||LTC.sun>0&&LTC.sun<1||LTC.dd>0&&LTC.dd<1;
 function scfDirty(){SCF.dt=1;if(SCF.on&&!SCF.raf)SCF.raf=requestAnimationFrame(scfTick);}
-function scfTick(n){SCF.raf=0;if(!SCF.on||!SCF.dt)return;if(!scfOk()){scfOff(300);return;}const gp=scfGap(),w=Math.max(gp-(n-SCF.at),fxLeft()&&fxLeft()+40);/* 手機、圓環開合時等播完再畫，否則動畫會停頓 */if(w>0&&!scfFast()){if(!SCF.wt)SCF.wt=setTimeout(()=>{SCF.wt=0;scfDirty();},w);return;}SCF.at=n;scfPaint();}
+function scfTick(n){SCF.raf=0;if(!SCF.on||!SCF.dt)return;if(typeof wmCov==='function'&&wmCov()){if(!SCF.wt)SCF.wt=setTimeout(()=>{SCF.wt=0;scfDirty();},500);return;}/* 第824輪：世界地圖蓋住房屋時不重畫，關閉時 wmClose 叫醒 */if(!scfOk()){scfOff(300);return;}const gp=scfGap(),w=Math.max(gp-(n-SCF.at),fxLeft()&&fxLeft()+40);/* 手機、圓環開合時等播完再畫，否則動畫會停頓 */if(w>0&&!scfFast()){if(!SCF.wt)SCF.wt=setTimeout(()=>{SCF.wt=0;scfDirty();},w);return;}SCF.at=n;scfPaint();}
 /* 看得到的範圍內一直在動的東西；回傳外框（視窗座標），沒有就是 null；'x'＝有東西正在淡入淡出，先不做 */
 function scfHole(pl,v){let h=null;const add=r=>{const a=[Math.max(r.left,v.l),Math.max(r.top,v.t),Math.min(r.right,v.r),Math.min(r.bottom,v.b)];if(a[2]-a[0]<=0||a[3]-a[1]<=0)return;h=h?[Math.min(h[0],a[0]),Math.min(h[1],a[1]),Math.max(h[2],a[2]),Math.max(h[3],a[3])]:a;};
   const R=pl.querySelector('svg.bk'),M=R.getScreenCTM();
-  for(const a of pl.getAnimations({subtree:true})){const e=a.effect&&a.effect.target;if(!e||a.playState!=='running'||e.closest('.bksky'))continue;if(!(a instanceof CSSAnimation))return 'x';const u=e.closest('[data-bku]');if(!u)return 'x';
+  for(const a of pl.getAnimations({subtree:true})){const e=a.effect&&a.effect.target;if(!e||(a._aq?!a._run:a.playState!=='running')||e.closest('.bksky'))continue;/* 第824輪：由計時器換格的動畫（00f 的 aqOwn）平時是暫停狀態，看 _run */if(!(a instanceof CSSAnimation))return 'x';const u=e.closest('[data-bku]');if(!u)return 'x';
     for(let n=e;n&&n!==R;n=n.parentElement){const c=getComputedStyle(n);if(c.display==='none'||c.visibility==='hidden'&&n===e||c.opacity==='0'&&n!==e){n=null;break;}if(n===u){scfBox(R,u).forEach(b=>add(scfMap(M,b)));}}}
   return h;}
 /* 烤圖哪裡是透空的，縮成四分之一看；每張烤圖只算一次 */
@@ -55352,7 +55395,17 @@ const bpEl=()=>$('#bldIn .bpi'),bpNS='http://www.w3.org/2000/svg';
 function bpPc(P,ext){const X=P.p3,es=ext&&extStyle(LAYOUTS[X.id],X.sv||X.st);return (P.pc||{})[es?(ext==='full'?'full':'x'):''];}
 /* 房屋圖的條件：除了 P（內容）以外，任何一項不同就整張重畫 */
 const bpKey=()=>[B,B.v3,B.fl||1,ioExt(bIO()),HJ_KEY,bStyle()];
-function bpMark(P){const el=bpEl();if(!el)return;el._k=bpKey();el._P=P;el._q=B.v3?bpPc(P,ioExt(bIO())):null;el._ly=null;if(B.v3){bpHj(bL());el._kp=HJ.keep;el._dk=bpDark(bL());}}
+/* 第824輪：新外觀的內部編號（02g 的 XNR）換回上一張圖用的編號，沒變的段落字串就會完全相同、不必重做。
+   同一張圖內一一對應（不同內容不會換成同一個編號），對不上就整份照原樣（等於改前的作法）。el._xk＝這張圖「內容→編號」 */
+const XN_RE=/xn(?:cw|[ugc])\d+/g;
+function bpXnMap(Q,f){const s=x=>typeof x==='string'&&x.indexOf('xn')>=0?f(x):x;return Object.assign({},Q,{h:s(Q.h),lab:s(Q.lab),s:(Q.s||[]).map(s),it:(Q.it||[]).map(z=>{const v=s(z[2]);if(v===z[2])return z;const c=z.slice();c[2]=v;return c;})});}
+function bpXnIds(Q){const o=[],seen=new Set();bpXnMap(Q,x=>{for(const m of x.matchAll(XN_RE))if(!seen.has(m[0])){seen.add(m[0]);o.push(m[0]);}return x;});return o;}
+function bpXnKeep(el,Q){const k=new Map();if(Q&&typeof XNR!=='undefined')for(const id of bpXnIds(Q)){const q=XNR.k.get(id);if(q&&!k.has(q))k.set(q,id);}el._xk=k;}
+function bpXn(el,Q){if(!Q||typeof XNR==='undefined')return Q;const old=el._xk||new Map(),ids=bpXnIds(Q);if(!ids.length){el._xk=new Map();return Q;}
+  const m=new Map(),to=new Set(),nk=new Map();
+  for(const id of ids){const k=XNR.k.get(id);let t=id;if(k&&!nk.has(k)){const o=old.get(k);if(o&&!to.has(o))t=o;}if(to.has(t)){bpXnKeep(el,Q);return Q;}/* 對不上：照原樣 */to.add(t);m.set(id,t);if(k&&!nk.has(k))nk.set(k,t);}
+  el._xk=nk;let same=true;m.forEach((t,id)=>{if(t!==id)same=false;});return same?Q:bpXnMap(Q,x=>x.replace(XN_RE,id=>m.get(id)||id));}
+function bpMark(P){const el=bpEl();if(!el)return;el._k=bpKey();el._P=P;el._q=B.v3?bpPc(P,ioExt(bIO())):null;bpXnKeep(el,el._q);el._ly=null;if(B.v3){bpHj(bL());el._kp=HJ.keep;el._dk=bpDark(bL());}}
 /* ---- 線條圖的段落 ---- */
 /* 換畫風（hjRun 逐段做）：沒填色的線，線色跟著前面最後一個填色走，所以每段要知道「進來時的顏色」（last）。
    bpInk 用暗號色 BPS 帶入這個顏色，段尾再用一個記號圖形問出結束時的顏色 */
@@ -55384,7 +55437,7 @@ const bpNorm=s=>s.replace(/d3c\d+_/g,'');
 /* 深色地毯會讓那間的地面暈染變淡（07j2）：位置變了，地面也要重做 */
 const bpDark=L=>(L._furn||[]).filter(f=>f.k==='rug').map(f=>[f.x,f.y,f.w,f.h,f.color].join()).join('|');
 function bpPatch(el,P){const L=bL(),ext=ioExt(bIO()),sv=el.querySelector('svg');bpShow();const Y=bpLayers(el);if(!Y)return false;
-  plan3(B.id,null,ext);const Q=bpPc(P,ext);if(!Q)return false;bpHj(L);const O=el._q,dk=bpDark(L);
+  plan3(B.id,null,ext);const Q=bpXn(el,bpPc(P,ext));if(!Q)return false;bpHj(L);const O=el._q,dk=bpDark(L);
   /* 房間、牆面的選色有增減時，用到同一個顏色的段落也要重做（選過的顏色照原色，不轉淡） */
   const kp=el._kp||HJ.keep,cd=[...kp].filter(c=>!HJ.keep.has(c)).concat([...HJ.keep].filter(c=>!kp.has(c))),cr=cd.length?new RegExp(cd.join('|'),'i'):null;
   Y.forEach((y,n)=>{const main=!n;
@@ -62082,7 +62135,7 @@ function wmOpen(who){if(!cfg||view!=='game')return;who=typeof who==='string'?who
 /* 移到目前觀看的地塊 */
 function wmHere(){const p=plOf(PL_VIEW),e=p&&p.map===WM_E?1:0;if(e!==WM.e){WM.e=e;wmDraw();}const s=p&&p.at&&wmSlots(e).find(q=>q.i===p.at),h=wmSize()[1];if(s)wmFocus(s.x,s.y+(h>600?60:30),.62);else wmView();}
 /* an＝有過場動畫（返回主畫面、進入地塊）；其他情況立刻關閉 */
-function wmClose(an){if(!WM)return;const c=an&&!TUR?wmtAt():null;WM=null;wmkEnd();wmtClose(c,el=>{el.style.display='none';el.querySelector('.wmwd').innerHTML='';});}
+function wmClose(an){if(!WM)return;const c=an&&!TUR?wmtAt():null;WM=null;wmkEnd();try{ltGo();scfDirty();}catch(e){}/* 第824輪：地圖蓋住時暫停的房屋光影、合圖，關閉時立刻接著畫 */wmtClose(c,el=>{el.style.display='none';el.querySelector('.wmwd').innerHTML='';});}
 
 /* ---------- 地圖 ---------- */
 /* 建築單張圖：每個世界一支 map/x.js */
@@ -62560,6 +62613,8 @@ function wmFollow(id){const w=plWhere(id);if(w.pid||w.job)return false;wmFix();i
    畫面狀態在動畫開始前就已切換（WM），過場只是外觀，不擋點選；中途再切換時，直接結束上一個。系統設定「減少動態效果」時只淡入淡出。教學進行中不播（教學要量位置）。
    WMT＝{n:第幾次, A:進行中的動畫, sw:正在換圖} */
 const WMT={n:0,A:[],sw:0};
+/* 第824輪：世界地圖整個蓋住房屋（開啟的過場已播完）時為真；房屋的光影（07g2 ltFrame）與場景合圖（10d scfTick）這段時間不重畫，關閉時立刻補畫（wmClose） */
+function wmCov(){if(!WM||WMT.A.length)return false;const e=$('#wmap');return !!e&&e.style.display!=='none'&&e.style.opacity!=='0';}
 function wmtStop(){WMT.n++;WMT.sw=0;WMT.A.forEach(a=>{try{a.onfinish=null;a.cancel();}catch(e){}});WMT.A=[];}
 /* 過場的中心：正在看的角色，其次是目前的地塊，再來是畫面中央 */
 function wmtAt(){const [w,h]=wmSize(),M=WM&&WM.who&&wmMove(WM.who),p=plOf(PL_VIEW),s=M||WM&&p&&p.at&&(p.map===WM_E?1:0)===WM.e&&wmSlots(WM.e).find(q=>q.i===p.at);const x=s?s.x*WM.z+WM.x:w/2,y=s?s.y*WM.z+WM.y-(M?14:0):h/2;return [clamp(x,0,w),clamp(y,0,h)].map(Math.round);}
@@ -62669,7 +62724,7 @@ function svBank(id,src){const c=charById(id),u=src==='app'?'app':svIn(c);if(u!==
       save();render();if(u==='app'&&typeof DV!=='undefined'&&DV){DV.keep=1;dvDraw();}}draw();}};draw();el.style.display='flex';}
 function svLog(C,t){plDo(plWhere(C[0].id).pid||PL_HOME,()=>plAll(()=>plLog(plNames(C)+t,C)));}
 /* ---------- 市民中心：新增門戶、搬出門戶、結婚登記、離婚登記 ---------- */
-const SV_M=[['add','新增門戶'],['out','搬出門戶'],['wed','結婚登記'],['div','離婚登記']],SV_MATE={wed:['訂婚'],div:['結婚','恩愛']};
+const SV_M=[['add','新增門戶'],['out','搬出門戶'],['wed','結婚登記'],['wdb','預約典禮'],['div','離婚登記']],SV_MATE={wed:['訂婚'],div:['結婚','恩愛']};
 /* 可以一起登記的對象 */
 function svMates(c,k){return HH_ALL.filter(o=>o.id!==c.id&&SV_MATE[k].includes((cfg.rel[relKey(c.id,o.id)]||{}).st));}
 /* 關係變化的設定不允許時不能登記（與圓環的求婚、分手相同） */
@@ -62684,11 +62739,13 @@ function svOpen(id){const c=HH_ALL.find(x=>x.id===id);if(svIn(c)!=='svc')return;
       if(k==='wed'||k==='div'){const M=svMates(c,k);if(!M.some(o=>o.id===mt))mt=(M.find(here)||M[0]||{}).id||'';const o=M.find(o=>o.id===mt);
         b=M.length?'<div class="svg2">'+M.map(o=>ch('m|'+o.id,mt===o.id,avHTML(o,20)+'<span>'+esc(o.name)+'<small>'+(here(o)?'已到場':svPd(id,o.id)?'等待到場':'未到場')+'</small></span>')).join('')+'</div>':'';
         const n=o&&svModeNo(c,o,k);b+='<p class="svt">'+(!M.length?(k==='wed'?'無已訂婚的對象。':'無已結婚的對象。'):n?'關係變化的設定不允許辦理。':here(o)?'兩人皆已到場，可以登記。':'登記需兩人到場。')+'</p>';no=!o||n||!here(o)&&!!svPd(id,o.id);if(o&&!here(o))ok='通知到場';}
-      el.innerHTML='<div class="skpbox ipbox svp"><div class="iph">'+avHTML(c,28)+'<b>'+esc(c.name)+'・'+SV_NM+'</b><span class="itsp"></span>'+hqBtn('svc')+'</div><div class="svg2">'+SV_M.map(([a,n])=>ch('k|'+a,k===a,n)).join('')+'</div><div class="svb">'+b+'</div><div class="skpbtn"><button type="button" class="btn" data-ip="x">關閉</button><button type="button" class="btn ai" data-ip="ok"'+(no?' disabled':'')+'>'+ok+'</button></div></div>';};
+      if(k==='wdb'){const M=wdBk(c);if(!M.some(o=>o.id===mt))mt=(M[0]||{}).id||'';b=M.length>1?'<div class="svg2">'+M.map(o=>ch('m|'+o.id,mt===o.id,avHTML(o,20)+'<span>'+esc(o.name)+'</span>')).join('')+'</div>':'';ok='預約';no=!mt;}
+      el.innerHTML='<div class="skpbox ipbox svp"><div class="iph">'+avHTML(c,28)+'<b>'+esc(c.name)+'・'+SV_NM+'</b><span class="itsp"></span>'+hqBtn('svc')+'</div><div class="svg2">'+SV_M.filter(([a])=>a!=='wdb'||wdBk(c).length).map(([a,n])=>ch('k|'+a,k===a,n)).join('')+'</div><div class="svb">'+b+'</div><div class="skpbtn"><button type="button" class="btn" data-ip="x">關閉</button><button type="button" class="btn ai" data-ip="ok"'+(no?' disabled':'')+'>'+ok+'</button></div></div>';};
   ITP={on:x=>{if(x==='x'){itPopClose();return;}const [a,v]=x.split('|');if(a==='k')k=v;else if(a==='t')to=v;else if(a==='m')mt=v;else if(a==='w')W=W.includes(v)?W.filter(y=>y!==v):W.concat(v);
     else if(a==='ok'){if(svIn(c)!=='svc'){itPopClose();toast(c.name+'已離開'+SV_NM);return;}
       if(k==='add'){itPopClose();svNew(h=>{svLog([c],'在'+SV_NM+'新增了'+hhN(h));hhAfter();toast('已新增「'+hhN(h)+'」');});return;}
       if(k==='out'){const L=W.slice();itPopClose();if(to==='new')svNew(h=>svMove(L,h.id));else svMove(L,to);return;}
+      if(k==='wdb'){const o=wdBk(c).find(o=>o.id===mt);itPopClose();if(o)wdNew(c,o,1);return;}
       const o=svMates(c,k).find(o=>o.id===mt);if(!o)return;if(here(o)){itPopClose();svReg(k,c,o);return;}
       svAdd(k,id,o.id,1);svCall(o,pid);toast('已通知'+o.name);}
     draw();}};draw();el.style.display='flex';}
@@ -62776,10 +62833,14 @@ function wdGuests(w){const C=wdCand(w);return Array.isArray(w.g)?w.g.map(id=>HH_
 function wdVs(w){return WD_V.map(x=>x[0]).filter(v=>!!wdPlot(w,v));}
 function wdOK(A,B){try{return !!svAt('svc')&&wdVs({a:A.id,b:B.id}).length>0;}catch(e){return false;}}
 /* 登記完成：記下婚禮，跳出安排的小視窗 */
-function wdNew(A,B){const w={id:'w'+uid(),a:A.id,b:B.id,g:null,st:0};{const V=wdVs(w);w.v=V.includes('park')?'park':V[0];}w.d=wdDays(w,day()+simV('wd.gap'),1)[0];(cfg.wd=cfg.wd||[]).push(w);
+/* 補辦（市民中心「預約典禮」）：已結婚或恩愛、沒辦過、也沒排定婚禮的兩人。辦過＝關係記 wdd，或回憶錄有兩人的婚禮（v0.267.0 辦的沒有 wdd） */
+function wdPair(a,b){return wdList().find(w=>w.a===a&&w.b===b||w.a===b&&w.b===a)||null;}
+function wdHeld(a,b){const r=cfg.rel[relKey(a,b)];return !!(r&&r.wdd)||(cfg.memo||[]).some(m=>(m.ids||[]).includes(a)&&(m.ids||[]).includes(b)&&/在.+(舉行|補辦)婚禮/.test(m.text||''));}
+function wdBk(c){if(!c)return [];return HH_ALL.filter(o=>o.id!==c.id&&['結婚','恩愛'].includes((cfg.rel[relKey(c.id,o.id)]||{}).st)&&!wdPair(c.id,o.id)&&!wdHeld(c.id,o.id)&&wdOK(c,o));}
+function wdNew(A,B,bu){const w={id:'w'+uid(),a:A.id,b:B.id,g:null,st:0};if(bu)w.bu=1;{const V=wdVs(w);w.v=V.includes('park')?'park':V[0];}w.d=wdDays(w,day()+simV('wd.gap'),1)[0];(cfg.wd=cfg.wd||[]).push(w);
   if(!ITP&&typeof view!=='undefined'&&view==='game')try{wdPop(w.id);}catch(e){console.error(e);}if(!wdShown(w))wdLogDate(w);save();return w;}
 function wdShown(w){return !!ITP&&ITP.wd===w.id;}
-function wdLogDate(w){w.lg=1;const [A,B]=wdC(w);plLog(wdNm(w)+'將於'+wdMD(w.d)+'在'+wdVN(w)+'舉行婚禮。',[A,B]);}
+function wdLogDate(w){w.lg=1;const [A,B]=wdC(w);plLog(wdNm(w)+'將於'+wdMD(w.d)+'在'+wdVN(w)+(w.bu?'補辦':'舉行')+'婚禮。',[A,B]);}
 function wdLogEnd(w,t){const [A,B]=wdC(w);plLog(wdNm(w)+t,[A,B]);}
 /* ---- 安排的小視窗：場地、日期、賓客，或不舉行 ---- */
 function wdPop(id){const w=wdOf(id);if(!w)return;const el=itPopEl(),[A,B]=wdC(w),D=wdDays(w,day()+1,6);let v=w.v,d=D.includes(w.d)?w.d:D[0],g=w.g?w.g.slice():null;
@@ -62793,7 +62854,7 @@ function wdPop(id){const w=wdOf(id);if(!w)return;const el=itPopEl(),[A,B]=wdC(w)
         '<div class="skpbtn"><button type="button" class="btn" data-ip="no">不舉行</button><button type="button" class="btn ai" data-ip="ok">確定</button></div></div>';};
   ITP={wd:w.id,on:x=>{const [a,y]=x.split('|');if(a==='v'){v=y;if(v==='home'&&g)g=g.filter(id=>hhIdOf(id)===hhIdOf(w.a));}else if(a==='d')d=+y;
     else if(a==='g'){const S=G().S;g=S.includes(y)?S.filter(z=>z!==y):S.length<simV('wd.max')?S.concat(y):S;}
-    else if(a==='no'){itPopClose();if(wdOf(w.id)){wdDrop(w);wdLogEnd(w,'的婚禮已取消。');save();render();}return;}
+    else if(a==='no'){itPopClose();if(wdOf(w.id)){wdDrop(w);if(w.bu&&!w.lg){save();return;}wdLogEnd(w,'的婚禮已取消。');save();render();}return;}
     else if(a==='ok'){itPopClose();if(!wdOf(w.id)||w.st)return;w.v=v;w.d=d;if(g)w.g=g;wdLogDate(w);save();render();return;}draw();}};
   draw();el.style.display='flex';}
 HQ_TXT.wd=['婚禮安排','選擇婚禮的場地、日期與賓客。未調整時依自動安排舉行。<br><br>公園、花園草地遇雨時順延。選擇家中時，賓客限同一門戶的角色。'];
@@ -62845,15 +62906,15 @@ function wdRite(w,A,B,G){const {r,c,g,seat}=wdStage(w),S=[{x:c.x-9,y:c.y},{x:c.x
   [A,B].forEach((x,i)=>{const L=live[x.id];if(!L||L.stub)return;goAct(x,{a:'custom',name:'舉行婚禮',hob:wdHob('舉行婚禮','💒'),room:r.id,spot:{x:S[i].x,y:S[i].y,k:'floor'},spotOK:1,ca:1,dur,lab:'舉行婚禮',pla:'舉行婚禮',why:'舉行婚禮'});});
   G.forEach((x,i)=>{const L=live[x.id],p=T[i];if(!L||L.stub||!p)return;const n=Math.random()<.35?'拍照':'觀禮';goAct(x,{a:'custom',name:n,hob:wdHob(n,n==='拍照'?'📷':'👏'),room:p.room||r.id,spot:{x:p.x,y:p.y,k:p.k||'floor'},spotOK:1,ca:1,dur,lab:n,pla:n,why:'參加婚禮'});});
   const rl=rel(A.id,B.id),X=charById(upWho(rl,A.id,B.id))||A,Y=X===A?B:A;try{upPlay('wed',X,Y,'結婚');}catch(e){console.error(e);}
-  const t=wdNm(w)+'在'+wdVN(w)+'舉行婚禮'+(G.length?'，'+plNames(G)+'前來觀禮。':'。');plLog(t,[A,B].concat(G));
+  const t=wdNm(w)+'在'+wdVN(w)+(w.bu?'補辦':'舉行')+'婚禮'+(G.length?'，'+plNames(G)+'前來觀禮。':'。');plLog(t,[A,B].concat(G));
   try{memInit();memPut({k:'rel',g:3,ids:[A.id,B.id].concat(G.map(x=>x.id)),hh:memHome([A.id,B.id]),text:t});}catch(e){console.error(e);}
-  w.st=2;w.te=sim.t+dur+(w.v==='home'?0:simV('wd.fe'));save();}
+  if(rl)rl.wdd=1;w.st=2;w.te=sim.t+dur+(w.v==='home'?0:simV('wd.fe'));save();}
 /* 市民中心的說明：加婚禮一句 */
-{const o=HQ_TXT.svc;HQ_TXT.svc=[o[0],o[1].replace('<br><br>角色決定','<br><br>完成結婚登記後，可選擇婚禮的場地、日期與賓客，婚禮於數日內舉行。<br><br>角色決定')];}
+{const o=HQ_TXT.svc;HQ_TXT.svc=[o[0],o[1].replace('<br><br>角色決定','<br><br>完成結婚登記後，可選擇婚禮的場地、日期與賓客，婚禮於數日內舉行。已結婚但未舉行婚禮的兩人，可在市民中心預約典禮。<br><br>角色決定')];}
 /* 登記結婚：有婚禮時先不播「結婚」事件 */
-{const o=evSet;evSet=function(a,b,hit,nq){return o(a,b,hit,nq||!!WD_NQ&&hit&&hit.to==='結婚');};}
+{const o=evSet;evSet=function(a,b,hit,nq){const r=o(a,b,hit,nq||!!WD_NQ&&hit&&hit.to==='結婚');try{const q=cfg.rel[relKey(a,b)];if(q&&q.wdd&&!['結婚','恩愛'].includes(q.st))delete q.wdd;}catch(e){}return r;};}
 {const o=svReg;svReg=function(k,A,B){if(k!=='wed'||!wdOK(A,B))return o.apply(this,arguments);let r;WD_NQ=1;try{r=o.apply(this,arguments);}finally{WD_NQ=0;}try{if(['結婚','恩愛'].includes(rel(A.id,B.id).st))wdNew(A,B);}catch(e){console.error(e);}return r;};}
-/* 婚禮安排的小視窗沿用市民中心的樣式（.svp），開著時不擋其他人的登記 */
+/* 預約典禮的小視窗沿用市民中心的樣式（.svp），開著時不擋其他人的登記 */
 {const o=itOpenSv;itOpenSv=function(){return o()&&!document.querySelector('#itpop .wdp');};}
 /* ---- 場景式場地（白色禮拜堂、花園草地，Arts 設計稿/1230，淺淺 12-30 同意）：只在婚禮時用，不列入常駐公共地 ----
    出發時建一個暫時的地塊「婚禮會場」（p.wd，沒有地圖位置，地塊列看得到），婚禮結束、沒有人在裡面或在途中後移除。內景標 wd:1 的不出現在地塊的內景選項。 */
@@ -64714,7 +64775,7 @@ const TUT=[
    then:{p:'',prep:()=>tutWm(),it:[['#wmap .abar','篩選與新增：依類別顯示地塊；「新增」於空地或空屋設立地塊。','c'],['#wmap [data-wm="theme"]','地圖主題：更換地圖的外觀與世界（現代、古風、歐風、奇幻、修真）。','c'],['#wmap [data-wm="here"]','定位：回到目前觀看的地塊。','c'],['#wmap .wmnr','相鄰地圖：前往另一張地圖。地圖可拖曳、兩指縮放。','c']]}},
   {h:'地塊資訊',on:tutHasPl,ty:'click',tg:'#wmap [data-wm="view"]',p:()=>'點選地塊，顯示在場角色與可用操作：「前往」指定角色前往，鉛筆編輯地塊。此處以「'+tutPub().n+'」為例，點選「觀看」。再點一次已選取的地塊，亦可直接進入。',prep:()=>tutWm(tutPub().id),done:()=>!plHome()},
   {h:'公共地塊',on:tutHasPl,wait:600,prep:()=>{tutMap();if(plHome()&&tutPub())plView(tutPub().id);},it:[['#plTag','地塊名稱：目前觀看的地塊與在場人數。'],['#gPl','地圖鈕：由「地圖」切換至其他地塊或返回住宅。','c'],[null,'運作：未觀看的地塊照常運作，事件記入日誌。角色依外出頻率自行前往，兩人以上時家中至少留一人。']],sp:'#hwrap'},
-  {h:'市民中心',on:tutSvOn('svc'),prep:()=>tutWmSv('svc'),p:'現代地圖的市民中心、銀行、超商與店面，點選後即可觀看或前往。角色抵達後，圓環的「休閒」列出該處的服務，亦可點選櫃檯等傢俱。',it:[['#wmap .ash','市民中心：新增門戶、搬出門戶，辦理結婚與離婚登記。登記需兩人到場；角色自行決定結婚或離婚時，會一起前往登記。完成結婚登記後，可選擇婚禮的場地、日期與賓客。','c']]},
+  {h:'市民中心',on:tutSvOn('svc'),prep:()=>tutWmSv('svc'),p:'現代地圖的市民中心、銀行、超商與店面，點選後即可觀看或前往。角色抵達後，圓環的「休閒」列出該處的服務，亦可點選櫃檯等傢俱。',it:[['#wmap .ash','市民中心：新增門戶、搬出門戶，辦理結婚與離婚登記。登記需兩人到場；角色自行決定結婚或離婚時，會一起前往登記。完成結婚登記後，可選擇婚禮的場地、日期與賓客；已結婚但未舉行婚禮的兩人，可在此預約典禮。','c']]},
   {h:'銀行',on:tutSvOn('bank'),prep:()=>tutWmSv('bank'),it:[['#wmap .ash','銀行：開戶、存款、提款。帳戶與錢包分開計算，付款先使用錢包，不足的部分由帳戶支付。','c']]},
   {h:'超商與店面',on:tutSvOn('cvs'),prep:()=>tutWmSv('cvs'),it:[['#wmap .ash','超商：現場購物，付款後立即取得物品；已開戶者可於提款機存款與提款。','c'],[null,'店面：同樣可現場購物，每間店面固定為一家店，可於「地塊設定」的「商店」更換。']]},
   {h:'地圖上的角色',prep:()=>{if(!plHome())plView(PL_HOME);tutWm();const c=cfg.chars[0];if(c)wmAct('who:'+c.id);},it:[['#wmap .ash','選取角色：點選地圖上的頭像。角色在地塊時，再點選目的地即可指定前往；途中則顯示路線與進度，畫面跟隨角色移動；拖曳地圖停止跟隨，再點選頭像恢復。跟隨期間以一倍速進行，抵達後恢復原速。','c']]},
@@ -64949,7 +65010,7 @@ const TUT_IMG={"row": "data:image/webp;base64,UklGRjIWAABXRUJQVlA4ICYWAADQYwCdAS
    只在開發版出現（LEX_REF 的 dev）；分享版沒有入口，也不帶 tut/。改教學或畫面後重跑 tools/tut_shot.py。 */
 const TUT_DIR='tut/';
 /* 步驟 → 畫面圖。鍵＝章代號|步驟標題，後接 |b＝點選後的畫面、|n＝隨身道具為手札時。由 tools/tut_shot.py 改寫，勿手改 */
-const TUT_PIC={"1|歡迎":"1-1-4879b20e.webp","1|主選單":"1-2-8c4555b0.webp","1|先建角色":"1-3-6594e893.webp","1|角色卡":"1-4-102614a7.webp","1|套裝":"1-5-379ed9f0.webp","1|名字與稱號":"1-6-cd21709f.webp","1|屬性與性格":"1-7-34046f72.webp","1|其他分頁":"1-8-83aa4279.webp","1|其他分頁|b":"1-8b-37071153.webp","1|關閉檔案":"1-9-3c36f7a7.webp","1|寵物":"1-10-5a88f67c.webp","1|寵物|b":"1-10b-edfe9fb1.webp","1|內景":"1-11-c802ba12.webp","1|內景|b":"1-11b-e4be2c03.webp","1|小盒子":"1-12-fab3a79f.webp","1|新小盒子":"1-13-8d7409a0.webp","1|基本設定":"1-14-5e5322c7.webp","1|選擇內景":"1-15-bcb88992.webp","1|門戶與寵物":"1-16-b22ed942.webp","1|開始建立":"1-17-c1ed1fd4.webp","2|哈囉":"2-1-402a4ad6.webp","2|住宅顯示":"2-2-3dcbdd3e.webp","2|住宅顯示|b":"2-2b-54099150.webp","2|自主生活":"2-3-49a0b9e5.webp","2|時間卡":"2-4-b60dd675.webp","2|速度":"2-5-31f313d8.webp","2|功能按鈕":"2-6-a42b5a23.webp","2|角色列":"2-7-88016e93.webp","2|縮放":"2-8-6aaa66f3.webp","2|縮放|b":"2-8b-19b44699.webp","2|世界地圖":"2-9-8da2631a.webp","2|世界地圖|b":"2-9b-2223ad74.webp","2|佈置":"2-10-6eff7ec7.webp","2|佈置|b":"2-10b-eda9435e.webp","2|設定":"2-11-3e854c57.webp","2|設定|b":"2-11b-5abe6f0e.webp","2|生活日誌":"2-12-4e139825.webp","3|選取角色":"3-1-c70379c7.webp","3|開啟圓環":"3-2-5a7f0af2.webp","3|操作圓環":"3-3-33363120.webp","3|執行與排程":"3-4-a04584a1.webp","3|對人與寵物":"3-5-435a2a21.webp","3|點選家具":"3-6-176fa6af.webp","3|角色小卡":"3-7-15a334ce.webp","3|角色卡：上半":"3-8-63c220ac.webp","3|角色卡：下半":"3-9-4fca99d9.webp","3|資料":"3-10-54fcd982.webp","3|職業與稱號":"3-11-09c879ef.webp","3|關係":"3-12-62499ee9.webp","3|關係頁":"3-13-bd8823e8.webp","3|關係卡":"3-14-22424cd9.webp","3|兩人關係頁":"3-15-ed0b49b8.webp","3|共同回憶":"3-16-c2bc00b0.webp","3|共同回憶|b":"3-16b-218f35f0.webp","3|教學結束":"3-17-2deded93.webp","4|開啟物品頁":"4-1-f45694df.webp","4|物品頁":"4-2-fc7ee5ba.webp","4|裝備與更換":"4-3-7a4d5c8b.webp","4|購物":"4-4-669fdfd1.webp","4|開啟商店":"4-5-c15611e4.webp","4|商店":"4-6-67730515.webp","4|訂單與購物車":"4-7-26dba882.webp","4|送禮":"4-8-5caf7c27.webp","4|結束":"4-9-c37abc61.webp","5|開啟裝備頁":"5-1-daed1cd7.webp","5|裝備頁":"5-2-56a75ec6.webp","5|放入與卸下":"5-3-05579bfc.webp","5|屬性與加成":"5-4-582478ba.webp","6|資訊":"6-1-68d39e25.webp","6|資訊|b":"6-1b-ab46d84a.webp","6|記錄":"6-2-9b730a79.webp","6|記錄|b":"6-2b-ad0856cb.webp","6|回憶錄":"6-3-e53fe4a4.webp","6|回憶錄|b":"6-3b-ed9e9554.webp","6|全屋事件":"6-4-188ea6a3.webp","6|全屋事件|b":"6-4b-45ef268c.webp","6|規則":"6-5-f6df2b8e.webp","6|存讀檔":"6-6-b8762a86.webp","6|問題回報":"6-7-f133493a.webp","6|重看教學":"6-8-d295c23e.webp","7|進入自由佈置":"7-1-64307146.webp","7|編輯項目":"7-2-ee3e3b61.webp","7|新增家具":"7-3-7254c2b9.webp","7|新增家具|b":"7-3b-46e051e7.webp","7|工具列":"7-4-51ced9ae.webp","7|檢視方式":"7-5-9b359579.webp","7|保存":"7-6-895cd162.webp","7|保存|b":"7-6b-19ada468.webp","7|退出":"7-7-cccd4eee.webp","7|更換內景":"7-8-cd163245.webp","7|更換內景|b":"7-8b-fd3d37c7.webp","7|房間與床位":"7-9-b5d1785d.webp","7|房間與床位|b":"7-9b-6b3158ac.webp","8|地塊選單":"8-1-caa5b2e1.webp","8|開啟地圖":"8-2-ef1aca35.webp","8|開啟地圖|b":"8-2b-6a11776a.webp","8|地塊資訊":"8-3-f8f65b55.webp","8|公共地塊":"8-4-d2c2d729.webp","8|市民中心":"8-5-6bc32cee.webp","8|銀行":"8-6-69f045d2.webp","8|超商與店面":"8-7-f728aa28.webp","8|地圖上的角色":"8-8-c958789f.webp","8|新增地塊":"8-9-c85e49f7.webp","8|編輯地圖":"8-10-c7756b62.webp","8|指派前往":"8-11-79955e25.webp","8|地塊設定":"8-12-a35ce35d.webp","8|門戶":"8-13-23339715.webp","9|開啟隨身道具":"9-1-0a49e5e8.webp","9|主畫面":"9-2-52a220f0.webp","9|其他功能":"9-3-8ef06d2e.webp","9|兼職":"9-4-358574ed.webp","9|兼職|b":"9-4b-43ab8a0e.webp","9|自行安排":"9-5-989938b6.webp","9|通訊":"9-6-2eb29495.webp","9|通訊|b":"9-6b-2865e0f3.webp","9|社群":"9-7-13b22fea.webp","9|社群|b":"9-7b-f13d08b2.webp","9|手機外觀":"9-8-731523dc.webp","9|手機外觀|b":"9-8b-ff7c71ca.webp","9|結束":"9-9-0be6c6bb.webp","10|作品分類":"10-1-15465911.webp","10|寫作與書架":"10-2-bb482b38.webp","10|書架":"10-3-e6753fcb.webp","10|書架|b":"10-3b-9e15cc9c.webp","10|由角色創作":"10-4-2230bf65.webp","4|開啟物品頁|n":"4-1n-bc0762a6.webp","4|物品頁|n":"4-2n-d56410f2.webp","4|裝備與更換|n":"4-3n-ff1ff249.webp","4|購物|n":"4-4n-871b1c94.webp","4|開啟商店|n":"4-5n-9f0fd6cc.webp","4|商店|n":"4-6n-5df6b1e9.webp","4|送禮|n":"4-7n-5a1ebcdd.webp","4|結束|n":"4-8n-91c322f3.webp","9|開啟隨身道具|n":"9-1n-6f5bc0ea.webp","9|目錄|n":"9-2n-c989e8ff.webp","9|書信|n":"9-3n-8c3dd07f.webp","9|書信|b|n":"9-3bn-09ec2ff0.webp","9|外觀|n":"9-4n-c31e3892.webp","9|外觀|b|n":"9-4bn-8433fbda.webp","9|結束|n":"9-5n-f64bb08b.webp"};
+const TUT_PIC={"1|歡迎":"1-1-4879b20e.webp","1|主選單":"1-2-8c4555b0.webp","1|先建角色":"1-3-6594e893.webp","1|角色卡":"1-4-102614a7.webp","1|套裝":"1-5-379ed9f0.webp","1|名字與稱號":"1-6-cd21709f.webp","1|屬性與性格":"1-7-34046f72.webp","1|其他分頁":"1-8-83aa4279.webp","1|其他分頁|b":"1-8b-37071153.webp","1|關閉檔案":"1-9-3c36f7a7.webp","1|寵物":"1-10-5a88f67c.webp","1|寵物|b":"1-10b-edfe9fb1.webp","1|內景":"1-11-c802ba12.webp","1|內景|b":"1-11b-e4be2c03.webp","1|小盒子":"1-12-fab3a79f.webp","1|新小盒子":"1-13-8d7409a0.webp","1|基本設定":"1-14-5e5322c7.webp","1|選擇內景":"1-15-bcb88992.webp","1|門戶與寵物":"1-16-b22ed942.webp","1|開始建立":"1-17-c1ed1fd4.webp","3|選取角色":"3-1-c70379c7.webp","3|開啟圓環":"3-2-5a7f0af2.webp","3|操作圓環":"3-3-33363120.webp","3|執行與排程":"3-4-a04584a1.webp","3|對人與寵物":"3-5-435a2a21.webp","3|點選家具":"3-6-176fa6af.webp","3|角色小卡":"3-7-15a334ce.webp","3|角色卡：上半":"3-8-63c220ac.webp","3|角色卡：下半":"3-9-4fca99d9.webp","3|資料":"3-10-54fcd982.webp","3|職業與稱號":"3-11-09c879ef.webp","3|關係":"3-12-62499ee9.webp","3|關係頁":"3-13-bd8823e8.webp","3|關係卡":"3-14-22424cd9.webp","3|兩人關係頁":"3-15-ed0b49b8.webp","3|共同回憶":"3-16-c2bc00b0.webp","3|共同回憶|b":"3-16b-218f35f0.webp","3|教學結束":"3-17-2deded93.webp","4|開啟物品頁":"4-1-f45694df.webp","4|物品頁":"4-2-fc7ee5ba.webp","4|裝備與更換":"4-3-7a4d5c8b.webp","4|購物":"4-4-669fdfd1.webp","4|開啟商店":"4-5-c15611e4.webp","4|商店":"4-6-67730515.webp","4|訂單與購物車":"4-7-26dba882.webp","4|送禮":"4-8-5caf7c27.webp","4|結束":"4-9-c37abc61.webp","5|開啟裝備頁":"5-1-daed1cd7.webp","5|裝備頁":"5-2-56a75ec6.webp","5|放入與卸下":"5-3-05579bfc.webp","5|屬性與加成":"5-4-582478ba.webp","6|資訊":"6-1-68d39e25.webp","6|資訊|b":"6-1b-ab46d84a.webp","6|記錄":"6-2-9b730a79.webp","6|記錄|b":"6-2b-ad0856cb.webp","6|回憶錄":"6-3-e53fe4a4.webp","6|回憶錄|b":"6-3b-ed9e9554.webp","6|全屋事件":"6-4-188ea6a3.webp","6|全屋事件|b":"6-4b-45ef268c.webp","6|規則":"6-5-f6df2b8e.webp","6|存讀檔":"6-6-b8762a86.webp","6|問題回報":"6-7-f133493a.webp","6|重看教學":"6-8-d295c23e.webp","9|開啟隨身道具":"9-1-0a49e5e8.webp","9|主畫面":"9-2-52a220f0.webp","9|其他功能":"9-3-8ef06d2e.webp","9|兼職":"9-4-358574ed.webp","9|兼職|b":"9-4b-43ab8a0e.webp","9|自行安排":"9-5-989938b6.webp","9|通訊":"9-6-2eb29495.webp","9|通訊|b":"9-6b-2865e0f3.webp","9|社群":"9-7-13b22fea.webp","9|社群|b":"9-7b-f13d08b2.webp","9|手機外觀":"9-8-731523dc.webp","9|手機外觀|b":"9-8b-ff7c71ca.webp","9|結束":"9-9-0be6c6bb.webp","10|作品分類":"10-1-15465911.webp","10|寫作與書架":"10-2-bb482b38.webp","10|書架":"10-3-e6753fcb.webp","10|書架|b":"10-3b-9e15cc9c.webp","10|由角色創作":"10-4-2230bf65.webp","4|開啟物品頁|n":"4-1n-bc0762a6.webp","4|物品頁|n":"4-2n-d56410f2.webp","4|裝備與更換|n":"4-3n-ff1ff249.webp","4|購物|n":"4-4n-871b1c94.webp","4|開啟商店|n":"4-5n-9f0fd6cc.webp","4|商店|n":"4-6n-5df6b1e9.webp","4|送禮|n":"4-7n-5a1ebcdd.webp","4|結束|n":"4-8n-91c322f3.webp","9|開啟隨身道具|n":"9-1n-6f5bc0ea.webp","9|目錄|n":"9-2n-c989e8ff.webp","9|書信|n":"9-3n-8c3dd07f.webp","9|書信|b|n":"9-3bn-09ec2ff0.webp","9|外觀|n":"9-4n-c31e3892.webp","9|外觀|b|n":"9-4bn-8433fbda.webp","9|結束|n":"9-5n-f64bb08b.webp","2|哈囉":"2-1-e2df6728.webp","2|住宅顯示":"2-2-37d8aadf.webp","2|住宅顯示|b":"2-2b-1144124f.webp","2|自主生活":"2-3-cf9e21d2.webp","2|時間卡":"2-4-5c9deff2.webp","2|速度":"2-5-2adb5f8d.webp","2|功能按鈕":"2-6-9ae93f7c.webp","2|角色列":"2-7-5ac4edfe.webp","2|縮放":"2-8-aa625a55.webp","2|縮放|b":"2-8b-af4b1cc1.webp","2|世界地圖":"2-9-98fa281b.webp","2|世界地圖|b":"2-9b-eca145a7.webp","2|佈置":"2-10-074b9197.webp","2|佈置|b":"2-10b-07cf22e1.webp","2|設定":"2-11-be176be0.webp","2|設定|b":"2-11b-afb15420.webp","2|生活日誌":"2-12-78f0c5fd.webp","7|進入自由佈置":"7-1-919ad288.webp","7|編輯項目":"7-2-fa86c7cb.webp","7|新增家具":"7-3-84ef151f.webp","7|新增家具|b":"7-3b-92e30b92.webp","7|工具列":"7-4-4ed150bb.webp","7|檢視方式":"7-5-9654c383.webp","7|保存":"7-6-04f041ba.webp","7|保存|b":"7-6b-3405e6e1.webp","7|退出":"7-7-638c3ae0.webp","7|更換內景":"7-8-9fa6bba8.webp","7|更換內景|b":"7-8b-2b7050d7.webp","7|房間與床位":"7-9-02c7d862.webp","7|房間與床位|b":"7-9b-29c2caa2.webp","8|地塊選單":"8-1-89ed9544.webp","8|開啟地圖":"8-2-b3211398.webp","8|開啟地圖|b":"8-2b-6a11776a.webp","8|地塊資訊":"8-3-f8f65b55.webp","8|公共地塊":"8-4-0b5d9a4d.webp","8|市民中心":"8-5-6bc32cee.webp","8|銀行":"8-6-69f045d2.webp","8|超商與店面":"8-7-f728aa28.webp","8|地圖上的角色":"8-8-f7bca908.webp","8|新增地塊":"8-9-c85e49f7.webp","8|編輯地圖":"8-10-c7756b62.webp","8|指派前往":"8-11-29e64437.webp","8|地塊設定":"8-12-57c12f26.webp","8|門戶":"8-13-d635df84.webp"};
 const TXV={i:0,nb:0};
 HQ_TXT.txv=['新手教學','逐章列出新手教學每一步的文字與畫面，內容為玩家看到的版本；修改教學後，文字即時更新。<br><br>畫面：教學進行到該步時的樣子，亮起處與編號和文字相符。點選圖片可放大或縮小。<br><br>點選後：該步驟須點選亮起處，點選後接著顯示的說明。<br><br>示意圖：小盒子內角色不足時，該步驟改以示意圖說明。<br><br>隨身道具：現代為手機，古風為手札，說明不同的章節可切換。'];
 /* 一章適用的步驟；num＝玩家看到的步號（僅開發版的步驟不編號） */

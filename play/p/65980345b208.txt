@@ -1,0 +1,70 @@
+   bpInk 用暗號色 BPS 帶入這個顏色，段尾再用一個記號圖形問出結束時的顏色 */
+function bpHj(L){if(!HJ.k.on)return;hjSync();const k='<svg><!--'+performance.now()+'--></svg>';hjSVG(k,L);HJ.C.delete(k);}/* 設好這個內景的選色與風格 */
+const BPS='#fefefd',BPL='#C9C6C0';
+function bpInk(last,raw){if(!HJ.k.on)return {o:raw,d:'',last};LN.pat.clear();const c='<!--|-->',hc=hjCol,fx=LN.fix;let z=last,o,u;
+  try{hjCol=q=>q===BPS?last:hc(q);LN.fix=function(t,a,b,w,Q,e,f,l){if(Q&&Q.k==='bpz'){z=l;return '';}return fx.apply(LN,arguments);};
+    [o,u]=hjRun('<rect fill="'+BPS+'"/>'+c+raw+c+'<g class="hjq" data-k="bpz"><path d="M0 0" fill="none" stroke="#111111" stroke-width="0.1"/></g>');}finally{hjCol=hc;LN.fix=fx;}
+  return {o:o.slice(o.indexOf(c)+c.length,o.lastIndexOf(c)).replace(/<clipPath\b[\s\S]*?<\/clipPath>/g,'<defs>$&</defs>'),d:u.map(hjPat).join('')+LN.defs(),last:z};}
+/* 一段結束時的顏色；整段沒有改到顏色就回傳空字串 */
+const BPC=new Map();let BPCK='';
+function bpLast(raw){if(!HJ.k.on)return '';const k=[HJ_KEY,bStyle(),[...HJ.keep].join()].join('|');if(k!==BPCK||BPC.size>6000){BPC.clear();BPCK=k;}let v=BPC.get(raw);if(v===undefined){v=bpInk('#010203',raw).last;if(v==='#010203')v='';BPC.set(raw,v);}return v;}
+const bpSeed=(q,n)=>()=>bpLast(q.h)||(n>1?hjCol('#F7F7F7'):BPL);/* 地面之後、第一段之前；第二張墊底樓層接在半透明白的後面。地面很大，真的用到才算 */
+function bpIn(it,i,sd){while(--i>=0){const v=bpLast(it[i][2]);if(v)return v;}return sd();}
+const bpParse=h=>{const t=document.createElementNS(bpNS,'svg');t.innerHTML=h;return [...t.childNodes];};
+/* 花紋定義：畫面上還沒有的才補 */
+function bpDefs(sv,d){if(!d)return;const t=document.createElementNS(bpNS,'defs');t.innerHTML=d;[...t.children].forEach(e=>{if(e.id&&sv.querySelector('[id="'+CSS.escape(e.id)+'"]'))e.remove();});if(t.firstChild)sv.insertBefore(t,sv.firstChild);}
+/* 每一層（目前樓層，與墊在底下的樓層）的節點：h 地面、g 影子、it 各段、z 段落結尾的記號 */
+function bpLayers(el){if(el._ly)return el._ly;const sv=el.querySelector('svg'),q=el._q;if(!sv||!q)return null;
+  const read=box=>{const y={box,h:[],g:null,it:[],z:null,q};let st=box===sv&&[...sv.childNodes].some(n=>n.nodeType===8&&n.data==='/sky')?0:1;
+    for(const n of box.childNodes){if(!st){if(n.nodeType===8&&n.data==='/sky')st=1;continue;}
+      if(st===1){if(n.nodeType===1&&n.classList.contains('gshd')){y.g=n;st=2;}else y.h.push(n);continue;}
+      if(n.nodeType===8){if(n.data==='p'){y.it.push([n]);st=3;continue;}if(n.data==='/p'){y.z=n;break;}}
+      if(st===3)y.it[y.it.length-1].push(n);}
+    return y.g&&y.z&&y.it.length===q.it.length&&y.g.children.length===q.s.length?y:null;};
+  const main=read(sv),un=[...sv.children].filter(n=>n.tagName==='g'&&n.querySelector(':scope>.gshd')).map(read);
+  if(!main||un.some(y=>!y)||un.length!==(flN(bL())>1?(B.fl||1)-1:0))return null;return el._ly=[main,...un];}
+const bpNorm=s=>s.replace(/d3c\d+_/g,'');
+/* 深色地毯會讓那間的地面暈染變淡（07j2）：位置變了，地面也要重做 */
+const bpDark=L=>(L._furn||[]).filter(f=>f.k==='rug').map(f=>[f.x,f.y,f.w,f.h,f.color].join()).join('|');
+function bpPatch(el,P){const L=bL(),ext=ioExt(bIO()),sv=el.querySelector('svg');bpShow();const Y=bpLayers(el);if(!Y)return false;
+  plan3(B.id,null,ext);const Q=bpXn(el,bpPc(P,ext));if(!Q)return false;bpHj(L);const O=el._q,dk=bpDark(L);
+  /* 房間、牆面的選色有增減時，用到同一個顏色的段落也要重做（選過的顏色照原色，不轉淡） */
+  const kp=el._kp||HJ.keep,cd=[...kp].filter(c=>!HJ.keep.has(c)).concat([...HJ.keep].filter(c=>!kp.has(c))),cr=cd.length?new RegExp(cd.join('|'),'i'):null;
+  Y.forEach((y,n)=>{const main=!n;
+    if(O.h!==Q.h||cr&&cr.test(Q.h)||main&&O.h.includes('<!--r ')&&el._dk!==dk){let t;
+      if(main){const s=document.createElement('div');s.innerHTML=hjSVG('<svg xmlns="'+bpNS+'"><!--/sky-->'+Q.h+'<g class="gshd"></g></svg>',L);const v=s.firstChild,a=[...v.childNodes],i=a.findIndex(c=>c.nodeType===8&&c.data==='/sky');
+        const d=v.querySelector(':scope>defs');if(d)bpDefs(sv,d.innerHTML);t=a.slice(i+1,a.findIndex(c=>c.nodeType===1&&c.classList.contains('gshd')));}
+      else{const r=bpInk(n>1?hjCol('#F7F7F7'):BPL,Q.h);bpDefs(sv,r.d);t=bpParse(r.o);}
+      y.h.forEach(c=>c.remove());t.forEach(c=>y.box.insertBefore(c,y.g));y.h=t;}
+    if(O.s.length!==Q.s.length||bpNorm(O.s[0])!==bpNorm(Q.s[0])){y.g.innerHTML=Q.s.join('');}
+    else{const id=(/id="(d3c\d+_)/.exec(y.g.innerHTML.slice(0,400))||[])[1];Q.s.forEach((s,i)=>{if(!i||bpNorm(s)===bpNorm(O.s[i]))return;y.g.children[i].replaceWith(...bpParse(id?s.replace(/d3c\d+_/g,id):s));});}
+    bpIts(sv,y,O.it,Q.it,bpSeed(O,n),bpSeed(Q,n),cr,O.h!==Q.h);
+    if(main&&O.lab!==Q.lab){while(y.z.nextSibling)y.z.nextSibling.remove();sv.append(...bpParse(Q.lab));}
+    y.q=Q;});
+  const V=bVB();sv.setAttribute('viewBox',V.x+' '+V.y+' '+V.w+' '+V.h);el._q=Q;el._P=P;el._k=bpKey();el._dk=dk;el._kp=HJ.keep;return true;}
+function bpIts(sv,y,O,N,so,sn,cr,hd){let a=0,b=O.length,c=N.length;const eq=(p,q)=>p[2]===q[2]&&!(cr&&cr.test(q[2]));
+  while(a<b&&a<c&&eq(O[a],N[a]))a++;while(b>a&&c>a&&eq(O[b-1],N[c-1])){b--;c--;}
+  const old=new Map(),from=new Array(N.length);for(let i=a;i<b;i++){const l=old.get(O[i][2]);if(l)l.push(i);else old.set(O[i][2],[i]);}
+  for(let i=0;i<N.length;i++){if(i<a)from[i]=i;else if(i>=c)from[i]=b+i-c;else{const l=cr&&cr.test(N[i][2])?null:old.get(N[i][2]);from[i]=l&&l.length?l.shift():-1;}}
+  /* 內容沒變，但進來的線色變了，也要重做；直到遇見自己會改顏色的段落為止 */
+  if(HJ.k.on){const chk=i=>{const u=from[i];if(u>=0&&bpIn(O,u,so)!==bpIn(N,i,sn))from[i]=-1;};
+    if(hd&&so()!==sn())for(let i=0;i<a;i++){chk(i);if(bpLast(N[i][2]))break;}
+    if(a<b||a<c){for(let i=a;i<c;i++)chk(i);for(let i=c;i<N.length;i++){chk(i);if(bpLast(N[i][2]))break;}}}
+  const kept=new Set(from),out=[];y.it.forEach((g,i)=>{if(!kept.has(i))g.forEach(n=>n.remove());});
+  const g0=y.g.nextSibling;let at=g0&&g0.nodeType===8&&g0.data==='/gshd'?g0.nextSibling:g0;
+  for(let i=0;i<N.length;i++){let g;if(from[i]>=0){g=y.it[from[i]];if(g[0]!==at)g.forEach(n=>y.box.insertBefore(n,at));}
+    else{const r=bpInk(bpIn(N,i,sn),N[i][2]);bpDefs(sv,r.d);g=[document.createComment('p'),...bpParse(r.o)];g.forEach(n=>y.box.insertBefore(n,at));}
+    out.push(g);at=g[g.length-1].nextSibling;}
+  y.it=out;}
+/* ---- renderBuild：房屋圖能沿用就沿用 ---- */
+function bpKeep(P){const el=bpEl(),lazy=BP.lazy;BP.lazy=0;if(!el||!el._k){bpDrop();return null;}const k=bpKey();if(k.some((v,i)=>v!==el._k[i])){bpDrop();return null;}
+  if(lazy&&BP.s&&BP.s.on){bpFrOff();bpLater();return el;}
+  if(P===el._P){bpDrop();return el;}
+  if(!B.v3)return null;let ok=false;try{ok=bpPatch(el,P);}catch(e){console.warn('bp',e);}bpDrop();if(!ok)el._k=null;return ok?el:null;}
+/* 換介面，房屋圖那一支（bmapbox › bwrap › bplan › bpi）留在原位：移開再放回，瀏覽器要整棟重新排版 */
+function bpMorph(root,h){const keep=root.querySelector('.bpi'),t=document.createElement('div');t.innerHTML=h;
+  const go=(o,n)=>{if(o!==root){for(const a of [...o.attributes])if(!n.hasAttribute(a.name))o.removeAttribute(a.name);for(const a of n.attributes)if(o.getAttribute(a.name)!==a.value)o.setAttribute(a.name,a.value);}
+    if(o===keep)return;const oc=[...o.children].find(c=>c.contains(keep)),nc=[...n.children].find(c=>c.matches('.bpi')||c.querySelector('.bpi'));
+    [...o.childNodes].forEach(c=>{if(c!==oc&&!c._bp)c.remove();});let af=0;[...n.childNodes].forEach(c=>{if(c===nc){af=1;return;}if(af)o.append(c);else o.insertBefore(c,oc);});go(oc,nc);};go(root,t);}
+/* 房間、門窗、改色等：下一格再更新房屋圖；間隔至少是上一次花的時間，選取框才跟得上手指 */
+function bpPut(){if(BP.raf)return;const go=()=>{BP.raf=0;if(view!=='bld'||!bpEl())return;const w=BP.at+BP.ms-performance.now();if(w>4){BP.raf=setTimeout(go,w);return;}

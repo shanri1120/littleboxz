@@ -1,0 +1,66 @@
+// 舊畫法（沒有設計圖的風格、壓平圖）還是畫成圓：框換回圓心＋半徑（取長邊，畫出來比框大沒關係）
+function c2rA(k,a){return C2R.has(k)&&a&&a.length>=4?[a[0]+a[2]/2,a[1]+a[3]/2,Math.max(a[2],a[3])/2]:a;}
+const FURN_VAR={bed:[['單人床',[44,80]],['雙人床',[64,84]]],sofa:[['雙人沙發',[64,34]],['三人沙發',[96,34]]],table:[['四人桌',[50,42]],['六人桌',[76,42]],['小方桌',[32,32]]],
+ roundtable:[['兩人圓桌',[10,2]],['四人圓桌',[12,4]],['六人圓桌',[16,6]],['八人大圓桌',[20,8]]],rug:[['小地毯',[60,50]],['大地毯',[120,90]]],shelf:[['短書架',[50,14]],['長書架',[100,14]]],
+ counter:[['短流理台',[40,23.5]],['長流理台',[90,23.5]]],wardrobe:[['小衣櫃',[40,18]],['大衣櫃',[72,18]]],bench:[['短長凳',[39,11.5]],['長凳',[78,11.5]]],flowerbed:[['小花圃',[40,20]],['大花圃',[80,40]]],
+ swing:[['鞦韆',[41.5,24]],['兩人鞦韆',[64,28]]],hangchair:[['單人吊椅',[20.5,21]],['雙人吊椅',[44,28]]],stairs:[['窄樓梯',[24,60]],['樓梯',[30,60]],['寬樓梯',[40,70]]],
+ tatami:[['兩疊榻榻米',[40,40]],['四疊半榻榻米',[60,60]],['六疊榻榻米',[80,60]]],kotatsu:[['小暖桌',[30,30]],['暖桌',[40,40]]],aquarium:[['小魚缸',[24,12]],['大魚缸',[48,16]]]};
+const AREA_KINDS=new Set(['doormat','rug','grass','path','flowerbed','flowerrow','wildbed','roundbed','veggie','pavilion','tatami','spiritarray']);      // 可以疊在別的家具底下
+function isLowF(F){return AREA_KINDS.has(F.k)&&F.k!=='pavilion';} // 地毯這類永遠畫在最下面
+const DECO_KINDS=new Set(['curtain','painting','wclock','dlamp','tlamp','tlamp2','tlamp3','plamp','wlamp','dvase','candle','photo','dbook','teaset','censer','clock','fruit','computer','notebook','scrollset','quill']); // 擺飾：放的時候不檢查重疊、永遠畫在最上面
+DECO_KINDS.add('tapestry'); // 排程C1：掛毯同壁掛畫（掛牆、不檢查重疊）
+function isTopF(F){return DECO_KINDS.has(F.k);}
+// 第344輪：照長度重複接段的設計圖家具（柵欄：一段 3 格、相鄰段共用端柱；積木地墊：一塊 2×2 格往兩邊鋪）
+const DZ_TILE={};
+/* 第408輪（她 12-20 05:48「電視不能放在電視櫃上是在搞笑嗎」）：電視（tv）中心落在電視櫃類上＝擺在上面：不算重疊、抬到櫃面高度、跟著櫃子走（FL＝同一層的家具清單，沒給就當放地上） */
+const TV_HOST=new Set(['tvcab','cabinet','sideboard','dresser','nightstand','ctable']);
+function tvHost(F,FL){if(!FL||((FURN[F.k]&&FURN[F.k].base)||F.k)!=='tv')return null;const cx=F.x+F.w/2,cy=F.y+F.h/2;return FL.find(G=>G!==F&&G.id!==F.id&&TV_HOST.has((FURN[G.k]&&FURN[G.k].base)||G.k)&&(G.floor||1)===(F.floor||1)&&cx>=G.x&&cx<=G.x+G.w&&cy>=G.y&&cy<=G.y+G.h)||null;}
+function fTier(F,FL){return isLowF(F)?0:isTopF(F)||tvHost(F,FL)?2:1;}
+const PLANTER_OK=new Set(['flowerbed','flowerrow','wildbed','roundbed','flowers','veggie']); // 花圃這類可以直接放在陽台、頂樓（不看地面）
+const BASE_KINDS=new Set(['counter']);                              // 上面可以再放爐灶、水槽
+/* ---------- 家具品項編輯（第三批 18、28、28-1） ----------
+   store.furnv.ed：內建品項改過的規則 {種類:{cat,style,size,def,ground,surf,sp,spn,on,area}}，只記改過的欄位；「還原預設」＝刪掉那一筆。
+   store.furnv.add：自訂品項 {種類:{n,cat,style,size,geo,base,icon,color,def,ground,surf,sp,spn,on,area}}；base＝借哪件內建家具的外觀，沒有＝簡單形狀（geo rect／circ＋顏色＋圖示）。
+   style 可以是陣列（複選背景）；空的＝通用。舊存檔沒有 ed／add＝全部照預設，不用轉換。 */
+/* 第一百六十輪：設計圖家具（第一百四十七、一百五十、一百五十三輪）69 件。畫法在 02b（照設計圖零件）。
+   DZF[種類]＝{d:設計圖代號,s:平面放大倍數（設計單位→遊戲座標，高度不放大）,wall:掛牆,top:上面放東西的高度,zsp:點位自己算,low:席地坐}。
+   功能與變體：fn＝屬於哪個功能；alt＝外觀子項（目錄並列、放下就固定那個外觀）；沒有 alt＝那個風格的變體（換風格自動換）。 */
+const DZF={};
+(()=>{const M=['modern','jp','sf'],ME=['modern','eu','jp','sf'],A='anc',KR='kr',EU='eu';
+  // [種類, 設計圖代號, 名稱, 分類, 風格, 選項]
+  const T=[
+   ['coffee','coffee','咖啡機','廚房',M,{deco:1,sp:'coffee',zsp:1}],['espresso','espresso','橫式咖啡機','廚房',ME,{deco:1,sp:'coffee',zsp:1,fn:'coffee',alt:1}],
+   ['mugtree','mugtree','杯架','廚房',0,{deco:1}],['mugwall','mugwall','壁掛杯架','廚房',ME,{deco:1,wall:1,fn:'mugtree',alt:1}],
+   ['dishcab','dishcab','杯碗櫃','收納',0,{surf:1}],['cupboard','cupboard','櫥櫃','廚房',0,{surf:2,top:11}],
+   ['dishwasher','dishwasher','洗碗機','廚房',M,{sp:'dish'}],['dishdryer','dishdryer','烘碗機','廚房',M,{deco:1}],
+   ['board','board','砧板','廚房',0,{deco:1}],['knife','knife','刀架','廚房',0,{deco:1}],['tableware','tableware','餐具','餐廳',0,{deco:1}],
+   ['spice','spice','調味料架','廚房',0,{deco:1}],['spicewall','spicewall','壁掛調味料架','廚房',ME,{deco:1,wall:1,fn:'spice',alt:1}],
+   ['island','island','中島','廚房',ME,{sp:'prep'}],['ricecooker','ricecooker','電鍋','廚房',M,{deco:1,sp:'cook',zsp:1}],
+   ['microwave','microwave','微波爐','廚房',M,{deco:1}],['kettle','kettle','熱水壺','廚房',ME,{deco:1}],['winecab','winecab','酒櫃','餐廳',ME,{}],
+   ['yarn','yarn','毛線籃','家飾',0,{deco:1}],['photoframe','photoframe','畫框','擺飾',0,{deco:1,fn:'photo',alt:1}],
+   ['framepic','painting','掛畫','家飾',0,{deco:1,wall:1,fn:'painting',alt:1}],['magrack','magrack','雜誌架','收納',0,{}],['curio','curio','收藏櫃','收納',0,{}],
+   ['wallmirror','wallmirror','掛鏡','衛浴',ME,{deco:1,wall:1,sp:'mirror',fn:'mirror',alt:1}],['wallclock','wallclock','圓掛鐘','家飾',ME,{deco:1,wall:1,fn:'wclock',alt:1}],
+   ['alarm','alarm','鬧鐘','擺飾',ME,{deco:1,fn:'clock',alt:1}],
+   ['vacuum','vacuum','吸塵器','家電',M,{}],['purifier','purifier','空氣清淨機','家電',M,{}],['humidifier','humidifier','加濕器','家電',M,{deco:1}],
+   ['dehumid','dehumid','除濕機','家電',M,{}],['speaker','speaker','音響','家電',ME,{deco:1}],['robovac','robovac','掃地機器人','家電',M,{}],
+   ['officechair','officechair','辦公椅','書房',M,{o:1,s:1.5,sp:'seat',on:1,zsp:1,fn:'chair',alt:1}],['plainchair','chair','普通椅','書房',0,{o:1,s:1.5,sp:'seat',on:1,zsp:1,fn:'chair',alt:1}],
+   ['stool','stool','小圓椅','客廳',0,{o:1,s:1.5,sp:'seat',on:1,zsp:1}],['pouf','pouf','小圓凳','客廳',0,{o:1,s:1.5,sp:'seat',on:1,zsp:1,fn:'stool',alt:1}],
+   ['barstool','barstool','吧台椅','餐廳',ME,{o:1,s:1.5,sp:'eat',on:1,zsp:1}],['wingchair','wingchair','扶手椅','客廳',ME,{o:1,sp:'seat',on:1,zsp:1,fn:'armchair',alt:1}],
+   // 古風宮殿（宮廷／民間兩套配色）。第一百六十三輪：朝鮮的家具風格是 kr；沒有 alt 的＝朝鮮風格自動換成它
+   ['bangseok','bangseok','方席','客廳',KR,{sp:'seat',on:1,zsp:1,low:1}],['boryo','boryo','寶料坐榻','客廳',KR,{sp:'seat',on:1,zsp:1,low:1,fn:'bangseok',alt:1}],
+   ['soban','soban','小飯桌','餐廳',KR,{sp:'eat',low:1,surf:1}],['banadaji','banadaji','矮衣櫃','收納',KR,{sp:'wardrobe',surf:1,fn:'wardrobe',alt:1}],
+   ['ichungjang','ichungjang','二層欌','收納',KR,{sp:'wardrobe',fn:'wardrobe'}],['seoan','seoan','文房小案','書房',KR,{o:1,sp:'desk',low:1,surf:1,fn:'desk'}],
+   ['mungap','mungap','文匣','收納',KR,{surf:1,fn:'cabinet'}],['celadon','celadon','青瓷擺飾','擺飾',KR,{deco:1,fn:'dvase'}],
+   ['byeongpung','byeongpung','摺屏','收納',KR,{long:1,fn:'screen'}],['chorong','chorong','青紗燈籠','燈具',KR,{lamp:15,fn:'flamp'}],
+   ['taishi','taishi','太師椅','客廳',A,{o:1,sp:'seat',on:1,zsp:1,fn:'armchair'}],['luohan','luohan','羅漢床','客廳',A,{o:1,sp:'sofa',zsp:1,fn:'sofa',alt:1}],
+   ['bogu','bogu','博古架','收納',A,{fn:'curio'}],['xiangji','xiangji','香几','修行',A,{sp:'altar'}],
+   ['babu','babu','拔步床','臥室',A,{o:1,sp:'sleep',zsp:1,curt:1,fn:'bed',alt:1}],['gongdeng','gongdeng','宮燈','燈具',A,{lamp:17,fn:'flamp',alt:1}],
+   ['longyi','longyi','龍椅','客廳',A,{o:1,sp:'throne',on:1,zsp:1}],['yuan','yuan','御案','書房',A,{o:1,sp:'desk',surf:2,fn:'desk',alt:1}],
+   ['zuoping','zuoping','座屏','收納',A,{long:1,fn:'screen',alt:1}],['ding','ding','銅香鼎','修行',A,{sp:'altar',fn:'xiangji',alt:1}],
+   ['hwaetdae','hwaetdae','衣架','臥室',KR,{sp:'wardrobe',fn:'coatrack'}],['hwaro','hwaro','火爐','冷暖',KR,{sp:'kotatsu',zsp:1,low:1,fn:'heater'}],
+   ['gyeongdae','gyeongdae','鏡台','臥室',KR,{sp:'mirror',low:1,fn:'dresser'}],['jangdok','jangdok','醬缸台','戶外',KR,{sp:'jang'}],
+   ['quanyi','quanyi','圈椅','書房',A,{o:1,s:1.5,sp:'seat',on:1,zsp:1,fn:'chair'}],['jiazi','jiazi','架子床','臥室',A,{o:1,sp:'sleep',zsp:1,curt:1,fn:'bed',alt:1}],
+   ['huaan','huaan','畫案','書房',A,{o:1,sp:'desk',surf:2,fn:'desk',alt:1}],['yiheng','yiheng','衣桁','臥室',A,{sp:'wardrobe',fn:'coatrack',alt:1}],
+   ['xiudun','xiudun','繡墩','客廳',A,{o:1,s:1.5,sp:'seat',on:1,zsp:1,fn:'stool'}],['guanpi','guanpi','官皮箱','擺飾',A,{deco:1}],
+   // 第二百二十二輪：第三批設計圖（第169輪）現代、歐風（兩種配色都有，不限風格；上下舖等上舖做好再接）
+   ['sectional','b3_sectional','轉角沙發','客廳',0,{o:1,s:3,sp:'sofa',zsp:1,fn:'sofa',alt:1}],['chesterfield','b3_chesterfield','切斯特菲爾德沙發','客廳',0,{o:1,s:3,sp:'sofa',zsp:1,fn:'sofa',alt:1}],

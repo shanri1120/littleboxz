@@ -1,0 +1,75 @@
+  '<div id="dtPaste" style="display:none;margin-top:8px"><textarea id="impTxt" placeholder="貼上內容" style="font-size:11px"></textarea><button class="btn wide" data-dt="imp" style="margin-top:8px">導入</button></div></div>'+
+  '<div class="card"><b>全部清除</b><div class="nxd hint">刪除所有小盒子與角色，恢復為範例。建議先下載備份檔。</div><button class="btn wide danger" data-dt="reset">全部清除</button></div>';
+  openSheet('#data');
+}
+$('#dataIn').addEventListener('change',e=>{const t=e.target;if(!t.hasAttribute('data-dtfile'))return;const f=t.files&&t.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{doImport(String(fr.result||''),null);};fr.onerror=()=>toast('無法讀取此檔案');fr.readAsText(f);t.value='';});
+$('#dataIn').addEventListener('click',e=>{
+  const bx=e.target.closest('[data-dtbox]');if(bx){dtBox=bx.dataset.dtbox;openData();return;}
+  const t=e.target.closest('[data-dt]'); if(!t) return;
+  const a=t.dataset.dt;
+  if(a==='close'){closeSheets();renderHome();return;}
+  if(a==='exp'){save();copyText(JSON.stringify(store,SER));return;}
+  if(a==='dl'){save();dlFile('小盒子備份-'+todayStr()+'.json',JSON.stringify(store,SER),'application/json');return;}
+  if(a==='boxdl'||a==='boxcp'){save();const hh=store.houses.find(h=>h.id===dtBox);if(!hh)return;const j=JSON.stringify(boxPack(hh));if(a==='boxdl')dlFile('小盒子-'+String(hh.name).replace(/[\\/:*?"<>|]/g,'')+'-'+todayStr()+'.json',j,'application/json');else copyText(j);return;}
+  if(a==='paste'){const p=$('#dtPaste');if(p){p.style.display=p.style.display==='none'?'block':'none';}return;}
+  if(a==='imp'){doImport($('#impTxt').value,t);return;}
+  if(a==='reset'){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='再按一次全部清除';setTimeout(()=>{t.dataset.arm='';t.textContent='全部清除';},3000);return;}
+    try{localStorage.removeItem(KEY);localStorage.removeItem(OLDKEY);}catch(e){}if(idbOk)idbDel(KEY);store=null;load();save();closeSheets();renderHome();toast('已清除');}
+});
+
+/* ---------- 切換畫面 ---------- */
+function showView(v){genApply();uxApply();setTimeout(uwSync,0);view=v;nxTick();document.documentElement.classList.toggle('kg',v==='game'||v==='bld'||v==='home'||v==='lex');document.documentElement.classList.toggle('vhome',v==='home');document.documentElement.classList.toggle('vbld',v==='bld');document.documentElement.classList.toggle('vlex',v==='lex');$('#home').style.display=v==='home'?'block':'none';$('#game').style.display=v==='game'?'block':'none';$('#lexv').style.display=v==='lex'?'block':'none';$('#bldv').style.display=v==='bld'?'block':'none';window.scrollTo(0,0);}
+function enterHouse(id){
+  const hh=store.houses.find(x=>x.id===id); if(!hh) return;
+  cfg=hh; hhInit(); setWearHouse(hh); syncChars(); syncPets(); sanitize(); VF=flG(lay());
+  const S0=hh.sim||{};
+  sim={t:S0.t||570,needs:S0.needs};
+  live={};plive={};house={meal:null};
+  if(S0.live&&S0.lay===hh.layout){try{live=JSON.parse(JSON.stringify(S0.live));plive=JSON.parse(JSON.stringify(S0.plive||{}));house.meal=S0.meal||null;house.deliv=S0.deliv||null;if(S0.blackout)house.blackout=S0.blackout;}catch(e){live={};plive={};}}
+  plBackup(hh);plEnter(S0); // 第630輪：地塊（07d）
+  const resumed=new Set(Object.keys(PL_AT));hhEach(()=>Object.keys(live).forEach(k=>resumed.add(k)));
+  filter='';logEl.innerHTML='';wxLast=null;const ht0=$('#htitle');if(ht0)delete ht0.dataset.set;
+  showView('game');
+  ensureLive();
+  NXG.rb=1;(cfg.logs||[]).forEach(en=>renderLogEntry(en));NXG.rb=0;
+  lastDay=day();bagMig();ecInit();memInit(); // 第695輪：要在寫第一則日誌之前，才分得出新的小盒子
+  drawHouse();drawFilters();$('#htitle').textContent=cfg.name;
+  if(!(cfg.logs||[]).length){log('— 第 '+day()+' 天 —',[],'day');log(cfg.chars.length?'大家都在家。今天會發生什麼呢？':'住宅內尚無角色。請由「資訊 › 角色」加入角色。',[]);}
+  hhEach(()=>cfg.chars.forEach(c=>{const L=live[c.id];
+    if(plAway(L))return;
+    if(!resumed.has(c.id)||(L.target&&!live[L.target]&&!plive[L.target])||!isFinite(L.x)||!isFinite(L.y)||(()=>{const rr=roomById(L.room);return !rr||L.x<rr.x-2||L.x>rr.x+rr.w+2||L.y<rr.y-2||L.y>rr.y+rr.h+2;})()){L.until=sim.t;if(L.target&&!live[L.target]){L.target=null;if(L.act==='follow'||L.act==='with')L.act='idle';}}}));
+  store.active=id; save();kgInit();
+  // 第三百三十七輪：框跟著風格變，換風格後重疊的家具只提示、不移動
+  try{const L=lay(),n=fbOverlaps(L,furnOf(cfg.layout)).size;if(n)toast('家具重疊 '+n+' 件，請至佈置調整');}catch(e){}
+}
+function leaveHouse(){save();closeSheets();try{rgClose();selPet=null;bsHide();igHide();}catch(e){}cfg=null;plReset();setWearDef();live={};plive={};showView('home');renderHome();}
+$('#goHome').onclick=leaveHouse;
+
+/* ---------- 佈置頁：拖動不重畫整棟（第763輪） ----------
+   一棟房屋的線條圖有六千到六萬多個圖形，原本手指每動一下就整張重組、重放一次。改成兩件事，畫面與整張重畫相同：
+   一、段落更新（bpPatch）：build3 把每件傢俱、每面牆記成一段（P.pc），資料有變時只換內容不同的段落，其餘圖形留在原位。
+       renderBuild 沿用原本的房屋圖（bpKeep、bpMorph），只換介面；選取、開關面板不再重放整棟。
+   二、拖動層（BP.s）：拖傢俱或按方向鍵時，那幾件由房屋圖藏起，改畫在一張小畫布上跟著手指走，房屋圖完全不動。
+       前後遮擋：房屋圖本身已含其他東西，小畫布依前後順序，把疊到的段落用 source-atop 補畫在上面（只畫在手上這件有顏色的地方），
+       算式與照順序整張畫相同。地上的影子同理，先扣掉同房間原有的影子，不會重疊變深。
+       面向、放上桌面的高度、影子落在哪一間等隨位置改變的部分，每隔 BP.gap 毫秒只重算手上那幾件（D3PART）。
+       放開後過 BP.rest 毫秒才把結果寫回房屋圖並收起小畫布。
+   平面檢視（B.v3 關閉）、量不到段落時，退回整張重畫，並限制間隔。 */
+const BP={s:null,gap:90,rest:260,lazy:0,raf:0,at:0,ms:0};
+const bpEl=()=>$('#bldIn .bpi'),bpNS='http://www.w3.org/2000/svg';
+function bpPc(P,ext){const X=P.p3,es=ext&&extStyle(LAYOUTS[X.id],X.sv||X.st);return (P.pc||{})[es?(ext==='full'?'full':'x'):''];}
+/* 房屋圖的條件：除了 P（內容）以外，任何一項不同就整張重畫 */
+const bpKey=()=>[B,B.v3,B.fl||1,ioExt(bIO()),HJ_KEY,bStyle()];
+/* 第824輪：新外觀的內部編號（02g 的 XNR）換回上一張圖用的編號，沒變的段落字串就會完全相同、不必重做。
+   同一張圖內一一對應（不同內容不會換成同一個編號），對不上就整份照原樣（等於改前的作法）。el._xk＝這張圖「內容→編號」 */
+const XN_RE=/xn(?:cw|[ugc])\d+/g;
+function bpXnMap(Q,f){const s=x=>typeof x==='string'&&x.indexOf('xn')>=0?f(x):x;return Object.assign({},Q,{h:s(Q.h),lab:s(Q.lab),s:(Q.s||[]).map(s),it:(Q.it||[]).map(z=>{const v=s(z[2]);if(v===z[2])return z;const c=z.slice();c[2]=v;return c;})});}
+function bpXnIds(Q){const o=[],seen=new Set();bpXnMap(Q,x=>{for(const m of x.matchAll(XN_RE))if(!seen.has(m[0])){seen.add(m[0]);o.push(m[0]);}return x;});return o;}
+function bpXnKeep(el,Q){const k=new Map();if(Q&&typeof XNR!=='undefined')for(const id of bpXnIds(Q)){const q=XNR.k.get(id);if(q&&!k.has(q))k.set(q,id);}el._xk=k;}
+function bpXn(el,Q){if(!Q||typeof XNR==='undefined')return Q;const old=el._xk||new Map(),ids=bpXnIds(Q);if(!ids.length){el._xk=new Map();return Q;}
+  const m=new Map(),to=new Set(),nk=new Map();
+  for(const id of ids){const k=XNR.k.get(id);let t=id;if(k&&!nk.has(k)){const o=old.get(k);if(o&&!to.has(o))t=o;}if(to.has(t)){bpXnKeep(el,Q);return Q;}/* 對不上：照原樣 */to.add(t);m.set(id,t);if(k&&!nk.has(k))nk.set(k,t);}
+  el._xk=nk;let same=true;m.forEach((t,id)=>{if(t!==id)same=false;});return same?Q:bpXnMap(Q,x=>x.replace(XN_RE,id=>m.get(id)||id));}
+function bpMark(P){const el=bpEl();if(!el)return;el._k=bpKey();el._P=P;el._q=B.v3?bpPc(P,ioExt(bIO())):null;bpXnKeep(el,el._q);el._ly=null;if(B.v3){bpHj(bL());el._kp=HJ.keep;el._dk=bpDark(bL());}}
+/* ---- 線條圖的段落 ---- */
+/* 換畫風（hjRun 逐段做）：沒填色的線，線色跟著前面最後一個填色走，所以每段要知道「進來時的顏色」（last）。
