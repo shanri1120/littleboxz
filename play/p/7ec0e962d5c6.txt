@@ -1,0 +1,45 @@
+function renderPevLex(){const el=$('#lexIn'),D=pevD(),cat=PVN.cat,T=pevT();
+  $('#lexHB').innerHTML=T?'':'<button type="button" class="hmrb dark" data-pva="addT" aria-label="新增一件事"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V19M5 12H19"/></svg></button>';
+  if(PVN.grp==='wk'){renderWke(T);return;}
+  if(!T&&PVN.grp==='oth'){PVN.tid=null;el.innerHTML=pevXListHTML();return;}
+  if(!T){PVN.tid=null;const dg=PVN.grp==='dlg',GC=pevGrpCats(PVN.grp);$('#lexTitle').textContent=dg?'成套對話':'兩人互動';let tot=0;GC.forEach(([k])=>tot+=D.cats[k].length);$('#lexSub').textContent=tot+' 件事';
+    let h='<div class="cardhead" style="margin:0 0 8px"><div class="seg scroll" style="flex:1;min-width:0;margin:0">'+GC.map(([k,n])=>'<span data-pvc="'+k+'"'+(k===cat?' class="on"':'')+'>'+n+'<small style="opacity:.6"> '+D.cats[k].length+'</small></span>').join('')+'</div>'+hqBtn(dg?'pevd':'pev')+'</div>';
+    if(cat==='bk')h+=simHTML('bk');if(cat==='lv'||cat==='ld')h+=simHTML('rl');
+    const L=D.cats[cat]||[],cx=x=>{const v=((x.c||{}).cx||[]);return v.length>1?'・也在'+v.slice(1).map(k=>(DCTX.find(y=>y[0]===k)||[0,k])[1]).join('、'):'';},card=x=>'<button type="button" class="lycard" data-pvt="'+esc(x.id)+'"><span class="lyct"><b>'+(x.e?icE(pevE(x))+' ':'')+esc(x.n)+'</b><small>'+pevEvs(x)+(dg?' 段對話'+esc(cx(x)):' 個事件'+(x.menu?'・選單':'')+(x.k?'・內建':''))+'</small></span></button>';
+    if(cat==='dl'&&L.length)DCTX.forEach(([k,nm])=>{const ts=L.filter(x=>{const v=(x.c||{}).cx||[];return k==='any'?!v.length:v[0]===k;});if(ts.length)h+='<div class="lysec"><span>'+esc(nm)+'</span><i></i><span class="hmnum">'+ts.length+'</span></div><div class="hmgrid">'+ts.map(card).join('')+'</div>';});
+    else{const slp=x=>(x.c||{}).tgt==='sleep',Lw=L.filter(x=>!slp(x)),Ls=L.filter(slp);h+='<div class="lysec"><span>共通事件</span><i></i><span class="hmnum">'+Lw.length+'</span></div>'+(Lw.length?'<div class="hmgrid">'+Lw.map(card).join('')+'</div>':'<div class="card"><div class="hint" style="margin:0">此類別尚無內容，點選右上「＋」新增。</div></div>');
+      if(Ls.length)h+='<div class="lysec"><span>差分：對方睡著時</span><i></i><span class="hmnum">'+Ls.length+'</span></div><div class="hmgrid">'+Ls.map(card).join('')+'</div>';}
+    pevStageList(cat).concat(Object.keys(L.reduce((o,x)=>{Object.keys(x.st||{}).forEach(s=>o[s]=1);return o;},{}))).filter((x,i,a)=>a.indexOf(x)===i).forEach(s=>{const ts=L.filter(x=>((x.st||{})[s]||[]).length);if(!ts.length)return;
+      h+='<div class="lysec"><span>階段：'+esc(s)+'</span><i></i><span class="hmnum">'+ts.length+'</span></div><div class="hmgrid">'+ts.map(card).join('')+'</div>';});
+    h+='<div class="card" style="margin-top:14px"><div class="row"><label>階段專屬內容的機率</label><span>共用的 <input type="number" class="pvn" min="1" max="20" step="1" data-pvw value="'+pevW()+'"> 倍</span></div>'+
+      '<div class="lexbar"><button class="btn sm danger" data-pva="reset">'+(PVN.arm==='reset'?'再按一次：全部還原為內建預設':'還原預設')+'</button><button class="btn sm danger" data-pva="remig">'+(PVN.arm==='remig'?'再按一次：由舊資料重新轉換':'從舊資料重新搬')+'</button></div></div>';
+    el.innerHTML=h;return;}
+  const f=pevFind(T.id),dg=PEV_DLG.has(f.cat);if(PEV_XS.has(f.cat)){$('#lexTitle').innerHTML=(T.e?icE(pevE(T))+' ':'')+esc(T.n);el.innerHTML=pevXTHTML(T,f.cat);return;}$('#lexTitle').innerHTML=(T.e?icE(pevE(T))+' ':'')+esc(T.n);$('#lexSub').textContent=PEV_CN[f.cat]+'・'+pevEvs(T)+(dg?' 段對話':' 個事件');
+  let h='<div class="card"><div class="cardhead"><b style="flex:1">事件內容</b>'+hqBtn(dg?'pevdT':'pevT')+'</div>'+
+    '<div class="row"><label>名字</label><input type="text" data-ptf="n" value="'+esc(T.n)+'"></div>'+
+    '<div class="row"><label>圖示</label><input type="text" data-ptf="e" value="'+esc(T.e||'')+'" maxlength="4" style="max-width:70px"></div>'+
+    (dg||f.cat==='jl'?'':'<div class="row"><label>選單名稱</label><input type="text" data-ptf="mn" value="'+esc(T.mn||'')+'" placeholder="空白＝同名字"></div><div class="row"><label>玩家選單</label><select data-ptf="menu"><option value="1"'+(T.menu?' selected':'')+'>出現</option><option value="0"'+(T.menu?'':' selected')+'>不出現</option></select></div>')+
+    '<div class="row"><label>類別</label><select data-ptf="cat">'+pevGrpCats(dg?'dlg':'rel').map(([k,n])=>'<option value="'+k+'"'+(k===f.cat?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'+
+    (f.cat==='jl'?'<div class="row"><label>誰會吃醋</label><select data-ptf="jk">'+[['','情人、朋友皆適用'],['love','情人'],['fr','朋友']].map(([v,n])=>'<option value="'+v+'"'+((T.jk||'')===v?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'
+      :'<div class="row"><label>可能引起吃醋</label><select data-ptf="jl"><option value=""'+(T.jl?'':' selected')+'>看事件的吃醋反應</option><option value="no"'+(T.jl==='no'?' selected':'')+'>不會</option></select></div>')+
+    (f.cat==='neg'&&!['bicker','breakup','sorry','makeup'].includes(T.k)?'<div class="row"><label>衝突程度'+hqBtn('bklv')+'</label><select data-ptf="bl">'+[0,1,2,3].map(k=>'<option value="'+k+'"'+(negBl(T)===k?' selected':'')+'>'+(k?BK_LV[k].n:'無')+'</option>').join('')+'</select></div>':'')+
+    (T.k?'<div class="row"><label>內建作用</label><span class="sub">'+esc((caItem(T.k)||{}).n||T.k)+(CA_TIP[T.k]?'：'+esc(CA_TIP[T.k]):'')+'</span></div>':'')+
+    (dg?'':'<div class="row"><label>效果（預設）</label><span class="pvfx">友情 <input type="text" class="pvn" data-ptf="fx.df" value="'+esc((T.fx||{}).df||'')+'" placeholder="+1～2"> 戀愛 <input type="text" class="pvn" data-ptf="fx.dl" value="'+esc((T.fx||{}).dl||'')+'" placeholder="0"></span></div>'+
+    '<div class="row"><label>心情（預設）'+hqBtn('mdspec')+'</label><input type="text" data-ptf="fx.md" value="'+esc((T.fx||{}).md||'')+'" placeholder="'+esc(f.cat==='lv'?mdTrg('pev_lv'):f.cat==='neg'?mdTrg('pev_neg'):'無')+'"></div>')+
+    '<div class="tl">條件<span class="sub">　'+(dg?'此對話能否出現（例：情境）':'此事能否發生')+'（空白＝不限）</span></div>'+pevCondHTML(T.c,'T')+'</div>';
+  if(T.k==='prank'&&f.cat==='neg')h+=simHTML('pk');
+  h+='<div class="lysec"><span>共用內容</span><i></i><span class="hmnum">'+(T.sh||[]).length+'</span></div>';
+  (T.sh||[]).forEach((E,i)=>h+=pevEvHTML(T,E,'sh|'+i,i));
+  h+='<button class="btn sm" data-pva="addE|sh">'+(dg?'＋ 共用內容加一段對話':'＋ 共用內容加一個事件')+'</button>';
+  Object.keys(T.st||{}).forEach(s=>{const a=T.st[s]||[],key='pv|'+T.id+'|'+s;
+    h+='<details class="card lxd" data-sg="'+esc(key)+'"'+(lxSgOpen.has(key)?' open':'')+' style="margin-top:12px"><summary>階段：'+esc(s)+'<span class="sub">　'+a.length+' 個事件</span></summary>'+
+      a.map((E,i)=>pevEvHTML(T,E,'st|'+s+'|'+i,i)).join('')+'<div class="lexbar"><button class="btn sm" data-pva="addE|st|'+esc(s)+'">＋ 新增此階段的事件</button><button class="btn sm danger" data-pva="delS|'+esc(s)+'">'+(PVN.arm==='delS|'+s?'再按一次刪除此階段':'刪除此階段')+'</button></div></details>';});
+  const left=pevStageList(f.cat).filter(s=>!(T.st||{})[s]);
+  if(left.length)h+='<div style="margin-top:12px"><select class="pvadd" data-pvs><option value="">＋ 階段（專屬內容）</option>'+left.map(s=>'<option>'+esc(s)+'</option>').join('')+'</select></div>';
+  h+='<div class="lexbar" style="margin-top:16px"><button class="btn sm danger" data-pva="delT">'+(PVN.arm==='delT'?'再按一次刪除此事':'刪除此事')+'</button></div>';
+  el.innerHTML=h;}
+/* ---- 好讀版：# 其他事件（第一百二十七輪） ----
+   ## 類別 / ### 事：名字（放在：區名、圖示、條件）/ ##### 事件一（條件、動作一（A）…、之後、好感、心情、熟練） */
+function pevXMdExport(){const D=pevD(),L=['# 其他事件','','> 類別（##：關係升級、相處、寵物事件；寵物操控已併入寵物事件，舊檔的「## 寵物操控」仍可讀取）→ 事（### 事：名字）→ 事件（#####）。「放在：」為此事所屬的區（例：黏人、寵物・調皮），區名與設定庫畫面相同。',
+  '> 事件裡一組＝「動作一（A）」「台詞一（A）」，數字相同者為同一組，括號為執行者；最後一組僅有動作或僅有台詞時，為前一句的反應（多句時選用一句）。寵物的事 A＝寵物、B＝人（寵物操控「找別的寵物」B＝另一隻），句子使用 {寵}、{人}、{對方}。',
+  '> 區分語氣時，於冒號後填寫「分語氣」，下方「  語氣名：」再接「  - 句子」（寵物的事不分語氣）。條件可填：時段、地點、關係階段、{A} 的性格、{B} 的性格、風格（寵物的事僅限時段、風格）。'];

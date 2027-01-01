@@ -1,0 +1,73 @@
+function idHash(s){let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=(a*33^c)>>>0;b=(b*31+c)>>>0;}return a.toString(36)+b.toString(36).slice(-3);}
+/* 目前設定庫的索引：by 鍵→項目、nm 名稱→鍵（同名取第一個） */
+const IDX={};let IDU=null;
+function idDirty(){Object.keys(IDX).forEach(k=>delete IDX[k]);IDU=null;}
+const ID_CU=/^[pijh][ux][a-z0-9]+$/;
+function idLists(kd){return kd==='pt'?Object.values(PT_DATA):kd==='int'?INTERESTS.map(x=>x[1]):kd==='job'?JOBCATS.filter(x=>x[0]!=='custom').map(x=>JOBS[x[0]]||[]):Object.values(HOLI_DATA);}
+function idIx(kd){let X=IDX[kd];if(X)return X;X={by:new Map(),nm:new Map()};
+  idLists(kd).forEach(L=>(L||[]).forEach(it=>{const k=idKey(kd,it),n=idNam(kd,it);if(!k)return;if(!X.by.has(k))X.by.set(k,it);if(n&&!X.nm.has(n))X.nm.set(n,k);}));
+  try{if(LEX_OK&&store){const D=store.idd=store.idd||{};X.by.forEach((it,k)=>{if(ID_CU.test(k)){const n=idNam(kd,it);if(n&&D[k]!==n)D[k]=n;}});}}catch(e){}return IDX[kd]=X;}
+/* 自創項目（字首＋u／x）的名稱另記在 store.idd：項目刪除後，仍掛著它的角色照樣顯示名稱。角色檔、盒子檔匯出時帶 idn（用到的那幾個） */
+function idDn(k){try{return store.idd&&store.idd[k]||'';}catch(e){return '';}}
+function idnOf(o){const r={};['pt','int','job','holi'].forEach(idIx);(JSON.stringify(o).match(/[pijh][ux][a-z0-9]{4,}/g)||[]).forEach(k=>{const n=idDn(k);if(n)r[k]=n;});return r;}
+function idNm(kd,k){const it=idIx(kd).by.get(k);return it?idNam(kd,it):(IDC_R[kd][k]||idDn(k)||k);}
+const ptNm=k=>idNm('pt',k),intNm=k=>idNm('int',k),jobNm=k=>idNm('job',k),holiNm=k=>idNm('holi',k);
+function idK(kd,x){if(idIx(kd).by.has(x))return x;const c=IDC[kd][x];return c&&idIx(kd).by.has(c)?c:x;}
+function idOf(kd,n){if(n==null||n==='')return '';n=String(n);const X=idIx(kd);return X.by.has(n)?n:X.nm.get(n)||(IDC[kd][n]&&X.by.has(IDC[kd][n])?IDC[kd][n]:'');}
+const idOg=(kd,k)=>IDC_R[kd][k]||k;
+const idI=x=>idK('int',x),intOg=k=>idOg('int',k);
+const ptOg=c=>((c&&c.ptags)||[]).map(k=>idOg('pt',k));
+/* 圖示照名稱對的（職業、興趣）：改名後用編號當時的名稱去對 */
+function idIcN(n){try{if(!LEX_OK||!n)return '';}catch(e){return '';}for(const kd of ['job','int','pt','holi']){const k=idIx(kd).nm.get(n);if(k&&IDC_R[kd][k]&&IDC_R[kd][k]!==n)return IDC_R[kd][k];}return '';}
+/* 活動名稱（興趣、習慣「在做的事」）改名後，條件、技能、偏好的家具裡寫的舊活動名稱照樣對得上：現在的名稱→編號當時的名稱（IDA）或第一次改名前的名稱（ho） */
+function acOg(n){if(!LEX_OK||!n)return n;let X=IDX.ac;if(!X){X=IDX.ac=new Map();idIx('int').by.forEach((it,k)=>{const h=it[1]&&it[1].h,o=(it[1]&&it[1].ho)||IDA[k];if(h&&o&&h[0]!==o&&!X.has(h[0]))X.set(h[0],o);});
+    idIx('pt').by.forEach((it,k)=>{const o=it.ho||IDA[k];if(it.an&&o&&it.an!==o&&!X.has(it.an))X.set(it.an,o);});}return X.get(n)||actKy(n);}
+/* 日常活動的顯示名稱（第810輪）：資料裡存原名，畫面與好讀版用 actLb，讀取用 actKy 換回 */
+/* 第822輪（淺淺 12-31）：活動名稱改書面語。舊的顯示名稱（處理正事）照樣讀得回原名 */
+const ACT_LB={做飯:'下廚',翻冰箱找零食:'吃零食',忙正事:'處理事務',做伸展:'伸展',陪寵物玩:'陪伴寵物',黏在旁邊:'陪伴',出門走走:'外出',上廁所:'如廁'},ACT_KY=Object.assign({處理正事:'忙正事'},Object.fromEntries(Object.entries(ACT_LB).map(([a,b])=>[b,a])));
+function actLb(n){return ACT_LB[n]||n;}
+/* 設定庫選項的舊名稱（讀取導入、貼上的文字時換成新名稱） */
+const ACT_OLDV={做飯:'下廚',做飯時:'下廚時',處理正事:'處理事務',處理正事時:'處理事務時',忙正事:'處理事務',忙正事時:'處理事務時',找零食:'吃零食',做伸展:'伸展',出門走走:'外出'};
+function actNew(x){return ACT_OLDV[x]||x;}
+function actKy(n){return ACT_KY[n]||n;}
+/* 句子開頭的【A:○○】：存編號、顯示名稱 */
+const ID_TAG=/【[^【】]*[AB][:：][^【】]*】/g,ID_TAG1=/([AB][:：])([^、,，／\/｜|・\s】]+)/g;
+function idTagTx(s,f){return typeof s==='string'&&s.indexOf('【')>=0?s.replace(ID_TAG,m=>m.replace(ID_TAG1,(q,a,n)=>a+(f(n)||n))):s;}
+const nmTx=s=>idTagTx(s,ptNm),idTx=s=>idTagTx(s,n=>idOf('pt',n));
+/* 讀句子標籤：設定庫還沒準備好時照原字 */
+function idTg(kd,x){try{return LEX_OK&&idOf(kd,x)||x;}catch(e){return x;}}
+/* 新項目給編號、把填進來的名稱換成編號（lexSave 時跑，所以手動新增、貼上、好讀版、AI 生成都會經過） */
+function idFill(c){const kd=IDT[c.type],v=c.ref();if(!Array.isArray(v))return;
+  if(kd&&store.idv){const seen=new Set();idLists(kd).forEach(L=>{if(L!==v)(L||[]).forEach(it=>{const k=idGet(kd,it);if(k)seen.add(k);});});
+    v.forEach(it=>{if(!it||typeof it!=='object')return;const k=idGet(kd,it);if(!k||seen.has(k))idSet(kd,it,idNew(kd));seen.add(idGet(kd,it));});}
+  idDirty();const P=n=>idOf('pt',n)||n,I=n=>idOf('int',n)||n,J=n=>idOf('job',n)||n;
+  if(kd==='pt'||kd==='int')v.forEach(it=>{const h=kd==='int'?it&&it[1]:it;if(h&&typeof h==='object')Object.keys(h).forEach(q=>{const L=h[q];if(q!=='h'&&Array.isArray(L))L.forEach((s,i)=>{if(typeof s==='string'&&s.indexOf('【')>=0)L[i]=idTx(s);});});});
+  if(kd==='pt')v.forEach(it=>{if(it&&it.opp)it.opp=P(it.opp);});
+  if(kd==='job')v.forEach(it=>{if(!it)return;if(Array.isArray(it[9]))it[9]=[...new Set(it[9].map(J))];if(it[11])jobRefFix(it,J);});
+  if(c.type==='good')v.forEach(g=>{if(!g)return;['l','shi'].forEach(q=>{if(Array.isArray(g[q]))g[q]=g[q].map(I);});if(Array.isArray(g.shh))g.shh=g.shh.map(n=>idOf('holi',n)||n);});
+  if(c.type==='line')v.forEach((s,i)=>{const t=idTx(s);if(t!==s)v[i]=t;});}
+/* 職業事件裡記別的職業（指定職業）與自己的第一個職位（職位條件） */
+function jobRefFix(row,J){((row[11]||{}).ds||[]).forEach(D=>{if(D.tg&&D.tg.k==='jn'&&D.tg.v)D.tg.v=J(D.tg.v);const me=idGet('job',row),q=c=>{if(me&&c&&c.jl&&Array.isArray(c.jl.v))c.jl.v=c.jl.v.map(x=>x===row[0]?me:x);};q(D.c);(D.sh||[]).forEach(E=>{q(E.c);(E.g||[]).forEach(g=>q(g.c));});});}
+/* 名稱的複本（角色與小盒子裡的職業、兩人互動的「性格・○○」）跟著改，免得沒進小盒子時顯示舊名 */
+function idSync(kd){if(!store.idv)return;
+  if(kd==='job'){const X=idIx('job').by,fx=j=>{const a=j&&j.id&&X.get(j.id);if(a&&j.n!==a[0])j.n=a[0];};
+    (store.lib||[]).forEach(c=>{fx(c.job);fx(c.tr);(c.sets||[]).forEach(s=>{if(s&&s.f){fx(s.f.job);fx(s.f.tr);}});});(store.houses||[]).forEach(h=>(h.residents||[]).forEach(r=>{fx(r.job);fx(r.tr);}));}
+  if(kd==='pt'&&store.pev&&store.pev.cats)(store.pev.cats.fr||[]).forEach(T=>{if(/^x_ptev_/.test(T.id)&&T.c&&(T.c.ta||[]).length===1&&/^性格・/.test(T.n))T.n='性格・'+ptNm(T.c.ta[0]);});}
+/* 整份資料換成編號：存檔、資料庫備份、單一角色、單一小盒子都用這一支（已經是編號的不動，可以重複跑）。
+   名稱→編號的順序：這份資料自己的項目 → 目前設定庫（只帶角色的檔案）→ IDC。對不到的保留原字，不丟資料。 */
+function idMig(D){if(!D||typeof D!=='object')return D;const lx=D.lex&&typeof D.lex==='object'?D.lex:null,M={pt:{},int:{},job:{},holi:{}},US={pt:new Set(),int:new Set(),job:new Set(),holi:new Set()};
+  if(lx){const E=Object.keys(lx).filter(k=>idKd(k)&&Array.isArray(lx[k]));
+    E.forEach(k=>lx[k].forEach(it=>{const i=it&&typeof it==='object'&&idGet(idKd(k),it);if(i)US[idKd(k)].add(i);}));
+    E.forEach(k=>{const kd=idKd(k);lx[k].forEach(it=>{if(!it||typeof it!=='object')return;const n=idNam(kd,it);if(!n)return;let id=idGet(kd,it);
+      if(!id){const c=[IDC[kd][n+'@'+k],IDC[kd][n],IDP[kd]+'x'+idHash(n),IDP[kd]+'x'+idHash(n+'@'+k)].find(x=>x&&!US[kd].has(x));id=c||idNew(kd);US[kd].add(id);idSet(kd,it,id);}
+      if(!M[kd][n])M[kd][n]=id;});});}
+  if(D.idn&&!lx){Object.keys(D.idn).forEach(k=>{const kd={p:'pt',i:'int',j:'job',h:'holi'}[k[0]],n=D.idn[k];if(!kd||!ID_CU.test(k)||typeof n!=='string'||!LEX_OK||idIx(kd).by.has(k))return;const q=idOf(kd,n);if(q)M[kd][k]=q;else{store.idd=store.idd||{};store.idd[k]=n;}});delete D.idn;}
+  const own=kd=>lx&&Object.keys(M[kd]).length,R=(kd,x)=>typeof x!=='string'||!x?x:M[kd][x]||(!own(kd)&&LEX_OK&&idOf(kd,x))||IDC[kd][x]||x;
+  const arr=(kd,a)=>[...new Set(a.map(x=>R(kd,x)))],tx=s=>idTagTx(s,n=>R('pt',n)),CK={ta:'pt',tb:'pt',na:'pt',nb:'pt',ia:'int',ib:'int',xa:'int',xb:'int',oa:'int',ob:'int'};
+  const walk=(o,d,nt)=>{if(d>40)return;if(Array.isArray(o)){for(let i=0;i<o.length;i++){const v=o[i];if(typeof v==='string'){if(!nt&&v.indexOf('【')>=0)o[i]=tx(v);}else if(v&&typeof v==='object')walk(v,d+1,nt);}return;}
+    Object.keys(o).forEach(k=>{const v=o[k];if(CK[k]&&Array.isArray(v)&&v.every(x=>typeof x==='string')){o[k]=arr(CK[k],v);return;}
+      if(typeof v==='string'){if(!nt&&v.indexOf('【')>=0)o[k]=tx(v);}else if(v&&typeof v==='object')walk(v,d+1,nt);
+      if(!nt&&k.indexOf('【')>=0){const q=tx(k);if(q!==k){if(o[q]==null)o[q]=o[k];delete o[k];}}});};
+  const lexRef=L=>{walk(L,0);Object.keys(L).forEach(k=>{const kd=idKd(k),v=L[k];if(!Array.isArray(v))return;
+      if(kd==='pt')v.forEach(it=>{if(it&&it.opp)it.opp=R('pt',it.opp);});
+      if(kd==='job')v.forEach(it=>{if(!it)return;if(Array.isArray(it[9]))it[9]=arr('job',it[9]);if(it[11])jobRefFix(it,n=>R('job',n));});

@@ -1,0 +1,85 @@
+  flushB();flushT();
+  /* 接在哪件事後面：整份讀完才對得上名字 */
+  AFQ.forEach(({o,n,op,d,f})=>{const P=out.find(x=>x.n===n);if(!P||P===o)rdErr(f.no,f.t,'找不到名為「'+n+'」的事');const a={t:P.id};if(op){const i=(P.sh||[]).findIndex(E=>E.op===op);if(i<0)rdErr(f.no,f.t,'的「'+n+'」沒有選項「'+op+'」');a.o=i;}if(d&&(d[0]||d[1]))a.d=d;o.wk.af=a;});
+  return {wk:out};}
+/* ---------- 設定 ---------- */
+let tab='chars', dirtyStruct=false, skAsk=null;
+// 第六十八輪：加進小盒子時可以選要帶哪些（職業、稱號、技能）；愛待的地方進小盒子後再設（預設空）
+let addPick=null;
+function addAsk(lc){return !!lc&&(!!lc.job||!!lc.tr||!!lc.title||skBaseHas(lc));}
+function addRes(id,o){const lc=libChar(id);o=o||{};cfg.residents.push(jobCopy({id,job:null,bed:'',in:sim.t},lc,{job:o.job,tr:o.tr}));
+  const b={};if(o.sk&&lc&&lc.skBase)for(const k in lc.skBase){if(+lc.skBase[k]>0)b[k]=+lc.skBase[k];}(cfg.sk=cfg.sk||{})[id]=b;
+  if(o.ttl&&lc&&lc.title)(cfg.titles=cfg.titles||{})[id]=lc.title;(cfg.favs=cfg.favs||{})[id]=(lc&&lc.fav)||'';
+  syncChars();applyCfg();renderEd();}
+$('#openSet').onclick=()=>{renderEd();openSheet('#set');};
+$('#closeSet').onclick=closeSettings;
+function closeSettings(){closeSheets(); if(cfg) applyCfg();}
+$('#tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;tab=t;[...$('#tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.t===t));renderEd();};
+function sel(opts,val,key){return '<select data-k="'+key+'">'+opts.map(([v,n])=>'<option value="'+esc(v)+'"'+(v===val?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';}
+/* 備份：導出、導入（第480輪；介面改版後列於「存讀檔」最下方） */
+function bakHTML(op){const dlI='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V15M8 11L12 15L16 11M5 19H19"/></svg></i>',upI='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8L12 4L16 8M5 19H19"/></svg></i>';
+  return edFold('bak','<b>備份</b>'+hqBtn('bak'),'','<div class="dtg"><button class="btn" data-edbak="box">'+dlI+' 導出此小盒子</button><button class="btn" data-edbak="all">'+dlI+' 導出全部</button></div><label class="btn wide" style="margin-top:8px;justify-content:center;display:flex;align-items:center;gap:6px;cursor:pointer">'+upI+' 從檔案導入<input type="file" accept=".json,.txt,application/json,text/plain" data-edbakf hidden></label>',op);}
+function renderEd(){
+  const ed=$('#ed'); let h='';
+  if(tab==='chars'){
+    h+='<div class="nxd hint">此處設定角色於<b>此小盒子</b>的套裝、職業與床位。頭像、個性、台詞屬於角色檔案，修改後套用至所有小盒子。</div>';
+    cfg.chars.forEach(c=>{const r=resOf(c),k='res.'+c.id+'.';
+      h+='<div class="card"><div class="cardhead">'+avHTML(c,30)+'<b>'+esc(c.name)+'</b><button class="btn sm" data-editchar="'+c.id+'">編輯檔案</button><button class="btn sm danger" data-del="c:'+c.id+'">移出</button></div>';
+      const J=jobRaw(c),Joff=J&&!jobOn(J);
+      h+=resSetRow(c);
+      h+='<div class="row"><label>職業</label><button class="btn jobbtn" data-jobres="'+c.id+'">'+(J?icE(jobEff(jobLive(J)).e,jbn(jobEff(jobLive(J))))+' '+esc(jobEff(jobLive(J)).n+'・'+SCH[jobEff(jobLive(J)).sch]):'未設定')+' ›</button></div>'+(Joff?'<div class="hint" style="margin:-2px 0 6px">此職業所屬的設定包未開啟，暫不上班。</div>':'');
+      if(trShow(c)){const T=trRaw(c),E=T&&jobEff(jobLive(T));h+='<div class="row"><label>定位</label><button class="btn jobbtn" data-jobres="'+c.id+'" data-jm="t">'+(T?icE(E.e,jbn(E))+' '+esc(E.n+'・'+SCH[E.sch]):'未設定')+' ›</button></div>'+(T&&!jobOn(T)?'<div class="hint" style="margin:-2px 0 6px">此定位所屬的設定包未開啟，日常內容暫不出現。</div>':'');}
+      h+='</div>';if(0)h+='<div class="row"><label>睡哪間</label>'+sel([['','自動分配']].concat(lay().rooms.filter(rm=>plan().spots.some(p=>p.k==='sleep'&&p.room===rm.id)).map(rm=>[rm.id,rName(rm)])),r.bed||'',k+'bed')+'</div></div>';
+    });
+    const out=store.lib.filter(c=>!cfg.residents.some(r=>r.id===c.id));
+    {
+      if(out.length) h+='<div class="tl">從角色檔案加入</div><div class="cmdg">'+out.map(c=>'<span class="chip'+(skAsk===c.id?' sel':'')+'" data-addres="'+c.id+'">'+avHTML(c,18)+' '+esc(c.name)+'</span>').join('')+'</div>';
+      {const ac=skAsk&&libChar(skAsk);if(ac&&out.includes(ac)){const P=addPick||{},AP=jobPair(ac),J=AP.j?jobEff(AP.j):null,T=AP.t?jobEff(AP.t):null,bl=SKILLS.filter(s=>+(ac.skBase||{})[skKey(s)]>0).map(s=>skName(s)+' '+ac.skBase[skKey(s)]).join('、');
+        const it=(k,lab,v)=>'<span class="chip'+(P[k]?' sel':'')+'" data-addpk="'+k+'">'+(P[k]?'✓ ':'')+lab+'<small class="sub">　'+esc(v)+'</small></span>';
+        h+='<div class="card"><b>把'+esc(ac.name)+'遷入此小盒子</b><div class="hint">選取要自角色檔案帶入的項目。未帶入的項目可於遷入後設定；技能未帶入時由 0 開始。</div><div class="cmdg">'+(T?it('tr','定位',T.e+' '+T.n):'')+(J?it('job','職業',J.e+' '+J.n):'')+(ac.title?it('ttl','稱號',ac.title):'')+(bl?it('sk','技能',bl):'')+'</div><div class="skpbtn" style="margin-top:10px"><button class="btn" data-addsk="'+ac.id+'|x">取消</button><button class="btn ai" data-addsk="'+ac.id+'|1">遷入</button></div></div>';}}
+      h+='<button class="btn wide" id="addC">＋ 建立角色並遷入</button>';
+    }
+  }
+  if(tab==='skill'){const S=skSet();
+    h+='<div class="card"><div class="hqh"><b>技能</b>'+hqBtn('skset')+'</div>'
+      +slRow('成長倍率','data-sks="mul"',S.mul,0,10,0.5,'倍',S.mul!==1?' <button class="btn sm" data-skrs="mul">還原</button>':'')
+      +slRow('運氣加成','data-sks="luck"',S.luck,-50,50,5,'%',S.luck?' <button class="btn sm" data-skrs="luck">還原</button>':'')
+      +'<label class="tg"><input type="checkbox" data-sks="over"'+(S.over?' checked':'')+'><span></span>熟練度可以超過 1000</label>'
+    +'<label class="tg"><input type="checkbox" data-atfreeze'+(cfg.atFreeze?' checked':'')+'><span></span>屬性凍結（所有角色的屬性不成長）</label>'
+    +'<label class="tg"><input type="checkbox" data-jobauto'+(jobAutoOn()?' checked':'')+'><span></span>自然升職（職業級數滿階時自動升職）</label>'+'<label class="tg"><input type="checkbox" data-atover'+(cfg.atOver?' checked':'')+'><span></span>屬性可以超過 1000</label>'
+      +'</div>';
+    if(!cfg.chars.length)h+='<div class="hint">此小盒子尚無角色。</div>';
+    cfg.chars.forEach(c=>{const m=skMulOf(c),AD=(cfg.skAdj&&cfg.skAdj[c.id])||{};
+      h+='<div class="card"><div class="cardhead">'+avHTML(c,26)+'<b>'+esc(c.name)+'</b></div>';
+      h+=skPersonRows(c,'sk');
+      const skRow=sk=>{const k=skKey(sk);return skCell(sk,skPeek(c,sk),'data-skse="'+c.id+'|'+esc(k)+'"',AD[k]);};
+      const SKV=SKILLS.filter(sk=>skOn(sk)),has=SKV.filter(sk=>skPeek(c,sk)>0||AD[skKey(sk)]).sort((a,b)=>skPeek(c,b)-skPeek(c,a)),rest=SKV.filter(sk=>!has.includes(sk));
+      h+=has.length?skGrid(has.map(skRow)):'<div class="hint" style="margin:4px 0">尚無已習得的技能。</div>';
+      if(rest.length)h+='<details><summary class="sub" style="cursor:pointer;margin:8px 0 4px">其他技能（'+rest.length+'，皆為 0）</summary>'+skGrid(rest.map(skRow))+'</details>';
+      h+='</div>';});
+    h+='<div class="hint">熟練度：未習 0、入門 100、進階 300、熟練 500、精通 700、極致 900。點選技能可修改數值。每次成功、普通、失敗 +20～30，大成功、大失敗 +40～50。各小盒子的熟練度分別計算；起始技能於首頁「編輯角色 › 技能」設定。技能與句子於設定庫「技能」編輯。</div>';
+  }
+  if(tab==='rel'){
+    const RC=HH_C?HH_ALL:cfg.chars; // 第632輪：不同家戶之間也可以設定關係
+    if(RC.length<2){h+='<div class="hint">需有兩位以上角色，方可設定關係。</div>';}
+    else{
+      h+='<div class="card"><div class="nxd tl" style="margin-top:0">點選連線上的標籤設定兩人的關係；點選頭像僅顯示該角色的關係。</div><div class="seg rvt" data-gmode>'+[['rel','關係'],['id','身份'],['all','全部']].map(([v,n])=>'<span data-gm="'+v+'"'+(gMode===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div><div class="graph" data-graph>'+relGraph(gFocus,gMode)+'</div>';
+      h+='<div class="tl">一鍵設定（套用至全體）</div><div class="cmdg">'+Object.keys(PRESETS).map(p=>'<span class="chip" data-preset="'+p+'">'+(p==='一家人'?'家人':p)+'</span>').join('')+'</div></div>';
+      h+='<div class="card"><div class="hqh"><b>全體關係變化</b>'+hqBtn('rel')+'</div><div class="seg" style="margin-top:8px">'+[['free','自由'],['up','僅提升'],['down','僅下降'],['fixed','固定']].map(([v,n])=>'<span data-relmode="'+v+'"'+(cfg.relMode===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div>';
+      h+='<label class="tg"><input type="checkbox" data-multilove'+(cfg.multiLove?' checked':'')+'><span></span>允許多人戀愛</label></div>';
+      h+='<div class="card" style="padding:4px 12px">';
+      for(let i=0;i<RC.length;i++)for(let j=i+1;j<RC.length;j++){const a=RC[i],b=RC[j],r=rel(a.id,b.id);
+        h+='<div class="prow" data-pair="'+relKey(a.id,b.id)+'"><b>'+esc(a.name)+' × '+esc(b.name)+'</b><span class="prt">'+relTags(r,tagList(a.id,b.id))+'</span><span class="arr">›</span></div>';}
+      h+='</div>';
+    }
+  }
+  if(tab==='pets'){
+    h+='<div class="nxd hint">寵物檔案由所有小盒子共用，於首頁新增與編輯。此處設定居住於<b>此小盒子</b>的寵物與最親近的人。</div>';
+    cfg.pets.forEach(p=>{sanitizePet(p);const cl=charById(p.cling);
+      h+='<div class="card prow2" data-petedit="'+p.id+'">'+petAvHTML(p,40)+'<div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b><div class="hint" style="margin:2px 0 0">'+esc(kindName(p))+'・'+PSCH[p.sch]+'・'+PCL[p.cl]+'・'+PAREA[p.area]+(cl?'・親近 '+esc(cl.name):'')+'</div>'+(petTank(p)&&!tankHome(p,null)?'<div class="hint" style="margin:2px 0 0;color:#c96a3a"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L21 19.5H3Z"/><path d="M12 10V14M12 16.8V16.9"/></svg></i> 此小盒子無'+tankWhere(p)+'，擺放後寵物才會出現</div>':'')+'</div><span class="arr">›</span></div>';});
+    {const outP=(store.petLib||[]).filter(p=>!cfg.petRes.some(r=>r.id===p.id));
+      if(outP.length) h+='<div class="tl">從寵物檔案加入</div><div class="cmdg">'+outP.map(p=>'<span class="chip" data-addpet="'+p.id+'">'+petAvHTML(p,18)+' '+esc(p.name)+'</span>').join('')+'</div>';}
+    h+='<button class="btn wide" id="addP">＋ 建立寵物並遷入</button>';
+  }
+  if(tab==='layout'||tab==='lay2'){
+    h+='<div class="nxd hint" style="margin-bottom:8px">小盒子的空間（房間、庭院、周圍環境）</div>';

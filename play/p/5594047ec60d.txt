@@ -1,0 +1,84 @@
+    {const LC=layChoices(cfg.id),cur=lst(LAYOUTS[cfg.layout]),stl=Object.keys(STYLE_N).filter(k=>LC.some(([id,l])=>lst(l)===k));if(!window.__layF||!stl.includes(window.__layF))window.__layF=stl.includes(cur)?cur:stl[0];
+      h+='<div class="hmchips">'+stl.map(k=>'<button type="button" class="'+(window.__layF===k?'on':'')+'" data-layf="'+k+'">'+STYLE_N[k]+'</button>').join('')+'</div>';
+      h+='<div class="lay">'+LC.filter(([id,l])=>lst(l)===window.__layF).map(([id,l])=>'<button class="layc'+(cfg.layout===id?' on':'')+'" data-lay="'+id+'"><span class="th">'+plan(id).svg+'</span><b>'+l.name+'</b><small>'+l.desc+'</small></button>').join('')+'</div>';}
+    h+='<div class="nxd hint" style="margin-top:10px">更換內景後，角色重新選擇所在位置。房間少於人數時，部分角色共用房間。</div>';
+  }
+  if(tab==='rooms'||tab==='layout'){
+    h+=kgBeds();
+    h+='<div class="card" style="margin-top:12px"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V4H16V20M3 20H21M13 12.5V13"/></svg></i> 房間歸屬</b>'+hqNote('rown')+''+
+      lay().rooms.filter(r=>r.t!=='pub').map(r=>{const m=(cfg.roomOwn||{})[r.id],auto=!Array.isArray(m),ow=roomOwners(r.id),rmPets=cfg.pets.filter(p=>p.area==='rooms');
+        return '<div style="margin-top:10px"><div style="font-size:13px;font-weight:600">'+esc(rName(r))+' <small style="color:var(--sub);font-weight:400">'+(ow.length?'屬於 '+ow.map(id=>esc((charById(id)||{}).name||'')).join('、'):'公共空間')+'</small></div><div class="cmdg" style="margin-top:4px"><span class="chip'+(auto?' sel':'')+'" data-rown="'+r.id+':auto">自動</span><span class="chip'+(!auto&&!m.length?' sel':'')+'" data-rown="'+r.id+':pub">公共</span>'+cfg.chars.map(c=>'<span class="chip'+(!auto&&m.includes(c.id)?' sel':'')+'" data-rown="'+r.id+':'+c.id+'">'+esc(c.name)+'</span>').join('')+'</div>'+(rmPets.length?'<div class="cmdg" style="margin-top:4px"><small style="color:var(--sub);align-self:center">寵物</small>'+rmPets.map(p=>{const L=petRoomsOf(p);return '<span class="chip'+(L.includes(r.id)?' sel':'')+'" data-rpet="'+r.id+':'+p.id+'">'+esc(p.name)+'</span>';}).join('')+'</div>':'')+'</div>';}).join('')+'</div>';
+    h+='<div class="card" style="margin-top:12px"><b><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L5.8 15.2L15.5 5.5L18.5 8.5L8.8 18.2ZM13.5 7.5L16.5 10.5"/></svg></i> 房間名稱</b>'+hqNote('rname')+''+
+      lay().rooms.map(r=>{const o=(cfg.roomN||{})[r.id];return '<div class="row"><label style="flex:none;width:86px;font-size:12px;color:var(--sub)">'+esc(r.n)+'</label><input type="text" data-rn="'+esc(r.id)+'" value="'+esc(o||'')+'" placeholder="'+esc(r.n)+'"></div>';}).join('')+'</div>';
+  }
+  if(tab==='save'){
+    // 第404輪（她 12-20：很多都要收合）：每一區都可收合，預設只展開基本資料
+    h+=edFold('base','<b>基本資料</b>','','<div class="row"><label>小盒子名稱</label><button type="button" class="btn namebtn" data-hnamep>'+esc(cfg.name)+'<span class="nbic">'+hmIc('edit')+'</span></button></div>'+
+      '<div class="row"><label>開始日期</label><input type="date" data-hstart value="'+esc(cfg.start||'')+'">'+hqBtn('hstart')+'</div>',true);
+    {const o={gen:genOf(cfg),gsub:cfg.gen?cfg.gsub||'':'',fic:!!cfg.fic,col:cfg.col||''};h+='<div class="card"><div class="tl hqh" style="margin-top:0">風格與代表色'+hqBtn('gensty')+'</div>'+genPickHTML(o,'sg')+'</div>';}
+    h+=bakHTML(true);
+    h+=bgSettingsHTML();
+    h+=holiSettingsHTML();
+  }
+  if(tab==='plots')h+=plEdHTML();
+  if(tab==='hhs')h+=hhEdHTML();
+  if(tab==='rules'){if(NX_ON)h+='<div class="card"><div class="row"><label><b>開始日期</b></label><input type="date" data-hstart value="'+esc(cfg.start||'')+'">'+hqBtn('hstart')+'</div></div>'+holiSettingsHTML(); // 「背景與設定包」淺淺 12-24 定：不放遊戲內的規則頁，移至首頁「小盒子設定」（renderHEdit）
+    h+=kgRules();
+    h+='<div class="card">'+(hasPub()?'<div class="hqh"><b>地圖上的名字</b>'+hqBtn('map')+'</div>':'<b>地圖上的名字</b>')+'<label class="tg" style="margin-top:8px"><input type="checkbox" data-nmc'+(cfg.nmC!==false?' checked':'')+'><span></span>顯示角色名字</label><label class="tg"><input type="checkbox" data-nmp'+(cfg.nmP?' checked':'')+'><span></span>顯示寵物名字</label>'+(hasPub()?'<label class="tg"><input type="checkbox" data-pubv'+(cfg.pubHide?'':' checked')+'><span></span>顯示房子外面（公共地）</label>':'')+'</div>';h+=simHTML('mv')+simHTML('lt')+simHTML('hj');
+    {const W=socW();h+='<div class="card"><div class="hqh"><b>選地方時的社交傾向</b>'+hqBtn('soc')+'</div>'+
+      [['crowd','人多人少','外向者傾向人多處，內向者傾向避開'],['night','夜晚回自己的空間','夜間內向者與夜貓子傾向無人處，優先選擇自己的房間'],['cling','黏著喜歡的人','黏人者傾向待在有好感的人身邊']].map(([k,n,d])=>'<div class="sl" style="margin-top:10px"><div class="ends"><span>'+n+'</span><span id="sw-'+k+'">'+W[k].toFixed(1)+'</span></div><input type="range" min="0" max="2" step="0.1" value="'+W[k]+'" data-socw="'+k+'"></div>').join('')+'</div>';}
+    const am=aiMode();
+    h+='<div class="card"><div class="hqh"><b>AI 即時對話</b>'+hqBtn('ai')+'</div>';
+    h+='<div class="seg">'+[['off','關閉'],['key','僅重要時刻'],['some','偶爾'],['often','經常']].map(([v,n])=>'<span data-aimode="'+v+'"'+(am===v?' class="on"':'')+'>'+n+'</span>').join('')+'</div>';
+    h+=aiNS?'<button class="btn wide" id="aiTest" style="margin-top:8px"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L13.6 10.4L20 12L13.6 13.6L12 20L10.4 13.6L4 12L10.4 10.4Z"/></svg></i> 試寫一段</button>':'<div class="hint" style="color:#b8473a">目前的檢視（例如預覽）無法使用 AI，請於 Claude 開啟此頁面。</div>';
+    h+='</div>';
+  }
+  if(tab==='slots')h+=slotsHTML()+(NX_ON?bakHTML(false):'');
+  if(tab==='bgm')h+=bgmPageHTML();
+  if(tab==='rel'&&(HH_C?HH_ALL:cfg.chars).length>=2)h='<button class="btn wide" data-kgrelv style="margin-bottom:10px">好感度</button>'+h;
+  ed.innerHTML=h;
+}
+/* ---------- 第一百三十六輪：存讀檔（每個小盒子 5 格手動存檔＋最後一格自動備份；⚙ → 存讀檔） ----------
+   cfg.slots＝長度 6 的陣列：0～4 手動、5 自動備份；每格 null 或 {name,at,d,tm,ids,why,data}。
+   data＝存的當下整個小盒子（不含 slots、不含執行中的 chars／pets），跟「複製小盒子」同一套序列化。
+   自動備份有兩個時機：讀檔前（放現在的狀態）、覆蓋某一格前（放那格原本的內容）；只留最近一次。 */
+const SLOT_N=5,SLOT_AUTO=5;
+function slotsArr(){if(!Array.isArray(cfg.slots))cfg.slots=[];while(cfg.slots.length<SLOT_N+1)cfg.slots.push(null);if(cfg.slots.length>SLOT_N+1)cfg.slots.length=SLOT_N+1;return cfg.slots;}
+function slotSnap(why,name){save();const D=hmDay(cfg);
+  const data=JSON.parse(JSON.stringify(cfg,function(k,v){if(this===cfg&&k==='slots')return undefined;return SER.call(this,k,v);}));
+  return {name:name||'',at:Date.now(),d:D.d,tm:D.tm,ids:(cfg.residents||[]).map(r=>r.id).slice(0,8),why:why||'',data};}
+function slotSave(i){const S=slotsArr(),old=S[i],nm=(old&&old.name)||('存檔 '+(i+1)),e=slotSnap('',nm);
+  if(old&&old.data)S[SLOT_AUTO]=Object.assign({},old,{name:'自動備份',why:'覆蓋「'+nm+'」前'});
+  S[i]=e;save();toast('已存入「'+nm+'」');}
+function slotLoad(i){const S=slotsArr(),e=S[i];if(!e||!e.data)return;
+  const d=JSON.parse(JSON.stringify(e.data)),nm=i===SLOT_AUTO?'自動備份':(e.name||('存檔 '+(i+1)));
+  closeSheets();kgMenuClose();selId=null;selOnly=false;kgCC='';/* 換資料之前先關視窗：關視窗會重畫篩選列，要用到角色名單（換資料後、enterHouse 之前沒有名單） */
+  const au=S[SLOT_AUTO];S[SLOT_AUTO]=slotSnap('讀取「'+nm+'」前','自動備份');
+  const box=cfg,id=cfg.id,keep={id,name:cfg.name,slots:cfg.slots},miss=(d.residents||[]).filter(r=>!libChar(r.id)).length;
+  const old=Object.assign({},cfg),put=(...o)=>{Object.keys(box).forEach(k=>delete box[k]);Object.assign(box,...o);};
+  try{put(d,keep);if(!LAYOUTS[box.layout])box.layout='apt';enterHouse(id);}
+  catch(e){/* 讀不進來：整份換回讀取前的狀態（連同自動備份那格）接著玩；連原狀態也進不去時回首頁。錯誤照樣往外丟，由 15m 顯示「讀檔失敗」 */
+    S[SLOT_AUTO]=au;put(old);
+    try{enterHouse(id);}catch(e2){console.warn(e2);put(old);cfg=null;plReset();setWearDef();live={};plive={};showView('home');renderHome();save();}
+    throw e;}
+  toast('已讀取「'+nm+'」'+(miss?'（有 '+miss+' 位角色已不在角色檔案，已略過）':'；讀取前的狀態已存入自動備份'));}
+function slotTime(t){const d=new Date(t),z=n=>String(n).padStart(2,'0');return (d.getMonth()+1)+'/'+d.getDate()+' '+z(d.getHours())+':'+z(d.getMinutes());}
+function slotsHTML(){const S=slotsArr();
+  let h=hqNote('slots');
+  S.forEach((e,i)=>{const auto=i===SLOT_AUTO,nm=auto?'自動備份':((e&&e.name)||('存檔 '+(i+1)));
+    h+='<div class="card'+(e?'':' nse')+'"><div class="cardhead"><b>'+esc(nm)+'</b>'+(e?'<small style="color:var(--sub)">DAY '+String(e.d).padStart(2,'0')+'・'+esc(e.tm)+'</small>':'')+'</div>';
+    if(e){const rs=(e.ids||[]).map(id=>libChar(id)).filter(Boolean);
+      h+='<div class="hmcr" style="margin-bottom:8px"><span class="hmavs">'+rs.slice(0,6).map(c=>hmAv(c,22)).join('')+'</span><small style="color:var(--sub);flex:none">存於 '+slotTime(e.at)+'</small></div>';
+      if(auto&&e.why)h+='<div class="hint" style="margin:0 0 8px">'+esc(e.why)+'</div>';}
+    else h+='<div class="hint" style="margin:0 0 8px">'+(auto?'尚無自動備份。':'（空）')+'</div>';
+    h+='<div class="lexbar" style="margin-bottom:0">'+(e?'<button class="btn sm" data-sl="load:'+i+'">讀取</button>':'')+(auto?'':'<button class="btn sm" data-sl="save:'+i+'">存入</button>')+(e&&!auto?'<button class="btn sm" data-sl="name:'+i+'">改名</button>':'')+(e?'<button class="btn sm danger" data-sl="clear:'+i+'">清空</button>':'')+'</div>';
+    if(auto)h+='<div class="nxd hint" style="margin:8px 0 0">讀檔與覆蓋存檔前自動備份，僅保留最近一次。讀取時與目前的狀態互換。</div>';
+    h+='</div>';});
+  return h;}
+// 第480輪：設定頁「備份」從檔案導入。先離開小盒子再導入（導入全部會取代整份存檔）
+$('#ed').addEventListener('change',e=>{const t=e.target;if(!t.hasAttribute||!t.hasAttribute('data-edbakf'))return;const f=t.files&&t.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{leaveHouse();doImport(String(fr.result||''),null);};fr.onerror=()=>toast('無法讀取檔案');fr.readAsText(f);t.value='';});
+$('#ed').addEventListener('click',e=>{const b=e.target.closest('[data-sl]');if(!b||!cfg||tab!=='slots')return;
+  const [a,k]=b.dataset.sl.split(':'),n=+k,S=slotsArr(),en=S[n];
+  const arm=txt=>{if(b.dataset.arm==='1')return true;b.dataset.arm='1';const o=b.textContent;b.textContent=txt;setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent=o;}},3000);return false;};
+  const again=()=>{const y=$('#set').scrollTop;renderEd();$('#set').scrollTop=y;};
+  if(a==='save'){if(en&&!arm('再按一次確認覆蓋'))return;slotSave(n);again();return;}

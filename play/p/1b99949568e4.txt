@@ -1,0 +1,77 @@
+ bickerline:[['不想吵了',/算了|懶得|說得都對|冷靜/],['要對方講清楚',/話題|說清楚|打斷|誰先/],['翻舊帳',/剛剛|聽到|記得|每次|總是/],['嘴硬、不服',/./]],
+ dir_互相照顧:[['吃喝照料',/飯|水|茶|點心|橘子|零食|咳嗽|好吃/],['體貼的小動作',/被子|外套|窗戶|燈|肩膀|衣服|頭髮|鞋帶|重物|捏/],['陪伴、聽他說',/./]]};
+function lxgRules(k){return LXG_RULES[k]||(k.startsWith('pet_')?PETR:k.startsWith('psolo_')?PSOLOR:null);}
+/* 第822輪：組名改書面語（淺淺 12-30 同意），她存的分組與句子的組名讀到時換成新名 */
+const LXG_REN={"玩玩具、追逐": "玩具、追逐", "跟著人走": "跟隨", "討吃的": "討食", "賴著人、黏著人": "黏人", "聞一聞、好奇": "嗅聞、好奇", "幫忙、借東西、拍照": "幫忙、借物、拍照", "動手腳、搶東西": "推擠、搶奪物品", "嘴饞、想喝點什麼": "嘴饞、想喝飲料", "窩著、懶懶的": "窩著、慵懶", "看看窗外、天氣": "眺望窗外、天氣", "小心燙、慢慢吃": "提醒燙口", "再來一碗": "添飯", "開飯囉": "開飯", "剛起鍋": "其他", "再滑一下": "睡前使用手機", "看看外面": "望向窗外", "睡得怎樣": "睡眠情況", "梳洗、今天要做什麼": "梳洗、今日安排", "叫牠過來、摸摸": "呼喚、撫摸", "誇牠可愛": "稱讚", "問牠在幹嘛": "詢問動向", "找東西": "尋物", "剛起床的糗樣": "剛起床的模樣", "打電動": "電玩", "深夜好安靜": "深夜", "好香、試味道": "試味道", "幫忙打下手": "協助烹飪", "手冰、穿太少": "保暖不足", "分享好吃的": "分享食物", "味道怎麼樣": "評論味道", "借東西、幫忙": "借物、幫忙", "家裡要添什麼": "添購家用", "吃什麼、做什麼": "飲食與行程", "撒嬌、要抱": "撒嬌、索抱", "家事誰做": "家事分工", "亂丟東西": "物品亂放", "搶東西": "搶奪物品", "吵到人": "噪音"},LXG_RN=new WeakSet();
+function lxgRen(m){if(m&&typeof m==='object'&&!LXG_RN.has(m)){LXG_RN.add(m);for(const t in m)if(t!=='__on'&&LXG_REN[m[t]])m[t]=LXG_REN[m[t]];}return m;}
+function lxgMap(k,mk){const l=store.lex=store.lex||{};l.__grp=l.__grp||{};if(mk&&!l.__grp[k])l.__grp[k]={};return lxgRen(l.__grp[k])||{};}
+function lxgOn(c){return c.type==='line'&&(!!lxgRules(c.k)||!!(((store.lex||{}).__grp||{})[c.k]));}
+function lxgOf(c,s){const t=ctStrip(s).trim(),m=lxgMap(c.k);if(t!=='__on'&&Object.prototype.hasOwnProperty.call(m,t))return m[t];
+  const R=lxgRules(c.k);if(R)for(const [n,re] of R)if(re.test(t))return n;return '其他';}
+// 回傳 [[事名,[句子在陣列裡的位置…]]]：規則順序在前、自己加的照出現順序、「其他」放最後
+function lxgGroups(c,v){const R=lxgRules(c.k)||[],o=R.map(x=>x[0]),M={};v.forEach((s,i)=>{const g=lxgOf(c,s);(M[g]=M[g]||[]).push(i);});
+  const names=Object.keys(M),rank=n=>{const i=o.indexOf(n);return n==='其他'?1e6:i>=0?i:1000+names.indexOf(n);};
+  return names.sort((a,b)=>rank(a)-rank(b)).map(n=>[n,M[n]]);}
+function lexLineRow(c,s,i,names){
+  return '<div class="lxrow'+(names?' gl':'')+'"><input type="text" data-li="'+i+'" value="'+esc(ctStrip(s))+'">'+'<button class="btn sm ctb'+(ctParse(s)?' on':'')+'" data-ctg="l:'+i+'">'+(ctParse(s)?'🕘'+esc((q=>q.cx?'條件 '+ctText(q).split('・').length+' 項':ctText(q))(ctParse(s))):'🕘'+icE('📍'))+'</button>'+(c.rx?'<button class="btn sm ctb'+(evParse(s).steps.length>1||evParse(s).aff||evParse(s).next.length?' on':'')+'" data-evx="'+i+'"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L5.8 15.2L15.5 5.5L18.5 8.5L8.8 18.2ZM13.5 7.5L16.5 10.5"/></svg></i></button>':'')+
+  (names?'<select class="gmv" data-gmv="'+i+'" title="搬到別件事"><option value="">⇄</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')+'</select>':'')+
+  '<button class="xb" data-ldel="'+i+'"><i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></svg></i></button></div>';}
+function lexLineGrouped(c,v){const G=lxgGroups(c,v),names=G.map(x=>x[0]);
+  let h='<div class="lxrow gnew"><input type="text" id="gnewn" placeholder="新增一件事，例：摸頭"><button class="btn sm" data-gnew="1">＋ 新增</button></div>';
+  G.forEach(([n,ix])=>{const key='g|'+c.k+'|'+n;
+    h+='<details class="card lxd" data-sg="'+esc(key)+'"'+(lxSgOpen.has(key)?' open':'')+'><summary>'+esc(n)+'<span class="sub">　'+ix.length+' 句</span></summary>'+
+      '<div class="lxrow"><span class="sub" style="white-space:nowrap">名稱</span><input type="text" data-gn="'+esc(n)+'" value="'+esc(n)+'"></div>'+
+      ix.map(i=>lexLineRow(c,v[i],i,names)).join('')+'<button class="btn sm" data-gadd="'+esc(n)+'" style="margin-top:6px">＋ 新增句子</button></details>';});
+  return h||'<div class="card"><div class="hint" style="margin:0">（空的）</div></div>';}
+// 好讀格式（互動類）：## 大類 / ### 資料夾 / #### 分類 / ##### 事：○○ / - 句子
+function lineMdCats(){return LEXC.filter(c=>c.type==='line'&&c.g!=='稱呼'&&!c.hid);}
+function lineMdExport(){
+  const L=['# 互動類','','> 一個分類一塊（####），底下一件事一塊（##### 事：○○），一句一行（「- 」開頭）。句子開頭的【時段｜地點】、結尾的〔反應〕照原樣留著。',
+    '> 新增事項時，複製一個區塊並修改名稱；移動句子時，剪下後貼至其他區塊。{A}{B}{寵}{人} 為代入字，請勿更改。'];
+  const GO=[],GM={};lineMdCats().forEach(c=>{if(!GM[c.g]){GM[c.g]=[];GO.push(c.g);}GM[c.g].push(c);});
+  GO.forEach(g=>{L.push('','## '+g);const subs=[];GM[g].forEach(c=>{const sg=lexSG(c)||'未分類';if(!subs.includes(sg))subs.push(sg);});
+    subs.forEach(sg=>{L.push('','### '+sg);GM[g].filter(c=>(lexSG(c)||'未分類')===sg).forEach(c=>{L.push('','#### '+c.n);const v=lexGet(c);
+      if(lxgOn(c))lxgGroups(c,v).forEach(([n,ix])=>{L.push('','##### 事：'+n,'');ix.forEach(i=>L.push('- '+String(v[i]).replace(/\n/g,' ')));});
+      else{L.push('');v.forEach(x=>L.push('- '+String(x).replace(/\n/g,' ')));}});});});
+  return L.join('\n')+'\n';}
+function lineMdParse(text){const out=[];let g='',c=null,grp=null,cur=null;
+  String(text||'').replace(/^﻿/,'').split(/\r?\n/).forEach((raw,no)=>{const bad=m=>{throw new Error('第 '+(no+1)+' 行'+(m||'無法辨識')+'：'+raw.trim().slice(0,24));};
+    const t=raw.replace(/\s+$/,'');if(!t.trim()||/^\s*>/.test(t))return;
+    let m=t.match(/^\s*(#{1,6})\s+(.*)$/);
+    if(m){const h=m[1].length,nm=m[2].trim();
+      if(h===1||h===3)return;
+      if(h===2){g=nm;c=null;return;}
+      if(h===4){const cc=lineMdCats().find(x=>x.g===g&&x.n===nm);if(!cc)bad('找不到分類「'+g+'／'+nm+'」');cur={c:cc,lines:[],map:{},grouped:false};out.push(cur);grp='';return;}
+      if(h===5){if(!cur)bad();const mm=nm.match(/^事\s*[：:]\s*(.*)$/);if(!mm)bad();grp=mm[1].trim()||'其他';cur.grouped=true;return;}
+      bad();}
+    const d=t.match(/^\s*-\s+(.*)$/);if(!d||!cur)bad();
+    const x=d[1].trim();if(!x)return;cur.lines.push(x);if(cur.grouped)cur.map[ctStrip(x).trim()]=grp;});
+  return out;}
+function lineMdImport(text){const L=lineMdParse(text);
+  L.forEach(({c,lines,map,grouped})=>{lexSet(c,lines);const G=lxgMap(c.k);const l=store.lex.__grp;
+    if(grouped){l[c.k]=map;if(!lxgRules(c.k))l[c.k].__on=1;}else delete l[c.k];lexSave(c);});
+  save();return L.length;}
+function lexCats(){
+  CATMAP=null;const L=[];
+  JOBCATS.filter(x=>x[0]!=='custom'&&JOBS[x[0]]).forEach(([k,n])=>L.push({g:'職業',k:'job_'+k,n,d:'作息、地點、職業事件、音效和台詞、小類、可轉職成的職業',type:'job',ref:()=>JOBS[k]}));
+  INTERESTS.forEach(([n])=>{const sc=intSec(n);L.push({g:sc,k:'int_'+n,n,d:sc==='喜惡'?'喜惡的事物與場合（食物、相處方式等），以及相關的行為':'興趣（部分可提升技能），以及相關的行為',type:'interest',ref:()=>(INTERESTS.find(x=>x[0]===n)||[0,[]])[1]});});
+  L.push({g:'日常活動',k:'dacts',n:'日常活動',d:'看電視、做飯、洗澡等內建活動：開始時的描述（每次隨機選用一句）、音效與台詞。同一活動可依風格分別撰寫',ph:'{我}、{寵物}',type:'dact',ref:()=>DACT});
+  Object.keys(PT_DATA).forEach(n=>{const hb=ptSec(n)===HABIT_SEC;L.push({g:hb?HABIT_SEC:'性格標籤',k:'pt_'+n,n,d:hb?'作息與生活習慣：效果、自言自語、自行進行的活動':'性格的效果、自言自語、自行進行的活動與相處事件',type:'ptag',ref:()=>PT_DATA[n]});});
+  Object.keys(HOLI_DATA).forEach(n=>L.push({g:'節日',k:'holi_'+n,n,d:'日期、慶祝方式與當天的事件。各小盒子於「設定 › 規則 › 節日」選擇開啟的分類',type:'holi',ref:()=>HOLI_DATA[n]}));
+  L.push({g:'身份',k:'ident',n:'身份',d:'兩人關係上可複選的身份標籤（父子、同事、雇傭…）。青梅竹馬、靈魂伴侶有好感加成，摯友較常受邀，親情・師門可直接進入房間；其餘僅為標籤。改名時，已設定的關係一併更改',type:'ident',ref:()=>IDENT_DATA});
+  L.push({g:'寵物種類',k:'petkinds',n:'寵物種類',d:'新增寵物時可選的種類和預設習性',type:'petkind',ref:()=>PK_DATA});
+  /* 第493輪：物品（商店賣的東西、角色擁有的東西） */
+  L.push({g:'物品',k:'goods',n:'物品',d:'商店販售的物品：圖示、分類（可多個）、品質、價格、販售的風格、各分類的效果。圖示填圖示編號（例 O011）或 emoji；價格以該風格最小的貨幣單位計（各階 1000:1）',type:'good',ref:()=>GOODS});
+  L.push({g:'物品',k:'gcats',n:'物品分類',d:'物品可屬於多個分類；每個分類設定生效時機、按鈕文字與日誌動詞',type:'gcat',ref:()=>GCATS});
+  const line=(g,k,n,d,ph,ref)=>{const rx=g==='兩人事件';L.push({g,k,n,rx2:g==='關係升級',d:rx?d+'。句子後方可接〔反應〕，例： {A}把外套披給{B}〔{B}：「你不冷嗎？」／{B}小聲說了謝謝〕，多句時隨機選用一句。按 ✎ 可將事件依序分為多個步驟，並加入好感變化與後續事件':d,ph,type:'line',ref,rx:rx||g==='關係升級'});};
+  line('單句台詞','mono','自言自語','角色未自訂台詞時，隨機出現的自言自語','{我}、{寵物}',()=>DEF.mono);
+  line('單句台詞','eat','吃飯時','吃飯時說的話','{我}',()=>DEF.eat);
+  line('單句台詞','cook','做好飯時','做好飯後，通知其他人的台詞','{我}',()=>DEF.cook);
+  line('單句台詞','sleep','睡前','回房睡覺前說的話','{我}',()=>DEF.sleep);
+  line('單句台詞','wake','起床','起床時的台詞','{我}',()=>DEF.wake);
+  line('單句台詞','pet','對寵物說','與寵物互動時的台詞','{寵物}',()=>DEF.pet);
+  line('單句台詞','bickerline','衝突時','角色自訂衝突台詞時的備用句','{對方}',()=>DEF.bicker);
+  line('稱呼','callage','長幼稱呼','{哥姐}、{長幼} 依此替換。一行一種稱呼習慣：「習慣｜男叫哥哥｜女叫哥哥｜男叫姐姐｜女叫姐姐」，可再接四格「｜男叫弟弟｜女叫弟弟｜男叫妹妹｜女叫妹妹」。第一格即稱呼習慣名稱，小盒子於 規則 → 稱呼 選擇；新增一行即新增一種。「通用」不依年齡區分，無須填寫。同齡、未填年齡或性別時不替換','韓國、古風・華夏、古風・朝鮮、日系、歐風',()=>DEF.callage);
+  line('稱呼','callname','預設稱呼','角色說話時對他人的稱呼。一行一條：「〔稱呼習慣｜〕〔#設定包、設定包｜〕關係或身份、…｜叫法／叫法」。加稱呼習慣＝僅該習慣的小盒子適用；加「#設定包」＝其中任一設定包開啟時才適用，優先於同級的其他行。優先順序：家人類身份＞親近關係＞其他身份＞疏遠關係。叫法可用：{全名}、{名}（三字名去姓）、{小名}（未填＝{名}）、{稱號}、{哥姐}（對方年長）、{哥姐/小名}、{長幼}（對方年長或年幼的稱呼）、{男女:男用,女用}（依對方性別）、{上下:對方在上,對方在下}（依關係的上下位；未設定依年齡，同齡依加入順序）、{師門}（師兄、師姐、師弟、師妹）。{男女:}、{上下:} 內可再放 {名} 等。多種叫法以／分隔，每一對固定用其中一種。各關係可於「編輯關係 → 稱呼」個別修改；記錄照舊寫名字','{全名}、{名}、{小名}',()=>DEF.callname);
+  // 第一百七十九輪：拿掉「回應（依語氣）」：回話一律寫在各段對話、各個事件裡
+  L.push({g:'成套對話',k:'dialogs',n:'日常對話',d:'一問一答，回應依回應者的語氣選用，並依情境出現',type:'dialog',ref:()=>DIALOGS});

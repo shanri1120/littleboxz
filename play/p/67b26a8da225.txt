@@ -1,0 +1,51 @@
+    fields:[['名稱','text','n'],['時機','select','k',GRP_K],['風格','select','sty',DACT_STY],['最少幾人','select','min',GRP_MIN],['機率（%，0～100；留空＝用預設，見下面說明）','text','p'],['圖示（編號或 emoji）','text','e'],['地圖上的標籤（吃飯、閒聊用）','text','lb'],['—— 開場（一行一句，每次選用一句）','head'],['','lines','st'],['全員台詞（以／分隔）','slash','tx'],['—— 收尾（選填，一行一句；吃飯、閒聊結束時記一句）','head'],['','lines','ed']],
+    blank:()=>({n:'新的全員事件',k:'chat',sty:'',min:'3',p:'',e:'💬',lb:'和大家聊天',st:['{全員}…'],tx:[],ed:[]})},
+  dact:{sum:r=>icE((ACTS[r.a]||{}).e||'')+' '+esc(dName(r))+'<span class="sub">　'+esc([(r.st||[]).length+' 句描述',(r.sf||[]).length?'音效'+r.sf.length:'',(r.tx||[]).length?'台詞'+r.tx.length:''].filter(Boolean).join('・'))+'</span>',
+    fields:[['活動','select','a',DACT_ACT],['風格','select','sty',DACT_STY],['—— 開始時的描述（一行一句，每次隨機選用一句；{我} 為角色名稱，未填寫時自動加於句首）','head'],['','lines','st'],['音效（以／分隔）','slash','sf'],['台詞（以／分隔，開始時說的話）','slash','tx']],
+    blank:()=>({a:'tv',sty:'',st:['{我}…'],sf:[],tx:[]})},
+  good:{sum:r=>gIc(r)+' '+esc(r.n||'（未命名）')+'<span class="sub">　'+esc([ITQ[gQ(r)],gCs(r).map(gCatN).join('、')+(gCx(r)?'（消耗品）':''),gP(r)+'',(r.st||[]).map(x=>String(ITSTN[x]||x).replace('古風・','')).join('、')].filter(Boolean).join('・'))+'</span>',
+    fields:[['名稱','text','n'],['圖示（編號或 emoji）','text','e'],['分類','gcs','cs'],['消耗','gcx','cx'],['品質','select','q',ITQO],['買入價','gpr','p'],['出售價','gpr','sp'],['可否出售','bool','ns',['不可出售','可出售']],['上架','bool','off',['不上架','上架']],['風格','chips','st',ITSTN],['可放的格','chips','sl',ITSL],['隨身道具','gcy','cy'],['背包','gbg','bg'],['效果','gef','ef'],['效果說明','gds','ds'],['描述','gdd','d'],['上架條件・時段','chips','shtm',()=>Object.fromEntries(Object.keys(CT_TM).map(k=>[k,k]))],['上架條件・季節','chips','shs',()=>Object.fromEntries(Object.entries(SEASON_N))],['上架條件・節日','chips','shh',()=>{const o={};Object.values(HOLI_DATA).forEach(L=>(L||[]).forEach(h=>{if(h&&h.n)o[idKey('holi',h)]=h.n;}));return o;}],['上架條件・屬性','gcond','','a'],['上架條件・技能','gcond','','k'],['上架條件・興趣','chips','shi',()=>{const o={};cndInts().forEach(x=>{o[x[0]]=x[1];});return o;}],['對應喜好','chips','l',ITLK]],
+    blank:()=>({k:'g'+uid(),n:'新物品',e:'',cs:['gift'],q:0,p:100,st:['mod'],l:[],sl:[],ds:''})},
+  gcat:{sum:r=>gIc(r)+' '+esc(r.n||'（未命名）')+'<span class="sub">　'+esc(GC_W[r.w||'']+'・'+GOODS.filter(g=>g&&g.n&&gHas(g,r.k)).length+' 項')+'</span>',
+    fields:[['名稱','text','n'],['圖示（編號或 emoji）','text','e'],['生效時機','select','w',()=>GC_W],['按鈕文字','text','b'],['日誌動詞','text','v']],
+    blank:()=>({k:'gc'+uid(),n:'新分類',e:'',w:'use',b:'使用',v:'使用了'})},
+  petkind:{sum:r=>(r.e||'')+' '+esc(r.n||'')+'<span class="sub">　'+esc(PSCH[r.sch]||'')+'・'+esc(PCL[r.cl]||'')+'・'+esc(PAREA[r.area]||'')+'</span>',
+    fields:[['名稱','text','n'],['圖示（編號或 emoji）','text','e'],['作息','select','sch',PSCH],['黏人程度','select','cl',PCL],['活動區域','select','area',{free:PAREA.free,tank:PAREA.tank}],['出門（自由活動時）','select','fol',PFOL],['預設個性','chips','pt',Object.fromEntries(PSING.map(t=>[t,t]))],['體型','select','size',PSIZE],['叫聲（、分隔）','list','cry']],
+    blank:()=>({k:'k'+uid(),n:'新動物',e:'🐾',sch:'day',cl:'normal',area:'free',fol:'home',pt:[],size:'m',cry:[]})}
+};
+function intKind(e){return e.h?'hob':e.a?'boost':'plain';}
+const IK={hob:'自己的活動',boost:'加成內建活動',plain:'僅為喜好與習慣'};
+function gfGet(it,k){return it[k];}
+function moveSel(c,i){if(!GKIND[c.type])return '';const cs=LEXC.filter(x=>x.type===c.type);
+  return '<div class="row" style="margin-top:8px"><label>分類</label><select data-gmv="'+i+'">'+cs.map(x=>'<option value="'+esc(x.k)+'"'+(x.k===c.k?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select></div>';}
+
+// ---- 第二十六輪 ③：資料庫排序、分類管理、多選（存在 store.lex.__order / __del，都是選填，舊存檔沒有就照預設）----
+let lxSelOn=false, lxSel=new Set(), lxSelFor=null;
+function delOf(type){return ((store.lex&&store.lex.__del)||[]).filter(d=>d.t===type);}
+function ordBtns(i){return '<div class="cmdg" style="margin-top:8px"><span class="chip" data-gmo="'+i+':u">↑ 上移</span><span class="chip" data-gmo="'+i+':d">↓ 下移</span><span class="chip" data-gmo="'+i+':t">⤒ 移到最前</span><span class="chip" data-gmo="'+i+':e">⤓ 移到最後</span></div>';}
+function moveItems(c,idxs,toK){const to=LEXC.find(x=>x.k===toK);if(!to||to.k===c.k||to.type!==c.type)return 0;
+  const v=lexGet(c),tv=lexGet(to),ids=[...new Set(idxs)].filter(i=>i>=0&&i<v.length).sort((a,b)=>a-b);if(!ids.length)return 0;
+  const its=ids.map(i=>v[i]);for(let k=ids.length-1;k>=0;k--)v.splice(ids[k],1);
+  its.forEach(it=>{if(c.type==='job')it[8]='';tv.push(it);});
+  lexSave(c);lexSave(to);afterStruct(c);return its.length;}
+function selLabel(c,it){if(c.type==='furnev')return '['+(FEV_K[it.k]||'')+'] '+((it.f||[]).join('、')||'（未填寫家具）');return itemName(it)||'（未命名）';}
+function renderSelList(c,v){if(!v.length)return '';
+  const cs=GKIND[c.type]?LEXC.filter(x=>x.type===c.type&&x.k!==c.k):[];
+  let h='<div class="card" style="padding:8px 10px"><div class="hint" style="margin:0 0 6px">勾選要處理的項目，已選 <b id="lxSelN">'+lxSel.size+'</b> 項。</div><div class="cmdg"><button class="btn sm" data-lxs="all">全選</button><button class="btn sm" data-lxs="none">全不選</button><button class="btn sm danger" id="lxDelBtn" data-lxs="del">刪除已選（'+lxSel.size+'）</button><button class="btn sm" data-lxs="done">完成</button></div>';
+  if(cs.length)h+='<div class="row" style="margin-top:8px"><label>移到</label><select id="lxMvTo"><option value="">選擇分類…</option>'+cs.map(x=>'<option value="'+esc(x.k)+'">'+esc(x.n)+'</option>').join('')+'</select></div>';
+  h+='</div><div class="card" style="padding:2px 10px">'+v.map((it,i)=>'<label style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)"><input type="checkbox" style="width:20px;height:20px;flex:none" data-gsel="'+i+'"'+(lxSel.has(i)?' checked':'')+'><span style="min-width:0;overflow-wrap:anywhere">'+esc(selLabel(c,it))+'</span></label>').join('')+'</div>';
+  return h;}
+function lxSelUpd(){const b=$('#lxDelBtn');if(b){b.dataset.arm='';b.textContent='刪除已選（'+lxSel.size+'）';}const n=$('#lxSelN');if(n)n.textContent=lxSel.size;}
+$('#lexIn').addEventListener('change',e=>{const t=e.target;
+  if(t.dataset&&t.dataset.gsel!=null){const i=+t.dataset.gsel;if(t.checked)lxSel.add(i);else lxSel.delete(i);lxSelUpd();return;}
+  if(t.id==='lxMvTo'&&t.value){const c=lexC();if(!c)return;if(!lxSel.size){toast('請先勾選要移動的項目');t.value='';return;}
+    const to=LEXC.find(x=>x.k===t.value),tn=to?to.n:'',n=moveItems(c,[...lxSel],t.value);lxSel=new Set();renderLex();toast('已移 '+n+' 項到「'+tn+'」');}});
+$('#lexIn').addEventListener('click',e=>{
+  const r=e.target.closest('[data-rscat]');if(r){openRestoreCats(r.dataset.rscat);return;}
+  const t=e.target.closest('[data-lxs]');if(!t)return;const c=lexC();if(!c)return;const a=t.dataset.lxs,v=lexGet(c);
+  if(a==='all'){lxSel=new Set(v.map((_,i)=>i));renderLex();return;}
+  if(a==='none'){lxSel=new Set();renderLex();return;}
+  if(a==='done'){lxSelOn=false;lxSel=new Set();renderLex();return;}
+  if(a==='del'){if(!lxSel.size){toast('請先勾選要刪除的項目');return;}
+    if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='再按一次：刪除 '+lxSel.size+' 項';return;}
+    const ids=[...lxSel].sort((x,y)=>y-x);ids.forEach(i=>v.splice(i,1));lxSel=new Set();lexSave(c);afterStruct(c);renderLex();toast('已刪除 '+ids.length+' 項（內建項目可用「↺ 還原預設」找回）');}});

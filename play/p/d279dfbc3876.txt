@@ -68,14 +68,15 @@ function logCat(en){if(en.cat)return en.cat;const t=String(en.text||'');
    作法：把目前看得到的範圍照原本的順序與混合方式畫成一張圖（#scf），放在原本的圖層上、角色之下，原本的圖層改成透明度 0（瀏覽器就不混色）。
    原本的圖層一律留著、照常更新；收起合圖就是原本的畫面，所以有任何疑慮時收起來即可（scfOff）。
    - 光影、天色有變：scfDirty()，下一格重畫這張圖。新增房屋上的圖層時，要在 scfPaint 依前後順序加一步，並在內容改變處呼叫 scfDirty。
-   - 燈、床簾等會淡入淡出的（svg.bk）有變：立刻收起，靜止後重做（SCF.ob）。門開關、天空微調顏色沒有過渡：不收起，備好新的一張再換上（scfRe）。
+   - 燈、床簾、煙等會淡入淡出的（svg.bk）有變：白天只把那幾塊留空、露出原本的圖層（scfPart），播完再補上（scfRe）；夜裡開關燈整片光影都在變、或那幾塊太大時整張收起，靜止後重做（SCF.ob）。
+   - 門開關、天空微調顏色沒有過渡：不收起，備好新的一張再換上（scfRe）。
    - 雲：看得到天空的那一塊另成一張小圖（#scfs），雲每動一小步（每秒 4 次）只重畫這張（scfCloud）。會動的煙、燈火：合圖在那一塊留空，原本的圖層只顯示那一塊（scfHole）。
    - 拖動、縮放、重畫房屋時收起，停下 SCF_IDLE 毫秒後分段重做（scfStep），途中又碰畫面就作廢，下次再做。
    檢查工具：tools/scene_check.py（開與關逐點比對）。window.__scfOff=1 可停用。 */
 const SCF={cv:null,x:null,on:false,cl:null,pl:null,g:0,tm:0,raf:0,at:0,wt:0,dt:0,bs:null,st:[],U:null,sig:'',pp:null,ppk:'',G:null,n:0};
 const scfOk=()=>!window.__scfOff&&view==='game'&&!!cfg&&!document.hidden&&ltOn()&&ltgOk()&&!!LT.el.S&&LT.el.shn&&!LT.el.old&&LT.el.furn&&!GZOOM._pv;
 /* 收起：露出原本的圖層。ms 後再試著重做 */
-function scfOff(ms){if(SCF.on){SCF.on=false;SCF.cv.style.display=SCF.cs.style.display='none';scfPaper(null);scfLive(null);ltWake();}SCF.g++;SCF.G=null;clearTimeout(SCF.tm);SCF.tm=ms==null?0:setTimeout(scfMake,ms);}
+function scfOff(ms){if(SCF.on){SCF.on=false;SCF.cv.style.display=SCF.cs.style.display='none';scfPaper(null);scfLive(null);ltWake();}SCF.g++;SCF.G=null;SCF.hu=0;clearTimeout(SCF.tm);SCF.tm=ms==null?0:setTimeout(scfMake,ms);}
 /* 原本的圖層：G＝合圖顯示中（只留會動的那一塊，沒有就全部透明）；null＝恢復。點選家具是以座標判斷（15 的 houseEl click），不受影響 */
 function scfLive(G){const p=SCF.cl;if(p){p.style.removeProperty('opacity');p.style.removeProperty('clip-path');SCF.cl=null;}if(!G)return;const s=G.pl.style,h=G.hole;SCF.cl=G.pl;if(!h){s.setProperty('opacity','0','important');return;}
   s.setProperty('clip-path','inset('+[h[1]-G.pt.top,G.pt.right-h[2],G.pt.bottom-h[3],h[0]-G.pt.left].map(v=>v.toFixed(3)+'px').join(' ')+')','important');}
@@ -86,5 +87,5 @@ function scfPaper(G){const E=['ltpp','ltpq'].map(id=>$('#'+id));if(!E[0]||!E[1])
 /* 光影、天色、紙紋有變時呼叫。平時照遊戲時間合併重畫：三倍速每 0.2 秒、一倍速每 0.6 秒一次，每次光影移動的距離相同；跳時間、天氣轉換、開關燈的淡入淡出每格都畫 */
 const SCF_IDLE=1100,scfGap=()=>speed>0?Math.max(200,600/speed):200,scfFast=()=>LTC.j||LTC.tn||LT.el&&LT.el.nf||LTC.sun>0&&LTC.sun<1||LTC.dd>0&&LTC.dd<1;
 function scfDirty(){SCF.dt=1;if(SCF.on&&!SCF.raf)SCF.raf=requestAnimationFrame(scfTick);}
-function scfTick(n){SCF.raf=0;if(!SCF.on||!SCF.dt)return;if(!scfOk()){scfOff(300);return;}const gp=scfGap(),w=Math.max(gp-(n-SCF.at),fxLeft()&&fxLeft()+40);/* 手機、圓環開合時等播完再畫，否則動畫會停頓 */if(w>0&&!scfFast()){if(!SCF.wt)SCF.wt=setTimeout(()=>{SCF.wt=0;scfDirty();},w);return;}SCF.at=n;scfPaint();}
+function scfTick(n){SCF.raf=0;if(!SCF.on||!SCF.dt)return;if(typeof wmCov==='function'&&wmCov()){if(!SCF.wt)SCF.wt=setTimeout(()=>{SCF.wt=0;scfDirty();},500);return;}/* 第824輪：世界地圖蓋住房屋時不重畫，關閉時 wmClose 叫醒 */if(!scfOk()){scfOff(300);return;}const gp=scfGap(),w=Math.max(gp-(n-SCF.at),fxLeft()&&fxLeft()+40);/* 手機、圓環開合時等播完再畫，否則動畫會停頓 */if(w>0&&!scfFast()){if(!SCF.wt)SCF.wt=setTimeout(()=>{SCF.wt=0;scfDirty();},w);return;}SCF.at=n;scfPaint();}
 /* 看得到的範圍內一直在動的東西；回傳外框（視窗座標），沒有就是 null；'x'＝有東西正在淡入淡出，先不做 */

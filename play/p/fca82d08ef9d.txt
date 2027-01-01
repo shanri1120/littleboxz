@@ -1,0 +1,53 @@
+  PEV_XC.forEach(([cat,cn])=>{L.push('','## '+cn);const xs=pevXLex(cat);(D.cats[cat]||[]).forEach(T=>{L.push('','### 事：'+T.n);const c=xs.find(x=>x.k===T.lk);L.push('放在：'+(T.lk==='pca_pp'?'寵物對寵物':c?pevXSecN(c):T.lk));if(T.e)L.push('圖示：'+T.e);
+    if(cat==='pet'){if(Array.isArray(T.cmd)&&T.cmd.length)L.push('指揮：'+T.cmd.map(pcmdName).join('、'));if(T.ao===false)L.push('自動發生：否');if(T.w!=null&&T.w!=='')L.push('發生頻率：'+T.w);if(T.pf)L.push('好感：'+T.pf);if(T.mv)L.push('動作：'+({sleep:'同眠',bowl:'食碗旁'}[T.mv]||T.mv));}
+    const cl=[];pevCondLines(T.c,cl);if(cl.length){L.push('條件：');L.push(...cl);}(T.sh||[]).forEach((E,i)=>pevEvLines(E,i,L,cat));});});
+  return L.join('\n')+'\n';}
+function pevXMdParse(rows){const D=pevD(),out={},CN={'寵物操控':'pet'};PEV_XC.forEach(([k,n])=>CN[n]=k);let cat=null,T=null,blk=null;
+  const flushB=()=>{if(!blk)return;blk.o.sh.push(pevBuildEv(blk));blk=null;};
+  const flushT=()=>{if(!T)return;const {f}=pevBlock(T.rows),o=T.o;const PK=['指揮','自動發生','發生頻率','好感','動作'];Object.keys(f).forEach(k=>{if(!['條件','圖示','放在'].includes(k)&&!(cat==='pet'&&PK.includes(k)))rdErr(f[k].no!=null?f[k].no:T.no,k,'的欄位「'+k+'」無法辨識（事可填：放在、圖示、條件'+(cat==='pet'?'、'+PK.join('、'):'')+'）');});
+    if(cat==='pet'){const g=k=>f[k]&&f[k].v!=null?String(f[k].v).trim():'';if(g('指揮')){const all=pcmdList('pet_').concat(pcmdList('psolo_'));o.cmd=g('指揮').split(/[、，,\s]+/).filter(Boolean).map(n=>{const x=all.find(y=>y.n===n||y.k===n);if(!x)rdErr(f['指揮'].no,n,'的指揮無法辨識（'+[...new Set(all.map(y=>y.n))].join('、')+'）');return x.k;}).filter((x,i,a)=>a.indexOf(x)===i);}
+      if(g('自動發生')==='否')o.ao=false;if(g('發生頻率')!==''){const n=+g('發生頻率');if(!(n>=0&&n<=5))rdErr(f['發生頻率'].no,g('發生頻率'),'的發生頻率須為 0～5');o.w=n;}if(g('好感'))o.pf=g('好感');if(g('動作'))o.mv=/同眠|一起睡/.test(g('動作'))?'sleep':/食碗/.test(g('動作'))?'bowl':'';if(!o.mv)delete o.mv;
+      if(f['放在']&&f['放在'].v==='寵物對寵物')o.lk='pca_pp';}
+    const xs=pevXLex(cat);if(f['放在']&&f['放在'].v&&!(cat==='pet'&&f['放在'].v==='寵物對寵物')){const v=f['放在'].v,c=xs.find(x=>pevXSecN(x)===v||x.n===v||x.k===v)||xs.find(x=>/^pca_/.test(x.k)&&String(x.n).replace(/^[^：]*：/,'')===v);if(!c)rdErr(f['放在'].no,f['放在'].t,'的「放在」查無此區（'+xs.map(pevXSecN).join('、')+'）');o.lk=c.k;}
+    if(!o.lk)o.lk=(xs[0]||{}).k;if(f['圖示']&&f['圖示'].v)o.e=f['圖示'].v;o.c=f['條件']&&f['條件'].length?pevParseCond(f['條件'],T.no):{};
+    const old=(D.cats[cat]||[]).find(x=>x.n===o.n&&x.lk===o.lk&&!out[cat].some(y=>y.id===x.id));if(old)o.id=old.id;T=null;};
+  rows.forEach(r=>{const m=r.t.match(/^\s*(#{2,5})\s+(.*?)\s*$/);
+    if(m){const h=m[1].length,nm=m[2];
+      if(h===2){flushB();flushT();cat=CN[nm];if(!cat)rdErr(r.no,r.t,'的類別無法辨識（'+PEV_XC.map(x=>x[1]).join('、')+'）');out[cat]=out[cat]||[];return;}
+      if(h===3){flushB();flushT();if(!cat)rdErr(r.no,r.t,'前方須先有「## 類別」');const n=nm.replace(/^事\s*[：:]\s*/,'').trim();if(!n)rdErr(r.no,r.t,'事須有名稱');
+        const o={id:'u_'+uid(),n,e:'',lk:'',c:{},sh:[],st:{}};out[cat].push(o);T={o,rows:[],no:r.no};return;}
+      if(h===4)return;
+      if(h===5){flushB();if(T){const o=T.o;flushT();blk={o,rows:[],no:r.no,title:nm};return;}const o=out[cat]&&out[cat][out[cat].length-1];if(!o)rdErr(r.no,r.t,'事件前方須先有「### 事：名字」');blk={o,rows:[],no:r.no,title:nm};return;}}
+    if(blk){blk.rows.push(r);return;}if(T){T.rows.push(r);return;}rdErr(r.no,r.t,'前方須先有「### 事：名字」');});
+  flushB();flushT();
+  Object.keys(out).forEach(k=>out[k].forEach(o=>{const ph=pevXPh(o.lk||'');if(ph.solo)o.sh.forEach(E=>E.g.forEach(g=>g.w='A'));}));
+  return out;}
+/* ---- 第一百二十七輪：其他事件的畫面（同一個編輯器；一區＝一個舊分類） ---- */
+HQ_TXT.pevx=['其他事件','於上方選擇類別（關係升級、相處、寵物事件），下方各區為其分類，例：相處：黏人、寵物・調皮。點選卡片編輯該項事的事件。<br>一組為動作與台詞，左側的標記為執行者，點選可更換。最後一組僅有動作或僅有台詞時，視為前一句的「反應」，多句時選用一句。'];
+HQ_TXT.pevxT=['一件事（其他事件）','放在：此事所屬的區，例：「相處：黏人」由設為黏人的一方執行。<br>條件空白＝不限。<br>一組為動作與台詞，同一格有多句時選用一句；最後一組僅有動作或僅有台詞時，視為前一句的反應。台詞僅填寫說話內容。<br>分語氣：開啟後，各語氣分別填寫，依說話者的語氣選用。<br>寵物的事：標記為寵物或人（尋找其他寵物時為對方），句子使用 {寵}、{人}、{對方}。'];
+function pevXListHTML(){const D=pevD(),cat=PVN.cat,GC=pevGrpCats('oth'),L=D.cats[cat]||[];$('#lexTitle').textContent=PEV_CN[cat]||'其他事件';
+  $('#lexHB').innerHTML='<button type="button" class="hmrb dark" data-pva="addT" aria-label="新增一件事"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V19M5 12H19"/></svg></button>';
+  let tot=0;GC.forEach(([k])=>tot+=(D.cats[k]||[]).length);$('#lexSub').textContent=tot+' 件事';
+  let h='<div class="cardhead" style="margin:0 0 8px"><div class="seg scroll" style="flex:1;min-width:0;margin:0">'+GC.map(([k,n])=>'<span data-pvc="'+k+'"'+(k===cat?' class="on"':'')+'>'+n+'<small style="opacity:.6"> '+(D.cats[k]||[]).length+'</small></span>').join('')+'</div>'+hqBtn('pevx')+'</div>';
+  if(cat==='pet')h+=simHTML('pe');
+  const card=x=>'<button type="button" class="lycard" data-pvt="'+esc(x.id)+'"><span class="lyct"><b>'+(x.e?icE(pevE(x))+' ':'')+esc(x.n)+'</b><small>'+pevEvs(x)+' 個事件'+(Array.isArray(x.cmd)&&x.cmd.length?'・指揮'+(x.ao===false?'限定':''):'')+'</small></span></button>';
+  const sec=(nm,ks,add)=>{const ts=L.filter(x=>ks.includes(x.lk));h+='<div class="lysec"><span>'+esc(nm)+'</span><i></i><span class="hmnum">'+ts.length+'</span>'+(add?'<button type="button" class="btn sm" data-pva="addT|'+esc(add)+'" style="margin-left:6px;padding:0 8px">＋</button>':'')+'</div>'+(ts.length?'<div class="hmgrid">'+ts.map(card).join('')+'</div>':'<div class="hint" style="margin:0 0 8px">此區尚無內容。</div>');};
+  const XS=pevXLex(cat);
+  XS.forEach(c=>{if(cat==='pet'&&/^pca_/.test(c.k))return;sec(pevXSecN(c),[c.k],c.k);});
+  // 第一百四十六輪（她 12-17）：指揮的事併進各區（同一個池）；寵物對寵物一區（自己發生、指揮共用，可新增）
+  if(cat==='pet')sec('寵物對寵物',ppList().map(T=>T.lk).filter((x,i,a)=>a.indexOf(x)===i).concat(['pca_pp']),'pca_pp');
+  const lost=L.filter(x=>!pevXLex(cat).some(c=>c.k===x.lk)&&x.lk!=='pca_pp');if(lost.length)h+='<div class="lysec"><span>未歸入任何一區</span><i></i><span class="hmnum">'+lost.length+'</span></div><div class="hmgrid">'+lost.map(card).join('')+'</div>';
+  h+='<div class="card" style="margin-top:14px"><div class="lexbar"><button class="btn sm danger" data-pva="reset">'+(PVN.arm==='reset'?'再按一次：此類別還原為內建預設':'還原預設')+'</button><button class="btn sm danger" data-pva="remig">'+(PVN.arm==='remig'?'再按一次：由舊資料重新轉換':'從舊資料重新搬')+'</button></div></div>';
+  return h;}
+// 第一百四十六輪：寵物的事多的欄位
+function pevPetRows(T){if(/^pca_/.test(T.lk)){const cust=T.lk==='pca_pp',k=T.lk.slice(4);
+    return '<div class="row"><label>發生頻率'+hqBtn('ppw')+'</label><select data-ptf="pw">'+[['','預設'+(cust?'（3）':'（依感情、個性）')],['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['0','不自動發生']].map(([v,n])=>'<option value="'+v+'"'+(String(T.w==null?'':T.w)===v?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'+
+      '<div class="row"><label>好感（雙方）</label><input type="text" class="pvn" data-ptf="pf" value="'+esc(T.pf||'')+'" placeholder="'+(k==='pfight'?'-1～2':k==='bowl'?'-0.5':'+1～2')+'"></div>'+
+      (cust?'<div class="row"><label>動作</label><select data-ptf="pmv">'+[['','移至對方旁'],['sleep','同眠'],['bowl','食碗旁（需食碗）']].map(([v,n])=>'<option value="'+v+'"'+((T.mv||'')===v?' selected':'')+'>'+n+'</option>').join('')+'</select></div>':'<div class="row"><label>指揮</label><span class="sub">寵物對寵物：'+esc(pcmdName(k))+'</span></div>');}
+  const on=new Set(Array.isArray(T.cmd)?T.cmd:[]),L=pcmdList(T.lk),G={};L.forEach(x=>(G[x.g]=G[x.g]||[]).push(x));
+  return '<div class="row" style="align-items:flex-start"><label>指揮'+hqBtn('pcmd')+'</label><span style="flex:1;min-width:0">'+Object.keys(G).map(g=>'<span class="sub" style="display:block;margin:2px 0">'+esc(g)+'</span><span style="display:flex;flex-wrap:wrap;gap:4px">'+G[g].map(x=>'<span class="chip'+(on.has(x.k)?' sel':'')+'" data-pcmd="'+esc(x.k)+'">'+esc(x.n)+'</span>').join('')+'</span>').join('')+'</span></div>'+
+    '<div class="row"><label>自動發生</label><select data-ptf="pao"><option value=""'+(T.ao===false?'':' selected')+'>是</option><option value="0"'+(T.ao===false?' selected':'')+'>否（僅限指揮）</option></select></div>';}
+function pevXTHTML(T,cat){$('#lexHB').innerHTML='';$('#lexSub').textContent=PEV_CN[cat]+'・'+pevEvs(T)+' 個事件';
+  let h='<div class="card"><div class="cardhead"><b style="flex:1">事件內容</b>'+hqBtn('pevxT')+'</div>'+
+    '<div class="row"><label>名字</label><input type="text" data-ptf="n" value="'+esc(T.n)+'"></div>'+
+    '<div class="row"><label>圖示</label><input type="text" data-ptf="e" value="'+esc(T.e||'')+'" maxlength="4" style="max-width:70px"></div>'+
