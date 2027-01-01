@@ -1,0 +1,51 @@
+    else{g+='<line x1="'+f(c)+'" y1="'+f(d3y(p)-RH)+'" x2="'+f(c)+'" y2="'+f(d3y(q)-RH)+'" stroke="'+INK+'" stroke-width="1.4"/>';for(let y=p;y<=q+.1;y+=10)g+='<line x1="'+f(c)+'" y1="'+f(d3y(y))+'" x2="'+f(c)+'" y2="'+f(d3y(y)-RH)+'" stroke="'+INK+'" stroke-width=".6"/>';it.push([q+.001,2,g]);}});
+  // 第404輪（她 12-20：樓上陽台邊緣直接接到樓下的院子很突兀）：二樓以上的陽台，朝外那幾邊畫樓板邊線，南邊加一道樓板厚度
+  if(flN(L)>1)L.rooms.forEach(r=>{if(r.t!=='balcony'||r.yard||flOf(L,r.x+1)<=flG(L))return;const x0=r.x,x1=r.x+r.w,y0=r.y,y1=r.y+r.h,SL=2.4,ln=(a,b,c,d)=>'<line x1="'+f(a)+'" y1="'+f(b)+'" x2="'+f(c)+'" y2="'+f(d)+'" stroke="'+INK+'" stroke-width=".9"/>';
+    const outS=!roomAt(L,(x0+x1)/2,y1+3),outW=!roomAt(L,x0-3,(y0+y1)/2),outE=!roomAt(L,x1+3,(y0+y1)/2);let g='';
+    if(outS)g+=rr(f(x0),f(d3y(y1)),f(r.w),SL,0,'#D9D4CC',INK,.7);
+    if(outW)g+=ln(x0,d3y(y0),x0,d3y(y1)+(outS?SL:0));if(outE)g+=ln(x1,d3y(y0),x1,d3y(y1)+(outS?SL:0));
+    if(g)it.push([y1+.0015,2,g]);});
+  const fc=X.st==='anc'?'#C9B29C':X.st==='eu'?'#D6CFC6':'#E3DDD4';
+  d3Segs(ws.fences,L.doors).forEach(([hz,c,p,q])=>{const FH=11;
+    if(XP){const e=[hz?c+.002:q+.001,2,XP.fence(hz,c,p,q),0,XPF];it.push(e);OUTI.add(e);return;}
+    if(hz){const by=d3y(c)+1;it.push([c+.002,2,rr(f(p),f(by-FH),f(q-p),FH,0,fc,INK,.7)+rr(f(p),f(by-FH-3),f(q-p),3,0,INK)]);}
+    else{it.push([q+.001,2,rr(f(c-2),f(d3y(p)-FH-3),4,f((q-p)*K),0,INK)+rr(f(c-2),f(d3y(q)-FH),4,FH,0,fc,INK,.6)]);}});
+  // 門：打開 90 度立在門邊的門板
+  // 第一百六十六輪：顯示屋外時，圍牆上的出入口畫成院門＋門柱
+  const onFence=d=>(ws.fences||[]).some(([x1,y1,x2,y2])=>d.d==='h'?(y1===y2&&Math.abs(y1-d.y)<1&&d.x>=Math.min(x1,x2)-1&&d.x+d.len<=Math.max(x1,x2)+1):(x1===x2&&Math.abs(x1-d.x)<1&&d.y>=Math.min(y1,y2)-1&&d.y+d.len<=Math.max(y1,y2)+1));
+  // 第二百八十二輪：打開的門板會蓋到樓梯（或樓上的樓梯口）時，改往另一邊開；兩邊都會蓋到就不畫門板
+  const STR=[];X.FSEG.forEach(sg=>{const F=sg[2];if(F&&F.k==='stairs'){STR.push([F.x,F.y,F.w,F.h]);if(flN(L)>1)STR.push([F.x+flW(L)+FGAP,F.y,F.w,F.h]);}});
+  const leafHit=(d,s)=>{if(!STR.length)return false;const L2=d.len,hg=d.hg?1:0;let x,y,w,h;if(d.d==='h'){const ey=d.y+s*L2;x=d.x+hg*L2-1.6;w=3.2;y=Math.min(d.y,ey);h=L2;}else{const ex=d.x+s*L2;y=d.y+hg*L2-1.6;h=3.2;x=Math.min(d.x,ex);w=L2;}
+    return STR.some(([a,b,c,e])=>x<a+c-.5&&a<x+w-.5&&y<b+e-.5&&b<y+h-.5);};
+  const DSH=[];L.doors.forEach(d=>{if(d.open||d.entry&&!d.len||XP&&XP.door.has(d))return;if(XP&&d.len&&onFence(d)){XP.gate(d).forEach(([y0,g0])=>{const e=[y0,3,g0,0,XPF];it.push(e);OUTI.add(e);});return;}let sw=d.sw||1,noLeaf=false;if(leafHit(d,sw)){if(!leafHit(d,-sw))sw=-sw;else noLeaf=true;}const L2=d.len,hg=d.hg?1:0,DH=14,dk=esc(String(d.id||(d.x+'_'+d.y))),go=x=>'<g class="dop" data-door="'+dk+'">'+x+'</g>',gc=x=>'<g class="dcl" data-door="'+dk+'">'+x+'</g>';
+    if(d.slide){if(d.d==='h'){const by=d3y(d.y)+1.5,WH=tallAt(d.x+L2/2,d.y)?D3.WH:LW;it.push([d.y+.003,3,rr(f(d.x),f(by-WH),L2,WH,0,'#DCEAF1',INK,.6,' opacity=".85"')+'<line x1="'+f(d.x+L2/2)+'" y1="'+f(by-WH)+'" x2="'+f(d.x+L2/2)+'" y2="'+f(by)+'" stroke="'+INK+'" stroke-width=".6"/>'+gc(rr(f(d.x),f(by-WH),L2,WH,0,'#EEF3F6',INK,.7)+[.08,.58].map(q=>rr(f(d.x+L2*q),f(by-WH+2.2),f(L2*.34),f(WH-4.4),.4,'#DCE6EB',INK,.45)).join('')+'<line x1="'+f(d.x+L2/2)+'" y1="'+f(by-WH)+'" x2="'+f(d.x+L2/2)+'" y2="'+f(by)+'" stroke="'+INK+'" stroke-width=".9"/>'+[.455,.545].map(q=>rr(f(d.x+L2*q-.45),f(by-WH*.56),.9,f(WH*.16),.4,INK)).join(''))+rr(f(d.x-1),f(by-WH-6*K),L2+2,f(6*K),0,INK)]);}
+      else it.push([d.y+L2,3,rr(f(d.x-1.5),f(d3y(d.y)-(tallV(d.x,d.y+L2/2)?WH:LW)),3,f(L2*K),0,'#9FC4D8')+gc(rr(f(d.x-1.5),f(d3y(d.y)-(tallV(d.x,d.y+L2/2)?WH:LW)),3,f(L2*K),0,'#EEF3F6',INK,.6))]);return;}
+    const GL=d.gl,DF=GL?'#D6E5EE':FACE;// 第八十七輪：玻璃門＝門板是淡藍玻璃＋白框＋反光
+    const gls=(x0,y0,w0,h0)=>GL?rr(f(x0+1.2),f(y0+1.2),f(Math.max(.5,w0-2.4)),f(Math.max(.5,h0-2.4)),.3,'none','#FFFFFF',.7)+(w0>6?'<line x1="'+f(x0+w0*.25)+'" y1="'+f(y0+h0*.3)+'" x2="'+f(x0+w0*.45)+'" y2="'+f(y0+h0*.6)+'" stroke="#FFFFFF" stroke-width=".8"/>':''):'';
+    if(d.d==='h'){const hx=d.x+hg*L2,ey=d.y+sw*L2,a=Math.min(d.y,ey),b=Math.max(d.y,ey);if(!noLeaf)DSH.push([dk,0,hx,a,b]);if(!noLeaf)it.push([b,3,go(rr(f(hx-1.6),f(d3y(a)-DH),3.2,f((b-a)*K+DH),.8,DF,INK,.8))]);const by=d3y(d.y)+1.5,WHc=tallAt(d.x+L2/2,d.y)?D3.WH:LW;it.push([d.y+.003,3,gc(rr(f(d.x),f(by-WHc),L2,WHc,.6,DF,INK,.8)+gls(d.x,by-WHc,L2,WHc)+circ(f(d.x+(hg?3:L2-3)),f(by-WHc*.45),.9,INK))]);}
+    else{const hy=d.y+hg*L2,ex=d.x+sw*L2,a=Math.min(d.x,ex);if(!noLeaf)DSH.push([dk,1,hy,a,a+L2]);if(!noLeaf)it.push([hy,3,go(rr(f(a),f(d3y(hy)-DH),L2,DH,1,DF,INK,.8)+gls(a,d3y(hy)-DH,L2,DH)+circ(f(a+(ex>d.x?L2-3:3)),f(d3y(hy)-DH/2),.9,INK))]);it.push([d.y+L2,3,gc(rr(f(d.x-1.6),f(d3y(d.y)-(tallV(d.x,d.y+L2/2)?WH:LW)),3.2,f(L2*K),0,DF,INK,.6))]);}});
+  // 窗：窗框＋窗台（橫牆畫在牆面上；直牆畫在牆頂）
+  (L.windows||[]).forEach(w=>{if(XP&&XP.win.has(w))return;const ws=winSt(w,X.st),[wfr,wgl]=winCol(ws),sc=ws==='lattice'?'#E9D9B8':'#A9CBDD';if(ws==='wdarch'&&(w.d!=='h'||!tallAt(w.x+w.len/2,w.y))){if(w.d==='h'){const by=d3y(w.y)+1.5;it.push([w.y+.004,4,wdPane(w.x,by-LW-6*K,w.len,6*K)]);}else{const own=vw.find(v=>Math.abs(v[1]-w.x)<1&&v[2]<=w.y+1&&v[3]>=w.y+w.len-1);it.push([(own?own[3]:w.y+w.len)+.005,4,wdPane(w.x-1.6,d3y(w.y)-(tallV(w.x,w.y+w.len/2)?WH:LW),3.2,w.len*K)]);}return;}
+    if(w.d==='h'&&!tallAt(w.x+w.len/2,w.y)){const by=d3y(w.y)+1.5;it.push([w.y+.004,4,rr(f(w.x),f(by-LW-6*K),w.len,f(6*K),0,sc,INK,.5)+'<path d="M'+f(w.x+w.len/2)+' '+f(by-LW-6*K)+'v'+f(6*K)+'" stroke="'+(ws==='lattice'?wfr:INK)+'" stroke-width=".5"/>'+(ws==='french'?'<path d="M'+f(w.x+w.len*.25)+' '+f(by-LW-6*K)+'v'+f(6*K)+'M'+f(w.x+w.len*.75)+' '+f(by-LW-6*K)+'v'+f(6*K)+'" stroke="'+INK+'" stroke-width=".4"/>':'')]);return;}
+    if(w.d==='h'){const by=d3y(w.y)+1.5;it.push([w.y+.004,4,d3WinTall(w.x,w.len,by,WH,ws)]);}
+    else{const own=vw.find(v=>Math.abs(v[1]-w.x)<1&&v[2]<=w.y+1&&v[3]>=w.y+w.len-1),key=(own?own[3]:w.y+w.len)+.005;it.push([key,4,rr(f(w.x-1.6),f(d3y(w.y)-(tallV(w.x,w.y+w.len/2)?WH:LW)),3.2,f(w.len*K),0,sc,INK,.5)+(ws==='lattice'?'<path d="M'+f(w.x)+' '+f(d3y(w.y)-(tallV(w.x,w.y+w.len/2)?WH:LW))+'v'+f(w.len*K)+'" stroke="'+wfr+'" stroke-width=".6" stroke-dasharray="1.5 1.5"/>':'')]);}});
+  let RF=null;if(XP&&full){try{RF=XP.roof();}catch(e){console.warn('roof',e);}}
+  // 第一百九十六輪：完整顯示蓋了斜屋頂，原本那圈屋簷不畫（斜屋頂自己有出簷）
+  if(XP)XP.it.forEach(x=>{if(RF&&(XP.skipEave&&x[3]==='e'||x[3]==='es'))return;if(x[3]==='f'&&!XP.full)return;if(x[3]==='nf'&&XP.full)return;x[4]=XPF;it.push(x);});
+  if(RF)RF.forEach(x=>{x[4]=XPF;it.push(x);});
+  // 第三百三十一輪：排序值不是數字（NaN）會讓整串排序亂掉（家具跑到屋頂上面）。照理不會再有；有的話記錯誤（測試抓得到）並排到最前面
+  it.forEach(x=>{if(!isFinite(x[0])){console.error('d3 key',x[0],String(x[2]).slice(0,80));x[0]=-1e6;}});
+  it.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  if(RAISE)it.forEach(x=>{if(!OUTI.has(x)&&x[3]!=='f')x[2]='<g transform="translate(0 -'+RAISE+')">'+x[2]+'</g>';});
+  // 房名：白底灰框圓角小標籤＋偏移影（不跟著壓扁）
+  let lab='';L.rooms.forEach(r=>{if(r.t==='pub'&&(r.w<60||r.h<26))return;const tw=rlW(r.n),y=f(d3y(r.y)-2.5);
+    lab+='<g data-rl="'+esc(r.id)+'" pointer-events="none">'+rr(r.x+RLX,y,tw,12,6,'#FFFFFF','#B8B8B8',.6,' fill-opacity=".5" stroke-opacity=".45"')+'<text x="'+(r.x+RLX+tw/2)+'" y="'+f(y+8.6)+'" font-size="8" text-anchor="middle" fill="#55555A" fill-opacity=".78">'+esc(r.n)+'</text></g>';});
+  const SP=[];{let cp='';const clip=(rid,body,op,sr)=>{const r=L.rooms.find(q=>q.id===rid);if(!r)return '<g opacity="'+op+'">'+body+'</g>';const id=CU+'_'+rid.replace(/[^\w-]/g,'');cp+='<clipPath id="'+id+'"><rect x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'"/></clipPath>';return '<g'+(sr?' data-sr="'+esc(rid)+'"':'')+' clip-path="url(#'+id+')" opacity="'+op+'">'+body+'</g>';};
+    for(const rid in wat)SP.push(clip(rid,wat[rid].join(''),.7));const wsh=(hz,c,p,q,t,a,b)=>{const x0=hz?p-t:c-t,x1=hz?q+t:c+t,y0=hz?c-t:p-t,y1=hz?c+t:q+t;return '<path d="M'+[[x0,y0],[x1,y0],[x1+a,y0+b],[x1+a,y1+b],[x0+a,y1+b],[x0,y1]].map(v=>f(v[0])+' '+f(v[1])).join('L')+'Z" fill="#474F70"/>';},WS2=(full&&XP&&!RAISE?L.rooms.filter(extIndoor).map(r=>{/* 第604輪：完整顯示＝整棟落在地面的影 */const x0=r.x-6,x1=r.x+r.w+6,y0=r.y-5,y1=r.y+r.h+3;return '<path d="M'+[[x0,y0],[x1,y0],[x1+13,y0+8],[x1+13,y1+7],[x0+13,y1+7],[x0,y1]].map(v=>f(v[0])+' '+f(v[1])).join('L')+'Z" fill="#474F70"/>';}).join(''):'')+walls.map(w=>wsh(...w,3,5.4,6.4)).join('')+d3Segs(ws.fences,L.doors).map(w=>wsh(...w,2,4,4)).join('');
+    const box=(x0,y0,x1,y1)=>[['h',[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]]],wq=(hz,c,p,q,t,a,b,x)=>SQ.push({r:'*',p:hz?box(p-t,c-t,q+t,c+t):box(c-t,p-t,c+t,q+t),d:[a,b],...x});
+    if(full&&XP&&!RAISE)L.rooms.filter(extIndoor).forEach(r=>SQ.push({r:'*',p:box(r.x-6,r.y-5,r.x+r.w+6,r.y+r.h+3),d:[13,8]}));
+    walls.forEach(w=>wq(...w,3,5.4,6.4,{w:w.slice(0,4)}));d3Segs(ws.fences,L.doors).forEach(w=>wq(...w,2,4,4));DSH.forEach(([dk,h,c,p,q])=>wq(h,c,p,q,h?.2:1.4,4.2,4.4,{dk}));
+    const DS2=DSH.map(([dk,h,c,p,q])=>'<g class="dop" data-door="'+dk+'">'+wsh(h,c,p,q,h?.2:1.4,4.2,4.4)+'</g>').join('');L.rooms.forEach(r=>{{const B0=(sh[r.id]||[]).join('')+WS2+DS2,Q0=wdShade(L,B0,.31);if(Q0){if(!SP.wd){SP.wd=1;cp+=Q0.defs;}SP.push(clip(r.id,Q0.g,Q0.op,1));}else SP.push(clip(r.id,B0,.31,1));}delete sh[r.id];});for(const rid in sh)SP.push(clip(rid,sh[rid].join(''),.24));SP.unshift('<defs>'+cp+'</defs>');shd=SP.join('');}
+  // 第七十四輪：最底層一樓沒有房間的地方鋪地面（不再是空白）；樓上沒有地板的地方照舊看得到下一層
+  const gw=flN(L)>1?flW(L):L.W,gh=L.H;const BG=rr(0,0,gw,gh,0,'#E7EAE2');
+  if(MM)MM.M.f=MM.n;P.svg3cap=caps;const BK=full?'svg3bf':es?'svg3bx':'svg3b';P[BK+'q']=SQ;const HD=G+BG+X.floorS+d2Ink(base+low,{s:SK})+'</g>'+RUG.sort((a,b)=>a[0]-b[0]).map(x=>'<!--r '+x[2]+'-->'+d2Ink(x[1])+'<!--/r-->').join(''),PC=it.map(x=>[x[0],x[1],x[4]===XPF?(XNEW[es]?x[2]:d2Ink(x[2],{xp:1})):d2Ink(x[2]),x[5]]);P[BK]=HD+G.replace('<g','<g class="gshd"')+shd+'</g><!--/gshd-->'+PC.map(x=>'<!--p-->'+x[2]).join('')+'<!--/p-->';P.pc=P.pc||{};P.pc[full?'full':es?'x':'']={h:HD,s:SP,it:PC,lab:full?'':lab};
