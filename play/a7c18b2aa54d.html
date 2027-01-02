@@ -57533,7 +57533,7 @@ function jobEnd(c,L){let J=null;try{J=wkJ(c,L);}catch(e){}const D=J&&jobDOf(J,L.
 /* ---------- 第541輪（她 12-21 15:05～15:30）：職位與級數 ----------
    職位＝原本的「等級」（[10] 清單；基本職業是第一個職位）；級數＝職位底下第幾級，只影響薪水，行為不變。
    進度 cfg.jpg[角色]={k:職業|職位序號,p:0～100,g:級數}：每做完一件事照結果加進度（×執行力），滿 100 升一級；級數滿階＝自然升職（升職後級數歸 1）。
-   提前升職：級數到「提前升職起算級數」（預設 7）以上，每升一級擲一次，機率看創造力與決策力，日誌記「破格升職」。
+   提前升職：級數到「提前升職起算級數」（預設 7）以上，每升一級擲一次，機率看創造力與決策力，日誌記「提前升職」。
    薪水（月薪，最小貨幣單位）：職位起薪 ×（1＋每級加成 ×（級數−1））；下一職位起薪＝上一職位 ×升職倍率。row[12]＝第一個職位的設定 {pay 起薪,pr 每級加成%,up 升職倍率,mx 級數上限,tb:{級數:月薪}}；
    其餘職位寫在 [10] 每一項（pay、pr、up、mx、tb），沒填沿用上一職位；全域預設在 store.jobSet（gpr 3%、gup 1.5、gmx 10、adv 7）。起薪沒填＝無薪水。
    收入類型 tk、叫法 pn（沒填沿用上一職位）、生活費叫法 an、獎學金另加 ad：見 15e2b；tk 'stu' 的月薪欄＝獎學金，依級數查 SIMN.py。
@@ -57580,16 +57580,16 @@ function jobProg(c,J,D,g,E,E0){if(jobPosOf(J).nl)return;const b=jobPgBox(c,J),fx
   else if(d>0&&b.dt>0){const u=Math.min(d,b.dt);b.dt=Math.round((b.dt-u)*10)/10;d-=u;if(!b.dt)delete b.dt;}
   const p0=b.p;b.p=clamp(Math.round((b.p+d)*10)/10,0,100);if(!(p0<100&&b.p>=100))return;
   const P=jobPosOf(J),nx=jobNext(J);
-  if(b.g<P.mx){b.g++;b.p=Math.min(99.9,Math.round(ov*10)/10);const pay=jobPayOf(P,b.g);log(c.name+'的「'+J.n+'」升到第 '+b.g+' 級'+(pay!=null?'，'+payNm(P)+' '+moneyTxtL(pay):''),[c.id],'sp job');notice('lv',c.name+'的「'+J.n+'」升至第 '+b.g+' 級',c.id);
+  if(b.g<P.mx){b.g++;b.p=Math.min(99.9,Math.round(ov*10)/10);const pay=jobPayOf(P,b.g);log(c.name+'的「'+J.n+'」升至第 '+b.g+' 級'+(pay!=null?'，'+payNm(P)+'調整為 '+moneyTxtL(pay):''),[c.id],'sp job');notice('lv',c.name+'的「'+J.n+'」升至第 '+b.g+' 級',c.id);
     if(nx&&!jobNoUp(J)&&jobAutoOn()&&b.g>=jobSetD().adv){const ch=jobEarlyP(c);if(ch>0&&Math.random()*100<ch)jobUp(c,'early',J.tr);}
     return;}
   if(!nx||jobNoUp(J))return;
-  if(jobAutoOn())jobUp(c,1,J.tr);else{log(c.name+'的「'+J.n+'」級數已滿，可以升職為「'+(nx.x.n||'下一職位')+'」',[c.id],'sp job');notice('job',c.name+'的「'+J.n+'」級數已滿，可升職為「'+(nx.x.n||'下一職位')+'」',c.id);bubble(c.id,'⬆️');}}
+  if(jobAutoOn())jobUp(c,1,J.tr);else{log(c.name+'的「'+J.n+'」級數已滿，可升職為「'+(nx.x.n||'下一職位')+'」',[c.id],'sp job');notice('job',c.name+'的「'+J.n+'」級數已滿，可升職為「'+(nx.x.n||'下一職位')+'」',c.id);bubble(c.id,'⬆️');}}
 // 升職（自然升職、提前升職、修改模式共用）：級數歸 1、進度歸 0
 function jobUp(c,auto,t){const r=resOf(c);if(!r)return false;const j=jobPair(r)[t?'t':'j'],J=t?trOf(c):jobOf(c);if(!j||!J)return false;const nx=jobNext(J);if(!nx)return false;
   j.lv=nx.i;j.lvd=JSON.parse(JSON.stringify(nx.x));jobPut(r,t?'t':'j',j);cfg.jpg=cfg.jpg||{};cfg.jpg[c.id+(t?'|t':'')]={k:jobK(J)+'|'+nx.i,p:0,g:1};
   const Q=jobPg(c,t),S=Q?payShow(c,Q):{},pay=S.v;
-  log(c.name+(auto==='early'?'表現出色，破格升職為':auto?'級數已滿，升職為':'升職為')+'「'+(nx.x.n||'下一職位')+'」'+(pay!=null?'，'+S.n+' '+moneyTxtL(pay):''),[c.id],'sp job');notice('job',c.name+'升職為「'+(nx.x.n||'下一職位')+'」',c.id);memJob(c,nx.x.n||'下一職位');try{bubble(c.id,'🎉');}catch(e){}save();return true;}
+  log(c.name+(auto==='early'?'表現出色，提前升職為':'升職為')+'「'+(nx.x.n||'下一職位')+'」'+(pay!=null?'，'+S.n+'調整為 '+moneyTxtL(pay):''),[c.id],'sp job');notice('job',c.name+'升職為「'+(nx.x.n||'下一職位')+'」',c.id);memJob(c,nx.x.n||'下一職位');try{bubble(c.id,'🎉');}catch(e){}save();return true;}
 // 薪水入帳：每 7 天一次（換日時呼叫）
 function jobPayDay(d){if(!cfg||d<8||(d-1)%7)return;if(cfg.jpay>=d)return;cfg.jpay=d;
   cfg.chars.forEach(c=>{try{payOne(c);}catch(e){console.error(e);}});} // 各家戶換日時各自呼叫；各種收入見 15e2b
@@ -59121,7 +59121,7 @@ function skDo(c,s,work,label,jh){const k=skKey(s),v0=skVal(c,s),_dr=skDayRec(c),
    if(g>=3&&work)mdFire('wkFail',c,null,nm+RN[g]);
    if(g===4&&cfg.chars.some(o=>o.id!==c.id&&live[o.id]&&live[o.id].room===live[c.id].room&&awake(o.id)))mdFire('skSeen',c,null,nm+'大失敗被看到',ptLv(c,'好面子')?1.5:1);
    try{stSkHook(c,s,g,work,label,JR?pevTx(JR.E):E?pevTx(E):o?o.t:'');}catch(e){}}
-  if(skStage(v)>skStage(v0)){log(c.name+'的'+skName(s)+'進步到「'+skStageN(v)+'」了',[c.id],'sp sk');if(skStage(v0)===0)notice('sku',c.name+'解鎖新技能「'+skName(s)+'」',c.id);else notice('lv',c.name+'的'+skName(s)+'提升至「'+skStageN(v)+'」',c.id);bubble(c.id,'🌟');mdFire('lvUp',c,null,skName(s)+'進步到「'+skStageN(v)+'」');}
+  if(skStage(v)>skStage(v0)){log(skStage(v0)===0?c.name+'學會了'+skName(s)+'，達到「'+skStageN(v)+'」':skStage(v)>=SK_STN.length-1?c.name+'的'+skName(s)+'練到了「'+skStageN(v)+'」':c.name+'的'+skName(s)+'提升至「'+skStageN(v)+'」',[c.id],'sp sk');if(skStage(v0)===0)notice('sku',c.name+'解鎖新技能「'+skName(s)+'」',c.id);else notice('lv',c.name+'的'+skName(s)+'提升至「'+skStageN(v)+'」',c.id);bubble(c.id,'🌟');mdFire('lvUp',c,null,skName(s)+'進步到「'+skStageN(v)+'」');}
   return g;
 }
 // D 輪：抽一整套。順序：大成功→成功→普通；大失敗→失敗→普通；成功、失敗→普通；普通→任何有寫的。每一步先看這件事（技能型興趣）自己的，再看技能的
@@ -63406,6 +63406,17 @@ PL_USE.bank={n:BK_NM,i:'plan',lay:'wk_bank',cmd:1,wc:1,one:1,acts:PL_USE.work.ac
 PL_USE.cvs={n:CV_NM,i:'shop',lay:'wk_cvs',cmd:1,wc:1,one:1,acts:PL_USE.work.acts,by:{wk_cvs:[SV_MAG]}};
 /* 沒有專屬動作可做時的共用動作 */
 const PL_ANY=[{n:'四處走走',e:'🚶',sp:['pub','floor'],mv:1,w:.25,d:[10,18],lg:['{A}四處走了走']},{n:'坐著休息',e:'🪑',tg:['seat','eat','sofa'],w:.25,d:[12,22],lg:['{A}找了個位子坐下來休息']}];
+/* ---------- 第828輪：地點活動的台詞（淺淺 01-02「要但文本得審 可以先做程式」） ----------
+   每件地點活動在設定庫「日常活動」多一個可選的活動，名稱「地點・活動」（例：公園・散步、店面・逛商品），代號 pl.地點.活動名稱。
+   寫法跟家裡的日常活動一樣：事件裡寫台詞、音效、時機（開始時／進行中／即將結束）與條件（時段、天氣…）；地點已由活動決定，不用再寫。
+   開始描述有寫的，跟原本的開始句一起抽；沒寫的照原本。預設一句都沒有（句子等淺淺審過才寫入）。
+   有 it（沿用喜好，練習室那四件）的照舊用喜好的句子，不另外列。 */
+const PLS_KEY=new Map();
+function plsReg(sc,scN,A){(A||[]).forEach(a=>{if(!a||a.it||PLS_KEY.has(a))return;const k='pl.'+sc+'.'+a.n;PLS_KEY.set(a,k);if(!DACT_ACT[k])DACT_ACT[k]=scN+'・'+a.n;});}
+Object.entries(PL_USE).forEach(([u,U])=>{if(u==='home')return;plsReg(u,U.n,U.acts);Object.entries(U.by||{}).forEach(([l,A])=>plsReg(l,(LAYOUTS[l]||{}).name||U.n,A));});
+plsReg('any','各地點',PL_ANY);
+function plsKey(a){return PLS_KEY.get(a)||null;}
+function plsE(k){for(const [a,x] of PLS_KEY)if(x===k)return a.e||'';return '';}/* 設定庫列表的圖示 */
 /* 出門頻率：每人每天外出的機率在 SIMN.pl（平日、假日分開）；假日＝週六、週日與節日 */
 const PL_GO={off:['關閉'],low:['偏少'],mid:['適中'],high:['偏多']};
 /* 清查第 12、15 項（淺淺 12-24）：外出的數值開放編輯。第769輪：路程照地圖道路長度計算（淺淺 12-25 同意），之後接載具時以這裡的步行速度為基準 */
@@ -63590,7 +63601,8 @@ function plActs(c){const U=plUseOf(PL_CUR),L=c&&live[c.id];let A=U.acts||[];
   if(U.by&&!(L&&L.trip&&L.trip.wk)){const k=Object.keys(U.by).find(x=>jwLayIs(layId(),x));if(k)A=U.by[k].concat(A);}
   return A.length>2?A:A.concat(PL_ANY);}
 /* 這件事的內容：有 it 的沿用該喜好的句子、音效、事件（設定庫改過的照改過的） */
-function plHob(a){const o={name:a.n,e:a.e,r:[],t:[],lk:a.lk},E=a.it&&INT_MAP[idOf('int',a.it)||a.it];return E?Object.assign(o,{l:E.l,s:E.sf,ps:(E.ps||{})['@iact']||null}):o;}
+function plHob(a){const o={name:a.n,e:a.e,r:[],t:[],lk:a.lk},E=a.it&&INT_MAP[idOf('int',a.it)||a.it];if(E)return Object.assign(o,{l:E.l,s:E.sf,ps:(E.ps||{})['@iact']||null});
+  const k=plsKey(a),D=k?dactFor(k):null;/* 第828輪：設定庫「日常活動」裡這件地點活動的台詞、音效、事件 */if(D&&(D.tx.length||D.sf.length||D.ps.length))Object.assign(o,{l:D.tx,s:D.sf,ps:D.ps.length?D.ps:null});return o;}
 /* 一件事能用的點位：家具自己的點位（k）、站在家具前（at）、指定種類的點位（sp／tg） */
 function plSpots(c,a){const P=plan();if(a.dry&&wet())return [];
   const dryR=id=>!wet()||(roomById(id)||{}).t!=='pub'; // 下雨、下雪不坐店外
@@ -63598,7 +63610,7 @@ function plSpots(c,a){const P=plan();if(a.dry&&wet())return [];
   if(a.at){const o=[];(P.furn||[]).forEach(F=>{if(!a.at.some(k=>F.k===k))return;const q=typeof solidR==='function'?solidR(F):F;
       [[q.x+q.w/2,q.y+q.h+11],[q.x-11,q.y+q.h/2+4],[q.x+q.w+11,q.y+q.h/2+4]].forEach(([x,y])=>{const r=roomAt(lay(),x,y);if(r&&r.f!=='water'&&x>r.x+8&&x<r.x+r.w-8&&y>r.y+10&&y<r.y+r.h-6&&!taken(x,y,c.id)&&!(P.furn||[]).some(G=>G.id!==F.id&&!AREA_KINDS.has(G.k)&&x>G.x-5&&x<G.x+G.w+5&&y>G.y-3&&y<G.y+G.h+5))o.push({room:r.id,x,y,k:'floor',f:F.id});});});return o;}
   return okSpots(c,P.spots.filter(p=>p.room&&(a.sp||a.tg).includes(p.k)));}
-function plActLg(a,c){return pickA(a.lg).replace(/\{A\}/g,c.name);}
+function plActLg(a,c){const k=plsKey(a),D=k?dactFor(k):null,st=D?D.st:[];/* 第828輪：設定庫寫了開始描述的，跟原本的開始句一起抽 */const r=pickA((a.lg||[]).concat(st));return st.includes(r)?dDesc(r,c):r.replace(/\{A\}/g,c.name);}
 function plActCh(c,a,p,ex){return Object.assign({a:'custom',name:a.n,hob:plHob(a),room:p.room,spot:{x:p.x,y:p.y,k:p.k},dur:ri(a.d[0],a.d[1]),lab:a.n,feed:a.feed||0,mv:a.mv||0,pla:a.n,lg:plActLg(a,c),why:'在'+plN(PL_CUR)+'，想'+a.n},ex||{});}
 /* 旁邊有人正在做同一類的事：坐到他旁邊一起 */
 function plJoin(c){const o=[];cfg.chars.forEach(x=>{const U=live[x.id];if(x.id===c.id||!U||U.stub||walking(U)||!U.pla||U.until-sim.t<8||ENEMY.has(rel(c.id,x.id).st)||aff(c.id,x.id)<20)return;const a=plActs(c).find(q=>q.n===U.pla);if(!a||a.lk)return;
@@ -68495,8 +68507,10 @@ HQ_TXT.newh=()=>['風格與代表色',noHoli('風格為必選，首頁依風格�
 HQ_TXT.hstart=()=>['開始日期',noHoli('第 1 天的日期，影響季節、天氣、節日與生日。')];
 /* ---------- 首頁 ---------- */
 /* 第五十九輪：首頁手遊化。主選單（丙）→ 小盒子／角色／寵物頁（甲的上＋乙的底部分頁）；內景、設定庫沿用原本頁面 */
-const APP_VER='v0.250.17.8',APP_DATE='2027.01.02';
+const APP_VER='v0.250.17.10',APP_DATE='2027.01.02';
 const CHANGELOG=[
+  ['v0.250.17.10','2027.01.02','地點活動整理，為之後的台詞做準備。'],
+  ['v0.250.17.9','2027.01.02','升職、升級與技能進步的記錄改為書面語'],
   ['v0.250.17.8','2027.01.02','丹藥的大圖改得更清楚。'],
   ['v0.250.17.7','2027.01.02','工作上的表現更能影響升級的快慢。'],
   ['v0.250.17.6','2027.01.02','新手教學補上婚禮、轉帳與借款、工作事件、手機銀行、裝扮與小舖、往事重提，並新增「飛鏢」一章。'],
@@ -69147,7 +69161,7 @@ function uiEnterFx(id,e){const hh=store.houses.find(x=>x.id===id);const red=wind
   setTimeout(()=>{d.remove();uiTrOn=false;},1950);}
 /* 日誌依系統類別分色。舊紀錄沒有類別：照句子判斷（只影響顯示，不改紀錄） */
 function logCat(en){if(en.cat)return en.cat;const t=String(en.text||'');
-  if(/進步到「/.test(t))return 'sk';if(/提升到 \d|提升至 \S+ 階/.test(t))return 'at';if(/升上「|可以升到「/.test(t))return 'job';
+  if(/進步到「|學會了.+，達到「|的\S+?(提升至|練到了)「/.test(t))return 'sk';if(/提升到 \d|提升至 \S+ 階/.test(t))return 'at';if(/升上「|可以升到「|升至第 \d+ 級|升職為「/.test(t))return 'job';
   if(/的關係從「|在一起了|訂婚了|分開了（|越來越熟了|現在最黏/.test(t))return 'rel';if(/今天是/.test(t))return 'fest';if(/外面開始下雨了|下起了雷陣雨|外面下雪了|雲散了|雨停了|夜裡起了雲|天空變得灰灰的/.test(t))return 'wx';return 'ev';}
 /* ---------- 場景合圖：沒變的房子、光影、紙紋先合成一張，角色走動時不必每格重新混色 ----------
    畫面上每動一次（角色走一步、頭上圖示跳一下），瀏覽器都要把那一塊底下的房屋圖、天色、影子、日照、夜色、紙紋逐層重新混色，是手機發燙的主因。
@@ -72180,7 +72194,7 @@ function renderCtPick(){const g=ctGet();if(!g)return;const cur=ctParse(g.get())|
   h+='<div class="tl">時段</div><div class="cmdg">'+Object.keys(CT_TM).map(k=>{const [a,b]=CT_TM[k];return '<span class="chip'+(cur.tm.includes(k)?' sel':'')+'" data-ctt="'+k+'">'+k+' <small>'+a+'–'+(b%24)+'點</small></span>';}).join('')+'</div>';
   h+='<div class="tl">地點</div><div class="cmdg">'+CT_RMN.map(([k,n])=>'<span class="chip'+(cur.rm.includes(k)?' sel':'')+'" data-ctr="'+k+'">'+n+'</span>').join('')+'</div>';
   h+='<div class="tl">關係階段（兩人事件、關係升級用）</div><div class="cmdg">'+CT_ST.map(k=>'<span class="chip'+((cur.st||[]).includes(k)?' sel':'')+'" data-cts="'+k+'">'+k+'</span>').join('')+'</div>';
-  {const ACN=[...new Set(Object.keys(DACT_ACT).filter(k=>!DV_ACT.has(k)).map(k=>ACTS[k].n))],ex=(cur.ac||[]).filter(k=>!ACN.includes(k));
+  {const ACN=[...new Set(Object.keys(DACT_ACT).filter(k=>ACTS[k]&&!DV_ACT.has(k))/* 第828輪：地點活動（pl.…）不是居家的事，不列進「進行中的活動」 */.map(k=>ACTS[k].n))],ex=(cur.ac||[]).filter(k=>!ACN.includes(k));
    h+='<div class="tl">進行中的活動'+hqBtn('ctac')+'</div><div class="cmdg">'+ACN.map(k=>'<span class="chip'+((cur.ac||[]).includes(k)?' sel':'')+'" data-cta="'+esc(k)+'">'+esc(actLb(k))+'</span>').join('')+'</div>'+
      '<div class="row"><label>其他</label><input type="text" data-ctai="1" value="'+esc(ex.join('、'))+'" placeholder="興趣、習慣的名稱，例：彈吉他、追劇"></div>';}
   if(LN_CX.has(g.c.k))h+='<div class="tl">其他條件</div>'+pevCondHTML(lnCxOf(cur),'ct',lnCxCK(),'lc',CT_SHOW);
@@ -72190,7 +72204,7 @@ function renderCtPick(){const g=ctGet();if(!g)return;const cur=ctParse(g.get())|
 $('#lexsIn').addEventListener('change',e=>{const x=e.target;if(ctPick&&x.dataset&&['lca','lcp','lcv'].some(k=>x.dataset[k]!=null)){if(x.value!==''||x.dataset.lcv!=null)lnCxEv(x,x.value);return;}});
 $('#lexsIn').addEventListener('click',e=>{const x=ctPick&&e.target.closest('[data-lcm],[data-lcx]');if(x)lnCxEv(x,'');});
 $('#lexsIn').addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-ctai]');if(!t||!ctPick)return;const g=ctGet();if(!g)return;
-  const cur=ctParse(g.get())||{tm:[],rm:[],st:[],ta:[],tb:[],ac:[]},txt=ctStrip(g.get()),ACN=new Set(Object.keys(DACT_ACT).filter(k=>!DV_ACT.has(k)).map(k=>ACTS[k].n));
+  const cur=ctParse(g.get())||{tm:[],rm:[],st:[],ta:[],tb:[],ac:[]},txt=ctStrip(g.get()),ACN=new Set(Object.keys(DACT_ACT).filter(k=>ACTS[k]&&!DV_ACT.has(k))/* 第828輪：地點活動（pl.…）不是居家的事，不列進「進行中的活動」 */.map(k=>ACTS[k].n));
   const ac=(cur.ac||[]).filter(k=>ACN.has(k)).concat(String(t.value||'').split(/[、,，／\/｜|\s]+/).map(x=>x.trim().replace(/[【】:：]/g,'')).filter(Boolean));
   g.set(ctTag(Object.assign({},cur,{ac:[...new Set(ac)]}),cur.cx)+txt);lexSave(g.c);renderCtPick();});
 $('#lexsIn').addEventListener('click',e=>{const t=e.target.closest('[data-ctt],[data-ctr],[data-cts],[data-ctc],[data-ctd],[data-cta]');if(!t)return;const g=ctGet();if(!g)return;
@@ -73313,7 +73327,7 @@ const GF={
   grp:{sum:r=>icE(r.e||'')+' '+esc(r.n||'（未命名）')+'<span class="sub">　'+esc([GRP_K[r.k]||'',r.sty?DACT_STY[r.sty]:'',(r.min||3)+' 人以上',r.p!==undefined&&String(r.p).trim()!==''?'機率'+r.p+'%':'',(r.st||[]).length+' 句'].filter(Boolean).join('・'))+'</span>',
     fields:[['名稱','text','n'],['時機','select','k',GRP_K],['風格','select','sty',DACT_STY],['最少幾人','select','min',GRP_MIN],['機率（%，0～100；留空＝用預設，見下面說明）','text','p'],['圖示（編號或 emoji）','text','e'],['地圖上的標籤（吃飯、閒聊用）','text','lb'],['—— 開場（一行一句，每次選用一句）','head'],['','lines','st'],['全員台詞（以／分隔）','slash','tx'],['—— 收尾（選填，一行一句；吃飯、閒聊結束時記一句）','head'],['','lines','ed']],
     blank:()=>({n:'新的全員事件',k:'chat',sty:'',min:'3',p:'',e:'💬',lb:'和大家聊天',st:['{全員}…'],tx:[],ed:[]})},
-  dact:{sum:r=>icE((ACTS[r.a]||{}).e||'')+' '+esc(dName(r))+'<span class="sub">　'+esc([(r.st||[]).length+' 句描述',(r.sf||[]).length?'音效'+r.sf.length:'',(r.tx||[]).length?'台詞'+r.tx.length:''].filter(Boolean).join('・'))+'</span>',
+  dact:{sum:r=>icE((ACTS[r.a]||{}).e||plsE(r.a))+' '+esc(dName(r))+'<span class="sub">　'+esc([(r.st||[]).length+' 句描述',(r.sf||[]).length?'音效'+r.sf.length:'',(r.tx||[]).length?'台詞'+r.tx.length:''].filter(Boolean).join('・'))+'</span>',
     fields:[['活動','select','a',DACT_ACT],['風格','select','sty',DACT_STY],['—— 開始時的描述（一行一句，每次隨機選用一句；{我} 為角色名稱，未填寫時自動加於句首）','head'],['','lines','st'],['音效（以／分隔）','slash','sf'],['台詞（以／分隔，開始時說的話）','slash','tx']],
     blank:()=>({a:'tv',sty:'',st:['{我}…'],sf:[],tx:[]})},
   good:{sum:r=>gIc(r)+' '+esc(r.n||'（未命名）')+'<span class="sub">　'+esc([ITQ[gQ(r)],gCs(r).map(gCatN).join('、')+(gCx(r)?'（消耗品）':''),gP(r)+'',(r.st||[]).map(x=>String(ITSTN[x]||x).replace('古風・','')).join('、')].filter(Boolean).join('・'))+'</span>',

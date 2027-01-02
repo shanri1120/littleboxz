@@ -1,0 +1,105 @@
+function plActs(c){const U=plUseOf(PL_CUR),L=c&&live[c.id];let A=U.acts||[];
+  if(U.by&&!(L&&L.trip&&L.trip.wk)){const k=Object.keys(U.by).find(x=>jwLayIs(layId(),x));if(k)A=U.by[k].concat(A);}
+  return A.length>2?A:A.concat(PL_ANY);}
+/* 這件事的內容：有 it 的沿用該喜好的句子、音效、事件（設定庫改過的照改過的） */
+function plHob(a){const o={name:a.n,e:a.e,r:[],t:[],lk:a.lk},E=a.it&&INT_MAP[idOf('int',a.it)||a.it];if(E)return Object.assign(o,{l:E.l,s:E.sf,ps:(E.ps||{})['@iact']||null});
+  const k=plsKey(a),D=k?dactFor(k):null;/* 第828輪：設定庫「日常活動」裡這件地點活動的台詞、音效、事件 */if(D&&(D.tx.length||D.sf.length||D.ps.length))Object.assign(o,{l:D.tx,s:D.sf,ps:D.ps.length?D.ps:null});return o;}
+/* 一件事能用的點位：家具自己的點位（k）、站在家具前（at）、指定種類的點位（sp／tg） */
+function plSpots(c,a){const P=plan();if(a.dry&&wet())return [];
+  const dryR=id=>!wet()||(roomById(id)||{}).t!=='pub'; // 下雨、下雪不坐店外
+  if(a.k)return okSpots(c,P.spots.filter(p=>{if(!p.room||!p.f||!dryR(p.room)||a.rt&&(roomById(p.room)||{}).t!==a.rt)return false;const F=furnById(p.f);return F&&a.k.some(k=>F.k===k||sameFn(F.k,k))&&!['flowerbed','tree','plant'].includes(p.k);}));
+  if(a.at){const o=[];(P.furn||[]).forEach(F=>{if(!a.at.some(k=>F.k===k))return;const q=typeof solidR==='function'?solidR(F):F;
+      [[q.x+q.w/2,q.y+q.h+11],[q.x-11,q.y+q.h/2+4],[q.x+q.w+11,q.y+q.h/2+4]].forEach(([x,y])=>{const r=roomAt(lay(),x,y);if(r&&r.f!=='water'&&x>r.x+8&&x<r.x+r.w-8&&y>r.y+10&&y<r.y+r.h-6&&!taken(x,y,c.id)&&!(P.furn||[]).some(G=>G.id!==F.id&&!AREA_KINDS.has(G.k)&&x>G.x-5&&x<G.x+G.w+5&&y>G.y-3&&y<G.y+G.h+5))o.push({room:r.id,x,y,k:'floor',f:F.id});});});return o;}
+  return okSpots(c,P.spots.filter(p=>p.room&&(a.sp||a.tg).includes(p.k)));}
+function plActLg(a,c){const k=plsKey(a),D=k?dactFor(k):null,st=D?D.st:[];/* 第828輪：設定庫寫了開始描述的，跟原本的開始句一起抽 */const r=pickA((a.lg||[]).concat(st));return st.includes(r)?dDesc(r,c):r.replace(/\{A\}/g,c.name);}
+function plActCh(c,a,p,ex){return Object.assign({a:'custom',name:a.n,hob:plHob(a),room:p.room,spot:{x:p.x,y:p.y,k:p.k},dur:ri(a.d[0],a.d[1]),lab:a.n,feed:a.feed||0,mv:a.mv||0,pla:a.n,lg:plActLg(a,c),why:'在'+plN(PL_CUR)+'，想'+a.n},ex||{});}
+/* 旁邊有人正在做同一類的事：坐到他旁邊一起 */
+function plJoin(c){const o=[];cfg.chars.forEach(x=>{const U=live[x.id];if(x.id===c.id||!U||U.stub||walking(U)||!U.pla||U.until-sim.t<8||ENEMY.has(rel(c.id,x.id).st)||aff(c.id,x.id)<20)return;const a=plActs(c).find(q=>q.n===U.pla);if(!a||a.lk)return;
+    const s=plSpots(c,a).filter(p=>p.room===U.room&&Math.hypot(p.x-U.x,p.y-U.y)<70).sort((p,q)=>Math.hypot(p.x-U.x,p.y-U.y)-Math.hypot(q.x-U.x,q.y-U.y))[0];if(s)o.push([x,U,a,s]);});
+  if(!o.length)return null;const [x,U,a,s]=pickA(o);return plActCh(c,a,s,{mv:0,dur:Math.max(10,U.until-sim.t),lids:[c.id,x.id],lg:c.name+'到'+x.name+'旁邊，一起'+a.n,why:'想跟'+x.name+'一起'});}
+function plAct(c,only){const L=live[c.id];if(only)return false;if(!L||L.stub)return false;const n=L.n,U=plUseOf(PL_CUR),T=TR(c);
+  if(U.wc&&!(L.wc&&sim.t-L.wc<L.wcGap)&&Math.random()<.35){const s=okSpots(c,plan().spots.filter(p=>p.room&&p.k==='toilet'))[0];if(s&&!Object.keys(live).some(id=>id!==c.id&&live[id].room===s.room)){goAct(c,{a:'toilet',room:s.room,spot:{x:s.x,y:s.y,k:s.k}});return true;}}
+  if(L.trip&&L.trip.wk&&jwAct(c,L))return true;
+  if(Math.random()<.3+(100-n.social)/250){const j=plJoin(c);if(j){L.rp=[j.pla].concat(L.rp||[]).slice(0,3);goAct(c,j);return true;}}
+  const C=[];plActs(c).forEach(a=>{const s=plSpots(c,a);if(!s.length)return;let w=a.w*(likesK(c,a.n)?1.6:1)*(dislikesK(c,a.n)?.2:1);if((L.rp||[]).includes(a.n))w*=.25;if(a.feed>1)w*=n.hunger<75?1.4:.4;if(a.lk)w*=.6+(100-T.out)/100;C.push([a,s,w]);});
+  if(!C.length)PL_ANY.forEach(a=>{const s=plSpots(c,a);if(s.length)C.push([a,s,a.w]);});
+  if(!C.length){startAct(c,{a:'idle',room:L.room,quiet:1});return true;}
+  const [a,s]=wPick(C,x=>x[2]);L.rp=[a.n].concat(L.rp||[]).slice(0,3);goAct(c,plActCh(c,a,pickA(s)));return true;}
+
+/* ---------- 指揮：前往、返回 ---------- */
+function plSend(id,to){if(/^bld:/.test(to)){const p=wmPlotFor(to.slice(4));if(!p)return false;to=p.id;}/* 還沒啟用的建築（15z4） */const c=charById(id),L=plReal(id);if(!c||!L)return false;if(pzHold(id,{t:'trip',to}))return true;const w=plWhere(id);
+  if(plOf(to)&&plOf(to).use==='home'&&to!==hhHome(id))return false;/* 只回自己的住宅 */if(!w.pid){toast(c.name+plWhereN(id));return false;}if(w.pid===to)return false;
+  // 人在公共地塊：回家，或直接轉往下一個地塊（只動被指揮的人，同行的人留下）
+  const H=hhHome(id);if(to!==H&&plUseOf(to).out&&curWx()==='storm'){toast('雷雨中，無法前往'+plN(to));return false;}
+  if(w.pid!==H)return plDo(w.pid,()=>{L.trip.g=id+'@'+sim.t;if(to===H){plLeave(c,'cmd');return true;}if(L.trip.pt&&L.trip.st==='at')ptPay(c,L.trip.pt);
+    plLog(c.name+'離開'+plN(w.pid)+'，前往'+plN(to),[c]);plOnWay(c,L,{to,st:'go',at:sim.t+plMinN(w.pid,to),from:w.pid,g:L.trip.g,cmd:1},'前往'+plN(to)+'途中');L.why='你指揮的';plMove(id,H);return true;});
+  if(L.act==='walk'){toast(c.name+'外出中');return false;}
+  return plDo(PL_HOME,()=>{if(!awake(id)){L.act='idle';L.wokeT=sim.t;}plGo([c],to,1);return true;});}
+/* 指揮做這個地塊的事（圓環、去做清單、點家具）；v＝活動名稱，後面可接 @家具id */
+function plCmdAct(c,v){const L=live[c.id];if(!L||L.stub||plHome())return false;const [n,fid]=String(v).split('@'),a=plActs().find(q=>q.n===n);if(!a)return false;let s=plSpots(c,a);if(fid)s=s.filter(p=>p.f===fid);if(!s.length){toast('目前無空位可進行');return false;}
+  const ch=plActCh(c,a,pickA(s),{why:'你指揮的'});ch.dur=Math.max(20,ch.dur);if(L.trip)L.trip.end=Math.max(L.trip.end||0,sim.t+ch.dur+10);goAct(c,ch);return true;}
+function plCmdList(fid){const F=fid&&furnById(fid);return plActs().filter(a=>!F||(a.k||[]).some(k=>F.k===k||sameFn(F.k,k))||(a.at||[]).includes(F.k)).map(a=>({ic:icE(a.e,a.n),n:a.n,cmd:'pla:'+a.n+(F?'@'+fid:''),qn:a.n,qe:a.e}));}
+/* 不在目前地塊時的提示字（圓環、頭像） */
+function plOutTx(id){const w=plWhere(id);return !w.pid?plWhereN(id):w.pid!==PL_VIEW?'在'+plN(w.pid):'外出中';}
+/* ---------- 第632輪：家戶切換（程式 2，資料與模擬；介面在 15w） ----------
+   一個小盒子＝一個世界；家戶＝一群角色綁一個住宅地塊，一次操作一個家戶，其他家戶照常模擬。
+
+   存檔（cfg.world）：
+     hh：目前家戶 id；hhs：[{id,n,plot,s?}]。plot＝這戶的住宅地塊（第一戶固定 'home'）。
+     目前家戶的住宅資料（HH_F 那幾欄）與進行中的狀態仍放在 cfg 最上層、cfg.sim，格式與單一家戶時相同；
+     其他家戶的放在自己的 s：{layout,roomN,…,sim:{needs,lay,live,plive,meal,blackout,deliv,goD,goPlan}}。
+     成員：cfg.residents、cfg.petRes 照舊放全部的人，以 r.hh 記屬於哪一戶（只有一戶時不看）。
+     公共地塊的人（cfg.sim.pl）不分家戶，只存一份。
+
+   執行時：hhUse(id) 把那一戶的欄位、住宅地塊（PL_HOME）、成員（cfg.chars／cfg.pets）換上來，
+   原本以「這個小盒子的住宅」寫的模擬不必改寫；hhDo 做完一定換回來，所以平常 cfg 永遠是目前家戶。
+   公共地塊用 plAll：cfg.chars 暫時是全部的角色，不同家戶因此會相遇。 */
+const HH_F=['layout','roomN','roomOwn','petRooms','pw','acT','gifts','snow1','jpay'];
+let HH_CUR='hh1',HH_ALL=[],HH_PALL=[],HH_C=null,HH_P=null,HH_MAP={},HH_RT={};
+var SIM_IN=0;
+
+/* ---------- 資料 ---------- */
+function hhList(){const W=cfg&&cfg.world;return W&&Array.isArray(W.hhs)?W.hhs:[];}
+function hhMany(){return hhList().length>1;}
+function hhOf(id){return hhList().find(h=>h.id===id)||null;}
+function hhBaseId(){const L=hhList(),W=cfg&&cfg.world;return L.length?(L.some(h=>h.id===W.hh)?W.hh:L[0].id):'hh1';}
+/* 模擬中輪到的不是目前家戶（不跳通知、不用 AI、不閃電） */
+function hhBg(){return hhMany()&&HH_CUR!==hhBaseId();}
+/* 角色屬於哪一戶；只有一戶時就是那一戶 */
+function hhIdOf(id){return HH_C&&HH_MAP[id]||HH_CUR;}
+function hhHome(id){const h=HH_C&&HH_MAP[id]&&hhOf(HH_MAP[id]);return h?h.plot:PL_HOME;}
+/* 不是目前家戶的角色 */
+function hhOut(id){return !!(HH_C&&HH_MAP[id]&&HH_MAP[id]!==hhBaseId());}
+function hhCross(a,b){return !!(HH_C&&HH_MAP[a]&&HH_MAP[b]&&HH_MAP[a]!==HH_MAP[b]);}
+/* 不同家戶、還不認識 */
+function hhStr(a,b){if(!hhCross(a,b))return false;const r=cfg.rel[relKey(a,b)];return !r||r.st==='陌生';}
+/* 一個角色認識的人：同住的人＋已經認識的其他家戶角色 */
+function hhKnown(id){return HH_C?HH_ALL.filter(o=>o.id!==id&&!hhStr(id,o.id)):cfg.chars.filter(o=>o.id!==id);}
+/* 目前觀看的地塊會出現的角色：住宅＝這一戶；公共地塊＝全部 */
+function mapChars(){return !HH_C||plHome()?cfg.chars:HH_ALL;}
+/* 目前家戶，加上同在這個公共地塊的其他家戶角色 */
+function hhNear(){return !HH_C||plHome()?cfg.chars:cfg.chars.concat(HH_ALL.filter(o=>hhOut(o.id)&&plWhere(o.id).pid===PL_CUR));}
+const HH_NUM='一二三四五六七八九十';
+function hhN(h){if(!h)return '';if(h.n)return h.n;const i=hhList().indexOf(h);return '門戶'+(HH_NUM[i]||i+1);}
+function hhPlot(h){return hhList().find(x=>x.plot===h)||null;}
+function hhMem(id){return HH_C?HH_C[id]||[]:cfg.chars;}
+function hhPets(id){return HH_C?HH_P[id]||[]:cfg.pets;}
+function hhLay(h){return h.id===HH_CUR?cfg.layout:(h.s||{}).layout;}
+
+/* ---------- 成員 ---------- */
+function hhBuildC(){const L=hhList();HH_MAP={};if(L.length<2){HH_C=null;cfg.chars=HH_ALL;return;}
+  HH_C={};L.forEach(h=>{HH_C[h.id]=[];});cfg.residents.forEach((r,i)=>{if(!HH_C[r.hh])r.hh=HH_CUR;HH_MAP[r.id]=r.hh;HH_C[r.hh].push(HH_ALL[i]);});cfg.chars=HH_C[HH_CUR];}
+function hhBuildP(){const L=hhList();if(L.length<2){HH_P=null;cfg.pets=HH_PALL;return;}
+  HH_P={};L.forEach(h=>{HH_P[h.id]=[];});cfg.petRes.forEach((r,i)=>{if(!HH_P[r.hh])r.hh=HH_CUR;HH_P[r.hh].push(HH_PALL[i]);});cfg.pets=HH_P[HH_CUR];}
+/* 進小盒子時最先呼叫：決定目前家戶與它的住宅地塊 */
+function hhInit(){HH_RT={};HH_C=HH_P=null;HH_MAP={};HH_CUR=hhBaseId();const h=hhOf(HH_CUR);PL_HOME=h&&h.plot||'home';PL_CUR=PL_VIEW=PL_HOME;
+  if(h&&h.s){if(cfg.world.hh!==h.id)hhGet(h);else delete h.s;}/* 目前家戶遺失（資料不完整）：改用第一戶 */
+  if(h&&hhMany())cfg.world.hh=h.id;hhList().forEach(x=>{if(x!==h){x.s=x.s||{};if(!LAYOUTS[x.s.layout]||!LAYOUTS[x.s.layout].rooms.length)x.s.layout='apt';}});}
+function hhReset(){HH_CUR='hh1';HH_ALL=[];HH_PALL=[];HH_C=HH_P=null;HH_MAP={};HH_RT={};PL_HOME='home';}
+
+/* ---------- 切換情境 ---------- */
+function hhPut(h){const s=h.s||(h.s={});HH_F.forEach(k=>{if(cfg[k]!==undefined)s[k]=cfg[k];else delete s[k];});}
+function hhGet(h){const s=h.s||{};HH_F.forEach(k=>{if(s[k]!==undefined)cfg[k]=s[k];else delete cfg[k];});delete h.s;}
+function hhUse(id){if(id===HH_CUR)return;const a=hhOf(HH_CUR),b=hhOf(id);if(!b)return;
+  HH_RT[HH_CUR]={plan:PL_PLAN,pd:PL_PD,wx:wxLast,ld:lastDay};if(a)hhPut(a);hhGet(b);
+  const R=HH_RT[id]||{};PL_PLAN=R.plan||{};PL_PD=R.pd||0;wxLast=R.wx==null?null:R.wx;lastDay=R.ld==null?day():R.ld;
