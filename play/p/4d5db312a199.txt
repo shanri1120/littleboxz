@@ -1,0 +1,98 @@
+/* 更多 › 小遊戲的「開始」：選角色 */
+function drtPick(){if(!drtOn())return;if(!drtBoard()){toast('須擺放飛鏢靶');return;}const W=drtWho();if(!W.length){toast('此處無可進行的角色');return;}
+  if(W.length===1){closeSheets();drtGo(W[0]);return;}
+  const el=itPopEl();el.innerHTML='<div class="skpbox ipbox drpk"><div class="iph"><b>選擇角色</b></div><div class="drpkl">'+W.map(c=>'<button type="button" class="btn" data-ip="'+c.id+'">'+avHTML(c,26)+'<span>'+esc(c.name)+'</span></button>').join('')+'</div><div class="skpbtn"><button type="button" class="btn" data-ip="x">取消</button></div></div>';
+  ITP={on:m=>{itPopClose();if(m==='x')return;const c=charById(m);if(c){closeSheets();drtGo(c);}}};el.style.display='flex';}
+/* ---------- 開關 ---------- */
+function drtOpen(cid,lab,fid){if(pkNeed('darts')){pkLoad('darts',()=>drtOpen(cid,lab,fid));return;}const c=charById(cid);if(DRS||!c)return;
+  DRS={cid,fid:fid||(drtBoard()||{}).id,lab:lab||drtActN(),rd:0,i:0,sc:[],hits:[],hold:null,raf:0,done:0,sp0:typeof speed!=='undefined'?speed:0,t0:performance.now()};if(DRS.sp0)setSpeed(0);
+  DRS.amp=16;DRS.lv=drtLv();DRS.pick=1;/* 晃動幅度 16 pt，人人一樣（技能已拿掉）；難度越高靶越小、晃得越快。開啟時先選難度 */
+  DRS.ph=[0,1,2,3].map(()=>Math.random()*6.283);
+  const el=document.createElement('div');el.id='drov';el.innerHTML='<div class="drst"><img class="drbg" alt="" draggable="false">'+DRT_LY.map(([k,,,,c])=>k==='arch'?'<div class="drly drac" data-ly="arch"><img alt="" draggable="false" src="'+drtSrc(k)+'"></div>':'<img class="drly'+(c?' '+c:'')+'" data-ly="'+k+'" alt="" draggable="false" src="'+drtSrc(k)+'">').join('')+'<div class="drgz"></div></div>';el.classList.toggle('ngt',typeof pbNight==='function'&&pbNight());document.body.appendChild(el);document.documentElement.classList.add('dron');
+  DRS.rs=()=>{drtFit();drtBg();drtDraw();};window.addEventListener('resize',DRS.rs);
+  el.addEventListener('click',drtClick);el.addEventListener('pointerdown',drtDown);el.addEventListener('pointermove',drtMove);el.addEventListener('pointerup',drtUp);el.addEventListener('pointercancel',drtCancel);
+  drtFit();drtBg();drtDraw();}
+function drtClose(){if(!DRS)return;window.removeEventListener('resize',DRS.rs);cancelAnimationFrame(DRS.raf);clearTimeout(DRS.tm);const s=DRS.sp0;DRS=null;const el=$('#drov');if(el)el.remove();document.documentElement.classList.remove('dron');if(s)setSpeed(s);try{render();}catch(e){}save();}
+/* ---------- 版面 ---------- */
+function drtFit(){const w=innerWidth,h=innerHeight,s=Math.min(w/360,h/645),H=h/s,dy=H-645;Object.assign(DRS,{w,h,s,H,x0:(w-360*s)/2,dy});
+  const L=DRT_LV[DRS.lv],k=L[1]/212;DRS.k=k;DRS.R=106*k;DRS.Rs=DRS.R;DRS.cx=180;DRS.cy=200+dy;DRS.hx=182;DRS.hy=478+dy;/* 靶中心、拿著的鏢針尖；圖的倍率＝外徑÷212 */
+  const st=$('#drov .drst');st.style.cssText='left:'+DRS.x0+'px;height:'+H+'px;transform:scale('+s+')';
+  const q=(c,css)=>{const e=$('#drov .'+c);if(e)e.style.cssText=css;};
+  q('drbg','left:0;top:0;width:360px;height:'+H+'px');let sun=false;try{sun=drtNear().win&&pcTm()!=='night';}catch(e){}
+  const B={bshd:[180-106*k,200-106*k,224*k],board:[180-109.5*k,200-109.5*k,219*k]};
+  DRT_LY.forEach(([k,x,y,w])=>{if(B[k])[x,y,w]=B[k];const e=$('#drov [data-ly="'+k+'"]');if(e)e.style.cssText='left:'+x+'px;top:'+(y+dy)+'px;width:'+w+'px'+(k==='arch'?';height:'+(DRT_FY-y)+'px':'')+((k==='sun'||k==='sunf')&&!sun?';display:none':'');});}
+/* 飛鏢靶所在房間的牆、地板（同 15q2 的 bsRoom）與時段 */
+function drtRoom(){let r={};try{const F=furnById(DRS.fid)||drtBoard(),id=F&&furnRoom(F);r=(lay().rooms||[]).find(x=>x.id===id)||{};}catch(e){}
+  let w='#F4F2EE',f='#E4D3BC';try{w=r.wm||r.wc?wallFill(r.wm,r.wc,r.wc2):'#F4F2EE';}catch(e){}try{f=r.f?floorFill(r):(hx3(r.fc)||f);}catch(e){}
+  let t='day';try{t=pcTm();}catch(e){}return {w,f,t};}
+/* 靶附近傢俱的正面圖（美術 12-30 第一批，只有現代款）：[寬, 高, 地板線離圖底, 預設色]，pt。換過顏色＝灰階 body 乘色（櫃子再乘 door）＋疊 rest */
+const DRT_NF={"armchair-body": "n-armchair-body-506217c2.webp", "armchair-rest": "n-armchair-rest-9b64c3e8.webp", "armchair": "n-armchair-9dbd39c3.webp", "bigplant-body": "n-bigplant-body-2ca5dce9.webp", "bigplant-rest": "n-bigplant-rest-041e5b54.webp", "bigplant": "n-bigplant-6359572c.webp", "cabinet-body": "n-cabinet-body-a7519a02.webp", "cabinet-door": "n-cabinet-door-183878b3.webp", "cabinet-rest": "n-cabinet-rest-938dcf39.webp", "cabinet": "n-cabinet-1e11867b.webp", "chair-body": "n-chair-body-4254fd06.webp", "chair-rest": "n-chair-rest-ed556b3f.webp", "chair": "n-chair-488db32e.webp", "flamp-body": "n-flamp-body-af2a15bf.webp", "flamp-rest": "n-flamp-rest-ff75a075.webp", "flamp": "n-flamp-346067a3.webp", "plant-body": "n-plant-body-f7d2c3a4.webp", "plant-rest": "n-plant-rest-02ee9aac.webp", "plant": "n-plant-673c6365.webp", "shelf-body": "n-shelf-body-da23f9d0.webp", "shelf-rest": "n-shelf-rest-9a73c724.webp", "shelf": "n-shelf-9d3dd00e.webp", "sidetable-body": "n-sidetable-body-63d7085a.webp", "sidetable-rest": "n-sidetable-rest-f4794784.webp", "sidetable": "n-sidetable-2853abb5.webp", "wallshelf-body": "n-wallshelf-body-c18df3e1.webp", "wallshelf-rest": "n-wallshelf-rest-1c54e57e.webp", "wallshelf": "n-wallshelf-e0539320.webp"},DRT_NS={"plant": [234.0, 258.0, 15.0, "#C6CFD2"], "bigplant": [360.0, 393.0, 16.5, "#C6CFD2"], "flamp": [156.0, 300.0, 12.0, "#F3EBD9"], "shelf": [270.0, 327.0, 15.0, "#F4F2EE"], "sidetable": [132.0, 156.0, 13.5, "#C9A27A"], "cabinet": [216.0, 213.0, 13.5, "#F4F2EE"], "armchair": [210.0, 171.0, 13.5, "#D3A8A2"], "chair": [132.0, 159.0, 12.0, "#CDCFCD"], "wallshelf": [204.0, 138.0, 42.0, "#E6CDA6"]};
+const DRT_NP={plant:'pot',bigplant:'pot',shelf:'main',cabinet:'main',armchair:'color'},DRT_TALL=new Set(['bigplant','flamp','shelf']);
+const drtNk=k=>DRT_NS[k]?k:(FURN[k]&&DRT_NS[FURN[k].base]?FURN[k].base:null);
+/* 這件傢俱的顏色：有改過且不同於預設才上色 */
+function drtNcol(G,k){const pk=DRT_NP[k]||'color';let c='';try{c=hx3(partGet(G,pk))||hx3(partGet(G,'color'))||'';}catch(e){}return c&&c.toLowerCase()!==DRT_NS[k][3].toLowerCase()?c:'';}
+const drtImg=u=>new Promise(r=>{const m=new Image();m.onload=()=>r(m);m.onerror=()=>r(null);m.src=u;});
+async function drtNpaint(cv,k,c){const S=DRT_NS[k],sc=2,W=S[0]*sc,H=S[1]*sc;cv.width=W;cv.height=H;const g=cv.getContext('2d'),u=n=>drtP(DRT_NF[n]);
+  const lay=async(n,col)=>{const m=await drtImg(u(n));if(!m)return;const t=document.createElement('canvas');t.width=W;t.height=H;const x=t.getContext('2d');x.drawImage(m,0,0,W,H);x.globalCompositeOperation='multiply';x.fillStyle=col;x.fillRect(0,0,W,H);x.globalCompositeOperation='destination-in';x.drawImage(m,0,0,W,H);g.drawImage(t,0,0);};
+  await lay(k+'-body',c);if(k==='cabinet')await lay('cabinet-door','#B9BDBF');const r=await drtImg(u(k+'-rest'));if(r)g.drawImage(r,0,0,W,H);}
+/* 左右各放最近的一件有正面圖的傢俱；沒有就用原畫（左：層架，右：大盆栽） */
+/* 左右各放最近的一件有正面圖的傢俱（大小照房間比例，不另縮放）；沒有就用原畫（左：層板，右：大盆栽）。
+   高的靠邊（書架中線 −64、落地燈 26／334、大盆栽 −28／388），矮的放黑板下方；腳底 y 600～640 */
+const DRT_PX={shelf:[-64,424,600],flamp:[26,334,600],bigplant:[-28,388,640]},DRT_PS=[92,272,606];
+function drtProps(){const st=$('#drov .drst');if(!st||!DRS)return;st.querySelectorAll('.drnf').forEach(e=>e.remove());let N={L:[],R:[]};try{N=drtNear();}catch(e){}
+  const pick=A=>{for(const o of A){const k=drtNk(o.k);if(k&&k!=='wallshelf')return {k,G:furnById(o.id)};}return null;};
+  const P={L:pick(N.L)||{k:'wallshelf',G:null,d:1},R:pick(N.R)||{k:'bigplant',G:null,d:1}},bd=st.querySelector('[data-ly="bshd"]');
+  ['L','R'].forEach(sd=>{const o=P[sd],S=DRT_NS[o.k],q=DRT_PX[o.k]||DRT_PS,cx=sd==='L'?q[0]:q[1],foot=(o.k==='wallshelf'?560:q[2])+DRS.dy,x=cx-S[0]/2,y=foot+S[2]-S[1];
+    const c=o.G?drtNcol(o.G,o.k):'';let e;if(c){e=document.createElement('canvas');drtNpaint(e,o.k,c);}else{e=document.createElement('img');e.alt='';e.draggable=false;e.src=drtP(DRT_NF[o.k]);}
+    e.className='drly drnf';e.dataset.nf=o.k;e.style.cssText='left:'+x+'px;top:'+y+'px;width:'+S[0]+'px;height:'+S[1]+'px';st.insertBefore(e,bd);});}
+/* 靶附近的擺設（同一間房、與靶的距離在 DRT_NEAR 內，左右以靶為界）與房間有沒有窗：擺飾的圖等美術與淺淺選定作法後再接（12-30） */
+const DRT_NEAR=90;
+function drtNear(){const o={L:[],R:[],win:false};try{const F=furnById(DRS.fid)||drtBoard();if(!F)return o;const id=furnRoom(F),L=lay(),r=(L.rooms||[]).find(x=>x.id===id),cx=F.x+F.w/2,cy=F.y+F.h/2;
+  (plan().furn||[]).forEach(G=>{if(G===F||furnRoom(G)!==id||isLowF(G))return;const gx=G.x+G.w/2,gy=G.y+G.h/2,d=Math.hypot(gx-cx,gy-cy);if(d<=DRT_NEAR)(gx<cx?o.L:o.R).push({k:G.k,id:G.id,d});});
+  o.L.sort((a,b)=>a.d-b.d);o.R.sort((a,b)=>a.d-b.d);
+  if(r)o.win=(L.windows||[]).some(w=>w.d==='h'?(Math.abs(w.y-r.y)<4||Math.abs(w.y-(r.y+r.h))<4)&&w.x<r.x+r.w&&w.x+w.len>r.x:(Math.abs(w.x-r.x)<4||Math.abs(w.x-(r.x+r.w))<4)&&w.y<r.y+r.h&&w.y+w.len>r.y);}catch(e){}
+  return o;}
+function drtSvg(H){const K=drtRoom(),dy=H-645,fy=DRT_FY+dy;
+  let u='<rect width="360" height="'+H+'" fill="#fff"/><g transform="scale(2.2)"><rect width="164" height="'+Math.ceil(H/2.2)+'" fill="'+K.w+'"/></g>';
+  u+='<g transform="translate(0,'+fy+') scale(2.6)"><rect width="139" height="'+Math.ceil((H-fy)/2.6+1)+'" fill="'+K.f+'"/></g><path d="M0 '+fy+'H360" stroke="#7A6A5A" stroke-width="1" opacity=".5"/><rect y="'+fy+'" width="360" height="10" fill="#000" opacity=".06"/>';
+  return '<svg viewBox="0 0 360 '+H+'"><defs>'+WR.DEF+'</defs>'+u+'</svg>';}
+/* 時段色調（同 15q1 書架畫面）：蓋在整個場景上（牆、拱形、靶、鏢、黑板），上框與按鈕不受影響 */
+function drtTone(){const g=$('#drov .drgz');if(!g)return;let t='day';try{t=pcTm();}catch(e){}const GZ={morn:['#E9F0FA',.55],dusk:['#F6D9D6',.7],night:['#A3A9D6',.86]}[t];g.style.cssText=GZ?'background:'+GZ[0]+';opacity:'+GZ[1]:'display:none';}
+function drtBg(){drtTone();drtProps();const im=$('#drov .drbg');if(!im||!DRS)return;const H=Math.round(DRS.H);try{bsPic(im,drtSvg(H),360,H);}catch(e){console.error(e);}}
+/* ---------- 畫面 ---------- */
+const drtSum=a=>a.reduce((x,y)=>x+y,0);
+/* 插在靶上、飛出去的鏢：三支各用一款，針尖在圖的 (30/64, 46/64)；拿著的鏢針尖在 (33/90, 10/190) */
+const drtDartF=i=>'<img class="drdf" alt="" draggable="false" src="'+drtSrc('stuck'+(i+1))+'">';
+function drtTop(){const c=charById(DRS.cid),sub=DRS.pick?'':DRT_LV[DRS.lv][0];
+  return '<div class="drtop nxp"><b>'+esc(c.name)+'・'+esc(DRS.lab)+'</b>'+(sub?'<span class="drsub">'+sub+'</span>':'')+'<span class="drhq">'+hqBtn('drt')+'</span><span class="drrd">第 '+(Math.min(DRS.rd,DRT_R-1)+1)+' 輪</span><button type="button" class="btn drx" data-dr="x">結束</button></div>';}
+/* 黑板：可寫字的範圍 (60,376)～(300,446) */
+function drtChalk(){const col=(t,v)=>'<span><small>'+t+'</small><b>'+v+'</b></span>',top='<div class="drcb" style="top:'+(326+DRS.dy)+'px">';
+  if(DRS.done){/* 一局結束：黑板改寫三輪與總分 */let h='';for(let r=0;r<DRT_R;r++)h+=col('第'+'一二三'[r]+'輪',drtSum(DRS.sc.slice(r*DRT_N,r*DRT_N+DRT_N)));return top+h+'<i></i>'+col('總分',drtSum(DRS.sc))+'</div>';}
+  if(DRS.pick)return top+'<em>選擇難度</em></div>';
+  const r=DRS.sc.slice(DRS.rd*DRT_N,DRS.rd*DRT_N+DRT_N),v=i=>r[i]==null?'-':r[i];
+  return top+['第一鏢','第二鏢','第三鏢'].map((t,i)=>col(t,v(i))).join('')+'<i></i>'+col('合計',drtSum(r))+'</div>';}
+function drtHold(){return DRS.i<DRT_N&&!DRS.fly&&!DRS.done&&!DRS.pick?'<img class="drhd" alt="" draggable="false" src="'+drtSrc('hold')+'" style="left:'+(DRS.hx-86*33/90)+'px;top:'+(DRS.hy-86*726/344*10/190)+'px">':'';}
+function drtDraw(){const st=$('#drov .drst');if(!DRS||!st)return;st.querySelectorAll(':scope>:not(.drbg):not(.drly):not(.drgz)').forEach(e=>e.remove());
+  let h=drtTop()+drtChalk();
+  DRS.hits.forEach(o=>{h+='<div class="drht" style="left:'+(DRS.cx+o.x)+'px;top:'+(DRS.cy+o.y)+'px;--k:'+DRS.k+'">'+drtDartF(o.i)+'</div>';});
+  h+=drtHold()+'<div class="drch" style="display:none"><i></i></div>';
+  if(DRS.pick)h+=drtPickB();else if(DRS.done)h+=drtEnd();
+  st.insertAdjacentHTML('beforeend',h);}
+function drtPickB(){return '<div class="dreb nxp drlv" style="top:'+(410+DRS.dy)+'px">'+DRT_LV.map((L,i)=>'<button type="button" class="btn'+(i===DRS.lv?' ai':'')+'" data-dr="lv'+i+'">'+L[0]+'</button>').join('')+'</div>';}
+function drtEnd(){return '<div class="dreb nxp" style="top:'+(410+DRS.dy)+'px"><button type="button" class="btn" data-dr="x">結束</button><button type="button" class="btn ai" data-dr="again">重新開始</button></div>';}
+/* ---------- 操作 ---------- */
+const drtPt=e=>{const r=$('#drov .drst').getBoundingClientRect();return [(e.clientX-r.left)/DRS.s,(e.clientY-r.top)/DRS.s];};
+function drtSway(t){const k=DRS.amp,q=DRS.ph,a=t/1000*6.2832*DRT_LV[DRS.lv][2];return [k*(.72*Math.sin(a*.53+q[0])+.28*Math.sin(a*1.31+q[1])),k*(.72*Math.cos(a*.41+q[2])+.28*Math.sin(a*1.13+q[3]))];}
+function drtDown(e){if(!DRS||DRS.pick||DRS.done||DRS.fly||DRS.hold||DRS.i>=DRT_N)return;if(e.target.closest('button,[data-hq]'))return;const [x,y]=drtPt(e);if(y<56)return;
+  e.preventDefault();const q=DRS.Rs*(.35+.3*Math.random()),a=Math.random()*6.2832;DRS.hold={id:e.pointerId,x,y,ax:Math.cos(a)*q,ay:Math.sin(a)*q};/* 準星從離靶心一段距離的地方出現，要拖曳對準 */
+  try{e.currentTarget.setPointerCapture(e.pointerId);}catch(e2){}const ch=$('#drov .drch');if(ch)ch.style.display='block';drtLoop();}
+function drtMove(e){const H=DRS&&DRS.hold;if(!H||e.pointerId!==H.id)return;const [x,y]=drtPt(e),R=DRS.R*1.15;H.ax=clamp(H.ax+(x-H.x)*.8,-R,R);H.ay=clamp(H.ay+(y-H.y)*.8,-R,R);H.x=x;H.y=y;}
+function drtLoop(){cancelAnimationFrame(DRS.raf);const f=()=>{if(!DRS||!DRS.hold)return;const [sx,sy]=drtSway(performance.now()-DRS.t0),H=DRS.hold,ch=$('#drov .drch');H.sx=sx;H.sy=sy;if(ch)ch.style.transform='translate('+(DRS.cx+H.ax+sx)+'px,'+(DRS.cy+H.ay+sy)+'px)';DRS.raf=requestAnimationFrame(f);};f();}
+function drtCancel(e){const H=DRS&&DRS.hold;if(!H||e.pointerId!==H.id)return;DRS.hold=null;cancelAnimationFrame(DRS.raf);const ch=$('#drov .drch');if(ch)ch.style.display='none';}
+function drtUp(e){const H=DRS&&DRS.hold;if(!H||e.pointerId!==H.id)return;cancelAnimationFrame(DRS.raf);DRS.hold=null;const ch=$('#drov .drch');if(ch)ch.style.display='none';
+  const [sx,sy]=H.sx!=null?[H.sx,H.sy]:drtSway(performance.now()-DRS.t0),x=H.ax+sx,y=H.ay+sy,d=Math.hypot(x,y)/DRS.Rs,ring=DRT_RING.find(r=>d<=r[0]),pt=ring?ring[1]:0,i=DRS.i;
+  DRS.i++;DRS.sc.push(pt);const on=d<=DRS.R/DRS.Rs*.97;/* 落在護圈內＝插在靶上；更外面＝掉到地上 */
+  drtThrow(i,x,y,on,()=>{if(!DRS)return;if(on)DRS.hits.push({i,x,y});drtPop(x,y,pt,on);drtAfter();});}
+/* 飛出去的那一支：從投擲線飛到落點 */
+function drtThrow(i,x,y,on,cb){const st=$('#drov .drst');DRS.fly=1;drtDraw();const el=document.createElement('div');el.className='drht drfl';el.style.setProperty('--k',DRS.k);el.innerHTML=drtDartF(i);el.style.left=(DRS.cx+x)+'px';el.style.top=(DRS.cy+y)+'px';st.appendChild(el);
+  const dx=DRS.hx-(DRS.cx+x),dy=DRS.hy-(DRS.cy+y),end=()=>{el.remove();DRS&&(DRS.fly=0);cb();};

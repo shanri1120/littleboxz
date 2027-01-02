@@ -1,0 +1,34 @@
+/* 下廚、飛鏢的卡片圖與橫幅（00b2d 的 MG_IMG2／MG_BAN2，美術 Arts 專案交接/給程式/小遊戲卡片圖.md；她 ✅） */
+if(typeof MG_IMG2==='object'){MG_IMG.cook=MG_IMG2.cooking;MG_IMG.darts=MG_IMG2.darts;MG_BAN.cook=MG_BAN2.cooking;MG_BAN.darts=MG_BAN2.darts;}
+const MG_LIST=[{n:'畫畫',k:'paint',w:'角色圓環 › 畫畫、電腦',ch:10},{n:'寫作',k:'write',w:'物品 › 作品 › 寫作、電腦',ch:10},{n:'占卜',k:'tarot',w:'角色圓環 › 算塔羅牌',can:()=>typeof troSt!=='function'||!!troSt()},
+  /* 飛鏢（15h6）：ok＝此風格可玩（否則不顯示卡片）；need＝此處要有飛鏢靶，沒有時點卡片只提示 */
+  {n:'飛鏢',k:'darts',w:'角色圓環 › 飛鏢',ok:()=>typeof drtOn==='function'&&drtOn(),need:()=>typeof drtBoard==='function'&&!!drtBoard(),no:'須擺放飛鏢靶'},
+  /* 下廚（15h7）：只有現代 */
+  {n:'下廚',k:'cook',w:'角色圓環 › 下廚…',ch:11,ok:()=>typeof kcSt==='function'&&kcSt()}];
+if(typeof KGI==='object')KGI.mg='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.6"/><circle cx="11" cy="13" r=".9"/><path d="M11 13L19.5 4.5M17 4.5H19.5V7"/></svg>';
+const mgCh=G=>TUT.findIndex(C=>C.id===G.ch);
+const mgOn=()=>MG_LIST.filter(G=>(G.k?FREE_ACTS.some(F=>F.k===G.k):mgCh(G)>=0)&&(!G.can||G.can())&&(!G.ok||G.ok()));
+/* 「更多」裡的項目（有小遊戲才列） */
+function mgMenu(){return mgOn().length?[{i:'mg',n:'小遊戲',f:()=>mgList()}]:[];}
+/* 小遊戲清單：與指南同一個視窗，按鈕沿用指南的開章方式 */
+function mgList(){const s=tutListEl();if(!s.dataset.mg){s.dataset.mg=1;s.addEventListener('click',e=>{if(e.target.closest('[data-tutl]'))return;const b=e.target.closest('[data-mg]');if(b)mgPlay(b.dataset.mg);});}
+  $('#tutlIn').innerHTML='<div class="shead"><b>小遊戲</b><button class="btn" data-tutl="x">返回</button></div>'+'<div class="mgg">'+mgOn().map(G=>'<div class="evb mgc" role="button" data-mg="'+G.k+'">'+(MG_IMG[G.k]?'<img src="'+MG_IMG[G.k]+'" alt="">':MG_IC[G.k]||'')+'<b>'+esc(G.n)+'</b><small>'+esc(G.w)+'</small>'+(mgCh(G)>=0?'<button type="button" class="mgh" data-tutl="'+mgCh(G)+'">教學</button>':'')+'</div>').join('')+'</div>';
+  openSheet('#tutl');}
+/* 點卡片：跳出遊戲共用的小視窗（#pkpop .skpbox，底色照新外觀 --nx-box 半透明），裡面照抄物品 › 贈送的對象列（頭像 34＋名字）；點頭像就開始。
+   只列在場的角色（走路中、外出中不列）；只有一位就直接開。玩家開的不看技能高低（技能只影響作品品質） */
+const mgWhoL=()=>(cfg&&cfg.chars||[]).filter(c=>{const v=live[c.id];return v&&v.act!=='walk'&&!v.go;});
+function mgPlay(k){const G=MG_LIST.find(x=>x.k===k),F=FREE_ACTS.find(x=>x.k===k);if(!G||!F||!cfg||G.can&&!G.can())return;
+  if(G.need&&!G.need()){toast(G.no);return;}
+  const L=mgWhoL(),go=c=>{closeSheets();const s=$('#tutl');if(s)s.style.display='none';try{F.open(c,{});}catch(e){console.error(e);}};
+  if(!L.length){toast('無可選擇的角色');return;}
+  if(L.length===1){go(L[0]);return;}
+  kgPickPop({t:'選擇角色',auto:1,v:selId,opts:L.map(c=>[c.id,c.name]),save:v=>{const c=L.find(c=>c.id===v);if(c)go(c);}});
+  /* 外觀照美術定案「甲」（Arts 專案交接/給程式/小遊戲選擇角色.md）：上緣該遊戲的畫面、標題與取消同一列、頭像 30 在左名字在右、一列三位；選中整格暈染加細線框 */
+  const P=$('#pkpop'),bx=P&&P.querySelector('.skpbox');if(!bx)return;bx.className='skpbox mgp mgA';bx.style.setProperty('--k',Math.max(2,Math.min(3,L.length)));
+  bx.innerHTML=(MG_BAN[k]?'<div class="mgb" style="background-image:url('+MG_BAN[k]+')"></div>':'')+'<div class="mgt"><b>選擇角色</b><button type="button" class="btn" data-pkp="x">取消</button></div><div class="mgn">'+L.map(o=>'<button type="button" class="'+(o.id===selId?'on':'')+'" data-pkv="'+esc(o.id)+'"><span class="fc">'+avHTML(o,30)+'</span><span class="nm">'+esc(o.name)+'</span></button>').join('')+'</div>';
+  /* 位置：卡片列下緣再下 12px 與垂直置中取較低，放不下時往上移 */
+  P.style.removeProperty('--y');const h=bx.offsetHeight,H=innerHeight,Gg=document.querySelector('#tutl .mgg'),gb=Gg?Gg.getBoundingClientRect().bottom:0;P.style.setProperty('--y',Math.max(14,Math.min(Math.max((H-h)/2,gb+12),H-h-14))+'px');}
+/* 指南最下方的「小遊戲」分組：每個遊戲一列，寫「見第Ｎ章」，狀態跟著那一章 */
+function mgTutRows(chip){const L=mgOn().filter(G=>mgCh(G)>=0);if(!L.length)return '';
+  return '<div class="tutg">小遊戲</div>'+L.map(G=>{const i=mgCh(G),v=tutStOf(i),c=chip[v]||['','未看'];return '<div class="evb tutr"><div class="tutn"><div>'+esc(G.n)+'</div><small>詳見'+esc(tutN(i))+'</small></div><span class="tchip '+c[0]+'">'+c[1]+'</span><button type="button" class="tb" data-tutl="'+i+'">'+(v?'重看':'開始')+'</button></div>';}).join('');}
+/* 第514輪：新手教學示意圖（沒有角色、只有一位角色時用）。由 design-scripts/新手教學示意圖擷取.py 產生，勿手改 */

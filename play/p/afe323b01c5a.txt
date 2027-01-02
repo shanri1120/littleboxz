@@ -1,0 +1,104 @@
+let numPopO=null;
+function kgNumPop(o){numPopO=o;let el=$('#numpop');if(!el){el=document.createElement('div');el.id='numpop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const t=e.target;if(t===el){numPopClose();return;}const b=t.closest('[data-nmp]');if(!b)return;const O=numPopO;
+      if(b.dataset.nmp==='ok'){const v=clamp(+$('#nmpIn').value||0,O.min,O.max);numPopClose();O.save(v);}else numPopClose();});
+    el.addEventListener('input',e=>{const t=e.target,i=$('#nmpIn'),r=$('#nmpRg');if(t===r)i.value=r.value;else if(t===i)r.value=i.value;numPopCol();});}
+  popInfo=o.info||'';
+  el.innerHTML='<div class="skpbox"><div class="skpt">'+esc(o.t)+(o.info?hqBtn('popinfo'):'')+'</div>'+(o.sub?'<div class="hint" style="margin:2px 0 10px">'+esc(o.sub)+'</div>':'')+
+    '<div class="skpv"><input id="nmpIn" type="number" inputmode="numeric" min="'+o.min+'" max="'+o.max+'" step="'+o.step+'" value="'+o.v+'"></div>'+
+    '<input id="nmpRg" type="range" min="'+o.min+'" max="'+(o.rmax||o.max)+'" step="'+o.step+'" value="'+o.v+'" style="width:100%;margin:12px 0 16px">'+
+    '<div class="skpbtn"><button class="btn" data-nmp="x">取消</button><button class="btn ai" data-nmp="ok">確定</button></div></div>';
+  el.style.display='flex';numPopCol();}
+let popInfo='';
+const NEED_COL={hunger:'#E2C48E',energy:'#A5CDB8',social:'#B7AEDA',hygiene:'#9DBAD3',fun:'#DDA7B0'};
+function numPopCol(){const O=numPopO,r=$('#nmpRg');if(!O||!r)return;rgPaint(r,O.tier?skColor(Math.min(1000,+r.value||0)):O.col||'#4a4a4a');}
+function rgPaint(r,c){const a=+r.min||0,b=+r.max||1;r.style.setProperty('--c',c);r.style.setProperty('--p',(clamp(((+r.value||0)-a)/(b-a),0,1)*100)+'%');}
+// 第六十五輪：換內景先跳出預覽圖，確定才換
+let layPrevOk=null;
+function layPrev(id,ok,st,ttl){layPrevOk=ok;let el=$('#laypop');if(!el){el=document.createElement('div');el.id='laypop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const t=e.target;if(t===el){el.style.display='none';return;}const b=t.closest('[data-lpv]');if(!b)return;el.style.display='none';if(b.dataset.lpv==='ok'&&layPrevOk)layPrevOk();});}
+  const L=LAYOUTS[id];let sv='';try{sv=hjSVG(plan3(id,st),L);}catch(e){try{sv=plan(id,st).svg;}catch(e2){sv='';}}
+  el.innerHTML='<div class="skpbox" style="max-width:420px;width:100%"><div class="skpt">'+esc(ttl||L.name)+'</div><div class="hint" style="margin:2px 0 10px">'+(ttl?'遊玩時地圖的樣子'+(flN(L)>1?'（可左右捲動檢視各樓層）':''):esc(L.desc||'')+(ok?'':'・目前用的內景'))+'</div>'+
+    '<div class="lpvw" style="background:#F2F2F2;border:1.5px solid #CFCFCF;border-radius:8px;overflow:auto;max-height:58vh">'+sv.replace('<svg ','<svg style="width:100%;height:auto;display:block;min-width:'+(flN(L)>1?flN(L)*230:0)+'px" ')+'</div>'+
+    '<div class="skpbtn" style="margin-top:12px">'+(ok?'<button class="btn" data-lpv="x">取消</button><button class="btn ai" data-lpv="ok">更換</button>':'<button class="btn ai" data-lpv="x">關閉</button>')+'</div></div>';
+  el.style.display='flex';}
+function numPopClose(){const el=$('#numpop');if(el)el.style.display='none';numPopO=null;}
+// 個人技能那一行右邊：運氣與實際成長倍率
+// 第一百二十四輪：個人運氣改由副屬性「幸運」決定（（幸運−5）×5%）；設定庫刪了幸運才退回舊的個人運氣
+function skLuckP(c){if(satDefs().some(x=>x.k==='luck'))return (satV(c,'luck')-5)*5;const v=cfg&&cfg.skLuck&&cfg.skLuck[c.id];return v==null||v===''?0:Math.round(clamp(+v||0,-50,50));}
+function skLuckOf(c){return clamp(skSet().luck+(c?skLuckP(c):0),-50,50);}
+function sgn(n){return (n>0?'+':'')+n;}
+function skInfo(c){const S=skSet(),m=Math.round(S.mul*skMulOf(c)*100)/100;return '<span class="sub skinf">加成 ×'+m+'</span>';}
+function skLuckInfo(c){return '<span class="sub skinf">合計 '+sgn(skLuckOf(c))+'%</span>';}
+function skPersonRows(c,a){const m=skMulOf(c),l=skLuckP(c);
+  return '<div class="row"><label style="width:auto;white-space:nowrap">個人成長倍率</label><input type="number" min="0" max="10" step="0.1" data-'+a+'m="'+c.id+'" value="'+m+'" style="width:54px;flex:none"> 倍'+(m!==1?' <button class="btn sm" data-'+a+'rm="'+c.id+'">還原</button>':'')+skInfo(c)+'</div>'
+    +(satDefs().some(x=>x.k==='luck')?'<div class="row"><label style="width:auto;white-space:nowrap">運氣</label><span>幸運 '+satV(c,'luck')+'＝'+sgn(l)+'%</span>'+skLuckInfo(c)+'</div>':'<div class="row"><label style="width:auto;white-space:nowrap">個人運氣</label><input type="number" min="-50" max="50" step="1" data-'+a+'lk="'+c.id+'" value="'+l+'" style="width:54px;flex:none"> %'+(l?' <button class="btn sm" data-'+a+'rl="'+c.id+'">還原</button>':'')+skLuckInfo(c)+'</div>');}
+// 點技能格子打開的小視窗：{t 標題, sub 小字, v 目前數值, max 上限, save(v), reset 有就多一顆還原}
+let skPopO=null;
+function skPop(o){skPopO=o;let el=$('#skpop');if(!el){el=document.createElement('div');el.id='skpop';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const t=e.target;if(t===el){skPopClose();return;}const b=t.closest('[data-skp]');if(!b)return;const a=b.dataset.skp,inp=$('#skpIn');
+      if(a==='ok'){skPopO.save(Math.max(0,Math.min(skPopO.max,Math.round(+inp.value||0))));skPopClose();}
+      else if(a==='rs'){skPopO.reset();skPopClose();}else if(a==='x')skPopClose();});
+    el.addEventListener('input',e=>{const t=e.target,inp=$('#skpIn'),rg=$('#skpRg');if(t===rg)inp.value=rg.value;else if(t===inp)rg.value=Math.min(1000,+inp.value||0);skPopTag();});}
+  popInfo=o.info||'';
+  el.innerHTML='<div class="skpbox"><div class="skpt">'+esc(o.t)+(o.info?hqBtn('popinfo'):'')+'</div>'+(o.sub?'<div class="hint" style="margin:2px 0 10px">'+esc(o.sub)+'</div>':'')+
+    '<div class="skpv"><input id="skpIn" type="number" inputmode="numeric" min="0" max="'+o.max+'" step="10" value="'+o.v+'"><span id="skpTag" class="skt"></span></div>'+
+    '<input id="skpRg" type="range" min="0" max="1000" step="10" value="'+Math.min(1000,o.v)+'" style="margin:10px 0 6px">'+
+    '<div class="hint" style="margin:4px 0 12px">未習 0・入門 100・進階 300・熟練 500・精通 700・極致 900'+(o.max>1000?'（可以超過 1000）':'（最多 1000）')+'</div>'+
+    '<div class="skpbtn">'+(o.reset?'<button class="btn sm" data-skp="rs">還原為 '+o.orig+'</button>':'')+'<button class="btn" data-skp="x">取消</button><button class="btn ai" data-skp="ok">確定</button></div></div>';
+  el.style.display='flex';skPopTag();}
+function skPopTag(){const v=+($('#skpIn')||{}).value||0,st=skStage(v),t=$('#skpTag');if(t){t.textContent=skStageN(v);t.style.color=skColor(v);t.style.borderColor=skColor(v);}const rg=$('#skpRg');if(rg)rgPaint(rg,skColor(v));}
+function skPopClose(){const el=$('#skpop');if(el)el.style.display='none';skPopO=null;}
+// 起始值：喜歡練到它的活動 +100；職業在做的事會練到它 +400
+function skRelLike(c,s){const hs=s.h||[],k=skKey(s);if(cLikes(c).some(n=>{const e=INT_MAP[n];return e&&e.sk===k&&intOn(n);}))return true;return hobbies(c).some(hb=>hs.includes(hb.name)||hs.includes(acOg(hb.name)))||cLikes(c).some(n=>{const e=INT_MAP[n];return e&&e.a&&intOn(n)&&e.a.some(a=>ACTS[a]&&hs.includes(ACTS[a].n));});}
+function skRelJob(c,s){let P=null;try{P=jobPair(resOf(c));}catch(e){}return !!P&&[P.j,P.t].some(J=>skRelJ(J,s));}
+function skRelJ(J,s){if(!J)return false;const a=String(J.act||'');if((s.w||[]).some(w=>w&&a.includes(w)))return true;const f=findJobLib(jobK(J)),X=f&&jobX(f[1]);return !!X&&X.ds.some(D=>D.sk===skKey(s));}
+function skInit(c,s){return (skRelJob(c,s)?400:0)+(skRelLike(c,s)?100:0);}
+function skBox(c){cfg.sk=cfg.sk||{};return cfg.sk[c.id]||(cfg.sk[c.id]={});}
+function skBM(k,c){cfg[k]=cfg[k]||{};return cfg[k][c.id]||(cfg[k][c.id]={});}
+function skMulOf(c){const m=cfg&&cfg.skMul&&cfg.skMul[c.id];return m==null||m===''?1:Math.max(0,+m||0);}
+function skBaseHas(c){return !!c&&!!c.skBase&&Object.values(c.skBase).some(v=>+v>0);}
+function skPeek(c,s){const k=skKey(s),b=cfg&&cfg.sk&&cfg.sk[c.id];return b&&b[k]!=null?b[k]:skInit(c,s);}
+function skHas(c){return SKILLS.map(s=>({s,v:skPeek(c,s)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);}
+function skVal(c,s){const k=skKey(s),b=skBox(c);if(b[k]==null)b[k]=skInit(c,s);return b[k];}
+function skProbs(v,c){v=clamp(+v||0,0,1000);let i=0;while(i<SK_P.length-2&&v>=SK_P[i+1][0])i++;
+  const [a,pa]=SK_P[i],[b,pb]=SK_P[i+1],t=(v-a)/(b-a),p=pa.map((x,j)=>x+(pb[j]-x)*t),L=skLuckOf(c)+(c?fxSum(c,'sk')+stSkB(c):0);
+  if(L>0){const f=p[3]+p[4],m=Math.min(L,f);if(f>0){p[3]-=m*p[3]/f;p[4]-=m*p[4]/f;p[1]+=m;}}
+  else if(L<0){const s0=p[0]+p[1],m=Math.min(-L,s0);if(s0>0){p[0]-=m*p[0]/s0;p[1]-=m*p[1]/s0;p[3]+=m;}}
+  return p;}
+// D 輪：技能型興趣（喜好的「練到的技能」）優先；其他照技能的活動名單、工作關鍵字
+function intByAct(label){for(const n in INT_MAP){const e=INT_MAP[n];if(e&&e.h&&e.h[0]===label&&e.sk)return e;}return null;}
+// D 輪（她 12-15 20:15～20:27）：興趣分「純興趣」「技能型興趣」。技能型興趣＝喜好上寫「練到的技能」(e.sk)，就是那個技能底下的事；結果事件寫在它身上
+// 新技能（清單第②堆；健身、運動分開（她 12-15 20:32）；運動＝跑步、騎車這種只靠體力耐力的合成一個，球類、游泳這種有技巧的之後各自一個）
+const SK_NEW=[['game','電玩','',['打電動']],['puzzle','解謎','機關',['拼圖','解謎']],['mahjong','麻將','牌戲',['打麻將']],['fitness','健身','練體',['健身']],['sport','運動','強身',['跑步']],['yoga','瑜伽','導引',['瑜伽拉伸']],
+  ['calm','靜心','修心',['冥想','打坐']],['sword','劍術','劍法',['練劍']],['tea','茶藝','茶道',['品茶','對飲論詩']],['makeup','妝扮','梳妝',['打扮穿搭']],['money','理財','算帳',['記帳']],['incense','香道','',['焚香']],['coffee','咖啡沖煮','',['咖啡']]];
+function skByName(n){n=String(n||'').trim();if(!n)return null;const s=SKILLS.find(x=>x.n===n||x.na===n||x.ne===n||skKey(x)===n);return s?skKey(s):null;}
+function intAct(e){return e&&(e.h?e.h[0]:(e.a&&e.a.length===1&&ACTS[e.a[0]]?ACTS[e.a[0]].n:null));}
+function skBootD(){if(store.skDV)return;const cS=LEXC.find(x=>x.k==='skills');if(!cS)return;
+  SK_NEW.forEach(([k,n,na,ints])=>{if(SKILLS.some(x=>x.n===n||skKey(x)===k))return;const h=[];ints.forEach(nm=>{const a=intAct(INT_MAP[idI(nm)]);if(a&&!h.includes(a))h.push(a);});SKILLS.push({k,n,na,h,w:[],g0:[],g1:[],g2:[],g3:[],g4:[]});});
+  SKILLS.forEach(sk=>{['g3','g4'].forEach(key=>{const evs=pevSPv(cS,sk,key)||[];evs.forEach(E=>{E.g=E.g||[];if(!E.g.some(x=>x.w==='B'))E.g.push({w:'B',a:SK_CARE.slice(),f:[],s:[]});});pevSCompile(cS,sk,key);});});
+  const EX={'打水澆花':'garden','抄經':'callig','對弈':'chess'};SK_NEW.forEach(([k,,,ints])=>ints.forEach(n=>EX[n]=k));
+  LEXC.filter(c=>c.type==='interest').forEach(c=>{let ch=0;(lexGet(c)||[]).forEach(it=>{const n=it[0],e=it[1];if(!e||typeof e!=='object'||e.sk)return;let k=EX[n];
+    if(!k){const a=intAct(e),S=a&&SKILLS.find(x=>(x.h||[]).includes(a));if(S)k=skKey(S);}if(k&&skOf(k)){e.sk=k;ch=1;}});if(ch)lexSave(c);});
+  lexSave(cS);store.skDV=1;try{rebuildIntMap();}catch(e){}save();}
+// 她 12-15 20:32：興趣「彈琴」改叫「彈鋼琴」；技能跟吉他一樣用樂器名，叫「鋼琴」（古風名撫琴不變）
+function skBootD2(){if(store.skDV2)return;const cS=LEXC.find(x=>x.k==='skills');
+  LEXC.filter(c=>c.type==='interest').forEach(c=>{let ch=0;(lexGet(c)||[]).forEach(it=>{if(it[0]==='彈琴'&&!INT_MAP['彈鋼琴']){it[0]='彈鋼琴';if(it[1]&&it[1].h&&it[1].h[0]==='彈琴')it[1].h[0]='彈鋼琴';ch=1;}});if(ch)lexSave(c);});
+  const P=skOf('piano');if(P){if(P.n==='彈琴')P.n='鋼琴';P.h=(P.h||[]).map(x=>x==='彈琴'?'彈鋼琴':x);if(cS)lexSave(cS);}
+  try{rebuildIntMap();}catch(e){}try{renameInt('彈琴','彈鋼琴');}catch(e){}store.skDV2=1;save();}
+function skFind(label,work){if(!label)return null;if(!work){const e=intByAct(label);if(e){const s=skOf(e.sk);if(s)return s;}}return SKILLS.find(s=>work?(s.w||[]).some(w=>w&&String(label).includes(w)):(s.h||[]).includes(label));}
+function skRngFor(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+function skHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+/* ---------- 第八十九輪：屬性（⑳）----------
+   五項：外貌 look、智力 iq、學識 know、情商 eq、體魄 body，0～1000（第九十一輪起；起始 500；cfg.atOver 開了可以超過 1000，超過只是數字，效果照 1000 算）。
+   角色檔案 c.at＝起始值（沒設＝500）；小盒子裡的現值在 cfg.at[角色id]（練出來的只算那個小盒子），角色卡點數字可以直接改。
+   第九十一輪：外貌＝先天（不會自己長）；魅力 charm＝後天（打扮、保養、化妝這類喜好練出來，他人對此角色的好感、心動長得快一點：atChM 0.85～1.15）。
+   成長：智力、外貌不成長；魅力很慢（只有打扮、保養這類活動）；學識（看書、寫、學、上班）、情商（跟人相處、照顧、和好）、體魄（運動、散步）照做的時間長；越高越慢。
+   不會自己掉：體魄只有生病才掉（生病還沒做，atSick 先留著）。
+   用處：智力→技能成長倍率；學識→上班、寫作類技能的成功率；外貌→剛認識時的好感；情商→拌嘴少、和好機率、安慰效果、告白求婚門檻；體魄→精力掉得慢。 */
+const AT_K=[['look','外貌'],['charm','魅力'],['body','體魄'],['iq','智慧'],['know','學識'],['eq','情商']];
+// 1221-1：「智力」改名「智慧」（鍵 iq 不動）；條件、讀檔、裝備加成寫舊名「智力」照樣認得
+const AT_ALIAS={'智力':'智慧'};
+function atKOf(n){n=String(n||'').trim();n=AT_ALIAS[n]||n;return AT_K.find(x=>x[1]===n);}
+const AT_KNOW_RE=/讀|看書|書法|寫|作詩|吟詩|研究|學習|念書|唸書|上課|作業|筆記|背單字|查資料|棋|翻譯|醫書|兵書|讀經|抄經|算學/;
+const AT_BODY_RE=/練舞|練功|練武|練拳|跑|健身|運動|舞|重訓|瑜珈|伏地|仰臥|游泳|球|劍|武|爬山|登山|健行|騎|拳|踢|射箭/;

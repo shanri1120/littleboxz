@@ -1,0 +1,84 @@
+function applyBuiltinDb(src){const D=idMig(nmTsun(JSON.parse(JSON.stringify(src||BUILTIN_DB)))),mine=(store.packs&&Array.isArray(store.packs.presets))?store.packs.presets:[];
+  store.lex=D.lex||{};
+  if(D.packs){store.packs=D.packs;store.packs.presets=mine;}else{store.packs=null;if(mine.length){packs().presets=mine;}}
+  if(D.furnv)store.furnv=D.furnv;else delete store.furnv;
+  if(D.pev&&D.pev.cats)store.pev=D.pev;else delete store.pev;myDbExtra(D);lexMigDone();
+  TPL_HIDE=Array.isArray(D.tplHide)?D.tplHide.filter(x=>typeof x==='string'):[];
+  TPL_ED=D.tplEd&&typeof D.tplEd==='object'?D.tplEd:{};
+  SHARED_LAYS=Array.isArray(D.layouts)?D.layouts.filter(u=>u&&u.id&&u.base&&LAYOUTS[u.base]):[];
+  store.shBase=store.shBase||{};SHARED_LAYS.forEach(u=>{store.shBase[u.id]=u.base;});regLayouts();
+  (store.houses||[]).forEach(h=>{if(!LAYOUTS[h.layout]&&store.shBase[h.layout])h.layout=store.shBase[h.layout];});
+  delete store.seedPending;delete store.seen;delete store.seedVer;}
+function roSaveText(extra){return JSON.stringify(Object.assign({},store,{lex:undefined,furnv:undefined,pev:undefined,moodDef:undefined,toneDef:undefined,toneRule:undefined,subAt:undefined,spAt:undefined,lbl2:undefined,uix:undefined,uiw:undefined,uimg:undefined,jobSet:undefined,simSet:undefined,wmap:undefined,troTx:undefined,packs:{presets:(store.packs&&store.packs.presets)||[]}},extra||{}),SER);}
+async function roWrite(S){if(idbOk){if(await idbPut(KEY,S)){try{localStorage.removeItem(KEY);}catch(e){}return true;}return false;}try{localStorage.setItem(KEY,S);return true;}catch(e){return false;}}
+function roImport(txt){let d=null;try{d=JSON.parse(String(txt||'').replace(/^﻿/,''));}catch(e){}
+  if(!d){toast('讀不懂這個檔案，請選 littleboxz 下載的存檔');return;}
+  if(d.type==='khlex'){toast('這是資料庫備份，無法匯入');return;}
+  if(d.type==='char'&&d.char){idMig(nmTsun(d));const c=Object.assign({},d.char,{id:'c'+uid(),pair:{}});sanitizeChar(c);store.lib.push(c);save();renderHome();toast('已加入角色「'+c.name+'」');return;}
+  if(Array.isArray(d.lib)&&Array.isArray(d.houses)){
+    roPending=d;const nh=d.houses.length,nc=d.lib.length,el=$('#roAsk');
+    if(el){el.innerHTML='<div class="hint" style="color:#b8473a">這個存檔有 '+nh+' 個小盒子、'+nc+' 個角色。還原會<b>取代</b>現在全部的內容（建議先下載一份）。</div><button class="btn wide danger" data-ro="doimp">確定還原</button>';el.scrollIntoView({block:'center'});}
+    return;}
+  toast('這不是 littleboxz 的存檔');}
+let roPending=null;
+async function roDoImport(){const d=roPending;if(!d)return;roPending=null;
+  delete d.lex;delete d.furnv;delete d.pev;delete d.moodDef;delete d.toneDef;delete d.toneRule;delete d.subAt;delete d.spAt;delete d.jobSet;delete d.simSet;delete d.troTx;delete d.wmap;delete d._app;delete d._at;d.packs={presets:(d.packs&&Array.isArray(d.packs.presets))?d.packs.presets:[]};
+  if(!await roWrite(JSON.stringify(d))){toast('存檔太大，這個瀏覽器存不下');return;}
+  store=null;cfg=null;toast('已還原，重新載入中…');setTimeout(()=>location.reload(),600);}
+function openDataRO(){roPending=null;save();
+  const dlI='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V15M8 11L12 15L16 11M5 19H19"/></svg></i>',cpI='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6A1 1 0 0 1 6 5H15"/></svg></i>',upI='<i class="ui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8L12 4L16 8M5 19H19"/></svg></i>';
+  $('#dataIn').innerHTML='<div class="shead"><b>存檔</b><button class="btn" data-ro="close">完成</button></div>'+usageHTML()+
+  '<div class="card"><b>自動存檔</b><div class="hint" style="margin-bottom:0">存檔僅存於此瀏覽器，清除瀏覽資料後無法復原。</div></div>'+
+  '<div class="card"><b>下載存檔</b><div class="hint">把現在全部的遊戲內容存成一個檔案。下載沒反應時改用複製。</div><div class="dtg"><button class="btn" data-ro="dl">'+dlI+' 下載存檔</button><button class="btn" data-ro="copy">'+cpI+' 複製文字</button></div></div>'+
+  '<div class="card"><b>從存檔還原</b><div class="hint">選之前下載的存檔，會<b>取代</b>現在全部的內容。也可以選單一角色檔案，會加進角色裡。</div><div class="dtg"><button class="btn" data-ro="pick">'+upI+' 選擇檔案</button><button class="btn" data-ro="paste">'+cpI+' 貼上文字</button></div><input type="file" id="roFile" accept=".json,.txt,application/json,text/plain" style="display:none">'+
+  '<div id="roPaste" style="display:none;margin-top:8px"><textarea id="roTxt" placeholder="貼上內容" style="font-size:11px"></textarea><button class="btn wide" data-ro="imp" style="margin-top:8px">還原</button></div><div id="roAsk" style="margin-top:8px"></div></div>'+
+  '<div class="card"><b>全部清除</b><div class="hint">刪掉所有小盒子和角色，從空白重新開始。建議先下載存檔。</div><button class="btn wide danger" data-ro="reset">全部清除</button></div>';
+  openSheet('#data');}
+$('#dataIn').addEventListener('click',e=>{const t=e.target.closest('[data-ro]');if(!t)return;e.stopImmediatePropagation();const a=t.dataset.ro;
+  if(a==='close'){closeSheets();renderHome();return;}
+  if(a==='dl'){save();dlFile('littleboxz存檔_'+todayStr()+'.json',roSaveText({_app:'littleboxz',_at:new Date().toISOString()}),'application/json');return;}
+  if(a==='copy'){save();copyText(roSaveText({_app:'littleboxz',_at:new Date().toISOString()}));return;}
+  if(a==='pick'){const f=$('#roFile');f.value='';f.click();return;}
+  if(a==='paste'){const p=$('#roPaste');p.style.display=p.style.display==='none'?'block':'none';return;}
+  if(a==='imp'){roImport($('#roTxt').value);return;}
+  if(a==='doimp'){roDoImport();return;}
+  if(a==='reset'){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='再按一次全部清除';setTimeout(()=>{t.dataset.arm='';t.textContent='全部清除';},3000);return;}
+    (async()=>{if(idbOk)await idbDel(KEY);try{localStorage.removeItem(KEY);localStorage.removeItem(OLDKEY);}catch(e){}store=null;cfg=null;toast('已清除，重新載入中…');setTimeout(()=>location.reload(),500);})();}
+},true);
+$('#dataIn').addEventListener('change',e=>{if(e.target.id!=='roFile')return;e.stopImmediatePropagation();const f=e.target.files&&e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>roImport(r.result);r.onerror=()=>toast('讀取檔案失敗');r.readAsText(f);},true);
+const DB_URL='https://raw.githubusercontent.com/shanri1120/littleboxz/main/db.json';
+function dbOk(d){return !!(d&&d.type==='khlex'&&d.lex&&typeof d.lex==='object');}
+async function dbFetch(){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+    const r=await fetch(DB_URL+'?v='+Math.floor(Date.now()/60000),{signal:c.signal});clearTimeout(t);
+    if(r.ok){const d=await r.json();if(dbOk(d)&&!(Date.parse(d.at)<Date.parse(BUILTIN_DB.at)))return d;/* 剛更新時 GitHub 可能還給快取的舊資料庫，遊戲檔內建的較新就用內建 */}}catch(e){}return null;}
+/* 第664輪：介面設定檔 ui.json（私人版「導出與導入」的檔案，由淺淺自行上傳）。比 db.json 新才採用，取代介面編輯器的四項 */
+const UI_URL='https://raw.githubusercontent.com/shanri1120/littleboxz/main/ui.json';
+async function uiFetch(){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),3000),r=await fetch(UI_URL+'?v='+Math.floor(Date.now()/60000),{signal:c.signal});clearTimeout(t);
+    if(r.ok){const x=await r.text(),j=JSON.parse(x.replace(/^\uFEFF/,''));if(j&&j.type==='khui')return {at:Date.parse(j.at)||0,x};}}catch(e){}return null;}
+function roUi(u,db){window.__uiSrc='';if(!u||db&&u.at<=(Date.parse(db.at)||0))return;try{const d=uioRead(u.x);if(!d)return;UIO_K.forEach(k=>{if(d[k])store[k]=d[k];else delete store[k];});window.__uiSrc='GitHub';}catch(e){console.warn(e);}}
+function roDb(ext){let used='內建';if(ext){try{applyBuiltinDb(ext);used='GitHub';}catch(e){ext=null;}}if(!ext)applyBuiltinDb();window.__dbSrc=used;}
+/* ---------- 開始 ---------- */
+window.__khEval=s=>eval(s);/* 測試用 */
+window.__khReady=0;
+try{sdIntro();}catch(e){console.warn(e);}
+(async()=>{
+  const [EXT_DB,EXT_UI]=await Promise.all([dbFetch(),uiFetch()]);
+  idbOk=await idbOpen();let pre=null,fromLS=false;
+  if(idbOk){pre=await idbGet(KEY);if(pre==null){pre=lsGet(KEY);fromLS=pre!=null;}}
+  load(pre); roDb(EXT_DB); roUi(EXT_UI,EXT_DB); await idBoot(pre); revInit(); migrateV4(); setWearDef(); applyFurnNames(); cl85(); lexInit(); cl78(); cl78b(); cl78(CL78C,'lexV78c'); cl78d(); cl82(); cl83(); cl84(); cl426(); cl453(); cl454(); cl478(); cl480(); cl577(); cl530(); cl531(); cl532(); clDrt(); cl460(); cl461(); cl462(); cl463(); cl473(); cl507(); cl93(); cl98(); cl99(); cl100(); cl139(); cl142(); try{pevXBoot();}catch(e){console.warn(e);}try{skBootD();}catch(e){console.warn(e);}try{skBootD2();}catch(e){console.warn(e);}try{jobBootD();}catch(e){console.warn(e);} layUnbox(); mdD423(); moodDefApply(); try{mdBehMig();}catch(e){console.warn(e);} skMigBox(); try{nmApply();}catch(e){console.warn(e);} try{pbArtSync();}catch(e){console.warn(e);} if(await idBootEnd(pre)){location.reload();return;} setSpeed(1); showView('home'); renderHome(); save();
+  try{nxLbl();}catch(e){console.warn(e);} // 介面改版改過名稱的用語
+  try{utTidy();}catch(e){console.warn(e);} // 第660輪：含名稱的舊用語改為代入字
+  window.__khReady=1;
+  if(DV_ED){const w=setInterval(()=>{const i=document.getElementById('sdIntro');if(i&&i.offsetParent!==null||i&&getComputedStyle(i).display!=='none'&&i.isConnected)return;clearInterval(w);dbuAsk();},600);}/* 第626輪：開場結束後，內建設定庫有更新時詢問一次 */
+  if(idbOk){
+    // 舊存檔第一次搬進 IndexedDB：確認寫進去、讀得回來，才把 localStorage 那份刪掉
+    if(fromLS){const S=roSaveText();if(await idbPut(KEY,S)){const back=await idbGet(KEY);if(back&&back.length===S.length){try{localStorage.removeItem(KEY);}catch(e){}}}}
+    try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+    try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();idbQuota=e.quota||0;}}catch(e){}
+  }
+})();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+  if(!el.animate||(typeof FX_RM!=='undefined'&&FX_RM)){end();return;}
+  const A=el.animate([{transform:'translate('+dx+'px,'+dy+'px) scale(2.2)',opacity:.4},{transform:'translate(0,0) scale(1)',opacity:1}].concat(on?[]:[{transform:'translate(0,'+(DRS.hy-60-(DRS.cy+y))+'px) rotate(70deg)',opacity:0}]),{duration:on?210:520,easing:'cubic-bezier(.2,.7,.35,1)'});A.onfinish=end;}
+function drtPop(x,y,pt,on){const st=$('#drov .drst');if(!st)return;const p=document.createElement('div');p.className='drpp'+(pt?'':' ms');p.textContent=pt?'+'+pt:'脫靶';p.style.left=(DRS.cx+x)+'px';p.style.top=(DRS.cy+(on?y:Math.min(y,DRS.Rs)))+'px';st.appendChild(p);setTimeout(()=>p.remove(),900);}
+function drtAfter(){drtDraw();if(DRS.i<DRT_N)return;DRS.tm=setTimeout(()=>{if(!DRS)return;DRS.rd++;DRS.i=0;DRS.hits=[];if(DRS.rd>=DRT_R){DRS.rd=DRT_R-1;DRS.done=1;}drtDraw();},900);}
+function drtClick(e){const b=e.target.closest('[data-dr]');if(!b||!DRS)return;const k=b.dataset.dr;
+  if(k==='x'){drtClose();return;}
+  if(k==='again'){Object.assign(DRS,{rd:0,i:0,sc:[],hits:[],done:0,pick:1});drtDraw();return;}/* 再玩一局：先回到選難度（上次選的標著） */
+  if(/^lv\d$/.test(k)){DRS.lv=+k[2];DRS.pick=0;try{store.drtLv=DRS.lv;}catch(e2){}drtFit();drtDraw();}}
+/* ---------- 第821輪：下廚（玩家能玩的烹飪小遊戲；淺淺 12-30 談定，串 cmsg_01L3zUqxYd8hjMb4vect83j884sWb8oF4FzGv9yssrAvTB） ----------
+   流程：食譜選菜 → 切菜 → 火候 → 調味 → 完成。先做現代（其他風格之後換爐灶圖，玩法相同）。
+   入口：圓環「烹飪」後面的「下廚…」（角色先走到爐灶前，同時打開）；角色正在做飯時「加入…」。玩的時候遊戲時間暫停（同占卜 troOpen）。
+   結果（淺淺選甲）：三步的表現決定廚藝五級；角色的廚藝只決定容錯（綠色範圍寬窄、切菜偏多少算精準）。
+   接回現有做飯：完成時在 live[角色].ckR 記 {g 等級, n 菜名, t 時間}；07 做飯結束時照用（記錄寫菜名，廚藝照常累積）。中途關掉＝不記，角色照廚藝自己做完。
+   菜單在 SIMN.ck 的 ck.L（設定庫「日常活動」的「下廚」編輯），一道＝{id, n 菜名, w 適合（b 早餐、m 午晚、a 皆可）, i 食材, c 刀數, f 火力 0 小 1 中 2 大, d 火候秒數, s [調味,…]}。 */
+const KC_ING={ham:['火腿','#E9A3A0','#B9625E',.42],scal:['青蔥','#8CC36A','#4F8A34',.16],tom:['番茄','#E5533F','#9C2E20',.62],pep:['青椒','#5DA548','#2F6B26',.5],gar:['蒜','#F1EBDD','#A89C82',.4],pot:['馬鈴薯','#D9B977','#9A7A3C',.6],gin:['薑','#E2C27A','#9C7E3C',.36],car:['紅蘿蔔','#F08A3C','#9C4A1C',.36]};
+const KC_SEA={salt:['鹽','淡','鹹','偏淡','偏鹹','#FFFFFF'],soy:['醬油','淡','鹹','偏淡','偏鹹','#5A3A22'],sugar:['糖','淡','甜','偏淡','偏甜','#FFFFFF'],curry:['咖哩塊','淡','濃','偏淡','偏濃','#B7782A']};
+const KC_W={b:'早餐',m:'午、晚',a:'皆可'},KC_F=['小火','中火','大火'],KC_FC=[.28,.5,.74];
+const KC0=(id,n,w,i,c,f,d,s)=>({id,n,w,i,c,f,d,s});
+const KC_DEF=[KC0('hamtst','火腿蛋吐司','b','ham',3,1,6,['salt']),KC0('egpan','蔬菜蛋餅','b','scal',5,1,6,['soy']),KC0('tomegg','番茄炒蛋','m','tom',5,2,6,['salt','sugar']),
+  KC0('pepork','青椒炒肉絲','m','pep',6,2,6,['soy']),KC0('greens','蒜炒青菜','m','gar',4,2,5,['salt']),KC0('nikuj','馬鈴薯燉肉','m','pot',6,0,10,['soy','sugar']),
+  KC0('clam','蛤蜊湯','m','gin',4,1,8,['salt']),KC0('curry','咖哩飯','m','car',6,0,10,['curry'])];
+const KC_WM=new WeakMap();
+function kcFix(x,i){x=x&&typeof x==='object'?x:{};const N=(v,d,lo,hi)=>v!==''&&v!=null&&isFinite(+v)?clamp(Math.round(+v),lo,hi):d,T=(v,n)=>String(v==null?'':v).trim().slice(0,n);
+  const s=(Array.isArray(x.s)?x.s:[]).filter(k=>KC_SEA[k]).slice(0,2);
+  return {id:T(x.id,24)||'r'+i,n:T(x.n,12)||'未命名',w:KC_W[x.w]?x.w:'a',i:KC_ING[x.i]?x.i:'car',c:N(x.c,5,2,8),f:N(x.f,1,0,2),d:N(x.d,8,4,15),s:s.length?s:['salt']};}
+function kcOk(v){if(!Array.isArray(v))return undefined;let r=KC_WM.get(v);if(!r){const S=new Set();r=v.slice(0,40).map(kcFix).filter(x=>!S.has(x.id)&&S.add(x.id));KC_WM.set(v,r);KC_WM.set(r,r);}return r;}
+SIMN.ck={n:'下廚',s:'菜單、容錯、結果門檻',hq:'simck',g:[
+  ['結果門檻（三步合計，滿分 100）',[['ck.g0','大成功','n',90,0,100,'分以上'],['ck.g1','成功','n',70,0,100,'分以上'],['ck.g2','普通','n',45,0,100,'分以上'],['ck.g3','失敗','n',25,0,100,'分以上']]],
+  ['容錯（廚藝 0～1000 依比例）',[['ck.t0','廚藝 0','n',.6,.2,3,'倍'],['ck.t1','廚藝 1000','n',1.5,.2,3,'倍'],['ck.cw','精準的偏差','n',10,2,40,'px'],['ck.fw','火候綠色範圍','n',22,4,60,'%'],['ck.sw','調味綠色範圍','n',16,4,60,'%']]],
+  ['菜單',[['ck.L','菜單','l',KC_DEF,0,0,kcOk,()=>kcEdHTML()]]]]};
+HQ_TXT.simck=['下廚','玩家在「下廚」畫面的表現決定結果；角色的廚藝越高，容錯越寬。<br>菜單：每道菜的刀數、火力、火候秒數、調味（最多兩種）。修改後立即生效；與初始值不同的項目以粗體標示。'];
+HQ_TXT.kc=['下廚','切菜：沿虛線向下滑動。火候：按住加大火力、放開減弱，使指針保持在綠色範圍內；角色廚藝越高，範圍越寬。調味：點選鹽罐加鹽，進入範圍後點選盛盤。三步合計決定結果。烹飪期間遊戲時間暫停。'];
+/* ---------- 入口 ---------- */
+const kcSt=()=>curStyle()==='modern';
+function kcCan(c){if(!kcSt())return false;const s=skOf('cook');return !!(s&&skOn(s));}
+joinReg({k:'cook',e:'🍳',of:(c,L)=>L&&L.act==='cook'&&kcCan(c)?'做飯':null,open:c=>kcOpen(c.id)});
+freeReg({k:'cook',e:'🍳',lab:'下廚…',icn:'下廚',n:()=>'做飯',ok:kcCan,is:n=>/^act:cook(@|$)/.test(String(n||'')),open:(c,o)=>{let ok=false;try{ok=pzForce(c,'cook',null,o&&o.fid?{fid:o.fid}:undefined);}catch(e){console.error(e);}if(ok===false)return;try{render();}catch(e){}kcOpen(c.id);}});
+/* ---------- 開關 ---------- */
+let KC=null;
+function kcTol(c){const s=skOf('cook'),v=s?Math.min(1000,Math.max(0,skPeek(c,s))):0,a=simV('ck.t0'),b=simV('ck.t1');return a+(b-a)*v/1000;}
+function kcOpen(cid){if(pkNeed('cook')){pkLoad('cook',()=>kcOpen(cid));return;}const c=charById(cid);if(KC||!c)return;const sp0=typeof speed!=='undefined'?speed:0;if(sp0)setSpeed(0);
+  KC={cid,st:0,r:null,tol:kcTol(c),sp0,cut:[],fire:0,sea:[],raf:0};try{KC.h=kcHouse(cid);}catch(e){console.error(e);KC.h=null;}
+  const el=document.createElement('div');el.id='kcv';document.body.appendChild(el);document.documentElement.classList.add('kcon');
+  el.addEventListener('click',kcClick);el.addEventListener('pointerdown',kcDown);el.addEventListener('pointermove',kcMove);['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,kcUp));
+  kcDraw();}
+function kcClose(){if(!KC)return;cancelAnimationFrame(KC.raf);const s=KC.sp0;KC=null;const el=$('#kcv');if(el)el.remove();document.documentElement.classList.remove('kcon');if(s)setSpeed(s);save();}
+const kcC=()=>KC&&charById(KC.cid);
+/* ---------- 跟實際的廚房一致（淺淺 12-30「得跟實際裝潢」）：角色要去的那台爐灶、旁邊的流理台、廚房的牆 ----------
+   找爐灶：要走去的點位 → 現在站的點位 → 同房間最近的爐灶 → 屋裡第一台。款式＝viewKind（素面、擦手巾、新鍋子…），顏色＝玩家在佈置頁選的（dzPal），作法同電腦桌前 pcHouse。 */
+const KC_STOVE=['stove','hearth','zao','zhenglong','hwaro'],KC_CNT=['counter','sink','cupboard'];
+function kcHouse(cid){const L=live[cid],P=plan(),st=curStyle(),FL=P.furn||[],isS=F=>F&&KC_STOVE.some(k=>sameFn(F.k,k)),isC=F=>F&&KC_CNT.some(k=>sameFn(F.k,k));
+  const sp=(L&&L.go&&L.go.spot)||(L&&P.spots.find(q=>q.k==='cook'&&Math.hypot(q.x-L.x,q.y-L.y)<3));let S=sp&&sp.f&&furnById(sp.f);
+  if(!isS(S)){const ss=FL.filter(isS),rm=L&&(L.go&&L.go.room||L.room),x=L?L.x:0,y=L?L.y:0;S=ss.filter(F=>furnRoom(F)===rm).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]||ss[0]||null;}
+  const rm=S?furnRoom(S):null,r=lay().rooms.find(q=>q.id===rm)||{},cx=S?S.x+S.w/2:0,cy=S?S.y+S.h/2:0;
+  const C=FL.filter(F=>isC(F)&&furnRoom(F)===rm).sort((a,b)=>Math.hypot(a.x+a.w/2-cx,a.y+a.h/2-cy)-Math.hypot(b.x+b.w/2-cx,b.y+b.h/2-cy))[0]||null;
+  const vk=F=>{try{return viewKind(F,st);}catch(e){return F.k;}},pal=F=>{try{const v=vk(F),bk=(FURN[v]&&FURN[v].base)||v,k=(DZF[v]&&DZF[v].d)||rdPick(bk,st,F);return DZ_IT[k]?dzPal(DZ_IT[k],F,st):{};}catch(e){return {};}},hx=(...a)=>a.map(x=>hx3(x)).find(Boolean);
+  /* 現代新款流理台、爐灶（02b11、02b9）照它們自己的配色（乙版預設是黑櫃白檯面），其他照設計圖家具的配色 */
+  const md=curStyle()==='modern',cK=C&&(sameFn(C.k,'sink')?'sink':sameFn(C.k,'counter')?'counter':'');
+  const sp0=(S&&md&&sameFn(S.k,'stove')&&HKS.on&&HKS.cols&&HKS.cols(S))||(S?pal(S):{}),cp=(C&&md&&cK&&HKU.on&&HKU.cols&&HKU.cols(cK,C))||(C?pal(C):{});
+  return {sv:S?vk(S):'',sn:S?((FURN[vk(S)]||FURN[S.k]||{}).n||''):'',cv:C?vk(C):'',cn:C?((FURN[vk(C)]||FURN[C.k]||{}).n||''):'',
+    wc:hx(r.wc)||'#F4EFE6',tile:hx(cp.tile)||hx(r.wc)||'#F4EFE6',top:hx(cp.top,cp.main)||'#D9D6D0',cab:hx(cp.body,cp.main)||'#E8E2D6',
+    stv:hx(sp0.top,sp0.main)||'#2E2E2C',sb:hx(sp0.body,sp0.main)||'#F4F2EE',acc:hx(sp0.acc)||'#C8CCCF',pot:hx(sp0.pot)||'#55595E',rn:r.n||'',
+    /* 美術近景用：爐灶款（擦手巾款 stovemb）、鍋（新鍋子款＝結尾 p）、旁邊是不是水槽、各色塊 */
+    sk:S&&/^stovemb/.test(vk(S))?'stovemb':'stovema',pan:S&&/p$/.test(vk(S))?'potnew':'wok',sink:cK==='sink',
+    S:{body:hx(sp0.body,sp0.main)||'#F4F2EE',top:hx(sp0.top,sp0.main)||'#29292B',acc:hx(sp0.acc)||'#29292B',pot:hx(sp0.pot)||'#E9A99B',towel:hx(sp0.towel)||'#FAF9F6',stripe:hx(sp0.stripe)||'#2E2E30'},
+    C:{body:hx(cp.body,cp.main)||'#29292B',top:hx(cp.top,cp.main)||'#F5F5F4',acc:hx(cp.acc)||'#C8CCCF',tile:hx(cp.tile)||'#FFFFFF',basin:hx(cp.basin)||'#C8CCCF',tap:hx(cp.tap)||'#29292B',wall:hx(r.wc)||'#F4EFE6'}};}
+/* ---------- 畫面 ---------- */
+function kcTop(){const c=kcC(),R=KC.r,d=[0,1,2].map(i=>'<i'+(KC.st>i?' class="on"':'')+'></i>').join('');
+  return '<div class="kctop"><b>下廚・'+esc(c?c.name:'')+(R?'・'+esc(R.n):'')+'</b>'+(KC.st>=1&&KC.st<=3?'<span class="kcdots">'+d+'</span>':'')+'<span class="kchq">'+hqBtn('kc')+'</span><button type="button" class="kcx" data-kc="x" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>';}
+function kcDraw(){const el=$('#kcv');if(!el||!KC)return;const f=[kcMenu,kcCutV,kcFireV,kcSeaV,kcEndV][KC.st];el.innerHTML=kcTop()+f();kcFitVB();if(KC.st===2)kcFireLoop();}
+function kcMeal(){const h=hourF();return h>=5&&h<10.5?'b':'m';}
+/* ---------- 畫面（美術 Arts 設計稿/1230/下廚小遊戲，現代款）----------
+   圖在倉根 cook/（build.py 複製；檔名含內容編號）。KC_A.F＝圖檔、KC_A.K＝照家裡裝潢上色的近景（每層＝色塊路徑＋淺底／深底水彩層，或固定圖）、KC_A.HT＝食材切口高度。
+   座標照美術：寬 360、檯面區高 501；全螢幕較高時 viewBox 往上加高（牆往上延），較矮時等比縮小。 */

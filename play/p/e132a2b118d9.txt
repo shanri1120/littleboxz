@@ -1,0 +1,102 @@
+const kcP=f=>(window.__PK&&window.__PK.cook&&window.__PK.cook[f])||KC_DIR+f,kcU=n=>kcP(KC_A.F[n]||n),kcI=(n,x,y,w,h,a)=>'<image href="'+kcU(n)+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"'+(a?' '+a:'')+'/>';
+const kcLum=c=>[1,3,5].reduce((s,i,k)=>s+parseInt(c.substr(i,2),16)*[.3,.59,.11][k],0);
+const kcWood=c=>{const [r,g,b]=[1,3,5].map(i=>parseInt(c.substr(i,2),16));return r>g&&g>b&&r-b>34;};
+function kcKit(n,C,x,y){const P=KC_A.K[n];if(!P)return '';const [w,h,L]=P,im=f=>'<image href="'+kcP(f)+'" width="'+w+'" height="'+h+'"/>';
+  return '<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+L.map(l=>l.length===1?im(l[0]):(c=>'<path d="'+l[1]+'" fill="'+c+'"/>'+im(kcLum(c)<105?l[3]:l[2]))(C[l[0]]||'#CCCCCC')).join('')+'</svg>';}
+const kcHS=()=>(KC.h&&KC.h.S)||{body:'#F4F2EE',top:'#29292B',acc:'#29292B',pot:'#E9A99B',towel:'#FAF9F6',stripe:'#2E2E30'};
+const kcHC=()=>(KC.h&&KC.h.C)||{body:'#29292B',top:'#F5F5F4',acc:'#C8CCCF',tile:'#FFFFFF',basin:'#C8CCCF',tap:'#29292B',wall:'#F4EFE6'};
+/* 檯面：牆磚、檯面（木色用木紋款）、右側露出水槽（爐灶旁是水槽時）、最下一條櫃子 */
+function kcBg(y,f){const C=kcHC(),H=KC.h||{};return '<rect x="-400" y="-900" width="1160" height="2000" fill="'+C.tile+'"/>'+kcKit('cnt_tile',C,0,y-432)+kcKit(kcWood(C.top)?'cnt_top_wood':'cnt_top',C,0,y)+(H.sink?kcKit('sink',C,230,y-100):'')+kcKit('cnt_front',C,0,f)+'<rect x="-400" y="'+(f+219)+'" width="1160" height="600" fill="'+C.body+'"/>';}
+const kcHerb=(x,y)=>KC.h&&KC.h.sink?'':kcI('herb',x,y,80,110);
+/* 時段光（同電腦桌前 15r0 的 GLZ、書架實景）：清晨、黃昏、夜裡整個近景乘上一層色；夜裡另有頭頂燈的暖光（screen），火候畫面的爐子發熱圈另外照亮四周 */
+const KC_GZ={morn:['#E9F0FA',.55],dusk:['#F6D9D6',.7],night:['#A3A9D6',.86]};
+const kcTm=()=>{try{return pcTm();}catch(e){return 'day';}};
+function kcTone(){const t=kcTm(),g=KC_GZ[t];if(!g)return '';return '<rect class="kcgz" x="-400" y="-900" width="1160" height="2000" fill="'+g[0]+'" opacity="'+g[1]+'" style="mix-blend-mode:multiply;pointer-events:none"/>'+
+  (t==='night'?'<radialGradient id="kcgl" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="#FFE2B0" stop-opacity=".55"/><stop offset=".6" stop-color="#FFE2B0" stop-opacity=".18"/><stop offset="1" stop-color="#FFE2B0" stop-opacity="0"/></radialGradient><ellipse cx="180" cy="230" rx="300" ry="280" fill="url(#kcgl)" style="mix-blend-mode:screen;pointer-events:none"/>':'');}
+function kcStage(svg,cls,H0){H0=H0||501;return '<div class="kcstage'+(cls?' '+cls:'')+'" style="background:'+kcHC().top+'"><svg class="kcsvg" data-h="'+H0+'" viewBox="0 0 360 '+H0+'" preserveAspectRatio="xMidYMax meet">'+svg+kcTone()+(cls==='kcfire'&&kcTm()!=='day'?'<radialGradient id="kchg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FF8A4C" stop-opacity=".7"/><stop offset="1" stop-color="#FF8A4C" stop-opacity="0"/></radialGradient><ellipse class="kchg" cx="165" cy="345" rx="150" ry="70" fill="url(#kchg)" opacity="0" style="mix-blend-mode:screen;pointer-events:none"/>':'')+'</svg></div>';}
+function kcFitVB(){document.querySelectorAll('#kcv .kcsvg').forEach(s=>{const p=s.parentElement,w=p.clientWidth,h=p.clientHeight,H0=+s.dataset.h||501;if(!w||!h)return;const V=Math.max(H0,360*h/w);s.setAttribute('viewBox','0 '+(H0-V).toFixed(1)+' 360 '+V.toFixed(1));});}
+addEventListener('resize',()=>{if(KC)kcFitVB();});
+function kcBar(n,p,t){return '<div class="kcbar"><span>'+n+'</span><div class="kctr"><i style="width:'+Math.round(p*100)+'%"></i></div><span>'+t+'</span></div>';}
+/* 食譜：一列兩張圖卡（食譜小圖；自己加的菜照食材用同類菜的圖） */
+const KC_DISH={hamtst:'hamtst',egpan:'egpan',tomegg:'tomegg',pepork:'pepork',greens:'greens',nikuj:'nikuj',clam:'clam',curry:'curry_rice'},KC_DI={ham:'hamtst',scal:'egpan',tom:'tomegg',pep:'pepork',gar:'greens',pot:'nikuj',gin:'clam',car:'curry_rice'};
+const kcDish=R=>KC_DISH[R.id]||KC_DI[R.i]||'curry_rice';
+function kcMenu(){const L=simV('ck.L'),m=kcMeal(),o=L.filter(R=>R.w===m||R.w==='a').concat(L.filter(R=>R.w!==m&&R.w!=='a'));
+  return '<div class="kcmenu">'+o.map(R=>'<button type="button" class="kcrc" data-kcr="'+esc(R.id)+'"><img src="'+kcU('s_'+kcDish(R)+'_s')+'" alt="" draggable="false"><b>'+esc(R.n)+'</b><small>'+KC_W[R.w]+'・'+KC_F[R.f]+'・'+R.s.map(k=>KC_SEA[k][0]).join('、')+'</small></button>').join('')+'</div>';}
+/* 切菜：整條在切口處裁開，切下的一片片往左排，切片縮到與切口同高（青蔥不縮） */
+const KC_CY=186;
+function kcLines(){const R=KC.r,n=R.c,x0=110,x1=300;return Array.from({length:n},(_,i)=>x0+(x1-x0)*(n===1?.5:i/(n-1)));}
+function kcSl(k,x,dst,cl){const h=KC_A.HT[k]||{},W=h['整條']||{},ab=W[Math.round((x-60)/5)*5]||[40,90],[a,b]=ab,[c,d]=h['切面']||[10,100],s=k==='scal'?1:(b-a)/(d-c);
+  return '<g transform="translate('+dst.toFixed(1)+' '+(KC_CY+(a+b)/2).toFixed(1)+') scale('+s.toFixed(3)+')"><g'+(cl?' class="'+cl+'"':'')+'>'+kcI(k+'_slice',-22,-(c+d)/2,60,110)+'</g></g>';}
+function kcKnife(x,y){return '<g class="kcknife" transform="translate('+x.toFixed(1)+','+y.toFixed(1)+')">'+kcI('knife',-14,-30,60,250)+'</g>';}
+function kcCutV(){const R=KC.r,k=R.i,X=kcLines(),n=KC.cut.length,y=KC_CY,cx=KC.cut.map((C,i)=>X[i]+C.dx),W=x=>kcI(k+'_whole',x,y,270,130);
+  let s=kcBg(112,446)+kcI('spoons',8,4,80,130)+kcHerb(274,26)+kcI('board',20,151,320,220);
+  if(!n)s+=W(60);
+  else{const xc=cx[n-1],bp=KC.cutAt&&performance.now()-KC.cutAt<260?'kcbump':'';
+    s+='<clipPath id="kcca"><rect x="'+xc.toFixed(1)+'" y="0" width="400" height="700"/></clipPath><clipPath id="kccb"><rect x="-40" y="0" width="'+(cx[0]-14+40).toFixed(1)+'" height="700"/></clipPath><g clip-path="url(#kcca)">'+W(60)+'</g>'+kcSl(k,xc,xc,bp);
+    for(let i=n-1;i>0;i--)s+=kcSl(k,cx[i-1],cx[i-1]-6+4*i);
+    s+=kcSl(k,cx[0],cx[0]-14)+'<g clip-path="url(#kccb)">'+W(46)+'</g>';}
+  X.slice(n).forEach((x,j)=>s+='<path d="M'+x+' '+(y-6)+'V'+(y+136)+'" stroke="#4A4448" stroke-width="1.3" stroke-dasharray="5 5" opacity="'+(j?.45:.8)+'"/>');
+  const L=KC.cut[n-1];if(L)s+='<text x="180" y="410" text-anchor="middle" font-size="16" fill="'+(L.ok?'#2F8A3A':'#C0533A')+'" class="kcpop">'+(L.ok?'精準':'偏移')+'</text>';
+  const kp=KC.kn||[n<X.length?X[n]:300,y];s+=kcKnife(kp[0],kp[1]);
+  return kcStage(s,'kccut')+'<div class="kchint">沿虛線向下滑動切菜，越貼近虛線越精準。</div>'+kcBar('切菜',n/X.length,n+'／'+X.length);}
+/* 鍋：鍋裡的食材收在鍋底橢圓內，並以鍋口前緣裁切；翻炒時只往上拋 */
+const KC_MOUTH={wok:[110,29],potnew:[98.5,25.5]},KC_FOOD=[[-34,-6,-14],[2,-8,12],[37,-6,-8],[-58,1,10],[-20,0,-18],[18,-1,20],[56,1,-12],[-41,7,-6],[-4,7,8],[34,7,-16],[-22,12,14],[15,13,-8]];
+const kcPanK=()=>KC.h&&KC.h.pan||'potnew';
+function kcPan(x,y,s,k){const p=kcPanK(),[rx,ry]=KC_MOUTH[p];return '<g class="kcpan" transform="translate('+x+' '+y+') scale('+s+')">'+kcKit(p,kcHS(),-126,-42)+'<clipPath id="kcm"><path d="M'+(-rx)+' -200H'+rx+'V1A'+rx+' '+ry+' 0 0 1 '+(-rx)+' 1Z"/></clipPath><g clip-path="url(#kcm)">'+
+  KC_FOOD.map(([a,b,r],i)=>'<g class="kcbt" data-b="'+i+'" transform="translate('+a+' '+b+') rotate('+r+') scale(.72)">'+kcI('bit_shadow',-30,-25,60,50)+kcI(k+'_bit',-30,-25,60,50)+'</g>').join('')+'</g></g>';}
+function kcSteam(x,y,o,cl){return [0,1,2].map(i=>kcI('steam'+(i+1),x+i*49,y+(i===1?-8:i*1),40,90,'class="kcst'+(cl?' '+cl:'')+'" style="animation-delay:'+(i*.5)+'s"'+(o!=null?' opacity="'+o+'"':''))).join('');}
+/* 火候 */
+function kcZone(){const R=KC.r,w=simV('ck.fw')/100*KC.tol,c=KC_FC[R.f];return [clamp(c-w/2,0,1),clamp(c+w/2,0,1)];}
+function kcArc(a,b,r){const P=t=>[180-r*Math.cos(Math.PI*t),191-r*Math.sin(Math.PI*t)],[x0,y0]=P(a),[x1,y1]=P(b);return 'M'+x0.toFixed(1)+' '+y0.toFixed(1)+' A'+r+' '+r+' 0 0 1 '+x1.toFixed(1)+' '+y1.toFixed(1);}
+const kcHeat=v=>v<.39?'low':v<.62?'mid':'high';
+function kcFireSvg(){const C=kcHC(),S=kcHS(),H=KC.h||{},[a,b]=kcZone(),y0=300,p=kcPanK();
+  let s='<rect x="-400" y="-900" width="1160" height="1300" fill="'+C.wall+'"/>'+kcKit('wall',C,0,-132)+kcKit('stove_side',C,0,y0)+'<g transform="translate(30 51)">'+kcI('dial',0,0,300,170)+'</g>'+
+    '<path d="'+kcArc(a,b,110)+'" fill="none" stroke="#7DBB52" stroke-width="17" opacity=".85"/><path d="'+kcArc(a,b,110)+'" fill="none" stroke="#4F8A34" stroke-width="17" opacity=".18" stroke-dasharray="1 3"/>'+
+    '<g class="kcnd" transform="translate(180 191) rotate('+(-90+180*KC.fv.v).toFixed(1)+')">'+kcI('needle',-12,-98,24,110)+'</g>'+kcKit(H.sk||'stovemb',S,0,y0);
+  ['low','mid','high'].forEach(z=>[1,2].forEach(f=>s+='<g class="kcht" data-z="'+z+f+'" style="display:none">'+kcKit('heat_'+z+f,{},0,y0)+'</g>'));
+  s+=kcPan(165,p==='wok'?290:281,.9,KC.r.i)+'<g class="kcsm">'+kcSteam(100,212)+'</g>';
+  return s;}
+function kcFireUpd(){const F=KC.fv,st=$('#kcv .kcfire svg');if(!st)return;const t=performance.now()/1000,z=kcHeat(F.v)+(Math.floor(t*4)%2+1);
+  const nd=st.querySelector('.kcnd');if(nd)nd.setAttribute('transform','translate(180 191) rotate('+(-90+180*F.v).toFixed(1)+')');
+  st.querySelectorAll('.kcht').forEach(g=>{const on=F.v>.03&&g.dataset.z===z;if((g.style.display!=='none')!==on)g.style.display=on?'':'none';});
+  const pn=st.querySelector('.kcpan');if(pn){const p=kcPanK(),y=(p==='wok'?290:281)+(F.on?Math.sin(t*14)*2.5:0);pn.setAttribute('transform','translate(165 '+y.toFixed(1)+') scale(.9)');}
+  st.querySelectorAll('.kcbt').forEach(g=>{const i=+g.dataset.b,[a,b,r]=KC_FOOD[i],up=F.on?Math.abs(Math.sin(t*7+i*.7))*(10+i%3*4):0,rr=F.on?r+Math.sin(t*9+i)*25:r;g.setAttribute('transform','translate('+a+' '+(b-up).toFixed(1)+') rotate('+rr.toFixed(0)+') scale(.72)');});
+  const hg=st.querySelector('.kchg');if(hg)hg.setAttribute('opacity',(F.v>.03?.35+F.v*.55:0).toFixed(2));const sm=st.querySelector('.kcsm');if(sm)sm.setAttribute('opacity',(F.v>.3?Math.min(.9,(F.v-.3)*2):0).toFixed(2));}
+function kcFireV(){const F=KC.fv,R=KC.r,left=Math.max(0,R.d-F.t);
+  return kcStage(kcFireSvg(),'kcfire')+'<div class="kchint">按住畫面加大火力，放開則減弱；使指針保持在綠色範圍內。</div>'+kcBar('火候',Math.min(1,F.t/R.d),F.go?'剩 '+Math.ceil(left)+' 秒':R.d+' 秒');}
+function kcFireLoop(){const F=KC.fv;cancelAnimationFrame(KC.raf);let last=performance.now();kcFireUpd();
+  const tick=now=>{if(!KC||KC.st!==2)return;const dt=Math.min(.1,(now-last)/1000);last=now;
+    if(F.go){F.v=clamp(F.v+(F.on?.55:-.4)*dt,0,1);F.t+=dt;const [a,b]=kcZone();if(F.v>=a&&F.v<=b)F.in+=dt;
+      if(F.t>=KC.r.d){KC.fire=F.in/KC.r.d;KC.st=3;KC.sea=KC.r.s.map(k=>({k,v:0,c:rnd(.4,.75)}));kcDraw();return;}}
+    kcFireUpd();const br=$('#kcv .kcbar');if(br){const t='剩 '+Math.ceil(Math.max(0,KC.r.d-F.t))+' 秒',w=Math.round(Math.min(1,F.t/KC.r.d)*100)+'%',i=br.querySelector('i'),sp=br.lastElementChild;if(F.go){if(i.style.width!==w)i.style.width=w;if(sp.textContent!==t)sp.textContent=t;}}
+    KC.raf=requestAnimationFrame(tick);};
+  KC.raf=requestAnimationFrame(tick);}
+/* 調味：罐子立在檯面上，點一下傾倒、撒出顆粒落進鍋裡；下方每種一條刻度 */
+const KC_JAR={salt:'salt',sugar:'sugar',soy:'soy',curry:'curry'},KC_DROP={salt:'drop_salt',sugar:'drop_sugar',soy:'drop_soy',curry:'curry_block'};
+function kcSeaW(){return simV('ck.sw')/100*KC.tol;}
+function kcSeaV(){const S=KC.sea,n=S.length,w=kcSeaW();
+  let s=kcBg(118,460)+kcHerb(276,32)+kcPan(150,238,1,KC.r.i);
+  S.forEach((Q,i)=>{const D=KC_SEA[Q.k],jx=n===1?120:[40,184][i],po=KC.pour&&KC.pour.i===i;
+    if(po)s+='<g class="kcdrop">'+(Q.k==='curry'?kcI('curry_block',jx+14,150,50,40):kcI(KC_DROP[Q.k],jx+14,140,60,70))+'</g>';
+    s+='<g class="kcjar" data-kcs="'+i+'"><rect x="'+(jx-6)+'" y="14" width="100" height="150" fill="transparent"/><g class="kcjb">'+(po?'<g transform="translate('+(jx+24)+' 84) rotate(128)">'+kcI(KC_JAR[Q.k]+'_pour',-40,-62,80,120)+'</g>':kcI(KC_JAR[Q.k],jx,24,88,132))+'</g></g>';
+    const y=352+i*62,x0=40,W=280,a=clamp(Q.c-w/2,0,1),b=clamp(Q.c+w/2,0,1),v=Math.min(1,Q.v);
+    s+='<rect x="24" y="'+(y-26)+'" width="312" height="56" rx="7" fill="#fff" fill-opacity=".72" stroke="#5B5358" stroke-width=".5"/><text x="'+x0+'" y="'+(y-9)+'" font-size="12.5" fill="#4a484c">'+D[0]+'</text><rect x="'+x0+'" y="'+y+'" width="'+W+'" height="10" rx="5" fill="#E3E6E8"/><rect x="'+(x0+W*a).toFixed(1)+'" y="'+y+'" width="'+(W*(b-a)).toFixed(1)+'" height="10" fill="#7DBB52" opacity=".7"/><rect x="'+x0+'" y="'+(y+3)+'" width="'+(W*v).toFixed(1)+'" height="4" rx="2" fill="#6C666B"/><path d="M'+(x0+W*v).toFixed(1)+' '+(y-4)+'v18" stroke="#4A4448" stroke-width="2" stroke-linecap="round"/><text x="'+x0+'" y="'+(y+24)+'" font-size="11.5" fill="#77777A">'+D[1]+'</text><text x="'+(x0+W)+'" y="'+(y+24)+'" text-anchor="end" font-size="11.5" fill="#77777A">'+D[2]+'</text>';});
+  const h=S.length===1&&S[0].k==='salt'?'點選鹽罐加鹽，進入綠色範圍後點選「盛盤」；過量則偏鹹。':'點選'+S.map(Q=>KC_SEA[Q.k][0]).join('、')+'加入，進入綠色範圍後點選「盛盤」；過量則'+S.map(Q=>KC_SEA[Q.k][4]).filter((x,i,a)=>a.indexOf(x)===i).join('、')+'。';
+  return kcStage(s,'kcsea')+'<div class="kchint">'+h+'</div><div class="kcbar kcend"><span></span><button type="button" class="btn ai" data-kc="plate">盛盤</button></div>';}
+/* 完成 */
+function kcSeaSc(Q){const w=kcSeaW(),d=Math.abs(Q.v-Q.c)-w/2;return d<=0?1:clamp(1-d/.3,0,1);}
+function kcSeaWord(Q){const w=kcSeaW(),D=KC_SEA[Q.k];return Q.v<Q.c-w/2?D[3]:Q.v>Q.c+w/2?D[4]:'適中';}
+function kcScore(){const n=KC.cut.length||1,cs=KC.cut.reduce((a,C)=>a+C.sc,0)/n,ss=KC.sea.reduce((a,Q)=>a+kcSeaSc(Q),0)/(KC.sea.length||1);return Math.round((cs+KC.fire+ss)/3*100);}
+function kcGrade(p){const T=[simV('ck.g0'),simV('ck.g1'),simV('ck.g2'),simV('ck.g3')];for(let g=0;g<4;g++)if(p>=T[g])return g;return 4;}
+function kcEndV(){const c=kcC(),g=KC.g,ok=KC.cut.filter(C=>C.ok).length,fail=g>=3,dk='d_'+kcDish(KC.r)+(fail?'_fail':'');
+  const s=kcBg(92,276)+kcHerb(274,8)+kcI(dk,36,88,288,204)+(fail?'':kcSteam(112,38));
+  const kv=[['料理人',esc(c?c.name:'')],['切菜','精準 '+ok+'／'+KC.cut.length],['火候','維持 '+Math.round(KC.fire*100)+'%'],['調味',KC.sea.map(kcSeaWord).join('、')],['結果','<b class="kcg g'+g+'">'+SK_G[g]+'</b>']];
+  return kcStage(s,'kcdone',300)+'<div class="kckv">'+kv.map(([k,v])=>'<span class="k">'+k+'</span><span>'+v+'</span>').join('')+'</div><div class="kcbar kcend"><span></span><button type="button" class="btn ai" data-kc="ok">完成</button></div>';}
+/* ---------- 操作 ---------- */
+function kcSvgPt(e){const sv=$('#kcv .kcsvg');if(!sv)return null;const m=sv.getScreenCTM();if(!m)return null;const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(m.inverse());return [Math.round(q.x),Math.round(q.y)];}
+function kcDown(e){if(!KC)return;if(KC.st===1&&e.target.closest('.kcstage')){const p=kcSvgPt(e);if(p){KC.path=[p];try{e.target.setPointerCapture(e.pointerId);}catch(x){}}}
+  if(KC.st===2&&e.target.closest('.kcstage,.kchint,.kcbar')){const F=KC.fv;F.on=1;F.go=1;}}
+function kcMove(e){if(!KC||KC.st!==1||!KC.path)return;const p=kcSvgPt(e);if(p){KC.path.push(p);KC.kn=[p[0],clamp(p[1]-60,KC_CY-40,KC_CY+60)];const k=$('#kcv .kcknife');if(k)k.setAttribute('transform','translate('+KC.kn[0]+','+KC.kn[1]+')');}}
+function kcUp(){if(!KC)return;if(KC.st===2){KC.fv.on=0;return;}if(KC.st!==1||!KC.path)return;const P=KC.path;KC.path=null;
+  const ys=P.map(p=>p[1]),dy=Math.max(...ys)-Math.min(...ys);if(dy<50){KC.kn=null;kcDraw();return;}
+  /* 依序切：對準下一條還沒切的虛線，偏多少照實畫 */

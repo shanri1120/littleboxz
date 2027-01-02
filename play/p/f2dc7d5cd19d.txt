@@ -1,0 +1,56 @@
+  const D=L[i],row=(rv)=>'<h4>'+(rv?'逆位':'正位')+(D[rv?'dn':'up'].m?'<small>'+esc(D[rv?'dn':'up'].m)+'</small>':'')+'</h4>'+TRO_ST6.map((n,j)=>trvRow(n,d+i+(rv?'d':'u')+j,trvS(d,i,rv,j))).join('');
+  trvPop('<div class="trph"><b>'+D.n+'</b><button type="button" class="btn" data-trlb>返回</button></div><div class="trdt"><img alt="" src="'+trvFace(d,i)+'"><div>'+(D.z?'<p class="trzz">'+trvZF(D,'<br>')+'</p>':'')+row(0)+row(1)+(d==='g'?'<h4>其他</h4>'+trvRow('本位','g'+i+'h',trvTx('g'+i+'h',D.home))+trvRow('平衡','g'+i+'b',trvTx('g'+i+'b',D.bal)):'')+'</div></div>');}
+const trvRow=(n,k,v)=>'<div class="trrw"><span>'+n+'</span><p'+(TRO_ED?' data-trk="'+k+'" role="button"':'')+'>'+esc(v)+'</p></div>';
+/* 鍵 → 原文 */
+function trvDef(k){if(k[0]==='c')return TRO_D.combo[k.slice(1,-1)][+k.slice(-1)];const m=/^([tg])(\d+)([udhb])(\d?)$/.exec(k),D=troCard(m[1],+m[2]);return m[3]==='h'?D.home:m[3]==='b'?D.bal:D[m[3]==='d'?'dn':'up'].s[+m[4]];}
+function trvEdit(ks){if(!TRO_ED)return;if(!ks)ks=(TRS.st===7?trvSum():trvLines(TRS.rd)).filter(l=>l[1]).map(l=>l[1]);TRS.ek=ks;
+  trvPop('<div class="trph"><b>修改牌義</b></div><div class="tref">'+ks.map(k=>'<textarea rows="2" maxlength="60" data-trt="'+k+'">'+esc(trvTx(k,trvDef(k)))+'</textarea>').join('')+'</div><div class="trpf"><button type="button" class="btn" data-tres>還原預設</button><button type="button" class="btn" data-trec>取消</button><button type="button" class="btn ai" data-treo>完成</button></div>');}
+function trvEdBack(){const l=TRS.lb;if(l&&TRS.st===1)trvLib(l[0],l[1]);else{trvPop('');troDraw();}}
+function trvPopClick(t){let x;
+  if(x=t.closest('[data-trl]'))trvLib(x.dataset.trl);else if(x=t.closest('[data-trli]'))trvLib(TRS.lb[0],+x.dataset.trli);else if(t.closest('[data-trlb]'))trvLib(TRS.lb[0]);else if(t.closest('[data-trpx]')){TRS.lb=null;trvPop('');}
+  else if(x=t.closest('[data-trk]'))trvEdit([x.dataset.trk]);else if(t.closest('[data-trec]'))trvEdBack();
+  else if(t.closest('[data-tres]'))document.querySelectorAll('#trov [data-trt]').forEach(a=>{a.value=trvDef(a.dataset.trt);});
+  else if(t.closest('[data-treo]')){const o=Object.assign({},store.troTx);document.querySelectorAll('#trov [data-trt]').forEach(a=>{const k=a.dataset.trt,v=a.value.trim();if(v&&v!==trvDef(k))o[k]=v;else delete o[k];});store.troTx=o;save();trvEdBack();}
+  return true;}
+/* ---------- 聲音：紙牌的沙沙、啪，現場合成 ---------- */
+function troSnd(k){if(!store||!sfxCfg().on)return;const c=sfxCtx();if(!c)return;try{const T={sh:[.16,2600,.9,.5],flip:[.09,3400,1.1,1],put:[.07,1500,.8,.9],tick:[.025,4200,1.4,.35]}[k],n=Math.floor(c.sampleRate*T[0]),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++){const t=i/n;d[i]=(troN()*2-1)*(k==='sh'?Math.sin(Math.PI*t)*(.6+.4*Math.sin(t*38)):Math.pow(1-t,3));}const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=T[1];f.Q.value=T[2];g.gain.value=sfxVol()*T[3]*.55;s.connect(f);f.connect(g);g.connect(c.destination);s.start();}catch(e){}}
+let TRO_N=7;const troN=()=>{TRO_N=(TRO_N*1103515245+12345)%2147483648;return TRO_N/2147483648;};
+/* ---------- 飛鏢小遊戲（2026-12-30，草稿「小遊戲玩法草稿：瞄準組和煮煉組」的飛鏢；待淺淺談定） ----------
+   入口：圓環「射飛鏢」旁的「飛鏢…」（角色先走到飛鏢靶）、角色正在射飛鏢時的「加入…」、更多 › 小遊戲 › 飛鏢「開始」（先選角色）。
+   玩法：按住畫面出現準星，拖曳對準、放開擲出；準星會晃，人人一樣（飛鏢技能已拿掉，淺淺 12-30「射飛鏢有技能？有必要嗎？」）。
+   計分：靶心 50，往外三圈 30、20、10，脫靶 0；每輪三支，一局三輪，滿分 450。
+   結果：只是玩，分數不影響角色（技能拿掉後沒有結果可交）。
+   限制：現代風格（美術只有現代款）、這一處有飛鏢靶（DRT_FN）。玩的時候小盒子時間暫停、後面的畫面不畫。
+   版面以寬 360 為單位，高度隨畫面伸縮（DRS.H）；底圖、靶、鏢是美術的圖（darts/），整組貼齊畫面底部，畫面較高時往上多露出牆。
+   上框照畫桌（15h2）；分數寫在黑板上（第一鏢、第二鏢、第三鏢、合計；一局結束改寫三輪與總分）；計分圈外緣佔靶半徑 7%、26%、55%、84%。時段色調照書架畫面（15q1）。 */
+const DRT_FN='darts',DRT_N=3,DRT_R=3,DRT_RING=[[.07,50],[.26,30],[.55,20],[.84,10]];
+/* 美術圖（Sender Arts new，12-30 定案：牆面「拱形色塊」、黑板在靶下面）；座標為 360×645 畫面的 pt，整組貼齊畫面底部。
+   牆與地板照飛鏢靶所在房間的設定由程式畫（淺淺 12-30「得跟實際裝潢」）；盆栽、層架、窗光、護牆板拿掉。拱形（multiply，照地板線裁）、燈、黑板、靶影是美術 12-30 的拆件。 */
+const DRT_DIR='https://raw.githubusercontent.com/shanri1120/littleboxz/main/darts/',DRT_F={"arch":"arch-c489d86a.webp","shelf":"shelf-700e0108.webp","plant":"plant-946147e4.webp","sun":"sunlight-abcfabaf.webp","sunf":"sunlight-floor-f2c966f6.webp","lamp":"lamp-49d5e547.webp","chalk":"chalkboard-53851680.webp","bshd":"board-shadow-43b5aedb.webp","board":"board-9b16e4b2.webp","hold":"hold-f309d2f2.webp","stuck1":"stuck1-944290a9.webp","stuck2":"stuck2-63e5d8e5.webp","stuck3":"stuck3-e0b02c4d.webp"};
+/* 開發版 Artifact 檔數有上限：圖打包成 pk/darts-*.js（build.py --split），開啟時才載入；正式版與單檔照舊讀 DRT_DIR */
+const drtP=f=>(window.__PK&&window.__PK.darts&&window.__PK.darts[f])||DRT_DIR+f,drtSrc=n=>drtP(DRT_F[n]);
+function pkNeed(k){return !!(window.__PKL&&window.__PKL[k]&&!(window.__PK&&window.__PK[k]));}
+function pkLoad(k,cb){const e=document.createElement('script');e.src=window.__PKL[k];e.onload=()=>cb();e.onerror=()=>{window.__PKL[k]=0;cb();};document.head.appendChild(e);}
+/* 場景圖層（由下往上；左、上、寬，pt；位置照美術「12-30 拆件」）。sun＝房間有窗、不是夜晚才顯示 */
+const DRT_FY=588,DRT_LY=[['arch',45,30,270,'drac'],['sun',-89,-112,140,'drsun'],['sunf',50,587,280,'drsun'],['lamp',126,44,114],['chalk',74,316,216],['bshd',0,0,0],['board',0,0,0]];/* 美術「難度與附近傢俱」：牆地交線 y 588；靶與靶影的位置大小照難度另算 */
+/* 三段難度（淺淺 12-30 同意做；技能拿掉後改由玩家選）：靶外徑 pt、晃動速度倍率。靶心固定 (180, 200) */
+const DRT_LV=[['簡單',200,.8],['普通',165,1],['困難',130,1.3]];
+const drtLv=()=>{const v=store&&store.drtLv;return v>=0&&v<3?v:1;};
+HQ_TXT.drt=['飛鏢','按住畫面，靶上出現準星；拖曳對準，放開即擲出。<br>準星會晃動。<br>計分：靶心 50，往外三圈依序 30、20、10，脫靶 0。<br>每輪三支，一局三輪，以總分計。<br>遊戲進行時，小盒子的時間暫停。'];
+let DRS=null;
+const drtOn=()=>{try{return stBase(curStyle())==='modern';}catch(e){return false;}};
+const drtIs=n=>n==='射飛鏢';
+const drtActN=()=>'射飛鏢';
+/* 這一處的飛鏢靶（沒有就不能玩） */
+function drtBoard(){try{return (plan().furn||[]).find(F=>sameFn(F.k,DRT_FN))||null;}catch(e){return null;}}
+function drtCan(c){return drtOn()&&!!drtBoard();}
+/* 在這一處（同一地塊）、醒著、沒有出門或上班的角色 */
+function drtWho(){if(!cfg)return [];let A=cfg.chars;try{A=mapChars();}catch(e){}return A.filter(c=>{const L=live[c.id];return L&&!L.trip&&toks[c.id]&&awake(c.id)&&L.act!=='work';});}
+/* ---------- 入口 ---------- */
+joinReg({k:'darts',e:'🎯',of:(c,L)=>L&&L.act==='custom'&&L.custom&&drtOn()&&drtIs(L.custom)?L.custom:null,open:(c,n)=>drtOpen(c.id,n)});
+freeReg({k:'darts',e:'🎯',lab:'飛鏢…',icn:'射飛鏢',n:drtActN,ok:drtCan,is:drtIs,open:(c,o)=>drtGo(c,o&&o.fid)});
+/* 角色先走到飛鏢靶開始射飛鏢，同時打開遊戲 */
+function drtGo(c,fid){const F=fid?furnById(fid):drtBoard();if(!F){toast('家中無飛鏢靶，無法進行');return;}const n=drtActN();
+  const L=live[c.id];if(!(L&&L.act==='custom'&&drtIs(L.custom))){let ok=false;try{ok=pzForce(c,'custom',n,{fid:F.id});}catch(e){console.error(e);}if(ok===false)return;try{render();}catch(e){}}
+  drtOpen(c.id,n,F.id);}
