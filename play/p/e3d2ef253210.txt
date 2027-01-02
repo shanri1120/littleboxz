@@ -1,0 +1,77 @@
+    if(S){const fd=faceDir(L,S),g=9;add(fd==='s'||fd==='n'?cx:fd==='e'?S.x+S.w+g:S.x-g,fd==='e'||fd==='w'?cy:fd==='s'?S.y+S.h+g:S.y-g,sp);return;}}
+  frontPts(L,F,1,FL).forEach(([x,y])=>add(x,y,sp));}
+
+/* ---------- 第二百七十三輪：已實裝家具重繪（02b2）接進遊戲 ----------
+   RDW[2.5D 畫法種類]＝[現代那一件, 歐風那一件]（DZ_IT 代號）。家具風格是現代（含日系、科幻）／歐風時改用新畫法，其他風格照舊。
+   只換畫法：點位、尺寸、高度、行為都不動；長桌、圓桌（椅子畫在桌外、人數可選）先不換。改色列換成新畫法的色塊（cpKey 回傳 '@代號'）。 */
+const RDW={bed:['r_bed2','r_bed2eu'],nightstand:['r_nightstand2','r_nightstand2eu'],wardrobe:['r_wardrobe2','r_wardrobe2eu'],desk:['r_desk2','r_desk2eu'],
+  sofa:['r_sofa2','r_sofa2eu'],ctable:['r_ctable2','r_ctable2eu'],shelf:['r_shelf2','r_shelf2eu'],cabinet:['r_cabinet2','r_cabinet2eu'],
+  counter:['r_counter2','r_counter2eu'],sink:['r_sink2','r_sink2eu'],stove:['r_stove2','r_stove2eu'],hearth:['r_stove2','r_stove2eu'],fridge:['r_fridge2','r_fridge2eu'],
+  tub:['r_tub2','r_tub2eu'],shower:['r_shower2','r_shower2eu'],toilet:['r_toilet2','r_toilet2eu'],basin:['r_basin2','r_basin2eu'],washer:['r_washer2',null],
+  armchair:['r_armchair2','r_armchair2eu'],piano:['r_piano2','r_piano2eu'],tvstand:['r_tv2',null],fireplace:['r_fireplace2','r_fireplace2eu'],
+  fourposter:['r_fourposter2','r_fourposter2eu'],dresser:['r_dresser2','r_dresser2eu'],fmirror:['r_fmirror2','r_fmirror2eu'],shoerack:['r_shoerack2','r_shoerack2eu'],
+  coatrack:['r_coatrack2','r_coatrack2eu'],chair:['r_chair2','r_chair2eu'],beanbag:['r_beanbag2','r_beanbag2eu'],hangchair:['r_hangchair2','r_hangchair2eu'],
+  rocker:['r_rocker2','r_rocker2eu'],daybed:['r_daybed2','r_daybed2eu'],grandpiano:['r_grandpiano2','r_grandpiano2eu'],gclock:['r_gclock2','r_gclock2eu'],
+  mirror:['r_mirror2','r_mirror2eu'],dryrack:['r_dryrack2','r_dryrack2eu'],aquarium:['r_aquarium2','r_aquarium2eu'],kotatsu:['r_kotatsu2',null],table:['r_table2','r_table2eu'],treadmill:['r_treadmill2',null]};
+// 第三百三十三輪：古風長桌（table3）桌面 34×11、凳子數同現代（每 24 一對）
+const RD_EXP={table:(lw,lh,d)=>/^r_table3/.test(d||'')?[2*lw/34,5*lh/11,Math.max(1,Math.floor(lw/24))]:[4*lw/30,5*lh/11,Math.max(1,Math.floor(lw/24))],kotatsu:(lw,lh)=>[lw*.35,lh*.35,0]};
+// 第二百八十七輪：設計圖是縱長的（浴缸：龍頭在短邊）而框是橫的（或反過來）時，朝向換到另一軸，背靠比較近的那面牆；不然整張圖被拉長（她：浴缸、馬桶「比例拉到了」）
+// 第507輪：縱長／橫長照畫出來的範圍（rdCB）判斷，不照畫布——畫布方、畫出來橫長的（井、洗手台、棋桌）原本被判成縱長，框跟畫面差 90°
+function rdAxisIa(it){try{const c=rdCB(it.key);if(c&&c[2]>c[0]&&c[3]>c[1])return (c[3]-c[1])/(c[2]-c[0]);}catch(e){}return it.lh/it.lw;}
+function rdAxis(fd,it,x,y,w,h,L){if(!it||!(w>0&&h>0))return fd;const ia=rdAxisIa(it),sd=fd==='e'||fd==='w',fa=sd?w/h:h/w;if(!((ia>1.25&&fa<1/1.25)||(ia<1/1.25&&fa>1.25)))return fd;
+  let r=null;try{r=roomAt(L,x+w/2,y+h/2);}catch(e){}
+  if(sd){if(!r)return 's';return (y-r.y)<=(r.y+r.h-y-h)?'s':'n';}
+  if(!r)return 'e';return (x-r.x)<=(r.x+r.w-x-w)?'e':'w';}
+// 第三百三十二輪：RDW＝[現代, 歐風, 古風・華夏, 古風・朝鮮]；韓國沒有的退回中國
+// 第三百三十四輪：單人床另畫（22×40）；床照框的窄邊選單人／雙人（單人 44；雙人 64，縮框後最窄 52）
+const RD_SGL={r_bed2:'r_bed2s',r_bed2eu:'r_bed2seu',r_bed3cn:'r_bed3scn',r_bed3kr:'r_bed3skr'};
+// 第三百三十七輪：單人／雙人照基準框（F.bb）判斷——框跟著風格變後，換到比較窄的風格不會變成單人床
+/* 1221-3：單人／雙人原本照基準框窄邊 < 49 選；換到別的風格（朝鮮）後框縮成 48.5，在那個風格一轉向基準框就變成縮過的框＝雙人床變單人床（框比畫面大、比例跟著變）。
+   改成照長寬比選（同 rdSzPick：先比長寬比、再比大小；單人 22×40、雙人 32×42），大小不再決定 */
+function rdBedSgl(d,s,Z){if(!(Z&&Z.w>0&&Z.h>0))return false;const a=Math.max(Z.w,Z.h),b=Math.min(Z.w,Z.h),sc=e=>{const c=rdCB(e),w=(c[2]-c[0])*2,h=(c[3]-c[1])*2,A=Math.max(w,h),B=Math.min(w,h);return Math.abs(Math.log((a/b)/(A/B)))+.3*Math.abs(Math.log(a/A));};return sc(s)<sc(d);}
+function rdPick(kk,st,F){const d=rdPick0(kk,st);if(kk==='bed'&&d&&F&&RD_SGL[d]&&DZ_IT[RD_SGL[d]]){const Z=F.bb||F;if(rdBedSgl(d,RD_SGL[d],Z))return RD_SGL[d];}return rdSzPick(kk,d,F);}
+// 第351輪：大小選項另畫的設計圖（第350輪）：框跟 FURN_VAR 那個大小對得上（±3，不分直放橫放）就用那一份；設計圖鍵＝基本款鍵在風格字尾（eu、cn、kr）前插入字母
+const RD_SZ={wardrobe:['s','l'],hangchair:[null,'d'],aquarium:['s','l'],swing:[null,'d'],stairs:[null,null,'w']};
+function rdSzKey(d,c){const m=/^(.*?)(eu|cn|kr)?$/.exec(d);return m[1]+c+(m[2]||'');}
+function rdSzPick(kk,d,F){const v=RD_SZ[kk];if(!v||!d||!F||!FURN_VAR[kk])return d;const Z=F.bb||F,a=Math.max(Z.w,Z.h),b=Math.min(Z.w,Z.h);
+  // 候選＝基本款（預設大小）＋各大小選項；每個候選比兩種大小：原本的框、縮到畫出來範圍後的框（rdCB 等比例）；先看長寬比、再看大小，取最近的（範本裡拉長的一般衣櫃 22×73 不會被當成大衣櫃）
+  const C=rdSzCand(kk,d);let best=d,bd=1e9;C.forEach(([e,sz])=>sz.forEach(([sa,sb])=>{const x=Math.abs(Math.log((a/b)/(sa/sb)))+.3*Math.abs(Math.log(a/sa));if(x<bd){bd=x;best=e;}}));return best;}
+const RD_SZC={};
+function rdSzCand(kk,d){const id=kk+'|'+d;if(RD_SZC[id])return RD_SZC[id];const v=RD_SZ[kk],c=[];
+  const fit=(e,w,h)=>{const r=[[Math.max(w,h),Math.min(w,h)]];try{const it=DZ_IT[e],[u0,v0,u1,v1]=rdCB(e),W=it.lw,H=it.lh,sc=Math.min(Math.max(w,h)/Math.max(W,H),Math.min(w,h)/Math.min(W,H)),cw=(W>=H?u1-u0:v1-v0)*sc,ch=(W>=H?v1-v0:u1-u0)*sc;if(cw>0&&ch>0)r.push([Math.max(cw,ch),Math.min(cw,ch)]);}catch(er){}return r;};
+  const df=FURN_DEF[kk];if(Array.isArray(df))c.push([d,fit(d,df[0],df[1])]);
+  v.forEach((x,i)=>{const s=FURN_VAR[kk][i][1],e=x?rdSzKey(d,x):d;if(DZ_IT[e])c.push([e,fit(e,s[0],s[1])]);});
+  return RD_SZC[id]=c;}
+// 第三百四十輪：她 12-19「除了自然景觀以外，沒有東西是正常的」——只有自然景觀（樹、灌木、竹子、石頭）各風格都有，這個風格沒畫就共用別的風格那款；其他家具一律不借
+const RD_NATURE=new Set(['tree','bush','rock','bamboo','flowers']);
+function rdPick0(kk,st){const d=rdPick1(kk,st);if(d||!RD_NATURE.has(kk))return d;const r=RDW[kk];return r?(r.find(Boolean)||null):null;}
+function rdPick1(kk,st){if(TTW[kk]){const b=stBase(st);if(st==='kr'&&TTW[kk].kr)return TTW[kk].kr;return TTW[kk][b==='eu'?'eu':b==='anc'?'anc':'modern']||null;}const r=RDW[kk];if(!r)return null;if(st==='kr')return r[3]||r[2]||null;const s=stBase(st);return (s==='eu'?r[1]:s==='anc'?r[2]:s==='modern'||s==='jp'||s==='sf'?r[0]:null)||null;}
+// 第344輪：溫泉沒有舊畫法；給一個空的，讓 RDW 掛得上（四個風格都有設計圖）
+if(!D3D.hotspring)D3D.hotspring=()=>[];
+// 排程C1：新家具第一批同樣沒有舊畫法
+NEW_RD_K.forEach(k=>{if(!D3D[k])D3D[k]=()=>[];});
+// 排程C2（12-20）：古風韓國補缺 26 件（b15、b16）：中國有專屬造型的家具補韓國版，只填 RDW 的韓國格；中國、其他風格照原本畫法（DZF）
+const KR_FILL=new Set(['bogu','taishi','longyi','yuan','xiangji','ding','jiutan','guzheng','xiujia','zuoping','x_fishbowl','x_rock','vaseplum','quanyi','huaan','guanpi','gongdeng','hedeng','zhenglong','bingqi','tanche','jiuqi','x_lantern','hongbao','x_screenwall','mahjong']);
+// 第三百三十二輪：02b2b 的新畫法照 oldKey 補進 RDW（外觀子項不算）
+DZ.ITEMS.forEach(it=>{if(it.rd2!==1||!it.oldKey||!D3D[it.oldKey])return;const i={mod:0,eu:1,cn:2,kr:3}[it.main];if(i==null)return;const r=RDW[it.oldKey]||(RDW[it.oldKey]=[null,null,null,null]);r[i]=it.key;});
+// 第361輪：平鋪地面 12 件（第354輪設計圖）：每個風格一件，flatIdx＝放在 RDW 哪幾格；舊的平鋪家具沒有 2.5D 畫法（畫在地面層），給一個空的讓 RDW 掛得上（build3 的地面層另外接）
+DZ.ITEMS.forEach(it=>{if(!it.flatIdx||!it.oldKey||!FURN[it.oldKey])return;const r=RDW[it.oldKey]||(RDW[it.oldKey]=[null,null,null,null]);it.flatIdx.forEach(i=>{r[i]=it.key;});if(!D3D[it.oldKey])D3D[it.oldKey]=()=>[];});
+// 1221-3：正座兩種外型華夏、朝鮮都用同一張（太師椅款＝設計圖中國那張、坐墊屏風款＝韓國那張）
+if(RDW.zhengzuo&&RDW.zhengzuo[2])RDW.zhengzuo[3]=RDW.zhengzuo[2];if(RDW.zhengzuo2&&RDW.zhengzuo2[3])RDW.zhengzuo2[2]=RDW.zhengzuo2[3];
+// 第349輪：古風、朝鮮的「樹」改用植物那批（她 12-19 19:35：可用，西方的樹除外），不再借現代的 r_tree2：中國＝垂柳、韓國＝銀杏
+if(RDW.tree){if(DZ_IT.b3_willow)RDW.tree[2]='b3_willow';if(DZ_IT.b3_ginkgo)RDW.tree[3]='b3_ginkgo';}
+Object.values(RD_SGL).forEach(d=>{const it=DZ_IT[d];if(it)CPARTS['@'+d]=it.slots.map(s=>[s.k,s.n]);});
+Object.keys(RD_SZ).forEach(kk=>(RDW[kk]||[]).forEach(d=>d&&RD_SZ[kk].forEach(c=>{if(!c)return;const it=DZ_IT[rdSzKey(d,c)];if(it)CPARTS['@'+it.key]=it.slots.map(s=>[s.k,s.n]);})));
+// 第343輪：外觀子項（rd2='alt'：盆樹・發財樹／檸檬樹、盆樹・天堂鳥／無花果、圓頂寵物窩、方形寵物窩）開成目錄品項：自己一種家具（同功能的外觀子項），現代、歐風各照設計圖那款
+[['pottreeb','pottree','盆樹・發財樹／檸檬樹','植物'],['pottreec','pottree','盆樹・天堂鳥／無花果','植物'],['petcave','petbed','圓頂寵物窩','寵物'],['petsofa','petbed','方形寵物窩','寵物']].forEach(([k,ok,n,cat])=>{
+  if(!DZ_IT['r_'+k]||!FURN[ok]||!D3D[ok])return;const O=FURN[ok];FURN[k]=Object.assign({},O,{n,cat,style:['modern','eu','jp','sf']});delete FURN[k].base;FURN_N0[k]=n;FURN_DEF[k]=FURN_DEF[ok];if(FURN_DEF0[ok]!=null)FURN_DEF0[k]=FURN_DEF0[ok];
+  FURN0[k]=JSON.parse(JSON.stringify(FURN[k]));/* applyFurnX 會照 FURN0 重建 */FN_OF_DEF[k]=ok;FN_ALT.add(k);D3D[k]=D3D[ok];if(CPARTS[ok])CPARTS[k]=CPARTS[ok];RDW[k]=['r_'+k,DZ_IT['r_'+k+'eu']?'r_'+k+'eu':null,null,null];});
+Object.keys(RDW).forEach(kk=>{RDW[kk].forEach(d=>{if(!d)return;const it=DZ_IT[d];if(!it){console.warn('rdw',d);return;}CPARTS['@'+d]=it.slots.map(s=>[s.k,s.n]);});
+  const old=D3D[kk];if(!old){console.warn('rdw',kk);return;}
+  D3D[kk]=C=>{/* 第361輪：朝鮮（kr）要用 sv——st 是 stBase 過的 anc，原本朝鮮一律畫成中國那款 */const SV=C.sv||C.st,g=rdGeom(kk,C.F,C.a,SV,C.L);if(!g)return old(C2R.has(kk)?Object.assign({},C,{a:c2rA(kk,C.a)}):C);const K0=DZ.getK();let svg;
+    DZ.setK(D3.K);try{svg=dzSvg(g.G,'@'+g.d,SV,C.L,!!D3.FL,{fd:g.fd,N:g.N,uni:g.uni});}finally{DZ.setK(K0);}
+    const tr='<g transform="translate('+d3f(g.x)+' '+d3f(D3.T+g.y*D3.K)+')">';
+    // 第349輪：檯燈、落地燈、吊燈、壁燈照舊版亮燈規則（lampSync：房間有醒著的人才亮）——平常畫熄燈的樣子，亮的時候疊上設計圖原樣（含光暈）
+    if(!D3.FL&&RD_LAMP.has(kk)){const cx=g.G.x+g.G.w/2,cy=g.G.y+g.G.h/2;let lg=d3Lit(cx,cy,tr+svg+'</g>');if(RD_DUSK.has(kk))lg=lg.replace('<g class="lglow"','<g class="lglow" data-dusk="1"');else if(RD_DK.has(kk))lg=lg.replace('<g class="lglow"','<g class="lglow" data-dk="1"');return [[g.y0+g.h0,tr+rdOffSvg(svg)+'</g>'+lg]];}
+    /* 排程C3：船在水上會漂動（同蓮花燈） */if(!D3.FL&&C3_WATER_K.has(kk)&&dzOnWater(C.L,C.F,g.G.x+g.G.w/2,g.G.y+g.G.h/2))return [[g.y0+g.h0,'<g class="dzfl">'+tr+svg+'</g></g>']];
+    return [[g.y0+g.h0,tr+svg+'</g>']];};});
