@@ -1,0 +1,108 @@
+      '<div class="hhbt">'+(NX_ON?'':bt('n',h.id,'改名'))+bt('l',h.id,'內景')+(many?bt('in',h.id,NX_ON?'移入移出':'移入成員'):'')+(NX_ON&&hhAdrOn(h)?bt('ad',h.id,'地址寫法'):'')+(many&&!C.length&&!P.length?bt('x',h.id,'移除'):'')+'</div></div>';}).join('')+
+    '<button class="btn wide" data-hhed="add:" style="margin-top:10px">＋ 新增門戶</button></div>';}
+function hhAfter(){drawHouse();drawFilters();kgTools();buildCard();render();save();if($('#set').style.display==='block')renderEd();}
+/* 換一位角色（或寵物）的家戶 */
+function hhMovePop(kind,id){if(!HH_C){toast('僅有一個門戶，請先新增門戶');return;}const o=kind==='c'?charById(id):petOf(id),r=(kind==='c'?cfg.residents:cfg.petRes).find(x=>x.id===id);if(!o||!r)return;
+  kgPickPop({t:'所屬門戶',sub:o.name,v:r.hh,opts:hhList().map(h=>[h.id,hhN(h)]),save:v=>{if(v===r.hh)return;if(selId===id)unselectChar();if(kind==='c')hhMove(id,v);else hhMoveP(id,v);hhAfter();}});}
+function hhAddPop(){kgPickPop({t:'新增門戶',sub:'選擇住宅內景',v:cfg.layout,opts:hhLayOpts(),save:v=>{const x=hhAdd(v);if(x){hhAfter();toast('已新增「'+hhN(x)+'」');}}});}
+$('#ed').addEventListener('click',e=>{const q=cfg&&e.target.closest('[data-hhed]');if(!q)return;const [k,id]=q.dataset.hhed.split(':'),h=hhOf(id);
+  if(k==='add'){hhAddPop();return;}
+  if(k==='c'||k==='p'){hhMovePop(k,id);return;}
+  if(!h)return;
+  if(k==='go'){hhSwitch(id);renderEd();return;}
+  if(k==='n'){kgTxtPop({t:'門戶名稱',v:h.n||'',ph:hhN(h),max:12,save:v=>{hhName(h,(v||'').trim());hhAfter();rebuildLog();}});return;}
+  if(k==='l'){if(id===hhBaseId()){kgSet('lay2','更換內景');return;}kgPickPop({t:'內景',sub:hhN(h),v:hhLay(h),opts:hhLayOpts(),save:v=>{hhSetLay(id,v);hhAfter();}});return;}
+  if(k==='ad'){hhAdrPop(h);return;}
+  if(k==='in'&&NX_ON){n9Xf(id);return;}
+  if(k==='in'){const O=HH_ALL.filter(c=>hhIdOf(c.id)!==id).map(c=>['c:'+c.id,c.name]).concat(HH_PALL.filter(p=>!hhPets(id).includes(p)).map(p=>['p:'+p.id,p.name]));if(!O.length){toast('無其他成員可移入');return;}
+    kgPickPop({t:'移入成員',sub:hhN(h),multi:1,v:[],opts:O,save:v=>{(v||[]).forEach(x=>{const [a,y]=x.split(/:(.*)/s);if(selId===y)unselectChar();if(a==='c')hhMove(y,id);else hhMoveP(y,id);});hhAfter();}});return;}
+  if(k==='x')bwAsk('移除門戶','移除「'+esc(hhN(h))+'」與其住宅地塊。內景保留於內景清單，日誌保留。',[['x','取消'],['ok','移除','bwdg']],a=>{if(a==='ok'&&hhRemove(id))hhAfter();});});
+/* 首頁「資料」：新增家戶前的存檔 */
+{const _o=openData;openData=function(){_o.apply(this,arguments);if(!idbOk)return;idbGet(HH_BK()).then(b=>{const q=$('#dataIn');if(!b||!b.s||!q||q.querySelector('[data-hhbk]'))return;const d=new Date(b.t),el=document.createElement('div');el.className='card';
+  el.innerHTML='<b>新增門戶前的存檔</b><div class="hint">第一次新增門戶之前的完整存檔（'+(d.getMonth()+1)+'/'+d.getDate()+'），自動保留一份。</div><button class="btn" data-hhbk>下載</button>';el.querySelector('button').onclick=()=>dlFile('小盒子備份-新增門戶前.json',b.s,'application/json');q.appendChild(el);});};}
+/* ---------- 第636輪：物品多分類（她 12-23 06:09～06:13） ----------
+   原本的「類別」（單選）與「用途」（複選）合為「分類」：一件物品可屬多個分類，每個分類各有自己的效果；「消耗品」是獨立欄位。
+   GCATS＝分類清單（設定庫「物品分類」，lex.gcats）：k 編號（不變，物品只記編號，改名不影響）、n 名稱、e 圖示、w 生效時機、b 按鈕文字、v 日誌動詞。
+     w：use 使用時、med 使用時（治療，另依品質恢復健康）、wear 配戴時、gift 收到時、place 擺放時（僅分類，擺放物品實裝後接）、''＝僅分類。
+     程式一律看 w，不看編號；只有「作品」（book）是寫書與畫板存放作品的分類，不可刪除。
+   物品：cs＝[分類編號]（第一個＝主分類）、cx＝1 消耗品（使用一次減少一個）、ef＝{分類編號:{fx:[效果],du:小時}}。
+   舊資料（c 類別、u 用途、fx、du）由 goodNorm 換成新格式：進遊戲（lexInit）、匯入（lexSet）都會經過，換過就略過。 */
+const GCATS=[{k:'gift',n:'禮物',e:'O053',w:'gift',b:'',v:''},{k:'eat',n:'食物',e:'F007',w:'use',b:'食用',v:'吃了'},{k:'med',n:'藥品',e:'O055',w:'med',b:'使用',v:'吃了'},{k:'act',n:'用品',e:'A053',w:'use',b:'使用',v:'使用了'},
+  {k:'deco',n:'擺飾',e:'N008',w:'place',b:'',v:''},{k:'wear',n:'配戴',e:'O014',w:'wear',b:'',v:''},{k:'book',n:'作品',e:'O019',w:'',b:'',v:''},{k:'sp',n:'特別',e:'O031',w:'',b:'',v:''},
+  /* 01-02（淺淺：材料、食材先上）：美術 01-02 的材料、食材，僅分類 */{k:'mat',n:'材料',e:'O317',w:'',b:'',v:''},{k:'ing',n:'食材',e:'F211',w:'',b:'',v:''}];
+const GC_W={use:'使用時',med:'使用時（治療）',wear:'配戴時',gift:'收到時',place:'擺放時','':'僅分類'};
+const GC_CX='@cx'; // 篩選列的「消耗品」
+function gCat(k){return GCATS.find(x=>x&&x.k===k);}
+function gCatN(k){const c=gCat(k);return c?c.n:String(k||'');}
+function gCs(d){return ((d&&d.cs)||[]).filter(k=>gCat(k));}
+function gHas(d,k){return !!(d&&(d.cs||[]).includes(k)&&gCat(k));}
+function gMain(d){return gCs(d)[0]||'';}
+/* 這件物品有哪些分類在這個時機生效 */
+function gW(d,...w){return gCs(d).filter(k=>w.includes(gCat(k).w||''));}
+function gEf(d,k){return (d&&d.ef&&d.ef[k])||{};}
+function gFx(d,...w){const L=gW(d,...w);return L.length===1?gEf(d,L[0]).fx||[]:[].concat(...L.map(k=>gEf(d,k).fx||[]));}
+function gCx(d){return !!(d&&+d.cx);}
+/* 可放的格：屬於配戴時生效的分類才算 */
+function gSl(d){return gW(d,'wear').length?d.sl||[]:[];}
+/* 可使用的分類（一個分類一個按鈕）；書以「閱讀」為主，有另寫效果才列使用 */
+function gUse(d){return gW(d,'use','med').filter(k=>!d.bk||(gEf(d,k).fx||[]).length);}
+function gUseB(k){const c=gCat(k);return c&&c.b||'使用';}
+/* 篩選列：有物品的分類；同時有消耗品與非消耗品時，最後加「消耗品」 */
+function gTabs(L,nx){/* nx＝不列「消耗品」（商店：呈現方式待定，先維持只有分類） */const T=GCATS.filter(c=>c&&L.some(g=>gHas(g,c.k))).map(c=>[c.k,c.n]),x=L.filter(gCx).length;if(!nx&&x&&x<L.length)T.push([GC_CX,'消耗品']);return T;}
+function gIn(d,k){return k==='all'||(k===GC_CX?gCx(d):k===''?!gCs(d).length:gHas(d,k));}
+function gCxTag(d){return gCx(d)?'<span class="itcx">消耗品</span>':'';}
+
+/* ---- 舊格式換成新格式 ---- */
+const GC_OLD={gift:'gift',deco:'deco',eq:'wear',book:'book',work:'book',sp:'sp'};
+function goodNorm(g){if(!g||typeof g!=='object'||Array.isArray(g.cs))return g;
+  const c=g.c||'gift',u=(g.u||[]).filter(x=>x!=='act'||c!=='book'),use=u.find(x=>x==='eat'||x==='med'||x==='act'),sl=(g.sl||[]).length>0,cons=c==='cons'||u.includes('med'),p=GC_OLD[c]||(c==='cons'?use||'act':c);
+  g.cs=[...new Set([p].concat(u,sl?['wear']:[]))];if(cons||u.includes('eat'))g.cx=1;
+  const fx=(g.fx||[]).filter(x=>String(x||'').trim()),du=String(g.du==null?'':g.du).trim();
+  if(fx.length||du){const k=cons?use||'act':sl?'wear':use||p,E={fx};if(du)E.du=du;g.ef={[k]:E};}
+  delete g.c;delete g.u;delete g.fx;delete g.du;return g;}
+/* 進遊戲時：她的存檔有自己的物品清單且還是舊格式，先另存一份完整存檔再換（資料頁可下載） */
+const GC_BK=()=>KEY+'-goodbak';
+function goodMig(){const o=store.lex&&store.lex.goods;if(!Array.isArray(o)||!o.some(g=>g&&!g.cs)){GOODS.forEach(goodNorm);return;}
+  if(!store.gdbk&&idbOk){store.gdbk=1;try{idbPut(GC_BK(),{t:Date.now(),v:APP_VER,s:JSON.stringify(store,SER)});}catch(e){console.warn(e);}}
+  /* 未曾修改過的物品：記下轉換後的比對碼，「內建內容更新」才認得是舊版內建、不當成自行修改 */
+  const keep=[];try{if(typeof DBU_H!=='undefined'){const H=DBU_H['l:goods']||{};o.forEach(g=>{if(g&&g.k&&dbuHas(H[g.k],g))keep.push(g.k);});}}catch(e){}
+  GOODS.forEach(goodNorm);store.lex.goods=JSON.parse(JSON.stringify(GOODS));
+  if(keep.length)try{store.gdH={};store.lex.goods.forEach(g=>{if(g&&keep.includes(g.k))store.gdH[g.k]=dbuH(g);});}catch(e){}}
+{const _o=openData;openData=function(){_o.apply(this,arguments);if(!idbOk)return;idbGet(GC_BK()).then(b=>{const q=$('#dataIn');if(!b||!b.s||!q||q.querySelector('[data-gdbk]'))return;const d=new Date(b.t),el=document.createElement('div');el.className='card';
+  el.innerHTML='<b>物品分類更新前的存檔</b><div class="hint">物品改為多分類之前的完整存檔（'+(d.getMonth()+1)+'/'+d.getDate()+'），自動保留一份。</div><button class="btn" data-gdbk>下載</button>';el.querySelector('button').onclick=()=>dlFile('小盒子備份-物品分類更新前.json',b.s,'application/json');q.appendChild(el);});};}
+
+/* ---- 文字格式：分類可多個；效果、持續時間有兩個以上的分類時，以【分類】分段 ---- */
+const GC_TXO={'擺放物':'deco','裝備':'wear','書':'book','送禮':'gift','收禮':'gift','食用':'eat','活動':'act','治療':'med','使用':'act','穿戴':'wear'};
+function gCatBy(n){n=String(n||'').trim();if(!n)return '';const c=GCATS.find(x=>x.n===n)||gCat(n);return c?c.k:gCat(GC_TXO[n])?GC_TXO[n]:'';}
+/* 沒分段時效果歸哪一類：使用 → 配戴 → 收到 → 主分類 */
+function gDef(d){return gW(d,'use','med')[0]||gW(d,'wear')[0]||gW(d,'gift')[0]||gMain(d);}
+function gEfKeys(d){return gCs(d).filter(k=>(gEf(d,k).fx||[]).length||gEf(d,k).du);}
+function gEfTxt(d,f){const K=gEfKeys(d),v=k=>f==='fx'?gEf(d,k).fx||[]:gEf(d,k).du?[String(gEf(d,k).du)]:[];if(K.length===1&&K[0]===gDef(d))return v(K[0]).join('、');
+  return K.filter(k=>v(k).length).map(k=>'【'+gCatN(k)+'】'+v(k).join('、')).join('、');}
+function gEfPut(d,f,L){let k=gDef(d);(L||[]).forEach(t=>{const m=String(t).match(/^\s*【(.+?)】\s*(.*)$/);if(m){k=gCatBy(m[1])||k;t=m[2];}t=String(t).trim();if(!t||!k)return;if(!gHas(d,k))d.cs.push(k);d.ef=d.ef||{};const E=d.ef[k]=d.ef[k]||{fx:[]};if(f==='fx')E.fx.push(t);else E.du=t;});}
+/* 文字匯入：cat＝分類欄、use＝消耗欄（舊格式＝類別、用途） */
+function gCsPut(d,cat,use){const ob=cat.includes('消耗品'),A=cat.map(gCatBy).filter(Boolean),B=use.map(gCatBy).filter(Boolean);let L=[...new Set(A.concat(B))];
+  if(ob)L.sort((a,b)=>(gCat(a).w==='gift')-(gCat(b).w==='gift'));d.cs=L.length?L:[ob?'act':'gift'];if((d.sl||[]).length&&!gW(d,'wear').length)d.cs.push('wear');
+  if(use.includes('不消耗'))return;if(ob||use.includes('消耗品')||B.some(k=>k==='eat'||k==='med'))d.cx=1;}
+
+/* ---------- 設定庫：物品卡 ---------- */
+HQ_TXT.gd_cs=['分類','可複選。物品會列在每一個所屬分類，各分類的效果分開設定。<br><br>主分類：設定庫與圖鑑的「全部」以此分區。<br>分類的名稱、生效時機與增減，於設定庫「物品分類」編輯。'];
+HQ_TXT.gd_cx=['消耗品','消耗品：使用一次減少一個。<br>不消耗：使用後保留；效果可加「每日 N 次」限制次數。<br><br>只影響「使用」；配戴、贈送、擺放皆不因此減少。'];
+function goodRe(i,key){if(key)GPF[key]=true;const c=lexC();lexSave(c);afterStruct(c);goodReopen(i);}
+function goodCsHTML(i,it){const k='gd'+i+'_cs',L=gCs(it);
+  return '<div class="gpbox lxgf">'+gpFb(k,'分類'+hqBtn('gd_cs'),L.length?esc(L.map(gCatN).join('、')):'未分類')+'<div class="bfpop lyfb" data-gpfp="'+k+'"'+(GPF[k]?'':' style="display:none"')+'><div class="cmdg">'+GCATS.map(c=>'<span class="chip'+(L.includes(c.k)?' sel':'')+'" data-gcs="'+i+':'+esc(c.k)+'">'+esc(c.n)+'</span>').join('')+'</div>'+
+    (L.length>1?'<div class="tl">主分類</div><div class="cmdg">'+L.map((x,j)=>'<span class="chip'+(j?'':' sel')+'" data-gcm="'+i+':'+esc(x)+'">'+esc(gCatN(x))+'</span>').join('')+'</div>':'')+'</div></div>';}
+function goodCxHTML(i,it){return '<div class="row"><label>消耗'+hqBtn('gd_cx')+'</label><select data-gcx="'+i+'"><option value="1"'+(gCx(it)?' selected':'')+'>消耗品</option><option value="0"'+(gCx(it)?'':' selected')+'>不消耗</option></select></div>';}
+/* 每個會產生效果的分類一格 */
+function goodEfHTML(i,it){return gW(it,'use','med','wear','gift').map((k,j)=>{const c=gCat(k),E=gEf(it,k);
+  return '<div class="gdef"><div class="row rowv"><label>效果・'+esc(c.n)+'<small>'+GC_W[c.w]+'</small>'+(j?'':hqBtn('gd_fx'))+'</label><input type="text" data-gef="'+i+':'+esc(k)+':fx" value="'+esc((E.fx||[]).join('、'))+'" placeholder="無"><div class="gdfxw" data-gfxw="'+i+':'+esc(k)+'">'+goodFxWarn(E,c.w)+'</div></div>'+
+    (c.w==='wear'?'':'<div class="row rowv"><label>持續時間（小時）'+(j?'':hqBtn('gd_du'))+'</label><input type="text" inputmode="decimal" data-gef="'+i+':'+esc(k)+':du" value="'+esc(E.du==null?'':E.du)+'" placeholder="一次性"></div>')+'</div>';}).join('')+(DV_ED&&gW(it,'use','med','wear','gift').length?'<div class="gdef" data-glm="'+i+'">'+glCardHTML(i,it)+'</div>':'')||'<!---->';}
+function goodFxWarn(E,w){const W=[],bad=itFxBad(E.fx),A=itFxAll(E.fx),du=itDu(E);if(bad.length)W.push('無法辨識：'+bad.join('、'));
+  if(A.length&&w==='wear'){const o=A.filter(x=>IT_ONCE.includes(x.t));if(o.length)W.push('只在使用或收到時生效：'+o.map(itFxPart).join('、'));if(A.some(x=>x.pr!=null&&['at','fx','sp','cl','tm','bp'].includes(x.t)))W.push('屬性、加成、氣候、狀態、購物價格不支援機率');}
+  else if(A.length){if(!du&&A.some(x=>x.t==='fx'||x.t==='cl'||x.t==='bp'))W.push('加成、氣候、購物價格類須填持續時間才生效');if(du&&A.some(x=>x.r&&x.t==='at'))W.push('屬性範圍值只用於永久加上（持續時間空白）');}
+  return W.map(esc).join('<br>');}
+function goodEfSet(it,k,f,v){it.ef=it.ef||{};const E=it.ef[k]=it.ef[k]||{fx:[]};if(f==='fx')E.fx=v.split(/[、,，]/).map(x=>x.trim()).filter(Boolean);else if(v.trim())E.du=v.trim();else delete E.du;
+  if(!E.fx.length&&!E.du){delete it.ef[k];if(!Object.keys(it.ef).length)delete it.ef;}}
+$('#lexIn').addEventListener('click',e=>{const c=lexC();if(!c||c.type!=='good')return;const t=e.target.closest('[data-gcs],[data-gcm]');if(!t)return;const v=lexGet(c),[i,k]=(t.dataset.gcs||t.dataset.gcm).split(':'),it=v[+i];if(!it)return;const L=gCs(it),j=L.indexOf(k);
+  if(t.dataset.gcm){L.splice(j,1);L.unshift(k);}else if(j<0)L.push(k);else if(L.length<2){toast('至少保留一個分類');return;}else L.splice(j,1);
+  it.cs=L;goodRe(+i,'gd'+i+'_cs');});
