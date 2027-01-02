@@ -1,0 +1,80 @@
+  store.lib.forEach(c=>{const keys=['sk','skMul','skAdj','skOrig'];if(!keys.some(k=>c[k]!=null))return;
+    store.houses.forEach(h=>{if(!(h.residents||[]).some(r=>r.id===c.id))return;
+      if(c.sk&&!(h.sk&&h.sk[c.id]))(h.sk=h.sk||{})[c.id]=JSON.parse(JSON.stringify(c.sk));
+      if(c.skMul!=null&&!(h.skMul&&h.skMul[c.id]!=null))(h.skMul=h.skMul||{})[c.id]=c.skMul;
+      ['skAdj','skOrig'].forEach(k=>{if(c[k]&&!(h[k]&&h[k][c.id]))(h[k]=h[k]||{})[c.id]=JSON.parse(JSON.stringify(c[k]));});});
+    keys.forEach(k=>delete c[k]);});
+  store.skV=2;save();}
+function skTestBox(){if((store.skTest||0)>=2)return;const R0=Math.random;Math.random=skRngFor(53);
+  try{let h=store.houses.find(x=>x.name==='🧪 技能測試屋');
+    if(store.skTest===1&&h){const old=new Set((h.residents||[]).map(r=>r.id));
+      const fake=store.lib.filter(c=>old.has(c.id)&&['小畫','小縫','小看'].includes(c.name)&&!store.houses.some(o=>o!==h&&(o.residents||[]).some(r=>r.id===c.id)));
+      const ids=new Set(fake.map(c=>c.id));store.lib=store.lib.filter(c=>!ids.has(c.id));h.residents=(h.residents||[]).filter(r=>!ids.has(r.id));
+      for(const k in (h.rel||{}))if(k.split('|').some(x=>ids.has(x)))delete h.rel[k];h.logs=[];}
+    const J1=jobFrom(JOBS.modern.find(j=>j[0]==='畫師')||JOBS.modern[3]),J2=jobFrom(['裁縫師','在家幫人改衣服','95','desk','🧵','縫製衣服、量身、裁布',['噠噠噠'],['這裡再收一點']]);
+    if(!h){const hid='h'+uid();const lid=copyLayout('apt',{name:'技能測試屋',box:hid}),u=(store.layouts||[]).find(x=>x.id===lid),R=LAYOUTS.apt.rooms;
+      const rs=t=>R.find(r=>r.t===t);const st=rs('study')||R[0],lv=rs('living')||R[0];
+      if(u){u.furn.push(newFurn('easel',st.x+st.w*.72,st.y+st.h*.72,'modern'));u.furn.push(newFurn('sewing',lv.x+lv.w*.18,lv.y+lv.h*.78,'modern'));regLayouts();}
+      h=newHouse({id:hid,name:'🧪 技能測試屋',layout:lid,residents:[],rel:{}});store.houses.push(h);}
+    if(!(h.residents||[]).length){const js=[J1,J2,''];h.residents=store.lib.slice(0,3).map((c,i)=>({id:c.id,job:js[i],bed:''}));}
+    store.skTest=2;save();}catch(e){console.error(e);}finally{Math.random=R0;}}
+/* ---------- 第一百零二輪：心情＆狀態（心情與性格調整討論紀錄第一節） ----------
+   每條線 0～100、互相獨立、各自切階；存在 live[id].md（跟著 live 一起存檔）。疲累、孤單是算出來的（看精力、社交需求），改它們就是改那個需求。
+   衝突的線互相抵消；穩定↔善變管影響大小；善忘↔念舊管全部退多快，記仇↔大度另外管煩躁、委屈退多快。 */
+const MOOD=[
+  {k:'joy',n:'愉快',g:'心情',t:['開心','高興','興奮'],e:['🙂','😄','🤩'],dec:6,vs:['down','hurt']},
+  {k:'down',n:'低落',g:'心情',t:['失落','難過','沮喪'],e:['😕','😢','😞'],dec:3,vs:['joy'],soft:1},
+  {k:'hurt',n:'委屈',g:'心情',t:['委屈','受傷'],e:['🥺','💔'],dec:2.5,vs:['joy'],soft:1,grudge:1},
+  {k:'irr',n:'煩躁',g:'心情',t:['不耐','煩躁','生氣','暴怒'],e:['😒','😤','😠','💢'],dec:5,vs:['calm'],grudge:1},
+  {k:'nerv',n:'不安',g:'心情',t:['緊張','不安','慌張'],e:['😬','😟','😰'],dec:8,vs:['calm']},
+  {k:'stress',n:'壓力',g:'心情',t:['壓力','焦慮','快崩潰'],e:['😣','😖','🫠'],dec:1.5,vs:['calm'],soft:1},
+  {k:'shy',n:'害羞',g:'心情',t:['靦腆','害羞','臉紅'],e:['☺️','😳','🫣'],dec:10},
+  {k:'awk',n:'尷尬',g:'心情',t:['不自在','尷尬','窘迫'],e:['😅','😬','🙈'],dec:10},
+  {k:'hope',n:'期待',g:'心情',t:['盼望','期待','等不及'],e:['✨','🥰','🤩'],dec:3},
+  {k:'lone',n:'孤單',g:'心情',t:['無聊','寂寞'],e:['🥱','😶'],der:1},
+  {k:'calm',n:'放鬆',g:'心情',t:['放鬆','安然'],e:['😌','🍃'],dec:4,vs:['irr','nerv','stress']},
+  {k:'tired',n:'疲累',g:'狀態',t:['睏倦','疲倦','累垮'],e:['🥱','😪','😵'],der:1},
+  {k:'sick',n:'健康',g:'狀態',t:['不適','生病','臥病'],e:['🤧','🤒','🛌'],dec:.5}];
+const MOOD_K={};MOOD.forEach(m=>MOOD_K[m.k]=m);
+const MOOD_CUT={2:[30,65],3:[25,55,80],4:[20,45,70,90]};
+const MD_NEED0={tired:[40,25,10],lone:[40,20]}; // 她 12-20 定：疲累＝精力低於 40／25／10、孤單＝社交低於 40／20（第456輪改成程式預設）
+function ptLv(c,nm){const k=idK('pt',nm);return (c.ptags||[]).includes(k)?(c.pstr&&c.pstr[k]===1?.5:1):0;}
+// 第一百三十九輪：天秤五格的位置 0（很左）～4（很右）
+function ptPos(c,L,R){if(!c)return 2;const a=ptLv(c,L),b=ptLv(c,R);return a===1?0:a?1:b===1?4:b?3:2;}
+// 專一↔多情（她 12-16）：多人戀愛開著時，已經有對象的人再對別人心動的倍率，也是能不能同時交往的上限（很專一＝0，不會）
+const LOVE_POLY=[0,.15,.4,.7,1];
+function lovePoly(c){return LOVE_POLY[ptPos(c,'專一','多情')];}
+function polyBlock(a,b){if(!cfg.multiLove)return committedElse(a,b);if(!committedElse(a,b))return false;return lovePoly(charById(a))<=0;}
+function mdOf(c){const L=live[c.id];if(!L)return {};if(!L.md||typeof L.md!=='object')L.md={};return L.md;}
+function moodV(c,k){const L=live[c.id];if(!L)return 0;const n=L.n||{};
+  if(k==='tired'){const B=MOOD_K.tired.base||70;return clamp(Math.round((B-(n.energy==null?B:n.energy))/B*100),0,100);}
+  if(k==='lone'){const B=MOOD_K.lone.base||55,f=1+.4*ptLv(c,'依賴')-.4*ptLv(c,'獨立');return clamp(Math.round((B-(n.social==null?B:n.social))/B*100*f),0,100);}
+  return clamp(Math.round(mdOf(c)[k]||0),0,100);}
+function mdCut(m){return Array.isArray(m.cut)&&m.cut.length===m.t.length?m.cut:MOOD_CUT[m.t.length];}
+function moodTier(c,k){const m=MOOD_K[k],v=moodV(c,k),cut=mdCut(m);let q=0;cut.forEach((x,i)=>{if(v>=x)q=i+1;});return q;}   // 0＝沒有，1～＝第幾階
+// 影響多大：穩定的人小、善變的人大；另外看各線對應的性格
+function moodGain(c,k){let f=1+.4*ptLv(c,'善變')-.4*ptLv(c,'穩定');const M=MOOD_K[k];
+  if(M.soft)f*=1+.3*ptLv(c,'脆弱')-.3*ptLv(c,'堅強')+.2*ptLv(c,'敏感')-.2*ptLv(c,'遲鈍');
+  if(k==='joy')f*=1+.25*ptLv(c,'樂天')-.25*ptLv(c,'悲觀');
+  if(k==='down')f*=1+.25*ptLv(c,'悲觀')-.25*ptLv(c,'樂天')+.2*ptLv(c,'愛哭');
+  if(k==='irr')f*=1+.4*ptLv(c,'暴躁')-.3*ptLv(c,'溫柔');
+  if(k==='nerv')f*=1+.4*ptLv(c,'膽小')-.4*ptLv(c,'勇敢');
+  if(k==='shy')f*=1+.4*ptLv(c,'害羞')-.4*ptLv(c,'大方');
+  return Math.max(.2,f);}
+// 加分：先抵消衝突的線，剩下的才加上去。x 是基礎分，會乘上 moodGain
+function moodAdd(c,k,x,raw,why){const M=MOOD_K[k];if(!M||!live[c.id]||!x)return;const md=mdOf(c);
+  if(M.der){const n=live[c.id].n;if(k==='tired')n.energy=clamp(n.energy-x*.7,0,100);else n.social=clamp(n.social-x*.55,0,100);return;}
+  let v=raw?x:x*moodGain(c,k);const q0=moodTier(c,k);
+  if(v>0)(M.vs||[]).forEach(o=>{if(v<=0||!md[o])return;const u=Math.min(md[o],v);md[o]-=u;v-=u;if(md[o]<=.01)delete md[o];});
+  const b0=md[k]||0;md[k]=clamp(b0+v,0,100);if(md[k]<=.01)delete md[k];if(why&&md[k]&&md[k]-b0>.005)mdWhyAdd(c,k,why,md[k]-b0);
+  const q1=moodTier(c,k);if(q1>q0&&q1>=2&&typeof bubble==='function'&&view==='game')bubble(c.id,M.e[q1-1]);
+  if((k==='down'||k==='hurt')&&q1>=2&&q0<2)live[c.id].sad=sim.t;}   // 難過、受傷以上：別人會來安慰（沿用照顧：心情不好）
+function moodSet(c,k,v){const M=MOOD_K[k];if(!M||!live[c.id])return;v=clamp(Math.round(+v||0),0,100);const n=live[c.id].n;
+  if(k==='tired'){const B=M.base||70;n.energy=clamp(B-v*B/100,0,100);return;}
+  if(k==='lone'){const B=M.base||55,f=1+.4*ptLv(c,'依賴')-.4*ptLv(c,'獨立');n.social=clamp(B-v/f*B/100,0,100);return;}
+  const md=mdOf(c);if(v)md[k]=v;else delete md[k];const L=live[c.id];if(L.mdw){if(v)L.mdw[k]=[{w:'手動調整',v:v,t:sim.t}];else delete L.mdw[k];}}
+/* ---- 第一百四十六輪（B 組⑦）：心情的原因。每條線記最近 4 筆（原因、加了多少、最後一次的時間），同一個原因合成一筆；那條線退回 0 就清空 ---- */
+function mdWhyAdd(c,k,why,d){const L=live[c.id];if(!L)return;const W=L.mdw=L.mdw||{},a=W[k]=W[k]||[],i=a.findIndex(x=>x.w===why);
+  if(i>=0){const o=a.splice(i,1)[0];o.v+=d;o.t=sim.t;a.unshift(o);}else a.unshift({w:why,v:d,t:sim.t});if(a.length>4)a.length=4;}
+function mdWhyClean(c){const L=live[c.id];if(!L||!L.mdw)return;const md=L.md||{};Object.keys(L.mdw).forEach(k=>{if(!md[k])delete L.mdw[k];});if(!Object.keys(L.mdw).length)delete L.mdw;}
+function mdAgo(t){const d=sim.t-t;if(d<60)return '剛剛';if(d<1440)return Math.floor(d/60)+' 小時前';return Math.floor(d/1440)+' 天前';}

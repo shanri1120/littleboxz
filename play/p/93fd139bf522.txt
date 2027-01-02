@@ -1,0 +1,104 @@
+const AT_LOOK_RE=/護膚|保養|化妝|打扮|梳妝|照鏡|面膜|美容|指甲|梳頭|髮|穿搭/;
+const AT_KNOW_SK=new Set(['write','callig','chess','dan','alch','divine','compose']);
+function atPop(c,k,after){const nm=(AT_K.find(x=>x[0]===k)||[])[1];
+  kgNumPop({t:nm,info:'直接修改（僅此小盒子，不含裝備加成）。0～1000，起始 500。'+(cfg.atOver?'此小盒子可超過 1000。':''),tier:1,sub:(k==='iq'?'智慧不自行成長。':k==='look'?'外貌為先天屬性，不自行成長（打扮、保養提升魅力）。':k==='charm'?'魅力經由打扮、保養、化妝提升；他人對此角色的好感增長較快。':''),v:atRaw(c,k),min:atMin(),max:atMax(),rmax:1000,step:1,save:v=>{atBox(c)[k]=v;save();after();}});}
+function atMax(){return cfg&&cfg.atOver?100000:1000;}
+function atMin(){return cfg&&cfg.atOver?-1000:0;} // 第一百二十四輪：開了突破上限，下限 −1000（可能被扣屬性）
+function atBox(c){cfg.at=cfg.at||{};let b=cfg.at[c.id];const s0=c.at||{},st=k=>s0[k]!=null&&s0[k]!==''?clamp(+s0[k]||0,0,1000):500;
+  if(!b){b=cfg.at[c.id]={};b._b={};AT_K.forEach(([k])=>{b[k]=b._b[k]=st(k);});}
+  AT_K.forEach(([k])=>{if(b[k]==null||isNaN(b[k]))b[k]=500;});
+  // 還沒長過、也沒手動改過的屬性，跟著角色檔案的起始值走（沒有 _b：值還是 500 就當沒動過）
+  if(!b._b){b._b={};AT_K.forEach(([k])=>{b._b[k]=b[k]===500?500:null;});}
+  AT_K.forEach(([k])=>{if(b._b[k]===undefined)b._b[k]=b[k]===500?500:null;});
+  AT_K.forEach(([k])=>{const o=b._b[k];if(o!=null&&b[k]===o){const n=st(k);if(n!==o){b[k]=b._b[k]=n;}}else if(o!=null&&b[k]!==o)b._b[k]=null;});
+  {const dd=Math.floor(((typeof sim!=='undefined'&&sim&&sim.t)||0)/1440);if(b._dd!==dd){b._dd=dd;b._d0={};AT_K.forEach(([k])=>{b._d0[k]=b[k];});}}
+  return b;}
+function atV(c,k){if(!c||!cfg)return 500;return atBox(c)[k]+eqAtB(c,k);}
+/* 第500輪：裝備加成另算（atRaw＝不含裝備，修改數值時用） */
+function atRaw(c,k){return Math.round(atBox(c)[k]);}
+function eqAtB(c,k){if(typeof eqBonus!=='function'||!cfg||!eqHas(c))return 0;const B=eqBonus(c),n=(AT_K.find(x=>x[0]===k)||[])[1];let v=B[n]||0;if(k==='iq')v+=(B['智力']||0)+(B['智慧']&&n!=='智慧'?B['智慧']:0);return v;}
+function atN(c,k){return Math.round(atV(c,k));}
+// 效果用：換成 0～100（超過 1000 照 1000 算，跟技能一樣）
+function atP(c,k){return clamp(atV(c,k),0,1000)/10;} // 低於 0 照 0 算
+// d 用 0～100 的舊單位寫（每小時 +.5 之類），這裡換成 1000 制；越高長越慢
+function atAdd(c,k,d){if(!c||!cfg||!d||k==='iq'||k==='look'||cfg.atFreeze)return;const b=atBox(c),v=b[k],mx=atMax();d*=10;if(d>0){if(v>=mx)return;d*=clamp(1.2-v/1000,.2,1)*Math.max(0,1+fxSum(c,'gr')/100)*(k==='body'?satBodyMul(c):1);}
+  const n=clamp(Math.round((v+d)*1000)/1000,Math.min(atMin(),v),Math.max(mx,v));b[k]=n;
+  if(d>0&&atQ(n)>atQ(v)&&n<=mx+.001){const nm=(AT_K.find(x=>x[0]===k)||[])[1];log(c.name+'的'+nm+'提升至 '+AT_Q[atQ(n)][1]+' 階',[c.id],'sp at');notice('lv',c.name+'的'+nm+'提升至 '+AT_Q[atQ(n)][1]+' 階',c.id);}} // 第424輪（她 12-20）：只在換階時記
+function atSick(c,amt){atAdd(c,'body',-Math.abs(amt||1));} // 生病系統做好後才會呼叫
+// 一件事做完時：照做了多久長屬性（最多算 3 小時）
+function atGrow(c,L){const m=Math.max(0,sim.t-(L.st||sim.t));if(m<5)return;const h=Math.min(m,180)/60,a=L.act,lab=String((a==='custom'?L.custom:'')||L.label||''),add=(k,r)=>atAdd(c,k,r*h);
+  if(a==='read')add('know',.5);
+  else if(a==='work'){add('know',.25);if(AT_BODY_RE.test(lab))add('body',.25);}
+  else if(a==='stretch')add('body',.45);
+  else if(a==='walk'||a==='stroll')add('body',.3);
+  else if(a==='clean'||a==='laundry'||a==='dish')add('body',.1);
+  else if(a==='follow'||a==='with')add('eq',.3);
+  else if(a==='pet'||a==='petcare')add('eq',.1);
+  else if(a==='custom'){if(AT_KNOW_RE.test(lab))add('know',.5);if(AT_BODY_RE.test(lab))add('body',.5);if(AT_LOOK_RE.test(lab))add('charm',.1);if(L.target)add('eq',.3);}}
+// 效果用的倍率（50＝1）
+function atIqMul(c){return .6+atP(c,'iq')*.008;}
+function atChM(c){return .85+atP(c,'charm')*.003;} // 魅力：他人對此角色的好感、心動長得比較快（0.85～1.15）
+function atEqM(c){return .7+atP(c,'eq')*.006;}
+function atEqTh(c){return Math.round((atP(c,'eq')-50)/10);}
+function atBk(A,B){return clamp(1.3-(atP(A,'eq')+atP(B,'eq'))/2*.006,.7,1.3);}
+function atEnergy(c){return clamp(1.2-atP(c,'body')*.004,.8,1.2);}
+// 一件事做完時呼叫：work＝上班（用標籤裡的字找技能）
+function skFire(c,label,work,jh,s0){if(!cfg||!c)return -1;const s=s0||skFind(label,work);if(!s||!skOn(s))return -1; /* 第427輪：設定包沒開的技能不練、不出結果 */
+  const R0=Math.random;Math.random=skRngFor(skHash(c.id+'|'+skKey(s)+'|'+sim.t));
+  try{return skDo(c,s,work,label,jh);}finally{Math.random=R0;}}
+function skGrade(c,s,work){const v0=skVal(c,s),S=skSet(),p=skProbs(S.over?v0:Math.min(v0,1000),c);
+  // 第八十九輪：學識影響上班和寫作類技能的成功率（50 不變，每 5 點 1%，最多 ±10%）
+  if(work||AT_KNOW_SK.has(s.k)){const K=clamp((atP(c,'know')-50)/5,-10,10)+fxSum(c,'skw')+(work?skJobBonus(c):0);if(K>0){const f=p[3]+p[4],m=Math.min(K,f);if(f>0){p[3]-=m*p[3]/f;p[4]-=m*p[4]/f;p[1]+=m;}}else if(K<0){const s0=p[0]+p[1],m=Math.min(-K,s0);if(s0>0){p[0]-=m*p[0]/s0;p[1]-=m*p[1]/s0;p[3]+=m;}}}
+  let r=Math.random()*p.reduce((x,y)=>x+y,0),g=0;for(;g<4;g++){if(r<p[g])break;r-=p[g];}return g;}
+/* 第二百九十六輪（A4 時機不符：泡咖啡做了 30 分鐘，最後才記「揭開濾杯悶蒸」）：技能的結果以前一律在做完時才記，寫的是過程（磨豆、悶蒸、開嗓、綁鞋帶）也排在最後。
+   現在一開始就決定這次的結果與那一套事件，事件的「時機」：開始時＝開始 2～5 分鐘、做到一半＝做到四到六成、快結束或沒寫＝做完時（跟以前一樣）。技能數值、心情照舊在做完時算 */
+function skPlan(c,L,label){if(!c||!L||!label)return;const s=skFind(label,0);if(!s||!skOn(s))return;
+  const R0=Math.random;Math.random=skRngFor(skHash(c.id+'|'+skKey(s)+'|'+sim.t));let P=null;
+  const PR=L.skPre;L.skPre=null; // 第535輪：畫板「創作…」先決定好的結果（角色走過去後才開始這件事）
+  try{const pre=PR&&PR.k===skKey(s)&&PR.lb===label,g=pre?PR.g:skGrade(c,s,0),ie=skIntOf(s,c,label),E=pre?PR.E:skPick(c,s,g,ie);P={k:skKey(s),g,E:E||null,lb:label};
+    const w=E&&E.when,tot=Math.max(1,(L.until||sim.t)-sim.t);if(w==='st')P.at=sim.t+Math.min(ri(2,5),Math.max(1,tot-1));else if(w==='mid')P.at=sim.t+Math.max(1,Math.round(tot*rnd(.4,.6)));}
+  finally{Math.random=R0;}L.skP=P;}
+function skPlanMinute(c){const L=live[c.id],P=L&&L.skP;if(!P||P.done||P.at==null||sim.t<P.at||!awake(c.id))return;P.done=1;const s=skFind(P.lb,0);if(s&&skKey(s)===P.k)skShow(c,s,P.g,P.E,null);}
+function skShow(c,s,g,E,o){
+  if(skKey(s)==='divine'){let q=false;try{q=troShow(c);}catch(e){console.error(e);}if(q)return;} // 第813輪：塔羅牌的紀錄寫問什麼、抽到哪張；玩家開牌桌的那次不記
+  if(E&&!skEvOk(E,c))E=skPick(c,s,g,null)||E; // 開始時選好的內容，到播出時時段等條件已不符（例：晚上開始唱、深夜才唱完）就重選
+  if(E){const A=(E.g||[]).filter(x=>x.w!=='B'),Ls=pevLines({g:A},c,c,null);if(Ls.length){o={t:Ls[0],more:Ls.slice(1),rx:'',aff:0,next:[],sk:+E.sk||0};}}
+  if(o&&o.t&&ngOK(o.t,[c.id])){const l0=cfg.logs[cfg.logs.length-1];logEv(o,[c.id],g===0?'sp':'',c,c);if(E)pevSfx({g:(E.g||[]).filter(x=>x.w!=='B')},c,c,l0);if(g===0)bubble(c.id,'✨');}
+  // 旁人反應（D 輪）：那一套有寫「旁人」的組，旁邊剛好有人時才播；失敗、大失敗照以前的機率，其他 30%
+  const BG=E?(E.g||[]).filter(x=>x.w==='B'):null,hasB=E?BG.length>0:g>=3;
+  if(hasB&&Math.random()<(g===4?.5:g===3?.2:.3)){const L=live[c.id];
+    const cs=cfg.chars.filter(x=>x.id!==c.id&&live[x.id]&&L&&live[x.id].room===L.room&&awake(x.id)&&((rel(c.id,x.id).d||{})[x.id]||{f:0}).f>=20);
+    if(cs.length){const B=pickA(cs);if(E){const Ls=pevLines({g:BG},c,B,null);if(Ls.length&&ngOK(Ls.join(''),[c.id,B.id])){const l0=cfg.logs[cfg.logs.length-1];logEv({t:Ls[0],more:Ls.slice(1),rx:'',aff:0,next:[]},[c.id,B.id],'',c,B);pevSfx({g:BG},c,B,l0);}}
+      else{const t=fill2(pickA(SK_CARE),c,B);if(ngOK(t,[c.id,B.id]))log(t,[c.id,B.id]);}}}}
+function skDo(c,s,work,label,jh){const k=skKey(s),v0=skVal(c,s),_dr=skDayRec(c),S=skSet();
+  const LP=!work&&live[c.id]&&live[c.id].skP,PP=LP&&LP.k===k?LP:null;if(LP&&live[c.id])live[c.id].skP=null;
+  const g=PP?PP.g:skGrade(c,s,work);
+  let JR=null;if(jh){jh.g=g;JR=jobResEv(c,jh.J,jh.D,g);jh.R=JR;} // D-b：職業的事寫了這個結果，就用職業的事件，不用技能的句子
+  const ie=work?null:skIntOf(s,c,label);const JN=!!(jh&&jh.D&&jobHasOwn(jh.D)); // 第614輪：職業的事自己有內容，沒寫到的結果就不播，不借技能的句子（以前打空拳會播「稍微加一點再試」）
+  const E=JR||JN?null:PP?PP.E:skPick(c,s,g,ie);let o=null;
+  if(E){const A=(E.g||[]).filter(x=>x.w!=='B'),Ls=pevLines({g:A},c,c,null);if(Ls.length){o={t:Ls[0],more:Ls.slice(1),rx:'',aff:0,next:[],sk:+E.sk||0};}}
+  else if(!JR&&!JN){const lines=((s.pv&&s.pv['g'+g])||[]).length?[]:s['g'+g]||[],raw=lines.length?pickA(lines):'';if(raw){o=evFill(raw,c,c);o.next=[];o.aff=0;}}
+  const mul=S.mul*skMulOf(c)*atIqMul(c);
+  const base=(g===0||g===4)?ri(40,50):ri(20,30);
+  let v=v0+Math.round(base*mul)+(o?o.sk||0:0);
+  if(!S.over)v=Math.min(v,Math.max(1000,v0));
+  v=Math.max(0,v);skBox(c)[k]=v;
+  if(JR){jobPlayEv(c,JR.E,JR.B,g===0?'sp':'');jobFx(c,jh.J,jh.D,JR.E,JR.B,1,g);if(g===0)bubble(c.id,'✨');}
+  if(!(PP&&PP.done)&&!JR&&!JN)skShow(c,s,g,E,E?null:o);
+  {const nm=work?(String(label||'')||'上班'):skName(s),RN=['大成功','成功','普通','失敗','大失敗'];if(g===0||g===3||g===4)mdFire('sk'+g,c,null,nm+RN[g],satResF(c,g));
+   if(g>=3&&work)mdFire('wkFail',c,null,nm+RN[g]);
+   if(g===4&&cfg.chars.some(o=>o.id!==c.id&&live[o.id]&&live[o.id].room===live[c.id].room&&awake(o.id)))mdFire('skSeen',c,null,nm+'大失敗被看到',ptLv(c,'好面子')?1.5:1);
+   try{stSkHook(c,s,g,work,label,JR?pevTx(JR.E):E?pevTx(E):o?o.t:'');}catch(e){}}
+  if(skStage(v)>skStage(v0)){log(skStage(v0)===0?c.name+'學會了'+skName(s)+'，達到「'+skStageN(v)+'」':skStage(v)>=SK_STN.length-1?c.name+'的'+skName(s)+'練到了「'+skStageN(v)+'」':c.name+'的'+skName(s)+'提升至「'+skStageN(v)+'」',[c.id],'sp sk');if(skStage(v0)===0)notice('sku',c.name+'解鎖新技能「'+skName(s)+'」',c.id);else notice('lv',c.name+'的'+skName(s)+'提升至「'+skStageN(v)+'」',c.id);bubble(c.id,'🌟');mdFire('lvUp',c,null,skName(s)+'進步到「'+skStageN(v)+'」');}
+  return g;
+}
+// D 輪：抽一整套。順序：大成功→成功→普通；大失敗→失敗→普通；成功、失敗→普通；普通→任何有寫的。每一步先看這件事（技能型興趣）自己的，再看技能的
+const SK_FB=[[0,1,2],[1,2],[2],[3,2],[4,3,2]];
+function skIntOf(s,c,label){if(!label)return null;const e=intByAct(label);return e&&e.sk===skKey(s)?e:null;}
+function skEvOk(E,c){const q=E.c||{},tag=ctMake(q.tm,q.rm,q.st,q.ta,q.tb,null,q.sy);{const q2=Object.assign({},q);['tm','rm','st','ta','tb','sy'].forEach(k=>delete q2[k]);if(!jobCondOk(q2,c,null,null)||!cndGOk(E,{A:c,job:1}))return false;}if(!tag)return true;const a=PKA,b=PKB,r=PKR;PKA=c;PKB=null;PKR=live[c.id]&&live[c.id].room;try{return ctOK(ctParse(tag));}catch(e){return true;}finally{PKA=a;PKB=b;PKR=r;}}
+function skEvsOf(h,ty,r){try{return (pevSPv({type:ty},h,'g'+r)||[]).filter(E=>(E.g||[]).some(x=>x.w!=='B'&&((x.a||[]).length||(x.s||[]).length||x.at||x.stn)));}catch(e){return [];}}
+function skPick(c,s,g,ie){const tries=SK_FB[g].concat([0,1,2,3,4].filter(r=>!SK_FB[g].includes(r)));
+  for(const r of tries){for(const [h,ty] of [[ie,'interest'],[s,'skill']]){if(!h)continue;const ok=skEvsOf(h,ty,r).filter(E=>skEvOk(E,c));if(ok.length)return pickA(ok);}}return null;}
+// 測試用小盒子：放畫架、縫紉機，住使用者自己已經有的角色（不新增角色）。職業只設在這個小盒子，不動角色檔案
+// 第五十三輪第一版曾新增小畫、小縫、小看三個測試角色；使用者說不要新角色，skTest=1 的存檔會把它們移掉
+function skMigBox(){if((store.skV||0)>=2)return;
