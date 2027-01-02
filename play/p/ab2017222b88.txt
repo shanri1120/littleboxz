@@ -1,0 +1,45 @@
+const leaf=(x,y,s,k=1)=>{const P=(a,b)=>f2(x+a*s*k)+' '+f2(y+b*s);return `M${P(0,-1.2)}C${P(5,-6)} ${P(12,-6.4)} ${P(17,-2.6)}C${P(20,-.6)} ${P(23,-.6)} ${P(25.5,-3)}C${P(25,2.2)} ${P(20,4.4)} ${P(15.4,2.4)}C${P(11,.6)} ${P(6,.4)} ${P(0,2.6)}Z`;};
+const crest=(S,x,y,s,c,g)=>[-1,1].map(k=>FL(leaf(x+k*2*s,y,s,k),ltt(c,.14))+S.ol(leaf(x+k*2*s,y,s,k),c,.5,.75)+pth(`M${f2(x+k*5*s)} ${f2(y-1.6*s)}Q${f2(x+k*12*s)} ${f2(y-3.4*s)} ${f2(x+k*18*s)} ${f2(y-.6*s)}`,dkk(c,.6),.4,.5)).join('')+FL(E(x,y,3.4*s,3*s),ltt(c,.2))+S.ol(E(x,y,3.4*s,3*s),c,.55)+(g?knob(x,y,1.4*s+.3,g):'');
+/* 吊環拉手 */
+const pull=(x,y,a,s=1)=>pth(`M${f2(x-3.6*s)} ${f2(y+1)}Q${f2(x)} ${f2(y+6*s)} ${f2(x+3.6*s)} ${f2(y+1)}`,SH,1.5*s,.3)+[-1,1].map(k=>knob(x+k*3.4*s,y,1.2*s,a)).join('')+wire(`M${f2(x-3.4*s)} ${f2(y+.2)}Q${f2(x)} ${f2(y+5*s)} ${f2(x+3.4*s)} ${f2(y+.2)}`,a,.8*s);
+const gold=(d,g,w=.8)=>pth(d,dkk(g,.5),w+.5,.75)+pth(d,g,w,1);
+/* 玫瑰：層層花瓣，小而不圓胖 */
+const rose2=(x,y,r,c)=>{let g=FL(E(x+.5,y+.6,r,r*.92),SH,.18),n=[6,5,4,3];[1,.74,.5,.26].forEach((k,j)=>{for(let i=0;i<n[j];i++){const a=i/n[j]*TAU+j*.7,px=x+Math.cos(a)*r*k*.62,py=y+Math.sin(a)*r*k*.56,w=r*k*.58+.25,d=`M${f2(px+Math.cos(a+1.57)*w)} ${f2(py+Math.sin(a+1.57)*w*.9)}Q${f2(px+Math.cos(a+.6)*w*1.25)} ${f2(py+Math.sin(a+.6)*w*1.1)} ${f2(px+Math.cos(a)*w*.72)} ${f2(py+Math.sin(a)*w*.66)}Q${f2(px+Math.cos(a-.7)*w*1.2)} ${f2(py+Math.sin(a-.7)*w*1.1)} ${f2(px+Math.cos(a-1.57)*w)} ${f2(py+Math.sin(a-1.57)*w*.9)}Q${f2(x+Math.cos(a)*r*k*.1)} ${f2(y+Math.sin(a)*r*k*.1)} ${f2(px+Math.cos(a+1.57)*w)} ${f2(py+Math.sin(a+1.57)*w*.9)}Z`;g+=FL(d,j%2?dkk(c,.13+.05*j):ltt(c,.16-.05*j))+pth(d,dkk(c,.62),.34,.6);}});return g+pth(`M${f2(x-r*.16)} ${f2(y)}q${f2(r*.18)} ${f2(-r*.2)} ${f2(r*.3)} ${f2(r*.02)}`,dkk(c,.7),.4,.7);};
+const leafS=(x,y,l,a,c)=>{const X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l,nx=-Math.sin(a)*l*.28,ny=Math.cos(a)*l*.28,d=`M${f2(x)} ${f2(y)}Q${f2((x+X)/2+nx)} ${f2((y+Y)/2+ny)} ${f2(X)} ${f2(Y)}Q${f2((x+X)/2-nx)} ${f2((y+Y)/2-ny)} ${f2(x)} ${f2(y)}Z`;return FL(d,c)+FL(`M${f2(x)} ${f2(y)}Q${f2((x+X)/2+nx)} ${f2((y+Y)/2+ny)} ${f2(X)} ${f2(Y)}Z`,dkk(c,.4),.4)+pth(d,dkk(c,.68),.38,.7)+pth(`M${f2(x)} ${f2(y)}L${f2(x+(X-x)*.85)} ${f2(y+(Y-y)*.85)}`,ltt(c,.4),.3,.6);};
+/* 瓷瓶插玫瑰 */
+const vase=(S,u,v,z,s,vc,rc,n=3)=>{S.turn(u,v,z,[[3*s,0,1],[3.2*s,.8*s],[5.2*s,4*s],[4.6*s,7*s],[2.9*s,9*s],[3.8*s,11*s]],vc,{q:.64,sh:0,on:.7,cap:0,gl:.18,rings:[[1.2*s,0,.35]],deco:q=>gold(q.arc(8.6*s),'#C9A052',.45),tp:(x,y,a,b)=>{let g=FL(E(x,y,a,b),dkk(vc,.5));const G='#6F8A68';for(const [a0,l] of [[-2.9,7],[-2.3,8.4],[-.2,7],[-.85,8.6],[-1.6,9]])g+=leafS(x,y-1,l*s,a0,mix(G,'#9AAE84',rnd()));const P=n===3?[[-3.6,-4.4,3.3],[3.6,-4,3.1],[.2,-7.8,3.5]]:[[0,-5,3.6]];P.forEach(([p,q,r],i)=>g+=rose2(x+p*s,y+q*s,r*s,i===1?ltt(rc,.28):i===2?dkk(rc,.12):rc));return g+S.ol(E(x,y,a,b),vc,.5,.6);}});};
+/* 蠟燭：燭淚、芯、火 */
+const candle=(S,u,v,z,h,r,c,fl=1)=>S.turn(u,v,z,[[r,0],[r,h*.5],[r*.94,h]],c,{q:.55,sh:0,cap:ltt(c,.3),cm:0,lw:.65,gl:.1,deco:q=>FL(`M${f2(q.M(-.95,h)[0])} ${f2(q.M(-.95,h)[1])}q.2 ${f2(h*.28)} ${f2(r*.45)} ${f2(h*.3)}q.5 0 .5 ${f2(-h*.22)}q.6 .4 ${f2(r*.4)} ${f2(h*.1)}q.6 -.2 .5 ${f2(-h*.16)}Z`,ltt(c,.55),.9),tp:(x,y)=>pth(`M${f2(x)} ${f2(y)}v-1.6`,'#3A302C',.6,.9)+(fl?flame(x,y-.6,.58):'')});
+/* 車旋燭臺柱 */
+const stick=(S,u,v,z,h,c,o={})=>S.turn(u,v,z,[[6.2,0,1],[6.4,1.2,1],[4.4,2.6],[2,4.4],[1.5,h*.28],[3,h*.38],[3.3,h*.43],[1.6,h*.5],[1.3,h*.72],[2.5,h*.8],[1.6,h*.86],[4.6,h*.95],[4.8,h]],c,Object.assign({q:.6,rings:[[1.3,0,.4],[h*.43,0,.35],[h*.8,0,.3]],cap:dkk(c,.15),cm:0},o));
+
+/* 光暈：熄燈時引擎會去掉 <ellipse> */
+const glow=(x,y,rx,ry,c='#FFE3A0',a=.1)=>[1,.72,.45].map(k=>`<ellipse cx="${f2(x)}" cy="${f2(y)}" rx="${f2(rx*k)}" ry="${f2(ry*k)}" fill="${c}" fill-opacity="${a}"></ellipse>`).join('');
+const P2=a=>'M'+a.map(p=>p.map(f2).join(' ')).join('L'),PZ=a=>P2(a)+'Z';
+/* 捲草鐵枝 */
+const scroll=(S,u,v,z,k,s,c,w=1)=>S.rod([[u,v,z],[u+k*5*s,v,z+1*s],[u+k*10*s,v,z+5*s],[u+k*9*s,v,z+9.6*s],[u+k*5.6*s,v,z+8.6*s],[u+k*6.6*s,v,z+5.8*s]],w,c,{sh:0,n:5});
+/* 餐椅：勳章背，同第一批歐風圓桌的椅子 */
+const mchair=(S,c,w,cu,cv,dir)=>{const q=(a,b)=>({n:[cu+a,cv+b],s:[cu-a,cv-b],w:[cu+b,cv-a],e:[cu-b,cv+a]}[dir]),C=c.chair;
+   for(const [a,b] of [[-14,-13],[14,-13],[-15,14],[15,14]]){const p=q(a,b),e=q(a*1.08,b*1.1);S.rod([[...p,20],[...e,1]],t=>2.5-1.3*t,w,{m:'wood',deco:K=>FL(E(K[K.length-1][0],K[K.length-1][1],1.6,1.3),c.acc)});}
+   const s=q(-18,-16),e=q(18,18),u=Math.min(s[0],e[0]),v=Math.min(s[1],e[1]),W=Math.abs(s[0]-e[0]),H=Math.abs(s[1]-e[1]);S.box(u,v,W,H,19,4.4,w,{m:'wood',r:2,sh:0,fr:F=>S.bar(F.x,F.y,F.w,F.h,w,0)+gold(`M${f2(F.x+2)} ${f2(F.y+F.h-1.2)}H${f2(F.x+F.w-2)}`,c.acc,.4)});S.pad(u+1.4,v+1.4,W-2.8,H-2.8,23,5,C,{m:'damask',r:5,sh:0,pipe:c.acc});
+   const ax=dir==='n'||dir==='s'?'u':'v',bm=q(0,-16),L=32,sh=(W,H)=>`M${W*.5} ${-H}C${W*.92} ${-H} ${W} ${-H*.78} ${W} ${-H*.58}C${W} ${-H*.32} ${W*.82} ${-H*.16} ${W*.5} ${-H*.16}C${W*.18} ${-H*.16} 0 ${-H*.32} 0 ${-H*.58}C0 ${-H*.78} ${W*.08} ${-H} ${W*.5} ${-H}Z`;
+   for(const a of [-9,9]){const p=q(a,-16);S.rod([[...p,22],[...q(a*1.1,-16.6),31]],1.5,w,{sh:0});}
+   S.panel(ax==='u'?bm[0]-L/2:bm[0]-1.6,ax==='u'?bm[1]-1.6:bm[1]-L/2,L,3.2,24,34,w,{ax,sh:0,shape:sh,deco:F=>{const x=F.x+F.w/2,y=F.yb-F.h*.58,a=12.4,b=10.6;let g=FL(E(x,y,a,b),C)+FL(E(x-2,y-2,a*.6,b*.5),ltt(C,.4),.2)+HKQ.tex(E(x,y,a,b),'w1')+HKQ.tex(E(x,y,a,b),'ds',1.5)+FL(`M${f2(x+a)} ${f2(y)}A${f2(a)} ${f2(b)} 0 0 1 ${f2(x-a*.5)} ${f2(y+b*.86)}Q${f2(x+a*.7)} ${f2(y+b*.6)} ${f2(x+a)} ${f2(y)}Z`,dkk(C,.5),.3)+gold(E(x,y,a+.5,b+.5),c.acc,.6);return g+crest(S,x,F.yb-F.h+2.4,.34,w,c.acc);}});};
+/* 果子 */
+const fruit=(x,y,r,c)=>FL(E(x+.7,y+.8,r,r*.95),SH,.2)+FL(E(x,y,r,r*.95),c)+FL(`M${f2(x+r)} ${f2(y)}A${f2(r)} ${f2(r*.95)} 0 0 1 ${f2(x-r*.5)} ${f2(y+r*.84)}Q${f2(x+r*.55)} ${f2(y+r*.5)} ${f2(x+r)} ${f2(y)}Z`,dkk(c,.5),.42)+FL(E(x-r*.3,y-r*.34,r*.36,r*.26),ltt(c,.6),.5)+pth(E(x,y,r,r*.95),dkk(c,.68),.5,.75)+pth(`M${f2(x)} ${f2(y-r*.7)}q.3 -1.2 1.1 -1.8`,'#5A4630',.6,.9);
+/* 果盤 */
+const bowl=(S,u,v,z,s,c,g0)=>S.turn(u,v,z,[[5*s,0,1],[4*s,1.4*s],[3*s,2.6*s],[8*s,5*s],[14*s,8.6*s]],c,{q:.68,sh:0,on:.8,cap:dkk(c,.16),cm:0,gl:.2,rings:[[7.4*s,g0,.5]],tp:(x,y,a,b)=>{let g=S.ol(E(x,y,a*.86,b*.84),c,.4,.5);for(const [p,q,r,k] of [[-6,-1.6,4,'#B4523F'],[0,-3.4,4.1,'#D9A14A'],[6,-1.8,3.9,'#8D9C5A'],[-3,1.6,4.1,'#C9743F'],[3.4,1.8,4,'#A8404A'],[.2,-.6,3.8,'#D08A48']])g+=fruit(x+p*s,y+q*s-1.5*s,r*s,k);return g+leafS(x-9*s,y-2*s,6*s,-2.6,'#6F8A68')+leafS(x+8*s,y-3*s,6*s,-.5,'#7C9670');}});
+/* 罐 */
+const jar=(S,u,v,z,s,c,lid)=>{S.turn(u,v,z,[[4*s,0,1],[5*s,1*s],[5.2*s,8*s],[4.4*s,10*s]],c,{q:.68,sh:0,on:.6,cap:0,gl:.16,rings:[[2*s,0,.35],[7.6*s,0,.35]]});S.turn(u,v,z+10*s,[[4.8*s,0,1],[4.8*s,1.8*s],[1.2*s,2.6*s],[1.5*s,4*s]],lid,{q:.68,sh:0,lw:.7});};
+/* 廚房櫃門：漆面線板 */
+const door=(S,x,y,w,h,c,g,o={})=>S.well(x,y,w,h,c,{t:.5,k:1.4})+S.lift(x+.9,y+.9,w-1.8,h-1.7,ltt(c,.06),'paint',{k:.22,t:.02,v:1})+S.field(x+4,y+4,w-8,h-8,c,'paint',0,{m:2.4,v:1})+(o.l?[.2,.78].map(t=>FL(R(o.l>0?x+1:x+w-2.6,y+h*t,1.6,3.4,.4),g)).join(''):'')+(o.k?knob(x+(o.k>0?w-3:3),y+h*.3,1.25,g):'');
+const drw=(S,x,y,w,h,c,g,n=1)=>S.well(x,y,w,h,c,{t:.5,k:1.4})+S.lift(x+.9,y+.9,w-1.8,h-1.7,ltt(c,.06),'paint',{k:.22,t:.02})+pth(R(x+2.8,y+2.6,w-5.6,h-5.4,.6),dkk(c,.4),.5,.7)+pth(R(x+3.3,y+3.1,w-5.6,h-5.4,.6),ltt(c,.7),.4,.7)+(n===1?[.5]:[.25,.75]).map(t=>pull(x+w*t,y+h*.42,g,.9)).join('');
+const WN='#74452F',WD='#653A28',GD='#C9A052',BL='#8399A6',WR='#8A3543',sr2=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+/* 大檯面：右側與前緣的暗面用窄窄幾層漸深，不留一大塊硬邊 */
+const softTop=(S,t,c,m,r=1.6)=>{const d=R(t.x,t.y,t.w,t.h,r);let g=S.plane(t.x,t.y,t.w,t.h,c,'none',{d,ol:0})+HF.mtl(d,t.x,t.y,t.w,t.h,c,m,t.h>t.w*1.15?1:0);for(const k of [1,.72,.46])g+=FL(E(t.x+t.w*.42,t.y+t.h*.42,t.w*.38*k,t.h*.36*k),ltt(c,.5),.05);for(const k of [15,12,9,6.4,4,2])g+=FL(R(t.x+t.w-k,t.y,k,t.h,r),dkk(c,.6),.045);for(const k of [7,4.6,2.4])g+=FL(R(t.x,t.y+t.h-k,t.w,k,r),dkk(c,.6),.05);return g+pth(`M${f2(t.x+.9)} ${f2(t.y+t.h-1)}V${f2(t.y+1)}H${f2(t.x+t.w-1.2)}`,ltt(c,.6),.5,.65)+S.ol(d,c,.9);};
+const CM='#EFE8DA',TP='#A9774E';
+const emblem=(x,y,c)=>[0,1,2,3].map(j=>leafS(x,y,4.4,j*TAU/4+.78,mix(c,'#DDB98E',.5))).join('')+FL(E(x,y,1.2,1.1),'#C9A052');
+/* 木櫃門：凹框線板；g 有值時描金 */
+const wdoor=(S,x,y,w,h,c,g,o={})=>S.well(x,y,w,h,c,{t:.5,k:1.4})+S.lift(x+.9,y+.9,w-1.8,h-1.7,ltt(c,.05),'wood',{k:.22,t:.02,v:1})+S.field(x+4,y+4,w-8,h-8,c,'wood',o.g?g:0,{m:2.6,v:1})+(o.l?[.16,.8].map(t=>FL(R(o.l>0?x+1:x+w-2.6,y+h*t,1.6,3.6,.4),g)).join(''):'')+(o.k?knob(x+(o.k>0?w-3:3),y+h*.45,1.3,g):'');
+const wdrw=(S,x,y,w,h,c,g,n=2)=>S.well(x,y,w,h,c,{t:.5,k:1.4})+S.lift(x+.9,y+.9,w-1.8,h-1.7,ltt(c,.06),'wood',{k:.22,t:.02})+pth(R(x+3,y+2.6,w-6,h-5.4,.6),dkk(c,.55),.6,.75)+pth(R(x+3.5,y+3.1,w-6,h-5.4,.6),ltt(c,.4),.4,.6)+(n===1?[.5]:[.24,.76]).map(t=>pull(x+w*t,y+h*.4,g,.95)).join('');
+/* 玻璃門：inn 畫櫃內的東西；lat＝菱格鉛條，否則拱形窗櫺 */

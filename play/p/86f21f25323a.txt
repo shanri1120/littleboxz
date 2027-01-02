@@ -1,0 +1,56 @@
+/* 現代店舖與辦公傢俱 12 件重畫。由 設計稿/0101/傢俱四風格/組單批.js 現代店舖 產生，請改那裡的分檔。需先載入傢俱質感共用底稿 HKQ。HKSP.on=0 全部恢復舊款；HKSP.off.<件>=1 恢復單件，件名見 專案交接/給程式/現代店舖辦公傢俱.md */
+var HKSP={on:1,off:{}};
+(()=>{
+/* 傢俱立體底稿（2027-01-01）：同一件只擺一次，四個面向自動轉；質感一律用 design-scripts/傢俱質感共用底稿-勿刪.js（HKQ，只引用不改）。
+   座標：u 左右、v 前後（0＝靠牆）、z 離地；單位同 HKQ（1 設計格＝8，高 1 遊戲畫素＝4）。畫面 y＝深度×.8−高。光自左上。
+   new scene(LW,LH,面向,{mod}) → 加零件 → svg()。零件依遮擋關係自動排前後。 */
+const HF=(()=>{
+const {seed,rnd,rr,f,f2,rgb,hex,lum,mix,R,E,ps,ser,dkk,ltt,pth,FL,stitch,grain,tex,rose,wire}=HKQ,SH='#23243A';
+/* K＝深度壓縮；PL＝平面圖（從正上方看，沒有高度）；OFF＝熄燈、熄火 */let K=.8,PL=0,OFF=0;const mode=(o={})=>{PL=o.plan?1:0;K=PL?(o.K||1):.8;OFF=o.off?1:0;};
+const inkO=c=>dkk(c,.72),inkM=c=>mix(dkk(c,.5),'#39404F',.55);
+/* 大板木紋：取自 設計稿/1224/古風傢俱寫實/分段/底.js 的 board（她通過的櫃子同一份） */
+function board(x,y,w,h,c,o={}){const v=o.v,L=v?h:w,B=v?w:h,n=Math.max(2,Math.round(B/(o.st||1.7))),H=[];for(let i=0;i<3;i++)H.push([L*rr(.08,.92),B*rr(.15,.85),L*rr(.12,.26),B*rr(.22,.45),B*rr(.03,.08)*(rnd()<.5?-1:1)]);H.push([L*(o.big||.45),B*.5,L*.2,B*.32,B*.15]);const a0=o.a||1,IN=o.el?(X,Y)=>((X-o.el[0])/o.el[2])**2+((Y-o.el[1])/o.el[3])**2<.97:null;
+  const D=(t,b)=>{let s=0;for(const [a,q,sx,sy,A] of H){const k=(b-q)/sy;s+=A*k*1.3*Math.exp(-(((t-a)/sx)**2)-k*k*.8)+A*.35*Math.exp(-(((t-a)/(sx*1.7))**2)-k*k*.4);}return s;};let d='',e='',g='';
+  for(let i=0;i<n;i++){const b=(i+.5+rr(-.3,.3))/n*B;let a=rnd()<.5?0:rr(0,.14)*L;while(a<L*.97){const z=Math.min(L,a+rr(.25,1.1)*Math.min(L,90)),N=Math.max(2,Math.round((z-a)/10));let s='',on=0;for(let j=0;j<=N;j++){const t=a+(z-a)*j/N,q=Math.max(.5,Math.min(B-.5,b+D(t,b))),X=v?x+q:x+t,Y=v?y+t:y+q;if(IN&&!IN(X,Y)){on=0;continue;}s+=(on?'L':'M')+f(X)+' '+f(Y);on=1;}const r=rnd();r<.55?d+=s:r<.72?g+=s:e+=s;a=z+rr(1,9);}}
+  let bd='';if(!IN)for(const [b0,wd,k] of [[.12,.12,1],[.36,.1,0],[.62,.15,1],[.86,.09,0]]){const P=[],Q=[];for(let j=0;j<=10;j++){const t=L*j/10,e=Math.sin(j/10*Math.PI)*.6+.4,q=u=>Math.max(0,Math.min(B,u));P.push([t,q(B*b0+D(t,B*b0)-B*wd*e/2)]);Q.unshift([t,q(B*b0+D(t,B*b0)+B*wd*e/2)]);}bd+=FL('M'+P.concat(Q).map(([t,q])=>v?f(x+q)+' '+f(y+t):f(x+t)+' '+f(y+q)).join('L')+'Z',k?dkk(c,.5):ltt(c,.4),(k?.13:.1)*a0);}
+  return bd+pth(d,dkk(c,.72),.42,.42*a0)+pth(g,dkk(c,.78),.75,.38*a0)+pth(e,ltt(c,.28),.4,.28*a0);}
+/* 材質：d 輪廓、方框 x,y,w,h（供大板、石斑用） */
+function mtl(d,x,y,w,h,c,m,v,sp){/* sp：1＝不規則外形、'el'＝橢圓，花紋不可超出輪廓 */if(!m||m==='none'||w<1||h<1)return '';
+  if(m==='wood'&&sp)return sp==='el'&&w*h>1300?board(x,y,w,h,c,{v,el:[x+w/2,y+h/2,w/2,h/2]}):grain(d,v?1:0,1);if(m==='ash'&&sp)return grain(d,v?1:0,.5);
+  if(m==='wood')return w*h>1300&&Math.min(w,h)>15?board(x+.6,y+.6,w-1.2,h-1.2,c,{v}):grain(d,v?1:0,.95);
+  if(m==='ash')return w*h>1300&&Math.min(w,h)>15?board(x+.6,y+.6,w-1.2,h-1.2,c,{v,st:2.6,a:.6}):grain(d,v?1:0,.5);
+  if(m==='paint')return grain(d,v?1:0,.2);if(m==='lac')return grain(d,v?1:0,.45);
+  if(m==='cloth')return tex(d,lum(c)>175?'w2':'w1',1);if(m==='silk')return tex(d,lum(c)>175?'w2':'w1',1)+tex(d,w*h>1800?'d':'ds',1);if(m==='damask')return tex(d,'w1',.7)+tex(d,'d',1.5);
+  if(m==='stone'){let a='',b='',e='';const n=Math.min(90,Math.round(w*h/26));for(let i=0;i<n;i++){const X0=rr(.03,.96),Y0=rr(.06,.94),X=f(x+X0*w),Y=f(y+Y0*h);if(sp&&(X0-.5)**2+(Y0-.5)**2>.2)continue;const l=f2(rr(.3,1.5)),q=`M${X} ${Y}l${l} ${f2(rr(-.3,.3))}`;const r=rnd();r<.45?a+=q:r<.8?b+=q:e+=q;}return pth(a,dkk(c,.6),.6,.34)+pth(b,ltt(c,.6),.6,.55)+pth(e,dkk(c,.7),1,.16);}
+  if(m==='marble'){let a='',b='';const n=Math.max(2,Math.round(w*h/900));for(let i=0;i<n;i++){let X=x+rr(0,.8)*w,Y=y+rr(.1,.9)*h,s=`M${f(X)} ${f(Y)}`;for(let k=0;k<4;k++){const X1=Math.min(x+w-1,X+rr(.05,.13)*w),Y1=Math.max(y+1,Math.min(y+h-1,Y+rr(-.14,.1)*h));s+=`Q${f((X+X1)/2+rr(-2,2))} ${f((Y+Y1)/2+rr(-2,2))} ${f(X1)} ${f(Y1)}`;X=X1;Y=Y1;}i%2?a+=s:b+=s;}return pth(a,dkk(c,.5),.5,.3)+pth(b,dkk(c,.4),1.3,.13)+pth(b,ltt(c,.9),.4,.6);}
+  if(m==='metal'&&sp)return '';if(m==='metal'){let s='';for(const [a,b,k,o] of [[.08,.16,1,.25],[.3,.1,1,.13],[.55,.2,0,.07]])s+=v?FL(R(x+w*a,y+.6,w*b,h-1.2,0),k?'#FFFFFF':SH,o):FL(R(x+.6,y+h*a,w-1.2,h*b,0),k?'#FFFFFF':SH,o);return s;}
+  if(m==='leather'){let s='';for(let i=0;i<w*h/70;i++){const X=x+rr(.06,.9)*w,Y=y+rr(.08,.9)*h;s+=`M${f(X)} ${f(Y)}q${f2(rr(.5,1.6))} ${f2(rr(-.5,.5))} ${f2(rr(1.5,3))} ${f2(rr(-.3,.5))}`;}return pth(s,dkk(c,.6),.35,.25);}
+  return '';}
+const C0=(P,k=1/6)=>{let d='';for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],e=P[i+1],g=P[Math.min(P.length-1,i+2)];d+=`C${f2(b[0]+(e[0]-a[0])*k)} ${f2(b[1]+(e[1]-a[1])*k)} ${f2(e[0]-(g[0]-b[0])*k)} ${f2(e[1]-(g[1]-b[1])*k)} ${f2(e[0])} ${f2(e[1])}`;}return d;},crv=(P,k)=>`M${f2(P[0][0])} ${f2(P[0][1])}`+C0(P,k);
+
+function scene(LW,LH,D='s',o0={}){const MOD=o0.mod,ink=MOD?inkM:inkO,ol=(d,c,w=.9,a=.88)=>pth(d,ink(c),w,a),parts=[],shad=[],S={D,LW,LH,ink,ol,mod:MOD,plan:PL,off:OFF};const Z=PL?0:1;
+  const side=D==='e'||D==='w';S.side=side;S.W=side?LH:LW;S.H=(side?LW:LH)*K;
+  /* 平面座標轉向 */const T=S.T=(u,v)=>D==='s'?[u,v]:D==='n'?[LW-u,LH-v]:D==='e'?[v,LW-u]:[LH-v,u];
+  const P=S.P=(u,v,z=0)=>{const q=T(u,v);return [q[0],q[1]*K-z*Z];};
+  const vb=S.vb=(u,v,w,d)=>{const a=T(u,v),b=T(u+w,v+d);return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])];};
+  const view=S.view={s:'front',n:'back',e:'left',w:'right'}[D];
+  const gnd=S.gnd=(d,k=1)=>shad.push(HKQ.gnd(d,k));
+  S.raw=(x0,x1,y0,y1,z0,z1,g,top)=>{parts.push({x0,x1,y0,y1,z0,z1,g,top});};
+  /* 任意畫法：佔 u,v,w,d,z,h 的方塊，fn(x,y頂,W,Dk,H,面) 回傳圖 */
+  S.add=(u,v,w,d,z,h,fn,o={})=>{if(o.no&&o.no.includes(D))return;const [x,y,W,Dp]=vb(u,v,w,d);S.raw(x,x+W,y,y+Dp,z,z+h,fn({x,W,yt:y*K-(z+h)*Z,yf:(y+Dp)*K-(z+h)*Z,yb:(y+Dp)*K-z*Z,Dk:Dp*K,h:h*Z,view}),o.top);if(!z&&o.sh!==0)gnd(R(x+1,(y+Dp*.35)*K,W-1,Dp*.65*K,1.5),o.sk||.9);};
+  /* 疊在面上的接觸影 */const on=S.on=(d,k=.55,a=1)=>[[3.4,2.6,.07],[2.2,1.8,.1],[1.1,1,.15]].map(([x,y,q])=>`<path d="${d}" transform="translate(${f2(x*k)} ${f2(y*k)})" fill="${SH}" fill-opacity="${f2(q*a)}"/>`).join('');
+  /* 立面：F＝{x,y,w,h} */
+  const wall=S.wall=(x,y,w,h,c,m,o={})=>{const r=o.r||.6,d=o.d||R(x,y,w,h,r),b=dkk(c,o.t==null?.13:o.t),v=o.v==null?(h>w*1.3?1:0):o.v,q=Math.min(w,h);let g=FL(d,b);if(o.d)return g+mtl(d,x,y,w,h,b,m,v,1)+(o.ol===0?'':ol(d,c,o.lw||.85));
+    g+=FL(R(x+w*.72,y,w*.28,h,r),dkk(c,.55),.16)+FL(R(x+w*.88,y,w*.12,h,r),dkk(c,.6),.24)+FL(R(x,y+h*.7,w,h*.3,r),dkk(c,.55),.1)+FL(R(x,y+h*.9,w,h*.1,r),dkk(c,.6),.16)+FL(R(x,y,Math.min(w*.16,5),h,r),ltt(c,.4),.3);
+    g+=mtl(d,x,y,w,h,b,m,v);if(q>5)g+=pth(`M${f2(x+.8)} ${f2(y+h-1.2)}V${f2(y+.9)}H${f2(x+w-1.4)}`,ltt(c,.5),.45,.5);return g+(o.ol===0?'':ol(d,c,o.lw||.85));};
+  /* 檯面 */
+  const plane=S.plane=(x,y,w,h,c,m,o={})=>{const r=o.r||.8,d=o.d||R(x,y,w,h,r),v=o.v==null?(h>w*1.15?1:0):o.v;let g=FL(d,c);const cw=MOD?Math.min(w*.18,14):w*.18,ch=MOD?Math.min(h*.14,8):h*.14;if(!o.d)g+=FL(R(x+w-cw,y,cw,h,r),dkk(c,.55),.1)+FL(R(x+w-cw*.39,y,cw*.39,h,r),dkk(c,.55),.14)+FL(R(x,y+h-ch,w,ch,r),dkk(c,.5),.1)+[1,.7,.42].map(k=>FL(E(x+w*.42,y+h*.42,w*.36*k,h*.34*k),ltt(c,.5),.055)).join('');
+    g+=mtl(d,x,y,w,h,c,m,v);if(!o.d&&Math.min(w,h)>4)g+=pth(`M${f2(x+.9)} ${f2(y+h-1)}V${f2(y+1)}H${f2(x+w-1.2)}`,ltt(c,.6),.5,.65);return g+(o.ol===0?'':ol(d,c,o.lw||.9));};
+  /* 凹格：裡面暗、上與左有內影 */
+  const well=S.well=(x,y,w,h,c,o={})=>{const d=R(x,y,w,h,o.r||.5);let g=FL(d,dkk(c,o.t==null?.5:o.t));const k=o.k||Math.min(5,h*.35);for(const q of [1,.6,.3])g+=FL(R(x,y,w,k*q,0),SH,.17)+FL(R(x,y,k*.7*q,h,0),SH,.13);return g+pth(`M${f2(x+.5)} ${f2(y+h+.35)}H${f2(x+w+.3)}V${f2(y+.5)}`,ltt(c,.45),.45,.55)+ol(d,c,.6,.8);};
+  /* 凸板（抽屜面、門板） */
+  const lift=S.lift=(x,y,w,h,c,m,o={})=>on(R(x,y,w,h,.6),o.k||.45)+wall(x,y,w,h,c,m,Object.assign({t:.05,lw:.65},o));
+  /* 線板：門板四邊斜面＋中央浮起；gold＝描金 */
+  S.field=(x,y,w,h,c,m,gold,o={})=>{const b=o.m||3,X=x+w,Y=y+h;if(w<b*2+3||h<b*2+3)return '';return FL(R(x,y,w,h,.5),dkk(c,.3))+FL(`M${f2(x)} ${f2(y)}H${f2(X)}L${f2(X-b)} ${f2(y+b)}H${f2(x+b)}V${f2(Y-b)}L${f2(x)} ${f2(Y)}Z`,dkk(c,.55),.75)+FL(`M${f2(X)} ${f2(Y)}H${f2(x)}L${f2(x+b)} ${f2(Y-b)}H${f2(X-b)}V${f2(y+b)}Z`,ltt(c,.15),.7)+wall(x+b,y+b,w-b*2,h-b*2,c,m,{t:.06,lw:.5,v:o.v})+ol(R(x,y,w,h,.5),c,.6,.75)+(gold?pth(R(x+b*.4,y+b*.4,w-b*.8,h-b*.8,.6),dkk(gold,.4),.95,.8)+pth(R(x+b*.4,y+b*.4,w-b*.8,h-b*.8,.6),gold,.6,1):'');};
+  /* 方塊。o：m 材質、r 圓角、top(x,y,w,h) 檯面上的圖、front/back/left/right/side(F) 立面上的圖、oh 上方出簷影、on 疊物影、edge 檯面厚邊 */
+  S.box=(u,v,w,d,z,h,c,o={})=>S.add(u,v,w,d,z,h,q=>{const {x,W,yt,yf,Dk}=q;let g=o.on?on(R(x,yf-Math.min(Dk,3)+h,W,Math.min(Dk,3),o.r||.6),o.on):'';const sd=view==='left'||view==='right',fn=o[view]||(sd?o.side:0),F={x,y:yf,w:W,h,c,view};

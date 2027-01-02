@@ -1,0 +1,51 @@
+  S.fp=(Q,c,a,r=.6)=>FL(rp(PP(Q),r),c,a);
+  return S;}
+/* 圓角長方一圈 */const rring=(u0,u1,v0,v1,r,z,n=5)=>{const o=[];for(const [x,y,a] of [[u1-r,v0+r,-.25],[u1-r,v1-r,0],[u0+r,v1-r,.25],[u0+r,v0+r,.5]])for(let i=0;i<=n;i++){const t=(a+i/n*.25)*TAU,X=x+Math.cos(t)*r,Y=y+Math.sin(t)*r;o.push([X,Y,typeof z==='function'?z(Y):z]);}return o;};
+const chain=(S,a,b,c='#8A9299')=>{const d=ps(S.PP([a,b]));S.put([a,b],pth(d,im(c),2.5,.9)+`<path d="${d}" fill="none" stroke="${ltt(c,.35)}" stroke-width="1.3" stroke-dasharray="2.4 1.5"/>`);};
+/* 木紋短板用 */const WD={m:'ash',r:.8};
+/* 水光：大小不一的圓角水胞，胞與胞之間留亮線 */const caust=(x,y,w,h,s,c,a=.4)=>{const nx=Math.max(2,Math.round(w/s)),ny=Math.max(2,Math.round(h/(s*.72))),P=sr(ny+1,j=>sr(nx+1,i=>[x+w*(i+(i&&i<nx?rr(-.36,.36):0))/nx,y+h*(j+(j&&j<ny?rr(-.36,.36):0))/ny]));let d=['','',''],hi='';for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(rnd()<.24)continue;const q=[P[j][i],P[j][i+1],P[j+1][i+1],P[j+1][i]],m=[0,1].map(k=>q.reduce((t,p)=>t+p[k],0)/4),k=rr(.86,.97),v=q.map(p=>[m[0]+(p[0]-m[0])*k,m[1]+(p[1]-m[1])*k]);d[Math.floor(rnd()*3)]+=rp(v,s*.42);if(rnd()<.4)hi+=`M${f2(v[0][0]*.7+v[1][0]*.3)} ${f2((v[0][1]+v[1][1])/2+.4)}Q${f2(m[0])} ${f2((v[0][1]+v[1][1])/2-.5)} ${f2(v[0][0]*.3+v[1][0]*.7)} ${f2((v[0][1]+v[1][1])/2+.5)}`;}return pth(d[0],c,1.1,a*.75)+pth(d[1],c,.8,a*.6)+pth(d[2],c,.6,a*.42)+pth(hi,c,1.2,a);};
+
+const ITEMS=[
+{n:'腳踏車架',k:'bikerack',up:12,c:{main:'#5E6A72'},draw(c,D){seed(11);const S=scene(160,48,D),M=c.main,v0=15,v1=33;
+  for(const v of [v0,v1]){S.box(3,v-3,154,6,0,3,M,{m:'metal',r:1,sh:1,top:t=>sr(4,i=>knob(...S.P(9+i*47.3,v,3.2),1.1,ST)).join('')});}
+  for(const u of [5,151])S.box(u,v0+3,5,v1-v0-6,0,2.4,dkk(M,.08),{m:'metal',r:.6,sh:0});
+  /* 五道倒 U，前後腳錯開 */for(let i=0;i<5;i++){const a=15+i*28,b=a+18,Z=46,r=12,P=(t,z)=>[a+(b-a)*t,v0+(v1-v0)*t,z],pt=[P(0,3),P(0,18),P(0,Z-r)].concat(sr(7,j=>{const q=(j+1)/8*Math.PI;return P(.5-.5*Math.cos(q),Z-r+Math.sin(q)*r);}),[P(1,Z-r),P(1,18),P(1,3)]);
+    S.rod(pt,2.9,M,{sh:0,n:5,deco:C=>{const N=C.length-1,s=C.slice(Math.round(N*.06),Math.round(N*.4)).map(p=>[p[0]-1.1,p[1]-.3]),q=C.slice(Math.round(N*.4),Math.round(N*.62)).map(p=>[p[0]-.3,p[1]-1.3]);return pth(ps(s),'#FFFFFF',.7,.45)+pth(ps(q),'#FFFFFF',.9,.6);}});
+    for(const t of [0,1]){const p=P(t,3);S.turn(p[0],p[1],3,[[4.6,0],[4.8,1.2],[3.4,2.2]],M,{q:.75,sh:0});}}
+  return S;}},
+
+{n:'遮陽傘',k:'parasol',up:28,c:{canopy:'#E9E5DF',stripe:'#C98A4B',pole:'#C9A27A',base:'#3E3E3C'},draw(c,D){seed(22);const S=scene(176,176,D),o=88,CA=c.canopy,SP=c.stripe,ZR=104,ZT=146,RR=86;
+  S.under(o,o+4,74,74);
+  S.turn(o,o,0,[[21,0],[22,2],[21,6],[9,8],[6.4,10]],c.base,{q:.8,sm:0,m:'stone',cap:0,rings:[[6,0,.5]]});S.turn(o,o,9,[[4.6,0],[4.6,10],[3.4,11]],ST,{q:.7,sh:0,sm:0});
+  S.rod([[o,o,18],[o,o,ZR]],2.9,c.pole,{st:1,sh:0,m:'wood',cap:0});S.turn(o,o,44,[[3.8,0],[3.8,8]],ST,{q:.7,sh:0,sm:0});S.rod([[o+3,o,48],[o+9,o,48],[o+9,o,44]],1.1,'#4A4F58',{st:1,sh:0});
+  /* 傘面 */const at=(a,r,z)=>[o+Math.cos(a)*r,o+Math.sin(a)*r,z],prof=t=>ZT-(ZT-ZR)*(t*.72+t*t*.28);let g='',fr='';const sec=sr(8,i=>{const a=(i-.5)/8*TAU,b=(i+.5)/8*TAU,m=i/8*TAU,sc=S.T(o+Math.cos(m)*10,o+Math.sin(m)*10),dx=(sc[0]-o)/10,dy=(sc[1]-o)/10;return {i,a,b,m,dx,dy};}).sort((p,q)=>p.dy-q.dy);
+  const edge=(a,t0=0)=>sr(9,j=>{const t=t0+(1-t0)*j/8;return at(a,RR*t,prof(t));}),sag=(q,k,z,n=8)=>sr(n+1,j=>{const t=j/n,a=q.a+(q.b-q.a)*t,R1=RR*k*(Math.cos(TAU/16)/Math.cos(a-q.m))-Math.sin(t*Math.PI)*3.4*k;return at(a,R1+0,z(k)+Math.sin(t*Math.PI)*1.2*k);});
+  const HU=ps(hull(sec.flatMap(q=>S.PP(sag(q,1,prof)))))+'Z';
+  /* 傘裙：靠近的幾片 */for(const q of sec)if(q.dy>-.3){const k=q.i%2?SP:CA,A=S.PP(sag(q,1,prof)),B=sr(17,j=>{const t=j/16,p=sag(q,1,prof,16)[j];return S.P(p[0],p[1],p[2]-8-Math.abs(Math.sin(t*Math.PI*3))*3.4);}).reverse(),d=ps(A)+ps(B).replace('M','L')+'Z',kk=dkk(k,.12+.14*Math.max(0,q.dx));fr+=FL(d,kk)+pth(ps(A.map(p=>[p[0],p[1]+2.4])),dkk(k,.5),1.6,.22)+HKQ.tex(d,'w1',.8)+pth(ps(B.map(p=>[p[0],p[1]-1.2])),ltt(k,.5),.6,.8)+S.ol(d,k,.75);}
+  g+=fr;for(const q of sec){const k=q.i%2?SP:CA,E0=S.PP(edge(q.a)),E1=S.PP(edge(q.b)),M=S.PP(sag(q,1,prof)),d=ps(E0)+ps(M).replace('M','L')+ps(E1.slice().reverse()).replace('M','L')+'Z',l=q.dx*.5+q.dy*.34,kk=l>0?dkk(k,l*.3):ltt(k,-l*.22);g+=FL(d,kk);
+    /* 布面：靠肋骨暗、中間受光、往傘緣漸深 */const wed=(s0,s1,t0,t1)=>{const P=(s,t)=>{const a=q.a+(q.b-q.a)*s,R1=RR*t*(Math.cos(TAU/16)/Math.cos(a-q.m));return S.P(...at(a,R1,prof(t)));};return ps([P(s0,t0)].concat(sr(7,j=>P(s0,t0+(t1-t0)*j/6)),sr(5,j=>P(s0+(s1-s0)*j/4,t1)),sr(7,j=>P(s1,t1+(t0-t1)*j/6))))+'Z';};
+    for(const w of [.26,.17,.09])g+=FL(wed(1-w,1,.04,.95),dkk(k,.5),.11);for(const w of [.14,.07])g+=FL(wed(0,w,.04,.95),dkk(k,.5),.09);g+=FL(wed(.28,.6,.12,.9),ltt(k,.6),.2)+FL(wed(.36,.52,.2,.84),ltt(k,.7),.18);for(const w of [.72,.84])g+=FL(wed(0,1,w,.955),dkk(k,.45),.06);
+    g+=HKQ.tex(d,lum(k)>175?'w2':'w1',.42);{let s='';for(let j=0;j<4;j++){const a=rr(.2,.8),t=rr(.3,.6);const P=(s_,t_)=>S.P(...at(q.a+(q.b-q.a)*s_,RR*t_*.95,prof(t_)));const A=P(a,t),B=P(a+rr(-.06,.06),t+rr(.15,.32));s+=`M${A.map(f2).join(' ')}L${B.map(f2).join(' ')}`;}g+=pth(s,dkk(k,.5),.6,.25);}
+    g+=stitch(ps(S.PP(sag(q,.955,prof))),dkk(k,.5),.55,.7)+S.ol(d,k,.75);}
+  for(const q of sec){const e=S.PP(edge(q.a,.1));g+=pth(ps(e.map(p=>[p[0]-.8,p[1]-.5])),'#FFFFFF',.6,.5);}
+  /* 透氣小頂、傘珠 */const C2=sr(8,i=>{const a=(i-.5)/8*TAU,b=(i+.5)/8*TAU,pa=S.P(...at(a,24,ZT-6)),pb=S.P(...at(b,24,ZT-6)),t=S.P(o,o,ZT+5),m=S.T(o+Math.cos(i/8*TAU),o+Math.sin(i/8*TAU)),l=(m[0]-o)*.5+(m[1]-o)*.34,k=i%2?SP:CA;return {y:m[1],d:ps([t,pa,pb])+'Z',k,c:l>0?dkk(k,l*.32):ltt(k,-l*.24),pa,pb};});const CH=ps(hull(C2.flatMap(q=>[q.pa,q.pb])))+'Z';g+=S.on(CH,1)+C2.map(q=>FL(q.d,q.c)+S.ol(q.d,q.k,.6)).join('');
+  S.raw(2,174,2,174,ZR-12,ZT+6,g);S.turn(o,o,ZT+4,[[3,0],[3.6,2],[2.6,5],[3.2,7],[.6,11]],c.pole,{q:.6,sh:0,m:'wood'});return S;}},
+
+{n:'躺椅',k:'lounger',up:20,c:{main:'#F1EEE9',frame:'#B98A5E'},draw(c,D){seed(33);const S=scene(88,200,D),F=c.frame,M=c.main;
+  for(const v of [24,166])for(const u of [6,76])S.box(u,v,6,8,0,17,F,WD);S.rod([[9,170,7],[79,170,7]],1.7,F,{st:1,sh:0,m:'wood'});S.rod([[9,28,7],[79,28,7]],1.7,F,{st:1,sh:0,m:'wood'});
+  for(const u of [3,80])S.box(u,10,5,184,17,7,F,{m:'ash',r:1.2,sh:.4,side:q=>[.1,.44,.94].map(t=>knob(q.x+q.w*t,q.y+q.h*.5,1,ST)).join('')});S.box(8,188,72,6,17,7,F,WD);S.box(8,10,72,5,17,7,F,WD);
+  S.box(8,80,72,108,20,3,F,{m:'ash',sh:0,r:.6});
+  /* 撐桿、靠背木條、軟墊 */for(const u of [13,75])S.rod([[u,24,22],[u,40,45]],1.6,F,{st:1,sh:0,m:'wood'});
+  S.slab([[8,8,63],[80,8,63],[80,82,26],[8,82,26]],3.4,F,{m:'ash',cv:1,deco:(m,up)=>up>0?'':sr(7,i=>{const a=m(.03,(i+1)/8),b=m(.97,(i+1)/8);return pth(ps([a,b]),dkk(F,.75),1.5,.7)+pth(ps([[a[0],a[1]+1],[b[0],b[1]+1]]),ltt(F,.3),.5,.7);}).join('')});
+  const tuft=(m,n,us)=>{let g='';for(let i=1;i<n;i++){const a=m(.01,i/n),b=m(.99,i/n),q=(k,w,o_,y=0)=>pth(`M${f2(a[0])} ${f2(a[1]+y)}Q${f2((a[0]+b[0])/2)} ${f2((a[1]+b[1])/2+(S.side?0:1.4)+y)} ${f2(b[0])} ${f2(b[1]+y)}`,k,w,o_);g+=q(dkk(M,.4),3.4,.16)+q(dkk(M,.55),.8,.75)+q('#FFFFFF',.8,.7,S.side?0:1.3);for(const s of us){const p=m(s,i/n);g+=FL(E(p[0]+.3,p[1]+.5,2.1,1.7),dkk(M,.5),.4)+FL(E(p[0],p[1],1.3,1.1),dkk(M,.18))+pth(E(p[0],p[1],1.3,1.1),im(M),.4,.8);}}return g;};
+  S.slab([[10,10,71.5],[78,10,71.5],[78,79,36.6],[10,79,36.6]],8,M,{r:4,m:'cloth',et:.2,deco:(m,up,q)=>up>0?tuft(m,3,[.25,.75])+pth(rp([m(.03,.03),m(.97,.03),m(.97,.97),m(.03,.97)],4),ltt(M,.6),.6,.8):''});
+  S.pad(9,76,70,112,23,11,M,{m:'cloth',r:4,b:.8,sh:0,pipe:dkk(M,.16),top:t=>tuft((a,b)=>{const p=t.P(9+70*a,76+112*b);return p;},4,[.25,.75])});
+  /* 枕 */S.slab([[18,12,77],[70,12,77],[70,30,68],[18,30,68]],5,ltt(M,.3),{r:4.4,m:'cloth',et:.14,on:.6,deco:(m,up)=>up>0?pth(`M${m(.06,.5).map(f2).join(' ')}Q${m(.1,.5).map(f2).join(' ')} ${m(.16,.42).map(f2).join(' ')}M${m(.94,.5).map(f2).join(' ')}Q${m(.9,.5).map(f2).join(' ')} ${m(.84,.58).map(f2).join(' ')}`,dkk(M,.5),.6,.6):''});
+  return S;}},
+
+{n:'信箱',k:'mailbox',up:17,c:{main:'#3E3E3C',post:'#3E3E3C'},draw(c,D){seed(44);const S=scene(40,32,D),M=c.main,P=c.post;
+  S.box(10,8,20,16,0,2.6,P,{m:'none',r:1,top:t=>[[12.5,10.5],[27.5,10.5],[12.5,21.5],[27.5,21.5]].map(([u,v])=>knob(...S.P(u,v,2.8),.8,ST)).join('')});S.box(17,13,6,6,2.6,38,P,{m:'none',r:.6,sh:0});
+  for(const k of [-1,1])S.rod([[20+k*3,16,27],[20+k*9,16,38]],1.3,P,{st:1,sh:0});S.box(5,2,30,28,39,2.2,dkk(M,.1),{m:'none',r:.6,sh:0});
+  /* 圓頂箱身：前後兩個拱形斷面 */const pr=v=>[[6,v,41],[6,v,54]].concat(sr(13,i=>{const a=Math.PI-i/12*Math.PI;return [20+Math.cos(a)*14,v,54+Math.sin(a)*13];}),[[34,v,54],[34,v,41]]);const A=pr(2),B=pr(30);
+  const L=S.loft([A,B],M,{c0:[0,-1,0],c1:[0,1,0]});let g=S.on(L.sil,.4)+L.g;
+  {const Y=(v,a,r=14.1)=>[20+Math.cos(a)*r,v,54+Math.sin(a)*13.1],arc=v=>sr(17,i=>Y(v,Math.PI-i/16*Math.PI));g+=S.pl(sr(9,i=>[13,2+i*3.5,66]),'#FFFFFF',1.6,.22)+S.pl([[10.6,4,64],[10.6,28,64]],'#FFFFFF',.8,.4);if(D!=='n')g+=S.pl(arc(26.5),'#15181D',.9,.8)+S.pl(arc(25.7),ltt(M,.5),.5,.6);if(D==='s'){const q=S.PP(pr(30).map(p=>[20+(p[0]-20)*.83,30,54+(p[2]-54)*.84])),d=ps(q)+'Z';g+=FL(d,ltt(M,.1))+pth(d,'#15181D',.8,.9)+pth(ps(q.slice(1,10)),ltt(M,.55),.55,.6);const s=(u,z)=>S.P(u,30,z),t=s(12,58);g+=FL(R(t[0],t[1],16,3,1),'#15181D')+pth(`M${f2(t[0])} ${f2(t[1]+3.4)}h16`,ltt(M,.5),.6,.8)+FL(R(t[0]-.6,t[1]-1.6,17.2,2.6,1),ltt(M,.2))+pth(R(t[0]-.6,t[1]-1.6,17.2,2.6,1),'#15181D',.5,.9);const k=s(20,47);g+=FL(E(k[0]+.4,k[1]+.6,2.6,2.6),SH,.4)+FL(E(k[0],k[1],2.3,2.3),ST)+FL(E(k[0]-.6,k[1]-.7,.9,.8),'#FFFFFF',.9)+pth(E(k[0],k[1],2.3,2.3),'#15181D',.5,.9)+pth(`M${f2(k[0])} ${f2(k[1]-.9)}v1.8`,'#15181D',.6,.9);}
