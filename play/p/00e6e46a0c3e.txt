@@ -1,0 +1,149 @@
+  const p=lunarFmt.formatToParts(new Date(Date.UTC(D.y,D.m-1,D.d)));const mo=(p.find(x=>x.type==='month')||{}).value||'',dd=(p.find(x=>x.type==='day')||{}).value||'';
+  if(!mo||/bis|[^\d]/.test(mo))return null;return pad2(+mo)+'-'+pad2(+dd);}catch(e){return null;}}
+function holiCatOf(h){for(const [c,l] of Object.entries(HOLI_DATA))if(l.includes(h))return c;return null;}
+function holiOn(h){return itemOn('holi:'+idKey('holi',h));}
+// 舊的節日開關（holiCats／holiOff）轉成關掉的單項，讓節日改跟著設定包
+function migHoli(h){if(h.holiV)return;const cats=h.holiCats||HOLI_ON_DEF,off=h.holiOff||[],io=h.itemOff||[];
+  Object.entries(HOLI_DATA).forEach(([c,l])=>l.forEach(x=>{const k='holi:'+idKey('holi',x);if((!cats.includes(c)||off.includes(x.n))&&!io.includes(k))io.push(k);}));
+  if(io.length)h.itemOff=io;delete h.holiCats;delete h.holiOff;h.holiV=1;}
+const OLD_HOLI={  ny:{n:'元旦',e:'🎉',ev:'大家睡到中午，說好今年要一起做的事'},
+  cny:{n:'春節',e:'🧧',ev:'大家圍在一起吃年菜、互相拜年發紅包'},
+  val:{n:'情人節',e:'💝',love:true},
+  wval:{n:'白色情人節',e:'🤍',love:true},
+  dw:{n:'端午節',e:'🐉',ev:'大家一起包粽子，形狀一個比一個奇怪'},
+  qx:{n:'七夕',e:'🌌',love:true},
+  zq:{n:'中秋節',e:'🥮',ev:'大家在陽台賞月、烤肉、分月餅'},
+  hw:{n:'萬聖節',e:'🎃',ev:'有人偷偷換上了奇怪的裝扮嚇人'},
+  xmas:{n:'聖誕節',e:'🎄',ev:'大家圍著小聖誕樹交換禮物'},
+  nye:{n:'跨年夜',e:'🎆',ev:'大家擠在一起倒數：三、二、一——新年快樂！',at:1439}
+};
+function ymd(t){
+  /* 第826輪：同一天、同一個開始日就沿用上次算的（畫傢俱時每件都會問季節）；回傳新的物件，呼叫的地方改了也不影響 */
+  const S=cfg.start||'2026-11-17',n=Math.floor(t/1440),c=ymd.c;if(c&&c.S===S&&c.n===n)return {y:c.y,m:c.m,d:c.d,w:c.w};
+  const [y,m,d]=S.split('-').map(Number);
+  const dt=new Date(Date.UTC(y,m-1,d)+n*86400000);
+  const r={y:dt.getUTCFullYear(),m:dt.getUTCMonth()+1,d:dt.getUTCDate(),w:dt.getUTCDay()};ymd.c={S,n,y:r.y,m:r.m,d:r.d,w:r.w};return r;
+}
+const pad2=n=>String(n).padStart(2,'0');
+function seasonOf(m){return m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'winter';}
+/* 第673輪（她 12-23）：節日內容不足，整個功能先停用（資料與程式保留）。開關存 store.genCfg.holi（隨資料庫發布），只有私人版能改；
+   停用時 holidaysOf 一律回空，節日事件、心情、日誌、標題與日期列都不出現，玩家看得到的說明文字也拿掉「節日」（noHoli）。 */
+const holiSw=()=>!!(typeof store!=='undefined'&&store&&store.genCfg&&store.genCfg.holi);
+const noHoli=s=>holiSw()||typeof s!=='string'?s:s.replace(/、節日/g,'').replace(/節日、/g,'').replace('（節日隨背景套用）','');
+function holidaysOf(t){
+  if(!holiSw())return [];
+  const D=ymd(t),md=pad2(D.m)+'-'+pad2(D.d);let lm=null,lmDone=false;
+  const lunar=()=>{if(!lmDone){lmDone=true;lm=lunarMD(D);if(!lm){const L=LUNAR[D.y]||{},F={cny:'01-01',dw:'05-05',qx:'07-07',zq:'08-15'};for(const k in F)if(L[k]===md)lm=F[k];}}return lm;};
+  const out=[];
+  Object.values(HOLI_DATA).forEach(l=>l.forEach(h=>{if(!h.n||!holiOn(h))return;const d=String(h.d||'').trim();const m=d.match(/^農曆\s*(\d{1,2})\D(\d{1,2})$/);
+    if(m){if(lunar()===pad2(+m[1])+'-'+pad2(+m[2]))out.push(h);}else{const m2=d.match(/^(\d{1,2})\D(\d{1,2})$/);if(m2&&pad2(+m2[1])+'-'+pad2(+m2[2])===md)out.push(h);}}));
+  return out;
+}
+function hmin(s,def){const m=String(s||'').match(/(\d{1,2})\D(\d{2})/);return m?Math.min(1439,+m[1]*60+ +m[2]):def;}
+/* 性別、年齡（第五十六輪）：性別、年齡存角色檔案；凍齡跟著小盒子（cfg.ageFz，沒設＝AGE_FZ_DEF） */
+const AGE_FZ_DEF=false;
+const SXI={f:'<circle cx="12" cy="9" r="5"/><path d="M12 14V21M9 18H15"/>',m:'<circle cx="10" cy="14" r="5"/><path d="M13.6 10.4L19 5M14.5 5H19V9.5"/>',
+  t:'<circle cx="12" cy="12" r="4"/><path d="M14.8 9.2L19 5M15.5 5H19V8.5M9.2 9.2L5 5M5 8.5V5H8.5M5.9 8.3L8.3 5.9M12 16V21.5M9.5 19H14.5"/>',
+  h:'<circle cx="12" cy="11.5" r="4"/><path d="M8.6 3A3.5 3.5 0 0 0 15.4 3M12 15.5V21.5M9.5 18.8H14.5"/>',x:'<path d="M7 7L17 17M17 7L7 17"/>'};
+const SXN={f:'女',m:'男',t:'跨性別',h:'雙性或無性',x:'無性別'};
+function sxIc(k){return SXI[k]?'<span class="sxi" title="'+SXN[k]+'" aria-label="'+SXN[k]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+SXI[k]+'</svg></span>':'';}
+function ageBase(c){const a=parseInt(c&&c.age,10);return a>=0?a:null;}
+function ageFz(c){const v=((cfg&&cfg.ageFz)||{})[c.id];return v==null?AGE_FZ_DEF:!!v;}
+function ageNow(c,t){const a=ageBase(c);if(a==null)return null;if(ageFz(c))return a;t=t==null?sim.t:t;
+  const D0=ymd(0),D=ymd(t),k0=D0.y*10000+D0.m*100+D0.d,k1=D.y*10000+D.m*100+D.d,bd=normBday(c.bday);let n=0;
+  if(bd){const [bm,bdd]=bd.split('-').map(Number);for(let y=D0.y;y<=D.y;y++){const k=y*10000+bm*100+bdd;if(k>k0&&k<=k1)n++;}}
+  else n=Math.floor(Math.floor(Math.max(0,t)/1440)/365);
+  return a+n;}
+function ageTxt(c){const a=ageNow(c);return a==null?'—':a+' 歲';}
+function birthdaysOf(t){const D=ymd(t),md=pad2(D.m)+'-'+pad2(D.d);return cfg.chars.filter(c=>normBday(c.bday)===md);}
+function normBday(s){const m=String(s||'').match(/(\d{1,2})\D+(\d{1,2})/);return m?pad2(+m[1])+'-'+pad2(+m[2]):'';}
+function pickW(list){let r=Math.random(),acc=0;for(const [k,p] of list){acc+=p;if(r<acc)return k;}return list[0][0];}
+function genWeather(){
+  const D=ymd(sim.t),se=seasonOf(D.m),[lo,hi]=SEASON_T[se];
+  const a=pickW(SEASON_WX[se]),b=Math.random()<.65?a:pickW(SEASON_WX[se]);
+  let temp=Math.round(rnd(lo,hi)); if(a==='snow'||b==='snow')temp=Math.round(rnd(2,7)); if(a==='rain'||a==='storm')temp-=2;
+  cfg.wxd=day(); cfg.wx=[a,b]; cfg.temp=temp;
+}
+function curWx(){if(!cfg)return 'sun';if(cfg.wxd!==day()||!cfg.wx)genWeather();return cfg.wx[hourF()<12?0:1];}
+function wet(){const w=curWx();return w==='rain'||w==='storm'||w==='snow';}
+function wxMul(c,a,roomT,room){
+  const w=curWx(),h=hourF(),day_=h>=7&&h<17;let m=1;
+  if(room&&room.t==='pub'){// 公共地：下雨幾乎不去；深夜、太冷太熱少去
+    if(wet())m*=.06;else{if(h>=21||h<6)m*=.2;if(cfg.temp<=10)m*=.6;if(cfg.temp>=32&&day_)m*=.5;if(w==='sun'&&day_)m*=1.15;}}
+  if(room&&room.yard){// 庭院：下雨不去；夜晚、太冷太熱少去；晴天白天多去
+    if(wet())m*=.12;else{if(h>=21||h<6)m*=.45;if(cfg.temp<=10)m*=.5;if(cfg.temp>=32&&day_)m*=.5;if(w==='sun'&&day_)m*=1.2;}}
+  if(wet()){if(roomT==='balcony')m*=.12;if(a==='laundry')m*=0;if(['tv','game','nap','read'].includes(a))m*=1.25;}
+  else if(w==='sun'&&day_){if(a==='laundry')m*=1.8;if(roomT==='balcony')m*=1.4;}
+  if(cfg.temp>=30&&a==='shower')m*=1.5;
+  if(cfg.temp<=14&&(a==='nap'||a==='tv'))m*=1.25;
+  return m;
+}
+let wxLast=null;
+function worldMinute(){
+  const t=sim.t,m=t%1440,h=m/60;
+  if(cfg.wxd!==day()) genWeather();
+  const w=curWx();
+  // 第一百四十六輪（B 組⑧）：節日前一晚期待、當天愉快；打雷時膽小、敏感的人不安
+  try{if(m===1200){const H=holidaysOf(t+1440);if(H.length)cfg.chars.forEach(c=>{if(live[c.id]&&awake(c.id))mdFire('festEve',c,null,'明天是'+H[0].n);});}
+    if(m===480){const H=holidaysOf(t);if(H.length)cfg.chars.forEach(c=>{if(live[c.id])mdFire('fest',c,null,H[0].n);});}
+    if(m%60===0&&w==='storm')cfg.chars.forEach(c=>{if(live[c.id]&&awake(c.id)&&(ptLv(c,'膽小')||ptLv(c,'敏感')))mdFire('storm',c,null,'打雷');});}catch(e){}
+  try{stWorldMinute();}catch(e){}
+  if(wxLast!==null&&w!==wxLast){
+    const hh=(t%1440)/60,dk=hh<6||hh>=18; // 第二百八十八輪（A3：半夜十二點「雨停了，太陽出來了」）：天黑時改寫法
+    const msg={rain:'🌧️ 外面開始下雨了',storm:dk?'⛈️ 外面下起了雷陣雨':'⛈️ 天色一暗，下起了雷陣雨',snow:'🌨️ 外面下雪了！',sun:dk?(wxLast==='cloud'?'🌙 雲散了，夜空變得清朗':'🌙 雨停了'):(wxLast==='cloud'?'☀️ 雲散了，太陽出來了':'☀️ 雨停了，太陽出來了'),cloud:dk?'☁️ 夜裡起了雲':'⛅ 天空變得灰灰的'}[w];
+    if(msg) log(msg,[],'sp wx');
+    if(w==='rain'||w==='storm'){const cc=cfg.chars.filter(x=>awake(x.id)&&!['walk','shower','toilet','eat','cook'].includes(live[x.id].act)&&!['meal','mealx'].includes(live[x.id].hk)),c=cc.find(x=>sinceT(live[x.id].ateEnd)>=30)||cc[0];/* 第八十八輪：不拉正在吃、煮、洗澡的人，先找不是剛吃飽的 */const bal=roomsOfType('balcony')[0];
+      if(c&&bal&&h>=7&&h<22){startAct(c,{a:'laundry',room:bal.id,rs:1});live[c.id].label='衝去收衣服';live[c.id].until=sim.t+8;log(c.name+'衝去陽台搶收衣服',[c.id]);}}
+    if(w==='rain'||w==='storm'||w==='snow'){cfg.chars.forEach(x=>{const L=live[x.id],r=L&&roomById(L.room);if(r&&(r.yard||r.t==='pub')&&awake(x.id)&&L.act!=='walk'&&L.label!=='衝去收衣服'){L.until=sim.t;log(x.name+'從'+r.n+'跑回屋裡',[x.id]);}});}
+    if(w==='snow'){cfg.chars.filter(x=>awake(x.id)).slice(0,3).forEach((c,i)=>gLater(()=>talk(c,pickA(['下雪了！','好漂亮……','好冷——'])),i*900));}
+  }
+  wxLast=w;
+  if(w==='storm'&&Math.random()<.004){
+    log('⚡ 轟隆——一聲巨雷',[],'');flashFx();
+    const aw=cfg.chars.filter(x=>awake(x.id)&&live[x.id].act!=='walk');
+    if(aw.length){const c=pickA(aw);talk(c,pickA(['嚇死我了！','哇！','……']));
+      const mate=aw.find(o=>o!==c&&live[o.id].room===live[c.id].room&&(afWarm(rel(c.id,o.id),c,o)||aff(c.id,o.id)>70));
+      if(mate&&!ng(c,'love')&&!ng(mate,'love')) log(fill2(pickA(['{A}下意識抓住了{B}的手','{A}往{B}身邊靠了一點']),c,mate),[c.id,mate.id],'sp');}
+  }
+  if(cfg.temp<=14&&Math.random()<.0008){
+    (()=>{const sl=cfg.chars.filter(x=>live[x.id].act==='sleep');
+    for(const a of sl)for(const b of sl){if(a!==b&&live[a.id].room===live[b.id].room&&Math.abs(live[a.id].x-live[b.id].x)<30&&!ng(a,'wake')){log(fill2('{A}半夜把被子全捲走了，{B}被冷醒',a,b),[a.id,b.id],'sp');return;}}})();
+  }
+  // 節日與生日
+  if(m===420){
+    holidaysOf(t).forEach(h=>log(h.e+' 今天是'+h.n,[],'sp fest',{big:true}));
+    birthdaysOf(t).forEach(c=>{log('🎂 今天是'+c.name+'的生日'+(ageBase(c)!=null&&!ageFz(c)?'，滿 '+ageNow(c,t)+' 歲了':''),[c.id],'sp fest',{big:true});
+      cfg.gifts=cfg.chars.filter(o=>o!==c&&aff(o.id,c.id)>=35).map(o=>({from:o.id,to:c.id,at:t+ri(240,780)}));});
+  }
+  (cfg.gifts||[]).forEach(g=>{if(g.at===t){const a=charById(g.from),b=charById(g.to);if(a&&b){
+    const lv=afWarm(rel(a.id,b.id),a,b)&&!ng(b,'love');
+    log(fill2(pickA(lv?['{A}把準備很久的禮物塞給{B}，耳朵都紅了','{A}送了{B}一束花和一張卡片']:['{A}送了{B}一份生日禮物','{A}偷偷在{B}桌上放了一個小蛋糕']),a,b),[a.id,b.id],'sp fest',{big:true});
+    bump(a.id,b.id,2,lv?2:0);bump(b.id,a.id,3,lv?2:0);aiMoment(a,b,'今天是'+b.name+'的生日，'+a.name+'送了禮物');}}});
+  const evAt=1140;
+  holidaysOf(t).forEach(H=>{
+    if(H.k==='love'&&m===hmin(H.at,1200)){
+      cfg.chars.forEach(a=>cfg.chars.forEach(b=>{if(a===b||ng(a,'love')||ng(b,'love'))return;const r=rel(a.id,b.id),la=r.d[a.id].l;
+        if(ROMANTIC.has(r.st)&&a.id<b.id){log(fill2(pickA((H.ev&&H.ev.length)?H.ev:['{A}和{B}過了一個只屬於兩個人的'+H.n,'{A}和{B}交換了'+H.n+'禮物']),a,b),[a.id,b.id],'sp fest',{big:true});bump(a.id,b.id,1,3);bump(b.id,a.id,1,3);aiMoment(a,b,'今天是'+H.n);}
+        else if(r.st==='單戀'&&la>r.d[b.id].l) {log(fill2('{A}拿著要給{B}的'+(/情人/.test(H.n)?'巧克力':'禮物')+'，猶豫了好久……',a,b),[a.id,b.id],'sp fest',{big:true});}
+      }));
+    }
+    if(H.k==='ev'&&(H.ev||[]).length&&m===hmin(H.at,evAt)){
+      const mealGo=L=>{const g=walking(L)&&L.go;if(!g)return false;const hk=g.a==='custom'?(typeof hobCls==='function'?hobCls(g.hob):''):'';return ['eat','cook','shower','toilet'].includes(g.a)||['meal','mealx','cook','deliv'].includes(hk);};
+      const aw=cfg.chars.filter(x=>awake(x.id)&&!['walk','eat','cook','shower','toilet'].includes(live[x.id].act)&&!['meal','mealx','cook','deliv'].includes(live[x.id].hk)&&!mealGo(live[x.id]));if(!aw.length)return; // 第八十七輪：正走去吃、去煮的人也不拉
+      const room=(H.rm?roomsOfType(H.rm)[0]:null)||roomsOfType('living')[0]||lay().rooms[0];const evt=pickA(H.ev);
+      aw.forEach(c=>{const hn=/考$|典禮$|校慶|開學日|^過/.test(H.n)?H.n:'過'+H.n;goAct(c,{a:'custom',room:room.id,name:hn,minD:90,why:'過節',hob:{name:hn,e:H.e,r:[room.t],t:['sofa','seat','floor','balcony','eat']}});if(!walking(live[c.id]))live[c.id].until=sim.t+90;}); // 第一百四十三輪：先走過去才開始
+      log(H.e+' '+evt,aw.map(c=>c.id),'sp fest',{big:true});
+      if(aw.length>=2) aiMoment(aw[0],aw[1],'今天是'+H.n+'，'+lnPlain(evt));
+    }
+  });
+}
+// 第401輪：巨雷＝紫色大閃電＋整片淡紫暈開（取代白閃）
+function flashFx(){if(hhBg()||PL_CUR!==PL_HOME)return;WXFX.bolt(true);}
+/* raw：問題回報固定用阿拉伯數字 */
+function dateLabel(raw){const D=ymd(sim.t);return (raw?D.m+'/'+D.d:itMD(D))+'（'+'日一二三四五六'[D.w]+'）';}
+
+/* ---------- AI 即時對話 ---------- */
+let aiNS=null, aiBusy=false, aiCool=0, aiReady=false;
+(function grab(n){try{if(window.claude&&window.claude.use){window.claude.use('sample').then(ns=>{aiNS=ns;}).catch(()=>{});return;}}catch(e){} if(n<20)setTimeout(()=>grab(n+1),500);})(0);
+function aiMode(){return (cfg&&cfg.ai&&cfg.ai.mode)||'off';}
+function aiOn(){return !!aiNS&&aiMode()!=='off'&&!hhBg();}
