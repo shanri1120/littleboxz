@@ -1,0 +1,42 @@
+];
+return ITEMS;})();
+/* ── 接上遊戲（一批一檔）── 掛在 dzSvg；位置、佔地、朝向、點位都照遊戲，只換圖。四面向、俯視平面圖、熄燈都在這裡。HKFS 由 組單批.js 換成開關名 */
+const {rgb,hex,lum,f2,pack}=HKQ,SPEC={},CFG={"alias":{},"lamp":["b3_xmastree","b3_jackolantern"],"vary":[],"fit":["b3_fence"],"skip":[],"nat":1,"big":{"b3_jackolantern":0.82},"mod":1,"keep":[],"give":0};/* alias：遊戲的圖代號→件名；lamp：能熄的件；vary：有大中小幾種寬度的件；fit：照框的長寬重畫、不拉扁的件；only：多風格共用的圖只換某一風格；grow：fit 的件在大框裡整體放大一些（最多 1.4）；deep：框較深時檯面跟著加深；max：倍率上限，避免放大框時高度加倍；pfoff：遊戲用 pf._off 表示關水的件（噴水池）也照熄燈畫；swap：把預設色換成件檔的顏色，原預設另列「純白」；keep：這幾種配色（遊戲的 P.st 或 P.eu，如 eu）維持舊款；sts：{件:[配色]}，這件只在列出的配色（P.st，如 cnx、cng）換新圖，其他配色維持原樣；nost：{件:[房子風格]}，這件在列出風格的房子（遊戲傳進來的 st，如 jp）維持舊款，用在配色代號分不出房子的共用件 */
+for(const it of ITEMS)if(!CFG.skip.includes(it.k))SPEC[it.k]=it;for(const k in CFG.alias)SPEC[k]=SPEC[CFG.alias[k]];
+const old=dzSvg,CA=new Map(),REG=new Map(),f4=v=>String(Math.round(v*1e4)/1e4),HS=q=>{let a=5381,b=52711;for(let i=0;i<q.length;i++){const x=q.charCodeAt(i);a=(a*33^x)>>>0;b=(b*31^x)>>>0;}return a.toString(36)+b.toString(36);};
+const calm=c=>{const a=rgb(c),L=lum(c),s=Math.max(...a)-Math.min(...a);return hex(a.map((x,i)=>(L+(x-L)*(s>30&&a[0]>a[1]&&a[1]>a[2]&&L<130?.96:s>60?.78:.92))*[1,.988,.962][i]*(L>200?.99:1)));};
+/* inold：[件]，內建場景裡維持舊款（內建傢俱的編號是「場景代號#序號」，玩家自己擺的或複製出來的是 f 開頭） */
+/* house：{件:[房子風格]}，這件只在列出的房子裡換（朝鮮與古風的房子，遊戲傳來的 st 都是 anc，要看房子本身的 style） */const hkHouse=L=>{try{return L&&L.style||bStyle();}catch(e){return '';}};
+function hkPieceDraw(F,vk,st,L,plan,o){const it=dzItem(vk),sp=it&&SPEC[it.key];if(!sp||HKFS.off[sp.k]||!(F.w>1&&F.h>1))return null;const fd=(o&&o.fd)||dzFd(F,L),off=!!(o&&(o.off||CFG.pfoff&&o.pf&&o.pf._off));
+  let P=dzPal(it,F,st);if(P._pat||F.pat||(CFG.keep&&CFG.keep.includes(P.st||(P.eu?'eu':''))))return null;if(CFG.sts&&CFG.sts[sp.k]&&!CFG.sts[sp.k].includes(P.st))return null;if(CFG.nost&&CFG.nost[sp.k]&&CFG.nost[sp.k].includes(st))return null;if(CFG.inold&&CFG.inold.includes(sp.k)&&/^\w+#\d+$/.test(F.id||''))return null;if(CFG.house&&CFG.house[sp.k]&&!CFG.house[sp.k].includes(hkHouse(L)))return null;if(o&&o.pf)P=Object.assign({},P,o.pf);const K=plan?DZ.getK():.8,base=dzPal(it,F.cs?{cs:F.cs}:{},st),bs=CFG.only&&CFG.only[sp.k];if(bs&&base[it.slots[0].k]!==it.slots[0][bs])return null;const key=[it.key,fd,plan?1:0,off?1:0,F.w,F.h,K,JSON.stringify(P),JSON.stringify(base),it.slots.map(q=>partGet(F,q.k)||'').join()].join('|');if(CA.has(key))return CA.get(key);
+  const c={};for(const q of it.slots){const v=hx3(P[q.k]);if(!v)return null;const own=v.toLowerCase()!==String(hx3(base[q.k])||'').toLowerCase()||partGet(F,q.k);c[q.k]=own||CFG.mod?v:calm(v);}for(const k in sp.c)if(!c[k])c[k]=sp.c[k];if(P.med)c._med=1;if(P._melt)c._melt=1;/* 雪人融化 *//* 地中海配色：件檔可用 c._med 換次要部位的顏色 */
+  const sd=fd==='e'||fd==='w',lw=sd?F.h:F.w,lh=sd?F.w:F.h;let S,g;const fit=CFG.fit.includes(sp.k),ds=it.key.startsWith('r_')?2:1,gk=fit&&CFG.grow?Math.max(1,Math.min(1.4,Math.sqrt(Math.min(lw/it.lw/ds,lh/it.lh/ds)))):1,dp=!fit&&CFG.deep&&CFG.deep.includes(sp.k);HF.mode({plan,K,off});try{S=fit?sp.draw(c,fd,lw*4/gk,lh*4/gk):dp?sp.draw(c,fd,it.lw*8,Math.max(it.lh*8,Math.min(it.lh*16,lh*it.lw*8/lw))):CFG.vary.includes(sp.k)?sp.draw(c,fd,it.lw*8):sp.draw(c,fd);g=S.svg();}finally{HF.mode();}if(/NaN|undefined|Infinity/.test(g))return null;
+  const s=(fit?.25*gk:CFG.nat?Math.min(lw/(it.lw*8),lh/(it.lh*8)):Math.min(lw/S.LW,lh/S.LH,CFG.max&&CFG.max[sp.k]||9))*(CFG.big[sp.k]||1),ox=(F.w-(sd?S.LH:S.LW)*s)/2,oy=(F.h-(sd?S.LW:S.LH)*s)/2,id=HS(key),r='<g class="hkg hkf d2x hjd" data-hkb="HKFS'+id+'" transform="translate('+f2(ox)+' '+f2(oy*K)+') scale('+f4(s)+')">'+pack(g)+'</g>';
+  if(!off&&CFG.lamp.includes(sp.k)){if(REG.size>300){REG.clear();CA.clear();}/* 兩個要一起清，否則快取裡的圖找不到自己的熄燈版 */REG.set(id,()=>hkPieceDraw(F,vk,st,L,plan,Object.assign({},o,{fd,off:1})));}
+  if(CA.size>240)CA.clear();CA.set(key,r);return r;}
+dzSvg=function(F,vk,st,L,plan,o){if(HKFS.on){try{const gi=CFG.give,it=gi&&dzItem(vk),mk=it&&gi[it.key];if(mk){const q=old(F,vk,st,L,plan,o);if(q.includes(mk))return q;}/* give：別批已經畫了就讓給它 */const r=hkPieceDraw(F,vk,st,L,!!(plan||D3.FL),o);if(r)return r;}catch(e){console.warn('hkb HKFS',vk,e&&e.stack);}}return old(F,vk,st,L,plan,o);};
+const old2=rdOffSvg;rdOffSvg=function(s){const m=/^<g class="hkg[^>]*data-hkb="HKFS(\w+)"/.exec(s);if(!m)return old2(s);const f=REG.get(m[1]);try{return (f&&f())||s;}catch(e){return s;}};
+if(typeof DZ_CACHE!=='undefined')DZ_CACHE.clear();
+HKFS.swap=on=>{for(const k in CFG.swap||{}){const c=SPEC[k].c,it=DZ_IT[k];if(!it||!!on===!!it._wal)continue;if(on){it._wal={slots:it.slots,styles:it.styles,csOpt:it.csOpt};it.slots=it.slots.map(s=>c[s.k]?Object.assign({},s,{eu:c[s.k],wht:s.eu}):s);it.styles=it.styles.concat('wht');it.csOpt=[['',CFG.swap[k]],...it.csOpt.slice(1),['wht','純白']];}else{Object.assign(it,it._wal);delete it._wal;}}CA.clear();if(typeof DZ_CACHE!=='undefined')DZ_CACHE.clear();};if(CFG.swap)HKFS.swap(1);
+if(typeof window!=='undefined')window.HKFS=HKFS;
+})();
+/*@@endfn*/
+/* ---------- 重畫傢俱的點陣快取（2027-01-02）：美術 01-02 起的傢俱（外層 class="hkg"）每件有上千條線，烤房屋圖、算日照影子與夜燈遮擋時每次都要重算，開關燈、切換日夜慢 2～3 倍。
+   作法：每件（同一個外觀、面向、顏色、大小）在背景先烤成一張小圖；烤好後重畫一次房屋，之後用「小圖＋簡化外形」代替上千條線。
+   簡化外形＝由大到小取不被蓋住的實心形狀（最多 HKR.sil 個），全透明，只給日照影子、夜燈遮擋（d2Sweep）用，看不到。
+   外層 <g class="hkg … data-hk4"> 原樣保留（熄燈、描線判斷照舊）。會動、會換的部分（燈光、煙、門、字、動畫）不烤。HKR.on=0 關閉，回到全部畫線條。 */
+var HKR={on:1,min:20000,px:7,max:1100,sil:48,n:0};
+(()=>{
+const CA=new Map(),WAIT=new Set(),Q=[];let box=null,busy=false,fresh=0,ft=0,pt=0;
+const mbox=()=>{if(box)return box;box=document.createElementNS('http://www.w3.org/2000/svg','svg');box.setAttribute('style','position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden;pointer-events:none');document.body.appendChild(box);return box;};
+const LIVE=/class="[^"]*\b(?:lglow|lunlit|bcurt|dzsmk|fst1|dzwf|zmd|dzfl|tvpic)\b|data-door|data-rl|<text|<animate|<set /;
+/* 外層 g 的開頭與裡面的內容分開；scale 決定要烤多細 */
+const split=s=>{const m=/^(<g class="hkg[^>]*>)([\s\S]*)<\/g>$/.exec(s);if(!m||LIVE.test(m[2]))return null;const sc=/scale\(([\d.e-]+)\)/.exec(m[1]);return {head:m[1],body:m[2],s:sc?+sc[1]:1};};
+/* 簡化外形：實心、沒有透明度的形狀，依外框由大到小，被已選的外框整個蓋住就略過 */
+function sil(root){const A=[];
+  root.querySelectorAll('path,rect,circle,ellipse,polygon').forEach(e=>{const f=e.getAttribute('fill');if(!f||f==='none'||/url\(/.test(f))return;
+    for(let n=e;n&&n!==root;n=n.parentNode){if(n.getAttribute&&(n.getAttribute('opacity')||n.getAttribute('fill-opacity')))return;}
+    let b;try{b=e.getBBox();}catch(_){return;}if(!(b.width>0&&b.height>0))return;const m=e.getCTM(),r=root.getCTM();if(!m||!r)return;const k=r.inverse().multiply(m);
+    const P=[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(([x,y])=>[k.a*x+k.c*y+k.e,k.b*x+k.d*y+k.f]),X=P.map(p=>p[0]),Y=P.map(p=>p[1]);
+    const bx=[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)];A.push({e,k,bx,a:(bx[2]-bx[0])*(bx[3]-bx[1])});});
+  A.sort((p,q)=>q.a-p.a);const K=[];let out='';

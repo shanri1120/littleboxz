@@ -1,13 +1,3 @@
-/* 外層 g 的開頭與裡面的內容分開；scale 決定要烤多細 */
-const split=s=>{const m=/^(<g class="hkg[^>]*>)([\s\S]*)<\/g>$/.exec(s);if(!m||LIVE.test(m[2]))return null;const sc=/scale\(([\d.e-]+)\)/.exec(m[1]);return {head:m[1],body:m[2],s:sc?+sc[1]:1};};
-/* 簡化外形：實心、沒有透明度的形狀，依外框由大到小，被已選的外框整個蓋住就略過 */
-function sil(root){const A=[];
-  root.querySelectorAll('path,rect,circle,ellipse,polygon').forEach(e=>{const f=e.getAttribute('fill');if(!f||f==='none'||/url\(/.test(f))return;
-    for(let n=e;n&&n!==root;n=n.parentNode){if(n.getAttribute&&(n.getAttribute('opacity')||n.getAttribute('fill-opacity')))return;}
-    let b;try{b=e.getBBox();}catch(_){return;}if(!(b.width>0&&b.height>0))return;const m=e.getCTM(),r=root.getCTM();if(!m||!r)return;const k=r.inverse().multiply(m);
-    const P=[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(([x,y])=>[k.a*x+k.c*y+k.e,k.b*x+k.d*y+k.f]),X=P.map(p=>p[0]),Y=P.map(p=>p[1]);
-    const bx=[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)];A.push({e,k,bx,a:(bx[2]-bx[0])*(bx[3]-bx[1])});});
-  A.sort((p,q)=>q.a-p.a);const K=[];let out='';
   for(const o of A){if(K.length>=HKR.sil)break;const b=o.bx,e=.3;if(K.some(c=>b[0]>=c[0]-e&&b[1]>=c[1]-e&&b[2]<=c[2]+e&&b[3]<=c[3]+e))continue;K.push(b);
     const c=o.e.cloneNode(false);c.removeAttribute('transform');c.removeAttribute('stroke');c.removeAttribute('class');c.setAttribute('fill','#000');
     out+='<g transform="matrix('+[o.k.a,o.k.b,o.k.c,o.k.d,o.k.e,o.k.f].map(v=>+v.toFixed(4)).join(' ')+')">'+c.outerHTML.replace(/ xmlns="[^"]*"/,'')+'</g>';}
@@ -26,8 +16,8 @@ function bake(key,P){
 /* 房屋圖與家具的字串都有快取（PLAN、BK.OLD）：這批小圖都烤好後清掉、重畫一次，之後開關燈、日夜、縮放都用小圖。佈置頁開著時等回到主畫面再做 */
 function flush(){clearTimeout(ft);ft=setTimeout(()=>{if(!fresh||Q.length||busy)return;if(typeof view!=='undefined'&&view!=='game'){flush();return;}fresh=0;
   try{if(typeof BK!=='undefined'&&BK.OLD){BK.OLD.forEach(o=>BK.free(o));BK.OLD=[];}Object.keys(PLAN).forEach(k=>delete PLAN[k]);drawHouse();}catch(e){console.warn('hkr',e);}},600);}
-/* 一次烤一件，中間讓出主執行緒 */
-function pump(){if(busy)return;const j=Q.shift();if(!j){flush();return;}busy=true;bake(j[0],j[1]).finally(()=>{WAIT.delete(j[0]);busy=false;setTimeout(pump,30);});}
+/* 一次烤一件，中間讓出主執行緒；佈置頁開著時先不烤（開頁與拖動時不搶主執行緒），回到主畫面再接著烤 */
+function pump(){if(busy)return;if(typeof view!=='undefined'&&view!=='game'&&Q.length){clearTimeout(pt);pt=setTimeout(pump,800);return;}const j=Q.shift();if(!j){flush();return;}busy=true;bake(j[0],j[1]).finally(()=>{WAIT.delete(j[0]);busy=false;setTimeout(pump,30);});}
 /* 同一件的字串由上游快取重複交回，直接用字串當鍵 */
 const use=r=>{if(!HKR.on||typeof r!=='string'||r.length<HKR.min)return r;
   if(CA.has(r))return CA.get(r)||r;
