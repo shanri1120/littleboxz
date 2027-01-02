@@ -1,0 +1,46 @@
+  for(const s of seg){let c=s[0];const u0=c.toUpperCase(),v=(u0==='A'?s.slice(1).replace(D2_ARC,'$1 $2 $3 $4 $5 $6 $7 '):s.slice(1)).match(/-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g)||[],n=v.map(Number);let i=0;if(u0==='Z'){x=sx;y=sy;cur=null;continue;}
+    do{const r=c>='a',u=c.toUpperCase(),ox=r?x:0,oy=r?y:0;
+      if(u==='M'){x=ox+n[i++];y=oy+n[i++];sx=x;sy=y;cur=[[x,y]];out.push(cur);c=r?'l':'L';}
+      else if(u==='L'){const a=ox+n[i++],b=oy+n[i++];P(a,b);x=a;y=b;}else if(u==='H'){const a=ox+n[i++];P(a,y);x=a;}else if(u==='V'){const b=oy+n[i++];P(x,b);y=b;}
+      else if(u==='C'||u==='S'||u==='Q'||u==='T'){let a,b,e,g;const cb=u==='C'||u==='S';if(u==='C'||u==='Q'){a=ox+n[i++];b=oy+n[i++];}else{const ok=cb?/[CS]/.test(pc):/[QT]/.test(pc);a=ok?2*x-qx:x;b=ok?2*y-qy:y;}if(cb){e=ox+n[i++];g=oy+n[i++];}const h=ox+n[i++],k=oy+n[i++],x0=x,y0=y;
+        for(let j=1;j<=5;j++){const t=j/5,w=1-t;cb?P(w*w*w*x0+3*w*w*t*a+3*w*t*t*e+t*t*t*h,w*w*w*y0+3*w*w*t*b+3*w*t*t*g+t*t*t*k):P(w*w*x0+2*w*t*a+t*t*h,w*w*y0+2*w*t*b+t*t*k);}qx=cb?e:a;qy=cb?g:b;x=h;y=k;}
+      else if(u==='A'){let rx=Math.abs(n[i++]),ry=Math.abs(n[i++]);const ph=n[i++]*Math.PI/180,fl=n[i++],sw=n[i++],h=ox+n[i++],k=oy+n[i++];if(rx&&ry&&isFinite(h+k)&&(h!==x||k!==y)){const C=Math.cos(ph),S=Math.sin(ph),X=(x-h)/2,Y=(y-k)/2,a=C*X+S*Y,b=C*Y-S*X,l=a*a/rx/rx+b*b/ry/ry;if(l>1){rx*=Math.sqrt(l);ry*=Math.sqrt(l);}
+          const m=Math.sqrt(Math.max(0,(rx*rx*ry*ry-rx*rx*b*b-ry*ry*a*a)/(rx*rx*b*b+ry*ry*a*a||1)))*(fl===sw?-1:1),cx=m*rx*b/ry,cy=-m*ry*a/rx,mx=C*cx-S*cy+(x+h)/2,my=S*cx+C*cy+(y+k)/2,t0=Math.atan2((b-cy)/ry,(a-cx)/rx);let dt=Math.atan2((-b-cy)/ry,(-a-cx)/rx)-t0;if(sw&&dt<0)dt+=2*Math.PI;if(!sw&&dt>0)dt-=2*Math.PI;
+          const N=Math.max(2,Math.ceil(Math.abs(dt)/.45));for(let j=1;j<N;j++){const t=t0+dt*j/N,p=rx*Math.cos(t),q=ry*Math.sin(t);P(mx+C*p-S*q,my+S*p+C*q);}}P(h,k);x=h;y=k;}
+      else break;pc=u;}while(i<n.length);}
+  return out;}
+/* rec 有給＝不畫，只記下形狀：['h',凸形] 或 ['n',不規則形]（07g 光影隨時刻重算影子用） */
+function d2Sweep(svg,dx,dy,rec){const re=/<(\/?)([a-zA-Z]+)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>/g,st=[],S=[],CV=[];let M=[1,0,0,1,0,0],skip=0,m;
+  while((m=re.exec(svg))){const [,cl,tag,at,sf]=m;if(cl){let e;while((e=st.pop())){M=e[1];skip=e[2];if(e[0]===tag)break;}continue;}
+    const a={};at.replace(/([\w:-]+)="([^"]*)"/g,(x,k,v)=>{a[k]=v;});let N=M;if(a.transform){const [t,mul]=d2Mat(a.transform);N=mul(M,t);}
+    if(!skip&&D2_SHAPE[tag]){const T=(x,y)=>[N[0]*x+N[2]*y+N[4],N[1]*x+N[3]*y+N[5]],n=k=>+(a[k]||0),fill=a.fill!=='none',sw=a.stroke&&a.stroke!=='none'?parseFloat(a['stroke-width']||1)*Math.sqrt(Math.abs(N[0]*N[3]-N[1]*N[2])):0;let L=null,cv=0;
+      if(tag==='rect'){const x=n('x'),y=n('y'),w=n('width'),h=n('height'),r=Math.min(n('rx'),w/2,h/2);if(w>0&&h>0){L=[r>.4?[[x+r,y],[x+w-r,y],[x+w-r*.3,y+r*.3],[x+w,y+r],[x+w,y+h-r],[x+w-r*.3,y+h-r*.3],[x+w-r,y+h],[x+r,y+h],[x+r*.3,y+h-r*.3],[x,y+h-r],[x,y+r],[x+r*.3,y+r*.3]]:[[x,y],[x+w,y],[x+w,y+h],[x,y+h]]];cv=1;}}
+      else if(tag==='circle'||tag==='ellipse'){const rx=n(tag==='circle'?'r':'rx'),ry=n(tag==='circle'?'r':'ry');if(rx>0&&ry>0){const o=[],k=rx>4?28:14;for(let i=0;i<k;i++){const t=i/k*6.28319;o.push([n('cx')+Math.cos(t)*rx,n('cy')+Math.sin(t)*ry]);}L=[o];cv=1;}}
+      else if(tag==='path')L=a.d?d2Flat(a.d):null;else if(tag==='line')L=[[[n('x1'),n('y1')],[n('x2'),n('y2')]]];else{const v=(a.points||'').match(/-?(?:\d+\.?\d*|\.\d+)/g)||[],o=[];for(let i=0;i+1<v.length;i+=2)o.push([+v[i],+v[i+1]]);L=[o];}
+      if(L)L.forEach(p=>{p=p.map(q=>T(q[0],q[1])).filter(q=>isFinite(q[0]+q[1]));if(p.length<2)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;p.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);});
+        const o={p,b:[x0,y0,x1,y1],fill:fill&&p.length>2,cv,sw,closed:cv||tag==='polygon'};S.push(o);if(tag==='rect'&&fill&&Math.abs(N[1])+Math.abs(N[2])<1e-6){const r=Math.min(n('rx')*Math.abs(N[0]),(x1-x0)/2)*.3;CV.push([x0+r,y0+r,x1-r,y1-r,o]);}});}
+    if(!sf){st.push([tag,M,skip]);M=N;if(tag==='svg'||tag==='defs'||tag==='clipPath'||tag==='pattern'||tag==='text')skip=1;}}
+  let d='';const f=n=>Math.round(n*10)/10,put=P=>{let A=0;for(let i=0;i<P.length;i++){const q=P[(i+1)%P.length];A+=P[i][0]*q[1]-q[0]*P[i][1];}if(Math.abs(A)<.04)return;if(A<0)P=P.slice().reverse();d+='M'+P.map(q=>f(q[0])+' '+f(q[1])).join('L')+'Z';},mv=P=>P.map(q=>[q[0]+dx,q[1]+dy]),swp=P=>{rec?rec.push(['h',d2Hull(P)]):put(d2Hull(P.concat(mv(P))));};
+  // 由大到小放：被已經放進去的大矩形蓋住、或外框跟放過的一樣（同一片葉子疊好幾層）就略過
+  const ab=o=>(o.b[2]-o.b[0])*(o.b[3]-o.b[1]),big=[],seen=new Set(),cvb=new Map(CV.map(c=>[c[4],c]));
+  /* 第827輪續：已放進去的凸形（實心、照外殼掃）整個蓋住的形狀與線段略過。凸形內的東西平移後仍在凸形平移後的範圍內，影子一模一樣；
+     重畫傢俱（hkg）的平面圖每件有上百條描線，每一小段原本都算一塊影子，大王宮影子頂點 33 萬→72 萬，開關燈變慢 */
+  const HUL=[],inH=(h,x,y)=>{for(let i=0;i<h.length;i++){const a=h[i],b=h[(i+1)%h.length];if((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0])<-1e-6)return false;}return true;},
+    cov=P=>{for(const c of HUL){const b=c[1];if(P.every(q=>q[0]>=b[0]&&q[0]<=b[2]&&q[1]>=b[1]&&q[1]<=b[3]&&inH(c[0],q[0],q[1])))return true;}return false;},
+    hul=h=>{if(HUL.length>=40||h.length<3)return;let A=0;for(let i=0;i<h.length;i++){const q=h[(i+1)%h.length];A+=h[i][0]*q[1]-q[0]*h[i][1];}if(A<=0)return;const x=h.map(q=>q[0]),y=h.map(q=>q[1]);HUL.push([h,[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]]);};
+  S.sort((a,b)=>(cvb.has(b)-cvb.has(a))||ab(b)-ab(a)).forEach(o=>{const e=.35,id=(o.fill?'f':'l')+o.b.map(v=>Math.round(v*2)).join(',');if(seen.has(id)||big.some(c=>o.b[0]>=c[0]-e&&o.b[1]>=c[1]-e&&o.b[2]<=c[2]+e&&o.b[3]<=c[3]+e))return;if(HUL.length&&cov(o.fill?o.p:[[o.b[0]-o.sw,o.b[1]-o.sw],[o.b[2]+o.sw,o.b[3]+o.sw]]))return;if(o.fill)seen.add(id);const cv=cvb.get(o);if(cv&&big.length<12)big.push(cv);
+    const p=o.p;if(o.fill){if(o.cv){const h=d2Hull(p);hul(h);swp(p);return;}const h=d2Hull(p),ar=P=>{let A=0;for(let i=0;i<P.length;i++){const q=P[(i+1)%P.length];A+=P[i][0]*q[1]-q[0]*P[i][1];}return Math.abs(A);};if(h.length>2&&ar(p)>ar(h)*.7){if(ar(p)>ar(h)*.999)hul(h);swp(h);return;}
+      if(rec){rec.push(['n',p]);return;}put(p);put(mv(p));for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];put([a,b,[b[0]+dx,b[1]+dy],[a[0]+dx,a[1]+dy]]);}return;}
+    const w=Math.max(.15,o.sw/2);for(let i=0;i<p.length-(o.closed?0:1);i++){const a=p[i],b=p[(i+1)%p.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.05)continue;const ux=(b[0]-a[0])/l*w,uy=(b[1]-a[1])/l*w;swp([[a[0]-uy,a[1]+ux],[a[0]+uy,a[1]-ux],[b[0]+uy,b[1]-ux],[b[0]-uy,b[1]+ux]]);}});
+  return d?'<path d="'+d+'" fill="'+D2K.blu+'"/>':'';}
+/* 植物重畫（日照硬邊影）：院子外觀那批樹 SNT、龜背芋葉 snMonst。線寬與家具同一套（外 .42、內 .2） */
+const SNT=(()=>{
+const f=n=>Math.round(n*100)/100,rgb=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)),mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return '#'+A.map((v,i)=>Math.max(0,Math.min(255,Math.round(v+(B[i]-v)*t))).toString(16).padStart(2,'0')).join('');};
+const H=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);},INK='#171923',BL='#474F70';
+const pa=(d,fill,o)=>{let s='<path d="'+d+'" fill="'+(fill||'none')+'"';for(const k in o||{})s+=' '+k+'="'+o[k]+'"';return s+'/>';};
+const ink=(c,w)=>({stroke:mix(c,INK,.86),'stroke-width':w||.42,'stroke-linejoin':'round','stroke-linecap':'round'});
+// 一瓣瓣的葉團輪廓；k＝縮放，dx,dy＝位移
+const lobe=(x,y,rx,ry,sd,k,dx,dy,n)=>{n=n||Math.max(8,Math.round((rx+ry)*.95));const P=[];for(let i=0;i<n;i++){const a=i/n*6.2832+H(sd,i)*.28,q=k*(.9+H(i,sd)*.16);P.push([x+dx+Math.cos(a)*rx*q,y+dy+Math.sin(a)*ry*q]);}
+  let d='M'+f(P[0][0])+' '+f(P[0][1]);const R=Math.min(rx,ry)*k;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],r=f(Math.hypot(b[0]-a[0],b[1]-a[1])*.6);d+='A'+r+' '+r+' 0 0 1 '+f(b[0])+' '+f(b[1]);}return d+'Z';};
+const leaf=(x,y,a,l,w)=>{const c=Math.cos(a),s=Math.sin(a),X=l*c,Y=l*s,nx=-s*w,ny=c*w;return 'M'+f(x)+' '+f(y)+'q'+f(X/2+nx)+' '+f(Y/2+ny)+' '+f(X)+' '+f(Y)+'q'+f(-X/2-nx)+' '+f(-Y/2-ny)+' '+f(-X)+' '+f(-Y);};
+// 葉團：暗（藍）→本色→亮，三階硬邊；再撒葉子
