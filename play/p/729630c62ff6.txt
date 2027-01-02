@@ -1,0 +1,68 @@
+  na:(r,f)=>f==='fol'&&r.g.area==='tank',get:(r,f)=>String(r.g[f]||''),put:(r,f,v)=>{r.g[f]=v;},cols:()=>['n','sch','cl','area','fol','size'],save:()=>{const c=fedLexC('petkinds');lexSave(c);afterStruct(c);},re:1}
+};
+const FED_GK={meal:'一起吃飯',chat:'閒聊',tv:'搶遙控器',bath:'搶浴室'};
+/* ---------- 圖鑑（第417輪，她 12-20 06:50）：設定庫「圖鑑」區的家具總表，改成遊戲內頁面 ----------
+   原本是 claude.ai 上的 artifact「小盒子家具總表」（design-scripts/家具總表出圖/ 拍成圖），分享版在 Netlify 嵌不進來。
+   現在直接用遊戲自己的畫法即時畫縮圖（捲到才畫，畫過的留著），遊戲更新圖鑑就跟著更新；私人版、分享版共用。
+   風格歸屬照總表 build_table.py 的規則（家具有寫 style 只放寫了的風格；沒寫的看該風格實際用的設計圖分類；通用的各風格都放；外觀零件另成一頁）。 */
+const FDX_ST=['modern','eu','anc','kr','jp','sf','ext'];
+const fdxSN=s=>s==='ext'?'外觀零件':STYLE_N[s]||s;
+const FDX={st:'modern',f:null,tab:null,rows:null,pic:new Map(),det:null};
+const FDX_LAB={'現代':'modern','摩登':'modern','歐風':'eu','純白歐式':'eu','中國':'anc','中式宮廷':'anc','古風':'anc','韓國':'kr','朝鮮王宮':'kr','日系':'jp','和室':'jp'};
+const FDX_MODLIKE=new Set(['modern','jp','sf']);
+const FDX_MODBATCH=new Set(['影音室','辦公室','店面','玄關與廚房','書房','餐廚','座椅','收納擺設','玄關']);
+const FDX_ALL6=['modern','eu','anc','kr','jp','sf'];
+/* 排程B（12-20）：竹叢、灌木、花叢、樹＝通用植物，各風格都列（與 build_table.py HANDK 相同） */
+const FDX_HAND={bamboo:FDX_ALL6,bush:FDX_ALL6,flowers:FDX_ALL6,tree:FDX_ALL6,teaeu:['eu'],teaglass:['modern','jp','sf'],teagongfu:['anc','kr'],chunlian:['anc','kr'],pv_fang:['anc'],pv_bak:['kr'],zaisu:['jp'],floorcushion:['modern','jp','sf'],xmastree:['modern','eu','jp','sf'],jackolantern:['modern','eu','jp','sf'],tiers:['modern','eu','jp','sf']};
+const FDX_ROOFX=new Set(['x_roofdeck','x_watertank','x_belvedere','x_pergola']);
+const fdxExt=k=>isExtK(k)||k.startsWith('xr_')||FDX_ROOFX.has(k);
+function fdxMk(k,st,v){const F=newFurn(k,600,600,st,v==null?null:v);if(FN_ALT.has(F.k)&&F.k!==fnVariant(fnOf(F.k),st))F.v=F.k;return F;}
+function fdxLab(k,st){try{const F=fdxMk(k,st),vk=viewKind(F,st),bk=(FURN[vk]&&FURN[vk].base)||vk;
+  const d=(DZF[vk]&&DZF[vk].d)||(typeof rdPick==='function'&&rdPick(bk,st,F))||(DZF[bk]&&DZF[bk].d)||null;const p=(d&&DZ_IT[d]?DZ_IT[d].cat||'':'').split('・')[0];
+  return FDX_MODBATCH.has(p)?'modern':FDX_LAB[p]||null;}catch(e){return null;}}
+/* 排程B（12-20）：有寫 style 的照遊戲 stOk（古風・朝鮮也收只寫 anc 的，與目錄一致；香爐、丹爐等以前漏列） */
+function fdxOk(k,st){const a=stArr(k);if(a&&a.length)return stOk(k,st);if(FDX_HAND[k])return FDX_HAND[k].includes(st);
+  const l=fdxLab(k,st);if(!l)return !Object.keys(STYLE_N).some(s=>fdxLab(k,s));return l===st||(l==='modern'&&FDX_MODLIKE.has(st));}
+function fdxRows(){if(FDX.rows)return FDX.rows;const R={},seen=new Set();FDX_ST.forEach(s=>R[s]=[]);
+  Object.keys(STYLE_N).forEach(st=>{if(!R[st])R[st]=[];const o=[];fnList().forEach(fn=>{const k=fnVariant(fn,st);if(!k)return;o.push(k);fnMembers(fn).forEach(m=>{if(m!==k&&FN_ALT.has(m)&&stOk(m,st))o.push(m);});});
+    [...new Set(o)].forEach(k=>{if(ROOF_KINDS.has(k)||!FURN[k])return;if(fdxExt(k)){if(!seen.has(k)){seen.add(k);R.ext.push(k);}}else if(fdxOk(k,st))R[st].push(k);});});
+  Object.keys(FURN).forEach(k=>{if(fdxExt(k)&&!seen.has(k)&&!ROOF_KINDS.has(k)){seen.add(k);R.ext.push(k);}});
+  return FDX.rows=R;}
+/* 縮圖：遊戲畫法 → 獨立 SVG 圖（data URL），依畫出來的範圍置中 */
+let FDX_PS=null;
+function fdxPat(id){if(!FDX_PS){FDX_PS={};(patterns().match(/<pattern id="[^"]+"[\s\S]*?<\/pattern>/g)||[]).forEach(x=>{FDX_PS[x.match(/id="([^"]+)"/)[1]]=x;});}return FDX_PS[id]||'';}
+function fdxMeas(){let sv=document.getElementById('fdxMeas');if(!sv){sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='fdxMeas';sv.setAttribute('width','10');sv.setAttribute('height','10');sv.setAttribute('aria-hidden','true');sv.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none';document.body.appendChild(sv);}return sv;}
+function fdxDraw(F,st){const vk=viewKind(F,st),bk=(FURN[vk]&&FURN[vk].base)||vk,kk=bk==='tv'?'tvstand':bk;
+  let r=D3D[kk]?D3D[kk]({F,a:instArgs(vk===F.k?F:Object.assign({},F,{k:vk})),st,P:PAL[st]||PAL.modern,k:kk,sheet:null,L:LAYOUTS.tower}):null;
+  if((!r||!r.length)&&PAVE[F.k])r=[[0,paveSvg(F,F.k,[F.x,F.y,F.w,F.h],()=>c=>c)]];return r;}
+// r0＝同一件不帶明暗的畫法，只用來量範圍（明暗的裁切路徑會把量到的範圍撐大）
+function fdxSvg(r,r0){if(!r||!r.length)return '';r=r.slice().sort((a,b)=>a[0]-b[0]);const body=r.map(x=>d2Ink(x[1])).join(''),sv=fdxMeas();sv.innerHTML=(r0||r).map(x=>x[1]).join('');let bb=null;try{bb=sv.getBBox();}catch(e){}sv.innerHTML='';
+  if(!bb||!bb.width)return '';
+  const ids=[...new Set([...body.matchAll(/url\(#([^)]+)\)|href="#([^"]+)"/g)].map(m=>m[1]||m[2]))].filter(id=>!body.includes('id="'+id+'"'));let defs='';
+  ids.forEach(id=>{const e=document.getElementById(id);defs+=e&&e.closest('svg')!==sv?e.outerHTML:fdxPat(id);});
+  const m=Math.max(bb.width,bb.height),pad=m*0.04+2,s=m+pad*2,vx=bb.x+bb.width/2-s/2,vy=bb.y+bb.height/2-s/2;
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="'+vx+' '+vy+' '+s+' '+s+'"><defs>'+defs+'</defs>'+body+'</svg>');}
+function fdxPic(F,st){return fdxSvg(fdxDraw(F,st),d2Raw(()=>fdxDraw(F,st)));}
+const FDX_NX={n:'e',e:'s',s:'w',w:'n'};
+function fdxRot(F){const L=LAYOUTS.tower,D=FURN[F.k]||{};const f0=D.geo==='round'?(F.fs||'s'):D.ex!=='o'?faceDir(L,F):(F.fs||'s'),cx=F.x+F.w/2,cy=F.y+F.h/2,w=F.w;
+  F.w=F.h;F.h=w;F.x=cx-F.w/2;F.y=cy-F.h/2;if(D.ex==='o')F.o=FDX_NX[F.o||'n'];else if(D.ex==='fs'||(D.geo!=='pt'&&D.geo!=='line'))F.fs=FDX_NX[f0];}
+// 回傳 [預設, 轉 90, 180, 270]（不能轉的只有一張）
+function fdxPics(k,st){const key=st+'|'+k;if(FDX.pic.has(key))return FDX.pic.get(key);const ds=st==='ext'?'modern':st,out=[];
+  try{const F=fdxMk(k,ds);try{varFit([F],ds,LAYOUTS.tower);}catch(e){}out.push(fdxPic(F,ds));
+    let cr=false;try{cr=canRot(F,ds);}catch(e){}
+    if(cr)for(let i=1;i<4;i++){try{fdxRot(F);out.push(fdxPic(F,ds));}catch(e){out.push('');}}}catch(e){if(!out.length)out.push('');}
+  FDX.pic.set(key,out);return out;}
+/* 頁面 */
+HQ_TXT.fdx=['家具總表','列出遊戲內所有家具。縮圖為遊戲內實際畫面（預設方向、預設大小）。<br><br>風格：只列該風格的設計；通用家具（植物、餐廚等）各風格皆列。外觀零件不分風格，另成一頁。<br><br>點選家具：檢視四個方向與各風格的樣式。'];
+function openFdx(){FDX.rows=null;FDX_PS=null;FDX.f=FDX.f||ftxNew();lexBackTo=null;lexCur='__fdx';showView('lex');renderLex();window.scrollTo(0,0);}
+let fdxIO=null;
+function fdxObs(){if(fdxIO)fdxIO.disconnect();const imgs=[...document.querySelectorAll('#lexIn img[data-fdx]')];
+  const fill=im=>{const [st,k]=im.dataset.fdx.split('|');const u=fdxPics(k,st)[0];im.removeAttribute('data-fdx');if(u)im.src=u;else im.classList.add('none');};
+  if(!('IntersectionObserver' in window)){imgs.forEach(fill);return;}
+  fdxIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){fdxIO.unobserve(e.target);fill(e.target);}}),{rootMargin:'300px 0px'});imgs.forEach(im=>fdxIO.observe(im));}
+function renderFdx(){const el=$('#lexIn'),f=FDX.f,R=fdxRows();if(!R[FDX.st])FDX.st='modern';const st=FDX.st,ks=R[st],sqOn=!!f.sq||!!(f.q||'').trim();
+  $('#lexTitle').textContent='家具總表';$('#lexSub').textContent=fdxSN(st)+'・'+ks.length+' 種';
+  $('#lexHB').innerHTML='<button type="button" class="hmrb'+(sqOn?' dark':'')+'" data-fdxh="sq" aria-label="搜尋">'+hmIc('srch')+'</button><button type="button" class="hmrb" data-hq="fdx" aria-label="說明"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11V16M12 8V8.1"/></svg></button>';
+  const vn=k=>(FURN_VAR[k]||[]).map(v=>v[0]).join(' ');
+  const hit=ks.filter(k=>ftxMatch(k,f,vn(k)+' '+k));
+  const stBtn='<button type="button" class="'+(f.stp?'on':'has')+'" data-fdxstp>風格<b>'+esc(fdxSN(st))+'</b></button>';

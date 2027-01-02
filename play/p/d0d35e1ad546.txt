@@ -1,0 +1,66 @@
+$('#lexIn').addEventListener('focusin',e=>{const t=e.target;if(lexCur==='__fed'&&t.matches('input.fedv')){t.value=t.value.replace(/,/g,'');t.select();}});
+$('#lexIn').addEventListener('focusout',e=>{const t=e.target;if(lexCur==='__fed'&&t.matches('input.fedv')){const r=fedRow(t.dataset.fedk);if(r)t.value=fedNo(fedGet(r,t.dataset.fedf));}});
+$('#lexIn').addEventListener('input',e=>{if(lexCur==='__fed'&&e.target.classList.contains('feds')&&!e.isComposing){FED.s=e.target.value.trim();fedDraw(0);}});
+$('#lexIn').addEventListener('compositionend',e=>{if(lexCur==='__fed'&&e.target.classList.contains('feds')){FED.s=e.target.value.trim();fedDraw(0);}});
+$('#lexIn').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(lexCur!=='__fed'||!d.fedk||t.tagName==='BUTTON')return;const r=fedRow(d.fedk),f=d.fedf;if(!r)return;const a=fedGet(r,f),s=t.value.replace(/[,，\s]/g,'');
+  const F=fedFd(f);let b=F[2]==='s'?t.value:F[2]==='q'?+s:s===''?(F[3]&&F[3].bl||r.q!=null?null:a):fedVal(s.replace(/^[－−]/,'-').replace(/^＋/,''),f);if(s!==''&&b==null)b=a;/* 不可留空的欄位、不是數字：維持原值 */
+  if(!fedApply([{r,f,a,b}],fedNm(r)+'・'+fedFd(f)[1]+'：'+fedTx(r,f,a)+' → '+fedTx(r,f,b)))return;
+  if(F[2]==='q'||fedP().re){fedDraw();if(F[2]==='n'){const n=[...document.querySelectorAll('#lexIn input.fedv')].find(x=>x.dataset.fedk===d.fedk&&x.dataset.fedf===f);if(n&&e.isTrusted&&document.activeElement===t)n.focus();}return;}t.classList.add('m');/* 只更新相關的格子，輸入中的游標與鍵盤不中斷 */
+  const u=$('#lexHB [data-fedh="undo"]'),l=$('#lexIn [data-feda="log"]'),x=f==='p'&&[...document.querySelectorAll('#lexIn input[data-fedf="sp"]')].find(i=>i.dataset.fedk===d.fedk);if(u)u.disabled=false;if(l){l.disabled=false;l.textContent='修改紀錄 '+fedLog().length;}if(x)x.placeholder=fedNo(fedEff(r,'sp',1));});
+/* 鍵盤「下一個」、Enter：同一欄的下一格；電腦可用上下鍵 */
+$('#lexIn').addEventListener('keydown',e=>{const t=e.target;if(lexCur!=='__fed'||e.isComposing||!t.matches('input.fedv'))return;const up=e.key==='ArrowUp';if(e.key!=='Enter'&&!(fedW()&&(up||e.key==='ArrowDown')))return;e.preventDefault();
+  const A=[...document.querySelectorAll('#lexIn input.fedv')].filter(x=>x.dataset.fedf===t.dataset.fedf),n=A[A.indexOf(t)+(up||(e.key==='Enter'&&e.shiftKey)?-1:1)];t.blur();if(n){n.focus({preventScroll:true});n.scrollIntoView({block:'center'});}});
+{let w=fedW();addEventListener('resize',()=>{if(w!==fedW()){w=fedW();if(lexCur==='__fed'&&view==='lex')fedDraw();}});}
+/* ---- 各頁設定 ---- */
+const fedLexC=k=>LEXC.find(x=>x.k===k),fedBool=(g,k,v)=>{if(v)g[k]=true;else delete g[k];};
+const FED_P={
+/* 物品：一列＝{g 物品, q 品質}；符依品質定價（qp、qsp），在價格欄位展開成六列，其餘 q＝null */
+goods:{t:'物品',F:[['p','買入價','n'],['sp','出售價','n',{bl:'恢復預設'}],['ns','可否出售','b',['可出售','不可出售']],['off','上架','b',['上架','不上架']],['q','品質','q'],['e','圖示','i']],
+  FT:[['cs','分類',()=>GCATS.map(c=>[c.k,c.n]),(r,v)=>gHas(r.g,v)],['st','風格',()=>Object.entries(ITSTN),(r,v)=>(r.g.st||[]).includes(v)],['q','品質',()=>ITQ.map((n,i)=>[String(i),n]),(r,v)=>fedP().q(r)===+v],['shop','商店',()=>shopAll().map(s=>[s.k,s.n]),(r,v)=>((shopAll().find(s=>s.k===v)||{}).g||[]).includes(r.g.k)]],
+  list:(f,w)=>GOODS.filter(g=>g&&g.n).flatMap(g=>(w||f==='p'||f==='sp')&&MK_FU.includes(g.k)?ITQ.map((n,q)=>({g,q})):[{g,q:null}]),
+  id:r=>r.g.k+(r.q==null?'':'@'+r.q),nm:r=>r.g.n+(r.q==null?'':'・'+ITQ[r.q]),q:r=>r.q==null?gQ(r.g):r.q,ic:r=>gIc(r.g,'ice'),
+  find:id=>{const [k,q]=id.split('@'),g=GOODS.find(x=>x&&x.k===k);return g?{g,q:q==null?null:+q}:null;},
+  get:(r,f)=>{const g=r.g;if(f==='e')return {e:g.e||'',img:g.img||''};if(f==='q')return gQ(g);if(f==='ns'||f==='off')return g[f]?1:0;return fedVal(r.q==null?g[f]:(g[f==='p'?'qp':'qsp']||[])[r.q],f);},
+  put:(r,f,v)=>{const g=r.g;if(f==='e'){g.e=v.e||'';if(v.img)g.img=v.img;else delete g.img;}else if(f==='q')g.q=+v;else if(f==='ns'||f==='off')fedBool(g,f,v);
+    else if(r.q!=null){const k=f==='p'?'qp':'qsp',a=Array.isArray(g[k])?g[k].slice():[];for(let i=0;i<6;i++)if(a[i]===undefined)a[i]=null;a[r.q]=v;if(a.every(x=>x==null))delete g[k];else g[k]=a;}
+    else if(v==null){if(f==='sp')delete g.sp;else g.p=0;}else g[f]=v;},
+  eff:(r,f,blank)=>{const d=Object.assign({},r.q==null?r.g:mkGood(r.g.k+'@'+r.q));if(f==='p')return blank&&r.q!=null?MK_P[r.q]:gP(d);if(blank)d.sp=null;return gSell(d);},
+  G:fl=>fl.cs||fl.shop?null:[GCATS.map(c=>[c.k,c.n]),r=>gMain(r.g)],
+  cols:()=>['e','n',['分類',r=>gCs(r.g).map(k=>esc(gCatN(k))).join('、')],'q',['風格',r=>(r.g.st||[]).map(x=>esc(ITSTN[x]||x)).join('、')],'p','sp','ns','off',['販售商店',r=>shopAll().filter(s=>(s.g||[]).includes(r.g.k)).map(s=>esc(s.n)).join('、')||'無']],
+  save:()=>{const c=fedLexC('goods');if(c)lexSave(c);else save();}},
+/* 職業：一列＝{g 職業, k 職位（0＝本職）, c 設定庫分類}；定位沒有薪水，不列。寫法與「薪水」表格相同（jpaySet） */
+job:{t:'職業',F:[['pay','起薪','n',{bl:'恢復預設'}],['pr','每級加成（%）','n',{bl:'恢復預設',dec:1}]],re:1,
+  open:()=>{const c=fedLexC(lexCur);if(c&&c.type==='job'&&!FED.job1){FED.fl.st=c.k;FED.job1=1;}},
+  FT:[['st','風格',()=>LEXC.filter(c=>c.type==='job'&&!c.hid).map(c=>[c.k,c.n]),(r,v)=>r.c.k===v],['sub','小類',()=>[...new Set(LEXC.filter(c=>c.type==='job'&&!c.hid&&(!FED.fl.st||c.k===FED.fl.st)).flatMap(c=>jobSubs(c.k.slice(4))))].map(n=>[n,n]),(r,v)=>(r.g[8]||'')===v]],
+  list:()=>LEXC.filter(c=>c.type==='job'&&!c.hid).flatMap(c=>lexGet(c).filter(a=>Array.isArray(a)&&a[0]&&!trRow(a)).flatMap(g=>[0].concat((g[10]||[]).map((x,i)=>i+1)).map(k=>({g,k,c})))),
+  id:r=>r.c.k+':'+(r.g[13]||r.g[0])+'@'+r.k,nm:r=>r.g[0]+(r.k?'・'+(((r.g[10]||[])[r.k-1]||{}).n||r.k):''),
+  find:id=>{const m=id.match(/^([^:]+):(.*)@(\d+)$/),c=m&&fedLexC(m[1]),g=c&&lexGet(c).find(a=>Array.isArray(a)&&(a[13]||a[0])===m[2]),k=m&&+m[3];return g&&(!k||(g[10]||[])[k-1])?{g,k,c}:null;},
+  na:(r,f)=>{const P=jobPosCfg(r.g)[r.k];return !P||(f==='pay'?P.tk==='stu':!!P.nl||P.tk==='stu'||P.tk==='priv');},
+  get:(r,f)=>fedVal((r.k?(r.g[10]||[])[r.k-1]:r.g[12]||{})[f],f),put:(r,f,v)=>jpaySet(r.g,r.k,f,v==null?'':v),
+  eff:(r,f)=>{const g=r.g.slice(),x={[f]:null};if(r.k)g[10]=g[10].map((o,i)=>i===r.k-1?Object.assign({},o,x):o);else g[12]=Object.assign({},g[12],x);return jobPosCfg(g)[r.k][f];},/* 這一格留空時沿用的數值 */
+  G:fl=>fl.sub?null:fl.st?[jobSubs(fl.st.slice(4)).map(n=>[n,n]),r=>r.g[8]||'']:[LEXC.filter(c=>c.type==='job').map(c=>[c.k,c.n]),r=>r.c.k],
+  cols:()=>['n',['風格',r=>esc(r.c.n)],['小類',r=>esc(r.g[8]||'')],'pay','pr',['各級收入',r=>{const P=jobPosCfg(r.g)[r.k];return P.tk==='stu'?PAY_TK.stu:P.pay==null?'未設定':Array.from({length:P.nl?1:P.mx},(_,i)=>fedNo(jobPayOf(P,i+1))).join('、');}]],
+  save:()=>LEXC.filter(c=>c.type==='job').forEach(lexSave)},
+/* 商店：沒改過時是程式內建的清單，第一次修改前先複製一份，不可直接改內建值 */
+shop:{t:'商店',F:[['dd','送達天數','n',{max:30}],['off','上架','b',['上架','不上架']]],
+  FT:[['st','風格',()=>Object.entries(ITSTN),(r,v)=>(r.g.st||[]).includes(v)],['loc','營業地點',()=>Object.entries(SHLOC),(r,v)=>(r.g.loc||[]).includes(v)]],
+  list:()=>shopAll().filter(s=>s.n).map(g=>({g})),id:r=>r.g.k,nm:r=>r.g.n,ic:r=>shZz(r.g),find:id=>{const g=shopAll().find(s=>s.k===id);return g?{g}:null;},
+  get:(r,f)=>f==='off'?(r.g.off?1:0):Math.max(0,+r.g.dd||0),put:(r,f,v)=>{const g=shopAll().find(s=>s.k===r.g.k);if(!g)return;if(f==='off')fedBool(g,'off',v);else g.dd=v||0;},
+  begin:()=>{if(!store.lex||!Array.isArray(store.lex.shops))shopSaveAll(shopAll());},G:fl=>fl.st?null:[Object.entries(ITSTN),r=>(r.g.st||[])[0]],
+  cols:()=>['n',['風格',r=>(r.g.st||[]).map(x=>esc(ITSTN[x]||x)).join('、')],['營業地點',r=>(r.g.loc||[]).map(x=>esc(SHLOC[x]||x)).join('、')||'無'],'dd','off',['商品',r=>(r.g.g||[]).length+' 項']],save:()=>save()},
+/* 兩人互動：只改「這件事」本身的條件，單一事件各自的條件不動。效果（友情、戀愛的增減）影響好感進度，不放 */
+pev:{t:'互動',w3:1,F:[['fmin','友情至少','n',{bl:'不限',min:-100,max:100}],['fmax','友情最多','n',{bl:'不限',min:-100,max:100}],['lmin','戀愛至少','n',{bl:'不限',min:-100,max:100}],['lmax','戀愛最多','n',{bl:'不限',min:-100,max:100}],['menu','玩家選單','b',['不出現','出現',1]],['lim','次數限制','s',()=>({'':'不限',d1:'每人每天',p1:'每對每天',o1:'僅一次'})]],
+  open:()=>{if(lexCur==='__pev')FED.fl.cat=PVN.cat;},
+  FT:[['cat','類別',()=>pevGrpCats('rel'),(r,v)=>r.c===v],['mn','玩家選單',()=>[['1','出現'],['0','不出現']],(r,v)=>!!r.g.menu===(v==='1')]],
+  list:()=>pevGrpCats('rel').flatMap(([c])=>(pevD().cats[c]||[]).map(g=>({g,c}))),id:r=>r.g.id,nm:r=>r.g.n+((r.g.c||{}).tgt==='sleep'?'・睡著':''),ic:r=>r.g.e?icE(r.g.e):'',find:id=>{const f=pevFind(id);return f&&f.T?{g:f.T,c:f.cat}:null;},
+  get:(r,f)=>{const c=r.g.c||{};return f==='menu'?(r.g.menu?1:0):f==='lim'?['d1','p1','o1'].filter(k=>c[k]).join('+'):fedVal(c[f],f);},
+  put:(r,f,v)=>{const g=r.g,c=g.c=g.c||{};if(f==='menu')g.menu=!!v;else if(f==='lim'){['d1','p1','o1'].forEach(k=>delete c[k]);if(v)v.split('+').forEach(k=>{c[k]=1;});}else if(v==null)delete c[f];else c[f]=v;},
+  G:fl=>fl.cat?null:[pevGrpCats('rel'),r=>r.c],cols:()=>['n',['類別',r=>esc(PEV_CN[r.c]||r.c)],'fmin','fmax','lmin','lmax',['關係階段',r=>((r.g.c||{}).st||[]).map(esc).join('、')||'不限'],'menu','lim'],
+  save:()=>{save();try{pevXCompile();}catch(e){console.warn(e);}}},
+grpev:{t:'全員小事件',F:[['p','機率（%）','n',{bl:'預設',max:100}],['min','最少人數','s',()=>GRP_MIN],['sty','風格','s',()=>DACT_STY]],
+  FT:[['k','時機',()=>Object.entries(FED_GK),(r,v)=>r.g.k===v],['st','風格',()=>Object.entries(DACT_STY).filter(x=>x[0]),(r,v)=>r.g.sty===v]],
+  list:()=>lexGet(fedLexC('grpev')).map((g,i)=>({g,i})).filter(r=>r.g&&r.g.n),id:r=>r.i+':'+r.g.n,nm:r=>r.g.n,ic:r=>r.g.e?icE(r.g.e):'',find:id=>{const i=parseInt(id,10),g=lexGet(fedLexC('grpev'))[i];return g&&i+':'+g.n===id?{g,i}:null;},
+  get:(r,f)=>f==='p'?(String(r.g.p==null?'':r.g.p).trim()===''?null:fedVal(parseFloat(r.g.p),f)):String(r.g[f]||(f==='min'?'3':'')),put:(r,f,v)=>{r.g[f]=v==null?'':String(v);},
+  G:fl=>fl.k?null:[Object.entries(FED_GK),r=>r.g.k],cols:()=>['n',['時機',r=>esc(FED_GK[r.g.k]||'')],'p','min','sty'],save:()=>lexSave(fedLexC('grpev'))},
+petkinds:{t:'寵物種類',F:[['sch','作息','s',()=>PSCH],['cl','黏人程度','s',()=>PCL],['area','活動區域','s',()=>({free:PAREA.free,tank:PAREA.tank})],['fol','出門','s',()=>PFOL],['size','體型','s',()=>PSIZE]],FT:[['area','活動區域',()=>[['free',PAREA.free],['tank',PAREA.tank]],(r,v)=>r.g.area===v],['size','體型',()=>Object.entries(PSIZE),(r,v)=>r.g.size===v]],
+  list:()=>PK_DATA.filter(g=>g&&g.n).map(g=>({g})),id:r=>r.g.k,nm:r=>r.g.n,ic:r=>r.g.e?icE(r.g.e):'',find:id=>{const g=PK_DATA.find(x=>x&&x.k===id);return g?{g}:null;},

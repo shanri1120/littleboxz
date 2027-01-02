@@ -1,0 +1,73 @@
+  if(x=t.closest('[data-gdxk]')){gdxDet(x.dataset.gdxk);return;}
+  if(x=t.closest('[data-gdxst]')){GDX.st=x.dataset.gdxst;renderGdx();return;}
+  if(x=t.closest('[data-gdxsl]')){GDX.sl=x.dataset.gdxsl;renderGdx();return;}
+  if(x=t.closest('[data-gdxcat]')){GDX.cat=x.dataset.gdxcat;const l=$('#gdxList');if(l)l.innerHTML=gdxListHTML();return;}},true);
+$('#lexIn').addEventListener('input',e=>{if(lexCur!=='__gdx'||!e.target.hasAttribute('data-gdxq'))return;e.stopImmediatePropagation();GDX.q=e.target.value;const l=$('#gdxList');if(l)l.innerHTML=gdxListHTML();$('#lexHB [data-gdxh]').classList.toggle('dark',!!GDX.sq||!!GDX.q.trim());},true);
+$('#lexHB').addEventListener('click',e=>{if(lexCur!=='__gdx')return;const b=e.target.closest('[data-gdxh]');if(!b)return;const on=!!GDX.sq||!!(GDX.q||'').trim();GDX.sq=on?0:1;if(on)GDX.q='';renderGdx();});
+/* ---------- 速度與迴圈 ---------- */
+const SPD={0:0,.75:.45,1:.6,2:3,3:10};
+let spdAcc=0;
+function setSpeed(s){speed=s;[...$('#speed').children].forEach(b=>b.classList.toggle('on',Number(b.dataset.s)===s));
+  document.documentElement.style.setProperty('--mv',s>=3?'.5s':s===2?'.9s':s<1&&s>0?'1.8s':'1.4s');gSync();if(s>0)window.setTimeout(pzFlush,0);else if(view==='game'&&cfg)render();/* 停在這一刻的位置，暫停中重畫不會再挪 */}
+$('#speed').onclick=e=>{const b=e.target.closest('[data-s]');if(b)setSpeed(Number(b.dataset.s));};
+let saveCount=0;
+setInterval(()=>{
+  const m=SPD[speed]; if(!m||view!=='game'||!cfg||uxHold()) return;
+  pzFlush();
+  spdAcc+=m; while(spdAcc>=1){simMinute();spdAcc--;}
+  render();
+  if(++saveCount%20===0) fxLater(save);
+},500);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&store)save();});
+
+/* ---------- 遊戲介面（第五十五輪：副本5 風格）：上排時間卡＋四顆圓鈕、浮空選單、地圖下角色卡與工具、底部生活日誌 ---------- */
+const KGI={
+roof:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12L12 4.5L21 12Z"/><path d="M5.5 12V20H18.5V12M10 20V15.5H14V20M16 7V4.5H18V8.7"/></svg>',
+  home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11L12 4L20 11M6 9.5V20H18V9.5M10 20V14H14V20"/></svg>',
+  tree:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C8.5 3 6.5 6 7.2 8.6C5 9.4 4.6 13 7 14.4C8 15 9.5 15 10.5 14.6H13.5C14.5 15 16 15 17 14.4C19.4 13 19 9.4 16.8 8.6C17.5 6 15.5 3 12 3ZM12 11V21M9 21H15"/></svg>',
+  sofa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12V9A2 2 0 0 1 6 7H18A2 2 0 0 1 20 9V12M3 12H21V17H3ZM6 17V19M18 17V19"/></svg>',
+  plan:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H20V20H4ZM4 11H11V4M11 15V20M15 11H20"/></svg>',
+  door:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V4H16V20M3 20H21M13 12.5V13"/></svg>',
+  ppl:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19C4.2 14.5 13.8 14.5 14.5 19"/><circle cx="16.5" cy="9" r="2.4"/><path d="M15.5 13.6C18 13.4 20.2 14.8 20.6 18"/></svg>',
+  paw:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="10" r="1.8"/><circle cx="10.5" cy="6.5" r="1.8"/><circle cx="14.5" cy="6.5" r="1.8"/><circle cx="18" cy="10" r="1.8"/><path d="M12 11.5C9 11.5 7 15.5 8 17.5C9 19.5 11 18.5 12 18.5C13 18.5 15 19.5 16 17.5C17 15.5 15 11.5 12 11.5Z"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.5C6 15.5 3.5 12.5 3.5 9.2A4.2 4.2 0 0 1 12 7.2A4.2 4.2 0 0 1 20.5 9.2C20.5 12.5 18 15.5 12 19.5Z"/></svg>',
+  star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L14.3 9.2L20 9.7L15.7 13.4L17 19L12 16L7 19L8.3 13.4L4 9.7L9.7 9.2Z"/></svg>',
+  book:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6C14.5 4.5 17.5 4.5 20 5.5V19C17.5 18 14.5 18 12 19.5C9.5 18 6.5 18 4 19Z"/><path d="M12 6V19.5"/></svg>',
+  list:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6H20M9 12H20M9 18H20M4.5 6H5M4.5 12H5M4.5 18H5"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L6 13.5H11.5L10.5 21L18 10.5H12.5Z"/></svg>',
+  cur:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5L18.5 13.5L12.6 14.3L15.6 20.2L13 21.4L10 15.5L6 19.5Z"/></svg>',
+  card:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V19H4Z"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5C6.4 14.4 11.6 14.4 12.2 16.5M14 10H18M14 13H18"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L5.8 15.2L15.5 5.5L18.5 8.5L8.8 18.2ZM13.5 7.5L16.5 10.5"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>',
+  bag:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5C7 9.5 5 13 5 16C5 19 7.5 20.5 12 20.5C16.5 20.5 19 19 19 16C19 13 17 9.5 15 7.5Z"/><path d="M8.2 7.5H15.8M9.5 7.5C9 5.8 9.6 4 11 3.8C11.6 4.6 12.4 4.6 13 3.8C14.4 4 15 5.8 14.5 7.5"/></svg>',
+  box:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8L12 4L20 8V16L12 20L4 16ZM4 8L12 12L20 8M12 12V20"/></svg>',
+  rule:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7H19M5 12H19M5 17H19"/><circle cx="9" cy="7" r="1.8" fill="#FFFFFF"/><circle cx="15" cy="12" r="1.8" fill="#FFFFFF"/><circle cx="8" cy="17" r="1.8" fill="#FFFFFF"/></svg>',
+  out:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5V19H10M14 8L18 12L14 16M18 12H9"/></svg>',
+  slots:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4H16L19 7V20H5Z"/><path d="M8 4V9H15V4M8 20V14H16V20"/></svg>',
+  up:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15L12 9L18 15"/></svg>',
+  down:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg>',
+  right:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L15 12L9 18"/></svg>',
+  left:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6L9 12L15 18"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6V18M15 6V18"/></svg>',
+  play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5L18 12L8 18.5Z"/></svg>'
+};
+const KGH='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 20.5C5.6 16.2 2.6 12.8 2.6 9.1A4.6 4.6 0 0 1 12 6.7A4.6 4.6 0 0 1 21.4 9.1C21.4 12.8 18.4 16.2 12 20.5Z"/></svg>';
+function kgHeart(c){return '<span class="kgh '+c+'">'+KGH+'</span>';}
+let kgCC='',kgLogOpen=false;
+function ttl(c){return (cfg&&cfg.titles&&c&&cfg.titles[c.id])||'';}
+function kgOn(){return view==='game'&&!!cfg;}
+/* 地圖大小：保留角色卡一排＋至少兩行日誌，剩下的給地圖 */
+function kgFit(){if(view!=='game')return;if(NX_ON)return nxFit();const w=$('#hwrap'),m=document.querySelector('#game .gmain'),hd=document.querySelector('#game header');if(!w||!m||!hd)return;
+  const ar=Number(houseEl.dataset.ar)||1.15,cw=m.clientWidth-16,avail=window.innerHeight-hd.offsetHeight-8-8-48-8-78-8;
+  const wd=Math.max(160,Math.min(cw,avail/ar)),bd=(w.offsetWidth-w.clientWidth)||0,zw=(Math.floor(wd)-bd)*GZ;houseEl.style.width=Math.floor(zw)+'px';houseEl.style.paddingTop=Math.floor(zw*ar)+'px';w.style.width=Math.floor(Math.min(cw,zw+bd))+'px';w.style.maxHeight=GZ>1.001?Math.floor(Math.min(Math.max(avail,wd*ar),zw*ar+bd))+'px':'';}
+window.addEventListener('resize',()=>{kgFit();if(kgOn())render();});
+/* 時間卡 */
+function kgTime(W){const t=$('#gtm');if(!t)return;t.textContent=hhmm(sim.t);nxTick();
+  {const se=seasonOf(ymd(sim.t).m),g=$('#gtime');let w=g.querySelector('.wxi');if(!w){w=document.createElement('span');w.className='wxi';w.setAttribute('aria-hidden','true');g.prepend(w);}if(w.dataset.s!==se){w.dataset.s=se;w.innerHTML=UIA_SEASON[se]||'';}}/* 第420輪：時間卡右上角季節圖示（效果圖 01 B） */
+  const ho=holidaysOf(sim.t),d1=dateLabel(),d2=SEASON_N[seasonOf(ymd(sim.t).m)]+'・'+W.n+' '+cfg.temp+'°'+(ho.length?'・'+ho.map(h=>h.n).join(' '):'');
+  if($('#gtd1').textContent!==d1)$('#gtd1').textContent=d1;if($('#gtd2').textContent!==d2)$('#gtd2').textContent=d2;
+  $('#gtime').classList.toggle('paused',speed===0);kgPauseIc();kgTools();kgWash();nxSync();}
+/* 第388輪：上方列隨時段暈染，照第378輪效果圖（七時段 v2）。橢圓 [cx,cy,rx,ry,色,透明度]，viewBox 360×46 拉滿整列，模糊 10。交界前後半小時漸變；天氣只換色與透明度 */
+const KGW_SLOT=[[5,[[70,6,150,20,'#cbdcf0',.75],[250,4,70,11,'#f0dde4',.55]]],[7,[[110,2,180,20,'#c3dbf2',.8],[300,6,50,10,'#e3efdc',.5]]],[11,[[180,0,200,22,'#cfe4f5',.85],[330,6,40,9,'#f5ecd0',.45]]],[14,[[160,2,180,20,'#c7dbef',.8],[320,40,70,12,'#f4ddc8',.55]]],[16,[[290,44,150,20,'#f3cdd6',.8],[140,48,80,11,'#f6dcbd',.55]]],[19,[[200,4,170,20,'#d2cbeb',.75],[40,40,80,11,'#e9d3e4',.45]]],[22,[[270,4,170,22,'#cbc3e8',.85],[60,0,90,12,'#bfcbe6',.6]]]];
+const KGW_WX={cloud:[['#d2d9e2',.85],['#e2e6e8',.5]],rain:[['#bcc8d6',.85],['#d3d4dc',.55]],storm:[['#bcc8d6',.85],['#d3d4dc',.55]],snow:[['#dcdaf0',.8],['#e6edf6',.7]]};
+function kgwMix(a,b,f){const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*f).toString(16).padStart(2,'0')).join('');}

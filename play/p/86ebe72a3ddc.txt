@@ -1,0 +1,59 @@
+function kgwAt(h){const n=KGW_SLOT.length;let i=n-1;for(let k=0;k<n;k++)if(h>=KGW_SLOT[k][0])i=k;
+  const cur=KGW_SLOT[i],nx=KGW_SLOT[(i+1)%n],pv=KGW_SLOT[(i-1+n)%n];
+  const dn=((nx[0]-h)%24+24)%24,dp=((h-cur[0])%24+24)%24;let a=cur,b=cur,f=0;
+  if(dn<.5){a=cur;b=nx;f=.5-dn;}else if(dp<.5){a=pv;b=cur;f=.5+dp;}
+  return a[1].map((e,j)=>{const g=b[1][j];return [0,1,2,3].map(k=>e[k]+(g[k]-e[k])*f).concat([kgwMix(e[4],g[4],f),e[5]+(g[5]-e[5])*f]);});}
+let kgwKey='';
+function kgWash(){const el=$('#gwash');if(!el||!sim)return;const h=Math.floor((((sim.t%1440)+1440)%1440)/5)*5/60,wx=curWx(),key=h+'|'+wx;if(key===kgwKey)return;kgwKey=key;
+  const E=kgwWx(kgwAt(h),wx);/* 第401輪：天氣只帶一點（07c kgwWx） */
+  el.innerHTML='<svg viewBox="0 0 360 46" preserveAspectRatio="none"><defs><filter id="gwf" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="10"/></filter></defs><g filter="url(#gwf)">'+E.map(e=>'<ellipse cx="'+e[0].toFixed(1)+'" cy="'+e[1].toFixed(1)+'" rx="'+e[2].toFixed(1)+'" ry="'+e[3].toFixed(1)+'" fill="'+e[4]+'" opacity="'+e[5].toFixed(2)+'"/>').join('')+'</g></svg>';}
+let kgLastSpd=1;
+function kgPauseIc(){const b=$('#gPause');if(!b)return;const ic=speed===0?'play':'pause';if(b.dataset.ic!==ic){b.dataset.ic=ic;b.innerHTML=KGI[ic];b.setAttribute('aria-label',speed===0?'繼續':'暫停');b.classList.toggle('on',speed===0);}}
+$('#gPause').onclick=()=>{if(speed>0){kgLastSpd=speed;setSpeed(0);}else setSpeed(kgLastSpd||1);kgTime(WX[curWx()]);};
+function kgTools(){const p=$('#gPub'),f=$('#gFl');if(!p||!cfg)return;kgSwIc();const hp=hasIO(),n=flN(lay());p.style.display=n>1||hp&&!NX_ON?'':'none';if(NX_ON)nxIoSync();f.style.display='none'; // 第632輪：樓層併入住宅鈕；原本的樓層鈕留在 DOM（介面編輯器以順位認元件）
+  const nx=ioG(),ic=hp?(nx==='out'?'tree':nx==='full'?'roof':'home'):'home',fl=n>1?flNm(lay(),VF):'',key=ic+'|'+fl;if(p.dataset.ic!==key){p.dataset.ic=key;if(NX_ON)nxPubBtn(p,ic,fl);else p.innerHTML=KGI[ic]+(fl?'<i class="gflb">'+esc(fl)+'</i>':'');p.setAttribute('aria-label',[hp&&!NX_ON?IO_N[nx]:'',fl?'樓層：'+fl:''].filter(Boolean).join('、')+(NX_ON?'，點選展開':'，點選切換'));}
+  const z=$('#gzb2');if(z)z.classList.toggle('on',NX_ON?!NXG.auto:GZ>1.001);}
+/* 浮空選單。介面改版後的分組：小盒子的設定併入「規則」、備份併入「存讀檔」、技能分到「角色 › 興趣技能」與「規則 › 技能」、教學與問題回報移到「更多」；NX_ON 關閉時為原本的分組 */
+function kgMenu(btn,items,tight){if(NX_ON&&btn.parentNode.id==='nxNav'&&btn.style.display==='none')btn=$('#gMore');/* 已移出功能列的選單改由「更多」開啟 */const m=$('#gmenu');m.classList.toggle('tight',!!tight);if(m.style.display!=='none'&&m._btn===btn){kgMenuClose();return;}kgMenuClose();
+  if(NX_ON)$('#spdpop').style.display='none';
+  m._btn=btn;m._items=items;m.innerHTML=items.map((it,i)=>'<button class="fmi'+(it.last?' last':'')+(it.gap?' fgap':'')+'" data-fi="'+i+'">'+(KGI[it.i]||'')+'<span>'+esc(it.n)+'</span></button>').join('');
+  m.style.display='flex';btn.classList.add('on');const r=btn.getBoundingClientRect(),mw=m.offsetWidth;
+  if(NX_ON&&btn.closest('#nxNav,#nxL')){const nv=!!btn.closest('#nxNav');m.style.alignItems=nv&&btn===nxNavLast()?'flex-end':nv&&btn.id==='gMore'?'center':'flex-start';m.style.left=(nv?btn===nxNavLast()?Math.max(12,r.right-mw):Math.max(12,Math.min(btn.id==='gMore'?r.left+(r.width-mw)/2:r.left,innerWidth-mw-12)):r.right+7)+'px';m.style.top=(nv?Math.max(8,r.top-m.offsetHeight-9):Math.max(r.top,NXM.top+3))+'px';return;}m.style.alignItems='';
+  m.style.left=Math.max(8,Math.min(r.right-mw,window.innerWidth-mw-8))+'px';const mh=m.offsetHeight;m.style.top=(r.bottom+8+mh>window.innerHeight-8?Math.max(8,r.top-mh-8):r.bottom+8)+'px';}
+function kgMenuClose(){const m=$('#gmenu');if(m._btn)m._btn.classList.remove('on');m._btn=null;m.style.display='none';}
+$('#gmenu').addEventListener('click',e=>{const b=e.target.closest('[data-fi]');if(!b)return;const it=$('#gmenu')._items[+b.dataset.fi];kgMenuClose();kgReMenu=null;if(it&&it.f)it.f();});
+document.addEventListener('pointerdown',e=>{if(uxSpare(e)||e.target.closest('#gmenu,#gPl,#gBld,#gInfo,#gMore,#openSet,#spdpop,#gtime,[data-cc="dmenu"]'))return;if(!e.target.closest('.sheet,#mask'))kgReMenu=null;kgMenuClose();const sp=$('#spdpop');if(sp)sp.style.display='none';},true);
+function kgSpd(){const sp=$('#spdpop');if(sp.style.display!=='none'){sp.style.display='none';return;}kgMenuClose();sp.style.display='flex';const r=$('#gtime').getBoundingClientRect();sp.style.left=(NX_ON?Math.max(8,Math.round((innerWidth-sp.offsetWidth)/2)):r.left)+'px';sp.style.top=(r.bottom+8)+'px';}
+$('#gtime').onclick=kgSpd;
+function kgSkip(){if(!cfg||!cfg.chars.length)return;if(cfg.chars.some(c=>awake(c.id))){toast('尚有角色醒著');return;}
+  if(cfg.pend){const s0=speed;speed=1;try{pzFlush();}finally{speed=s0;gSync();}if(cfg.chars.some(c=>awake(c.id)))return;}
+  const t0=sim.t;let n=0;NT.bulk++;try{while(n<1440&&!cfg.chars.some(c=>awake(c.id))){simMinute();n++;}}finally{NT.bulk--;}
+  gJump();render();save();const w=cfg.chars.filter(c=>awake(c.id)).map(c=>c.name);toast('已跳過 '+(n>=60?Math.floor(n/60)+' 小時 ':'')+(n%60)+' 分'+(w.length?'，'+w.join('、')+'醒了':''));}
+$('#gSkip').addEventListener('click',kgSkip);
+$('#speed').addEventListener('click',()=>{setTimeout(()=>{$('#spdpop').style.display='none';kgTime(WX[curWx()]);},120);});
+/* 設定頁一次只開一類（不顯示分頁列） */
+function kgSet(t,title){if(['lay2','rooms','layout'].includes(t))plView(PL_HOME);tab=t;renderEd();const h=$('#set .shead b');if(h)h.textContent=title;$('#tabs').style.display='none';openSheet('#set');}
+function boxBuildId(){let id=cfg.layout;if(isTpl(id)){id=copyLayout(id,{name:LAYOUTS[id].name+'（自訂）'});cfg.layout=id;}return id;}
+function kgBoxBuild(){if(!plHome())return plBuild();const id=boxBuildId();closeSettings();openBuild(id,'game');}
+$('#gBld').onclick=e=>kgMenu(e.currentTarget,plBldItems());
+const KG_INFO=[{i:'ppl',n:'角色',f:kgCList},{i:'paw',n:'寵物',f:()=>NX_ON?n8List('pet'):kgSet('pets','寵物')},{i:'heart',n:'關係',f:()=>kgRel()},{i:'star',n:'技能',f:()=>kgSet('skill','技能')},{i:'book',n:'記錄',f:()=>kgFull('log'),nv:'log'},{i:'star',n:'回憶錄',f:()=>kgFull('memo'),nv:'memo'}];/* nv：功能列的代號，已在功能列上時這裡不重複列出 */
+let kgReMenu=null;
+$('#gInfo').onclick=e=>kgMenu(e.currentTarget,KG_INFO.filter(x=>x.nv?!NX_ON||!nxuHas(x.nv):!NX_ON||x.i!=='star').map(it=>Object.assign({},it,{f:()=>{kgReMenu=$('#gInfo');it.f();}})));
+$('#gMore').onclick=e=>kgMenu(e.currentTarget,[{i:'bolt',n:'全屋事件',f:()=>openSheet('#ev')}].concat(NX_ON&&typeof mgMenu==='function'?mgMenu():[]).concat(NX_ON?[{i:'tut',n:'指南',f:()=>tutList()},{i:'rep',n:'問題回報',f:()=>repOpen()},{i:'uiset',n:'介面自訂',f:nxuOpen}].concat(nxuOut()):[]));
+$('#openSet').onclick=e=>kgMenu(e.currentTarget,NX_ON?[{i:'slots',n:'存讀檔',f:()=>kgSet('slots','存讀檔')},{i:'rule',n:'規則',gap:1,f:()=>kgSet('rules','規則')},{i:'music',n:'音樂與音效',f:()=>kgSet('bgm','音樂與音效')},{i:'out',n:'離開小盒子',last:1,f:leaveHouse}]:[{i:'box',n:'小盒子',f:()=>kgSet('save','小盒子')},{i:'rule',n:'規則',f:()=>kgSet('rules','規則')},{i:'music',n:'音樂與音效',f:()=>kgSet('bgm','音樂與音效')},{i:'slots',n:'存讀檔',f:()=>kgSet('slots','存讀檔')},{i:'tut',n:'教學',f:()=>tutList()},{i:'rep',n:'問題回報',f:()=>repOpen()},{i:'out',n:'離開小盒子',last:1,f:leaveHouse}]);
+/* 地圖下的工具鈕 */
+$('#gzb2').onclick=e=>openZoomPop(e.currentTarget,GZOOM);
+KGI.person='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20C5.8 14.2 18.2 14.2 19 20"/></svg>';
+let kgRow='char';
+function kgSwIc(){const b=$('#gSw');if(!b||!cfg)return;if(!cfg.pets.length)kgRow='char';b.style.display=cfg.pets.length?'':'none';const ic=kgRow==='pet'?'person':'paw';
+  if(b.dataset.ic!==ic){b.dataset.ic=ic;b.innerHTML=KGI[ic];b.setAttribute('aria-label',kgRow==='pet'?'切換為角色選擇卡':'切換為寵物選擇卡');}}
+$('#gSw').onclick=()=>{kgRow=kgRow==='pet'?'char':'pet';if(selId)unselectChar();else buildCard();};
+/* 住宅鈕：只有顯示範圍或只有樓層可換時直接換下一個；兩者都有時開清單 */
+$('#gPub').onclick=()=>{if(NX_ON){const s0=$('#flstrip');if(s0.style.display==='flex')s0.style.display='none';else nxFlStrip();return;}const hp=hasIO(),n=flN(lay());if(hp&&n>1){const st=$('#flstrip');if(st.style.display==='flex')st.style.display='none';else kgFlStrip();return;}if(n>1){$('#gFl').click();return;}togglePub();kgTools();};
+function kgIoSet(m){for(let i=0;i<3&&ioG()!==m;i++)togglePub();}
+function kgFlCnt(){const L=lay(),cnt={};mapChars().forEach(c=>{const t=toks[c.id],Lv=live[c.id];if(!Lv||Lv.act==='walk')return;const x=t&&t._p?t._p.x:Lv.x,f=flOf(L,x);cnt[f]=(cnt[f]||0)+1;});return cnt;}
+let kgFlT=null;
+function kgFlStrip(){if(NX_ON)return nxFlStrip();const L=lay(),n=flN(L),st=$('#flstrip');if(n<2){st.style.display='none';return;}const cnt=kgFlCnt();
+  st.innerHTML=Array.from({length:n},(_,i)=>n-i).map(f=>'<button class="pubtg'+(f===VF?' on':'')+'" data-kgvf="'+f+'">'+esc(flNm(L,f))+'<small>'+(cnt[f]||0)+'人</small></button>').join('')+(hasIO()?'<i class="flsp"></i>'+['in','out'].concat(ioFullG()?['full']:[]).map(m=>'<button class="pubtg'+(m===ioG()?' on':'')+'" data-kgio="'+m+'">'+IO_N[m]+'</button>').join(''):'');
+  st.style.display='flex';const r=$('.drow').getBoundingClientRect();st.style.right=Math.max(8,window.innerWidth-r.right)+'px';st.style.top=(r.top-st.offsetHeight-8)+'px';
+  clearTimeout(kgFlT);kgFlT=setTimeout(()=>{st.style.display='none';},5000);}

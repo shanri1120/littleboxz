@@ -1,0 +1,63 @@
+  const b=w.querySelector('.fedb'),sf=document.activeElement&&document.activeElement.classList.contains('feds')?document.activeElement.selectionStart:null;b.innerHTML=h;if(sf!=null){const s=b.querySelector('.feds');if(s){s.focus();s.setSelectionRange(sf,sf);}}
+  l.innerHTML=!L.length?'<div class="fede">沒有符合條件的項目</div>':W?fedTable(L):fedGrid(L);l.scrollTop=top;
+  w.querySelector('.fedft').innerHTML=(W||fedFd(FED.f)[2]!=='i'?'<button type="button" class="btn ai" data-feda="bat"'+(L.length?'':' disabled')+'>批次修改（'+L.filter(r=>P.F.some(f=>!fedNa(r,f[0]))).length+' 項）</button>':'<span></span>')+'<button type="button" class="btn" data-feda="log"'+(lg.length?'':' disabled')+'>修改紀錄 '+lg.length+'</button>';w.style.setProperty('--fedh',$('#lexv header').offsetHeight+'px');}
+function fedGrid(L){const P=fedP(),g=P.G&&P.G(FED.fl),S=g?g[0].map(([k,n])=>[n,L.filter(r=>g[1](r)===k)]):[['',L]],K=g&&new Set(g[0].map(x=>x[0])),O=g?L.filter(r=>!K.has(g[1](r))):[],ic=fedFd(FED.f)[2]!=='i'&&P.ic;if(O.length)S.push(['未分類',O]);
+  return S.filter(x=>x[1].length).map(([n,A])=>(n?'<div class="fedgh">'+esc(n)+'<small>'+A.length+' 項</small></div>':'')+'<div class="fedg">'+A.map(r=>'<div class="fedc">'+(ic?P.ic(r):'')+'<span class="fedn'+fedQ(r)+'">'+esc(fedNm(r))+'</span>'+fedCell(r,FED.f)+'</div>').join('')+'</div>').join('');}
+function fedTable(L){const H=fedP().cols();/* 欄：'n' 名稱、欄位代號、[標題, 內容(列)] */
+  return '<table><thead><tr>'+H.map(k=>{if(Array.isArray(k))return '<th>'+k[0]+'</th>';const st=k==='n'||fedFd(k)[2]!=='i';return '<th'+(st?' role="button" data-fedso="'+k+'"':'')+'>'+(k==='n'?'名稱':fedFd(k)[1])+(FED.sort&&FED.sort[0]===k?(FED.sort[1]>0?' ▲':' ▼'):'')+'</th>';}).join('')+'</tr></thead><tbody>'+
+    L.map(r=>'<tr>'+H.map(k=>Array.isArray(k)?'<td class="s">'+k[1](r)+'</td>':k==='n'?'<td class="'+fedQ(r).trim()+'">'+esc(fedNm(r))+'</td>':'<td>'+fedCell(r,k)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';}
+/* ---- 視窗：批次修改、修改紀錄、選擇圖示 ---- */
+function fedPopEl(){let e=$('#fedpop');if(!e){e=document.createElement('div');e.id='fedpop';document.body.appendChild(e);e.addEventListener('click',fedPopClick);e.addEventListener('input',fedPopIn);e.addEventListener('change',fedPopIn);}return e;}
+function fedClose(){FED.pop='';FED.ic=null;const e=$('#fedpop');if(e){e.style.display='none';e.innerHTML='';}}
+function fedPlan(){const b=FED.b,f=FED.f,t=fedFd(f)[2],L=fedList().filter(r=>!fedNa(r,f));if(t!=='n')return b.v===''||t==='i'?[]:(FPG==='goods'?[...new Map(L.map(r=>[r.g.k,{g:r.g,q:null}])).values()]:L).map(r=>({r,f,a:fedGet(r,f),b:t==='s'?b.v:+b.v}));
+  if(b.op==='clr')return L.map(r=>({r,f,a:fedGet(r,f),b:null}));
+  const v=+b.v;if(b.v===''||isNaN(v)||(b.op==='div'&&!v))return [];
+  return L.map(r=>{const c=fedEff(r,f),a=fedGet(r,f);if(c==null&&b.op!=='set')return {r,f,a,b:a};/* 沒有數值：不參與加減乘除 */const y=b.op==='set'?v:b.op==='add'?c+v:b.op==='sub'?c-v:b.op==='mul'?c*v:c/v;return {r,f,a,b:fedVal(b.r===1?y:Math.round(y/b.r)*b.r,f)};});}
+function fedPop(){const el=fedPopEl(),chip=(at,v,n,on)=>'<span class="chip'+(on?' sel':'')+'" role="button" data-'+at+'="'+esc(v)+'">'+esc(n)+'</span>';let h='';
+  if(FED.pop==='log')h='<div class="fedh"><b>修改紀錄</b><small>由新到舊，最多 '+FED_MAX+' 筆</small></div><div class="fedlg">'+fedLog().map((l,i)=>'<div><span>'+esc(l.n)+'<small>'+esc(l.t)+'</small></span>'+(i?'':'<button type="button" class="btn sm" data-fedp="undo">復原</button>')+'</div>').join('')+'</div><div class="skpbtn"><button type="button" class="btn" data-fedp="x">返回</button></div>';
+  if(FED.pop==='bat'){if(fedFd(FED.f)[2]==='i')FED.f=fedP().F[0][0];const f=FED.f,b=FED.b,F=fedFd(f),clr=fedBl(f)||(f==='p'&&FPG==='goods'&&fedList().every(r=>r.q!=null)&&'恢復預設'),P=fedPlan().filter(c=>!fedSame(c.a,c.b));if(b.op==='clr'&&!clr)b.op='mul';
+    h='<div class="fedh"><b>批次修改</b><small>'+esc(fedRng())+'・'+F[1]+'</small></div>'+(fedW()?'<div class="cmdg">'+fedP().F.filter(x=>x[2]!=='i').map(x=>chip('fedbf',x[0],x[1],x[0]===f)).join('')+'</div>':'')+
+      (F[2]==='n'?'<div class="cmdg">'+[['set','設為'],['add','加'],['sub','減'],['mul','乘'],['div','除']].concat(clr?[['clr',clr]]:[]).map(([k,n])=>chip('fedbo',k,n,k===b.op)).join('')+'</div>'+(b.op==='clr'?'':'<div class="fedbr"><label>數值<input type="text" class="fedv" id="fedbv" inputmode="decimal" autocomplete="off" value="'+esc(b.v)+'" placeholder="-"></label><label>取整<select id="fedbr">'+BAT_RND.map(([k,n])=>'<option value="'+k+'"'+(+k===b.r?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'):
+        '<div class="cmdg">'+(F[2]==='s'?Object.entries(F[3]()):(F[2]==='q'?ITQ:F[3].slice(0,2)).map((n,i)=>[String(i),n])).map(([k,n])=>chip('fedbv',k,n,b.v===k)).join('')+'</div>')+
+      '<div class="fedpv">'+fedPvHTML(P)+'</div><div class="skpbtn"><button type="button" class="btn" data-fedp="x">取消</button><button type="button" class="btn ai" data-fedp="ok"'+(P.length?'':' disabled')+'>套用（'+P.length+' 項）</button></div>';}
+  if(FED.pop==='ic'){const X=FED.ic,r=fedRow(X.id);if(!r){fedClose();return;}
+    h='<div class="fedh">'+gIc(r.g,'ice')+'<b>'+esc(r.g.n)+'</b><small>'+esc(fedTx(r,'e',fedGet(r,'e')))+'</small></div><div class="fedis"><input type="search" id="fedis" placeholder="搜尋名稱或編號" aria-label="搜尋圖示" value="'+esc(X.s)+'"><label class="btn sm">上傳圖片<input type="file" accept="image/*" id="fedup" hidden></label></div>'+
+      '<div class="cmdg">'+UW_IC.filter(x=>x[0]!=='ln').map(([k,n])=>chip('fedig',k,n,!X.s&&k===X.g)).join('')+'</div><label class="fedun"><input type="checkbox" id="fedun"'+(X.un?' checked':'')+'>只顯示尚無物品使用的圖示</label><div class="fedics">'+fedIcs()+'</div><div class="skpbtn"><button type="button" class="btn" data-fedp="x">返回</button></div>';}
+  el.innerHTML='<div class="skpbox fedbx">'+h+'</div>';el.style.display=h?'flex':'none';}
+const fedPvHTML=P=>P.map(c=>'<div>'+esc(fedNm(c.r))+'<span>'+fedTx(c.r,c.f,c.a)+' → <em>'+fedTx(c.r,c.f,c.b)+'</em></span></div>').join('')||'<p>設定後於此列出改前與改後</p>';
+/* 圖示的搜尋字：名稱對照表、物品名稱 */
+function fedIcNames(){const M={};const add=(k,n)=>{if(k&&n)(M[k]=M[k]||new Set()).add(n);};Object.entries(ICON_NAME).forEach(([n,k])=>add(k,n));GOODS.forEach(g=>{if(g&&!g.img)add(icKey(g.e||''),g.n);});return M;}
+function fedIcs(){const X=FED.ic,r=fedRow(X.id),cur=r&&!r.g.img?icKey(r.g.e||''):'',use={},q=X.s.trim().toUpperCase(),N=q?fedIcNames():null;GOODS.forEach(g=>{if(g&&!g.img){const k=icKey(g.e||'');if(k)(use[k]=use[k]||[]).push(g.n);}});
+  const L=Object.keys(ICON_NO).filter(n=>{const k=ICON_NO[n];return ICON_IMG[k]&&(q?n.includes(q)||[...(N[k]||[])].some(s=>s.toUpperCase().includes(q)):n[0]===X.g)&&(!X.un||!use[k]||k===cur);});
+  return L.map(n=>{const k=ICON_NO[n];return '<button type="button" class="'+(k===cur?'on':'')+'" data-fedi="'+n+'"'+(use[k]?' title="'+esc(use[k].join('、'))+'"':'')+'>'+icImg(k)+'<small>'+n+(use[k]?'・用':'')+'</small></button>';}).join('')||'<p>沒有符合的圖示</p>';}
+function fedSetIc(v){const r=fedRow(FED.ic.id);if(!r)return;const a=fedGet(r,'e');fedApply([{r,f:'e',a,b:v}],r.g.n+'・圖示：'+fedTx(r,'e',a)+' → '+fedTx(r,'e',v));fedClose();fedDraw();}
+/* 上傳：置中縮放成 FED_IMG 見方，保留透明 */
+function fedUp(file){const id=FED.ic&&FED.ic.id,fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const w=im.naturalWidth||FED_IMG,h=im.naturalHeight||FED_IMG,k=Math.min(FED_IMG/w,FED_IMG/h),cv=document.createElement('canvas');cv.width=cv.height=FED_IMG;const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,(FED_IMG-w*k)/2,(FED_IMG-h*k)/2,w*k,h*k);
+    let u=cv.toDataURL('image/webp',.88);if(!/^data:image\/webp/.test(u))u=cv.toDataURL('image/png');if(!FED.ic||FED.ic.id!==id)return;fedSetIc({e:fedGet(fedRow(id),'e').e,img:u});};im.onerror=()=>toast('無法讀取此圖片');im.src=fr.result;};fr.readAsDataURL(file);}
+function fedPopClick(e){if(e.target.id==='fedpop'){fedClose();return;}const t=e.target.closest('[data-fedp],[data-fedbf],[data-fedbo],[data-fedbv],[data-fedig],[data-fedi]');if(!t)return;const d=t.dataset;
+  if(d.fedp==='x')fedClose();
+  else if(d.fedp==='undo'){fedUndo();if(fedLog().length)fedPop();else fedClose();}
+  else if(d.fedp==='ok'){const P=fedPlan(),n=fedApply(P,fedRng()+'・'+fedFd(FED.f)[1]+'・批次修改 '+P.filter(c=>!fedSame(c.a,c.b)).length+' 項');fedClose();fedDraw();toast('已修改 '+n+' 項');}
+  else if(d.fedbf){FED.f=d.fedbf;FED.b.v='';fedPop();}else if(d.fedbo){FED.b.op=d.fedbo;fedPop();}else if(d.fedbv!=null){FED.b.v=d.fedbv;fedPop();}
+  else if(d.fedig){FED.ic.g=d.fedig;FED.ic.s='';fedPop();}else if(d.fedi)fedSetIc({e:d.fedi,img:''});}
+/* 文字輸入只聽 input：離開輸入欄的 change 若再重畫，會讓緊接著的點選落空 */
+function fedPopIn(e){const t=e.target;if(e.type==='input'&&t.id==='fedbv'){FED.b.v=t.value.trim();const P=fedPlan().filter(c=>!fedSame(c.a,c.b)),b=$('#fedpop [data-fedp="ok"]');$('#fedpop .fedpv').innerHTML=fedPvHTML(P);b.disabled=!P.length;b.textContent='套用（'+P.length+' 項）';}
+  else if(e.type==='change'&&t.id==='fedbr'){FED.b.r=+t.value||1;fedPop();}
+  else if(e.type==='input'&&t.id==='fedis'){FED.ic.s=t.value;$('#fedpop .fedics').innerHTML=fedIcs();}
+  else if(e.type==='change'&&t.id==='fedun'){FED.ic.un=t.checked;$('#fedpop .fedics').innerHTML=fedIcs();}
+  else if(e.type==='change'&&t.id==='fedup'&&t.files[0]){fedUp(t.files[0]);t.value='';}}
+/* ---- 操作 ---- */
+/* 進入按鈕；沒有對應設定的頁不顯示 */
+function fedBtn(k){return DV_ED&&!UX.db&&Object.prototype.hasOwnProperty.call(FED_P,k)?'<button type="button" class="btn sm" data-fedgo="'+k+'">欄位編輯</button>':'';}
+function openFed(k){FPG=FED_P[k]?k:'goods';FED=FED_S[FPG]=FED_S[FPG]||fedNew();FED.bt=lexBackTo;FED.bk=lexCur;FED.y=0;FED.op='';FED.ed=new Set();if(!FED.f)FED.f=fedP().F[0][0];if(fedP().open)fedP().open();LEX_FOCUS=null;lexCur='__fed';renderLex();window.scrollTo(0,0);}
+function fedBack(){fedClose();lexCur=FED.bk&&FED.bk!=='__fed'?FED.bk:'goods';lexBackTo=FED.bt;renderLex();window.scrollTo(0,0);}
+$('#lexHB').addEventListener('click',e=>{if(lexCur!=='__fed')return;const t=e.target.closest('[data-fedh]');if(!t)return;if(t.dataset.fedh==='undo'){fedUndo();return;}const on=FED.so||FED.s;FED.so=on?0:1;if(on)FED.s='';fedDraw();if(!on){const s=$('#lexIn .feds');if(s)s.focus();}});
+$('#lexIn').addEventListener('click',e=>{{const g=e.target.closest('[data-fedgo]');if(g){openFed(g.dataset.fedgo);return;}}if(lexCur!=='__fed')return;const t=e.target.closest('[data-fedfd],[data-fedt],[data-fedo],[data-feda],[data-fedso],button[data-fedk]');if(!t)return;const d=t.dataset;
+  if(d.fedfd){FED.f=d.fedfd;FED.b.v='';fedDraw();}else if(d.fedt){FED.op=FED.op===d.fedt?'':d.fedt;fedDraw();}else if(d.fedo!=null){FED.fl[FED.op]=d.fedo;FED.op='';fedDraw(0);}
+  else if(d.fedso){const s=FED.sort;FED.sort=s&&s[0]===d.fedso?(s[1]>0?[d.fedso,-1]:null):[d.fedso,1];fedDraw();}
+  else if(d.feda==='clr'){FED.fl={};FED.s='';FED.so=0;fedDraw(0);}
+  else if(d.feda==='bat'){if(!fedNum(FED.f)||FED.pop!=='bat')FED.b.v='';FED.pop='bat';fedPop();}else if(d.feda==='log'){FED.pop='log';fedPop();}
+  else if(fedFd(d.fedf)[2]==='i'){const k=(icNoOf(fedRow(d.fedk).g.e)||'O')[0];FED.ic={id:fedId({g:fedRow(d.fedk).g,q:null}),g:k,s:'',un:false};FED.pop='ic';fedPop();}
+  else if(d.fedk){const r=fedRow(d.fedk),f=d.fedf,a=fedGet(r,f),b=a?0:1;if(FPG==='goods')r.q=null;fedApply([{r,f,a,b}],fedNm(r)+'・'+fedFd(f)[1]+'：'+fedTx(r,f,a)+' → '+fedTx(r,f,b));fedDraw();}});
+/* 物品目前的圖示編號（填 emoji 的換成對應的編號） */
+function icNoOf(e){const k=icKey(e||'');return k?Object.keys(ICON_NO).find(n=>ICON_NO[n]===k)||'':'';}

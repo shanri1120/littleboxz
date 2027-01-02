@@ -1,0 +1,95 @@
+$('#lexIn').addEventListener('click',e=>{const t=e.target.closest('[data-iduo]');if(!t)return;const g=IDU_GO[+t.dataset.iduo];if(!g)return;
+  if(g.t==='ch'){openCharEd(g.id);return;}
+  lexBackTo=null;LEX_FOCUS=null;if(g.t==='pev'){lexCur='__pev';PVN.grp=g.g;PVN.cat=g.k;PVN.tid=g.id;PVN.arm=null;}else{lexCur=g.k;if(g.interest)LEX_FOCUS={k:g.k,i:g.i};}
+  IDU_GO=[];renderLex();window.scrollTo(0,0);if(g.t==='lex')setTimeout(()=>{const d=document.querySelector('#lexIn [data-lpid="'+g.i+'"]');if(!d)return;for(let p=d;p&&p.id!=='lexIn';p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;d.scrollIntoView({block:'start'});},60);});
+/* 編號更新前的原檔（idBoot 另存的那份）：資料頁提供下載 */
+{const _o=openData;openData=function(){_o.apply(this,arguments);if(!idbOk)return;idbGet(ID_BK()).then(b=>{const q=$('#dataIn');if(!b||!b.s||!q||q.querySelector('[data-idbk]'))return;const d=new Date(b.t),el=document.createElement('div');el.className='card';
+  el.innerHTML='<b>編號更新前的存檔</b><div class="hint">設定庫改為編號之前的完整存檔（'+(d.getMonth()+1)+'/'+d.getDate()+'），自動保留一份。</div><button class="btn" data-idbk>下載</button>';el.querySelector('button').onclick=()=>dlFile('小盒子備份-編號更新前.json',b.s,'application/json');q.appendChild(el);});};}
+/* ---------- 第644輪：性格「擇一組」。
+   相近的性格編成一組，每個角色在一組內最多選一個；選了其中一個，同組其他的自動取消。與「對立」（opp，兩兩相反、顯示成天秤）分開。
+   資料：性格項目的 one＝組名，同名即同一組，一個性格只屬於一組；可跨分類。程式不寫死任何一組，全部在設定庫編輯。 ---------- */
+const oneNm=s=>String(s==null?'':s).replace(/[｜\n]/g,'').trim().slice(0,12);
+function ptOnes(){const M=new Map();Object.values(PT_DATA).forEach(L=>(L||[]).forEach(it=>{const n=it&&it.n&&oneNm(it.one);if(!n)return;if(!M.has(n))M.set(n,[]);M.get(n).push(idKey('pt',it));}));return M;}
+/* 與這個性格同組的其他性格 */
+function ptOneOf(k){const it=ptItem(k),n=it&&oneNm(it.one);return n?(ptOnes().get(n)||[]).filter(x=>x!==k):[];}
+/* 角色選了 v：把同組其他的從 pt 拿掉（偏向的紀錄一併清掉），回傳新的清單 */
+function ptOneDrop(c,pt,v){const o=ptOneOf(v),x=pt.filter(k=>o.includes(k));if(!x.length)return pt;
+  if(c.pstr)x.forEach(k=>delete c.pstr[k]);toast('已選「'+ptNm(v)+'」，取消「'+x.map(ptNm).join('、')+'」');return pt.filter(k=>!o.includes(k));}
+
+/* 編輯角色：特質裡同組的排在一起；天秤上的在該列下方註明 */
+function ptOneBox(gs,btn){return gs.map(([n,ks])=>'<div class="pone"><small>'+esc(n)+'<i>擇一</i></small><div class="pck">'+ks.map(btn).join('')+'</div></div>').join('');}
+function ptOneNote(L,R,vis){const a=[L,R].map(k=>{const o=ptOneOf(k).filter(x=>x!==L&&x!==R&&vis(x));return o.length?ptNm(k)+'與'+o.map(ptNm).join('、')+'擇一':'';}).filter(Boolean);return a.length?'<small class="ponn">'+esc(a.join('；'))+'</small>':'';}
+
+/* 設定庫：性格各分類頁最上方的「擇一組」 */
+HQ_TXT.ptone=['擇一組','將意思相近的性格編為一組，每個角色在一組內只能選一個。選取其中一個時，同組其他性格自動取消。<br><br>「對立」用於意思相反的兩個性格，顯示為天秤；「擇一組」用於意思相近、不相反的性格。兩者可並用。<br><br>一個性格只能屬於一組，加入新的組時會離開原本的組。解散一組不影響性格。角色原本已同時選取的同組性格予以保留，下次選取其中一個時才會取消其他。'];
+
+function ptOneHTML(){const G=[...ptOnes()];
+  return '<details class="card lxd lxz lxsc onec"><summary><span class="lxzz">擇</span><span class="lxzt"><b>擇一組（'+G.length+'）</b><small>'+(G.length?esc(G.map(([n,ks])=>n+'：'+ks.map(ptNm).join('／')).join('　')):'相近的性格，每個角色只能選一個')+'</small></span>'+hqBtn('ptone')+'<svg class="lxcv" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10L12 15L17 10"/></svg></summary>'+
+    G.map(([n,ks])=>'<div class="oneg"><div class="row"><input type="text" data-onen="'+esc(n)+'" value="'+esc(n)+'" maxlength="12" aria-label="組名"><button type="button" class="btn sm" data-oned="'+esc(n)+'">解散</button></div><div class="cmdg">'+ks.map(k=>'<span class="chip sel" role="button" data-onex="'+esc(k)+'">'+esc(ptNm(k))+' ×</span>').join('')+'<select data-onea="'+esc(n)+'" aria-label="加入性格">'+idOptHTML('pt','',ks).replace('>無<','>＋ 加入<')+'</select></div>'+(ks.length<2?'<div class="hint" style="margin:6px 0 0">至少兩個性格才會生效。</div>':'')+'</div>').join('')+
+    '<div class="oneg"><div class="row"><label>新增一組</label><select data-onea="" aria-label="新增一組">'+idOptHTML('pt','',G.flatMap(x=>x[1])).replace('>無<','>選擇第一個性格<')+'</select></div></div></details>';}
+/* fn(項目, 編號) 回傳新的組名（回傳 undefined＝不動）；只存有變動的分類 */
+function ptOneSet(fn){const ch=new Set();Object.entries(PT_DATA).forEach(([cat,L])=>(L||[]).forEach(it=>{if(!it||!it.n)return;const v=fn(it,idKey('pt',it));if(v===undefined||oneNm(v)===oneNm(it.one))return;if(oneNm(v))it.one=oneNm(v);else delete it.one;ch.add('pt_'+cat);}));
+  LEXC.filter(c=>ch.has(c.k)).forEach(lexSave);renderLex();}
+function ptOneRen(a,b){if(!ptOnes().has(a))return;b=oneNm(b);if(!b||b===a){renderLex();return;}if(ptOnes().has(b)){toast('已有同名的擇一組');renderLex();return;}ptOneSet(it=>oneNm(it.one)===a?b:undefined);}
+function ptOneAdd(n,k){if(!n){const M=ptOnes();let i=M.size+1;while(M.has('擇一組'+i))i++;n='擇一組'+i;}const it=ptItem(k),o=it&&oneNm(it.one);ptOneSet((x,q)=>q===k?n:undefined);if(o&&o!==n)toast('「'+ptNm(k)+'」已由「'+o+'」移至「'+n+'」');}
+$('#lexIn').addEventListener('click',e=>{const t=e.target.closest('[data-onex],[data-oned]');if(!t)return;const d=t.dataset;ptOneSet((it,k)=>(d.onex?k===d.onex:oneNm(it.one)===d.oned)?'':undefined);});
+$('#lexIn').addEventListener('change',e=>{const d=e.target.dataset;if(!d)return;if(d.onen!=null)ptOneRen(d.onen,e.target.value);else if(d.onea!=null&&e.target.value)ptOneAdd(d.onea,e.target.value);});
+/* ---------- 設定庫「欄位編輯」（第778輪物品、第781輪擴充到其他頁；淺淺 12-27 同意；僅開發版） ----------
+   一次只改一種欄位：各頁的「欄位編輯」按鈕（data-fedgo＝頁代號）進入，lexCur＝'__fed'。手機為兩欄格子；寬度 900 以上改為大表格。
+   直接改設定庫的資料並存檔，不另存一份。各頁的差異都寫在 FED_P（下方「各頁設定」），畫面、篩選、批次修改、復原共用：
+     t 名稱、bk 返回的頁、F 欄位 [代號, 名稱, 種類, 選項或設定]、FT 篩選 [代號, 名稱, 選項(), 符合(列,值)]、list(欄位,寬版,篩選) 列出各列、
+     id／find／nm 列與代號互換、get／put 讀寫、eff 空白時採用的數值、na 此列沒有這個欄位、G 分組、cols 大表格的欄、begin 修改前準備、save 存檔。
+     種類：n 數字（設定 bl＝空白的名稱，有寫才可清空；min、max、dec）、b 二選一（選項 [0 的名稱, 1 的名稱, 醒目的值]）、s 選單、q 品質、i 圖示。
+   會改寫存檔中角色資料或進度的欄位不放（例：職業的作息、級數上限）。
+   復原：每次修改（批次算一次）記在 store.fedLog（g＝頁代號，沒寫＝物品），每頁最多 FED_MAX 筆；復原時，之後在別處又改過的格子不動。 */
+const fedNew=()=>({fl:{},f:'',s:'',so:0,op:'',ed:new Set(),sort:null,pop:'',b:{op:'mul',v:'',r:1},ic:null,bt:null,bk:'',y:0}),FED_S={};
+let FED=fedNew(),FPG='goods';
+const FED_MAX=30,FED_IMG=128;
+const FED_I={s:'<circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/>',u:'<path d="M9 6L4.5 10.5L9 15M4.5 10.5H14A5 5 0 0 1 14 20H10"/>'};
+HQ_TXT.fed=['欄位編輯','選擇一種欄位，直接在清單中修改，修改後立即儲存。<br><br>篩選：分類、風格、品質、商店可同時使用；放大鏡可搜尋名稱。<br>批次修改：只套用於目前篩選出的物品，套用前列出改前與改後。<br>復原：依修改紀錄由新到舊還原，批次修改視為一次。<br><br>出售價空白時依「出售價比例」計算，淺色數字為目前金額。符依品質分別定價。<br>圖示：點選小圖即可更換，亦可上傳圖片；編號後標示「用」者，已有物品使用。'];
+const FED_HQ='篩選：可同時使用；放大鏡可搜尋名稱。<br>批次修改：只套用於目前篩選出的項目，套用前列出改前與改後。<br>復原：依修改紀錄由新到舊還原，批次修改視為一次。',fedHq=(k,x)=>{HQ_TXT['fed_'+k]=['欄位編輯','選擇一種欄位，直接在清單中修改，修改後立即儲存。<br><br>'+FED_HQ+(x?'<br><br>'+x:'')];};
+fedHq('job','起薪與每級加成空白時沿用上一職位或共同設定，淺色數字為目前採用的數值。學生身分不使用起薪，不列出。');
+fedHq('shop','送達天數為 0 即當日送達；已成立的訂單不受影響。');
+fedHq('pev','好感條件為 {A} 對 {B} 的友情、戀愛，空白為不限。單一事件另有條件時，兩者皆須符合。');
+fedHq('grpev','機率空白時採用該時機的預設機率。');
+fedHq('petkinds','此處為新增寵物時的預設習性，已建立的寵物不受影響。');
+const fedSvg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+FED_I[k]+'</svg>',fedW=()=>innerWidth>=900,fedP=()=>FED_P[FPG],fedFd=k=>fedP().F.find(x=>x[0]===k),fedNum=k=>fedFd(k)[2]==='n',fedBl=k=>(fedFd(k)[3]||{}).bl;
+const fedNo=n=>n==null?'':Number(n).toLocaleString('en-US'),fedId=r=>fedP().id(r),fedNm=r=>fedP().nm(r),fedRow=id=>fedP().find(String(id)),fedGet=(r,f)=>fedP().get(r,f),fedPut=(r,f,v)=>fedP().put(r,f,v),fedNa=(r,f)=>!!(fedP().na&&fedP().na(r,f)),fedQ=r=>fedP().q?' fedq'+fedP().q(r):'';
+const fedEff=(r,f,blank)=>{const v=blank?null:fedGet(r,f);return v!=null?v:fedP().eff?fedP().eff(r,f,blank):null;};
+/* ---- 讀寫 ---- */
+const fedVal=(v,f)=>{if(v==null||v===''||isNaN(+v))return null;const o=fedFd(f)[3]||{},k=o.dec?10:1;return Math.min(o.max==null?Infinity:o.max,Math.max(o.min==null?0:o.min,Math.round(+v*k)/k));};
+const fedSame=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function fedTx(r,f,v){const F=fedFd(f);if(F[2]==='b')return F[3][v?1:0];if(F[2]==='q')return ITQ[v];if(F[2]==='s')return F[3]()[v]||'多項';if(F[2]==='i')return v.img?'專用圖片':v.e||'無';if(v==null){v=fedEff(r,f,1);if(v==null)return fedBl(f)||'無';}return fedNo(v);}
+function fedLogs(){return Array.isArray(store.fedLog)?store.fedLog:[];}
+const fedPg=l=>l.g||'goods',fedLog=()=>fedLogs().filter(l=>fedPg(l)===FPG);
+function fedLogSet(L){let n=0;const o=L.filter(l=>fedPg(l)!==FPG||++n<=FED_MAX);if(o.length)store.fedLog=o;else delete store.fedLog;}
+/* ch＝[{r,f,a,b}]；回傳實際修改的筆數 */
+function fedApply(ch,lab){ch=ch.filter(c=>!fedSame(c.a,c.b));if(!ch.length)return 0;const P=fedP();if(P.begin)P.begin();ch.forEach(c=>{fedPut(c.r,c.f,c.b);FED.ed.add(fedId(c.r)+'|'+c.f);});
+  const d=new Date(),z=n=>String(n).padStart(2,'0');fedLogSet([{n:lab,t:(d.getMonth()+1)+'/'+d.getDate()+' '+z(d.getHours())+':'+z(d.getMinutes()),c:ch.map(c=>[fedId(c.r),c.f,c.a,c.b]),...(FPG==='goods'?{}:{g:FPG})}].concat(fedLogs()));P.save();return ch.length;}
+function fedUndo(){const l=fedLog()[0],P=fedP();if(!l)return;if(P.begin)P.begin();let n=0,sk=0;l.c.forEach(([id,f,a,b])=>{const r=fedRow(id);if(r&&fedSame(fedGet(r,f),b)){fedPut(r,f,a);FED.ed.delete(id+'|'+f);n++;}else sk++;});
+  fedLogSet(fedLogs().filter(x=>x!==l));P.save();fedDraw();toast(sk?'已復原 '+n+' 項；'+sk+' 項之後另有修改，維持不變':'已復原：'+l.n);}
+/* ---- 清單 ---- */
+/* 符合目前的篩選 */
+function fedHit(r,x){const P=fedP();return P.FT.every(([k,,,ok])=>!x.fl[k]||ok(r,x.fl[k]))&&(!x.s||fedNm(r).toLowerCase().includes(x.s.toLowerCase()));}
+function fedRows(x){const w=fedW();return fedP().list(x.f,w).filter(r=>(w||!fedNa(r,x.f))&&fedHit(r,x));}
+function fedList(){const L=fedRows(FED);if(!FED.sort||!fedW())return L;const [k,d]=FED.sort,v=r=>k==='n'?fedNm(r):fedNa(r,k)?null:fedNum(k)?fedEff(r,k):fedGet(r,k);
+  return L.sort((a,b)=>{const x=v(a),y=v(b);if(x==null||y==null)return (x==null)-(y==null);/* 沒有數值的排最後 */return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*d;});}
+function fedCell(r,f){if(fedNa(r,f))return '<span class="fedv0">－</span>';const F=fedFd(f),v=fedGet(r,f),id=esc(fedId(r)),m=FED.ed.has(fedId(r)+'|'+f)?' m':'',a='data-fedk="'+id+'" data-fedf="'+f+'" aria-label="'+esc(fedNm(r))+'・'+F[1]+'"';
+  if(F[2]==='b')return '<button type="button" class="fedt'+((F[3][2]||0)===v?' y':'')+m+'" '+a+'>'+F[3][v]+'</button>';
+  if(F[2]==='i')return '<button type="button" class="fedt fedim'+m+'" '+a+'>'+gIc(r.g,'ice')+'<small>'+(v.img?'專用':esc(v.e||'無'))+'</small></button>';
+  if(F[2]==='s'){const O=Object.entries(F[3]());return '<select class="fedv feds2'+m+'" '+a+'>'+O.concat(O.some(x=>x[0]===String(v))?[]:[[v,'多項']]).map(([k,n])=>'<option value="'+esc(k)+'"'+(k===String(v)?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';}
+  if(F[2]==='q')return r.q!=null?'<span class="fedv0">'+ITQ[r.q]+'</span>':'<select class="fedv fedq'+v+m+'" '+a+'>'+ITQ.map((n,i)=>'<option value="'+i+'"'+(i===v?' selected':'')+'>'+n+'</option>').join('')+'</select>';
+  return '<input type="text" class="fedv'+m+'" inputmode="'+((F[3]||{}).min<0?'text':(F[3]||{}).dec?'decimal':'numeric')+'" enterkeyhint="next" autocomplete="off" '+a+' value="'+fedNo(v)+'" placeholder="'+esc(fedPh(r,f))+'">';}
+function fedPh(r,f){const v=fedEff(r,f,1);return v==null?fedBl(f)||'':fedNo(v);}
+const fedOpt=k=>fedP().FT.find(x=>x[0]===k)[2](),fedOn=()=>!!(FED.s||fedP().FT.some(([k])=>FED.fl[k]));
+function fedRng(){const n=fedP().FT.map(([k])=>FED.fl[k]&&(fedOpt(k).find(x=>x[0]===FED.fl[k])||[])[1]).filter(Boolean);if(FED.s)n.push('「'+FED.s+'」');return n.length?n.join('・'):FPG==='goods'?'全部物品':'全部';}
+function renderFed(){const el=$('#lexIn');$('#lexTitle').textContent='欄位編輯';
+  fedP().FT.forEach(([k])=>{if(FED.fl[k]&&!fedOpt(k).some(x=>x[0]===FED.fl[k]))FED.fl[k]='';});if(!fedFd(FED.f))FED.f=fedP().F[0][0];
+  el.innerHTML='<div class="fed"><div class="fedb"></div><div class="fedl"></div><div class="fedft"></div></div>';fedDraw(FED.y);}
+function fedDraw(y){const w=$('#lexIn .fed');if(!w)return;const l=w.querySelector('.fedl'),top=y==null?l.scrollTop:y,P=fedP(),L=fedList(),W=fedW(),cnt=A=>new Set(A.map(r=>r.g)).size,all=cnt(P.list(FED.f,W)),n=cnt(L),lg=fedLog();
+  $('#lexSub').textContent=P.t+'・'+(n!==all?n+'／':'')+all+' 項';
+  $('#lexHB').innerHTML=hqBtn(FPG==='goods'?'fed':'fed_'+FPG)+'<button type="button" class="hmrb'+(FED.so||FED.s?' dark':'')+'" data-fedh="so" aria-label="搜尋">'+fedSvg('s')+'</button><button type="button" class="hmrb" data-fedh="undo" aria-label="復原"'+(lg.length?'':' disabled')+'>'+fedSvg('u')+'</button>';
+  let h=W?'':'<div class="fedfs'+(P.w3?' w3':'')+'">'+P.F.map(([k,nm])=>'<button type="button" class="'+(k===FED.f?'on':'')+'" data-fedfd="'+k+'">'+nm+'</button>').join('')+'</div>';
+  if(FED.so||FED.s)h+='<input type="search" class="feds" placeholder="搜尋名稱" aria-label="搜尋名稱" value="'+esc(FED.s)+'">';
+  h+='<div class="fedts">'+P.FT.map(([k,nm])=>{const o=FED.fl[k]&&fedOpt(k).find(x=>x[0]===FED.fl[k]);return '<button type="button" class="'+(o?'on':'')+(FED.op===k?' op':'')+'" data-fedt="'+k+'" aria-expanded="'+(FED.op===k)+'">'+(o&&!W?'':'<i>'+nm+'</i>')+'<b>'+(o?esc(o[1]):'全部')+'</b><i>▾</i></button>';}).join('')+(fedOn()&&W?'<button type="button" data-feda="clr">清除篩選</button>':'')+'</div>';
+  if(FED.op){const k=FED.op,X=Object.assign({},FED,{fl:Object.assign({},FED.fl)}),v0=FED.fl[k]||'';h+='<div class="cmdg fedo"><span class="chip'+(v0?'':' sel')+'" role="button" data-fedo="">全部</span>'+fedOpt(k).map(([v,nm])=>{X.fl[k]=v;const c=cnt(fedRows(X));return c||v0===v?'<span class="chip'+(v0===v?' sel':'')+'" role="button" data-fedo="'+esc(v)+'">'+esc(nm)+'<small>'+c+'</small></span>':'';}).join('')+'</div>';}
