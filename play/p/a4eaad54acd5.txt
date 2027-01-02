@@ -1,0 +1,122 @@
+  return true;}
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#dvov')||t.dataset.dvin!=='seal')return;const p=$('#dvov .dvsp');if(p)p.innerHTML=dvSealHTML(t.value.trim()||'');});
+/* ---------- 提醒、鬧鐘的到時檢查 ---------- */
+function rmdSort(L){L.sort((a,b)=>(a.k==='day'?a.hm:a.at)-(b.k==='day'?b.hm:b.at));}
+function rmdFuture(r){return r.k==='day'||(r.clk==='r'?r.at>Date.now():r.at>sim.t);}
+function rmdFire(H,cid,r){const c=(H===cfg&&HH_C?HH_ALL:H.chars||[]).find(x=>x.id===cid),st0=hStyle(H),lab=r.k==='once'?'提醒':(st0==='modern'||st0==='mod'?'鬧鐘':'報時');
+  const txt=lab+'・'+(r.k==='day'?dvHm(r.hm):r.clk==='r'?rmdWhen(r).replace(/・現實時間$/,''):dvHm(r.at))+(r.x?'：'+r.x:'');
+  try{if(H===cfg&&DV&&DV.id===cid&&!DV.ed&&['remind','alarm','hour'].includes(DV.app)){DV.keep=1;dvDraw();}}catch(e){}
+  try{notice(r.clk==='r'?'rmdr':'rmd',(c?c.name+'　':'')+txt,H===cfg&&c?c.id:null,{stick:1});}catch(e){}}
+/* 遊戲時間：每分鐘（07 迴圈） */
+function rmdMinute(){if(!cfg||!cfg.rmd)return;const day=Math.floor(sim.t/1440),m=sim.t%1440;
+  for(const cid in cfg.rmd)(cfg.rmd[cid]||[]).forEach(r=>{if(!r.on||r.clk==='r')return;
+    if(r.k==='once'&&sim.t>=r.at){r.on=0;rmdFire(cfg,cid,r);}
+    else if(r.k==='day'&&m===r.hm&&r.last!==day){r.last=day;rmdFire(cfg,cid,r);}});}
+/* 現實時間：遊戲開著時每 10 秒看一次；錯過（關著的那段）不補 */
+let RMD_RT=Date.now();
+setInterval(()=>{if(!store||!store.houses)return;const now=Date.now(),t0=RMD_RT;RMD_RT=now;if(now-t0>5*60e3)return;let chg=0;
+  const D=new Date(now),dk=D.getFullYear()*1000+D.getMonth()*40+D.getDate(),hmNow=D.getHours()*60+D.getMinutes(),D0=new Date(t0),hm0=D0.getHours()*60+D0.getMinutes();
+  store.houses.forEach(H=>{if(!H||!H.rmd)return;for(const cid in H.rmd)(H.rmd[cid]||[]).forEach(r=>{if(!r.on||r.clk!=='r')return;
+    if(r.k==='once'&&r.at<=now){r.on=0;chg=1;if(r.at>t0)rmdFire(H,cid,r);}
+    else if(r.k==='day'&&r.last!==dk&&((hm0<=hmNow&&r.hm>hm0&&r.hm<=hmNow)||(hm0>hmNow&&(r.hm>hm0||r.hm<=hmNow)))){r.last=dk;chg=1;rmdFire(H,cid,r);}});});
+  if(chg)try{save();}catch(e){}},10000);
+HQ_TXT.cy_note=['記事','以角色的名義留下的記事。最新的兩則顯示在本本目錄頁的「近記」。'];
+HQ_TXT.cy_ledger=['記帳','錢包每一次增減自動記一筆：薪水或生活費、購買、網購或採買、物品效果'+(IT_CHEAT?'、手動修改金額':'')+'。保留最近 300 筆。'];
+HQ_TXT.cy_remind=['提醒','供玩家使用的單次提醒，不影響角色。<br>遊戲時間：依遊戲內時鐘。<br>現實時間：僅於遊戲開啟時顯示，關閉期間錯過的不補發。<br>到時於畫面上方顯示提醒（「設定 › 規則 › 畫面提醒」可關閉）。'];
+HQ_TXT.cy_alarm=['鬧鐘','供玩家使用的每日鬧鐘，不影響角色。<br>遊戲時間：於遊戲內該時刻響鈴一次。<br>現實時間：僅於遊戲開啟時響鈴，關閉期間錯過的不補發。'];
+HQ_TXT.cy_hour=HQ_TXT.cy_alarm.slice();HQ_TXT.cy_hour[0]='報時';
+
+/* 第570輪（她 12-22 01:47）：手機桌布可上傳照片——依螢幕比例（302:584）置中裁切成 906×1752（3 倍解析度，不糊），第591輪起存進照片清單 store.phPics */
+function dvImgLoad(file,cb){loadSrc(file,src=>openCrop(src,null,false,(u)=>cb(u),{asp:302/584,out:[906,1752],q:.9,t:'調整桌布',h:'拖曳移動位置，以滑桿或兩指縮放。框內範圍即為手機桌布。',top:1}),2400);} // 第572輪：上傳後先拖動、縮放裁切
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.hasAttribute||!t.hasAttribute('data-dvimg')||!DV)return;const f=t.files&&t.files[0];if(!f)return;const c=charById(DV.id),d=c&&cyOf(c);if(!d)return;
+  dvImgLoad(f,u=>{dvWpSet(cyLook(c,d),'pi',phPicAdd(u));if(DV.n7){DV.n7.src='img';DV.n7.op='';}DV.keep=1;dvDraw();});t.value='';});
+/* ---------- 手機網購（第701輪；設計 Arts「手機網購.md」，淺淺 12-24 定案） ----------
+   只用於現代風格的手機（n2Ph）；本本與古風、歐風的採買仍用 15l、15p。資料與操作（data-sh、data-shs、data-shci…）沿用 15l，
+   新增的操作只有 data-n2：home、store、c:分類（_d＝當日送達）、商品頁 x、p-、p+、pc、pb。
+   狀態：IT.hc＝首頁點開的分類；DV.n2p＝{sk 商店,id 商品,n 數量}（商品頁）。樣式在 css/14，限定於 .n2p。
+   調整處：橫幅濃淡、強調色、圓角＝css/14 開頭的變數；花紋濃淡＝N2K；分類圓的顏色＝N2CC；修改餘額的快速鍵＝N2W。 */
+const N2K=1; // 商品卡、商品頁、購物車、訂單的花紋濃淡：1.2 較濃、.8 較淡
+const N2W=1000; // 修改餘額的快速鍵
+const N2CC={gift:'#F08CA4',eat:'#EDBE62',med:'#7CC6CC',act:'#C3A0E4',deco:'#7CC79B',wear:'#8FA6E8',sp:'#E59A78',book:'#6FB6DE'};
+const N2I={home:'<path d="M4 11L12 4.500L20 11V19.500H14.500V14H9.500V19.500H4Z"/>',shop:'<path d="M4.500 10.500V19.500H19.500V10.500M3.500 9L5.500 4.500H18.500L20.500 9A2.800 2.800 0 0 1 15 9.500A3 3 0 0 1 9 9.500A2.800 2.800 0 0 1 3.500 9Z"/>',srch:'<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15L20 20"/>',ok:'<path d="M6 12.500L10.500 17L18.500 8"/>',x:'<path d="M7 7L17 17M17 7L7 17"/>'};
+const n2i=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+N2I[k]+'</svg>';
+const n2Ph=()=>dvShopOn()&&dvT()==='ph';
+/* 代表色提亮：保留色相，提高彩度與亮度；灰色維持冷灰 */
+function n2c(c){const [h,s]=hex2hsl(/^#[0-9a-f]{6}$/i.test(c||'')?c:'#7E9DB8');return s<8?'#8D9BB0':hsl2hex(h,Math.min(82,s*1.7+14),66);}
+const n2bn=(s,h,o)=>'<div class="bn2">'+n2bar2(s,h,o)+'</div>',n2g0=(s,px,o,y,x)=>n2gr(s,px||84,o,y,x);
+const n2v=s=>'--c:'+n2c(s.c);
+/* 商店代表圖：第一項上架商品 */
+const n2si=(c,s)=>{const g=shopGoods(s,c)[0];return g?gIc(g,'ice'):'<u>'+esc(s.z||s.n[0])+'</u>';};
+const n2pr=(c,g,n)=>'<b class="pr">'+moneyShort(shPrice(c,g,n||1))+'</b>';
+/* 商品卡 */
+function n2g(c,s,g){const b=IT.bought&&IT.bought[s.k+'|'+g.k];
+  return '<div class="gc" role="button" style="'+n2v(s)+';'+n2g0(s)+'" data-itb="'+esc(g.k)+'" data-shk="'+esc(s.k)+'"><span class="ig">'+gIc(g,'ice')+'</span><div class="b">'+n2bn(s,24,{no:1})+'<span class="nm">'+esc(g.n)+'</span>'+(b?'<em>✓'+b+'</em>':'')+'</div><div class="w">'+itQ(gQ(g))+n2pr(c,g)+'</div></div>';}
+const n2sec=(t,n)=>'<h5>'+t+(n!=null?'<small>'+n+'</small>':'')+'</h5>';
+function n2hd(c,t,o){o=o||{};return '<div class="phah dvhd"><button type="button" class="bk" '+(o.back?'data-sh="back"':o.hb?'data-n2="home"':'data-it="x"')+' aria-label="返回">'+window.PH.IC.left+'</button><h3>'+esc(t)+'</h3>'+(o.q?'<label class="sr">'+n2i('srch')+'<input type="search" data-shq value="'+esc(IT.q||'')+'" placeholder="搜尋商店或商品"></label>':'')+'<s></s>'+(o.r||'')+(o.dva||'')+hqBtn('shop')+'</div>';}
+function n2bar(c,on,top){const t=(k,ic,n,b,a)=>'<span role="button" class="n2t'+(on===k?' on':'')+'" '+a+'>'+ic+(b?'<i>'+(b>99?'99+':b)+'</i>':'')+'<em>'+n+'</em></span>';
+  return '<div class="cbar">'+(top||'')+'<div class="tbs">'+t('home',n2i('home'),'首頁',0,'data-n2="home"')+t('store',n2i('shop'),'商店',0,'data-n2="store"')+t('cart',DV_CT,'購物車',cartN(c),'data-sh="cart"')+t('ord',DV_RB,'訂單',ordOpen(c),'data-sh="ord"')+'</div></div>'+n2sheet(c);}
+/* 首頁（含搜尋結果、分類） */
+function n2HomeRes(c){const L=shopsHere(),q=String(IT.q||'').trim(),hc=IT.hc;let h='';
+  if(q||hc){const G=[];L.forEach(s=>shopGoods(s,c).forEach(g=>{if(q?g.n.includes(q):hc==='_d'?!(+s.dd):gHas(g,hc))G.push([s,g]);}));
+    const S=q?L.filter(s=>s.n.includes(q)||shopGoods(s,c).some(g=>g.n.includes(q))):[];
+    if(!G.length&&!S.length)return uiEmpty(q?'無符合的商店或商品':'無商品','sm');
+    return (G.length?n2sec('商品',G.length)+'<div class="gg">'+G.map(([s,g])=>n2g(c,s,g)).join('')+'</div>':'')+(S.length?n2sec('商店',S.length)+'<div class="gg">'+S.map(s=>n2s(c,s)).join('')+'</div>':'');}
+  if(!L.length)return uiEmpty('無商店','sm');
+  const T=L.filter(s=>!(+s.dd)),A=[];L.forEach(s=>shopGoods(s,c).forEach(g=>A.push([s,g])));const C=gTabs(A.map(([,g])=>g),1),us=new Set();
+  const X={k:'_d',z:'送',c:'#6E9BE0'};if(T.length)h+='<div class="td" role="button" data-n2="c:_d">'+n2bn(X,54,{big:1,no:1})+'<div><b>當日送達</b><span>'+T.map(s=>esc(s.n)).join('、')+'</span></div><p>'+T.slice(0,2).map(s=>n2si(c,s)).join('')+'</p></div>';
+  h+='<div class="ct'+(C.length>5?' mx':'')+'">'+C.map(([k,n])=>{const O=A.filter(([,g])=>gHas(g,k)).sort((a,b)=>(gMain(b[1])===k)-(gMain(a[1])===k)),x=O.find(([s])=>!us.has(s.k))||O[0];us.add(x[0].k);return '<div role="button" data-n2="c:'+k+'" style="--c:'+(N2CC[k]||'#8D9BB0')+'"><span>'+gIc(x[1],'ice')+'</span><em>'+n+'</em></div>';}).join('')+'</div>';
+  return h+n2sec('商店')+'<div class="gg">'+L.map(s=>n2s(c,s)).join('')+'</div>';}
+function n2s(c,s){return '<div class="sc'+(s.img?' ph':'')+'" role="button" style="'+n2v(s)+'" data-shs="'+esc(s.k)+'">'+(s.img?n2ban(s):'')+'<div class="b">'+(s.img?'':n2ban(s,14))+'<span class="nm">'+esc(s.n)+'</span></div>'+(s.img?'':'<span class="ro">'+n2si(c,s)+'</span>')+'<div class="w"><small><span>'+shDdTxt(s.dd)+'</span><span>'+shopGoods(s,c).length+' 項</span></small></div></div>';}
+function n2HomeHTML(c){const hc=!IT.q&&IT.hc;
+  return n2hd(c,hc==='_d'?'當日送達':hc?gCatN(hc):shW().app,{q:1,hb:hc||IT.q,dva:dvaBtn('shopn')})+'<div class="n2" id="shres">'+n2Res(c)+'</div>'+n2bar(c,'home');}
+/* 商店頁：左欄商店、店頭、依分類分段 */
+function n2StoreHTML(c,s){const L=shopsHere();
+  return n2hd(c,shW().app,{back:1,q:1,dva:dvaBtn('shop','edit')})+'<div class="n2 st"><nav>'+L.map(x=>'<span role="button" class="nm'+(x.k===s.k?' on':'')+'" style="'+n2v(x)+'" data-shs="'+esc(x.k)+'">'+esc(x.n)+'</span>').join('')+'</nav><div class="mn" id="shres">'+n2Res(c)+'</div></div>'+n2bar(c,'store');}
+function n2StoreMain(c,s){const G=shopGoods(s,c);
+  return '<div class="hd'+(s.img?' ph':'')+'" style="'+n2v(s)+'">'+n2ban(s,18)+(s.img?'':'<span class="ig">'+n2si(c,s)+'</span>')+'<div class="l"><b>'+esc(s.n)+'</b><small><span>'+shDdTxt(s.dd)+'</span><span>'+G.length+' 項商品</span></small></div></div><div class="wl"><small>'+walN(c)+'</small>'+walPills(c)+'</div>'+
+    (G.length?GCATS.map(x=>[x.k,x.n]).concat([['','其他']]).filter(([k])=>G.some(g=>gMain(g)===k)).map(([k,n])=>n2sec(n)+'<div class="gg">'+G.filter(g=>gMain(g)===k).map(g=>n2g(c,s,g)).join('')+'</div>').join(''):uiEmpty('無商品','sm'));}
+/* #shres 的內容：搜尋時為結果；清空搜尋後，商店頁回到店頭（15l 的輸入事件也呼叫這裡） */
+function n2Res(c){const s=IT.sv==='store'&&!String(IT.q||'').trim()&&shopBy(IT.sk);return s?n2StoreMain(c,s):n2HomeRes(c);}
+/* 商品頁：自下方展開，結構同商品卡 */
+function n2Buy(sk,id){if(!goodBy(id)||!shopBy(sk))return;DV.n2p={sk,id,n:1};itDraw();}
+const n2step=(n,m,p,mx)=>'<span class="sp"><i role="button" '+m+'>−</i><b>'+n+'</b><i role="button" '+p+(mx?' class="off"':'')+'>＋</i></span>';
+function n2sheet(c){const p=DV&&DV.n2p;if(!p)return '';const d=goodBy(p.id),s=shopBy(p.sk);if(!d||!s)return '';const w=walGet(c),tot=shPrice(c,d,p.n),ok=tot<=w,dd=Math.max(0,+s.dd||0),D=ymd(sim.t+dd*1440),m=cyMdTxt(d),R=(k,v)=>'<span><small>'+k+'</small>'+v+'</span>',tg=(k,L)=>L.length?'<div class="n2k"><small>'+k+'</small>'+L.map(x=>'<i>'+x+'</i>').join('')+'</div>':'';
+  return '<div class="sht" data-n2="x"><div class="sb" data-n2="-" style="'+n2v(s)+';'+n2g0(s,124,.17,'-20px',45)+'"><span class="ig">'+gIc(d,'ice',1)+'</span><div class="b">'+n2bn(s,42,{no:1})+'<div><b class="nm">'+esc(d.n)+'</b>'+(m?'<small>'+esc(m)+'</small>':'')+'</div></div><div class="w">'+itQ(gQ(d))+'<b class="pr">'+moneyHTML(shPrice(c,d,1))+'</b></div>'+
+    itDescR(d).map(([k,v])=>'<p><small>'+k+'</small>'+v+'</p>').join('')+'<div class="if">'+R('持有',invCnt(c,d.k))+R('送達',dd?itMD(D)+'（'+dd+' 日後）':'當日')+'</div>'+tg('分類',gCs(d).map(k=>esc(gCatN(k))).concat(gCx(d)?['消耗品']:[]))+tg('對應喜好',(d.l||[]).map(u=>esc(intNm(u))))+
+    '<div class="qt"><small>數量</small>'+n2step(p.n,'data-n2="p-"'+(p.n<=1?' class="off"':''),'data-n2="p+"',p.n>=99)+'<s></s><small>合計</small><b class="pr">'+moneyHTML(tot)+'</b><span class="wb"><small>'+walN(c)+'</small>'+(ok?moneyHTML(w-tot):'<b class="no">不足（-'+itNum(tot-w)+'）</b>')+'</span></div>'+
+    '<div class="bs"><button type="button" class="bt" data-n2="x">取消</button><s></s><button type="button" class="bt" data-n2="pc">加入購物車</button><button type="button" class="bt ok" data-n2="pb"'+(ok?'':' disabled')+'>'+shW().buy+'</button></div></div></div>';}
+/* 購物車 */
+const n2ck=(on,a)=>'<span class="ck2'+(on?' on':'')+'" role="checkbox" aria-checked="'+!!on+'" aria-label="勾選" '+a+'>'+(on?n2i('ok'):'')+'</span>';
+function dvPhCart(c){const L=cartOf(c).filter(x=>goodBy(x.i)&&shopBy(x.s));cfg.cart[c.id]=L;const h=n2hd(c,'購物車',{back:1});
+  if(!L.length)return h+'<div class="n2">'+uiEmpty('購物車內無商品','sm')+'</div>'+n2bar(c,'cart');
+  const by=[];L.forEach((x,j)=>{let g=by.find(b=>b.s===x.s);if(!g)by.push(g={s:x.s,ix:[]});g.ix.push(j);});let tot=0,cnt=0;L.forEach(x=>{if(x.on){tot+=shPrice(c,goodBy(x.i),x.n);cnt+=x.n;}});const w=walGet(c),ok=tot<=w;
+  return h+'<div class="n2 ca">'+by.map(b=>{const s=shopBy(b.s);return '<section class="cd" style="'+n2v(s)+'"><div class="b">'+n2bn(s,30)+n2ck(b.ix.every(j=>L[j].on),'data-shcs="'+esc(b.s)+'"')+'<b class="nm">'+esc(s.n)+'</b><small>'+shDdTxt(s.dd)+'</small></div>'+
+    b.ix.map(j=>{const x=L[j],d=goodBy(x.i);return '<div class="it'+(x.on?'':' off')+'">'+n2ck(x.on,'data-shci="'+j+'"')+'<span class="ti">'+gIc(d,'ice')+'</span><span class="nm">'+esc(d.n)+'</span>'+itQ(gQ(d))+'<s></s>'+n2step(x.n,x.n<=1?'data-shcx="'+j+'" aria-label="移除"':'data-shcm="'+j+'"','data-shcp="'+j+'"',x.n>=99)+'<b class="pr">'+moneyHTML(shPrice(c,d,x.n))+'</b></div>';}).join('')+'</section>';}).join('')+'</div>'+
+    n2bar(c,'cart','<div class="pay">'+n2ck(L.every(x=>x.on),'data-shca="1"')+'<span>全選</span><s></s><p><span>合計 <b class="pr">'+moneyHTML(tot)+'</b></span><small'+(ok?'':' class="no"')+'>'+(ok?walN(c)+' '+itNum(w):'餘額不足（-'+itNum(tot-w)+'）')+'</small></p><button type="button" class="bt ok" data-sh="pay"'+(cnt&&ok?'':' disabled')+'>結帳（'+cnt+'）</button></div>');}
+/* 訂單 */
+function dvPhOrd(c){const W=shW(),L=ordOf(c),T=[['all','全部'],['go',W.go],['wait',W.wait],['done',W.done]];if(!T.some(([k])=>k===IT.ot))IT.ot='all';const cnt=k=>L.filter(o=>o.st===k).length,S=L.filter(o=>IT.ot==='all'||o.st===IT.ot);
+  return n2hd(c,W.ord,{back:1,dva:dvaBtn('ord')})+'<div class="n2 od"><div class="ot">'+T.map(([k,n])=>'<span role="button" class="'+(IT.ot===k?'on':'')+'" data-shot="'+k+'">'+n+(k!=='all'&&k!=='done'&&cnt(k)?'<i>'+cnt(k)+'</i>':'')+'</span>').join('')+'</div>'+
+    (S.length?S.map(o=>{const s=shopBy(o.s)||{n:o.sn,z:o.z,c:o.c},n=o.g.reduce((a,x)=>a+x[1],0),st=ordStep(o),D=odDays(o);
+      return '<section class="cd '+o.st+'" data-odn="'+esc(o.no)+'" style="'+n2v(s)+'"><div class="b">'+n2bn(s,30,{r:44})+'<b class="nm">'+esc(s.n||o.sn||'-')+'</b><small>編號 '+esc(o.no)+'</small><s></s><em>'+ordStN(o)+'</em></div><div class="g">'+o.g.map(([i,k,nm])=>{const d=goodBy(i);return '<div><span class="ti">'+(d?gIc(d,'ice'):'')+'</span><span class="nm">'+esc(d?d.n:nm||'-')+'</span><small>×'+k+'</small></div>';}).join('')+'</div>'+
+      '<div class="t"><small>共 '+n+' 件</small><s></s><small>合計</small><b class="pr">'+moneyHTML(o.p)+'</b></div>'+(o.st==='back'?'<div class="rt">'+shOrdDate(o)+'</div>':'<div class="sp3" style="--p:'+st/3+'">'+OD_ST.map((x,i)=>'<div class="'+(i<=st?'on':'')+(i===st?' nw':'')+'"><i></i><b>'+x+'</b><small>'+odMn(D[i])+'</small></div>').join('')+'</div>')+'</section>';}).join(''):uiEmpty(IT.ot==='all'?W.empty:'無符合的紀錄','sm'))+'</div>'+n2bar(c,'ord');}
+/* 操作：底列、分類、商品頁；其餘沿用遊戲 */
+/* 底列、分類、商品頁（data-n2）；回傳 false 表示交給 shopClick 的共用操作 */
+function n2Click(e,c){const x=e.target.closest('[data-n2]'),k=x&&x.dataset.n2;
+  if(!k){if(!DV.n2p&&e.target.closest('[data-sh],[data-shs]')){IT.q='';IT.hc='';}return false;}
+  const p=DV.n2p;if(k==='-')return true;if(k==='x')DV.n2p=null;
+  else if(k==='home'){IT.sv='home';IT.svb='';IT.q='';IT.hc='';}
+  else if(k==='store'){IT.sv='store';IT.q='';IT.hc='';if(!shopsHere().some(s=>s.k===IT.sk))IT.sk=(shopsHere()[0]||{}).k;}
+  else if(k.startsWith('c:')){IT.sv='home';IT.hc=k.slice(2);IT.q='';}
+  else if(p&&k==='p-')p.n=Math.max(1,p.n-1);else if(p&&k==='p+')p.n=Math.min(99,p.n+1);
+  else if(p&&k==='pc'){cartAdd(c,p.sk,p.id,p.n);save();DV.n2p=null;toast('已加入購物車');}
+  else if(p&&k==='pb'){if(ordPlace(c,p.sk,[[p.id,p.n]])){IT.bought[p.sk+'|'+p.id]=(IT.bought[p.sk+'|'+p.id]||0)+p.n;DV.n2p=null;toast('已下單');}}
+  itDraw();return true;}
+/* ---------- 花紋、橫條、橫幅 ---------- */
+function n2col(s){const [h,q]=hex2hsl(/^#[0-9a-f]{6}$/i.test(s.c||'')?s.c:'#7E9DB8'),S=q<8?14:Math.min(74,q*1.5+16);return {h,S,b:hsl2hex(h,Math.min(58,S),66),t:hsl2hex(h,S,88),m:hsl2hex(h,S,76),d:hsl2hex(h,Math.min(60,S),52)};}
+const n2uri=x=>"url('data:image/svg+xml,"+encodeURIComponent(x).replace(/'/g,'%27')+"')";
+const n2svg=(w,h,x)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'">'+x+'</svg>';
+/* 花紋：放射對稱的細線紋飾，只有線、不填色。viewBox -50..50；n 為瓣數，依商店順序在 8、9、10 間輪替，色彩跟隨商店 */
+function n2orn(n){const R=(f,o)=>Array.from({length:n},(_,i)=>'<g transform="rotate('+((i+(o||0))*360/n)+')">'+f+'</g>').join(''),w=Math.tan(Math.PI/n),P=(r0,r1,k)=>{const m=(r0+r1)/2,x=m*w*k;return 'M0 '+-r0+'C'+x+' '+-(r0+(r1-r0)*.25)+' '+x+' '+-(r0+(r1-r0)*.68)+' 0 '+-r1+'C'+-x+' '+-(r0+(r1-r0)*.68)+' '+-x+' '+-(r0+(r1-r0)*.25)+' 0 '+-r0+'Z';};
+  const x=36*w,S=k=>'M0 -27C'+k*x*.5+' -29 '+k*x*.95+' -33 '+k*x*.8+' -37.500C'+k*x*.66+' -41 '+k*x*.2+' -40 '+k*x*.26+' -36.800C'+k*x*.3+' -35 '+k*x*.56+' -35.400 '+k*x*.52+' -37';
+  return '<circle r="5"/><circle r="26"/>'+R('<path d="'+P(5,26,1.15)+'"/>')+R('<path d="'+S(1)+S(-1)+'"/>')+R('<path d="'+P(27,48,.9)+'"/>',.5);}
+const n2on=s=>[8,9,10][[...(s.k||s.z||'x')].reduce((a,c)=>a+c.charCodeAt(0),0)%3];

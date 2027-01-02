@@ -1,0 +1,89 @@
+function igTint(th,cs,q){const key=th+q+cs.join('');if(IGT.url.has(key)){const p=IGT.url.get(key);IGT.url.delete(key);IGT.url.set(key,p);return p;}
+  const p=igPx(th,q).then(({W,H,b,A})=>{const o=new ImageData(W,H),d=o.data,K=cs.map(x=>[1,3,5].map(t=>(parseInt(x.substr(t,2),16)/200-1)/255)),n=A.length;
+    for(let i=0,j=0;i<b.length;i+=4,j++){const a=b[i+3];if(!a)continue;let r=b[i],g=b[i+1],l=b[i+2];for(let k=0;k<n;k++){const m=A[k][j];if(m){const c=K[k];r*=1+m*c[0];g*=1+m*c[1];l*=1+m*c[2];}}d[i]=r;d[i+1]=g;d[i+2]=l;d[i+3]=a;}
+    const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(o,0,0);return new Promise(ok=>c.toBlob(x=>ok(URL.createObjectURL(x)),'image/png'));});
+  IGT.url.set(key,p);p.catch(()=>IGT.url.delete(key));
+  if(IGT.url.size>12){const [k0,p0]=IGT.url.entries().next().value;IGT.url.delete(k0);p0.then(u=>setTimeout(()=>URL.revokeObjectURL(u),4000)).catch(()=>{});}return p;}
+/* 套到畫面：連續變更時只畫最後一次 */
+function igBag(th,cs,q){const im=$('#igov .bagi');if(!im)return;const key=th+(q||1)+cs.join('');if(im.dataset.ck===key)return;im.dataset.ck=key;if(IGT.busy){IGT.nx=[th,cs,q];return;}IGT.busy=1;
+  igTint(th,cs,q||1).then(u=>{const e=$('#igov .bagi');if(e&&e.dataset.ck===key||e&&IGT.nx){e.src=u;e.classList.add('ok');}}).catch(e=>console.warn('ig',e)).then(()=>{IGT.busy=0;const n=IGT.nx;IGT.nx=null;if(n){const e=$('#igov .bagi');if(e)e.dataset.ck='';igBag(...n);}});}
+/* 配色面板。物品頁沒有「配色」鍵（淺淺 12-27），面板與已存的顏色保留 */
+function igColCard(c,st){const th=igKey(c,st),P=IG_BAG[th].p,v=igCols(c,th),sw=(n,a,i)=>'<button type="button" class="sw'+(a.every((x,j)=>x.toLowerCase()===v[j].toLowerCase())?' on':'')+'" data-igbs="'+i+'" aria-label="'+n+'"><i style="background:linear-gradient(90deg,'+a[0]+' 0 58%,'+a[1]+' 58%)"></i><span>'+n+'</span></button>',k=IT.bc.k;
+  return '<div class="dc bc"><div class="bt"><b>背包</b><button type="button" class="ct" data-ig="bdef">還原預設</button></div>'+(k!=null?'':'<div class="ln"><small>配色</small><div class="sws">'+sw('預設',igDef(th),-1)+IG_SET[th].map((x,i)=>sw(x[0],x.slice(1),i)).join('')+'</div></div>')+'<div class="ln"><small>部位</small><div class="pts">'+P.map((x,i)=>'<button type="button" class="pt'+(k===i?' on':'')+'" data-igbp="'+i+'"><i style="background:'+v[i]+'"></i>'+x[0]+'</button>').join('')+'</div></div>'+(k!=null?'<div class="ln">'+cpuHTML('igbag','',v[k],{})+'</div>':'')+'<div class="db"><button type="button" class="btn" data-ig="bno">取消</button><button type="button" class="btn ai" data-ig="bok">完成</button></div></div>';}
+const igHost=()=>{const c=charById(selId),th=c&&igKey(c,igSt()),put=(x,q)=>{if(!c||!IT.bc||IT.bc.k==null)return;const v=igCols(c,th);v[IT.bc.k]=x||igDef(th)[IT.bc.k];igColSet(c,th,v);igBag(th,v,q);};return {apply:(id,x)=>put(x,1),redraw:()=>itDraw(),live:(id,x)=>{IT.bc.h=1;put(x,2);}};};
+/* 清單：物品、書稿（分類「作品」） */
+function igData(c){const get=IT.mode==='get',G=get?goodsHere(c).map(d=>({i:d.k,n:0,t:0,src:[]})):invGroups(c,IT.src),D=!get&&(IT.src==='all'||IT.src==='make')?bwDrafts(c):[],cnt={all:0};
+  G.forEach(g=>{const n=get?1:g.n;cnt.all+=n;});const GD=G.map(g=>goodBy(g.i)),T=gTabs(GD),bk=gCat('book');if(bk&&!get&&!T.some(x=>x[0]==='book')){const o=GCATS.map(x=>x.k),j=T.findIndex(x=>x[0]===GC_CX||o.indexOf(x[0])>o.indexOf('book'));T.splice(j<0?T.length:j,0,['book',bk.n]);}const cats=IG_CAT.concat(T);if(!cats.some(x=>x[0]===IT.cat))IT.cat='all';
+  const L=G.filter(g=>gIn(goodBy(g.i),IT.cat)),q=g=>gQ(goodBy(g.i)),n=g=>goodBy(g.i).n;if(!get)L.sort(IT.sort==='n'?(a,b)=>n(a).localeCompare(n(b),'zh-Hant'):IT.sort==='c'?(a,b)=>b.n-a.n:IT.sort==='q'?(a,b)=>q(b)-q(a)||b.t-a.t:(a,b)=>b.t-a.t);
+  return {L,cnt,cats,D:IT.cat==='book'?D:[]};}
+/* 詳情卡 */
+function igCard(c){const d=goodBy(IT.sel),get=IT.mode==='get',g=invGroups(c,'all').find(x=>x.i===IT.sel);if(!d||(!get&&!g)){IT.sel=null;IT.sub='';return '';}
+  const q=gQ(d),n=g?g.n:0,L=(k,v)=>'<div class="ln"><small>'+k+'</small><span>'+v+'</span></div>',bt=(k,t,ai)=>'<button type="button" class="btn'+(ai?' ai':'')+'" data-ig="'+k+'">'+t+'</button>';
+  const lk=!get&&itLk(c,d.k),step=mx=>{IT.gn=clamp(IT.gn||1,1,mx);return '<span class="st"><button type="button" data-ig="-"'+(IT.gn<=1?' disabled':'')+' aria-label="減少">−</button><b>'+IT.gn+'</b><button type="button" data-ig="+"'+(IT.gn>=mx?' disabled':'')+' aria-label="增加">＋</button></span>';};
+  const top='<div class="dh"><span class="di">'+(d.bk?gIc(d,'iphi'):gIc(d,'big',1))+'</span><div class="dn"><b>'+esc(d.n)+(get||IT.sub?'':lkBtn(d,lk,'data-ig'))+'</b><small><em style="color:'+IG_QT[q]+'">'+ITQ[q]+'</em>'+itCat(d)+(d.bk?'・'+esc(bwTy(d.bk.g).n):'')+(gCx(d)?'<span style="white-space:nowrap">・消耗品</span>':'')+(cyMd(d)?'・'+esc(cyMdTxt(d)):'')+'</small><div class="nm"><span><small>'+(get||IT.sub==='gift'||IT.sub==='sell'?'數量':'持有')+'</small>'+(get?step(99):IT.sub==='gift'?step(Math.min(99,n)):IT.sub==='sell'?step(Math.max(1,mkCan(c,d.k,1))):cntHTML(n,'data-ig'))+'</span><span><small>價格</small>'+moneyHTML(gP(d))+'</span></div></div></div>';
+  let mid='',btn='';
+  if(IT.sub==='gift'){const O=hhNear().filter(o=>o.id!==c.id);if(!O.some(o=>o.id===IT.to))IT.to=O.length?O[0].id:'';mid='<div class="who">'+(O.length?O.map(o=>'<button type="button" class="'+(o.id===IT.to?'on':'')+'" data-igto="'+o.id+'">'+avHTML(o,34)+'<span>'+esc(o.name)+'</span></button>').join(''):'<p>無其他角色</p>')+'</div>';btn=bt('sub','返回')+(O.length?bt('gok',NX_ON?'前往贈送':'贈送',1):'');}
+  else if(IT.sub==='sell'){mid='<div class="dl">'+L('賣出單價',moneyHTML(gSell(d)))+L('賣出總額',moneyHTML(gSell(d)*(IT.gn||1)))+'</div>';btn=bt('sub','返回')+bt('sok','賣出',1);}
+  else if(IT.sub==='eq'){const S=gSl(d).filter(k=>!eqWhy(c,d,k));mid='<div class="sl">'+S.map(k=>'<button type="button" class="on0" data-igsl="'+k+'">'+esc(ITSL[k])+'</button>').join('')+'</div>';btn=bt('sub','返回');}
+  else if(IT.sub==='pen'){mid='<div class="pg0">'+bwPenGrid(cfg.bkpen&&cfg.bkpen[d.k]||'','data-ig',bwPenOf(bwPst()))+'</div>';btn=bt('sub','返回');}
+  else{const F=itDsTxt(d)||itFxTxt(d),pk=d.bk&&!bwInLib(d)?bwPen(d.k):null,wear=gSl(d).some(k=>k!=='bag');/* 背包只在裝備欄更換 */
+    mid='<div class="dl">'+(d.au?L('作者',esc(charById(d.au)?charById(d.au).name:d.au)):'')+(F?L('效果',esc(F).replace(/；/g,'<br>')):'')+(d.d?L('描述',esc(d.d)):'')+((d.l||[]).length?L('對應喜好',d.l.map(x=>esc(intNm(x))).join('、')):'')+(g&&!get?L('來歷',itSrcHTML(g.src)):'')+(pk!==null&&!get?L('筆圖示','<button type="button" class="ct" data-ig="pen">'+(pk?icImg(pk,'pn0'):'無')+'</button>'):'')+'</div>';
+    btn=get?bt('desel','返回')+bt('gget','取得',1):bt('desel','返回')+(!lk&&gW(d,'gift').length?bt('gift','贈送'):'')+(mkCan(c,d.k,1)?bt('sell','賣出'):'')+(d.bk?bt('read','閱讀',1):'')+(lk&&gCx(d)?[]:gUse(d)).map(k=>bt('use:'+esc(k),esc(gUseB(k)),1)).join('')+(wear?bt('eq','裝備',1):'');}
+  return '<div class="dc">'+top+mid+'<div class="db">'+btn+'</div></div>';}
+/* ---------- 畫面 ---------- */
+function igDraw(c){let el=$('#igov');if(!el){el=document.createElement('div');el.id='igov';document.body.appendChild(el);el.addEventListener('click',igClick);el.addEventListener('input',e=>{if(IT.bc&&e.target.closest('[data-cpu]'))cpuInput(e.target,igHost());});el.addEventListener('change',e=>{if(IT.bc&&IT.bc.h){IT.bc.h=0;itDraw();}});}
+  if(IT.bc&&(IT.bc.c!==c.id||IT.bc.th!==igSt()))igBcEnd(0);if(IT.bc&&IT.bc.h)return;/* 拖曳滑桿中不重畫 */
+  if(NX_ON){igDraw2(c,el);return;}
+  const k=bsK(),V=bsVH(),th=igSt(),t=IGB.T[th],bc=!!IT.bc,get=IT.mode==='get',{L,cats,D}=igData(c),n=L.length+D.length,TY=160,book=!get&&IT.cat==='book';
+  const old=el.querySelector('.iv'),sk=IT.mode+IT.cat+IT.sort+IT.src,sy=old&&el.dataset.k===sk?old.scrollTop:0,nw=el.style.display==='none'||!el.firstChild;
+  const cell=(i,a,ic,x,q,r)=>'<button type="button" class="ce'+(i&&IT.sel===i?' sel':'')+'" '+a+' style="--t:'+IG_QT[q]+'">'+ic+'<span>'+esc(x)+'</span>'+(r?'<i>'+r+'</i>':'')+(!get&&i&&itLk(c,i)?'<i class="lk">'+IG_LK[1]+'</i>':'')+'</button>';
+  const cells=L.map(g=>{const d=goodBy(g.i),b=get&&IT.bought[d.k];return cell(g.i,'data-igs="'+esc(g.i)+'"',gIc(d,'big'),d.n,gQ(d),get?(b?'+'+b:''):g.n>1?String(g.n):'');}).join('')+D.map(b=>cell('','data-bwo="'+b.k+'"','<span class="bwic">'+bwCover(b,42,56,8)+'</span>',b.t||'未命名',0,'<em>草稿</em>')).join('');
+  const C=itCur(),W=curParts(walGet(c)),wt=IT_CHEAT?'button':'span',wal='<'+wt+(IT_CHEAT?' type="button" data-it="wal" aria-label="修改金額"':'')+' class="wa">'+C.map((x,i)=>'<span class="'+(W[i]?'':'z')+'">'+itIc(x[1],'wi')+'<b>'+itNum(W[i])+'</b></span>').join('')+'</'+wt+'>';
+  const hb=(a,ic,l)=>'<button type="button" class="hb" data-ig="'+a+'" aria-label="'+l+'">'+ic+'</button>',srt=ITSORT.find(x=>x[0]===IT.sort)[1]+(IT.src!=='all'?'・'+itSrcL().find(x=>x[0]===IT.src)[1]:'');
+  const so=IT.so?'<div class="so0"><div><small>排序</small>'+ITSORT.map(([a,x])=>'<button type="button" class="'+(IT.sort===a?'on':'')+'" data-itsort="'+a+'">'+x+'</button>').join('')+'</div><div><small>來源</small>'+itSrcL().map(([a,x])=>'<button type="button" class="'+(IT.src===a?'on':'')+'" data-itsrc="'+a+'">'+x+'</button>').join('')+'</div></div>':'';
+  const bh=Math.min(680,V-t.y-6);
+  const html='<div class="stg" style="width:'+390*k+'px;height:'+V*k+'px"><div class="sc" style="height:'+V+'px"><img class="bsv" data-pk="'+th+V+'" alt="" aria-hidden="true"><img class="bagi" style="top:'+t.y+'px;height:'+bh+'px;opacity:'+t.o+'" alt="" aria-hidden="true"><div class="iv" style="top:'+TY+'px;height:'+(V-TY)+'px"><div class="in0'+(book?' pb':'')+'">'+(n?cells:uiEmpty(IT.src==='all'?'尚無物品':'無符合的物品','sm'))+'</div></div>'+
+    (book?'<div class="bkb"><button type="button" data-bw="new">寫書</button><button type="button" data-bw="shelf">書架</button></div>':'')+
+    '<div class="hd"><span class="hv">'+avHTML(c,40)+'</span><div class="ht"><b>'+(get?'取得物品':'物品')+'</b>'+(get?edo():'')+'<small>'+esc(c.name)+'</small></div>'+hqBtn(get?'itget':'itinv')+(bc?'':get?hb('back',IG_IC.b,'返回'):(IT_GET?hb('get',IG_IC.p,'取得'):'')+hb('x',IG_IC.x,'關閉'))+'</div>'+
+    '<div class="r2">'+wal+(get?'':'<button type="button" class="sr'+(IT.so?' on':'')+'" data-ig="so">'+IG_IC.s+'<span>'+srt+'</span></button>')+'</div>'+
+    '<div class="i3tab">'+cats.map(([a,x])=>'<button type="button" class="'+(a===IT.cat?'on':'')+'" data-igc="'+esc(a)+'">'+esc(x)+'</button>').join('')+'</div>'+so+(bc?igColCard(c,th):IT.sel?igCard(c):'')+'</div></div>';
+  if(!nw&&el._h===html)return;/* 沒有變動就不重畫 */el._h=html;el.dataset.k=sk;el.className='t-'+th+(bc?' igtint':'');el.style.setProperty('--k',k);el.style.setProperty('--a',t.a);el.style.display='block';document.documentElement.classList.add('igon');
+  /* 背景圖沿用，避免閃動 */const kb=el.querySelector('.bsv'),kg=el.querySelector('.bagi'),ts=el.querySelector('.i3tab'),tl=ts?ts.scrollLeft:0;el.innerHTML=html;
+  const m=el.querySelector('.bsv');if(kb&&kb.src&&kb.dataset.pk===m.dataset.pk)m.replaceWith(kb);else bsPic(m,IGB.air(th,V),390,V);
+  {const g=el.querySelector('.bagi');if(kg&&kg.src&&kg.dataset.th===igKey(c,th)){g.src=kg.src;g.dataset.ck=kg.dataset.ck||'';g.classList.add('ok');}g.dataset.th=igKey(c,th);const d0=el.querySelector('.dc.bc');if(d0){g.style.top='64px';g.style.height=Math.max(180,d0.offsetTop-76)+'px';}igBag(igKey(c,th),igCols(c,igKey(c,th)),1);}
+  const tb=el.querySelector('.i3tab'),on=tb.querySelector('.on');tb.scrollLeft=tl;if(on&&(on.offsetLeft<tb.scrollLeft||on.offsetLeft+on.offsetWidth>tb.scrollLeft+tb.clientWidth))tb.scrollLeft=on.offsetLeft-60;
+  const iv=el.querySelector('.iv');iv.scrollTop=sy;const s=iv.querySelector('.sel'),dc=el.querySelector('.dc');if(dc){iv.firstChild.style.paddingBottom=(V-dc.offsetTop+16)+'px';if(s){const lim=dc.offsetTop-TY-s.offsetHeight-8;if(s.offsetTop-iv.scrollTop>lim)iv.scrollTop=s.offsetTop-lim;}}
+  if(nw&&el.animate&&!FX_RM)el.animate([{opacity:0},{opacity:1}],{duration:200});}
+/* ---------- 操作 ---------- */
+function igClick(e){const t=e.target,c=charById(selId);if(!c||t.closest('[data-hq]'))return;let x;const rd=()=>itDraw();
+  if(IT.bc){if(t.closest('[data-cpu]')){IT.bc.h=0;cpuClick(t,igHost());return;}
+    if(x=t.closest('[data-igbs]')){const i=+x.dataset.igbs,th=igKey(c,igSt());igColSet(c,th,i<0?null:IG_SET[th][i].slice(1));rd();return;}
+    if(x=t.closest('[data-igbp]')){const i=+x.dataset.igbp;IT.bc.k=IT.bc.k===i?null:i;rd();return;}
+    if(x=t.closest('[data-ig]')){const q=x.dataset.ig;if(q==='bdef'){igColSet(c,igKey(c,igSt()),null);rd();}else if(q==='bok'||q==='bno'){igBcEnd(q==='bok');rd();}}return;}
+  if(bwClick(t,c))return;
+  if(t.closest('[data-it="wal"]')){walPop(c);return;}
+  if(x=t.closest('[data-itsort]')){IT.sort=x.dataset.itsort;rd();return;}
+  if(x=t.closest('[data-itsrc]')){IT.src=x.dataset.itsrc;IT.sel=null;rd();return;}
+  if(x=t.closest('[data-igc]')){IT.cat=x.dataset.igc;IT.sel=null;IT.sub='';IT.so=0;rd();return;}
+  if(x=t.closest('[data-igs]')){const i=x.dataset.igs;IT.sel=IT.sel===i?null:i;IT.sub='';IT.gn=1;IT.so=0;rd();return;}
+  if(x=t.closest('[data-igto]')){IT.to=x.dataset.igto;rd();return;}
+  const d=IT.sel&&goodBy(IT.sel);
+  if((x=t.closest('[data-igsl]'))&&d){igEq(c,d,x.dataset.igsl);return;}
+  if(!(x=t.closest('[data-ig]'))){if(IT.so&&!t.closest('.so0')){IT.so=0;rd();}else if(IT.sel&&!t.closest('.dc')){IT.sel=null;IT.sub='';rd();}return;}
+  const k=x.dataset.ig;
+  if(k==='x'){itClose();return;}
+  if(k==='get'){IT.mode='get';IT.cat='all';IT.bought={};IT.sel=null;IT.so=0;rd();return;}
+  if(k==='back'){IT.mode='inv';IT.cat='all';IT.sel=null;rd();return;}
+  if(k==='auto'||k==='aoff'){const v=k==='auto',o=mkOn(c);IT.so=v&&!(o&&IT.so==='mks')?'mks':0;IT.sel=null;IT.sub='';if(o!==v){mkOnSet(c,v);save();toast(c.name+(v?'的自主交易已開啟':'的自主交易已關閉'));}rd();return;}
+  if(k==='ax'){IT.so=0;rd();return;}
+  if(/^(mq|am):/.test(k)){gigSt(c)[k.slice(0,2)]=+k.slice(3);save();rd();return;}
+  if(k==='so'){IT.so=IT.so===1?0:1;IT.sel=null;rd();return;}
+  if(!d)return;
+  if(k==='desel'){IT.sel=null;rd();return;}
+  if(k==='sub'){IT.sub='';rd();return;}
+  if(k==='-'||k==='+'){IT.gn=(IT.gn||1)+(k==='+'?1:-1);rd();return;}
+  if(k==='gift'||k==='pen'||k==='sell'){IT.sub=k;IT.gn=1;rd();return;}
+  if(k.startsWith('p:')){bwPenSet(d.k,k.slice(2));IT.sub='';rd();return;}
+  if(k==='lock'){lkGo(c,d);IT.sub='';rd();return;}
+  if(k==='sok'){if(wkKind(d)){const n=IT.gn||1;bwAsk('賣出「'+esc(d.n)+'」','賣出後，此作品自'+esc(c.name)+'的物品中移除。收入 '+moneyHTML(gSell(d)*n)+'。',[['x','取消'],['ok','賣出','ai']],q=>{if(q!=='ok'||!mkSell(c,[[d.k,n]],1))return;IT.sub='';if(!invCnt(c,d.k))IT.sel=null;save();rd();});return;}
+    if(mkSell(c,[[d.k,IT.gn||1]],1)){IT.sub='';if(!invCnt(c,d.k))IT.sel=null;save();rd();}return;}
