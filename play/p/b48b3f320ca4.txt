@@ -1,0 +1,122 @@
+const TUT_BASIC=[0,1,2],TUT_GAME=[1,2];
+/* 選單是否由某鈕開著；選單項目依開頭文字找（地塊清單的項目後面接人數） */
+const tutMenuOn=b=>tutVis(tutQ('#gmenu'))&&tutQ('#gmenu')._btn===tutQ(b);
+const tutCardOf=q=>{const e=tutQ(q);return e&&(e.closest('.card')||e);};
+const tutLtTab=()=>{const e=[...document.querySelectorAll('#dvov *')].find(x=>!x.children.length&&tutOg(x)==='寄出');return e&&e.parentElement;};
+function tutExpTo(q){const e=tutQ('#ccexp '+q);if(e)e.scrollIntoView({block:'center'});}
+function tutCeAt(){tutCeBasic();const e=tutQ('#charedIn .pd[data-pax]');if(e)e.scrollIntoView({block:'center'});}
+/* 佈置畫面回到乾淨狀態 */
+function tutBld(m){try{if(view!=='bld')return;closeSheets();if(B.mode!==m){const b=tutQ('#bldv [data-bmode="'+m+'"]');if(b)b.click();}}catch(e){}}
+function tutSt(){if(!store)return {st:{}};if(!store.tut||typeof store.tut!=='object')store.tut={st:{}};if(!store.tut.st)store.tut.st={};return store.tut;}
+function tutStOf(i){const s=store&&store.tut&&store.tut.st;return (s&&TUT[i]&&s[TUT[i].id])||'';}
+function tutSet(i,v){const T=tutSt(),k=TUT[i].id;if(v==='skip'&&T.st[k]==='done')return;T.st[k]=v;}
+/* 第511輪（她 12-21 09:11：先預設一直開著，不然不能測）：TUT_TEST＝測試中，首頁橫幅一直出現（不管完成、略過、✕），每次從橫幅走完首頁章，進小盒子都會再接第二、三章。測完改 false */
+const TUT_TEST=false;
+function tutBannerOn(){try{if(!store)return false;if(TUT_TEST||uxcOn('tutb'))return true;const T=store.tut;if(T&&(T.off||T.go))return false;return !tutStOf(0);}catch(e){return false;}}
+/* 首頁那一章做完（或略過）後，第一次進入小盒子自動接遊戲畫面兩章（只自動一次，ga 記號） */
+function tutGameDue(){try{const T=store&&store.tut;if(!T||T.off||T.ga)return false;if(!tutStOf(0))return false;return TUT_GAME.some(i=>!tutStOf(i));}catch(e){return false;}}
+function tutCeOn(){const e=tutQ('#chared');return !!(e&&e.style.display==='block');}
+function tutCeClose(){try{if(tutCeOn()){const b=tutQ('#charedIn [data-ce="close"]');if(b)b.click();}}catch(e){}}
+function tutCeBasic(){try{if(tutCeOn()&&ceTab!=='basic'){ceTab='basic';renderCharEd();}const e=tutQ('#chared');if(e)e.scrollTop=0;}catch(e){}}
+function tutNhOn(){return tutShown('#newh');}
+function tutNhClose(){try{if(tutNhOn()){const b=tutQ('#newhIn [data-nh="close"]');if(b)b.click();}}catch(e){}}
+function tutNhTop(){const e=tutQ('#newh');if(e)e.scrollTop=0;}
+function tutNhShow(q,b){const e=tutQ('#newhIn '+q);if(e)e.scrollIntoView({block:b||'center'});}
+/* 第514輪（她 12-21 09:29）：沒有角色就進遊戲、只有一位角色開不了關係時，該步改用示意圖講（TUT_IMG，15g） */
+function tutNeed(n){return !!(cfg&&cfg.chars&&cfg.chars.length>=n);}
+function tutImgOf(S){try{return S.im&&typeof TUT_IMG!=='undefined'&&TUT_IMG[S.im+(TUR&&TUR.ph?'b':'')]||'';}catch(e){return '';}}
+function tutShown(q){const e=tutQ(q);return !!(e&&e.style.display==='block');}
+function tutOtherC(){if(!cfg||!selId)return null;const o=cfg.chars.find(x=>x.id!==selId&&tutVis(toks[x.id]));return o?toks[o.id]:null;}
+function tutPetTok(){const p=(cfg&&cfg.pets||[]).find(x=>tutVis(toks[x.id]));return p?toks[p.id]:null;}
+function tutHome(t){try{t=t||'menu';if(view==='home'&&hmTab!==t){hmTab=t;hmQ='';hmSrch=false;renderHome();}}catch(e){}}
+function tutBannerHTML(){if(!tutBannerOn())return '';
+  return '<div class="hmgo hmtut" role="group" aria-label="新手教學"><span class="hmtt"><b>新手教學</b><small>角色與小盒子</small></span><button type="button" class="tb" data-tut="go">開始</button><button type="button" class="gb sm" data-tut="x" aria-label="關閉">✕</button></div>';}
+let TUR=null;// 進行中：{seq:[章], ci:序號, si:步, L 本章適用的步驟, ph:0|1, mode, sp0／pv0／io0／lay0 開始前的速度、地塊、顯示範圍、內景}
+function tutOv(){let o=tutQ('#tutov');if(o)return o;o=document.createElement('div');o.id='tutov';document.body.appendChild(o);
+  o.addEventListener('click',tutOvClick);return o;}
+const tutIsHome=i=>!!(TUT[i]&&TUT[i].home);
+const TUT_CN='一二三四五六七八九十';
+const tutN=i=>'第'+(TUT_CN[i]||i+1)+'章';
+const tutViewOk=i=>tutIsHome(i)?view==='home':!!cfg&&(view==='game'||view==='bld'&&!!TUT[i].bld);
+/* 本章適用的步驟：進入該章時定一次，途中不變 */
+function tutChap(){TUR.L=TUT[TUR.seq[TUR.ci]].s.filter(S=>{try{return !S.on||S.on();}catch(e){return true;}});TUR.si=0;TUR.ph=0;TUR.cur=null;}
+function tutStart(seq){if(!tutViewOk(seq[0])||view==='bld')return;tutCalm();TUR={seq:seq.slice(),ci:0,si:0,ph:0};
+  if(!tutIsHome(seq[0])){ /* 第514輪：遊戲內教學期間暫停，畫面停住當圖講；第635輪：從住宅、原尺寸開始，結束時還原地塊與顯示範圍 */
+    if(typeof speed!=='undefined'){TUR.sp0=speed;try{setSpeed(0);}catch(e){}}
+    TUR.io0={ioSet:cfg.ioSet,pubHide:cfg.pubHide,extFull:cfg.extFull};TUR.pv0=PL_VIEW;TUR.cf=cfg;{const w=GZOOM.wrap();TUR.gz0=[GZOOM.get(),w?w.scrollLeft:0,w?w.scrollTop:0,NX_ON&&NXG.auto];}
+    try{if(!plHome())plView(PL_HOME);if(GZOOM.get()!==1)zoomTo(GZOOM,1);}catch(e){}}
+  tutChap();tutStep();clearInterval(tutStart._t);tutStart._t=setInterval(tutTick,160);}
+/* 佈置章：預設內景進入自由佈置時會先複製一份。教學只看不改，離開時放棄修改、換回原內景並移除那份複本 */
+function tutLayKeep(){if(TUR&&!TUR.lay0&&cfg)TUR.lay0={id:cfg.layout,ids:(store.layouts||[]).map(u=>u.id),un:Object.fromEntries(Object.entries(live).map(([k,L])=>[k,L.until]))};}
+function tutLayBack(T){const K=T&&T.lay0;if(!K||!cfg||cfg!==T.cf)return;T.lay0=null;const n=cfg.layout;
+  if(n!==K.id){cfg.layout=K.id;if(!K.ids.includes(n)){store.layouts=(store.layouts||[]).filter(u=>u.id!==n);regLayouts();}VF=flG(lay());applyCfg();}
+  Object.entries(K.un).forEach(([k,v])=>{if(live[k])live[k].until=v;});render();save();}
+function tutBldOut(T){try{if(view!=='bld'||!T.cf||B.from!=='game')return;bOrigBack();bSelClear();closeSheets();closeBuild();}catch(e){console.error(e);}}
+function tutBack(T){if(T.sp0==null||!cfg||cfg!==T.cf||view!=='game')return;
+  try{const I=T.io0;if(!T.ioKeep||I.ioSet){for(const k in I)if(I[k]===undefined)delete cfg[k];else cfg[k]=I[k];if(plHome()){drawHouse();render();}}
+    if(T.pv0!==PL_VIEW&&plOf(T.pv0))plView(T.pv0);kgTools();
+    if(T.gz0&&T.gz0[0]!==GZOOM.get()){zoomTo(GZOOM,T.gz0[0]);const w=GZOOM.wrap();if(w){w.scrollLeft=T.gz0[1];w.scrollTop=T.gz0[2];}if(T.gz0[3]){NXG.auto=true;$('#gzb2').classList.remove('on');}}}catch(e){}
+  try{setSpeed(T.sp0);}catch(e){}}
+function tutStop(){clearInterval(tutStart._t);clearTimeout(tutStep._t);const T=TUR;TUR=null;if(NX_ON)nxuApply();tutDvClose();if(T){tutBldOut(T);tutLayBack(T);}try{tutNhClose();}catch(e){}const o=tutQ('#tutov');if(o)o.remove();try{tutCalm();wmClose();if(kgLogOpen)kgLog(false);if(view==='game'){tutBagOut();closeSheets();}}catch(e){}if(T)tutBack(T);save();try{if(view==='home')renderHome();}catch(e){}}
+/* 目前的步驟（文字、清單先算好；同一步只算一次） */
+function tutCur(){if(!TUR)return null;const S=TUR.L[TUR.si];if(!S)return null;const k=TUR.ci+'|'+TUR.si+'|'+TUR.ph;if(TUR.cur&&TUR.cur.k===k)return TUR.cur;
+  const R=Object.assign({},S,TUR.ph&&S.then?Object.assign({},S.then,{ty:'multi',tg:null}):null);R.k=k;R.no=(TUR.seq[TUR.ci]+1)+'-'+(TUR.si+1);
+  R.p=noHoli(tutTx(R.p));if(R.it)R.it=tutTx(R.it).map(it=>[it[0],noHoli(tutTx(it[1])),it[2]]);return TUR.cur=R;}
+function tutStep(){const S=tutCur();if(!S){tutStop();return;}const o=tutOv();o.innerHTML='';o.className='';TUR.mode='';TUR.adv=0;TUR.nul=0;const tok=TUR.tok=(TUR.tok||0)+1;
+  try{S.prep&&S.prep();}catch(e){}
+  clearTimeout(tutStep._t);tutStep._t=setTimeout(()=>{if(!TUR||TUR.tok!==tok)return;tutBuild(S);},S.wait||(S.it||S.tg?380:60));}
+function tutTy(S){return S.ty||(S.it?'multi':'next');}
+function tutItEls(it){const f=it[0];if(!f)return [];let r=null;try{r=typeof f==='function'?f():document.querySelector(f);}catch(e){r=null;}
+  const a=Array.isArray(r)?r:r?[r]:[];return a.filter(x=>x&&(x.getBoundingClientRect?tutVis(x):x.width>0));}
+const tutRect=x=>x.getBoundingClientRect?x.getBoundingClientRect():x;
+function tutUnion(list){let L=1e9,T=1e9,R=-1e9,B=-1e9;list.forEach(x=>{const r=tutRect(x);L=Math.min(L,r.left);T=Math.min(T,r.top);R=Math.max(R,r.left+r.width);B=Math.max(B,r.top+r.height);});return L<R?{left:L,top:T,right:R,bottom:B,width:R-L,height:B-T}:null;}
+function tutTgEls(S){const t=S.tg;if(!t)return [];const a=Array.isArray(t)?t:[t];return a.flatMap(x=>tutItEls([x]));}
+function tutSpot(S){const ty=tutTy(S);let els=[];
+  if(ty==='multi'){if(S.sp)els=els.concat(tutItEls([S.sp]));(S.spx||[]).forEach(q=>els=els.concat([...document.querySelectorAll(q)].filter(tutVis)));if(!S.sp)S.it.forEach(it=>els=els.concat(tutItEls(it)));}
+  else els=tutTgEls(S);return tutUnion(els);}
+/* 提示卡、略過確認框：教學與介面編輯器「叫出」（15i5）共用。nx 空＝點選目標的步驟 */
+function tutCardHTML(h,no,body,nx){return '<div class="tcard tcst" role="dialog" aria-label="'+esc(h)+'"><span class="tn">'+esc(no)+'</span><h4>'+esc(h)+'</h4>'+body+
+    '<div class="tr"><button type="button" class="tb g" data-tut="skip">略過</button><span class="sp"></span>'+(nx?'<button type="button" class="tb on" data-tut="next">'+nx+'</button>':'<span class="thint">點選亮起處</span>')+'</div></div>';}
+function tutDlgEl(){const d=document.createElement('div');d.id='tutdlg';d.className='tdlg';
+  d.innerHTML='<div class="tcard"><h4>略過教學</h4><p>請選擇略過範圍。略過後，可於「更多 › 指南」重新觀看。</p><div class="col"><button type="button" class="tb" data-tut="skc">略過本章</button><button type="button" class="tb" data-tut="ska">略過全部教學</button><button type="button" class="tb on" data-tut="skn">繼續教學</button></div></div>';return d;}
+function tutBuild(S){TUR.nul=0;TUR.img=0;const o=tutOv(),ty=tutTy(S),im=tutImgOf(S);if(im&&(S.need&&!S.need()))TUR.img=1;let U=TUR.img?null:tutSpot(S);if(!U&&im)TUR.img=1;
+  TUR.mode=U?ty:'next';o.className='m-'+TUR.mode+(U?'':' nos');
+  const last=TUR.ci===TUR.seq.length-1&&TUR.si===TUR.L.length-1&&!(S.then&&!TUR.ph);
+  const tliT=t=>{const k=String(t).indexOf('：');return k>0?'<span class="tlt"><b>'+esc(t.slice(0,k))+'</b><small>'+esc(t.slice(k+1))+'</small></span>':'<span>'+esc(t)+'</span>';};
+  const imH=TUR.img?'<img class="timg" src="'+tutImgOf(S)+'" alt="">'+(ty==='click'?'<p class="tlp">'+(S.need&&!S.need()?(tutNeed(1)?'需有兩位以上角色才能操作，以示意圖說明。':'目前沒有角色，以示意圖說明。'):'以示意圖說明。')+'</p>':''):'';
+  const body=imH+(ty==='multi'?(S.p?'<p class="tlp">'+esc(S.p)+'</p>':'')+S.it.map((it,i)=>'<div class="tli"><span class="tbdg s">'+(i+1)+'</span>'+tliT(it[1])+'</div>').join(''):'<p>'+esc(S.p||'')+'</p>');
+  o.innerHTML='<div class="tspot"></div><div class="tblk" data-b="t"></div><div class="tblk" data-b="b"></div><div class="tblk" data-b="l"></div><div class="tblk" data-b="r"></div>'+
+    (TUR.mode==='multi'&&!TUR.img?S.it.map((it,i)=>'<span class="tbdg" data-bi="'+i+'">'+(i+1)+'</span>').join(''):'')+
+    tutCardHTML(S.h,S.no+' / '+TUR.L.length,body,TUR.mode==='click'?'':last?'完成':'下一步');
+  tutLay();}
+function tutLay(){const o=tutQ('#tutov'),S=tutCur();if(!o||!S||!TUR.mode)return;const W=innerWidth,H=innerHeight,pad=6;
+  const U=TUR.img?null:tutSpot(S);const sp=o.querySelector('.tspot');
+  if(!U&&TUR.mode!=='next'){if(++TUR.nul>12){tutBuild(S);return;}}else TUR.nul=0;
+  const bl=o.querySelectorAll('.tblk');
+  if(U){const x=Math.max(2,U.left-pad),y=Math.max(2,U.top-pad),w=Math.min(W-2,U.right+pad)-x,h=Math.min(H-2,U.bottom+pad)-y;
+    sp.style.cssText='left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px';
+    const hole=TUR.mode==='click';const set=(e,l,t,ww,hh)=>{e.style.cssText='left:'+l+'px;top:'+t+'px;width:'+Math.max(0,ww)+'px;height:'+Math.max(0,hh)+'px';};
+    if(hole){set(bl[0],0,0,W,y);set(bl[1],0,y+h,W,H-y-h);set(bl[2],0,y,x,h);set(bl[3],x+w,y,W-x-w,h);}else{set(bl[0],0,0,W,H);[1,2,3].forEach(i=>set(bl[i],0,0,0,0));}
+    o.classList.remove('nos');}
+  else{sp.style.cssText='display:none';bl[0].style.cssText='left:0;top:0;width:'+W+'px;height:'+H+'px';[1,2,3].forEach(i=>bl[i].style.cssText='width:0;height:0');o.classList.add('nos');}
+  const B=[];if(TUR.mode==='multi')S.it.forEach((it,i)=>{const b=o.querySelector('[data-bi="'+i+'"]');if(!b)return;const els=tutItEls(it);if(!els.length){b.style.display='none';return;}
+    const r=tutUnion(els),m=it[2]||'b';let l,t;
+    if(m==='c'){l=r.left-11;t=r.top-11;}else if(m==='l'){l=r.left-26;t=r.top+r.height/2-10;}else if(m==='in'){l=r.left+r.width/2-10;t=r.top+Math.min(10,r.height/2-10);}else{l=r.left+r.width/2-10;t=r.bottom+5;if(t>H-24)t=r.top-25;}
+    l=Math.max(2,Math.min(W-24,l));t=Math.max(2,Math.min(H-24,t));b.style.display='';b.style.left=l+'px';b.style.top=t+'px';B.push({left:l,top:t,width:20,height:20});});
+  const c=o.querySelector('.tcard');if(!c)return;c.style.width=Math.min(300,W-16)+'px';const cw=c.offsetWidth;/* 介面編輯器可能改過寬度，以實際寬度定位 */c.classList.remove('tall');if(c.offsetHeight>H-16)c.classList.add('tall');const ch=c.offsetHeight;let cx,cy;
+  if(!U){cx=(W-cw)/2;cy=Math.max(8,(H-ch)/2);}
+  else{const A=tutUnion([{left:U.left-pad,top:U.top-pad,width:U.width+pad*2,height:U.height+pad*2}].concat(B));const below=H-A.bottom-12,above=A.top-12;
+    if(ch<=below)cy=A.bottom+10;else if(ch<=above)cy=A.top-10-ch;else cy=below>=above?H-ch-8:8;
+    cy=Math.max(8,Math.min(H-ch-8,cy));cx=Math.max(8,Math.min(W-cw-8,A.left+A.width/2-cw/2));
+    /* 第635輪：上下都放不下時，挑蓋住最少標示處的位置（大面積的目標不計，避免整頁都算遮住） */
+    if(ch>below&&ch>above&&TUR.mode==='multi'){const T=B.concat(S.it.flatMap(it=>tutItEls(it).map(tutRect))).filter(q=>q.width*q.height<W*H*.2);
+      const ov=(x,y)=>T.reduce((v,q)=>{const w=Math.min(x+cw,q.left+q.width)-Math.max(x,q.left),h=Math.min(y+ch,q.top+q.height)-Math.max(y,q.top);return v+(w>0&&h>0?w*h/Math.max(400,q.width*q.height)+.2:0);},0);
+      let best=ov(cx,cy);[cx,8,W-cw-8].forEach(x=>{for(let y=8;y<=H-ch-8;y+=8){const v=ov(x,y);if(v<best-.01){best=v;cx=x;cy=y;}}});}}
+  c.style.left=Math.round(cx)+'px';c.style.top=Math.round(cy)+'px';}
+/* 步驟標 see：要點的頭像走出畫面，或被時間卡、記錄蓋住時，把畫面移到該角色（開始教學時角色可能還在走） */
+function tutKeep(){const t=selId&&toks[selId],g=tutQ('#gdock');if(!t||TUR.img||RG||Date.now()-(TUR.sk||0)<700)return;const r=t.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  if(x<24||x>innerWidth-24||y<70||y>(g?g.getBoundingClientRect().top:innerHeight)-24){TUR.sk=Date.now();mapFocus(selId);}}
+function tutTick(){if(!TUR)return;if(!tutViewOk(TUR.seq[TUR.ci])){tutStop();return;}const S=tutCur();if(!S)return;
+  if(TUR.mode==='click'&&!TUR.adv&&S.done){let d=false;try{d=S.done();}catch(e){}if(d){TUR.adv=1;setTimeout(()=>{if(TUR)tutNext();},260);return;}}
+  if(S.see)tutKeep();if(!tutQ('#tutdlg'))tutLay();}
+function tutNext(){if(!TUR)return;const S=TUR.L[TUR.si];
