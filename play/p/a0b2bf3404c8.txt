@@ -1,0 +1,77 @@
+  for(const o of A){if(K.length>=HKR.sil)break;const b=o.bx,e=.3;if(K.some(c=>b[0]>=c[0]-e&&b[1]>=c[1]-e&&b[2]<=c[2]+e&&b[3]<=c[3]+e))continue;K.push(b);
+    const c=o.e.cloneNode(false);c.removeAttribute('transform');c.removeAttribute('stroke');c.removeAttribute('class');c.setAttribute('fill','#000');
+    out+='<g transform="matrix('+[o.k.a,o.k.b,o.k.c,o.k.d,o.k.e,o.k.f].map(v=>+v.toFixed(4)).join(' ')+')">'+c.outerHTML.replace(/ xmlns="[^"]*"/,'')+'</g>';}
+  return out;}
+function bake(key,P){
+  const B=mbox();B.innerHTML='<g>'+P.body+'</g>';const root=B.firstChild;let bb,sh='';try{bb=root.getBBox();sh=sil(root);}catch(e){bb=null;}B.innerHTML='';
+  if(!bb||!(bb.width>0&&bb.height>0)){CA.set(key,null);return Promise.resolve();}
+  const pad=2/P.s,x=bb.x-pad,y=bb.y-pad,w=bb.width+pad*2,h=bb.height+pad*2;
+  let k=HKR.px*P.s;const big=Math.max(w,h)*k;if(big>HKR.max)k*=HKR.max/big;
+  const W=Math.max(1,Math.ceil(w*k)),H=Math.max(1,Math.ceil(h*k));
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="'+[x,y,w,h].map(v=>+v.toFixed(3)).join(' ')+'">'+P.body+'</svg>';
+  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  return im.decode().then(()=>{const c=document.createElement('canvas');c.width=W;c.height=H;cvCpu(c).drawImage(im,0,0,W,H);
+    CA.set(key,P.head+'<image href="'+c.toDataURL('image/png')+'" x="'+x.toFixed(3)+'" y="'+y.toFixed(3)+'" width="'+w.toFixed(3)+'" height="'+h.toFixed(3)+'" preserveAspectRatio="none"/>'+(sh?'<g class="hkrs" fill-opacity="0">'+sh+'</g>':'')+'</g>');HKR.n++;fresh++;}).catch(()=>CA.set(key,null));
+}
+/* 房屋圖與家具的字串都有快取（PLAN、BK.OLD）：這批小圖都烤好後清掉、重畫一次，之後開關燈、日夜、縮放都用小圖。佈置頁開著時等回到主畫面再做 */
+function flush(){clearTimeout(ft);ft=setTimeout(()=>{if(!fresh||Q.length||busy)return;if(typeof view!=='undefined'&&view!=='game'){flush();return;}fresh=0;
+  try{if(typeof BK!=='undefined'&&BK.OLD){BK.OLD.forEach(o=>BK.free(o));BK.OLD=[];}Object.keys(PLAN).forEach(k=>delete PLAN[k]);drawHouse();}catch(e){console.warn('hkr',e);}},600);}
+/* 一次烤一件，中間讓出主執行緒；佈置頁開著時先不烤（開頁與拖動時不搶主執行緒），回到主畫面再接著烤 */
+function pump(){if(busy)return;if(typeof view!=='undefined'&&view!=='game'&&Q.length){clearTimeout(pt);pt=setTimeout(pump,800);return;}const j=Q.shift();if(!j){flush();return;}busy=true;bake(j[0],j[1]).finally(()=>{WAIT.delete(j[0]);busy=false;setTimeout(pump,30);});}
+/* 同一件的字串由上游快取重複交回，直接用字串當鍵 */
+const use=r=>{if(!HKR.on||typeof r!=='string'||r.length<HKR.min)return r;
+  if(CA.has(r))return CA.get(r)||r;
+  if(!WAIT.has(r)){const P=split(r);if(!P){CA.set(r,null);return r;}if(CA.size+WAIT.size>400)CA.clear();WAIT.add(r);Q.push([r,P]);setTimeout(pump,0);}
+  return r;};
+const old=dzSvg;
+dzSvg=function(F,vk,st,L,plan,o){return use(old.apply(this,arguments));};
+/* 燈的熄燈樣子（白天、沒人在的房間）由各批的 rdOffSvg 依編號重畫一次，原本不經過上面那層，一直是上千條線（第827輪續：大王宮 12 件）。一起烤 */
+const oldOff=rdOffSvg;
+rdOffSvg=function(s){return use(oldOff.apply(this,arguments));};
+HKR.use=use;/* 植物擺設（02b18x）不經過 dzSvg，自己交來烤 */
+if(typeof window!=='undefined')window.HKR=HKR;
+})();
+/* 美術交接 植物擺設（Arts 設計稿/0101/植物擺設/分段：底稿、現代、古風、歐風，01-02；季節照 季節.js），圖的程式原樣包在自己的範圍裡。
+   現代 20、古風 20、歐風 15 種照風格換新圖；其他風格、院子裡換成院子樹木（07h2 YD_TR）的那幾種、佈置頁平面圖照舊。
+   PLX.on=0 全部恢復舊圖；PLX.off.willow=1 恢復單件，PLX.off['anc:willow']=1 只恢復一種風格。
+   影子用新圖自帶的那份（sh），遊戲另加的那份由 02 問 PLX.own 關掉。同一件（風格、面向、顏色、季節、大小）只畫一次；外層 hkg 交給 02b19 烤成小圖。 */
+var PLX={on:1,off:{}};
+(()=>{
+/* 植物擺設底稿（2027-01-01）：現代、古風植物共用。只供本資料夾，不改共用底稿。
+   世界座標（遊戲畫素）：x 左右、y 前後（前為正）、z 高。同一個立體模型轉四個面向，光一律自左上。
+   輸出單位 U＝遊戲畫素 ×4（與沙發、樹同）；上色全由色塊顏色推算，換色即換整組深淺。 */
+const PL=(()=>{
+const U=4,K=.8,TAU=6.28319;
+const f=v=>{const t=String(Math.round(v*10)/10);return t==='-0'?'0':t;};
+const rgb=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)),hex=v=>'#'+v.map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('');
+const mix=(a,b,t)=>{const p=rgb(a),q=rgb(b);return hex(p.map((x,i)=>x+(q[i]-x)*t));};
+const lum=c=>{const a=rgb(c);return a[0]*.3+a[1]*.59+a[2]*.11;},sat=c=>{const a=rgb(c);return Math.max(...a)-Math.min(...a);};
+const shd=(c,t)=>hex(rgb(c).map((v,i)=>v*(1-t*(1-[128,138,176][i]/255)))),lit=(c,t)=>mix(c,'#FFFFFF',t),line=c=>mix(c,'#39404F',.68);
+const isG=c=>{const [r,g,b]=rgb(c);return g>=r*.98&&g>b;};
+/* 五階：最暗→最亮。綠葉往藍綠沉、往黃綠亮；花與紅黃葉往紫褐沉、往暖白亮 */
+const tones=(c,o={})=>{if(o.fl){const [r,g,b]=rgb(c),yel=r>200&&g>150&&b<150,wh=lum(c)>225,d=yel?mix(c,'#B5602A',.62):wh?mix(c,r>b+8?'#A88F78':'#9F98B4',.56):mix(hex([r*.82,g*.64,b*.76]),'#B0507A',.1);return [d,mix(c,d,.5),c,lit(c,.3),lit(c,.62)];}
+  if(isG(c))return [mix(c,'#17383F',.62),mix(c,'#1F5049',.4),mix(c,'#1F5049',.14),mix(c,'#D2DF92',.16),mix(c,'#E2EAA0',.42)];
+  const [r0,g0,b0]=rgb(c),ye=g0>130&&b0<170,d=ye?mix(c,'#8E4A26',.58):mix(c,'#4B2C48',.5);return [d,mix(c,d,.5),mix(c,d,.12),mix(c,'#FFE9A0',.2),mix(c,'#FFF2B4',.5)];};
+const lineF=c=>{const [r,g,b]=rgb(c);return lum(c)>205&&r-b<50&&r>=b?mix(c,'#75604F',.58):r>g&&g>b+30?mix(c,'#6E3A2A',.62):mix(c,'#5A3A55',.55);};
+/* 可重現的亂數 */
+const rng=s=>{let v=(s*48271+11)%2147483647;const r=()=>(v=v*16807%2147483647)/2147483647;r();r();r.r=(a,b)=>a+(b-a)*r();r.p=a=>a[Math.floor(r()*a.length)];return r;};
+/* ── 筆畫 ── */
+const P=(d,c,o={})=>d?`<path d="${d}" fill="${c}"${o.op!=null?` fill-opacity="${o.op}"`:''}${o.l?` stroke="${o.lc||line(c[0]==='#'?c:'#777777')}" stroke-width="${o.l}" stroke-opacity="${o.lo==null?.62:o.lo}" stroke-linejoin="round"${o.po?' paint-order="stroke"':''}`:''}/>`:'';
+const S=(d,c,w,op=1)=>d?`<path d="${d}" fill="none" stroke="${c}" stroke-width="${f(w)}" stroke-opacity="${op}" stroke-linecap="round" stroke-linejoin="round"/>`:'';
+const E=(x,y,a,b=a)=>`M${f(x-a)} ${f(y)}a${f(a)} ${f(b)} 0 1 1 ${f(2*a)} 0a${f(a)} ${f(b)} 0 1 1 ${f(-2*a)} 0z`;
+const RR=(x,y,w,h,r=1)=>{r=Math.max(0,Math.min(r,w/2,h/2));return `M${f(x+r)} ${f(y)}H${f(x+w-r)}Q${f(x+w)} ${f(y)} ${f(x+w)} ${f(y+r)}V${f(y+h-r)}Q${f(x+w)} ${f(y+h)} ${f(x+w-r)} ${f(y+h)}H${f(x+r)}Q${f(x)} ${f(y+h)} ${f(x)} ${f(y+h-r)}V${f(y+r)}Q${f(x)} ${f(y)} ${f(x+r)} ${f(y)}Z`;};
+const poly=A=>'M'+A.map(q=>f(q[0])+' '+f(q[1])).join('L')+'Z';
+/* 平滑線 */
+const smo=(A,cl)=>{const n=A.length,g=i=>cl?A[(i+n)%n]:A[Math.max(0,Math.min(n-1,i))];let d='M'+f(A[0][0])+' '+f(A[0][1]);for(let i=0;i<(cl?n:n-1);i++){const a=g(i-1),b=g(i),c=g(i+1),e=g(i+2);d+=`C${f(b[0]+(c[0]-a[0])/6)} ${f(b[1]+(c[1]-a[1])/6)} ${f(c[0]-(e[0]-b[0])/6)} ${f(c[1]-(e[1]-b[1])/6)} ${f(c[0])} ${f(c[1])}`;}return d+(cl?'Z':'');};
+/* 暈染：放射漸層柔團。代號由顏色決定 */
+const GR={};const gid=c=>{const id='plg'+c.slice(1).toLowerCase();GR[id]=`<radialGradient id="${id}"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}" stop-opacity=".6"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;return id;};
+const soft=(x,y,a,b,c,op)=>`<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(a)}" ry="${f(b)}" fill="url(#${gid(c)})" fill-opacity="${op}"/>`;
+const vg=(c0,c1,h)=>{const id='plv'+(h?'h':'')+c0.slice(1)+c1.slice(1);GR[id]=`<linearGradient id="${id}" x1="0" y1="0" x2="${h?1:.25}" y2="${h?.15:1}"><stop offset="0" stop-color="${c0}"/><stop offset="1" stop-color="${c1}"/></linearGradient>`;return 'url(#'+id+')';};
+/* 省字數：絕對座標改相對、去掉多餘空格與 0，畫面不變 */
+const pack=d=>{const t=d.match(/[a-zA-Z]|-?\d*\.?\d+/g);if(!t)return d;let i=0,m='M',x=0,y=0,X=0,Y=0,o='',lc='';const R1=v=>Math.round(v*10)/10,put=(c,A)=>{let q='';for(const v0 of A){const v=R1(v0);let u=String(v).replace(/^(-?)0\./,'$1.');if(u==='-0')u='0';q+=(q&&u[0]!=='-'?' ':'')+u;}if(c===lc&&c!=='m')o+=(q[0]==='-'||!q?'':' ')+q;else o+=c+q;lc=c;};
+ while(i<t.length){if(/[a-zA-Z]/.test(t[i]))m=t[i++];const M=m.toUpperCase(),rel=m!==M;if(M==='Z'){o+='z';lc='z';x=X;y=Y;continue;}const n=()=>+t[i++],bx=rel?x:0,by=rel?y:0;
+  if(M==='H'){const v=R1(n()+bx);put('h',[v-x]);x=v;}else if(M==='V'){const v=R1(n()+by);put('v',[v-y]);y=v;}
+  else if(M==='A'){const a=[n(),n(),n(),n(),n()],u=R1(n()+bx),v=R1(n()+by);put('a',[...a,u-x,v-y]);x=u;y=v;}
+  else{const k={M:1,L:1,Q:2,C:3}[M],A=[];let u,v;for(let j=0;j<k;j++){u=R1(n()+bx);v=R1(n()+by);A.push(u-x,v-y);}if(M==='M'){o+='M'+[u,v].join(' ').replace(' -','-');lc='M';X=u;Y=v;m=rel?'l':'L';}else put(M.toLowerCase(),A);x=u;y=v;}}
+ return o;};
+/* ── 葉形：x,y 葉柄、a 角度、l 長、w 半寬 ── */

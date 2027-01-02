@@ -1,0 +1,43 @@
+const rot=(x,y,a)=>{const c=Math.cos(a),s=Math.sin(a);return (u,v)=>f(x+u*c-v*s)+' '+f(y+u*s+v*c);};
+const LF={
+ oval(x,y,a,l,w){const p=rot(x,y,a);return `M${p(0,0)}Q${p(l*.42,-w*1.7)} ${p(l,0)}Q${p(l*.42,w*1.7)} ${p(0,0)}Z`;},
+ round(x,y,a,l,w){const p=rot(x,y,a);return `M${p(0,0)}C${p(l*.1,-w*1.3)} ${p(l*.75,-w*1.4)} ${p(l,0)}C${p(l*.75,w*1.4)} ${p(l*.1,w*1.3)} ${p(0,0)}Z`;},
+ birch(x,y,a,l,w){const p=rot(x,y,a);return `M${p(0,0)}C${p(l*.02,-w*1.5)} ${p(l*.5,-w*1.1)} ${p(l,0)}C${p(l*.5,w*1.1)} ${p(l*.02,w*1.5)} ${p(0,0)}Z`;},
+ oak(x,y,a,l,w){const p=rot(x,y,a),W=w*1.25;return `M${p(0,0)}Q${p(l*.12,-W*.75)} ${p(l*.3,-W*.72)}Q${p(l*.36,-W*.2)} ${p(l*.42,-W*.5)}Q${p(l*.55,-W*1.35)} ${p(l*.68,-W*.75)}Q${p(l*.7,-W*.3)} ${p(l*.78,-W*.5)}Q${p(l*1,-W*.55)} ${p(l,0)}Q${p(l*1,W*.55)} ${p(l*.78,W*.5)}Q${p(l*.7,W*.3)} ${p(l*.68,W*.75)}Q${p(l*.55,W*1.35)} ${p(l*.42,W*.5)}Q${p(l*.36,W*.2)} ${p(l*.3,W*.72)}Q${p(l*.12,W*.75)} ${p(0,0)}Z`;},
+ maple(x,y,a,l,w){const p=rot(x,y,a),q=w*1.5;return 'M'+[[0,0],[-l*.06,-q*.55],[l*.2,-q*.42],[l*.22,-q*1.25],[l*.45,-q*.42],[l*1,0],[l*.45,q*.42],[l*.22,q*1.25],[l*.2,q*.42],[-l*.06,q*.55]].map(t=>p(t[0],t[1])).join('L')+'Z';},
+ fan(x,y,a,l,w){const p=rot(x,y,a),q=w*1.6;return `M${p(0,0)}L${p(l*.72,-q)}Q${p(l*.98,-q*.75)} ${p(l*.96,-q*.14)}L${p(l*.74,0)}L${p(l*.96,q*.14)}Q${p(l*.98,q*.75)} ${p(l*.72,q)}Z`;},
+ blade(x,y,a,l,w){const p=rot(x,y,a);return `M${p(0,-w*.5)}Q${p(l*.5,-w*1.1)} ${p(l,0)}Q${p(l*.5,w*.9)} ${p(0,w*.5)}Z`;}};
+/* ── 花 ── sq＝壓扁比（俯看 .8、側看更扁） */
+const petal=(x,y,a,r,w,sq=.86)=>{const q=(t,k)=>f(x+Math.cos(t)*r*k)+' '+f(y+Math.sin(t)*r*k*sq);return `M${f(x)} ${f(y)}C${q(a-w,.9)} ${q(a-w*.55,1.2)} ${q(a,1)}C${q(a+w*.55,1.2)} ${q(a+w,.9)} ${f(x)} ${f(y)}Z`;};
+/* 五瓣花（櫻、梅、海棠、一般草花）：背光瓣深一階，瓣根暈色，花蕊 */
+const five=(x,y,r,c,a0=0,o={})=>{const T=tones(c,{fl:1}),n=o.n||5,w=o.w||(n>6?.42:.66);let A='',B='';for(let i=0;i<n;i++){const a=a0+i*TAU/n,d=petal(x,y,a,r,w,o.sq);Math.cos(a-.8)>.3?B+=d:A+=d;}
+  const lw=o.l==null?.55:o.l,lc=lineF(c);return P(B,T[1],{l:lw,lc,lo:.6})+P(A,o.hi?T[3]:T[2],{l:lw,lc,lo:.55})+(o.e===0?'':P(E(x,y,r*.34,r*.3),o.e||mix(T[0],'#C24A6E',.25),{op:o.eo==null?.5:o.eo})+P(E(x-r*.04,y-r*.05,r*.17,r*.15),o.k||'#F2D27A'));};
+/* 重瓣（玫瑰、牡丹、山茶）：外、中、內三圈 */
+const dbl=(x,y,r,c,a0=0)=>{const T=tones(c,{fl:1}),lc=lineF(c);let s='';[[6,1,.72],[5,.72,.8],[4,.44,.95]].forEach(([n,k,w],j)=>{let A='',B='';for(let i=0;i<n;i++){const a=a0+j*.5+i*TAU/n,d=petal(x-r*.03*j,y-r*.05*j,a,r*k,w);Math.cos(a-.8)>.25?B+=d:A+=d;}s+=P(B,T[j?1:0],{l:.5,lc,lo:.5,op:j?1:1})+P(A,j===1?T[3]:T[2],{l:.5,lc,lo:.45});});
+  return s+P(E(x-r*.06,y-r*.1,r*.15,r*.12),T[0],{op:.75});};
+/* ── 畫面組合 ── */
+function ctx(dir,cols,seed){
+  const R={s:(x,y)=>[x,y],e:(x,y)=>[y,-x],n:(x,y)=>[-x,-y],w:(x,y)=>[-y,x]}[dir],L=[],G=[];
+  const C={dir,side:dir==='e'||dir==='w',cols,r:rng(seed),R,L,
+   p:(x,y,z=0)=>{const q=R(x,y);return [q[0]*U,(q[1]*K-z)*U];},dep:(x,y)=>R(x,y)[1],
+   add:(d,s)=>{L.push([d,s,L.length]);},gnd:s=>G.push(s),
+   svg:()=>G.join('')+L.sort((a,b)=>a[0]-b[0]||a[2]-b[2]).map(q=>q[1]).join('')};
+  return C;}
+/* 地面影：貼地近處深、往右下拉長；另成一層 */
+const hull=Q=>{Q=Q.slice().sort((u,v)=>u[0]-v[0]||u[1]-v[1]);const X=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),H=A=>{const r=[];for(const p of A){while(r.length>1&&X(r[r.length-2],r[r.length-1],p)<=0)r.pop();r.push(p);}r.pop();return r;};return H(Q).concat(H(Q.reverse()));};
+const shadow=(C,x,y,a,b,len=0)=>{const [X,Y]=C.p(x,y),A=(C.side?b:a)*U,B=(C.side?a:b)*U*K,k=len*U,Q=[];for(let i=0;i<28;i++){const t=i/28*TAU,u=X+Math.cos(t)*A*1.03,v=Y+Math.sin(t)*B*1.05;Q.push([u,v],[u+k,v+k*.42]);}C.sh=(C.sh||'')+`<g fill="#6E78A2" data-shadow="1"><path d="${smo(hull(Q),1)}" fill-opacity=".3"/>${soft(X+A*.1,Y+B*.1,A*1.12,B*1.1,'#5E6A94',.45)}</g>`;};
+const shadowB=(C,x,y,w,d,h)=>{const q=[C.R(x,y),C.R(x+w,y+d)],x0=Math.min(q[0][0],q[1][0])*U,x1=Math.max(q[0][0],q[1][0])*U,y0=Math.min(q[0][1],q[1][1])*U*K,y1=Math.max(q[0][1],q[1][1])*U*K,k=Math.min(h,9)*U*.62,m=k*.5;C.sh=(C.sh||'')+`<g data-shadow="1" fill="#6E78A2"><path d="M${f(x0+2)} ${f(y1)}L${f(x0+k)} ${f(y1+m)}H${f(x1+k)}V${f(y0+m)}L${f(x1)} ${f(y0)}V${f(y1)}Z" fill-opacity=".34"/><path d="M${f(x0+1)} ${f(y1)}L${f(x0+5)} ${f(y1+3)}H${f(x1+3.4)}V${f(y0+4)}H${f(x1)}V${f(y1)}Z" fill-opacity=".34"/></g>`;};
+/* 樹影：照葉團投影，濃淡不一 */
+const crownSh=(C,list,k=.34,bs=[0,0])=>{let d='',d1='';/* 樹幹的影子由樹根連到樹冠影 */if(k&&!C.o.notr){let zx=0,zy=0,n=0;for(const [x,y,z] of list){const q=C.p(x,y);zx+=q[0]+z*U*k;zy+=q[1]+z*U*k*.28;n++;}zx/=n;zy/=n;const q=C.p(...bs),l=Math.hypot(zx-q[0],zy-q[1])||1,nx=-(zy-q[1])/l,ny=(zx-q[0])/l,w0=(C.tw||2)*U*.9,w1=w0*.6;if(l>16)d1=`M${f(q[0]-nx*w0)} ${f(q[1]-ny*w0*.8)}Q${f(q[0]-w0*1.3)} ${f(q[1]+w0*.1)} ${f(q[0]+nx*w0)} ${f(q[1]+ny*w0*.8)}L${f(zx+nx*w1)} ${f(zy+ny*w1)}L${f(zx-nx*w1)} ${f(zy-ny*w1)}Z`;}for(const [x,y,z,r] of list){const q=C.p(x,y),X=q[0]+z*U*k,Y=q[1]+z*U*k*.28;d+=E(X,Y,r*U*1.12,r*U*.62);}C.sh=(C.sh||'')+`<g data-shadow="1" fill="#6E78A2" opacity=".3"><path d="${d}"/>${d1?`<path d="${d1}"/>`:''}</g>`;};
+/* ── 枝幹 ── list＝[[ [x,y,z,半徑],… ], …]；先全部描邊再填色，交疊處不留線 */
+/* 落葉後的細枝：由每根大枝的末端、中段再分兩層，越分越細 */
+const twigs=(C,list,c,sd)=>{const r=rng(sd*3+1),D={};const pr=q=>{const a=C.p(q[0],q[1],q[2]);return f(a[0])+' '+f(a[1]);},grow=(p,t,y,l,w,lv)=>{const q=[p[0]+Math.cos(t)*l,p[1]+y*l,p[2]+Math.sin(t)*l],t2=t+r.r(-.22,.22),m=[p[0]+Math.cos(t2)*l*.5,p[1]+y*l*.5,p[2]+Math.sin(t2)*l*.5];D[w]=(D[w]||'')+`M${pr(p)}Q${pr(m)} ${pr(q)}`;if(!lv)return;const k=[4.2,2.8,1.8,1.2,.9],w2=k[Math.min(4,k.indexOf(w)+1)],up=u=>u+(1.57-u)*.16;for(const sg of [-1,1])grow(q,up(t+sg*r.r(.22,.5)),y+r.r(-.3,.3),l*r.r(.68,.9),w2,lv-1);grow(m,up(t+(r()<.5?-1:1)*r.r(.45,.8)),y+r.r(-.3,.3),l*r.r(.6,.8),w2,lv-1);};
+  list.forEach((L,i)=>{if(L.root)return;const n=L.length,a=L[n-2],b=L[n-1],t=Math.atan2(b[2]-a[2],b[0]-a[0]),y=(b[1]-a[1])/(Math.hypot(b[0]-a[0],b[2]-a[2])||1);grow(b,t,y,5.7,b[3]>.34?4.2:2.8,3);if(n>2&&i)grow([0,1,2].map(j=>(a[j]+b[j])/2),t+(Math.cos(t)>0?.6:-.6),y,6,1.8,2);});
+  const ln=line(c);return Object.keys(D).sort((u,v)=>v-u).map(w=>S(D[w],ln,+w+(w>2?1.3:.5),.95)+(w>1.5?S(D[w],c,+w*.72,1):'')).join('');};
+function tubes(C,list,c,o={}){const r=rng(o.sd||7),ln=line(c),dk=lum(c)<70?mix(c,'#1E1A26',.45):mix(shd(c,.62),'#3E2C26',.18),md=mix(c,dk,.45),hi=lit(c,lum(c)>200?.7:.26);const tw=C.o.bare?twigs(C,list,c,o.sd||7):'';let rt='',o1='',b='',d2='',d3='',h='',tx='';
+  for(const A0 of list){if(A0.root&&C.dep(A0[3][0],A0[3][1])<C.dep(A0[0][0],A0[0][1])-.1)continue;const Q=A0.map(q=>{const [X,Y]=C.p(q[0],q[1],q[2]);return [X,Y,q[3]*U];}),n=Q.length,N=Q.map((q,i)=>{const a=Q[Math.max(0,i-1)],e=Q[Math.min(n-1,i+1)],dx=e[0]-a[0],dy=e[1]-a[1],l=Math.hypot(dx,dy)||1;let nx=-dy/l,ny=dx/l;if(nx*.8+ny*.6<0){nx=-nx;ny=-ny;}return [nx,ny];});
+    /* 法線方向前後一致 */for(let i=1;i<n;i++)if(N[i][0]*N[i-1][0]+N[i][1]*N[i-1][1]<0)N[i]=[-N[i][0],-N[i][1]];
+    const at=(k,rv)=>{const T=Q.map((q,i)=>[q[0]+N[i][0]*q[2]*k,q[1]+N[i][1]*q[2]*k]);return rv?T.reverse():T;},band=(k0,k1)=>{const a=smo(at(k0)),e=smo(at(k1,1));return a+'L'+e.slice(1)+'Z';};
+    const d=band(-1,1);A0.root?rt+=d:o1+=d;b+=d;d3+=band(.1,1);d2+=band(.5,1);if(Q[0][2]>2)h+=smo(Q.map((q,i)=>[q[0]-N[i][0]*q[2]*.62,q[1]-N[i][1]*q[2]*.62]).slice(0,-1));
+    if(o.tex!==0)for(let i=0;i<n-1;i++){const a=Q[i],e=Q[i+1],L0=Math.hypot(e[0]-a[0],e[1]-a[1]),w=(a[2]+e[2])/2;if(w<2.2)continue;const m=Math.round(L0*w/38*(o.tex||1));for(let j=0;j<m;j++){const t=r.r(0,.8),k=r.r(-.7,.75),s=r.r(.12,.3),pt=u=>[a[0]+(e[0]-a[0])*u+N[i][0]*w*k+r.r(-.4,.4),a[1]+(e[1]-a[1])*u+N[i][1]*w*k];const u=pt(t),v=pt(Math.min(1,t+s));
+      if(o.birch){const g=w*r.r(.35,.9),x0=a[0]+(e[0]-a[0])*t,y0=a[1]+(e[1]-a[1])*t,q0=r()<.5?-1:1;tx+=`M${f(x0+N[i][0]*w*.9*q0)} ${f(y0+N[i][1]*w*.9*q0)}l${f(-N[i][0]*g*q0)} ${f(-N[i][1]*g*q0+r.r(.2,1))}`;}else tx+=`M${f(u[0])} ${f(u[1])}Q${f((u[0]+v[0])/2+r.r(-.8,.8))} ${f((u[1]+v[1])/2)} ${f(v[0])} ${f(v[1])}`;}}}
